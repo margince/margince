@@ -49,6 +49,13 @@ type AttachmentInput struct {
 	// roll-up like the account column beside it, not a second parent: the
 	// primary entity still owns the file's visibility.
 	ContractID *ids.UUID
+	// HoldForChatCapture stores a chat screenshot held for its capture
+	// (chatcapturehold.go) instead of a document on the record.
+	HoldForChatCapture bool
+	// Title and Category are set by a copy of another file; an upload sets
+	// them afterwards through the metadata update.
+	Title    *string
+	Category string
 }
 
 // EmptyUploadError refuses an upload carrying no bytes. It maps to 422: the
@@ -130,12 +137,15 @@ func (s *Store) upload(ctx context.Context, in AttachmentInput, reuse bool) (crm
 	if err != nil {
 		return crmcontracts.Attachment{}, false, err
 	}
+	if err := refuseUnholdable(ctx, in); err != nil {
+		return crmcontracts.Attachment{}, false, err
+	}
 
 	checksum, size, err := digestUpload(in)
 	if err != nil {
 		return crmcontracts.Attachment{}, false, err
 	}
-	if reuse || in.EntityType == linkEntityActivity {
+	if (reuse && !in.HoldForChatCapture) || in.EntityType == linkEntityActivity {
 		if held, found, err := s.identicalAttachment(ctx, in, checksum, size, reuse); err != nil || found {
 			return held, found, err
 		}
@@ -191,14 +201,21 @@ func (s *Store) discardUnrecordedUpload(ctx context.Context, key string) error {
 }
 
 func recordUploadedAttachment(ctx context.Context, tx pgx.Tx, in AttachmentInput, id ids.UUID, key, checksum string, size int64, by string) (crmcontracts.Attachment, error) {
+	source := attachmentSource
+	if in.HoldForChatCapture {
+		source = heldChatSource
+	}
 	if _, err := tx.Exec(ctx, `
 			INSERT INTO attachment (id, entity_type, entity_id, filename,
 				content_type, byte_size, storage_key, checksum, source, captured_by,
-				contract_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-		id, in.EntityType, in.EntityID, in.Filename,
-		nullIfEmpty(in.ContentType), size, key, checksum, attachmentSource, by,
-		in.ContractID); err != nil {
+				contract_id, archived_at, title, category)
+			VALUES (@id, @parent_type, @parent, @filename, @media, @size, @storage, @checksum, @source, @by,
+				@agreement, CASE WHEN @on_hold THEN now() END, @title, @category)`, pgx.StrictNamedArgs{
+		"id": id, "parent_type": in.EntityType, "parent": in.EntityID, "filename": in.Filename,
+		"media": nullIfEmpty(in.ContentType), "size": size, "storage": key, "checksum": checksum,
+		fieldSource: source, "by": by, "agreement": in.ContractID, "on_hold": in.HoldForChatCapture,
+		fieldTitle: in.Title, fieldCategory: storedCategory(in.Category, in.ContractID),
+	}); err != nil {
 		return crmcontracts.Attachment{}, err
 	}
 	if err := announceUploadedAttachment(ctx, tx, id, in, size); err != nil {

@@ -38,15 +38,12 @@ func EnsureReadable(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 }
 
 // EnsureChangeable admits an edit of one record: the object's update grant,
-// write authority over a LIVE row, then the seat ceiling.
+// write authority over the row, the seat ceiling, then a LIVE row.
 //
-// The ceiling is asked here although the session door already refuses a read
-// seat's mutating request, because this is also the answer a "who can change
-// this" read gives about somebody who is not making a request at all. It comes
-// last so a read seat's standing write share is still refused by the write arm
-// itself, and it compares against SeatRead rather than asking CanMutate for the
-// reason writeAuthorityPredicateAs gives: an internal principal with no seat to
-// resolve is not a read seat.
+// The session door already refuses a read seat's write. The ceiling is asked
+// here too, for a "who can change this" read about somebody making no request.
+// It follows the write arm, so the write arm refuses a read seat's write share.
+// It compares against SeatRead, because an internal principal has no seat.
 func EnsureChangeable(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
 	return admitActor(ctx, tx, table, id, AdmitChangers)
 }
@@ -98,6 +95,7 @@ func Admitted(refusal error) (bool, error) {
 		return true, nil
 	case errors.Is(refusal, apperrors.ErrNotFound),
 		errors.Is(refusal, apperrors.ErrPermissionDenied),
+		errors.Is(refusal, apperrors.ErrArchived),
 		errors.Is(refusal, apperrors.ErrSeatTierInsufficient):
 		return false, nil
 	}
@@ -105,8 +103,10 @@ func Admitted(refusal error) (bool, error) {
 }
 
 // AdmitChangers answers EnsureChangeable for each principal. The row halves are
-// EnsureWritableLive's: visible and live, then the write arm, which an
-// unbounded principal or a table no share can name skips.
+// EnsureWritableLive's: visible, the write arm, then live. Only an unshareable
+// table, writesEveryRow or admittedCaseMemberFor skips the write arm. An
+// all-scope principal still owes it on a capture-private contact or company.
+// So only a principal who could change an archived row learns it is archived.
 func AdmitChangers(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, ps []principal.Principal) ([]error, error) {
 	if !ownerScopedTables[table] {
 		return nil, fmt.Errorf("auth: %q is not a row-scoped table", table)
@@ -120,13 +120,14 @@ func AdmitChangers(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, ps
 		if err != nil {
 			return nil, err
 		}
-		live := "archived_at IS NULL"
+		seen := "TRUE"
 		if clause != "" {
-			live += " AND " + clause
+			seen = clause
 		}
-		visible := st.probe(table, live)
+		visible := st.probe(table, seen)
+		live := st.probe(table, "archived_at IS NULL")
 		write := -1
-		if !Unbounded(p) && shareableTables[table] && !admittedCaseMemberFor(ctx, p, table, id) {
+		if !writesEveryRow(p, table) && shareableTables[table] && !admittedCaseMemberFor(ctx, p, table, id) {
 			standing := writeAuthorityPredicate(p, table, st.arg)
 			if taskWorkAdmitted(ctx) {
 				if standing, err = withTaskWork(pctx, tx, p, table, standing, []ids.UUID{id}, st.arg); err != nil {
@@ -144,6 +145,9 @@ func AdmitChangers(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, ps
 			}
 			if p.SeatType == principal.SeatRead {
 				return fmt.Errorf("%s.%s: %w", table, principal.ActionUpdate, apperrors.ErrSeatTierInsufficient)
+			}
+			if !answers[live] {
+				return Archived(table)
 			}
 			return nil
 		}, nil

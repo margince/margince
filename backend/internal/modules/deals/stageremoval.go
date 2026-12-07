@@ -120,6 +120,11 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 		return err
 	}
 	return s.Tx(ctx, func(tx pgx.Tx) error {
+		// Read before the pipeline lock too, which refuses a retired pipeline:
+		// its archived stages still answer the no-op.
+		if archived, err := auth.ArchivedAlready(ctx, tx, "stage", id.UUID); err != nil || archived {
+			return err
+		}
 		// The pipeline row is the serialization point for every write
 		// that reshapes its stage list — see lockStageConfig. Taken
 		// before the stage's own lock, and by the reorder path too, so
@@ -127,6 +132,10 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 		// of deadlocking on each other's stage rows.
 		pipelineID, err := lockStageConfig(ctx, tx, id)
 		if err != nil {
+			return err
+		}
+		// A retry that waited on the pipeline lock reads the archive it waited for.
+		if archived, err := auth.ArchivedAlready(ctx, tx, "stage", id.UUID); err != nil || archived {
 			return err
 		}
 		if _, err := storekit.LockRow(ctx, tx, "stage", id.UUID, storekit.LiveOnly); err != nil {
@@ -171,7 +180,7 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 func lockStageConfig(ctx context.Context, tx pgx.Tx, id ids.StageID) (ids.PipelineID, error) {
 	var pipelineID ids.PipelineID
 	err := tx.QueryRow(ctx,
-		`SELECT pipeline_id FROM stage WHERE id = $1 AND archived_at IS NULL`, id).Scan(&pipelineID)
+		`SELECT pipeline_id FROM stage WHERE id = $1`, id).Scan(&pipelineID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return pipelineID, apperrors.ErrNotFound
 	}

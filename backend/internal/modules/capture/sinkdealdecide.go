@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -253,6 +254,9 @@ func decideByCompany(ctx context.Context, tx pgx.Tx, facts dealFacts, candidates
 		return DealVerdict{Outcome: DealAmbiguous, Question: question, Basis: DealBasisThread}, nil
 	}
 	deals, err := candidates.OpenDealsOfCompany(ctx, tx, company)
+	if err == nil && len(deals) == 1 {
+		return decideSoleOpenDeal(ctx, tx, facts, candidates, company, deals[0])
+	}
 	if err != nil || len(deals) < 2 || len(facts.contacts) == 0 {
 		return withBasis(oneDeal(deals, question), DealBasisSoleOpenDeal, DealBasisAmbiguous), err
 	}
@@ -261,6 +265,30 @@ func decideByCompany(ctx context.Context, tx pgx.Tx, facts dealFacts, candidates
 		return withBasis(oneDeal(staked, question), DealBasisStakeholder, DealBasisAmbiguous), err
 	}
 	return DealVerdict{Outcome: DealAmbiguous, Question: question, Basis: DealBasisAmbiguous}, nil
+}
+
+// decideSoleOpenDeal files the mail on the company's one open deal. Beside a
+// project in delivery, that deal takes only mail one of its stakeholders is
+// on, and other mail asks a colleague. A meeting is never asked about, so it
+// keeps the deal.
+func decideSoleOpenDeal(ctx context.Context, tx pgx.Tx, facts dealFacts, candidates DealCandidates, company, deal ids.UUID) (DealVerdict, error) {
+	sole := DealVerdict{Outcome: DealLinked, Deal: deal, Basis: DealBasisSoleOpenDeal}
+	if facts.meeting {
+		return sole, nil
+	}
+	delivering, err := candidates.CompanyHasDeliveringProject(ctx, tx, company)
+	if err != nil || !delivering {
+		return sole, err
+	}
+	asked := DealVerdict{Outcome: DealAmbiguous, Question: WhichDeal{CompanyID: company}, Basis: DealBasisDeliveringCompany}
+	if len(facts.contacts) == 0 {
+		return asked, nil
+	}
+	staked, err := candidates.OpenDealsWithStakeholders(ctx, tx, company, facts.contacts)
+	if err != nil || !slices.Contains(staked, deal) {
+		return asked, err
+	}
+	return DealVerdict{Outcome: DealLinked, Deal: deal, Basis: DealBasisStakeholder}, nil
 }
 
 // withBasis names the rung of a verdict: linked when it found one deal,

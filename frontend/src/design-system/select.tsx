@@ -4,7 +4,7 @@
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "./atoms";
+import { BusyMark, Button } from "./atoms";
 import { usePrefersReducedMotion } from "./motion";
 import { type Listbox, stepEnabled, useSelectListbox } from "./selectlistbox";
 import { FILTER_FROM, filtered, SelectPopup } from "./selectpopup";
@@ -112,9 +112,10 @@ export type SelectProps = Readonly<{
   // listbox, the keys and the ARIA are the same whatever the face.
   appearance?: "field" | "button" | "compact";
   // Busy, as opposed to refused: a write the pick started has not answered.
-  // The field face pairs it with the caller's `disabled`; the button face
-  // hands it to Button as `pending`, which refuses the press while keeping
-  // focus where the reader put it.
+  // A live field or compact face swaps its chevron for `BusyMark` and still
+  // opens. A disabled one leaves the mark to the control that started the
+  // write. The button face hands it to Button as `pending`, which refuses the
+  // press while keeping focus where the reader put it.
   "aria-busy"?: boolean;
   // Names this trigger for a layout suite that measures it, without pinning
   // the primitive's class (every dropdown shares it) or the copy on its face.
@@ -447,6 +448,7 @@ function TriggerButton({
       disabled={field.disabled}
     >
       {content}
+      {field["aria-busy"] && !field.disabled && <BusyMark />}
       <ChevronDown className="select-chevron" size={16} aria-hidden="true" />
     </button>
   );

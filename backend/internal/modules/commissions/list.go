@@ -47,7 +47,7 @@ func listTx(ctx context.Context, tx pgx.Tx, in ListInput) (crmcontracts.Commissi
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 
-	where, err := listPredicates(ctx, in, arg)
+	where, err := listPredicates(ctx, tx, in, arg)
 	if err != nil {
 		return crmcontracts.CommissionEntryListResponse{}, err
 	}
@@ -92,7 +92,7 @@ func listTx(ctx context.Context, tx pgx.Tx, in ListInput) (crmcontracts.Commissi
 
 // listPredicates renders the WHERE arms a ledger enumeration carries: the
 // caller's inherited scope first, then whatever they narrowed by.
-func listPredicates(ctx context.Context, in ListInput, arg func(any) int) ([]string, error) {
+func listPredicates(ctx context.Context, tx pgx.Tx, in ListInput, arg func(any) int) ([]string, error) {
 	where := []string{unboundedScope}
 	scope, err := VisibleClause(ctx, "", arg)
 	if err != nil {
@@ -103,7 +103,7 @@ func listPredicates(ctx context.Context, in ListInput, arg func(any) int) ([]str
 	}
 	// A page is where a withheld figure is cheapest to harvest, so the mask
 	// narrows it exactly as the single read is narrowed.
-	masked, err := maskExcludedClause(ctx, arg)
+	masked, err := maskExcludedClause(ctx, tx, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +151,7 @@ func (s *Store) Summary(ctx context.Context) (crmcontracts.CommissionSummaryResp
 func summaryTx(ctx context.Context, tx pgx.Tx) (crmcontracts.CommissionSummaryResponse, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	where, _, err := readableWhere(ctx, arg)
+	where, _, err := readableWhere(ctx, tx, arg)
 	if err != nil {
 		return crmcontracts.CommissionSummaryResponse{}, err
 	}
@@ -186,7 +186,7 @@ func summaryTx(ctx context.Context, tx pgx.Tx) (crmcontracts.CommissionSummaryRe
 // entries on deals the caller may see, as the page shows. A total over rows the
 // caller cannot open would leak their value. withheld reports that a mask
 // narrowed it, since one partner with one entry sums to that entry.
-func readableWhere(ctx context.Context, arg func(any) int) (string, bool, error) {
+func readableWhere(ctx context.Context, tx pgx.Tx, arg func(any) int) (string, bool, error) {
 	scope, err := VisibleClause(ctx, "", arg)
 	if err != nil {
 		return "", false, err
@@ -195,7 +195,7 @@ func readableWhere(ctx context.Context, arg func(any) int) (string, bool, error)
 	if scope != "" {
 		where = scope
 	}
-	masked, err := maskExcludedClause(ctx, arg)
+	masked, err := maskExcludedClause(ctx, tx, arg)
 	if err != nil {
 		return "", false, err
 	}

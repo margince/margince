@@ -74,7 +74,7 @@ func (f *fakeReadStore) ReleaseExtractionRead(context.Context, ids.UUID, time.Ti
 	return nil
 }
 
-func (f *fakeReadStore) OpenAttachment(
+func (f *fakeReadStore) OpenAttachmentToRead(
 	context.Context, ids.UUID,
 ) (crmcontracts.Attachment, io.ReadCloser, error) {
 	if f.openErr != nil {

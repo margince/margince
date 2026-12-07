@@ -299,7 +299,7 @@
   inset-inline-start: 50%;
   border-inline-start: 1px solid var(--borderStrong);
 }
-.standing-timeline-mark:hover,
+.standing-timeline-mark:hover:where(:not(:disabled, [aria-disabled="true"])),
 .standing-timeline-mark[aria-expanded="true"] {
   border-color: var(--accent);
   color: var(--accentText);

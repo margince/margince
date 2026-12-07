@@ -128,7 +128,12 @@ const publishedToolCeiling = 48
 //
 // It is the measured size plus room for a copy fix, and no room for a new
 // action's text. Raising it is a decision made in the pull request that needs it.
-const publishedCatalogByteCeiling = 251_700
+// Raised by 100 bytes for the restore_report action and the archived argument
+// of read_reporting, which keep an archived report reachable through MCP.
+// Raised by 400 bytes for the file_document_on_contract and
+// detach_document_from_contract actions of change_activities, which file a
+// document as contract paper and take it off.
+const publishedCatalogByteCeiling = 251_200
 
 type mcpInfoFile struct {
 	Totals struct {

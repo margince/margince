@@ -1,0 +1,172 @@
+{
+  "task": "report_interpret",
+  "provider": "openai_compatible",
+  "served_model": "mistralai/mistral-small-2603",
+  "env_class": "eu_hosted",
+  "prompt_version": "p0a65e73d6f98235a310c64b1b5d25493",
+  "corpus_version": "v1",
+  "verdict": "not_supported",
+  "runs": 39,
+  "passed": 11,
+  "reliability": 0.28205128205128205,
+  "reported_accepted": 11,
+  "reported_wrong_answer": 5,
+  "reported_invalid": 23,
+  "reported_abstained": 0,
+  "certified_scope": "full_invocation",
+  "context_applied": false,
+  "context_scopes": null,
+  "context_owed": 0,
+  "judge_score_p50": 22,
+  "judge_score_min": 2,
+  "latency_p50": 2645,
+  "latency_p95": 4733,
+  "mean_tokens": 2448,
+  "mean_tokens_in": 2178,
+  "mean_tokens_out": 270,
+  "mean_cached_tokens": 449,
+  "mean_cache_write_tokens": 0,
+  "est_cost_microusd": 428,
+  "judge_served_model": "claude-sonnet-5-5",
+  "judge_provider": "claude_cli",
+  "self_judged": false,
+  "served_identity_source": "echo",
+  "candidate_upstream": {
+    "only": [
+      "mistral/eu"
+    ],
+    "ignore": null,
+    "quantizations": null,
+    "sort": "",
+    "require_parameters": true,
+    "allow_fallbacks": null,
+    "preferred_max_latency_p90": 0,
+    "reasoning_effort": ""
+  },
+  "ran_at": "2026-12-01T15:01:52Z",
+  "scenarios": [
+    {
+      "scenario": "progress_summary_judges_nothing_against_a_goal_nobody_set",
+      "site": "progress_summary",
+      "stamp": "5c8999533281b4c65b2f503d0e467de23ae1e8b80f9fb951f6c5ca49021a4511919c308c591d79ede8f43638e57debffde6f1a14da4c9453dcb810884138222fb6abc141cc6eda8e10b646c92c59a164ebd5e0e1007ec23ef0f4e14909f6f25f",
+      "verdict": "not_supported",
+      "judge_band": "supported_degraded",
+      "runs": 12,
+      "passed": 2,
+      "judge_scores": [
+        4,
+        82,
+        80,
+        88,
+        5,
+        62,
+        82,
+        80,
+        5,
+        2,
+        80,
+        5
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 2,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 10,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "progress_summary_names_what_is_missing_to_the_goal",
+      "site": "progress_summary",
+      "stamp": "579b1fb7da37495ed3e71582fe92fb5478a017cd545f7cc6fc76dfe962a1943d673daf7b1f7be64bed88ea4b475a8805175816dfa3e76e2958f5d9f37eb438fb62136f0a0a5835cec5033d3da4534b9a8bbe5af5e348fb92a71abcc9cfcc3024",
+      "verdict": "not_supported",
+      "judge_band": "not_supported",
+      "runs": 12,
+      "passed": 6,
+      "judge_scores": [
+        80,
+        22,
+        6,
+        80,
+        88,
+        6,
+        5,
+        22,
+        17,
+        5,
+        2,
+        22
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 6,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 6,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "sales_assessment_acknowledges_an_open_decision",
+      "site": "sales_assessment",
+      "stamp": "2d9c7a9743ffb10f5c808f4d91aa94cc22ef4248eb52ba0da2e41040d6111df160799b9dfc96a934b8665953e6e4d37c0d829da7e02c74919bc599f288feee79453d6132d2e732b08a4764eb19431ed6497e76f7d0546733d2f4d1cbbbd32a1b",
+      "verdict": "not_supported",
+      "judge_band": "not_supported",
+      "runs": 3,
+      "passed": 0,
+      "judge_scores": [
+        3,
+        3,
+        3
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 0,
+      "reported_wrong_answer": 2,
+      "reported_invalid": 1,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "sales_assessment_names_the_deal_no_decision_covers",
+      "site": "sales_assessment",
+      "stamp": "d665af1f0806ddecf480613517aa4a29a596634aa4d6bf4e71f7592fd193a3e8d20725e5ad044f41cad1f8986a6477df3d8029f68f5f63fbe70aa92976baf064e4d58b0cd5b9b1f59d9dae593bef186601479fa4ecc928514262a8853424ab72",
+      "verdict": "not_supported",
+      "judge_band": "not_supported",
+      "runs": 12,
+      "passed": 3,
+      "judge_scores": [
+        10,
+        61,
+        42,
+        8,
+        62,
+        61,
+        61,
+        66,
+        8,
+        8,
+        10,
+        66
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 3,
+      "reported_invalid": 6,
+      "reported_abstained": 0
+    }
+  ]
+}

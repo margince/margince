@@ -6,7 +6,6 @@
 package gates
 
 import (
-	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -21,11 +20,15 @@ type nameValues struct {
 
 func itoaToken(i int) string { return strconv.Itoa(i) }
 
-// binderAt is the innermost binder of name whose scope holds token at.
+// binderAt is the innermost binder of name whose scope holds token at. A name
+// in what a binder walks or assigns is evaluated outside that binder.
 func (f *jsFile) binderAt(name string, at int) (jsBinder, bool) {
 	var found jsBinder
 	ok := false
 	for _, binder := range f.binders[name] {
+		if at >= binder.source.from && at < binder.source.to {
+			continue
+		}
 		if at >= binder.from && at <= binder.to && (!ok || binder.from >= found.from) {
 			found, ok = binder, true
 		}
@@ -51,23 +54,37 @@ func (f *jsFile) indexBinders() {
 			switch {
 			case open < 0:
 			case bare:
-				f.bind(tr.word(open), scope)
+				f.bind(open, scope)
 			default:
 				f.bindParams(open, scope)
 			}
-		case slices.Contains(jsDeclarers, tr.word(i)) && (tr.is(i+1, "{") || tr.is(i+1, "[")) && tr.is(tr.match[i+1]+1, "="):
-			assigned := tr.match[i+1] + 2
-			scope := jsBinder{kind: patternBinder, at: i, from: 0, to: len(tr.tokens), source: tsSpan{assigned, f.statementEnd(assigned)}}
-			if block := tr.parent[i]; block >= 0 {
-				scope.from, scope.to = block, tr.match[block]
+		case slices.Contains(jsDeclarers, tr.word(i)):
+			for _, target := range f.declarators(i) {
+				if (tr.is(target, "{") || tr.is(target, "[")) && tr.is(tr.match[target]+1, "=") {
+					f.bindDeclaredPattern(i, target)
+				}
 			}
-			f.bindPattern(i+1, scope)
 		}
 	}
 }
 
-func (f *jsFile) bind(name string, binder jsBinder) {
-	if name != "" {
+func (f *jsFile) bindDeclaredPattern(declarer, target int) {
+	tr := f.tree
+	assigned := tr.match[target] + 2
+	scope := jsBinder{kind: patternBinder, at: declarer, from: 0, to: len(tr.tokens), source: tsSpan{assigned, f.statementEnd(assigned)}}
+	switch block := tr.parent[declarer]; {
+	case tr.word(declarer) == "var":
+		held := f.functionScope(block)
+		scope.from, scope.to = max(held.from, 0), held.to
+	case block >= 0:
+		scope.from, scope.to = block, tr.match[block]
+	}
+	f.bindPattern(target, scope)
+}
+
+func (f *jsFile) bind(target int, binder jsBinder) {
+	if name := f.tree.word(target); name != "" {
+		binder.target = target
 		f.binders[name] = append(f.binders[name], binder)
 	}
 }
@@ -89,7 +106,7 @@ func (f *jsFile) bindParams(open int, scope jsBinder) {
 			f.bindPattern(first, binder)
 			continue
 		}
-		f.bind(tr.word(first), binder)
+		f.bind(first, binder)
 	}
 }
 
@@ -107,7 +124,7 @@ func (f *jsFile) bindTarget(target int, scope jsBinder) {
 		f.bindPattern(target, scope)
 		return
 	}
-	f.bind(f.tree.word(target), scope)
+	f.bind(target, scope)
 }
 
 // bindPattern binds each name a destructuring pattern holds: `name`,
@@ -135,7 +152,7 @@ func (f *jsFile) bindPattern(open int, scope jsBinder) {
 			f.bindPattern(target, binder)
 			continue
 		}
-		f.bind(tr.word(target), binder)
+		f.bind(target, binder)
 	}
 }
 
@@ -191,16 +208,17 @@ func (r *tsReader) patternValues(file string, binder jsBinder, depth int) []path
 	if binder.source.to <= binder.source.from {
 		return nil
 	}
-	return r.spanValues(file, binder.from-1, binder.source, binder.keys, depth)
+	return r.spanValues(file, binder.source, binder.keys, depth)
 }
 
 // spanValues follows keys into the literal a span holds, through the names that
-// hold one. A key is a property of an object, or "" for each element of a list.
-func (r *tsReader) spanValues(file string, at int, span tsSpan, keys []string, depth int) []pathValue {
+// hold one, each bound where the span uses it. A key is a property of an object,
+// or "" for each element of a list.
+func (r *tsReader) spanValues(file string, span tsSpan, keys []string, depth int) []pathValue {
 	parsed := r.files[file]
 	tr := parsed.tree
 	if len(keys) == 0 {
-		return r.eval(file, at, parsed.text(span.from, span.to), depth)
+		return r.eval(file, span.from, parsed.text(span.from, span.to), depth)
 	}
 	if depth > maxEvalDepth || span.to <= span.from {
 		return nil
@@ -210,18 +228,22 @@ func (r *tsReader) spanValues(file string, at int, span tsSpan, keys []string, d
 	case tr.is(first, "{") && keys[0] != "":
 		for _, entry := range tr.entries(first) {
 			if entry.key == keys[0] {
-				return r.spanValues(file, at, entry.value, keys[1:], depth+1)
+				return r.spanValues(file, entry.value, keys[1:], depth+1)
 			}
 		}
 	case tr.is(first, "[") && keys[0] == "":
 		var out []pathValue
 		for _, element := range tr.split(first) {
-			out = append(out, r.spanValues(file, at, element, keys[1:], depth+1)...)
+			out = append(out, r.spanValues(file, element, keys[1:], depth+1)...)
 		}
 		return out[:min(len(out), maxPathValues)]
 	case span.to == first+1 && tr.word(first) != "":
-		if start, ok := parsed.initialiser(tr.word(first)); ok {
-			return r.spanValues(file, at, tsSpan{start, parsed.statementEnd(start)}, keys, depth+1)
+		binder, scoped, declared := parsed.bindingAt(tr.word(first), first)
+		switch {
+		case scoped && binder.source.to > binder.source.from:
+			return r.spanValues(file, binder.source, slices.Concat(binder.keys, keys), depth+1)
+		case declared.init >= 0:
+			return r.spanValues(file, tsSpan{declared.init, parsed.statementEnd(declared.init)}, keys, depth+1)
 		}
 	}
 	return nil
@@ -276,7 +298,8 @@ func (f *jsFile) functionNamed(name string) bool {
 }
 
 // callSites are the names function is called by: in its own file, in each file
-// that imports it, and through each file that re-exports it.
+// that imports it, and through each file that re-exports it. A passage's name
+// is dotted after a namespace re-export, as in docs.readDoc.
 func (r *tsReader) callSites(file, function string) []jsImport {
 	sites := []jsImport{{file: file, local: function}}
 	type passage struct{ file, name string }
@@ -285,22 +308,31 @@ func (r *tsReader) callSites(file, function string) []jsImport {
 	for len(queue) > 0 {
 		next := queue[0]
 		queue = queue[1:]
+		if strings.Count(next.name, ".") > maxEvalDepth {
+			r.mark("a namespace re-exported deeper than the census follows")
+			continue
+		}
 		if seen[next] {
 			continue
 		}
 		seen[next] = true
+		head, rest, dotted := strings.Cut(next.name, ".")
+		within := func(local string) string {
+			if dotted {
+				return local + "." + rest
+			}
+			return local
+		}
 		for _, imported := range r.importers[next.file] {
 			switch {
 			case imported.reexport && imported.original == "*" && imported.local != "*":
-				for _, consumer := range r.importers[imported.file] {
-					if consumer.original == imported.local {
-						sites = append(sites, jsImport{file: consumer.file, local: consumer.local + "." + next.name})
-					}
-				}
-			case imported.reexport && (imported.original == next.name || imported.local == "*"):
-				queue = append(queue, passage{imported.file, cmp.Or(strings.Trim(imported.local, "*"), next.name)})
-			case imported.original == next.name:
-				sites = append(sites, imported)
+				queue = append(queue, passage{imported.file, imported.local + "." + next.name})
+			case imported.reexport && imported.local == "*":
+				queue = append(queue, passage{imported.file, next.name})
+			case imported.reexport && imported.original == head:
+				queue = append(queue, passage{imported.file, within(imported.local)})
+			case imported.original == head:
+				sites = append(sites, jsImport{file: imported.file, local: within(imported.local)})
 			case imported.original == "*":
 				sites = append(sites, jsImport{file: imported.file, local: imported.local + "." + next.name})
 			}

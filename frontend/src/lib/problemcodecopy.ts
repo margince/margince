@@ -4,6 +4,38 @@
 import type { MessageKey } from "../i18n/en";
 import { problemCode, problemDetails, problemFieldErrors } from "./problembody";
 
+// The provider checks of a chat account's credentials; each detail is English.
+// Each code maps to its key under connectors.business.refused.
+type BusinessRefusal<K> = K extends `connectors.business.refused.${infer Name}`
+  ? Name
+  : never;
+
+const CHAT_CREDENTIAL_REFUSALS: Readonly<
+  Record<string, BusinessRefusal<MessageKey>>
+> = {
+  whatsapp_token_rejected: "tokenRejected",
+  whatsapp_app_secret_mismatch: "appSecretMismatch",
+  whatsapp_permission_missing: "permissionMissing",
+  whatsapp_account_not_readable: "accountNotReadable",
+  whatsapp_number_not_in_account: "numberNotInAccount",
+  whatsapp_subscription_unconfirmed: "subscriptionUnconfirmed",
+  whatsapp_unreachable: "metaUnreachable",
+  whatsapp_setup_refused: "metaRefused",
+  whatsapp_two_step_pin_set: "twoStepPinSet",
+  zalo_oa_mismatch: "zaloOAMismatch",
+  zalo_grant_refused: "zaloGrantRefused",
+  zalo_token_spent: "zaloTokenSpent",
+  zalo_unreachable: "zaloUnreachable",
+  zalo_setup_refused: "zaloRefused",
+};
+
+function chatCredentialRefusalCopy(): [string, MessageKey][] {
+  return Object.entries(CHAT_CREDENTIAL_REFUSALS).map(([code, name]) => [
+    code,
+    `connectors.business.refused.${name}`,
+  ]);
+}
+
 // Wire codes whose server detail is not a sentence for this screen's reader,
 // and the catalog copy problemDetail (problem.ts) shows in its place.
 export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
@@ -31,6 +63,8 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["provider_unavailable", "common.providerUnavailable"],
   ["calendar_unavailable", "scheduling.calendarUnavailable"],
   ["permission_denied", "common.permissionDenied"],
+  // The record is visible but not the caller's to change; the detail is English.
+  ["attach_authority", "common.attachAuthority"],
   ["consumer_mail_domain", "captureValue.consumerMail"],
   ["seat_tier_insufficient", "common.seatReadOnly"],
   ["trial_ended", "common.trialEnded"],
@@ -55,16 +89,32 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["contact_holds_email", "common.duplicate.contactHolds"],
   ["slot_taken", "common.duplicate.slotTaken"],
   ["import_source_busy", "import.sourceBusy"],
+  ...chatCredentialRefusalCopy(),
   // The team chat link refusals: each detail is an English API sentence.
   ["channel_bot_not_connected", "channelLink.refused.botNotConnected"],
   ["channel_not_found", "channelLink.refused.channelNotFound"],
   ["channel_ambiguous", "channelLink.refused.channelAmbiguous"],
   ["channel_name_refused", "channelLink.refused.nameRefused"],
+  ["channel_name_taken", "channelLink.refused.nameTaken"],
   ["channel_not_private", "channelLink.refused.channelNotPrivate"],
   ["channel_bot_not_member", "channelLink.refused.botNotMember"],
   ["channel_already_linked", "channelLink.refused.channelAlreadyLinked"],
   ["record_already_linked", "channelLink.refused.recordAlreadyLinked"],
   ["channel_provider_unreachable", "channelLink.refused.providerUnreachable"],
+  [
+    "channel_conversation_already_chosen",
+    "channelLink.refused.conversationAlreadyChosen",
+  ],
+  [
+    "channel_conversations_unsupported",
+    "channelLink.refused.conversationsUnsupported",
+  ],
+  ["channel_member_not_in_chat", "channelLink.refused.memberNotInChat"],
+  [
+    "channel_member_not_in_app_audience",
+    "channelLink.refused.memberNotInAppAudience",
+  ],
+  ["channel_member_not_added", "channelLink.refused.memberNotAdded"],
   ["website_form_busy", "webForms.handlingBusy"],
   // The server's detail lists the closed vocabulary by its wire spellings.
   ["win_evidence_required", "deals.winEvidenceRequired"],
@@ -82,6 +132,7 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["legal_entity_has_members", "legalEntities.hasMembers"],
   ["legal_entity_is_assessed_against", "legalEntities.assessedAgainst"],
   ["legal_entity_name_taken", "legalEntities.nameTaken"],
+  ["legal_entity_restore_name_taken", "legalEntities.restoreNameTaken"],
   ["invalid_iban", "legalEntities.invalidIban"],
   ["invalid_bic", "legalEntities.invalidBic"],
   ["invalid_country", "legalEntities.invalidCountry"],
@@ -121,9 +172,44 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["fx_rate_currency", "settings.rates.fromNotCurrency"],
   ["fx_rate_positive", "settings.rates.rateNotPositive"],
   ["fx_rate_past", "settings.rates.pastDate"],
+  // A target month a published sales goal plan owns; the detail is English.
+  ["plan_owned", "reporting.targetPlanOwned"],
   // A member's own profile that is not a LinkedIn profile.
   ["linkedin_profile_url_invalid", "common.linkedinProfileInvalid"],
 ]);
+
+// A refused custom interval, by the reason the server or the date fields
+// name. A reason this build does not know reads as the general sentence.
+const INTERVAL_REFUSAL_COPY: Readonly<Record<string, MessageKey>> = {
+  interval_missing: "reporting.interval.missing",
+  end_before_start: "reporting.interval.endBeforeStart",
+  longer_than_a_year: "reporting.interval.tooLong",
+  starts_after_cutoff: "reporting.interval.afterCutoff",
+};
+
+export function intervalRefusalCopy(reason: unknown): MessageKey {
+  const known =
+    typeof reason === "string" && Object.hasOwn(INTERVAL_REFUSAL_COPY, reason)
+      ? INTERVAL_REFUSAL_COPY[reason]
+      : undefined;
+  return known ?? "reporting.interval.invalid";
+}
+
+export function reportingIntervalCopy(
+  problem: unknown,
+): MessageKey | undefined {
+  if (problemCode(problem) !== "reporting_interval_invalid") return undefined;
+  return intervalRefusalCopy(problemDetails(problem)?.reason);
+}
+
+// An archived record's refusal: the words ask for a restore only when the
+// record's kind has one, which the server says in details.restorable.
+export function archivedRecordCopy(problem: unknown): MessageKey | undefined {
+  if (problemCode(problem) !== "record_archived") return undefined;
+  return problemDetails(problem)?.restorable === true
+    ? "common.recordArchived.restorable"
+    : "common.recordArchived";
+}
 
 // The held refusal names no record; its words depend only on whether the
 // colleague who holds the contact was asked to share it.

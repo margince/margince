@@ -27,6 +27,7 @@ func TestTheCertExportsReachTheWholePlan(t *testing.T) {
 		return Sentence{Text: text, Evidence: cite(id)}
 	}
 	plan := Plan{
+		Intent:    &Intent{Sentence: line("intent-text", "id-intent")},
 		Objective: &Objective{Sentence: line("objective-text", "id-objective")},
 		Opening:   new(line("opening-text", "id-opening")),
 		TopRisk: &Risk{
@@ -43,28 +44,14 @@ func TestTheCertExportsReachTheWholePlan(t *testing.T) {
 			Ask: "question-ask", Why: "question-why", ListenFor: "question-listen",
 			Evidence: cite("id-question"),
 		}},
-		Scenarios: []Scenario{{
-			Label: "scenario-label", Play: "scenario-play", Evidence: cite("id-scenario"),
-		}},
 		Arc: []ArcSentence{{Summary: line("arc-summary", "id-arc")}},
-		Advance: Advance{
-			Minimum:  line("minimum-text", "id-minimum"),
-			Best:     line("best-text", "id-best"),
-			Fallback: line("fallback-text", "id-fallback"),
-		},
-		Unknowns: []Unknown{{
-			Kind:     crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownNoOpenDeal,
-			Question: "unknown-question",
-		}},
 	}
 
 	prose := PlanProse(plan)
 	for _, planted := range []string{
-		"objective-text", "opening-text", "risk-text", "say-text", "show-text",
-		"avoid-text", "ask-question", "ask-basis", "ask-prepare", "question-ask",
-		"question-why", "question-listen", "scenario-label", "scenario-play",
-		"arc-summary", "minimum-text", "best-text", "fallback-text",
-		"unknown-question",
+		"intent-text", "objective-text", "opening-text", "risk-text", "say-text",
+		"show-text", "avoid-text", "ask-question", "ask-basis", "ask-prepare",
+		"question-ask", "question-why", "question-listen", "arc-summary",
 	} {
 		if !strings.Contains(prose, planted) {
 			t.Errorf("PlanProse does not reach %q; a cert run cannot see that field", planted)
@@ -72,8 +59,8 @@ func TestTheCertExportsReachTheWholePlan(t *testing.T) {
 	}
 
 	for _, planted := range []string{
-		"id-objective", "id-opening", "id-risk", "id-ask", "id-question",
-		"id-scenario", "id-arc", "id-minimum", "id-best", "id-fallback",
+		"id-intent", "id-objective", "id-opening", "id-risk", "id-ask",
+		"id-question", "id-arc",
 	} {
 		if !PlanCites(plan, planted) {
 			t.Errorf("PlanCites does not reach %q; a plan could cite the right record there and be graded as though it had not", planted)

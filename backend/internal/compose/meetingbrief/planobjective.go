@@ -36,14 +36,11 @@ func (said briefCopy) caveatFor(typ MeetingType) string {
 	}
 }
 
-// objectiveFor is the outcome to earn.
-//
-// It reads the SAME sharpest open claim the goal section names, through the
-// same ranked set, so the two cannot aim the meeting at different things. Where
-// there is no such claim the objective falls to what the meeting's own kind
-// implies, cited to the meeting itself — the record that carries the filing the
-// claim would have come from.
-func objectiveFor(in Input, typ MeetingType, ranked *rankedClaims) *Objective {
+// objectiveFor is the outcome to earn. It reads the goal section's sharpest
+// open claim from the same ranked set, so the two aim at one thing. Else the
+// buyer's request leads (scopesRequest). Else the meeting's kind decides,
+// cited to the meeting itself.
+func objectiveFor(in Input, typ MeetingType, intent *Intent, ranked *rankedClaims) *Objective {
 	caveat := in.words().caveatFor(typ)
 	if ask, ok := ranked.take(openOfKind(kindCommitmentOurs, kindOpenQuestion, kindDecision)); ok {
 		return &Objective{
@@ -51,6 +48,16 @@ func objectiveFor(in Input, typ MeetingType, ranked *rankedClaims) *Objective {
 				Text:     in.words().objectiveLine(ask, typ, in.Now),
 				Nature:   natureRecommendation,
 				Evidence: []Evidence{{EntityType: citeActivity, EntityID: ask.SourceID}},
+			},
+			Caveat: caveat,
+		}
+	}
+	if scopesRequest(intent, typ) {
+		return &Objective{
+			Sentence: Sentence{
+				Text:     fmt.Sprintf(in.words().Say(intentWords.Objective), in.words().asker(intent)),
+				Nature:   natureRecommendation,
+				Evidence: intent.Sentence.Evidence,
 			},
 			Caveat: caveat,
 		}
@@ -72,7 +79,7 @@ func objectiveFor(in Input, typ MeetingType, ranked *rankedClaims) *Objective {
 // objectiveLine turns the sharpest claim into an outcome, softened where the
 // room is not the place to press it.
 func (said briefCopy) objectiveLine(ask ClaimIn, typ MeetingType, now time.Time) string {
-	if typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship {
+	if relationshipRoom(typ) {
 		return fmt.Sprintf(
 			said.Say(objectiveWords.Priority),
 			said.whom(ask), ask.Body)
@@ -112,14 +119,19 @@ func objectiveByType(typ MeetingType, in Input) string {
 	}
 }
 
-// openingFor is the first thing to say.
-//
-// An opener that names something real — the last meeting, the promise
-// outstanding — is the difference between an informed seller and a script. When
-// there is nothing real to name, it opens by asking, which is the honest move
-// and also the right one.
-func openingFor(in Input, typ MeetingType) *Sentence {
+// openingFor is the first thing to say. A buyer request leads over a prior
+// meeting, because it is why the meeting was booked (scopesRequest). An opener
+// names something real, such as the last meeting. With nothing real to name, it
+// opens by asking.
+func openingFor(in Input, typ MeetingType, intent *Intent) *Sentence {
 	said := in.words()
+	if scopesRequest(intent, typ) {
+		return &Sentence{
+			Text:     fmt.Sprintf(said.Say(intentWords.Opening), said.asker(intent)),
+			Nature:   natureRecommendation,
+			Evidence: intent.Sentence.Evidence,
+		}
+	}
 	if len(in.PriorMeetings) > 0 {
 		prior := in.PriorMeetings[0]
 		return &Sentence{
@@ -170,11 +182,12 @@ func topRiskFor(in Input, ranked *rankedClaims) *Risk {
 func responseFor(claim ClaimIn, in Input) Response {
 	said := in.words()
 	if claim.Kind == kindObjection {
+		acknowledge, _ := said.voice(claim, objectiveWords.Acknowledge, objectiveWords.AcknowledgeNoted)
+		avoid, _ := said.voice(claim, objectiveWords.AvoidArgument, objectiveWords.AvoidArgumentNoted)
 		return Response{
-			Say: fmt.Sprintf(
-				said.Say(objectiveWords.Acknowledge), claim.Body),
+			Say:   fmt.Sprintf(acknowledge, claim.Body),
 			Show:  said.Say(objectiveWords.ShowAnswer),
-			Avoid: said.Say(objectiveWords.AvoidArgument),
+			Avoid: avoid,
 		}
 	}
 	return Response{
@@ -184,4 +197,27 @@ func responseFor(claim ClaimIn, in Input) Response {
 		Show:  said.Say(objectiveWords.ShowReady),
 		Avoid: said.Say(objectiveWords.AvoidDate),
 	}
+}
+
+// scopesRequest reports whether the plan turns the request into work: only the
+// buyer's own words, and never in a relationship meeting. A note with no
+// buyer-side author is shown, and the lines built on a request would credit
+// the buyer with it.
+func scopesRequest(intent *Intent, typ MeetingType) bool {
+	return intent != nil && !intent.recordNoted && !relationshipRoom(typ)
+}
+
+// relationshipRoom is a meeting that keeps a relationship warm, where turning
+// a request into scoped work is the wrong move to press.
+func relationshipRoom(typ MeetingType) bool {
+	return typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship
+}
+
+// asker names who made the request, or "the buyer" when the sender matched
+// nobody. The fallback reads in every slot the request lines put it.
+func (said briefCopy) asker(intent *Intent) string {
+	if intent.Author == "" {
+		return said.Say(moveWords.Buyer)
+	}
+	return intent.Author
 }

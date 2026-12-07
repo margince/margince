@@ -28,8 +28,10 @@ var objectiveWords = struct {
 	Opening            langcopy.Phrase
 	Changed            langcopy.Phrase
 	Acknowledge        langcopy.Phrase
+	AcknowledgeNoted   langcopy.Phrase
 	ShowAnswer         langcopy.Phrase
 	AvoidArgument      langcopy.Phrase
+	AvoidArgumentNoted langcopy.Phrase
 	OwnDelay           langcopy.Phrase
 	ShowReady          langcopy.Phrase
 	AvoidDate          langcopy.Phrase
@@ -41,8 +43,8 @@ var objectiveWords = struct {
 	CaveatUnknown:      langcopy.Phrase{En: "Do not assume what this meeting is for. Ask, then plan the rest of the hour.", De: "Setze den Zweck des Gesprächs nicht voraus. Frage danach und plane dann die verbleibende Zeit.", Vi: "Đừng tự cho rằng bạn biết mục đích cuộc họp. Hãy hỏi, rồi lên kế hoạch cho thời gian còn lại."},
 	CaveatDemo:         langcopy.Phrase{En: "Do not tour the product. Show the two things they asked about and stop.", De: "Führe nicht durch das ganze Produkt. Zeige die zwei angefragten Punkte und höre dann auf.", Vi: "Đừng giới thiệu toàn bộ sản phẩm. Chỉ trình bày hai điều họ đã hỏi rồi dừng lại."},
 	Priority:           langcopy.Phrase{En: "Confirm with %s whether this is still a priority, and leave with one dated next step on it: %s", De: "Kläre mit %s, ob dies weiterhin Priorität hat, und vereinbare dazu einen nächsten Schritt mit Termin: %s", Vi: "Xác nhận với %s xem đây có còn là ưu tiên không và thống nhất một bước tiếp theo có ngày cụ thể: %s"},
-	Overdue:            langcopy.Phrase{En: "Close out what we owe %s, overdue since %s, and agree the next step: %s", De: "Erledige, was wir %s schulden und seit %s überfällig ist, und vereinbare den nächsten Schritt: %s", Vi: "Hoàn tất điều chúng ta còn nợ %s, đã quá hạn từ %s, và thống nhất bước tiếp theo: %s"},
-	Answer:             langcopy.Phrase{En: "Leave with %s's answer on: %s", De: "Erhalte die Antwort von %s zu: %s", Vi: "Kết thúc cuộc họp với câu trả lời của %s về: %s"},
+	Overdue:            langcopy.Phrase{En: "Close out what your team owes %s, overdue since %s, and agree the next step: %s", De: "Erledige, was dein Team %s schuldet und seit %s überfällig ist, und vereinbare den nächsten Schritt: %s", Vi: "Hoàn tất điều nhóm của bạn còn nợ %s, đã quá hạn từ %s, và thống nhất bước tiếp theo: %s"},
+	Answer:             langcopy.Phrase{En: "Leave with %s’s answer on: %s", De: "Erhalte die Antwort von %s zu: %s", Vi: "Kết thúc cuộc họp với câu trả lời của %s về: %s"},
 	Unknown:            langcopy.Phrase{En: "Establish what this meeting is for before planning the rest of the hour.", De: "Kläre den Zweck dieses Gesprächs, bevor du die verbleibende Zeit planst.", Vi: "Làm rõ mục đích cuộc họp trước khi lên kế hoạch cho thời gian còn lại."},
 	Discovery:          langcopy.Phrase{En: "Learn what prompted this conversation and who else decides, and earn a second meeting.", De: "Finde heraus, was dieses Gespräch ausgelöst hat und wer mitentscheidet, und gewinne ein zweites Treffen.", Vi: "Tìm hiểu điều gì dẫn đến cuộc trao đổi và ai khác tham gia quyết định, rồi tạo cơ sở cho cuộc họp thứ hai."},
 	Relationship:       langcopy.Phrase{En: "Keep the relationship warm and find out what has changed since you last spoke.", De: "Pflege die Beziehung und finde heraus, was sich seit dem letzten Gespräch verändert hat.", Vi: "Duy trì quan hệ và tìm hiểu điều gì đã thay đổi từ lần trao đổi trước."},
@@ -55,10 +57,12 @@ var objectiveWords = struct {
 	Prior:              langcopy.Phrase{En: "Open on what was agreed at “%s” on %s, and ask what has moved since.", De: "Beginne mit den Vereinbarungen aus „%s“ vom %s und frage, was sich seitdem getan hat.", Vi: "Mở đầu bằng những gì đã thống nhất tại “%s” vào %s và hỏi điều gì đã tiến triển từ đó."},
 	Opening:            langcopy.Phrase{En: "Open by asking what prompted the meeting and what would make the hour worth their time.", De: "Frage zu Beginn nach dem Anlass des Gesprächs und danach, was die Zeit für sie wertvoll machen würde.", Vi: "Mở đầu bằng việc hỏi lý do cuộc họp và điều gì sẽ khiến khoảng thời gian này có giá trị với họ."},
 	Changed:            langcopy.Phrase{En: "Open on what has changed since you last spoke, before proposing anything.", De: "Beginne mit den Veränderungen seit dem letzten Gespräch, bevor du etwas vorschlägst.", Vi: "Mở đầu bằng những thay đổi từ lần trao đổi trước, trước khi đề xuất bất cứ điều gì."},
-	Acknowledge:        langcopy.Phrase{En: "Acknowledge it in their words before answering: “%s” is still open.", De: "Erkenne den Punkt in ihren Worten an, bevor du antwortest: „%s“ ist noch offen.", Vi: "Ghi nhận bằng chính lời của họ trước khi trả lời: “%s” vẫn chưa được giải quyết."},
+	Acknowledge:        langcopy.Phrase{En: "Acknowledge it in their words before answering: “%s” is still open.", De: "Erkenne den Punkt in ihren Worten an, bevor du antwortest: „%s“ steht noch aus.", Vi: "Ghi nhận bằng chính lời của họ trước khi trả lời: “%s” vẫn chưa được giải quyết."},
+	AcknowledgeNoted:   langcopy.Phrase{En: "Ask whether it still stands before answering: “%s” is still open.", De: "Frag vor der Antwort, ob das noch gilt: „%s“ steht noch aus.", Vi: "Hãy hỏi xem điều này còn đúng không trước khi trả lời: “%s” vẫn còn mở."},
 	ShowAnswer:         langcopy.Phrase{En: "The record that answers it, or the contact who can.", De: "Der Beleg, der die Frage beantwortet, oder der Kontakt, der es kann.", Vi: "Bản ghi trả lời vấn đề đó hoặc người có thể trả lời."},
 	AvoidArgument:      langcopy.Phrase{En: "Re-arguing a point they have already made twice.", De: "Einen bereits zweimal vorgebrachten Punkt erneut auszudiskutieren.", Vi: "Tranh luận lại về một điểm họ đã nêu hai lần."},
-	OwnDelay:           langcopy.Phrase{En: "Own the delay plainly and name a date: we owe %s on “%s”.", De: "Übernimm klar die Verantwortung für die Verzögerung und nenne einen Termin: Wir schulden %s etwas zu „%s“.", Vi: "Thẳng thắn nhận trách nhiệm về sự chậm trễ và nêu ngày cụ thể: chúng ta còn nợ %s về “%s”."},
+	AvoidArgumentNoted: langcopy.Phrase{En: "Arguing the point before you know it still holds.", De: "Den Punkt zu diskutieren, bevor klar ist, ob er noch gilt.", Vi: "Tranh luận về điểm này trước khi biết nó còn đúng hay không."},
+	OwnDelay:           langcopy.Phrase{En: "Own the delay plainly and name a date: your team owes %s on “%s”.", De: "Übernimm klar die Verantwortung für die Verzögerung und nenne einen Termin: Dein Team schuldet %s etwas zu „%s“.", Vi: "Thẳng thắn nhận trách nhiệm về sự chậm trễ và nêu ngày cụ thể: nhóm của bạn còn nợ %s về “%s”."},
 	ShowReady:          langcopy.Phrase{En: "What is actually ready, and what the remaining step is.", De: "Was tatsächlich fertig ist und welcher Schritt noch fehlt.", Vi: "Điều gì thực sự đã sẵn sàng và bước nào còn lại."},
-	AvoidDate:          langcopy.Phrase{En: "Promising a date nobody on our side has agreed to.", De: "Einen Termin zuzusagen, dem auf unserer Seite niemand zugestimmt hat.", Vi: "Hứa một ngày mà phía chúng ta chưa ai đồng ý."},
+	AvoidDate:          langcopy.Phrase{En: "Promising a date nobody on your team has agreed to.", De: "Einen Termin zuzusagen, dem in deinem Team niemand zugestimmt hat.", Vi: "Hứa một ngày mà chưa ai trong nhóm của bạn đồng ý."},
 }

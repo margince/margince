@@ -183,6 +183,9 @@ func (s *Store) ArchiveRoom(ctx context.Context, id ids.DealRoomID, ifVersion *i
 	}
 	var out crmcontracts.DealRoom
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if _, err := storekit.LockRow(ctx, tx, roomObject, id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		current, err := readRoom(ctx, tx, id)
 		if err != nil {
 			return err
@@ -192,12 +195,11 @@ func (s *Store) ArchiveRoom(ctx context.Context, id ids.DealRoomID, ifVersion *i
 		if err := ensureDealRetractable(ctx, tx, current); err != nil {
 			return err
 		}
-		if current.ArchivedAt != nil {
-			if err := storekit.EnsureIfMatchIn(ctx, tx, roomObject, id.UUID, ifVersion, storekit.IncludeArchived); err != nil {
-				return err
+		if archived, err := auth.ArchivedAlready(ctx, tx, roomObject, id.UUID); err != nil || archived {
+			if err == nil {
+				out, err = readRoom(ctx, tx, id)
 			}
-			out = current
-			return nil
+			return err
 		}
 		if err := archiveRoomTx(ctx, tx, current, ifVersion); err != nil {
 			return err
@@ -238,4 +240,13 @@ func archiveRoomTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, i
 		return fmt.Errorf("emit deal_room.archived: %w", err)
 	}
 	return nil
+}
+
+// refuseArchivedRoom answers ErrArchived for an archived room the caller can
+// read, and ErrNotFound for one the caller cannot.
+func refuseArchivedRoom(ctx context.Context, tx pgx.Tx, id ids.DealRoomID) error {
+	if _, err := readRoom(ctx, tx, id); err != nil {
+		return err
+	}
+	return auth.RefuseArchived(ctx, tx, roomObject, id.UUID)
 }

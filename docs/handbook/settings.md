@@ -130,13 +130,13 @@ Seeing the rates needs the permission to read exchange rates. The Admin and Ops 
 ### How do I add a second company we work under?
 <!-- opens: settings/company -->
 
-**Legal entities** lists the companies you work under, each with its **Country** and **Jurisdiction**. Every installation starts with one, marked **Default**. It takes its name, address, VAT ID and logo from the company profile, so you change those on the company form. A colleague nobody has assigned works for the default. A colleague's booking page shows the company they work for. Where the default has no legal name or **Country** of its own, its row says **From the company profile**.
+**Legal entities** lists the companies you work under, each with its **Country** and **Jurisdiction**. Every installation starts with one, marked **Default**. It takes its name, address, VAT ID and logo from the company profile, so you change those on the company form. Its legal name is the one confirmed on the company profile, and until there is one its row says **From the company profile**. Its **Country** is the one chosen on **Settings → Compliance → Jurisdiction**. A colleague nobody has assigned works for the default, and a colleague's booking page shows the company they work for.
 
 An Admin adds another with **New legal entity**: its name, legal name, **Country** (where its address is) and **Jurisdiction** (the law it follows). Of the roles Margince ships, only Admin may change them, and a custom role can be given that permission too. Every other role sees the list and cannot change it. The ones you add can also say what they sell and to whom. On a company you can then choose which of them its fit rating is measured against. A new offer is issued by the company its writer works for; see [Offers and the rate card](offers-and-products.md).
 
 To change one, open the menu on its row and choose **Edit**. The form holds its address, VAT ID, register entry, **Bank details**, document language, imprint, mail signature template, what it sells and its logo. **Save** stores only what you changed. A logo is stored as soon as you choose it with **Edit** and **Upload logo** under the logo. For the default the form holds only its **Bank details**, document language and imprint. It shows the law of the default, which you choose on **Settings → Compliance → Jurisdiction**.
 
-**Archive** in the same menu takes one off the list, and the default cannot be archived. Margince also refuses while colleagues still work for it or companies are rated against it. It then says what to change first. Once there are two, the **Members** page shows a **Legal entity** column, where an Admin chooses which one each colleague works for.
+**Archive** in the same menu moves one to **Archived**, where nobody can be assigned to it, and the default cannot be archived. Margince also refuses while colleagues still work for it or companies are rated against it. It then says what to change first. **Archived** shows above the list once one is archived, and **Restore** in a row's menu there puts it back in use. Restore is refused while another company in use, or the company profile, has its name, so rename that one first. Once there are two, the **Members** page shows a **Legal entity** column, where an Admin chooses which one each colleague works for.
 ## Sign-in and security
 
 The Sign-in and security page in Settings (group **Company**) holds how members sign in to the installation, and the Google and Microsoft apps. Admin and Ops change it; Management can read it.
@@ -179,7 +179,7 @@ The Integrations page in Settings (group **Data**) shows what the installation i
 
 **Telegram bot** is the one bot that sends and receives messages for the whole company. Admin and Ops connect or change it; other readers see which bot it is. Forms on your website have a page of their own, **Website forms**; see [Connecting your website](connect-your-website.md). **Shared mailboxes** are mailboxes no one user owns, such as sales@, each read by one team. Only admins connect one, change its team or whether its mail is held or shared, import its older mail, or disconnect it. See [Shared mailboxes](who-can-see-an-email.md#shared-mailboxes).
 
-The **Customer messaging** group of **Messaging accounts** connects company accounts and chooses the team that reads their messages. See [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md).
+The **Customer messaging** group of **Messaging accounts** connects company accounts and chooses the team that reads their messages. **Add customer channel** there takes you through one channel step by step, checks what it can, and ends with a test message. **Connect account** in the WhatsApp or Zalo panel opens the same steps. **Connect with Meta** for WhatsApp leaves the steps before the test message. See [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md).
 
 ## Extensions
 

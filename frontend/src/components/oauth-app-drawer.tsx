@@ -75,7 +75,23 @@ const drawerCopy = {
     removeOthers: "oauthApp.microsoft.removeOthers",
     removeSignIn: "oauthApp.microsoft.removeSignIn",
   },
+  meta: {
+    title: "oauthApp.drawer.meta.title",
+    intro: "oauthApp.drawer.meta.intro",
+    value: "oauthApp.drawer.meta.value",
+    unlockMail: "oauthApp.unlock.whatsapp",
+    save: "oauthApp.meta.save",
+    removeTitle: "oauthApp.meta.removeConfirmTitle",
+    removeSecret: "oauthApp.meta.removeSecret",
+    removeUsedBy: "oauthApp.meta.removeUsedBy",
+    removeOthers: "oauthApp.meta.removeOthers",
+    removeSignIn: "oauthApp.meta.removeOthers",
+  },
 } as const;
+
+// Slack and Meta apps serve messaging only: no calendar and no sign-in.
+const messagingOnly = (provider: Vendor) =>
+  provider === "slack" || provider === "meta";
 
 /**
  * Setting up one vendor's app: the console steps of `OAuthAppSteps`, ending in
@@ -165,11 +181,13 @@ function SetupForm({
   const id =
     clientId ?? (state?.origin === "stored" ? (status?.client_id ?? "") : "");
   const directory = tenant ?? status?.tenant ?? "";
+  const signup = useSignupConfig(provider, status?.config_id);
   const ready =
     status !== undefined &&
     lockReason === undefined &&
     id.trim() !== "" &&
-    clientSecret.trim() !== "";
+    clientSecret.trim() !== "" &&
+    !signup.missing;
   const locked = !canManage || save.isPending || lockReason !== undefined;
   // Held while the PUT is out too: a reload then still warns, and a refused
   // save keeps the draft claimed. The drawer itself will not close meanwhile.
@@ -177,7 +195,8 @@ function SetupForm({
     clientId !== undefined ||
     tenant !== undefined ||
     clientSecret !== "" ||
-    signingSecret !== "";
+    signingSecret !== "" ||
+    signup.dirty;
   useUnsavedGuard(dirty);
   // Cancel asks as Escape and the X do. A save closes without asking.
   const [asking, setAsking] = useState(false);
@@ -191,6 +210,7 @@ function SetupForm({
         ...(provider === "slack"
           ? { signingSecret: signingSecret.trim() }
           : {}),
+        ...signup.sent,
         tenant: directory.trim(),
       },
       {
@@ -209,10 +229,10 @@ function SetupForm({
       <DrawerBody className="oauthapp-drawer-body">
         <p className="t-body">{t(copy.value, { company })}</p>
         <div className="oauthapp-unlocks">
-          <Chip icon={provider === "slack" ? MessagesSquare : Mail}>
+          <Chip icon={messagingOnly(provider) ? MessagesSquare : Mail}>
             {t(copy.unlockMail)}
           </Chip>
-          {provider !== "slack" && (
+          {!messagingOnly(provider) && (
             <>
               <Chip icon={CalendarDays}>{t("oauthApp.unlock.calendar")}</Chip>
               <Chip icon={LogIn}>{t("oauthApp.unlock.signIn")}</Chip>
@@ -284,6 +304,7 @@ function SetupForm({
               )}
             </Field>
           )}
+          <SignupConfigField signup={signup} disabled={locked} />
           {/* Google has no directories, and a field that silently does
                 nothing is worse than none. */}
           {provider === "microsoft" && (
@@ -367,6 +388,49 @@ export function RedirectAddressesDialog({
   );
 }
 
+/** The Embedded Signup configuration id a Meta app needs, as a draft. */
+function useSignupConfig(provider: Vendor, stored: string | undefined) {
+  const [edited, setEdited] = useState<string | undefined>(undefined);
+  const value = edited ?? stored ?? "";
+  const needed = provider === "meta";
+  return {
+    needed,
+    value,
+    set: setEdited,
+    dirty: edited !== undefined,
+    missing: needed && value.trim() === "",
+    sent: needed ? { configId: value.trim() } : {},
+  };
+}
+
+function SignupConfigField({
+  signup,
+  disabled,
+}: Readonly<{
+  signup: ReturnType<typeof useSignupConfig>;
+  disabled: boolean;
+}>) {
+  const t = useT();
+  if (!signup.needed) return null;
+  return (
+    <Field
+      label={t("oauthApp.configId")}
+      hint={t("oauthApp.configIdHint")}
+      required
+    >
+      {(control) => (
+        <TextInput
+          {...control}
+          value={signup.value}
+          autoComplete="off"
+          disabled={disabled}
+          onChange={(event) => signup.set(event.target.value)}
+        />
+      )}
+    </Field>
+  );
+}
+
 /**
  * Removing a stored app. Typed, because the secret cannot be read back and
  * every mailbox on this vendor connects through it.
@@ -412,7 +476,7 @@ export function RemoveOAuthAppDialog({
       <ConfirmPhraseBox
         title={t("oauthApp.removeImpactTitle")}
         impact={
-          provider === "slack"
+          messagingOnly(provider)
             ? [t(copy.removeSecret), t(copy.removeUsedBy), t(copy.removeOthers)]
             : [
                 t(copy.removeSecret),

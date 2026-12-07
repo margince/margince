@@ -124,7 +124,8 @@
   background: var(--accent);
   border: 2px solid var(--ground);
 }
-.report-chart-point:hover .report-chart-dot,
+.report-chart-point:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .report-chart-dot,
 .report-chart-point:focus-visible .report-chart-dot {
   width: 13px;
   height: 13px;

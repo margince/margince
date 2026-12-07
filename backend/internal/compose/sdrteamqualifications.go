@@ -29,7 +29,7 @@ func readSdrTeamQualifications(ctx context.Context, tx pgx.Tx, seats []ids.UUID,
 	if err != nil {
 		return out, err
 	}
-	fields, _, err := reportingFieldScope(ctx, string(recordTypeLead), "l", reportingLeadFields(reportingLeadsQualified), &b)
+	fields, _, err := reportingFieldScope(ctx, tx, string(recordTypeLead), "l", reportingLeadFields(reportingLeadsQualified), &b)
 	if err != nil {
 		return out, err
 	}

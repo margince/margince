@@ -51,5 +51,5 @@ func (s *ChannelStore) writeAuthority(ctx context.Context, tx pgx.Tx, action pri
 }
 
 func channelAuthorityRefused(err error) bool {
-	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrSeatTierInsufficient)
+	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrSeatTierInsufficient)
 }

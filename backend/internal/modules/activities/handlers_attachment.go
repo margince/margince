@@ -4,6 +4,7 @@
 package activities
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -16,8 +17,20 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// formFlagSet is how a multipart form field spells a boolean flag that is on.
-const formFlagSet = "true"
+// formFlag reads a boolean multipart field: absent or "false" is off, "true"
+// is on. Any other spelling is refused, so a held screenshot is never filed
+// live because its flag was spelled "1" or "True".
+func formFlag(r *http.Request, name string) (bool, *httperr.DetailedError) {
+	const on, off = "true", "false"
+	switch r.FormValue(name) {
+	case "", off:
+		return false, nil
+	case on:
+		return true, nil
+	default:
+		return false, httperr.Validation(name, "invalid", "The "+name+" must be true or false.")
+	}
+}
 
 // multipartSpillBytes is how much of an upload is held in memory before the
 // rest goes to a temp file.
@@ -150,6 +163,13 @@ func (h Handlers) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 		contractID = &parsed
 	}
 
+	hold, badHold := formFlag(r, "hold_for_chat_capture")
+	reuse, badReuse := formFlag(r, "reuse_identical")
+	if bad := cmp.Or(badHold, badReuse); bad != nil {
+		httperr.Write(w, r, bad)
+		return
+	}
+
 	// The part is handed on as a reader, not as bytes: the store hashes it and
 	// streams it to object storage, so the whole file never has to be resident
 	// at once.
@@ -160,10 +180,12 @@ func (h Handlers) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 		ContentType: header.Header.Get("Content-Type"),
 		Content:     file,
 		ContractID:  contractID,
+
+		HoldForChatCapture: hold,
 	}
 	// 200, not 201, when the sender asked for a file the record already holds
 	// instead of a copy, and it was there.
-	att, reused, err := h.store.upload(r.Context(), in, r.FormValue("reuse_identical") == formFlagSet)
+	att, reused, err := h.store.upload(r.Context(), in, reuse)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -301,6 +323,34 @@ func (h Handlers) UpdateAttachmentMetadata(w http.ResponseWriter, r *http.Reques
 		}
 	}
 	out, err := h.store.UpdateAttachmentMetadata(r.Context(), ids.UUID(id), in)
+	if err != nil {
+		writeStoreErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, out)
+}
+
+// FileAttachmentOnContract files an existing document as paper for a contract.
+func (h Handlers) FileAttachmentOnContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	var req crmcontracts.FileAttachmentOnContractRequest
+	if !httperr.Decode(w, r, &req) {
+		return
+	}
+	contractID := ids.UUID(req.ContractId)
+	if contractID == ids.Nil {
+		httperr.Write(w, r, httperr.Validation("contract_id", "required", "The contract_id must name a contract."))
+		return
+	}
+	h.writeContractFiling(w, r, ids.UUID(id), &contractID)
+}
+
+// DetachAttachmentFromContract takes a document off its contract.
+func (h Handlers) DetachAttachmentFromContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	h.writeContractFiling(w, r, ids.UUID(id), nil)
+}
+
+func (h Handlers) writeContractFiling(w http.ResponseWriter, r *http.Request, id ids.UUID, contractID *ids.UUID) {
+	out, err := h.store.SetAttachmentContract(r.Context(), id, contractID)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return

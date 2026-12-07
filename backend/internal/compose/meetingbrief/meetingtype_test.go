@@ -4,6 +4,7 @@
 package meetingbrief
 
 import (
+	"slices"
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -78,7 +79,7 @@ func TestTheMeetingKindIsReadFromWhatTheRecordsSay(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			in := fullInput()
 			tc.shape(&in)
-			got := classifyMeeting(in)
+			got := classifyMeeting(in, nil)
 			if got.Value != tc.want {
 				t.Errorf("meeting kind = %q, want %q (signals %v)", got.Value, tc.want, got.Signals)
 			}
@@ -89,6 +90,19 @@ func TestTheMeetingKindIsReadFromWhatTheRecordsSay(t *testing.T) {
 	}
 }
 
+// A buyer's stated request with nothing else to read makes a first discovery
+// meeting, at medium confidence, and says so in its signals.
+func TestAStatedRequestAloneMakesADiscoveryMeeting(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	got := classifyMeeting(in, &Intent{Author: "Daniel Terwersche"})
+	if got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
+		t.Errorf("meeting kind = %q, want first_discovery", got.Value)
+	}
+	if got.Confidence != crmcontracts.MeetingPlanTierMeetingPlanTierMedium || !slices.Contains(got.Signals, intentSignal) {
+		t.Errorf("confidence = %q, signals %v; want medium with %q", got.Confidence, got.Signals, intentSignal)
+	}
+}
+
 // A subject naming two families must not depend on map iteration order for its
 // answer: the table decides, and it decides the same way every time.
 func TestAConflictingSubjectIsReadInAFixedOrder(t *testing.T) {
@@ -96,7 +110,7 @@ func TestAConflictingSubjectIsReadInAFixedOrder(t *testing.T) {
 	in.Subject = "Demo and pricing"
 	in.Deal = nil
 	for range 20 {
-		if got := classifyMeeting(in); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial {
+		if got := classifyMeeting(in, nil); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial {
 			t.Fatalf("meeting kind = %q, want the first family in the table (commercial)", got.Value)
 		}
 	}
@@ -111,12 +125,12 @@ func TestDiscoverySplitsOnWhetherTheRoomHasMet(t *testing.T) {
 	in.Deal = nil
 	in.Attendees = []AttendeeIn{{ContactID: contactID, FullName: "Ana Roth", FirstTime: true}}
 	in.PriorMeetings = nil
-	if got := classifyMeeting(in); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
+	if got := classifyMeeting(in, nil); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
 		t.Errorf("a room that has never met = %q, want first_discovery", got.Value)
 	}
 
 	in.PriorMeetings = []PriorMeetingIn{{ID: activityID, Subject: "Last time", StartsAt: instantOn(2)}}
-	if got := classifyMeeting(in); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery {
+	if got := classifyMeeting(in, nil); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery {
 		t.Errorf("a room that has met = %q, want followup_discovery", got.Value)
 	}
 }

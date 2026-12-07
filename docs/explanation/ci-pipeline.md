@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: .github/workflows/ci.yml .github/workflows/_lane-frontend.yml .github/workflows/_lane-integration.yml .github/workflows/cache-warm.yml .github/workflows/lint-cache.yml .github/workflows/pace.yml .github/workflows/scheduled.yml .github/workflows/mcp-sweep.yml .github/workflows/_records.yml .github/actions/go-build-cache .github/actions/gate-binaries .github/actions/golangci-cache-key .github/actions/ci-image scripts/ci-verdict.sh scripts/ci-integration-proven.sh scripts/ci-stable-mtimes.sh scripts/pace-workflow.sh .github/actions/go-module-cache -->
+<!-- describes: .github/workflows/ci.yml .github/workflows/_lane-frontend.yml .github/workflows/_lane-integration.yml .github/workflows/cache-warm.yml .github/workflows/lint-cache.yml .github/workflows/pace.yml .github/workflows/scheduled.yml .github/workflows/mcp-sweep.yml .github/workflows/_records.yml .github/actions/go-build-cache .github/actions/gate-binaries .github/actions/golangci-cache-key .github/actions/ci-image scripts/ci-verdict.sh scripts/ci-integration-proven.sh scripts/ci-stable-mtimes.sh scripts/pace-workflow.sh .github/actions/go-module-cache frontend/e2e/sharding.ts -->
 # CI pipeline
 
 The merge gate as GitHub Actions. The workflow is
@@ -280,10 +280,12 @@ waiting. It would sit 9 minutes in the queue behind a unit job of 17 minutes. Ru
 save its runner minutes only on a change that `fe-quality` refuses. That is about one frontend run in
 7, which is cheaper than the wait.
 
-The `uat` lane is **sharded** too: three matrix runners each run a third of the Playwright tests
-(`--shard`). As one job it took longer than every other lane and set the time of the `ci` result. The `ci`
-aggregate reads one result for the three, so one red shard fails it. Each test prints its own time
-in the step's log, because `frontend/playwright.config.ts` sets the `list` reporter for every run.
+The `uat` lane is **sharded** too: three runners each run a third of the Playwright tests
+(`--shard`). Playwright on its own puts the slow axe sweeps of `ac-a11y.spec.ts` on one shard, so
+`frontend/e2e/sharding.ts` deals the tests in turn. Shard counts of running tests differ by one unit
+at most. A suite that runs in order stays whole, and the axe sweeps reach all three shards, as
+`frontend/scripts/e2e-sharding.test.ts` checks. One red shard fails the `ci` aggregate. The `list`
+reporter that `frontend/playwright.config.ts` sets prints each test's time in the log.
 
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
@@ -348,8 +350,8 @@ These jobs are not in `needs`:
     baseline, each as its own change, so a regression has one cause.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
   that is wrong stops no merge. It skips on the merge queue, where `scripts/ci-verdict.sh` fails a skip.
-- `story-plays`: advisory until its time on small and wide diffs is measured. It skips on the
-  merge queue too.
+- `story-plays`: advisory until its false failures are known. A diff of over 1,200 stories skips its captures
+  with a note, to stay inside 20 minutes. It skips on the merge queue too.
 
 `uat` is in the aggregate. It reads no clock. PERF-1 holds a request, and checks that the heading did not
 wait on it; the budget for opening a record belongs to `make bench-mobile`. So a busy runner cannot turn
@@ -422,7 +424,7 @@ and there it pushes out the `main` entries that every PR loads.
 |---|---|---|
 | Gate binaries, `~/go/bin` | [`gate-binaries`](../../.github/actions/gate-binaries/action.yml): the `make -n tools` recipe with its pins filled in, plus `go env GOVERSION` | `cache-warm.yml`, `main-health.yml` and `scheduled.yml`, on a miss on `main` only: the key holds no commit, so a `develop` copy would only take room |
 | golangci analysis, `~/.cache/golangci-lint` | [`golangci-cache-key`](../../.github/actions/golangci-cache-key/action.yml): `go.mod`, `go.sum`, both lint configs, then the commit | `cache-warm.yml` job `plain`, and [`lint-cache.yml`](../../.github/workflows/lint-cache.yml) after each push to `main` or `develop` |
-| Type check and compiler lint, under `frontend/node_modules` | [`frontend-cache-key`](../../.github/actions/frontend-cache-key/action.yml): `pnpm-lock.yaml`, `frontend/eslint.config.js`, then the commit | `cache-warm.yml` job `frontend`, on `main` and `develop`; `fe-quality` and `fe-bundle` load it |
+| Type check and compiler lint, under `frontend/node_modules` | [`frontend-cache-key`](../../.github/actions/frontend-cache-key/action.yml): `pnpm-lock.yaml`, `frontend/eslint.config.js`, then the commit | `cache-warm.yml` job `frontend`, on `main` and `develop`, in the CI image; `fe-quality` and `fe-bundle` load it there |
 
 - **The gate binaries key reads the recipe.** An edit elsewhere in `backend/Makefile` keeps the
   key, and a new tool or pin in `make tools` changes it.

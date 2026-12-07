@@ -55,6 +55,7 @@ func TestTheMeetingBriefServesItsPlanOverHTTP(t *testing.T) {
 	var body struct {
 		ActivityID  *string            `json:"activity_id"`
 		GeneratedBy *string            `json:"generated_by"`
+		StartsAt    *string            `json:"starts_at"`
 		Sections    *[]json.RawMessage `json:"sections"`
 		Plan        *struct {
 			GeneratedBy *string `json:"generated_by"`
@@ -65,12 +66,6 @@ func TestTheMeetingBriefServesItsPlanOverHTTP(t *testing.T) {
 			} `json:"meeting_type"`
 			CompanyArc *[]json.RawMessage `json:"company_arc"`
 			Questions  *[]json.RawMessage `json:"questions"`
-			Unknowns   *[]json.RawMessage `json:"unknowns"`
-			Advance    *struct {
-				Minimum  *json.RawMessage `json:"minimum"`
-				Best     *json.RawMessage `json:"best"`
-				Fallback *json.RawMessage `json:"fallback"`
-			} `json:"advance"`
 		} `json:"plan"`
 	}
 	status := e.Call(t, "GET", "/v1/activities/"+meeting.ID+"/meeting-brief", nil, nil, &body)
@@ -87,17 +82,14 @@ func TestTheMeetingBriefServesItsPlanOverHTTP(t *testing.T) {
 	if body.Plan.MeetingType == nil || body.Plan.MeetingType.Value == nil {
 		t.Fatal("the plan does not say what kind of meeting this is")
 	}
-	if body.Plan.Unknowns == nil {
-		t.Error("`unknowns` is absent rather than an empty array; a client cannot tell 'no gaps' from 'not answered'")
+	if body.Plan.Questions == nil {
+		t.Error("`questions` is absent rather than an empty array; a client cannot tell 'nothing to ask' from 'not answered'")
 	}
 	if body.Plan.CompanyArc == nil {
 		t.Error("`company_arc` is absent rather than an empty array")
 	}
-	// The advance is required in full: a meeting with two ways to close and no
-	// third is not a plan a rep can act on.
-	if body.Plan.Advance == nil || body.Plan.Advance.Minimum == nil ||
-		body.Plan.Advance.Best == nil || body.Plan.Advance.Fallback == nil {
-		t.Errorf("the advance is incomplete: %+v", body.Plan.Advance)
+	if body.StartsAt == nil || *body.StartsAt == "" {
+		t.Error("the brief does not carry the meeting's start")
 	}
 	// A record with nothing in it still gets a plan, and the plan says so
 	// rather than inventing preparation.

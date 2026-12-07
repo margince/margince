@@ -50,15 +50,15 @@ for why it does not run on each push.
 
 It writes on `main` and on `develop`, so a pull request reads the entry of the branch it merges into.
 `integration` and `integration-timing` run on `main` only, and gate binaries are saved on `main` only.
-Its `prune` job then deletes the older entries of its own ref (`REF=<ref> scripts/reap-build-caches.sh`).
+Its `prune` job then deletes the older entries of its own ref (`REF=<ref> scripts/reap-build-caches.sh`). Its `plain` job runs all of `make check-backend` on one runner, so it runs two legs at a time (`CHECK_LEG_JOBS=2`).
 
 GitHub runs a cron only on the default branch, and drops some of those runs. So `pace.yml` starts it
 from a push to `main` or `develop` once that branch's newest run is three hours old. It does the same
 for `main-health.yml` on `main`. Why `ci.yml` saves neither lint cache: [The lint caches are saved on
 `main` and `develop`](../explanation/ci-pipeline.md#the-lint-caches-are-saved-on-main-and-develop).
 
-Its `ci-image` job builds the [CI image](../explanation/ci-image.md), and `plain` warms the caches of
-the runner and, if the image can be pulled, of the image. `lint-cache.yml` lints in it, or else on the runner.
+Its `ci-image` job builds the [CI image](../explanation/ci-image.md), and `plain` warms the caches of the runner and,
+if the image can be pulled, of the image. `frontend` runs only in the image, where `fe-quality` reads; with no image to pull, it writes nothing. `lint-cache.yml` lints in the image, or else on the runner.
 `integration-timing` saves the test times the integration shards split by (cache `integration-test-timing-<run>`), each test's mean over the five newest `test-timing-integration` artifacts.
 
 ## `merge-attest.yml`
@@ -192,7 +192,7 @@ workflow when the newest run is at least two hours old
 ([`scripts/pace-workflow.sh`](../../scripts/pace-workflow.sh), `make test-pace-workflow`).
 A cron line every six hours remains for a quiet `main`, when no push comes.
 
-Each run covers these lanes:
+Each run covers these lanes, the SPA lane in the CI image if one can be pulled:
 
 - the backend gate;
 - the real-Postgres lane and the SPA lane, called through `uses:` `_lane-integration.yml` and
@@ -289,7 +289,7 @@ either. That is the same permission rule `sbom.yml` uses for signing.
 The MCP use cases, driven by a real model (`scripts/e2e-llm-sweep.sh`). Manual dispatch only: each run costs tokens, and its verdicts go stale as soon as the tool copy or the harness changes. Most sweeps run by hand in the pull request that changes them, which then publishes the verdicts ([the guide](../how-to/test-the-mcp-surface-end-to-end.md#8-publish-the-result)). It has its own file, so it starts nothing else and holds up no daily run. Its concurrency group is per branch, so a branch run never takes the place of one on `main`.
 
 - It skips, and does not fail, when `CLAUDE_CODE_OAUTH_TOKEN` is missing. A skipped job says "not set up" where a red one says "broken".
-- `llm-plan` deals the scenario folder into shards with `e2e/llm/shards.py` (the count is its argument in the workflow). Each shard runs the sweep on a stack bound to `config/presets/openrouter_cloud_eu.yaml`. Its key is the `OPENAI_COMPATIBLE_API_KEY` secret, so search ranks by meaning.
+- `llm-plan` deals the scenario folder into shards with `e2e/llm/shards.py` (the count is its argument in the workflow). When the `OPENAI_COMPATIBLE_API_KEY` secret is set, each shard runs the sweep on a stack bound to `config/presets/openrouter_mistral_eu.yaml`, and search ranks by meaning. Without it, the run falls back to `search=lexical`, ranks by word overlap, binds no preset, and `llm-collect` does not publish its verdicts.
 - The lane does not give the same result each time: it runs each scenario three times, and passes at two. It uploads each transcript, because only the transcript shows what the model did.
 - A shard's sweep step stops at 100 minutes, before its 120-minute job, so a cut-off still files its outcome. `scripts/e2e-llm-shard-outcome.sh` reads the logs. A run that ran some cases and not all is cut off, and one that ran none could not run. `llm-collect` uploads `e2e-llm-verdicts` only when every scenario has a fresh verdict by meaning, outcome `ok` or `scenario-failed`.
 - `records` calls `_records.yml` with the verdicts. It adds a table of the scenarios whose result moved (`e2e/llm/verdictdiff.py`) and, on `main`, opens the pull request.
@@ -346,7 +346,7 @@ What a run does, after the `version` job checks the tag:
    recently used. CI keeps the cache near that limit, so a release often starts cold.
 3. The images are pushed by digest, with no tag, to the target's registry. That is `registry.test.margince.com` or
    `registry.margince.com`, with the target's registry publisher token. The same builder bakes `bundle`. For each
-   Linux platform, `build-archive` packs the bundle tree of `scripts/release-bundle.sh` with three SBOMs.
+   Linux platform, `build-archive --release <version>` packs the tree of the `scripts/release-bundle.sh` bundle, with three SBOMs.
 4. `attach` waits for both, and adds the images and archives in one `add-artifacts --release <version>` call.
 5. `publish` publishes the release with `publish-release --release <version>`. The dist uploads use the target's dist
    publisher token. Each job with a token runs in the target's environment, `dist-test` or `dist-production`.

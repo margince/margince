@@ -90,7 +90,7 @@ func (w *csvWriters) predictActivityCreate(ctx context.Context, row migration.Ro
 	}
 	err := w.activities.ProbeLoggedOutcome(ctx, in)
 	if err == nil {
-		err = w.activities.ProbeLinkWrites(ctx, in.Links)
+		err = w.activities.ProbeLinkWrites(ctx, in.Kind, in.Links)
 	}
 	if why, refused := activityRefusalOf(err, textFields(row.Fields)); refused {
 		return predictUnwritable, why, nil
@@ -119,7 +119,7 @@ func activityRefusalOf(err error, fields map[string]string) (migration.Reason, b
 		return migration.Why(migration.ReasonActivityEmpty), true
 	case errors.Is(err, apperrors.ErrRetentionHold):
 		return migration.Why(migration.ReasonActivityHeld), true
-	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 		return migration.Why(migration.ReasonLinkNotAttachable), true
 	}
 	return migration.Reason{}, false

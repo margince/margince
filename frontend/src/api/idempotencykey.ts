@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { problemCodeOf, problemStatus } from "../lib/problem";
 import { keyedIntents } from "./intentkeys";
 
 // One key per create attempt, kept across retries and renewed once the record
@@ -19,6 +20,14 @@ export function useIdempotencyKey(): { key: string; renew: () => string } {
 // still in flight may have left the request running, so its key is kept.
 function settled(status: number, code: unknown): boolean {
   return status < 500 && code !== "idempotency_key_in_progress";
+}
+
+// keySpentBy reports a failed request whose key is spent: the server answered
+// it, so the key could only replay or refuse that answer. A thrown fetch has
+// no answer and keeps its key, as settled keeps a 5xx's.
+export function keySpentBy(error: unknown): boolean {
+  const status = problemStatus(error);
+  return status > 0 && settled(status, problemCodeOf(error));
 }
 
 // Keys for send intents, one per request body: see keyedIntents.

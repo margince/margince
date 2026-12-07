@@ -3,17 +3,16 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../api/schema";
-import { Badge } from "../design-system/atoms";
 import { OverviewRow } from "../design-system/overviewcard";
-import { taskDueOnDay, taskDueZone } from "../format/calendarday";
+import { StatusBadge } from "../design-system/statusbadge";
+import { taskDueOnDay } from "../format/calendarday";
 import { formatNumber } from "../format/format";
 import { formatDueCompact } from "../format/format.dates";
 import { daysPast } from "../format/lateness";
 import { useLocale, usePlural, useT } from "../i18n";
-import { useCompanyZone } from "../lib/companyzone";
+import { useTaskDueClocks } from "../lib/companyzone";
 import { displayedSubject } from "../lib/systemdisplay";
 import { type DatedTask, taskStanding } from "../lib/taskstanding";
-import { useViewerZone } from "../lib/viewerzone";
 import { TaskCompleteCheck, type useTaskUpdate } from "./taskactions";
 import { taskLine, useTaskHolder } from "./taskassignee";
 
@@ -77,6 +76,8 @@ export function OpenTaskRow({
   taskUpdate,
   title,
   forName,
+  id,
+  note,
 }: Readonly<{
   task: OpenTask;
   asOf: string;
@@ -87,10 +88,15 @@ export function OpenTaskRow({
   title?: ReactNode;
   // The record the task is for, where the card spans more than one.
   forName?: string;
+  // The row's address on the page; see OverviewRow.
+  id?: string;
+  // What the caller adds under the row's own line, such as the words the task
+  // was read from.
+  note?: ReactNode;
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = useViewerZone();
+  const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
   const holder = useTaskHolder(task.assignee_id, task.assignee_name);
   const sub = taskLine([
     holder,
@@ -100,7 +106,7 @@ export function OpenTaskRow({
           task.due_at,
           task.due_has_time,
           locale,
-          zone,
+          print,
           task.due_intent,
         ),
       }),
@@ -108,6 +114,7 @@ export function OpenTaskRow({
   ]);
   return (
     <OverviewRow
+      id={id}
       lead={
         taskUpdate &&
         task.writable && (
@@ -120,7 +127,16 @@ export function OpenTaskRow({
         )
       }
       title={title ?? task.subject}
-      sub={sub}
+      sub={
+        note ? (
+          <>
+            {sub}
+            {note}
+          </>
+        ) : (
+          sub
+        )
+      }
       right={<TaskStandingMark task={task} asOf={asOf} />}
     />
   );
@@ -136,32 +152,32 @@ export function TaskStandingMark({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const zone = taskDueZone(
-    task.due_has_time,
-    useViewerZone(),
-    useCompanyZone(),
-  );
-  const standing = taskStanding(task, asOf, zone);
+  const { day } = useTaskDueClocks()(task.due_has_time, task.due_intent);
+  const standing = taskStanding(task, asOf, day);
   switch (standing.kind) {
     case "late":
       return (
-        <Badge tone="danger">
-          {standing.days === undefined
-            ? t("co.next.overdue")
-            : plural("co.next.daysLate", standing.days, {
-                days: formatNumber(standing.days, locale),
-              })}
-        </Badge>
+        <StatusBadge
+          kind="failure"
+          label={
+            standing.days === undefined
+              ? t("co.next.overdue")
+              : plural("co.next.daysLate", standing.days, {
+                  days: formatNumber(standing.days, locale),
+                })
+          }
+        />
       );
     case "today":
-      return <Badge tone="warning">{t("co.next.dueToday")}</Badge>;
+      return <StatusBadge kind="attention" label={t("co.next.dueToday")} />;
     case "soon":
       return (
-        <Badge tone="warning">
-          {plural("co.next.inDays", standing.days, {
+        <StatusBadge
+          kind="attention"
+          label={plural("co.next.inDays", standing.days, {
             days: formatNumber(standing.days, locale),
           })}
-        </Badge>
+        />
       );
     case "later":
       return null;

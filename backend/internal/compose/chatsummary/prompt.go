@@ -154,7 +154,10 @@ func Request(in Input, about *model.Subjects) (model.Request, error) {
 	}
 	writeMessages(&prompt, fence, shown)
 	summaryLimit := MaxSummaryRunes
-	if in.Brief || !in.FromCRM && !in.Chosen {
+	switch {
+	case in.FromCRM && in.Material:
+		summaryLimit = MaterialSummaryRunes
+	case in.Brief || !in.FromCRM && !in.Chosen:
 		summaryLimit = BriefSummaryRunes
 	}
 	system := systemPrompt + fmt.Sprintf("\nTitle: at most %d characters. Summary: at most %d characters.", MaxTitleRunes, summaryLimit)
@@ -163,7 +166,7 @@ func Request(in Input, about *model.Subjects) (model.Request, error) {
 	}
 	switch {
 	case in.FromCRM && in.Material:
-		system += "\n" + materialRule + fmt.Sprintf(" The summary is at most %d characters.", MaterialSummaryRunes)
+		system += "\n" + materialRule
 	case in.FromCRM:
 		system += "\nThese spans are a CRM update being shared with its linked channel. Summarize its complete subject and body as an update about the record. Include material decisions, conditions, requests and next actions. The update must be summarized: answer relevant true. An internal record or email report does not establish that the customer accepted a request."
 	case in.Chosen:

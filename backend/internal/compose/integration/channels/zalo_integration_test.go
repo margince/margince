@@ -15,10 +15,15 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -28,6 +33,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo/zalotest"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -37,9 +44,10 @@ import (
 )
 
 const (
-	zaloCustomer  = "5550001"
-	zaloAppID     = "1111222233334444"
-	zaloTimestamp = "1764070000123"
+	zaloCustomer     = "5550001"
+	zaloCustomerName = "Nguyễn Văn A"
+	zaloAppID        = "1111222233334444"
+	zaloTimestamp    = "1764070000123"
 )
 
 func setupZalo(t *testing.T) *telegramEnv {
@@ -58,15 +66,96 @@ func setupZalo(t *testing.T) *telegramEnv {
 	if err != nil {
 		t.Fatalf("jobs.NewInserter: %v", err)
 	}
+	grants, checks := zalotest.New(t)
 	e := apptest.SetupAppWithOptions(t,
 		compose.WithChannelSurface(),
+		compose.WithChatProviderAPIsForTest(nil, checks),
 		compose.WithKeyvault(vault),
 		compose.WithZaloOAEdge(inserter),
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Admin")
-	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet}
+	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, zaloAPI: newZaloProfiles(t), zaloGrants: grants}
 	c.resolveActors(t)
 	return c
+}
+
+// zaloProfiles is Zalo's user detail endpoint. It knows the customers in names
+// and refuses every other one, as Zalo refuses a user who never followed the OA.
+type zaloProfiles struct {
+	srv *httptest.Server
+	mu  sync.Mutex
+	// names maps a customer to their Zalo name; tokens records each token used.
+	names  map[string]string
+	tokens []string
+	// unavailable is how many reads answer 503 before Zalo answers again.
+	unavailable int
+}
+
+func newZaloProfiles(t *testing.T) *zaloProfiles {
+	t.Helper()
+	p := &zaloProfiles{names: map[string]string{zaloCustomer: zaloCustomerName}}
+	p.srv = httptest.NewServer(http.HandlerFunc(p.serve))
+	t.Cleanup(p.srv.Close)
+	return p
+}
+
+func (p *zaloProfiles) client() *zalo.Client {
+	return zalo.NewClient(p.srv.Client(), "", p.srv.URL)
+}
+
+func (p *zaloProfiles) serve(w http.ResponseWriter, r *http.Request) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var q struct {
+		UserID string `json:"user_id"`
+	}
+	if r.URL.Path != "/v3.0/oa/user/detail" || json.Unmarshal([]byte(r.URL.Query().Get("data")), &q) != nil {
+		http.NotFound(w, r)
+		return
+	}
+	p.tokens = append(p.tokens, r.Header.Get("access_token"))
+	if p.unavailable > 0 {
+		p.unavailable--
+		http.Error(w, "try later", http.StatusServiceUnavailable)
+		return
+	}
+	name, known := p.names[q.UserID]
+	answer := map[string]any{"error": -213, "message": "user has not followed the OA"}
+	if known {
+		answer = map[string]any{"error": 0, "message": "Success", "data": map[string]any{"user_id": q.UserID, "display_name": name}}
+	}
+	if err := json.NewEncoder(w).Encode(answer); err != nil {
+		http.Error(w, "encode", http.StatusInternalServerError)
+	}
+}
+
+func (p *zaloProfiles) failNext(reads int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.unavailable = reads
+}
+
+func (p *zaloProfiles) forget(userID string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	delete(p.names, userID)
+}
+
+func (p *zaloProfiles) usedTokens() []string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return slices.Clone(p.tokens)
+}
+
+func (c *telegramEnv) contactName(t *testing.T, contactID string) string {
+	t.Helper()
+	var name string
+	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {
+		return tx.QueryRow(context.Background(), `SELECT full_name FROM contact WHERE id = $1`, contactID).Scan(&name)
+	}); err != nil {
+		t.Fatalf("reading the customer's contact: %v", err)
+	}
+	return name
 }
 
 type zaloOA struct{ id, oaID, secret, team string }
@@ -81,19 +170,28 @@ func (c *telegramEnv) connectOA(t *testing.T, oaID string) zaloOA {
 func (c *telegramEnv) connectOAFor(t *testing.T, oaID, team string) zaloOA {
 	t.Helper()
 	oa := zaloOA{oaID: oaID, secret: "oa-secret-" + oaID, team: team}
-	var made struct{ ID, MailVisibility, SeatID string }
-	status := c.Call(t, http.MethodPost, "/v1/channel-connections/zalo-oa", integration.AnyMap{
-		"oaId": oaID, "appId": zaloAppID, "displayName": "Shop " + oaID, "appSecret": "app-secret-" + oaID,
-		"oaSecretKey": oa.secret, "accessToken": "access-" + oaID, "refreshToken": "refresh-" + oaID, "readerTeamId": oa.team,
-	}, nil, &made)
+	var made struct{ ID, MailVisibility, SeatID, OaName string }
+	status := c.Call(t, http.MethodPost, "/v1/channel-connections/zalo-oa", c.zaloConnectBody(oaID, team), nil, &made)
 	if status != http.StatusCreated {
 		t.Fatalf("connecting OA %s → %d, want 201", oaID, status)
 	}
 	if made.MailVisibility != "held" || made.SeatID == "" {
 		t.Fatalf("a new OA is %+v, want a held seat", made)
 	}
+	if made.OaName != "OA "+oaID {
+		t.Errorf("the connect answered oaName %q, want the name Zalo answered for the OA", made.OaName)
+	}
 	oa.id = made.ID
 	return oa
+}
+
+// zaloConnectBody connects the OA read by team, with a pair Zalo accepts once.
+func (c *telegramEnv) zaloConnectBody(oaID, team string) integration.AnyMap {
+	c.zaloGrants.Grant(zalotest.Grant{OAID: oaID, AppID: zaloAppID, AppSecret: "app-secret-" + oaID}, "access-"+oaID, "refresh-"+oaID)
+	return integration.AnyMap{
+		"oaId": oaID, "appId": zaloAppID, "displayName": "Shop " + oaID, "appSecret": "app-secret-" + oaID,
+		"oaSecretKey": "oa-secret-" + oaID, "accessToken": "access-" + oaID, "refreshToken": "refresh-" + oaID, "readerTeamId": team,
+	}
 }
 
 func (oa zaloOA) sign(body []byte, timestamp string) string {
@@ -177,6 +275,30 @@ func awaitZalo(t *testing.T, sub <-chan *river.Event) {
 	awaitJobKind(t, sub, compose.ZaloOAIngestArgs{}.Kind())
 }
 
+// Zalo shows an OA's secret key only once its webhook URL is saved. So the
+// list gives that URL before any OA is connected, and the same URL after.
+func TestTheZaloListGivesTheWebhookURLBeforeAnyOAIsConnected(t *testing.T) {
+	c := setupZalo(t)
+	var list struct {
+		Data       []struct{ WebhookURL string }
+		WebhookURL string
+	}
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK {
+		t.Fatalf("listing with no OA → %d, want 200", status)
+	}
+	before := list.WebhookURL
+	if len(list.Data) != 0 || !strings.HasPrefix(before, "https://") || !strings.HasSuffix(before, "/v1/channel-events/zalo-oa") {
+		t.Fatalf("an empty list answered %d accounts and webhookUrl %q, want none and the public Zalo route", len(list.Data), before)
+	}
+	c.connectOA(t, "7101")
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK {
+		t.Fatalf("listing after a connect → %d, want 200", status)
+	}
+	if len(list.Data) != 1 || list.Data[0].WebhookURL != before || list.WebhookURL != before {
+		t.Errorf("after a connect the list answered %+v, want one account and both URLs %q", list, before)
+	}
+}
+
 func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *testing.T) {
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
@@ -208,10 +330,100 @@ func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *te
 	if in.contact == "" || out.contact != in.contact {
 		t.Errorf("contacts = %q and %q, want one customer contact", in.contact, out.contact)
 	}
+	if got := c.contactName(t, in.contact); got != zaloCustomerName {
+		t.Errorf("the customer's contact is named %q, want their Zalo name %q", got, zaloCustomerName)
+	}
+	if tokens := c.zaloAPI.usedTokens(); len(tokens) != 1 || tokens[0] != c.zaloGrants.Issued(oa.oaID) {
+		t.Errorf("profile reads used tokens %q, want one read, for the new contact, with the OA's own access token", tokens)
+	}
 
 	c.deliverZalo(t, oa, zaloInbound(oa.oaID, "msg-in-1", "Is it in stock?"))
 	if a, r, j := c.zaloActivities(t), c.zaloRaw(t), c.count(t, `SELECT count(*) FROM river_job WHERE kind = 'zalo_oa_ingest'`); a != 2 || r != 2 || j != 2 {
 		t.Errorf("after a redelivery %d activities, %d raw rows and %d jobs, want 2 of each", a, r, j)
+	}
+}
+
+func TestAKnownZaloCustomersNextMessageReadsNoProfile(t *testing.T) {
+	c := setupZalo(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	oa := c.connectOA(t, "9010")
+
+	for _, msgID := range []string{"msg-known-1", "msg-known-2"} {
+		if status := c.deliverZalo(t, oa, zaloInbound(oa.oaID, msgID, "Hello again")); status != http.StatusOK {
+			t.Fatalf("customer message %s → %d", msgID, status)
+		}
+		awaitZalo(t, sub)
+	}
+	first, ok1 := c.zaloFiled(t, "msg-known-1")
+	second, ok2 := c.zaloFiled(t, "msg-known-2")
+	if !ok1 || !ok2 || first.contact == "" || second.contact != first.contact {
+		t.Fatalf("filed %+v and %+v, want both messages on one contact", first, second)
+	}
+	if tokens := c.zaloAPI.usedTokens(); len(tokens) != 1 {
+		t.Errorf("two messages from one customer read %d profiles from Zalo, want one, for the new contact", len(tokens))
+	}
+}
+
+func TestAZaloCustomerWhoseProfileCannotBeReadFilesUnderTheFallbackName(t *testing.T) {
+	c := setupZalo(t)
+	c.zaloAPI.forget(zaloCustomer)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	oa := c.connectOA(t, "9008")
+
+	if status := c.deliverZalo(t, oa, zaloInbound(oa.oaID, "msg-anon-1", "Hello")); status != http.StatusOK {
+		t.Fatalf("customer message → %d", status)
+	}
+	awaitZalo(t, sub)
+	in, ok := c.zaloFiled(t, "msg-anon-1")
+	if !ok || in.contact == "" {
+		t.Fatalf("filed %+v (%v), want the message on a contact although Zalo refused the profile", in, ok)
+	}
+	if got, want := c.contactName(t, in.contact), "zalo_oa:"+zaloCustomer; got != want {
+		t.Errorf("the customer's contact is named %q, want the fallback %q", got, want)
+	}
+}
+
+// A contact keeps the name its first message gave it. So a profile read that
+// may pass is retried before the message takes the fallback name.
+func TestAZaloCustomerWhoseProfileIsBrieflyUnavailableFilesUnderTheirName(t *testing.T) {
+	c := setupZalo(t)
+	c.zaloAPI.failNext(1)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	oa := c.connectOA(t, "9010")
+
+	if status := c.deliverZalo(t, oa, zaloInbound(oa.oaID, "msg-retry-1", "Hello")); status != http.StatusOK {
+		t.Fatalf("customer message → %d", status)
+	}
+	awaitZalo(t, sub)
+	in, ok := c.zaloFiled(t, "msg-retry-1")
+	if !ok || in.contact == "" {
+		t.Fatalf("filed %+v (%v), want the message on a contact", in, ok)
+	}
+	if got := c.contactName(t, in.contact); got != zaloCustomerName {
+		t.Errorf("the customer's contact is named %q, want their Zalo name %q", got, zaloCustomerName)
+	}
+}
+
+func TestAZaloMessageStoredBeforeAPauseNeverReadsTheCustomersProfile(t *testing.T) {
+	c := setupZalo(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	oa := c.connectOA(t, "9009")
+	if status := c.deliverZalo(t, oa, zaloInbound(oa.oaID, "msg-p1", "stored first")); status != http.StatusOK {
+		t.Fatalf("delivery → %d", status)
+	}
+	if status := c.Call(t, http.MethodPatch, "/v1/channel-connections/"+oa.id+"/capture", integration.AnyMap{"enabled": false}, nil, nil); status != http.StatusNoContent {
+		t.Fatalf("pausing capture → %d, want 204", status)
+	}
+	startTelegramWorker(t, runner)
+	awaitZalo(t, sub)
+	if tokens := c.zaloAPI.usedTokens(); len(tokens) != 0 {
+		t.Errorf("a paused OA read %d profiles from Zalo, want none", len(tokens))
+	}
+	if a, r := c.zaloActivities(t), c.zaloRaw(t); a != 0 || r != 0 {
+		t.Errorf("a paused OA left %d activities and %d raw rows, want none", a, r)
 	}
 }
 

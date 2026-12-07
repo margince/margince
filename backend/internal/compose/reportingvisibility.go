@@ -119,7 +119,7 @@ func reportingVisibleSources(ctx context.Context, tx pgx.Tx, key reportingVisibi
 		return out, nil
 	}
 	var b reportingBindings
-	clause, err := reportingSourceScope(ctx, key, &b)
+	clause, err := reportingSourceScope(ctx, tx, key, &b)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +147,7 @@ func (a reportingAuthority) visibleForecastProjections(ctx context.Context, tx p
 			continue
 		}
 		if _, err := a.Scope(ctx, tx, *fact.Scope, false); err != nil {
-			if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+			if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 				withheld = true
 				continue
 			}
@@ -158,7 +158,7 @@ func (a reportingAuthority) visibleForecastProjections(ctx context.Context, tx p
 	return out, withheld, nil
 }
 
-func reportingSourceScope(ctx context.Context, key reportingVisibilityKey, b *reportingBindings) (string, error) {
+func reportingSourceScope(ctx context.Context, tx pgx.Tx, key reportingVisibilityKey, b *reportingBindings) (string, error) {
 	clause := sqlUnnarrowed
 	var err error
 	switch key.table {
@@ -175,33 +175,15 @@ func reportingSourceScope(ctx context.Context, key reportingVisibilityKey, b *re
 	if clause == "" {
 		clause = sqlUnnarrowed
 	}
-	if key.table == string(recordTypeDeal) {
-		fields, _, err := reportingFieldScope(ctx, string(recordTypeDeal), "source", reportingDealFields(key.metric), b)
-		if err != nil {
-			return "", err
-		}
-		clause += " AND " + fields
-	}
-	if key.table == string(recordTypeLead) || key.table == string(recordTypeCompany) {
-		fields := reportingLeadFields(key.metric)
-		if key.table == string(recordTypeCompany) {
-			fields = []string{companyDisplayName}
-		}
-		scoped, _, err := reportingFieldScope(ctx, key.table, "source", fields, b)
+	if fields := reportingSourceFields(key); fields != nil {
+		scoped, _, err := reportingFieldScope(ctx, tx, key.table, "source", fields, b)
 		if err != nil {
 			return "", err
 		}
 		clause += " AND " + scoped
 	}
-	if key.table == string(recordTypeActivity) {
-		fields, _, err := reportingFieldScope(ctx, string(recordTypeActivity), "source", reportingMeetingFields(), b)
-		if err != nil {
-			return "", err
-		}
-		clause += " AND " + fields
-	}
 	if key.money {
-		mask, masked, err := auth.MaskExcludedClause(ctx, string(recordTypeDeal), "amount_minor", "source", b.arg)
+		mask, masked, err := auth.MaskExcludedClause(ctx, tx, string(recordTypeDeal), "amount_minor", "source", b.arg)
 		if err != nil {
 			return "", err
 		}
@@ -210,6 +192,22 @@ func reportingSourceScope(ctx context.Context, key reportingVisibilityKey, b *re
 		}
 	}
 	return clause, nil
+}
+
+// reportingSourceFields names the fields a source row must not withhold for a
+// reading to count it.
+func reportingSourceFields(key reportingVisibilityKey) []string {
+	switch key.table {
+	case string(recordTypeDeal):
+		return reportingDealFields(key.metric)
+	case string(recordTypeLead):
+		return reportingLeadFields(key.metric)
+	case string(recordTypeCompany):
+		return []string{companyDisplayName}
+	case string(recordTypeActivity):
+		return reportingMeetingFields()
+	}
+	return nil
 }
 
 // markOwnerWithheld sets OwnerWithheld on every fact whose owner falls

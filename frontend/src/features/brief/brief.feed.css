@@ -73,7 +73,9 @@
   color: var(--textSecondary);
   transition: color var(--dur-state) var(--ease-out);
 }
-.brief-task-tick button:hover svg {
+.brief-task-tick
+  button:hover:where(:not(:disabled, [aria-disabled="true"]))
+  svg {
   color: var(--accentText);
 }
 .brief-task-open {
@@ -100,7 +102,8 @@
   text-wrap: balance;
   transition: color var(--dur-state) var(--ease-out);
 }
-.brief-task-open:hover .brief-task-title {
+.brief-task-open:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .brief-task-title {
   color: var(--accentText);
 }
 /* What to do, two lines at most until the card opens. */
@@ -452,7 +455,9 @@
   background: none;
   box-shadow: none;
 }
-.brief-task-tick .icon-action .btn.btn-icon:hover {
+.brief-task-tick
+  .icon-action
+  .btn.btn-icon:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--accentLight);
 }
 /* The name is a press into the task, set in the card's ink like every name. */

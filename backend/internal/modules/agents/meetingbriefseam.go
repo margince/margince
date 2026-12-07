@@ -41,13 +41,27 @@ type MeetingBriefResult struct {
 	// ProjectID is the body of work the meeting is filed under, when it is
 	// filed under one. The brief scopes itself by it, which is what a caller
 	// narrowing the prep by project needs to know.
-	ProjectID   *ids.UUID          `json:"project_id,omitempty"`
-	GeneratedAt string             `json:"generated_at"`
-	GeneratedBy string             `json:"generated_by"`
-	Sections    []MeetingBriefPart `json:"sections"`
+	ProjectID   *ids.UUID `json:"project_id,omitempty"`
+	GeneratedAt string    `json:"generated_at"`
+	GeneratedBy string    `json:"generated_by"`
+	// StartsAt and DurationSeconds come from the meeting record, so an agent
+	// states the time and length the calendar holds.
+	StartsAt        string             `json:"starts_at,omitempty"`
+	StartsPrecision string             `json:"starts_precision,omitempty"`
+	DurationSeconds *int               `json:"duration_seconds,omitempty"`
+	Sections        []MeetingBriefPart `json:"sections"`
 	// Plan is what to DO in the room, as against what is known about it. Nil
 	// for a brief assembled before the plan shipped.
 	Plan *MeetingPlanResult `json:"plan,omitempty"`
+	// Omitted names each source the caller may not see. Without it a brief
+	// thinned by a withheld deal room reads as a quiet account.
+	Omitted []MeetingBriefOmission `json:"omitted,omitempty"`
+}
+
+// MeetingBriefOmission is one source left out of the brief and why.
+type MeetingBriefOmission struct {
+	Source string `json:"source"`
+	Reason string `json:"reason"`
 }
 
 // MeetingBriefPart is one heading of the brief with its cited lines.

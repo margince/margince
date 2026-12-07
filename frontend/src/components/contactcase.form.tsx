@@ -5,13 +5,13 @@ import { useId, useState } from "react";
 import { Button, Field } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { DrawerBody, DrawerFoot } from "../design-system/drawerbands";
-import { ErrorLine } from "../design-system/errorline";
 import { Checkbox, Radio } from "../design-system/field";
+import { WriteRefused } from "../design-system/querystates";
 import { Select } from "../design-system/select";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { problemCodeOf, problemStatus } from "../lib/problem";
+import { isAccessRefusal, problemCodeOf, problemStatus } from "../lib/problem";
 import { CaseEvidence, CasePreview } from "./contactcase.evidence";
 import { CasePreferences } from "./contactcase.prefer";
 import {
@@ -169,8 +169,7 @@ export function CaseForm({
   const failure = merge.error ?? preview.error;
   const refused =
     failure !== null &&
-    (problemStatus(failure) === 403 ||
-      problemCodeOf(failure) === "permission_denied");
+    (problemStatus(failure) === 403 || isAccessRefusal(failure));
   const notAllowed = notAllowedKey(contactCase);
 
   return (
@@ -270,13 +269,10 @@ export function CaseForm({
         {previewed && preview.data && (
           <CasePreview contactCase={contactCase} outcome={preview.data} />
         )}
-        {refused ? (
-          <Callout tone="danger" title={t("contactCase.refused")} />
-        ) : (
-          problemCodeOf(failure) !== "case_changed" && (
-            <ErrorLine error={failure} />
-          )
-        )}
+        <WriteRefused
+          titleKey={refused ? "contactCase.refused" : "contactCase.notMerged"}
+          error={problemCodeOf(failure) === "case_changed" ? null : failure}
+        />
       </DrawerBody>
       <DrawerFoot className="actions">
         <Button onClick={onClose} disabled={merge.isPending}>

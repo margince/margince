@@ -36,8 +36,8 @@ var foldedLetters = func() map[rune]rune {
 	return folded
 }()
 
-// fold lower-cases the text and drops its diacritics.
-func fold(text string) string {
+// Fold lower-cases the text and drops its diacritics, as every word list here is written.
+func Fold(text string) string {
 	text = strings.ReplaceAll(strings.ToLower(text), "ß", "ss")
 	return strings.Map(func(r rune) rune {
 		if unicode.Is(unicode.Mn, r) {
@@ -162,7 +162,7 @@ func wordsOf(text string) []word {
 	var out []word
 	marked := false
 	for _, written := range strings.FieldsFunc(text, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsMark(r) }) {
-		token := word{written: strings.ToLower(written), folded: fold(written)}
+		token := word{written: strings.ToLower(written), folded: Fold(written)}
 		marked = marked || token.written != token.folded
 		out = append(out, token)
 	}
@@ -353,16 +353,20 @@ func nextIsNumber(rest []word, lang textlang.Lang) bool {
 	return ok && atoms[0].kind != atomConnector
 }
 
+// DayWords is the alternation of words that name a day, in every shipped
+// language at once, written for Fold'ed text.
+const DayWords = `today|tomorrow|tonight|yesterday|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|` +
+	`(?:next|last|this|coming)\s+(?:week|month|year|weekend)|` +
+	`heute|gestern|ubermorgen|wochenende|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|` +
+	`(?:nachste|naechste|kommende|folgende|vorige|letzte|diese)[nmrs]?\s+(?:woche|monat|jahr|wochenende)|` +
+	`hom nay|hom qua|ngay mai|tuan (?:sau|toi|nay|truoc)|thang (?:sau|toi|nay|truoc)|nam (?:sau|toi|ngoai|nay)|cuoi tuan|` +
+	`thu (?:hai|ba|tu|nam|sau|bay)|chu nhat`
+
 // The words that name a day, a time of day or a vague amount. They are matched
 // on folded text in every shipped language at once. A reply may carry a foreign
 // greeting, and none of the three collides with another's prose.
 var (
-	dayWords = regexp.MustCompile(`\b(?:today|tomorrow|tonight|yesterday|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|` +
-		`(?:next|last|this|coming)\s+(?:week|month|year|weekend)|` +
-		`heute|gestern|ubermorgen|wochenende|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|` +
-		`(?:nachste|naechste|kommende|folgende|vorige|letzte|diese)[nmrs]?\s+(?:woche|monat|jahr|wochenende)|` +
-		`hom nay|hom qua|ngay mai|tuan (?:sau|toi|nay|truoc)|thang (?:sau|toi|nay|truoc)|nam (?:sau|toi|ngoai|nay)|cuoi tuan|` +
-		`thu (?:hai|ba|tu|nam|sau|bay)|chu nhat)\b`)
+	dayWords       = regexp.MustCompile(`\b(?:` + DayWords + `)\b`)
 	germanTomorrow = regexp.MustCompile(`\bmorgen\b`)
 	greetingBefore = []string{"guten", "schonen", "einen", "am", "jeden", "diesen", "den", "gut"}
 	timeWords      = regexp.MustCompile(`\b(?:noon|midday|midnight|o'?clock|mittag|mitternacht|uhr|trua|nua dem)\b`)
@@ -370,7 +374,7 @@ var (
 )
 
 func worded(text string) []Specific {
-	text = fold(text)
+	text = Fold(text)
 	var found []Specific
 	for _, span := range dayWords.FindAllString(text, -1) {
 		found = append(found, Specific{Text: span, Keys: []string{"day:" + strings.Join(strings.Fields(span), " ")}})

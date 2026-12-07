@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ReactNode, useId } from "react";
+import type { components } from "../../api/schema";
+import { Modal } from "../../design-system/atoms";
+import { Heading } from "../../design-system/heading";
+import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import {
+  jsonResponse,
+  StoryProviders,
+  stubWithSession,
+} from "../../testing/story-utils";
+import { AddChannelDialog } from "./connectors.addchannel";
+import { AccountFlow } from "./connectors.addchannel.account";
+import { AccountReadiness } from "./connectors.addchannel.before";
+import { ZaloFlow, ZaloValuesChecked } from "./connectors.addchannel.business";
+import type { CustomerChannel } from "./connectors.addchannel.model";
+import { ArrivalSteps, type StepNav } from "./connectors.addchannel.parts";
+import { BotFlow } from "./connectors.addchannel.telegram";
+
+const meta: Meta<typeof AddChannelDialog> = {
+  title: "Settings/Data/Integrations/Add customer channel",
+  component: AddChannelDialog,
+};
+export default meta;
+type Story = StoryObj<typeof AddChannelDialog>;
+
+const bot: components["schemas"]["ChannelConnection"] = {
+  id: "018f3a1b-0000-7000-8000-0000000000d1",
+  provider: "telegram",
+  channelId: "555000111",
+  channelLabel: "acme_sales_bot",
+  status: "connected",
+  version: 1,
+};
+
+const notConfigured = () =>
+  jsonResponse(
+    { status: 503, code: "channel_connections_not_configured", title: "Off" },
+    503,
+  );
+
+const team = {
+  id: "018f3a1b-0000-7000-8000-0000000000e1",
+  name: "Sales desk",
+};
+
+const pendingLink = {
+  id: "018f3a1b-0000-7000-8000-0000000000b1",
+  accountId: "9001",
+  ownerLabel: "Mira Keller",
+  status: "pending_approval",
+  captureEnabled: true,
+  connectedAt: "2026-03-02T10:00:00Z",
+};
+
+type Installation = Readonly<{
+  bots?: unknown[];
+  businessMode?: boolean;
+  webhook?: boolean;
+  links?: unknown[];
+  zaloOff?: boolean;
+  metaApp?: boolean;
+}>;
+
+function stubInstallation(installation: Installation) {
+  stubWithSession(
+    {
+      "GET /channel-connections": () =>
+        jsonResponse({ data: installation.bots ?? [] }),
+      [`GET /channel-connections/${bot.id}/setup`]: () =>
+        jsonResponse({
+          tokenAccepted: true,
+          botUsername: bot.channelLabel,
+          businessMode: installation.businessMode ?? true,
+          webhookRegistered: installation.webhook ?? false,
+          pendingUpdates: 0,
+        }),
+      "GET /channel-connections/telegram-business": () =>
+        jsonResponse({ data: installation.links ?? [] }),
+      "GET /channel-connections/whatsapp": () => jsonResponse({ data: [] }),
+      "GET /channel-connections/zalo-oa": () =>
+        installation.zaloOff
+          ? notConfigured()
+          : jsonResponse({
+              data: [],
+              webhookUrl: "https://crm.example/v1/channel-events/zalo-oa",
+            }),
+      "GET /installation/oauth-apps/meta": () =>
+        jsonResponse({
+          provider: "meta",
+          configured: Boolean(installation.metaApp),
+          redirect_uris: [],
+          ...(installation.metaApp ? { config_id: "demo-config" } : {}),
+        }),
+      "GET /teams": () => jsonResponse({ data: [team], page: {} }),
+    },
+    { channel_connection: ["read", "create", "update", "delete"] },
+  );
+}
+
+function flowStory(installation: Installation, startWith?: CustomerChannel) {
+  return () => {
+    stubInstallation(installation);
+    return (
+      <StoryProviders>
+        <AddChannelDialog startWith={startWith} onClose={() => undefined} />
+      </StoryProviders>
+    );
+  };
+}
+
+const nav: StepNav = {
+  back: () => undefined,
+  next: () => undefined,
+  done: () => undefined,
+  last: false,
+};
+
+/** One later step of a flow on its own, which the dialog reaches only by
+ *  walking the steps before it. It sits in a dialog, as it ships, so a locked
+ *  verb keeps its reason as a line rather than a hover tip. */
+function stepStory(
+  installation: Installation,
+  title: MessageKey,
+  step: () => ReactNode,
+) {
+  return () => {
+    stubInstallation(installation);
+    return (
+      <StoryProviders>
+        <StepFrame title={title}>{step()}</StepFrame>
+      </StoryProviders>
+    );
+  };
+}
+
+function StepFrame({
+  title,
+  children,
+}: Readonly<{ title: MessageKey; children: ReactNode }>) {
+  const t = useT();
+  const titleId = useId();
+  return (
+    <Modal open onClose={() => undefined} labelledBy={titleId} intent="form">
+      <Heading size="large" className="t-h2 modal-title" id={titleId}>
+        {t(title)}
+      </Heading>
+      <div className="form-stack">{children}</div>
+    </Modal>
+  );
+}
+
+export const ChooseChannel: Story = { render: flowStory({}) };
+
+export const ZaloNotAvailable: Story = {
+  render: flowStory({ zaloOff: true }),
+};
+
+export const BotToken: Story = { render: flowStory({}, "bot") };
+
+export const AccountNeedsBusinessMode: Story = {
+  render: flowStory({ bots: [bot], businessMode: false }, "account"),
+};
+
+export const AccountReady: Story = {
+  render: flowStory({ bots: [bot] }, "account"),
+};
+
+export const WhatsAppConnect: Story = {
+  render: flowStory({ metaApp: true }, "whatsapp"),
+};
+
+export const ZaloConsole: Story = { render: flowStory({}, "zalo") };
+
+export const Dark: Story = {
+  globals: { theme: "dark" },
+  render: AccountNeedsBusinessMode.render,
+};
+
+export const BotChecks: Story = {
+  render: stepStory({ bots: [bot] }, "connectors.telegramTitle", () => (
+    <BotFlow step={1} nav={nav} />
+  )),
+};
+
+export const BotWebhookSet: Story = {
+  render: stepStory(
+    { bots: [bot], webhook: true },
+    "connectors.telegramTitle",
+    () => <BotFlow step={1} nav={nav} />,
+  ),
+};
+
+export const AccountWebhookSet: Story = {
+  render: stepStory(
+    { bots: [bot], webhook: true },
+    "addChannel.account.name",
+    () => (
+      <AccountReadiness
+        bot={bot}
+        teams={[team]}
+        nav={nav}
+        onConnectBot={() => undefined}
+      />
+    ),
+  ),
+};
+
+export const AccountOwnerLinked: Story = {
+  render: stepStory(
+    { bots: [bot], links: [pendingLink] },
+    "addChannel.account.name",
+    () => <AccountFlow step={1} nav={nav} />,
+  ),
+};
+
+export const ZaloWebhook: Story = {
+  render: stepStory({}, "connectors.business.zalo", () => (
+    <ZaloFlow step={1} nav={nav} />
+  )),
+};
+
+export const ZaloValues: Story = {
+  render: stepStory({}, "connectors.business.zalo", () => (
+    <ZaloFlow step={2} nav={nav} />
+  )),
+};
+
+export const ZaloChecked: Story = {
+  render: stepStory({}, "connectors.business.zalo", () => (
+    <ZaloValuesChecked officialAccount="Demo Shop" />
+  )),
+};
+
+const RECEIVED_AT = "2026-03-04T09:30:00Z";
+
+function FirstMessageStates() {
+  const t = useT();
+  const send = t("addChannel.bot.send", { username: bot.channelLabel });
+  return (
+    <>
+      <ArrivalSteps arrival={{ state: "starting" }} send={send} />
+      <ArrivalSteps arrival={{ state: "listening" }} send={send} />
+      <ArrivalSteps
+        arrival={{ state: "received", at: RECEIVED_AT }}
+        send={send}
+      />
+      <ArrivalSteps
+        arrival={{ state: "filed", at: RECEIVED_AT }}
+        send={send}
+        filedNote={t("captureActivity.outcome.captured")}
+      />
+      <ArrivalSteps
+        arrival={{ state: "failed", at: RECEIVED_AT }}
+        send={send}
+        failure={t("captureActivity.outcome.fault")}
+      />
+    </>
+  );
+}
+
+export const FirstMessage: Story = {
+  render: stepStory({}, "connectors.telegramTitle", () => (
+    <FirstMessageStates />
+  )),
+};

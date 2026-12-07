@@ -21,8 +21,10 @@ import {
 import { useContact360 } from "./contact360";
 import { ContactOpenTasks } from "./contactopentasks";
 
-// The Open tasks card under the contact's Next bar lists every open task the
-// bar does not already draw. A tick shows only where the reader may complete it.
+// The Open tasks card under the contact's Next bar lists every open reminder
+// the bar does not already draw. A task a user filed is a commitment, and the
+// Commitments card lists it instead. A tick shows only where the reader may
+// complete it.
 
 afterEach(() => {
   cleanup();
@@ -45,6 +47,7 @@ function task(
   subject: string,
   due: string,
   writable = true,
+  capturedBy = "system:check-in",
 ): Activity {
   return {
     id,
@@ -58,6 +61,7 @@ function task(
     writable,
     version: 3,
     ...CAPTURED,
+    captured_by: capturedBy,
   };
 }
 
@@ -227,4 +231,25 @@ it("says the tasks are hidden when the section is withheld", async () => {
 
   await screen.findByText(en["state.withheld"]);
   expect(screen.getByText(en["contact.card.openTasks"])).toBeTruthy();
+});
+
+it("leaves a task a user filed to the Commitments card", async () => {
+  mount(() =>
+    view(
+      [
+        ...TASKS,
+        task(
+          "t-8",
+          "Send the offer",
+          "2026-08-16T09:00:00Z",
+          true,
+          "human:u-1",
+        ),
+      ],
+      WAITING,
+    ),
+  );
+
+  await screen.findByText("Send the price sheet");
+  expect(screen.queryByText("Send the offer")).toBeNull();
 });

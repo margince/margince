@@ -105,9 +105,6 @@ type meetingPlanExpectation struct {
 	// ObjectiveAvoids is another deal's topic, which the objective and the
 	// opening must not restate as this meeting's goal.
 	ObjectiveAvoids string `json:"objective_avoids"`
-	// CoachedBranchesMin is how many branches must carry a coach line that
-	// production keeps, so the lead's layer has its own reading to show.
-	CoachedBranchesMin int `json:"coached_branches_min"`
 }
 
 // meetingPlanCases serves the site that prepares a rep for one meeting.
@@ -149,7 +146,6 @@ func (meetingPlanCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 		objectiveIDs:    objectiveIDs,
 		objectiveLabels: want.ObjectiveCitesAny,
 		objectiveAvoids: want.ObjectiveAvoids,
-		coachedMin:      want.CoachedBranchesMin,
 	}, nil
 }
 
@@ -306,9 +302,13 @@ func meetingPlanInput(f meetingPlanFixture) (meetingbrief.Input, map[string]stri
 	for _, other := range f.OtherDeals {
 		otherDeals[other.Label] = &meetingbrief.FiledDeal{Name: other.Name, State: other.State}
 	}
+	writers := map[string]string{} // the one attendee wrote every inbound message
 	for _, message := range f.Messages {
 		id := ids.NewV7().String()
 		byLabel[message.Label] = id
+		if message.Direction == string(crmcontracts.ActivityDirectionInbound) {
+			writers[message.Label] = f.Attendee
+		}
 		at := now.AddDate(0, 0, -message.DaysAgo)
 		in.History = append(in.History, meetingbrief.HistoryIn{
 			ID: id, Kind: "email", Subject: message.Subject,
@@ -336,8 +336,8 @@ func meetingPlanInput(f meetingPlanFixture) (meetingbrief.Input, map[string]stri
 	}
 	for _, claim := range f.Claims {
 		in.Commitments = append(in.Commitments, meetingbrief.ClaimIn{
-			ContactName: f.Attendee, Kind: claim.Kind, Body: claim.Body,
-			Status: "open", SourceID: byLabel[claim.FromLabel],
+			ContactName: f.Attendee, StatedBy: writers[claim.FromLabel], Kind: claim.Kind, Body: claim.Body,
+			Status: string(crmcontracts.ConversationClaimStatusOpen), SourceID: byLabel[claim.FromLabel],
 		})
 	}
 	return in, byLabel
@@ -354,7 +354,6 @@ type meetingPlanCase struct {
 	objectiveIDs    []string
 	objectiveLabels []string
 	objectiveAvoids string
-	coachedMin      int
 }
 
 func (c *meetingPlanCase) Run(ctx context.Context, completer aitasks.Completer) (aitasks.Trace, error) {
@@ -394,10 +393,6 @@ func (c *meetingPlanCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
 			"the plan never names %q, so it would read the same about any account", c.mustName))
 	}
 	wrong = append(wrong, c.objectiveOnTheWrongDeal(plan)...)
-	if coached := meetingbrief.CoachedBranches(plan); coached < c.coachedMin {
-		wrong = append(wrong, fmt.Sprintf(
-			"the plan gives the lead %d coached branch(es), want at least %d", coached, c.coachedMin))
-	}
 	if len(wrong) > 0 {
 		return aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: strings.Join(wrong, "; ")}
 	}

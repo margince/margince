@@ -117,10 +117,7 @@ func (c LiveChats) approvedTeams(ctx context.Context, app capture.ConnectorApp, 
 		bot.WithThreadReferences(func(readCtx context.Context, channel, root string) (teams.ConversationReference, error) {
 			return c.TeamThreads.TeamThread(principal.WithActor(readCtx, chatLinksPrincipal), app.ClientID, app.Tenant, channel, root)
 		})
-		if router.Bot == nil {
-			router.Bot = bot
-		}
-		router.bots[installation.Team] = bot
+		router.addTeam(installation.Team, bot)
 	}
 	if router.Bot == nil {
 		return nil, chatwire.ErrNotMember

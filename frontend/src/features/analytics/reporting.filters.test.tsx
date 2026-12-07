@@ -4,10 +4,11 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { CompanyZoneProvider } from "../../lib/companyzone";
 import { ReportingFilters } from "./reporting.filters";
 
@@ -57,4 +58,52 @@ it("marks today in the workspace zone the custom period is counted in", async ()
 
   const marked = await screen.findByRole("button", { current: "date" });
   expect(marked).toHaveAccessibleName("Tuesday, 31 March 2026");
+});
+
+it("takes the new day as today once the company's clock passes midnight", () => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(new Date("2026-04-01T23:59:30Z"));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ data: [], page: { next_cursor: null } })),
+  );
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <LocaleProvider initial="en">
+        <CompanyZoneProvider zone="UTC">
+          <ReportingFilters
+            showScope={false}
+            showPipeline={false}
+            showTargets={false}
+            dates={{
+              from: "2026-04-02",
+              through: "2026-04-02",
+              onChange: vi.fn(),
+            }}
+            selection={{
+              scope: { kind: "workspace" },
+              period: "custom",
+              target_basis: "month",
+              close_window: "all_open",
+              metrics: [],
+              blocks: [],
+            }}
+            onChange={vi.fn()}
+          />
+        </CompanyZoneProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  const refusal = englishCopy["reporting.interval.afterCutoff"];
+  expect(screen.getByText(refusal)).toBeVisible();
+
+  act(() => {
+    vi.advanceTimersByTime(60_000);
+  });
+
+  expect(screen.queryByText(refusal)).not.toBeInTheDocument();
 });

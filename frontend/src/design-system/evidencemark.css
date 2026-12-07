@@ -20,7 +20,7 @@
   text-decoration: underline dotted var(--borderStrong);
   text-underline-offset: 3px;
 }
-.evmark-trigger:hover {
+.evmark-trigger:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration-color: var(--accent);
 }
 .evmark-trigger:focus-visible {

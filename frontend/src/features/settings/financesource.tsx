@@ -31,6 +31,7 @@ import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { searchCompanyCandidates } from "../contacts/contactemployers";
+import { MATCHES_KEY, MatchSuggestions } from "./financematches";
 import { PaymentAgeSettings } from "./paymentage";
 
 // Settings → Integrations: the accounting source the finance card reads. The
@@ -88,6 +89,7 @@ export function FinanceSourceCard() {
     seenAttempt.current = attempt;
     setAwaiting(undefined);
     void queryClient.invalidateQueries({ queryKey: CUSTOMERS_KEY });
+    void queryClient.invalidateQueries({ queryKey: MATCHES_KEY });
   }, [attempt, queryClient]);
   return (
     <>
@@ -106,6 +108,9 @@ export function FinanceSourceCard() {
                       setAwaiting(state.connection?.last_attempt_at ?? null)
                     }
                   />
+                  {canSync && (
+                    <MatchSuggestions connectionId={state.connection.id} />
+                  )}
                   <CustomerDirectory connectionId={state.connection.id} />
                 </>
               ) : (
@@ -414,7 +419,10 @@ function useLinkWrite() {
       if (error || !response.ok) throwProblem(error);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: CUSTOMERS_KEY });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: CUSTOMERS_KEY }),
+        queryClient.invalidateQueries({ queryKey: MATCHES_KEY }),
+      ]);
     },
   });
 }

@@ -20,14 +20,19 @@ import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
+import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { AddChannelDialog } from "./connectors.addchannel";
+import type { CustomerChannel } from "./connectors.addchannel.model";
 import {
   type BusinessAccount,
   type BusinessProvider,
+  businessAccountsKey,
+  businessRefusalCopy,
   businessTitles,
   disconnectBusinessAccount,
   listBusinessAccounts,
@@ -36,14 +41,23 @@ import { BusinessCaptureSwitch } from "./connectors.businesscapture";
 import {
   BusinessCredentialsDialog,
   BusinessReadersDialog,
-  ConnectBusinessDialog,
 } from "./connectors.businessdialogs";
 import {
   businessAccountProgress,
   businessAccountState,
+  deliveriesRefused,
+  refusalReason,
 } from "./connectors.businesshealth";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
+import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
+import { WhatsAppSignupLanding } from "./connectors.whatsappsignup";
 
+// The panel's Connect opens the same guided steps as Add customer channel,
+// so a provider's setup has one order and one set of instructions.
+const PROVIDER_CHANNEL: Readonly<Record<BusinessProvider, CustomerChannel>> = {
+  whatsapp: "whatsapp",
+  "zalo-oa": "zalo",
+};
 export function BusinessAccountsPanel({
   provider,
 }: Readonly<{ provider: BusinessProvider }>) {
@@ -55,7 +69,8 @@ export function BusinessAccountsPanel({
   const canChange = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
   const allowed = canChange;
-  const queryKey = ["business-accounts", provider];
+  const now = useNow(60_000);
+  const queryKey = businessAccountsKey(provider);
   const query = useQuery({
     queryKey,
     enabled: allowed,
@@ -91,6 +106,7 @@ export function BusinessAccountsPanel({
       await qc.invalidateQueries({ queryKey });
     },
   });
+  const checkable = provider === "whatsapp";
   const refresh = () => {
     void qc.invalidateQueries({ queryKey });
   };
@@ -131,8 +147,12 @@ export function BusinessAccountsPanel({
                 <BusinessAccountRow
                   key={account.id}
                   account={account}
+                  now={now}
                   captureQuery={canManage ? queryKey : undefined}
                   onSetup={() => setSettingUp(account)}
+                  checkable={checkable}
+                  refusalCopy={businessRefusalCopy[provider]}
+                  canManage={canManage}
                   onRetry={
                     canManage && account.captureEnabled !== false
                       ? () => retry.mutate(account.id)
@@ -193,19 +213,19 @@ export function BusinessAccountsPanel({
         />
       )}
       {connecting && (
-        <ConnectBusinessDialog
-          provider={provider}
-          teams={teams}
+        <AddChannelDialog
+          startWith={PROVIDER_CHANNEL[provider]}
           onClose={() => {
-            setConnecting(false);
-            refresh();
-          }}
-          onDone={() => {
             setConnecting(false);
             refresh();
           }}
         />
       )}
+      <WhatsAppSignupLanding
+        provider={provider}
+        teams={teams}
+        onDone={refresh}
+      />
       {changing && (
         <BusinessReadersDialog
           teams={teams}
@@ -242,21 +262,31 @@ export function BusinessAccountsPanel({
 
 function BusinessAccountRow({
   account,
+  now,
   captureQuery,
   teamName,
   onReaders,
   onDisconnect,
   onSetup,
+  checkable,
+  refusalCopy,
+  canManage,
   onRetry,
   retrying,
   onCredentials,
 }: Readonly<{
   account: BusinessAccount;
+  /** The panel's clock, so one timer serves every row. */
+  now: number;
   captureQuery?: QueryKey;
   teamName: string;
   onReaders?: () => void;
   onDisconnect?: () => void;
   onSetup: () => void;
+  /** The provider offers Check setup, which asks Meta about the number again. */
+  checkable: boolean;
+  refusalCopy: (typeof businessRefusalCopy)[BusinessProvider];
+  canManage: boolean;
   onRetry?: () => void;
   retrying: boolean;
   onCredentials?: () => void;
@@ -264,7 +294,21 @@ function BusinessAccountRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const status = businessAccountState(account);
+  const plural = usePlural();
+  const date = (instant: string) => formatDateTime(instant, locale, zone);
+  const health = {
+    now,
+    refusal: refusalReason(
+      account,
+      refusalCopy,
+      plural,
+      (count) => formatNumber(count, locale),
+      date,
+    ),
+  };
+  const status = businessAccountState(account, health);
+  const credentialsFirst = onCredentials && deliveriesRefused(account);
+  const [checking, setChecking] = useState(false);
   return (
     <ProviderRow
       mark={<MessageCircle />}
@@ -276,11 +320,13 @@ function BusinessAccountRow({
           labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
         ),
       })}
-      reason={businessAccountProgress(account, t, (instant) =>
-        formatDateTime(instant, locale, zone),
-      )}
+      reason={businessAccountProgress(account, t, date, health)}
       action={
-        onReaders ? (
+        credentialsFirst ? (
+          <Button aria-haspopup="dialog" onClick={onCredentials}>
+            {t("connectors.business.replaceCredentials")}
+          </Button>
+        ) : onReaders ? (
           <Button aria-haspopup="dialog" onClick={onReaders}>
             {t("connectors.tgbiz.changeReaders")}
           </Button>
@@ -291,12 +337,22 @@ function BusinessAccountRow({
           <Button aria-haspopup="dialog" onClick={onSetup}>
             {t("connectors.business.setup")}
           </Button>
+          {checkable && canManage && (
+            <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
+              {t("connectors.whatsapp.checkSetup")}
+            </Button>
+          )}
           {onRetry && (
             <Button pending={retrying} onClick={onRetry}>
               {t("connectors.business.retryEvents")}
             </Button>
           )}
-          {onCredentials && (
+          {credentialsFirst && onReaders && (
+            <Button aria-haspopup="dialog" onClick={onReaders}>
+              {t("connectors.tgbiz.changeReaders")}
+            </Button>
+          )}
+          {onCredentials && !credentialsFirst && (
             <Button aria-haspopup="dialog" onClick={onCredentials}>
               {t("connectors.business.replaceCredentials")}
             </Button>
@@ -309,6 +365,12 @@ function BusinessAccountRow({
         </OverflowMenu>
       }
     >
+      {checking && (
+        <WhatsAppCheckDialog
+          account={account}
+          onClose={() => setChecking(false)}
+        />
+      )}
       {captureQuery && (
         <BusinessCaptureSwitch
           id={account.id}

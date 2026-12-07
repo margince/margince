@@ -84,10 +84,39 @@ func replyText(reply chatsummary.Reply) string {
 }
 
 type outboundLines struct {
-	text     []string
-	carried  []ids.UUID
+	text    []string
+	carried []ids.UUID
+	// unfiled are carried items whose activity was filed on another record.
+	unfiled  []chatlinks.Item
 	sources  map[ids.UUID]sharedText
 	audience outboundAudience
+}
+
+// delivered splits the carried items: those a delivery records, and the
+// unfiled ones. An unfiled item never names a delivery. A recovered delivery
+// leaves it pending for the next flush to judge.
+func (l outboundLines) delivered() (delivered, unfiled []ids.UUID) {
+	skip := map[ids.UUID]bool{}
+	for _, item := range l.unfiled {
+		skip[item.ID] = true
+		unfiled = append(unfiled, item.ID)
+	}
+	for _, id := range l.carried {
+		if !skip[id] {
+			delivered = append(delivered, id)
+		}
+	}
+	return delivered, unfiled
+}
+
+// postID names a post by its first delivered item. A post that carried only
+// unfiled items takes the first carried one. An item preparation left pending
+// is never carried, so it never names the post.
+func (l outboundLines) postID() ids.UUID {
+	if delivered, _ := l.delivered(); len(delivered) > 0 {
+		return delivered[0]
+	}
+	return l.carried[0]
 }
 
 type outboundLineState uint8
@@ -100,9 +129,10 @@ const (
 )
 
 type outboundLine struct {
-	text   string
-	source sharedText
-	state  outboundLineState
+	text    string
+	source  sharedText
+	state   outboundLineState
+	unfiled bool
 }
 
 func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, record chatRecord, items []chatlinks.Item, budget int) (outboundLines, error) {
@@ -119,7 +149,18 @@ func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link cha
 			return outboundLines{}, err
 		}
 		switch line.state {
-		case lineWithdrawn, lineSkipped:
+		case lineSkipped:
+			// A skip was decided on this text, so a change before the post
+			// must reach the recheck like a posted line does.
+			if item.ActivityID != nil && line.source.ok {
+				out.sources[*item.ActivityID] = line.source
+			}
+			out.carried = append(out.carried, item.ID)
+			if line.unfiled {
+				out.unfiled = append(out.unfiled, item)
+			}
+			continue
+		case lineWithdrawn:
 			out.carried = append(out.carried, item.ID)
 			continue
 		case lineDeferred:
@@ -161,6 +202,9 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 				return outboundLine{}, err
 			}
 			return outboundLine{state: lineWithdrawn}, nil
+		}
+		if unfiledSource(item, source) {
+			return outboundLine{state: lineSkipped, source: source, unfiled: true}, nil
 		}
 	}
 	if postsMaterialEmailsOnly(link, source) {

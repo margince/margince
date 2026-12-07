@@ -44,10 +44,17 @@ type Receiver struct {
 //
 // The secret key is per connection. The body is checked against every connected
 // account's key. An account whose key verifies is trusted for its own OA id and
-// app id only. A body that no key signs is refused before any field beyond the
-// two the signature covers is read.
+// app id only. A body that no key signs is refused, and is decoded only to count
+// the refusal on the account it names. A named account that the delivery's key
+// does not cover counts it too.
 func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (crmcontracts.ZaloWebhookReceipt, error) {
 	var none crmcontracts.ZaloWebhookReceipt
+	skipped := crmcontracts.ZaloWebhookReceipt{Skipped: 1}
+	ev, decodeErr := zalo.Decode(body)
+	// Zalo's registration sample arrives before the admin has any key to sign it by.
+	if decodeErr == nil && ev.IsRegistrationTest() {
+		return skipped, nil
+	}
 	endpoints, err := r.Endpoints.LiveEndpoints(ctx)
 	if err != nil {
 		return none, fmt.Errorf("%w: %w", capture.ErrChannelEventsUnavailable, err)
@@ -59,21 +66,23 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		}
 	}
 	if len(verified) == 0 {
+		if decodeErr == nil {
+			r.countRefusal(ctx, ev)
+		}
 		return none, capture.ErrChannelEventRejected
 	}
-	skipped := crmcontracts.ZaloWebhookReceipt{Skipped: 1}
-	ev, err := zalo.Decode(body)
-	if err != nil {
+	if decodeErr != nil {
 		// A retry cannot fix a signed body that is no event, so it is skipped and answered 200.
-		r.Log.WarnContext(ctx, "zalo: a signed delivery is not a decodable event", "err", err)
-		return skipped, nil
-	}
-	if ev.Kind != zalo.KindMessage || ev.Message == nil || ev.Message.ID == "" {
+		r.Log.WarnContext(ctx, "zalo: a signed delivery is not a decodable event", "err", decodeErr)
 		return skipped, nil
 	}
 	conn, ok := owner(verified, ev)
 	if !ok {
 		r.Log.InfoContext(ctx, "zalo: an event for an account this delivery's secret does not cover was not stored")
+		r.countRefusal(ctx, ev)
+		return skipped, nil
+	}
+	if ev.Kind != zalo.KindMessage || ev.Message == nil || ev.Message.ID == "" {
 		return skipped, nil
 	}
 	inbox := chatedge.Inbox{DB: r.DB, Inserter: r.Inserter, Job: r.Job, MaxAttempts: r.MaxAttempts}
@@ -89,6 +98,17 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		return skipped, nil
 	}
 	return crmcontracts.ZaloWebhookReceipt{Stored: 1}, nil
+}
+
+// countRefusal counts a refused event on the live account whose OA id and app id
+// it names. Naming them proves nothing, so the count only says that events naming
+// the account fail. A stored message sets it back to zero. A failure to count
+// does not change the answer.
+func (r *Receiver) countRefusal(ctx context.Context, ev zalo.Event) {
+	named := []capture.ChatAccountKey{{Account: ev.OAID, Channel: ev.AppID}}
+	if err := chatedge.RecordRefusals(ctx, r.DB, zalo.Provider, named); err != nil {
+		r.Log.WarnContext(ctx, "zalo: a refused event could not be counted", "err", err)
+	}
 }
 
 // owner finds the verified connection the event belongs to: the OA id and the

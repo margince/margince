@@ -40,15 +40,24 @@ export function TeamPicker({
   value,
   onChange,
   error,
+  hint,
 }: Readonly<{
   teams: readonly Team[];
   value: string;
   onChange: (id: string) => void;
   error?: string;
+  /** Read out when it changes, as it does with the pick. */
+  hint?: string;
 }>) {
   const t = useT();
   return (
-    <Field label={t("sharedMailboxes.readerTeam")} required error={error}>
+    <Field
+      label={t("sharedMailboxes.readerTeam")}
+      required
+      error={error}
+      hint={hint}
+      hintLive={hint !== undefined}
+    >
       {(control) => (
         <Select
           {...control}

@@ -75,11 +75,10 @@ func TestThePlanRequestSendsTheShapeItsParserReads(t *testing.T) {
 	}
 	cite := `[{"entity_type":"activity","entity_id":"` + in.ActivityID + `"}]`
 	plan := func(relevance string) string {
-		return `{"objective":{"text":"Agree a date for the pilot.","evidence":` + cite + `},"opening":null,` +
+		return `{"intent":null,"objective":{"text":"Agree a date for the pilot.","evidence":` + cite + `},"opening":null,` +
 			`"top_risk":{"text":"The security pack is late.","evidence":` + cite + `,"say":"Own the delay.","show":"The draft pack.","avoid":"Promising a date."},` +
 			`"likely_asks":[{"question":"When is the pack ready?","basis":"They asked for it.","evidence":` + cite + `,"relevance":"` + relevance + `","prepare":"Bring the draft."}],` +
-			`"questions":[{"ask":"Who signs off?","why":"Nobody is named.","listen_for":"A name.","evidence":` + cite + `}],` +
-			`"scenarios":[{"label":"They push back","play":"Offer the phased plan.","coach":null,"evidence":` + cite + `}]}`
+			`"questions":[{"ask":"Who signs off?","why":"Nobody is named.","listen_for":"A name.","evidence":` + cite + `}]}`
 	}
 	written, err := parseCitedPlan(plan("high"), in, floor)
 	if err != nil || written.Objective == nil || written.TopRisk == nil || len(written.LikelyAsks) != 1 {

@@ -18,9 +18,10 @@ import {
 } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { PanelNotices } from "../../design-system/panelnotices";
+import { WriteRefused } from "../../design-system/querystates";
 import {
   RecordPicker,
   type RecordPickerCandidate,
@@ -97,10 +98,16 @@ export function DomainReview({
         </Heading>
       </DrawerHead>
       <DrawerBody>
+        <WriteRefused
+          titleKey="worklist.domainReview.loadFailed"
+          error={query.error}
+          actions={
+            <Button onClick={() => query.refetch()}>{t("common.retry")}</Button>
+          }
+        />
         {query.isPending && (
           <PendingBody label={t("worklist.domainReview.loading")} />
         )}
-        <ErrorLine error={query.error} />
         {!query.isPending && !query.error && rows.length === 0 && (
           <EmptyState>{t("worklist.domainReview.empty")}</EmptyState>
         )}
@@ -182,10 +189,17 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
   const answer = useAnswer();
   const context = row.domain_context;
   const suggestion = context?.suggested_company;
-  const locked = !canEdit || answer.isPending;
-  const send = (verb: Answer["verb"], companyId?: string) =>
+  // One write at a time: a reset while the other is in flight would hide its
+  // pending state and its refusal.
+  const locked = !canEdit || answer.isPending || defer.isPending;
+  const failure = answer.error ?? defer.error;
+  // Each write clears the other's refusal, so the card names the last one.
+  const send = (verb: Answer["verb"], companyId?: string) => {
+    defer.reset();
     answer.mutate({ domain: row.domain, verb, companyId });
-  const deferRow = () =>
+  };
+  const deferRow = () => {
+    answer.reset();
     defer.mutate(
       {
         rows: [{ source: "domain_question", row_id: row.domain }],
@@ -196,12 +210,12 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
           client.invalidateQueries({ queryKey: domainReviewKey }),
       },
     );
+  };
   return (
     <Panel title={domainQuestionHeading(t, row.domain, context)}>
       <PanelBody>
         <DomainQuestionOrigin domain={row.domain} context={context} />
         <p>{domainQuestionReason(t, row.reason_code, context)}</p>
-        <ErrorLine error={answer.error ?? defer.error} />
       </PanelBody>
       <SettingList bleed="settings">
         {suggestion && (
@@ -288,7 +302,11 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
           label={t("worklist.domainReview.laterLabel")}
           description={t("worklist.domainReview.deferEffect")}
           control={
-            <Button pending={defer.isPending} onClick={deferRow}>
+            <Button
+              pending={defer.isPending}
+              disabled={answer.isPending}
+              onClick={deferRow}
+            >
               {t(
                 row.deferred
                   ? "worklist.domainReview.restore"
@@ -305,7 +323,7 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
           control={
             <Button
               variant="ghost"
-              disabled={answer.isPending}
+              disabled={answer.isPending || defer.isPending}
               onClick={() => send("discard")}
             >
               {t("worklist.verb.discard")}
@@ -313,6 +331,16 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
           }
         />
       </SettingList>
+      <PanelNotices
+        refused={
+          failure
+            ? {
+                title: t("worklist.domainReview.answerFailed"),
+                error: failure,
+              }
+            : undefined
+        }
+      />
       <PanelBody>
         <WebsiteDetails row={row} />
       </PanelBody>

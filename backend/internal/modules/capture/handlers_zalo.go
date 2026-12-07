@@ -10,6 +10,7 @@ package capture
 // message.
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"time"
@@ -22,6 +23,9 @@ import (
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
+
+// zaloWebhookPath is the route Zalo delivers every Official Account's events to.
+const zaloWebhookPath = "/v1/channel-events/zalo-oa"
 
 // ZaloEventReceiver checks and stores what Zalo sends. compose implements it,
 // because storing a message and queuing its filing cross into the job queue.
@@ -56,7 +60,7 @@ func (h ChannelHandlers) WithZaloEvents(events ZaloEventHandlers) ChannelHandler
 	return h
 }
 
-// ReceiveZaloOAWebhook takes one signed event from Zalo.
+// ReceiveZaloOAWebhook acknowledges setup probes and takes signed events from Zalo.
 func (h ZaloEventHandlers) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.Request) {
 	if !h.gate.allow(w, r) {
 		return
@@ -65,12 +69,23 @@ func (h ZaloEventHandlers) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.R
 	if !ok {
 		return
 	}
-	receipt, err := h.receiver.Receive(r.Context(), body, r.Header.Get(zalo.SignatureHeader))
+	signature := r.Header.Get(zalo.SignatureHeader)
+	if len(r.Header.Values(zalo.SignatureHeader)) == 0 && isEmptyZaloProbe(body) {
+		httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloWebhookReceipt{})
+		return
+	}
+	receipt, err := h.receiver.Receive(r.Context(), body, signature)
 	if err != nil {
 		h.gate.fail(w, r, err)
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, receipt)
+}
+
+func isEmptyZaloProbe(body []byte) bool {
+	body = bytes.TrimSpace(body)
+	return len(body) == 0 ||
+		(len(body) >= 2 && body[0] == '{' && body[len(body)-1] == '}' && len(bytes.TrimSpace(body[1:len(body)-1])) == 0)
 }
 
 // CreateZaloOAConnection connects a Zalo Official Account.
@@ -108,7 +123,7 @@ func (h ChannelHandlers) ListZaloOAConnections(w http.ResponseWriter, r *http.Re
 	for _, c := range conns {
 		data = append(data, h.wireZaloOAConnection(c))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOAConnectionListResponse{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOAConnectionListResponse{Data: data, WebhookUrl: h.webhookURL(zaloWebhookPath)})
 }
 
 // UpdateZaloOAConnectionVisibility sets who may read the Official Account's messages.
@@ -144,12 +159,14 @@ func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.Z
 	out := crmcontracts.ZaloOAConnection{
 		Id:             openapi_types.UUID(c.ID),
 		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
+		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt,
 		OaId:         c.OAID,
 		AppId:        c.AppID,
 		DisplayName:  c.DisplayName,
+		OaName:       optionalString(c.OAName),
 		Status:       crmcontracts.ZaloOAConnectionStatus(c.Status),
 		ConnectedAt:  c.ConnectedAt,
-		WebhookUrl:   h.webhookURL("/v1/channel-events/zalo-oa"),
+		WebhookUrl:   h.webhookURL(zaloWebhookPath),
 		SeatId:       optionalUUID(c.SeatID),
 		ReaderTeamId: optionalUUID(c.ReaderTeam),
 	}

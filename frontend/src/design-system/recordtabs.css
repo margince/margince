@@ -184,7 +184,7 @@
   --recordtabs-pad-start: 0px;
 }
 
-.recordtabs-tab:hover {
+.recordtabs-tab:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--textPrimary);
 }
 
@@ -225,7 +225,10 @@
   border-block-end-color: var(--textPrimary);
   cursor: default;
 }
-.recordtabs-tab:hover:not([aria-pressed="true"], [aria-current="page"]) {
+.recordtabs-tab:hover:where(:not(:disabled, [aria-disabled="true"])):not(
+  [aria-pressed="true"],
+  [aria-current="page"]
+) {
   border-block-end-color: var(--borderStrong);
 }
 

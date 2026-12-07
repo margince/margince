@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=../margince.schema.json
+# Model setup: DeepSeek V4.1 Flash, through OpenRouter
+# config/presets/openrouter_deepseek.yaml — every lane on DeepSeek V4.1 Flash
+# at low thinking, reached through the OpenRouter broker.
+#
+# WHAT THIS PRESET IS NOT CERTIFIED FOR: it binds one model to every task, and
+# the certification records do not grade every one of those bindings as
+# certified. Which tasks, and how badly, is in docs/reference/ai-certification.md
+# under this file's name. Read it before binding this preset to a workspace
+# whose confidentiality decisions matter: a task graded `supported_degraded` or
+# `not_supported` answers wrongly often enough to have been measured doing so.
+#
+# No task list here on purpose. The bands move when a prompt is fixed or the
+# corpus grows, and a list in this comment would read as true long after it
+# stopped being.
+#
+# The weights are open, so this is a second open-weight candidate beside
+# openrouter_gemma4.yaml. The serving is the cheapest of a short list of US
+# hosts that run it at fp8 and keep no copy of a prompt, so the price can change
+# between two runs. Hosts in China are left out on purpose: the broker lists
+# several, and an unfiltered cheapest-first order picked one. Every call leaves
+# the building, which is why the profile is `cloud_frontier`.
+#
+# Thinking is low on every tier. The model thinks at a high level unless told
+# otherwise, which gave no better grade on the features measured than low
+# does, and turning it off failed drafting, report reading and signal
+# extraction. A preset sets thinking for a tier, not for a task.
+#
+# One credential (OPENAI_COMPATIBLE_API_KEY), the same one the other broker
+# presets use. Not loaded automatically — see README.md. Copy the `seeds` block
+# into your own config/margince.yaml, or:
+#
+#     make e2e-ai ROUTING=config/presets/openrouter_deepseek.yaml
+#
+# The default judge is a Claude model through `claude -p`, so nothing bound here
+# grades itself.
+version: 1
+
+seeds:
+  ai_routing:
+    profile: cloud_frontier     # eu_hosted | sovereign | cloud_frontier
+    providers:
+      openai_compatible:
+        base_url: https://openrouter.ai/api
+        upstream:
+          provider:
+            only: [deepinfra, coreweave, inference-net, crusoe, parasail]
+            data_collection: deny
+    tiers:
+      local_small:
+        provider: openai_compatible
+        model: deepseek/deepseek-v4.1-flash
+        input: [text, image]
+        routing: &deepseek_serving
+          provider:
+            quantizations: [fp8]
+            sort: price
+            require_parameters: true
+          reasoning:
+            effort: low
+      cheap_cloud:
+        provider: openai_compatible
+        model: deepseek/deepseek-v4.1-flash
+        input: [text, image]
+        routing: *deepseek_serving
+      premium:
+        provider: openai_compatible
+        model: deepseek/deepseek-v4.1-flash
+        input: [text, image]
+        routing: *deepseek_serving
+      frontier:
+        provider: openai_compatible
+        model: deepseek/deepseek-v4.1-flash
+        input: [text, image]
+        routing: *deepseek_serving
+    # The host list on the provider is shared by every lane of the connection, so the
+    # embedding model is one those hosts serve. Mistral's own embedding model
+    # is served by Mistral alone, and the list would refuse it.
+    embeddings:
+      provider: openai_compatible
+      model: BAAI/bge-m3
+      dimensions: 1024

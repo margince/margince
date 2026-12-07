@@ -91,7 +91,7 @@ jobs:
   # leaves the runner leg to run.
   plain:
     name: warm plain (${{ matrix.where }})
-    timeout-minutes: 45
+    timeout-minutes: 60
     needs: [ci-image]
     strategy:
       fail-fast: false
@@ -115,7 +115,7 @@ jobs:
           # the gate actually compiles.
           fetch-depth: 0
       # The image has Go, so its leg asks for no version.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ${{ matrix.where == 'runner' && 'backend/go.mod' || '' }}
           cache: false
@@ -180,6 +180,9 @@ jobs:
           # In CI a missing base ref is a broken checkout, never a skip.
           CONTRACT_BREAKING_REQUIRE_BASE: "1"
           MIGRATION_VERSIONS_REQUIRE_BASE: "1"
+          # CI gives the test and lint legs a runner each. Here one runner holds
+          # them all, and four legs at once run it out of memory.
+          CHECK_LEG_JOBS: "2"
         run: make check-backend
       # A red check-backend can stop before lint runs, and then the cache is the
       # one restored above: saving it again would only spend quota.
@@ -238,7 +241,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache: false
@@ -326,32 +329,43 @@ jobs:
   # and the compiler lint's cache. It restores the last entry first, unlike the
   # Go jobs: tsc rewrites its build info whole, and ESLint drops the entry of
   # each file that is gone, so the entry cannot grow with history.
+  #
+  # It runs where those readers run, in the CI image. ESLint keys each cache
+  # entry by the file's absolute path, and the image checks out at another path
+  # than the runner, so an entry written on the runner never hits.
+  # backend/gates/frontendcacheplace_test.go holds the writer and its readers to
+  # one place.
   frontend:
     name: warm frontend
     timeout-minutes: 30
+    # No image, from a failed lookup or one no job can pull, skips this job
+    # rather than moving it to the runner: an entry saved there would be the
+    # newest, and the image's readers would restore it and miss. Writing
+    # nothing leaves them the last entry made in the image.
+    needs: [ci-image]
     # The default branch and develop only, for the reason given on `plain` above.
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.ref == 'refs/heads/develop'
+    if: needs.ci-image.outputs.pinned-image != '' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.ref == 'refs/heads/develop')
     runs-on: ubuntu-latest
+    container: ${{ needs.ci-image.outputs.pinned-image }}
     permissions:
       contents: read
     defaults:
       run:
+        shell: bash
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # No version input: the pin is package.json's "packageManager".
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # The image holds pnpm (through corepack), Node and Go, so setup-node only
+      # restores the pnpm store and setup-go asks for no version. The composed
+      # typecheck needs Go: it composes first, and only the Go generator can.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      # The composed typecheck composes first, and only the Go generator can.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: backend/go.mod
           cache: false
       - name: Restore the Go module cache
         uses: ./.github/actions/go-module-cache

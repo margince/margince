@@ -3,15 +3,8 @@
 
 package meetingbrief
 
-// The eight sections of ADR-0097 D5, in their fixed order.
-//
-// Four of them are specified as deterministic (header, attendees, commitments,
-// company context) and four as model-written (goal, deal state, risks, talking
-// points). No model lane is wired to this surface yet, so all eight are written
-// here from the assembled records and `generated_by` says `deterministic`
-// rather than passing a composition off as a written brief. When a lane
-// arrives, the four M sections gain a writer and this file stays as their
-// floor — a workspace with no model gets a plainer brief, not a blank one.
+// The brief's sections, in their fixed order. Goal, deal state and talking
+// points are the model's; this file is their floor and writes the rest.
 //
 // Every sentence cites a record. That is not a nicety of the floor: it is the
 // same contract the model sections will be held to, so the card renders and
@@ -78,9 +71,8 @@ var specOrder = map[crmcontracts.MeetingBriefSectionKind]int{
 	crmcontracts.MeetingBriefSectionKindAttendees:      3,
 	crmcontracts.MeetingBriefSectionKindCommitments:    4,
 	crmcontracts.MeetingBriefSectionKindDealState:      5,
-	crmcontracts.MeetingBriefSectionKindRisks:          6,
-	crmcontracts.MeetingBriefSectionKindTalkingPoints:  7,
-	crmcontracts.MeetingBriefSectionKindCompanyContext: 8,
+	crmcontracts.MeetingBriefSectionKindTalkingPoints:  6,
+	crmcontracts.MeetingBriefSectionKindCompanyContext: 7,
 }
 
 // specSequence is specOrder read as a list: the same order, for the writer that
@@ -103,25 +95,22 @@ type Section struct {
 	Sentences []Sentence
 }
 
-// Deterministic writes all nine sections from the assembled input alone.
+// Deterministic writes all eight sections from the assembled input alone.
 //
 // The order is the spec's and is not a rendering choice: goal and commitments
 // lead because burying the ask is the canonical prep failure, and company
 // context is last because it is background a reader skims only if they have
 // time.
 func Deterministic(in Input) []Section {
-	// One ranked claim set, consumed in section order: the goal takes the
-	// sharpest ask, risks take what is wrong, deal state takes what was
-	// settled, and talking points get what nobody else said. The commitments
-	// ledger reads the whole set without taking: it is a list to check, not
-	// a reading to avoid repeating.
+	// One ranked claim set, consumed in section order. The goal takes the
+	// sharpest ask, deal state what was settled, talking points the rest. The
+	// commitments ledger reads the whole set without taking.
 	ranked := rankClaims(in)
 	built := []Section{
 		{Kind: crmcontracts.MeetingBriefSectionKindHeader, Sentences: headerSection(in)},
 		{Kind: crmcontracts.MeetingBriefSectionKindGoal, Sentences: goalSection(in, ranked)},
 		{Kind: crmcontracts.MeetingBriefSectionKindWhatChanged, Sentences: whatChangedSection(in, ranked)},
 		{Kind: crmcontracts.MeetingBriefSectionKindAttendees, Sentences: attendeesSection(in)},
-		{Kind: crmcontracts.MeetingBriefSectionKindRisks, Sentences: risksSection(in, ranked)},
 		{Kind: crmcontracts.MeetingBriefSectionKindCommitments, Sentences: append(in.words().commitmentsSection(ranked), looksKeptLines(in)...)},
 		{Kind: crmcontracts.MeetingBriefSectionKindDealState, Sentences: dealStateSection(in, ranked)},
 		{Kind: crmcontracts.MeetingBriefSectionKindTalkingPoints, Sentences: in.words().talkingPointsSection(ranked)},
@@ -215,7 +204,8 @@ func goalSection(in Input, ranked *rankedClaims) []Sentence {
 func (said briefCopy) goalLine(ask ClaimIn, now time.Time) string {
 	switch ask.Kind {
 	case kindOpenQuestion:
-		return fmt.Sprintf(said.Say(sectionWords.AnswerQuestion), said.whom(ask), ask.Body)
+		phrase, who := said.voice(ask, sectionWords.AnswerQuestion, sectionWords.AnswerQuestionNoted)
+		return fmt.Sprintf(phrase, who, ask.Body)
 	case kindDecision:
 		return fmt.Sprintf(said.Say(sectionWords.GetDecision), said.whom(ask), ask.Body)
 	default:
@@ -294,20 +284,23 @@ func (said briefCopy) commitmentsSection(ranked *rankedClaims) []Sentence {
 }
 
 func (said briefCopy) commitmentLine(claim ClaimIn) string {
-	phrase := headerWords.Asked
+	var phrase, who string
 	switch claim.Kind {
 	case kindCommitmentOurs:
-		phrase = headerWords.Ours
+		ours := headerWords.Ours
 		if claim.Status != statusOpen {
-			phrase = headerWords.PromisedOurs
+			ours = headerWords.PromisedOurs
 		}
+		phrase, who = said.Say(ours), said.whom(claim)
 	case kindCommitmentTheirs:
-		phrase = headerWords.Theirs
+		phrase, who = said.debtor(claim, headerWords.Theirs, headerWords.TheirsNoted)
 		if claim.Status != statusOpen {
-			phrase = headerWords.PromisedTheirs
+			phrase, who = said.debtor(claim, headerWords.PromisedTheirs, headerWords.PromisedTheirsNoted)
 		}
+	default:
+		phrase, who = said.voice(claim, headerWords.Asked, headerWords.AskedNoted)
 	}
-	line := fmt.Sprintf(said.Say(phrase), said.whom(claim), claim.Body)
+	line := fmt.Sprintf(phrase, who, claim.Body)
 	if claim.DueAt != nil {
 		line += fmt.Sprintf(said.Say(headerWords.Due), said.dates.Day(*claim.DueAt))
 	}
@@ -386,33 +379,14 @@ func (said briefCopy) dealStateLine(claim ClaimIn) string {
 	return fmt.Sprintf(said.Say(sectionWords.Agreed), said.whom(claim), claim.Body)
 }
 
-// risksSection (M, ≤3) is OMITTED when empty, and that is spelled in the spec
-// rather than inferred. A risks heading over nothing reads as "we looked and
-// found none", which is a claim this floor cannot make.
-func risksSection(in Input, ranked *rankedClaims) []Sentence {
-	isRisk := func(c ClaimIn) bool { _, ok := in.words().riskLine(c, in.Now); return ok }
-	claims := ranked.takeAll(isRisk, riskCap)
-	out := make([]Sentence, 0, len(claims))
-	for _, claim := range claims {
-		text, _ := in.words().riskLine(claim, in.Now)
-		out = append(out, Sentence{
-			Text:     text,
-			Nature:   natureAssessment,
-			Evidence: []Evidence{{EntityType: citeActivity, EntityID: claim.SourceID}},
-		})
-	}
-	return out
-}
-
-const riskCap = 3
-
 // riskLine turns a claim into a watch-out only when the RECORD says something
 // is wrong: a promise of ours past its date, or an objection nobody closed. A
 // risk read out of anything else would be the deal-history-ignoring filler the
 // spec forbids.
 func (said briefCopy) riskLine(claim ClaimIn, now time.Time) (string, bool) {
 	if claim.Kind == kindObjection && claim.Status == statusOpen {
-		return fmt.Sprintf(said.Say(sectionWords.OpenObjection), said.whom(claim), claim.Body), true
+		phrase, who := said.voice(claim, sectionWords.OpenObjection, sectionWords.OpenObjectionNoted)
+		return fmt.Sprintf(phrase, who, claim.Body), true
 	}
 	overdue := claim.Kind == kindCommitmentOurs &&
 		claim.Status == statusOpen &&
@@ -447,21 +421,22 @@ func (said briefCopy) talkingPointLine(claim ClaimIn) string {
 	if claim.Kind == kindCommitmentTheirs && claim.Status != statusOpen {
 		return ""
 	}
-	switch claim.Kind {
-	case kindObjection:
-		if claim.Status == statusOpen {
-			return fmt.Sprintf(said.Say(sectionWords.AnswerObjection), said.whom(claim), claim.Body)
-		}
-		return fmt.Sprintf(said.Say(sectionWords.CheckObjection), said.whom(claim), claim.Body)
-	case kindDecisionProcess:
-		return fmt.Sprintf(said.Say(sectionWords.DecisionProcess), said.whom(claim), claim.Body)
-	case kindSuccessCriterion:
-		return fmt.Sprintf(said.Say(sectionWords.Success), said.whom(claim), claim.Body)
-	case kindCommitmentTheirs:
-		return fmt.Sprintf(said.Say(sectionWords.TheirPromise), said.whom(claim), claim.Body)
+	var phrase, who string
+	switch {
+	case claim.Kind == kindObjection && claim.Status == statusOpen:
+		phrase, who = said.voice(claim, sectionWords.AnswerObjection, sectionWords.AnswerObjectionNoted)
+	case claim.Kind == kindObjection:
+		phrase, who = said.voice(claim, sectionWords.CheckObjection, sectionWords.CheckObjectionNoted)
+	case claim.Kind == kindDecisionProcess:
+		phrase, who = said.voice(claim, sectionWords.DecisionProcess, sectionWords.DecisionProcessNoted)
+	case claim.Kind == kindSuccessCriterion:
+		phrase, who = said.voice(claim, sectionWords.Success, sectionWords.SuccessNoted)
+	case claim.Kind == kindCommitmentTheirs:
+		phrase, who = said.debtor(claim, sectionWords.TheirPromise, sectionWords.TheirPromiseNoted)
 	default:
-		return fmt.Sprintf(said.Say(sectionWords.Priority), said.whom(claim), claim.Body)
+		phrase, who = said.voice(claim, sectionWords.Priority, sectionWords.PriorityNoted)
 	}
+	return fmt.Sprintf(phrase, who, claim.Body)
 }
 
 // companyContextSection recalls earlier meetings with this room; no history

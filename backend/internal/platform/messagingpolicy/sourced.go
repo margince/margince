@@ -32,22 +32,19 @@ func CheckSourced(fsys fs.FS, unit Unit) error {
 	}
 	var failures []error
 	for _, name := range layerNames(unit) {
-		layer, _, err := readLayer(fsys, name)
+		unsourced, err := UnsourcedIn(fsys, name)
 		if err != nil {
 			return err
 		}
-		for _, in := range layer.Instruments {
-			if in.SourceURL != "" || !in.CheckedByHand.IsZero() {
-				continue
-			}
-			key := waiverKey(name, in.Name)
+		for _, instrument := range unsourced {
+			key := waiverKey(name, instrument)
 			if waived[key] {
 				delete(waived, key)
 				continue
 			}
 			failures = append(failures, fmt.Errorf("%s: instrument %q states no source-url and no checked-by-hand; "+
 				"add the official address of the law as source-url, or have someone read it and set "+
-				"checked-by-hand and checked-by", name, in.Name))
+				"checked-by-hand and checked-by", name, instrument))
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(waived)) {
@@ -55,6 +52,22 @@ func CheckSourced(fsys fs.FS, unit Unit) error {
 			UnsourcedWaiverFile, key))
 	}
 	return errors.Join(failures...)
+}
+
+// UnsourcedIn answers the names of the instruments in the layer file name that
+// state neither a source-url nor a check by hand.
+func UnsourcedIn(fsys fs.FS, name string) ([]string, error) {
+	layer, _, err := readLayer(fsys, name)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, in := range layer.Instruments {
+		if in.SourceURL == "" && in.CheckedByHand.IsZero() {
+			names = append(names, in.Name)
+		}
+	}
+	return names, nil
 }
 
 func waiverKey(layer, instrument string) string {

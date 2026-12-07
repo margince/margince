@@ -8,6 +8,7 @@ package finance
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -70,20 +71,64 @@ func TestARestatedSourceAuditsTheUpdateWithBothImages(t *testing.T) {
 	}
 }
 
-// updateImages reads the one update row this run wrote for entityType, fenced on
-// the watermark auditRowsByEntity uses. The package's tests share a database.
-// An unfenced read could return another test's update, and assert its images.
+// A source that stops stating a customer's website clears the mirrored domain.
+// The after image names the cleared domain, so the trail shows what changed.
+func TestAClearedDomainIsWrittenIntoTheAfterImage(t *testing.T) {
+	e := setupFinance(t)
+	source := restatingSource(e.external)
+	source.customer.Website = "https://ledger.example"
+	if _, err := e.store.SyncConnection(e.ctx, source); err != nil {
+		t.Fatalf("first sync: %v", err)
+	}
+
+	mark := auditWatermark(e.ctx, t, e)
+	source.customer.Website = ""
+	if _, err := e.store.SyncConnection(e.ctx, source); err != nil {
+		t.Fatalf("second sync: %v", err)
+	}
+
+	before, after := updateImages(e.ctx, t, e, entityExternalCustomer, mark)
+	if before["domain"] != "ledger.example" {
+		t.Errorf("before image domain = %v, want ledger.example", before["domain"])
+	}
+	if domain, ok := after["domain"]; !ok || domain != "" {
+		t.Errorf("after image domain = %v (present %t), want an empty string", domain, ok)
+	}
+}
+
+// updateImages reads the one update row this run wrote for entityType after
+// since. Other tests and packages write finance rows into the same database, so
+// the row is found through its own connection. A second match fails rather than
+// letting the database pick one, since every sync of a restated row writes one.
 func updateImages(
 	ctx context.Context, t *testing.T, e *financeEnv, entityType string, since ids.UUID,
 ) (before, after map[string]any) {
 	t.Helper()
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
-		var beforeRaw, afterRaw []byte
-		if err := tx.QueryRow(ctx, `
-			SELECT before, after FROM audit_log
-			 WHERE entity_type = $1 AND action = 'update' AND id > $2`,
-			entityType, since).Scan(&beforeRaw, &afterRaw); err != nil {
+		rows, err := tx.Query(ctx, `
+			SELECT al.before, al.after
+			  FROM audit_log al
+			  JOIN `+pgx.Identifier{entityType}.Sanitize()+` owned ON owned.id = al.entity_id
+			 WHERE al.entity_type = $1 AND al.action = 'update' AND al.id > $2
+			   AND owned.connection_id = $3`,
+			entityType, since, e.connection)
+		if err != nil {
 			return err
+		}
+		defer rows.Close()
+		var beforeRaw, afterRaw []byte
+		matched := 0
+		for rows.Next() {
+			matched++
+			if err := rows.Scan(&beforeRaw, &afterRaw); err != nil {
+				return err
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if matched != 1 {
+			return fmt.Errorf("%d update rows match after the watermark, want 1", matched)
 		}
 		if err := json.Unmarshal(beforeRaw, &before); err != nil {
 			return err

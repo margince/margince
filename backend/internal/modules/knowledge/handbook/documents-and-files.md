@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/voice-knowledge frontend/src/features/deals/dealfiles.tsx frontend/src/components/filerowverbs.tsx frontend/src/features/contacts/contactfiles.tsx frontend/src/features/companies/companydocuments.tsx frontend/src/features/records/activityfiles.tsx frontend/src/features/projects/projectdocuments.tsx frontend/src/components/adddocument.tsx backend/internal/compose/uploadsettings.go backend/internal/modules/activities/attachmenttypes.go backend/internal/modules/activities/documents.go backend/internal/modules/activities/attachmentlink.go backend/internal/modules/knowledge frontend/src/components/chatcapture.tsx frontend/src/features/leads/leadhistory.tsx backend/internal/compose/chatcapturefile.go backend/internal/compose/chattasks -->
+<!-- describes: frontend/src/features/voice-knowledge frontend/src/features/deals/dealfiles.tsx frontend/src/components/filerowverbs.tsx frontend/src/features/contacts/contactfiles.tsx frontend/src/features/companies/companydocuments.tsx frontend/src/features/records/activityfiles.tsx frontend/src/features/projects/projectdocuments.tsx frontend/src/components/adddocument.tsx backend/internal/compose/uploadsettings.go backend/internal/modules/activities/attachmenttypes.go backend/internal/modules/activities/documents.go backend/internal/modules/activities/attachmentlink.go backend/internal/modules/knowledge frontend/src/components/chatcapture.tsx frontend/src/features/leads/leadhistory.tsx backend/internal/compose/chatcapturefile.go backend/internal/compose/chattasks backend/internal/modules/activities/chatcapturehold.go -->
 # Documents and files
 
 Margince holds files in three different places, for three different reasons:
@@ -183,6 +183,9 @@ yourself or save the screenshot alone.
 
 A message whose text you left as AI read it is recorded as written by AI for
 you. A text you typed or changed is recorded as yours.
+
+### What happens to a screenshot I leave without filing?
+Until you click the file button, Margince keeps the screenshot hidden. It is not on the record's **Documents** list and does not count there, and only you can reach it. If you close the panel, go to another page or load the page again without filing or **Discard**, the screenshot stays hidden. Margince deletes it at least a day after you dropped it. You cannot get back to it, so capture the chat again if you still want to file it.
 
 ### Does a filed chat change my open task?
 Yes, when an AI model is set up. After you file a chat, AI reads it against your open tasks on the same record. It changes a task only when the chat clearly settles it:

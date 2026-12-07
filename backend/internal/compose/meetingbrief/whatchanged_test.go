@@ -16,7 +16,7 @@ func TestWhatChangedListsOnlyWhatHappenedAfterTheReaderLastSpoke(t *testing.T) {
 	in := fullInput()
 	in.LastSpokeAt = new(instantOn(5))
 	in.Commitments = []ClaimIn{
-		{ContactName: "Ana Roth", Kind: kindObjection, Body: "the cure period", Status: statusOpen, SourceID: activityID, OccurredAt: new(instantOn(7))},
+		{ContactName: "Ana Roth", StatedBy: "Ana Roth", Kind: kindObjection, Body: "the cure period", Status: statusOpen, SourceID: activityID, OccurredAt: new(instantOn(7))},
 		{ContactName: "Ana Roth", Kind: kindDecision, Body: "pilot first", Status: "done", SourceID: activityID, OccurredAt: new(instantOn(2))},
 	}
 	in.Recent = []ActIn{
@@ -38,10 +38,14 @@ func TestWhatChangedListsOnlyWhatHappenedAfterTheReaderLastSpoke(t *testing.T) {
 	if strings.Contains(joined, "pilot first") {
 		t.Errorf("a decision from before the baseline is not a change: %q", joined)
 	}
-	risks := sectionOf(t, sections, crmcontracts.MeetingBriefSectionKindRisks)
-	for _, line := range risks.Sentences {
-		if strings.Contains(line.Text, "cure period") {
-			t.Errorf("the objection what-changed took is said again as a risk: %q", line.Text)
+	for _, section := range sections {
+		if section.Kind == crmcontracts.MeetingBriefSectionKindWhatChanged || section.Kind == crmcontracts.MeetingBriefSectionKindCommitments {
+			continue
+		}
+		for _, line := range section.Sentences {
+			if strings.Contains(line.Text, "cure period") {
+				t.Errorf("the objection what-changed took is said again in %s: %q", section.Kind, line.Text)
+			}
 		}
 	}
 }

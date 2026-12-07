@@ -2805,9 +2805,12 @@ public.capture_sync_state.consecutive_failures integer NOT NULL gen=- def=0
 public.capture_sync_state.failing_since timestamp with time zone gen=- def=-
 public.capture_sync_state.last_delivery_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_error_class text gen=- def=-
+public.capture_sync_state.last_refused_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_success_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_synced_at timestamp with time zone gen=- def=-
 public.capture_sync_state.next_sync_at timestamp with time zone NOT NULL gen=- def=now()
+public.capture_sync_state.refused_deliveries integer NOT NULL gen=- def=0
+public.capture_sync_state.refused_since timestamp with time zone gen=- def=-
 public.capture_sync_state.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_sync_state FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"last_error_class": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"last_error_class":20000}')
 public.capture_sync_state.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_sync_state FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"last_error_class": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"last_error_class":20000}')
 public.capture_sync_state_pkey CREATE UNIQUE INDEX capture_sync_state_pkey ON public.capture_sync_state USING btree (connection_id)
@@ -2916,6 +2919,8 @@ public.channel_connection.credential_ref text NOT NULL gen=- def=-
 public.channel_connection.events_credential_ref text gen=- def=-
 public.channel_connection.home_read_fence_business_connection CREATE TRIGGER home_read_fence_business_connection AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()
 public.channel_connection.id uuid NOT NULL gen=- def=uuidv7()
+public.channel_connection.last_polled_at timestamp with time zone gen=- def=-
+public.channel_connection.last_update_at timestamp with time zone gen=- def=-
 public.channel_connection.owner_user_id uuid gen=- def=-
 public.channel_connection.ownership text NOT NULL gen=- def='workspace'::text
 public.channel_connection.parent_connection_id uuid gen=- def=-
@@ -2925,7 +2930,7 @@ public.channel_connection.seat_id uuid gen=- def=-
 public.channel_connection.status text NOT NULL gen=- def=-
 public.channel_connection.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
 public.channel_connection.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
-public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN (((to_jsonb(old.*) - 'poll_offset'::text) IS DISTINCT FROM (to_jsonb(new.*) - 'poll_offset'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
+public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN (((((to_jsonb(old.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) IS DISTINCT FROM (((to_jsonb(new.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
 public.channel_connection.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.channel_connection.version bigint NOT NULL gen=- def=1
 public.channel_connection_owner_idx CREATE INDEX channel_connection_owner_idx ON public.channel_connection USING btree (owner_user_id) WHERE (owner_user_id IS NOT NULL)
@@ -6663,6 +6668,7 @@ public.finance_external_customer.captured_by text NOT NULL gen=- def=-
 public.finance_external_customer.connection_id uuid NOT NULL gen=- def=-
 public.finance_external_customer.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.finance_external_customer.display_name text NOT NULL gen=- def=-
+public.finance_external_customer.domain text gen=- def=-
 public.finance_external_customer.external_customer_id text NOT NULL gen=- def=-
 public.finance_external_customer.finance_external_customer_connection_fk FOREIGN KEY (connection_id) REFERENCES finance_connection(id) ON DELETE RESTRICT
 public.finance_external_customer.finance_external_customer_connection_id_extern_key UNIQUE (connection_id, external_customer_id)
@@ -6671,8 +6677,8 @@ public.finance_external_customer.finance_external_customer_version_js_safe CHECK
 public.finance_external_customer.id uuid NOT NULL gen=- def=uuidv7()
 public.finance_external_customer.source text NOT NULL gen=- def=-
 public.finance_external_customer.sync_hash text NOT NULL gen=- def=-
-public.finance_external_customer.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.finance_external_customer FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')
-public.finance_external_customer.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.finance_external_customer FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')
+public.finance_external_customer.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.finance_external_customer FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"domain": 20000, "source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"domain":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')
+public.finance_external_customer.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.finance_external_customer FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"domain": 20000, "source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"domain":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')
 public.finance_external_customer.trg_finance_external_customer_updated CREATE TRIGGER trg_finance_external_customer_updated BEFORE UPDATE ON public.finance_external_customer FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()
 public.finance_external_customer.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.finance_external_customer.version bigint NOT NULL gen=- def=1
@@ -7144,6 +7150,7 @@ public.idx_activity_attested_counterparty CREATE INDEX idx_activity_attested_cou
 public.idx_activity_calendar_sends CREATE INDEX idx_activity_calendar_sends ON public.activity USING btree (calendar_uid, occurred_at DESC, id) WHERE ((calendar_uid IS NOT NULL) AND (kind = 'email'::text))
 public.idx_activity_channel_thread CREATE INDEX idx_activity_channel_thread ON public.activity USING btree (channel_provider, thread_key) WHERE (channel_provider IS NOT NULL)
 public.idx_activity_counterparty_email CREATE INDEX idx_activity_counterparty_email ON public.activity USING btree (counterparty_email) WHERE (counterparty_email IS NOT NULL)
+public.idx_activity_declined CREATE INDEX idx_activity_declined ON public.activity USING btree (capture_label_declined_at) WHERE (capture_label_declined_at IS NOT NULL)
 public.idx_activity_direction_page CREATE INDEX idx_activity_direction_page ON public.activity USING btree (direction, occurred_at DESC, id DESC) WHERE ((direction IS NOT NULL) AND (archived_at IS NULL))
 public.idx_activity_kind CREATE INDEX idx_activity_kind ON public.activity USING btree (kind, occurred_at DESC) WHERE (archived_at IS NULL)
 public.idx_activity_labeled CREATE INDEX idx_activity_labeled ON public.activity USING btree (capture_labeled_at) WHERE (capture_labeled_at IS NOT NULL)
@@ -7222,6 +7229,7 @@ public.idx_attachment_entity CREATE INDEX idx_attachment_entity ON public.attach
 public.idx_attachment_extraction_activity_live CREATE INDEX idx_attachment_extraction_activity_live ON public.attachment_extraction USING btree (activity_announced_at NULLS FIRST) WHERE (status = ANY (ARRAY['queued'::text, 'running'::text]))
 public.idx_attachment_extraction_activity_settled CREATE INDEX idx_attachment_extraction_activity_settled ON public.attachment_extraction USING btree (finished_at DESC) WHERE (status = ANY (ARRAY['done'::text, 'failed'::text]))
 public.idx_attachment_extraction_latest CREATE INDEX idx_attachment_extraction_latest ON public.attachment_extraction USING btree (attachment_id, created_at DESC)
+public.idx_attachment_held_chat CREATE INDEX idx_attachment_held_chat ON public.attachment USING btree (created_at) WHERE (source = 'chat_capture_held'::text)
 public.idx_attachment_held_copy CREATE INDEX idx_attachment_held_copy ON public.attachment USING btree (checksum, byte_size) WHERE ((checksum IS NOT NULL) AND (NOT bytes_withheld))
 public.idx_attachment_owner_activity CREATE INDEX idx_attachment_owner_activity ON public.attachment USING btree (owner_activity_id) WHERE (owner_activity_id IS NOT NULL)
 public.idx_attachment_owner_company CREATE INDEX idx_attachment_owner_company ON public.attachment USING btree (owner_company_id) WHERE (owner_company_id IS NOT NULL)
@@ -7425,6 +7433,7 @@ public.idx_field_provenance_company_evidence_scan CREATE INDEX idx_field_provena
 public.idx_field_provenance_company_fact_lookup CREATE INDEX idx_field_provenance_company_fact_lookup ON public.field_provenance USING btree (field_name, value_key) WHERE ((object_type = 'company'::text) AND (value IS NOT NULL))
 public.idx_field_provenance_object CREATE INDEX idx_field_provenance_object ON public.field_provenance USING btree (object_type, object_id, field_name, captured_at DESC)
 public.idx_field_provenance_source_activity CREATE INDEX idx_field_provenance_source_activity ON public.field_provenance USING btree (source_activity_id) WHERE (source_activity_id IS NOT NULL)
+public.idx_finance_external_customer_match_key CREATE INDEX idx_finance_external_customer_match_key ON public.finance_external_customer USING gin (regexp_replace(replace(f_unaccent(lower(NORMALIZE(((display_name || ' '::text) || COALESCE(domain, ''::text)), NFKC))), 'ς'::text, 'σ'::text), '[^[:alnum:]]+'::text, ''::text, 'g'::text) gin_trgm_ops)
 public.idx_forecast_call_period CREATE INDEX idx_forecast_call_period ON public.forecast_call USING btree (period_start, period_end, scope_kind, scope_id)
 public.idx_forecast_contribution_deal CREATE INDEX idx_forecast_contribution_deal ON public.forecast_contribution USING btree (deal_id, created_at DESC)
 public.idx_forecast_snapshot_call CREATE INDEX idx_forecast_snapshot_call ON public.forecast_snapshot USING btree (call_id) WHERE (call_id IS NOT NULL)

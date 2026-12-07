@@ -48,13 +48,20 @@ type ExcerptIn struct {
 	Direction  string
 	At         time.Time
 	Text       string
+	// Kind and CalendarMethod say what the message is: an invitation or its
+	// reply carries a method, and never states what the buyer wants.
+	Kind           string
+	CalendarMethod string
 	// Speaker is who wrote the message, from the activities module's author
 	// projection. Nil when the record names no author.
 	Speaker *contactbrief.Speaker
+	// BuyerAuthor names the buyer-side contact who wrote the message
+	// (buyerSide), matched by contact id. Empty for anyone else.
+	BuyerAuthor string
 }
 
 var excerptQuery = `
-	SELECT a.id, COALESCE(a.subject, ''), COALESCE(` + activities.WriterSideSQL("a", "true") + `, ''), a.occurred_at,
+	SELECT a.id, a.kind::text, COALESCE(a.calendar_method, ''), COALESCE(a.subject, ''), COALESCE(` + activities.WriterSideSQL("a", "true") + `, ''), a.occurred_at,
 	       left(COALESCE(a.body, ''), %[3]d)
 	FROM activity a
 	WHERE a.id = ANY($%[2]d)
@@ -70,7 +77,7 @@ var excerptQuery = `
 // alone. A row that does not pass simply does not come back — pass one already
 // counted it, and the omission already says so.
 func (s *Service) readExcerpts(
-	ctx context.Context, tx pgx.Tx, wanted []string,
+	ctx context.Context, tx pgx.Tx, wanted []string, speaks map[ids.UUID]bool,
 ) ([]ExcerptIn, error) {
 	if len(wanted) == 0 {
 		return nil, nil
@@ -106,7 +113,7 @@ func (s *Service) readExcerpts(
 	for rows.Next() {
 		var row ExcerptIn
 		var id ids.UUID
-		if err := rows.Scan(&id, &row.Subject, &row.Direction, &row.At, &row.Text); err != nil {
+		if err := rows.Scan(&id, &row.Kind, &row.CalendarMethod, &row.Subject, &row.Direction, &row.At, &row.Text); err != nil {
 			return nil, fmt.Errorf("read the conversation excerpts: %w", err)
 		}
 		row.ActivityID = id.String()
@@ -126,8 +133,24 @@ func (s *Service) readExcerpts(
 			return nil, fmt.Errorf("excerpt id %q: %w", excerpts[i].ActivityID, err)
 		}
 		excerpts[i].Speaker = contactbrief.SpeakerFor(voices[id])
+		excerpts[i].BuyerAuthor = buyerAuthor(voices[id], speaks)
 	}
 	return excerpts, nil
+}
+
+// readBodiesAndCompany is the second evidence pass. It reads the bodies of the
+// threads the arc picked, with the buyer's side named, and what the company's
+// other contacts already received.
+func (s *Service) readBodiesAndCompany(
+	ctx context.Context, tx pgx.Tx, room meeting, scope *ids.ProjectID, zone *time.Location, history []HistoryIn,
+	speaks map[ids.UUID]bool,
+) ([]ExcerptIn, []CompanyTopicIn, int, error) {
+	excerpts, err := s.readExcerpts(ctx, tx, excerptTargets(clusterThreads(threadsOf(history), zone)), speaks)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	topics, withheld, err := s.companyHistory(ctx, tx, room, scope, s.now().UTC(), history)
+	return excerpts, topics, withheld, err
 }
 
 // excerptTargets picks which activities are worth a body read: the first and

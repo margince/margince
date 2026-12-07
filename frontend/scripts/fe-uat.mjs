@@ -4,6 +4,7 @@
 //   --shard i/n      with --all-stories, render only the i-th of n even slices
 //   --diff-only      keep to the diff's reach when shared configuration changed
 //   FE_UAT_WORKERS   pages capturing at once (default: half the cores, max 4)
+//   FE_UAT_MAX_STORIES  a diff run reaching more stories skips with a note
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -38,6 +39,7 @@ import {
   unrenderedStoryFiles,
   unresolvedStoryFiles,
 } from "./lib/uat-scope.mjs";
+import { skipFor, storyLimit } from "./lib/uat-limit.mjs";
 import { censusOf, shardFor, storiesOfShard } from "./lib/uat-shards.mjs";
 import {
   drainInOrder,
@@ -60,6 +62,7 @@ const allowMissing = process.argv.includes("--allow-missing");
 let scope = scopeFor(process.argv);
 
 let requested;
+let limit;
 let shard;
 let indexCensus = null;
 try {
@@ -68,6 +71,7 @@ try {
     availableParallelism(),
   );
   shard = shardFor(process.argv);
+  limit = storyLimit(process.env.FE_UAT_MAX_STORIES);
 } catch (error) {
   console.error(`fe-uat: ${error.message}`);
   process.exit(2);
@@ -275,6 +279,7 @@ if (
 let results = [];
 let unresolved = [];
 let unrendered = [];
+let skipped = null;
 let workers = 0;
 let captureSeconds = 0;
 let buildSeconds = 0;
@@ -298,7 +303,9 @@ if (scope === "all" || storyFiles.size > 0 || fanOut.size > 0) {
   // A shard holds part of the index by design, so only a whole run is checked.
   if (shard === null) unrendered = unrenderedStoryFiles(fanOut, inScope);
 
-  workers = workersFor(requested, inScope.length);
+  // Only the capture is skipped: the checks above cost nothing and still fail.
+  skipped = skipFor({ scope, stories: inScope.length, limit });
+  workers = skipped ? 0 : workersFor(requested, inScope.length);
   const scopeLine =
     scope === "all"
       ? `fe-uat scope: every story the build registers, ${shard ? `shard ${shard.index}/${shard.count}: ` : ""}${inScope.length} of ${registered.length} stories, ${workers} worker(s).`
@@ -311,6 +318,9 @@ if (scope === "all" || storyFiles.size > 0 || fanOut.size > 0) {
   }
 
   mkdirSync(outDir, { recursive: true });
+  if (!skipped) await captureAll(inScope);
+}
+async function captureAll(inScope) {
   const { port, close } = await serveStaticStorybook(staticDir);
   try {
     const { chromium } = await loadPlaywright();
@@ -354,6 +364,7 @@ writeManifest({
   missing,
   unresolved,
   unrendered,
+  skipped,
   seconds: { build: buildSeconds, capture: captureSeconds },
   pass,
 });
@@ -388,6 +399,12 @@ if (!pass) {
   }
   if (results.length) console.error(`fe-uat FAIL — captured ${took}`);
   process.exit(1);
+}
+if (skipped) {
+  console.log(
+    `fe-uat SKIPPED — the diff reaches ${skipped.stories} stories, above the limit of ${skipped.limit} that fits the job's time; the daily every-story job renders them`,
+  );
+  process.exit(0);
 }
 const note = missing.length ? ` (allow-missing: ${missing.length})` : "";
 console.log(

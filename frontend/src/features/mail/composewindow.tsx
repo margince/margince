@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useT } from "../../i18n";
 import type { Transport } from "../../lib/contacttransports";
 import { useVoiceProfile } from "../../lib/voice-profile";
@@ -19,8 +19,9 @@ import {
 } from "./composeattachments";
 import { useKeptDraft } from "./composeautosave";
 import { useDealChoice } from "./composedeal";
+import { useDraftRecipient } from "./composedealrecipient";
 import { type ComposeFields, useComposeFields } from "./composefields";
-import { useAccountRecipient, useComposeRecords } from "./composefiling";
+import { useComposeRecords } from "./composefiling";
 import { useInlineReview, useOverrideExplanation } from "./composeinlinereview";
 import { groundingOf } from "./composelinks";
 import { useMeeting } from "./composemeeting";
@@ -29,7 +30,11 @@ import { ComposeQuestions, meetingSubjectOf } from "./composequestions";
 import { useRecipientOffer } from "./composerecipientoffer";
 import { useDraftRestore, useSavedDraft } from "./composesaveddraft";
 import { savedFieldsOf } from "./composesaveddraftfields";
-import { ScheduleDialogOnDemand } from "./composeschedule";
+import {
+  ScheduleDialogOnDemand,
+  useMomentPicker,
+  useSendAfterPick,
+} from "./composeschedule";
 import { useComposeSend } from "./composesend";
 import { InlineBlockers, markedRecipients } from "./composesendanyway";
 import { sendWording } from "./composesendhold";
@@ -121,12 +126,11 @@ export function ComposeWindow({
   // The account-started path is keyed on the resolved anchor: a record with
   // earlier mail answers it rather than asking for a recipient.
   const newMessage = !answering && !isChannelReply;
-  const groundable = newMessage && entityType === "company";
-  const accountCompanyId = groundable ? entityId : undefined;
-  const account = useAccountRecipient(accountCompanyId, fields, {
-    contactId,
-    recordAddress,
-  });
+  const { groundable, accountCompanyId, account } = useDraftRecipient(
+    { newMessage, entityType, entityId },
+    fields,
+    { contactId, recordAddress },
+  );
   const offer = useRecipientOffer({
     open,
     isChannelReply,
@@ -136,6 +140,8 @@ export function ComposeWindow({
     setTo: fields.setTo,
     copies: [...fields.cc, ...fields.bcc],
   });
+  const { to, cc, bcc } = fields;
+  const addressed = useMemo(() => [...to, ...cc, ...bcc], [to, cc, bcc]);
   const names = useConversationNames(open, entityType, entityId);
   const thread = useComposeThread({
     open,
@@ -156,7 +162,7 @@ export function ComposeWindow({
     answering,
     subject: fields.subject,
     setSubject: fields.setSubject,
-    addressed: [...fields.to, ...fields.cc, ...fields.bcc],
+    addressed,
     initialProjectId: edit?.projectId,
   });
   const projectId = records.projectFiling.projectId;
@@ -435,30 +441,6 @@ export function ComposeWindow({
       )}
     </>
   );
-}
-
-// Whether the moment picker is up, apart from whether a moment is chosen.
-// Null until it first opens: its code loads then.
-function useMomentPicker() {
-  const [open, setOpen] = useState<boolean | null>(null);
-  return { open, pick: () => setOpen(true), close: () => setOpen(false) };
-}
-
-// An edited scheduled message is sent once its new moment is chosen. The send
-// waits a render, so it reads the moment that was just set.
-function useSendAfterPick(
-  confirm: () => void,
-  editing: boolean,
-): (() => void) | undefined {
-  const [chosen, setChosen] = useState(0);
-  const sentFor = useRef(0);
-  useEffect(() => {
-    if (chosen !== sentFor.current) {
-      sentFor.current = chosen;
-      confirm();
-    }
-  }, [chosen, confirm]);
-  return editing ? () => setChosen((n) => n + 1) : undefined;
 }
 
 function MomentDialog({

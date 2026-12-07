@@ -43,8 +43,8 @@ const (
 	// `frontend-check` on purpose: it is what `make check` runs, and it adds the
 	// composed typecheck and the unit screens' suites, which are gate legs too.
 	localGateRoot = "check-fe"
-	// The fan-in whose name is the required status check. Only jobs it depends
-	// on can block a merge, so only those count as CI coverage.
+	// The fan-in that carries the frontend verdict into ci.yml's required `ci`
+	// check. Only jobs it depends on can block a merge, so only those count.
 	requiredFanInJob = "frontend"
 )
 
@@ -75,6 +75,24 @@ var makeAssignment = regexp.MustCompile(`^([A-Z][A-Z0-9_]*)\s*([:?+]?=)\s*(.*)$`
 // makeVariable expands a `$(NAME)` or `${NAME}` reference.
 var makeVariable = regexp.MustCompile(`^\$[({]([A-Z][A-Z0-9_]*)[)}]$`)
 
+var (
+	// A line that opens with a tab is a recipe or body line, never a directive.
+	defineOpens = regexp.MustCompile(`^ *(?:(?:override|export|private)\s+)*define\b\s*([A-Za-z_][\w.-]*)?`)
+	defineEnds  = regexp.MustCompile(`^ *endef\b`)
+)
+
+// defineDepth is how many define bodies hold the line after line, which make
+// reads at depth.
+func defineDepth(depth int, line string) int {
+	switch {
+	case defineOpens.MatchString(line):
+		return depth + 1
+	case defineEnds.MatchString(line) && depth > 0:
+		return depth - 1
+	}
+	return depth
+}
+
 // readLiteralVars collects the variables whose value is plain text, so a recipe
 // naming one can still be read for the targets it hides.
 //
@@ -84,10 +102,17 @@ var makeVariable = regexp.MustCompile(`^\$[({]([A-Z][A-Z0-9_]*)[)}]$`)
 // unresolved and stops the run there, which is the loud outcome.
 func readLiteralVars(body string) map[string]string {
 	vars := map[string]string{}
+	// unknown holds each name set to a value this cannot compute. A later ?= or
+	// += leaves it unknown, since make has it set.
+	unknown := map[string]bool{}
 	lines := strings.Split(body, "\n")
+	depth := 0
 	for i := 0; i < len(lines); i++ {
+		// A define body is a value, and an assignment in it sets nothing.
+		inBody := depth > 0
+		depth = defineDepth(depth, lines[i])
 		match := makeAssignment.FindStringSubmatch(lines[i])
-		if match == nil {
+		if inBody || depth > 0 || match == nil {
 			continue
 		}
 		name, operator, value := match[1], match[2], match[3]
@@ -101,26 +126,28 @@ func readLiteralVars(body string) map[string]string {
 			value = value[:hash]
 		}
 		value = strings.TrimSpace(value)
+		_, literal := vars[name]
+		if operator == "?=" && (literal || unknown[name]) {
+			// Assigns only if the name has no value yet, so the first one wins
+			// where the others' last one does.
+			continue
+		}
 		if strings.Contains(value, "$(") || strings.Contains(value, "${") {
 			// Not literal. Drop any earlier literal value with it: a name whose
 			// current value this cannot compute must reach parseRecipe
 			// unresolved, and a stale earlier reading would resolve it wrongly.
 			delete(vars, name)
+			unknown[name] = true
 			continue
 		}
-		switch operator {
-		case "+=":
+		if operator == "+=" && unknown[name] {
+			continue
+		}
+		unknown[name] = false
+		if previous, ok := vars[name]; ok && operator == "+=" {
 			// Appends to whatever is there. A name appended to before it was
 			// ever set is empty plus the value, which is the value.
-			if previous, ok := vars[name]; ok {
-				value = previous + " " + value
-			}
-		case "?=":
-			// Assigns only if the name has no value yet, so the FIRST one wins
-			// where the others' last one does.
-			if _, ok := vars[name]; ok {
-				continue
-			}
+			value = previous + " " + value
 		}
 		vars[name] = value
 	}
@@ -288,6 +315,7 @@ func (s *stringList) UnmarshalYAML(node *yaml.Node) error {
 
 type workflow struct {
 	Jobs map[string]struct {
+		Uses  string     `yaml:"uses"`
 		Needs stringList `yaml:"needs"`
 		Steps []struct {
 			Run string `yaml:"run"`
@@ -295,54 +323,49 @@ type workflow struct {
 	} `yaml:"jobs"`
 }
 
-// ciGateTargets is every make target invoked by a job the required fan-in
-// depends on. Parsed as YAML rather than grepped, so a commented-out step or a
-// job outside the fan-in's `needs` cannot pass for coverage.
-// gateWorkflowDeclaring finds the merge-gate workflow that declares `job`.
+// gateWorkflowDeclaring finds the workflow whose `job` carries the frontend
+// verdict into ci.yml's required `ci` check.
 //
-// The fan-in used to live in ci.yml; it now lives in the frontend lane that
-// ci.yml calls. Searching the workflow directory for whichever file declares the
-// job means this gate follows the next move too, instead of failing with
-// "the lane's work moved out from behind the required check" when the work is
-// exactly where it should be — one file over.
+// That job is ci.yml's job of that name. It asserts in place, or delegates
+// through `uses:` to a reusable workflow that does, so the gate follows that
+// edge. A job of the same name in another workflow gates nothing.
 func gateWorkflowDeclaring(t *testing.T, job string) string {
 	t.Helper()
-	paths, err := gatekit.Glob("../.github/workflows/*.yml")
-	if err != nil {
-		t.Fatalf("listing workflows: %v", err)
+	caller, ok := readGateWorkflow(t, classifierWorkflow).Jobs[job]
+	if !ok {
+		t.Fatalf("%s declares no %q job — the frontend fan-in was renamed or retired, so nothing here gates the lane", classifierWorkflow, job)
 	}
-	var found []string
-	for _, path := range paths {
-		body, err := gatekit.ReadFile(path) // #nosec G304 -- a repo-relative path from the glob above
-		if err != nil {
-			t.Fatalf("reading %s: %v", path, err)
+	path := classifierWorkflow
+	if caller.Uses != "" {
+		if !strings.HasPrefix(caller.Uses, "./.github/workflows/") {
+			t.Fatalf("%s job %q calls %q, which is not a workflow of this repository", classifierWorkflow, job, caller.Uses)
 		}
-		var parsed workflow
-		if err := unmarshalYAML(body, &parsed); err != nil {
-			// A workflow this gate cannot parse is not necessarily the one it
-			// wants; the assertion below fails if none of them is.
-			continue
-		}
-		// The fan-in is the job that DOES the asserting, so it has steps. The
-		// caller carries a job of the same name that only delegates (`uses:`),
-		// with no steps of its own — matching that one would walk the caller's
-		// `needs` (the classifier) instead of the lane's three legs.
-		declared, ok := parsed.Jobs[job]
-		if ok && len(declared.Needs) > 0 && len(declared.Steps) > 0 {
-			found = append(found, path)
-		}
+		path = filepath.Join(workflowDir, filepath.Base(caller.Uses))
 	}
-	switch len(found) {
-	case 1:
-		return found[0]
-	case 0:
-		t.Fatalf("no workflow under ../.github/workflows declares a %q job with needs — the required check was renamed or retired, so nothing here gates the lane", job)
-	default:
-		t.Fatalf("%d workflows declare a %q fan-in (%s) — two definitions of one required check drift, and this gate cannot tell which one runs", len(found), job, strings.Join(found, ", "))
+	// The fan-in does the asserting, so it has steps and the legs it needs.
+	declared := readGateWorkflow(t, path).Jobs[job]
+	if len(declared.Needs) == 0 || len(declared.Steps) == 0 {
+		t.Fatalf("%s job %q has no needs or no steps — it is not the fan-in that asserts the lane's legs", path, job)
 	}
-	return ""
+	return path
 }
 
+func readGateWorkflow(t *testing.T, path string) workflow {
+	t.Helper()
+	body, err := gatekit.ReadFile(path) // #nosec G304 -- a repo-relative workflow path
+	if err != nil {
+		t.Fatalf("reading %s: %v", path, err)
+	}
+	var parsed workflow
+	if err := unmarshalYAML(body, &parsed); err != nil {
+		t.Fatalf("parsing %s: %v", path, err)
+	}
+	return parsed
+}
+
+// ciGateTargets lists the make targets that the jobs the fan-in needs invoke.
+// Parsed as YAML rather than grepped, so a commented-out step or a job outside
+// the fan-in's `needs` cannot pass for coverage.
 func ciGateTargets(t *testing.T, path string) []string {
 	t.Helper()
 	body, err := gatekit.ReadFile(path) // #nosec G304 -- a repo-relative workflow path
@@ -355,7 +378,7 @@ func ciGateTargets(t *testing.T, path string) []string {
 	}
 	fanIn, ok := parsed.Jobs[requiredFanInJob]
 	if !ok {
-		t.Fatalf("%s declares no %q job — the required check was renamed, so nothing here gates the lane", path, requiredFanInJob)
+		t.Fatalf("%s declares no %q job — the frontend fan-in was renamed, so nothing here gates the lane", path, requiredFanInJob)
 	}
 	invoked := regexp.MustCompile(`(?m)^\s*make\s+([a-z][a-z0-9-]*)`)
 	var targets []string
@@ -488,6 +511,9 @@ func TestTheThreeAssignmentsAreReadAsMakeReadsThem(t *testing.T) {
 		{"plain reassignment keeps the last", "LEGS := fe-lint\nLEGS := fe-test\n", "fe-test"},
 		{"a later derived value withdraws the name", "LEGS := fe-lint\nLEGS := $(OTHER)\n", ""},
 		{"appending a derived value withdraws it too", "LEGS := fe-lint\nLEGS += $(OTHER)\n", ""},
+		{"a conditional after a derived value leaves it withdrawn", "LEGS := $(OTHER)\nLEGS ?= fe-test\n", ""},
+		{"an append after a derived value leaves it withdrawn", "LEGS := $(OTHER)\nLEGS += fe-test\n", ""},
+		{"a derived conditional after a plain one keeps it", "LEGS := fe-lint\nLEGS ?= $(OTHER)\n", "fe-lint"},
 		{"a comment tail is not a leg", "LEGS := fe-lint fe-test # and why\n", "fe-lint fe-test"},
 		{"a comment tail on an appended line either", "LEGS := fe-lint\nLEGS += fe-test # and why\n", "fe-lint fe-test"},
 	} {

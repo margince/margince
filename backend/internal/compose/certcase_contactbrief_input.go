@@ -72,7 +72,7 @@ type contactBriefMessage struct {
 	Withheld  bool                `json:"withheld"`
 }
 
-// contactBriefClaimRow is one thing this contact said, as the extractor read it.
+// contactBriefClaimRow is one claim the extractor read about this contact.
 type contactBriefClaimRow struct {
 	Kind      string `json:"kind"`
 	Body      string `json:"body"`
@@ -131,14 +131,43 @@ func contactBriefInput(f contactBriefFixture) (contactbrief.Input, map[string]st
 	if err != nil {
 		return in, nil, err
 	}
+	writers, err := contactBriefWriters(f.Messages, in.ID)
+	if err != nil {
+		return in, nil, err
+	}
 	for _, claim := range f.Claims {
 		in.Claims = append(in.Claims, contactbrief.ClaimIn{
 			Kind: claim.Kind, Body: claim.Body,
 			Status: claim.Status, DueAt: claim.DueAt, Quote: claim.Quote,
-			SourceID: byLabel[claim.FromLabel],
+			SourceID: byLabel[claim.FromLabel], StatedBy: writers[claim.FromLabel].name,
+			StatedByID: writers[claim.FromLabel].id,
 		})
 	}
 	return in, byLabel, nil
+}
+
+// contactBriefWriters names the contact who wrote each labelled message, read
+// through contactbrief.ContactAuthor as contactbrief.ReadInput reads it. A
+// message the page contact wrote (role author) carries the page's id.
+func contactBriefWriters(messages []contactBriefMessage, pageID string) (map[string]struct{ id, name string }, error) {
+	out := map[string]struct{ id, name string }{}
+	for _, message := range messages {
+		if message.Author == nil || message.Withheld {
+			continue
+		}
+		voice, err := message.Author.voice()
+		if err != nil {
+			return nil, fmt.Errorf("message %q: %w", message.Label, err)
+		}
+		if id, writer, ok := contactbrief.ContactAuthor(voice); ok {
+			if message.Author.Role == string(crmcontracts.ActivityVoiceContactRoleAuthor) {
+				out[message.Label] = struct{ id, name string }{pageID, writer}
+				continue
+			}
+			out[message.Label] = struct{ id, name string }{id.String(), writer}
+		}
+	}
+	return out, nil
 }
 
 // foldFixtureMessages mints one id per labelled message and folds the timeline

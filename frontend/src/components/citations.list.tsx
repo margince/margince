@@ -214,6 +214,8 @@ export function SentenceList({
   nameOf,
   citations = "per-sentence",
   leadWithJudgement = false,
+  natures = true,
+  sourcesOnce = false,
 }: Readonly<{
   sentences: BriefSentence[];
   onOpenRecord?: (entityType: string, entityId: string) => void;
@@ -244,6 +246,13 @@ export function SentenceList({
   // block adds is what the agent makes of them. Four sentences at one volume
   // have no shape to scan.
   leadWithJudgement?: boolean;
+  // Whether each line names its kind ("Suggested:"). Off where every line of a
+  // panel is the same kind, so the word would repeat on every line.
+  natures?: boolean;
+  // Whether a source shows once in the whole list rather than once per run of
+  // lines. The meeting brief sets it on every panel, multi-record ones too. A
+  // short panel reads better with each chip once, at the first line citing it.
+  sourcesOnce?: boolean;
 }>) {
   const [lead, ...rest] = leadWithJudgement
     ? judgementFirst(sentences)
@@ -259,16 +268,17 @@ export function SentenceList({
   );
   const lines = lead ? rest : sentences;
   // Read in display order, so the lead's sources count as the line above.
-  const [leadShown, ...shown] = sourcesNotAbove(
-    lead ? [lead, ...rest] : [undefined, ...sentences],
-  );
+  const ordered = lead ? [lead, ...rest] : [undefined, ...sentences];
+  const [leadShown, ...shown] = sourcesOnce
+    ? firstCitations(ordered.map((sentence) => sentence?.evidence ?? []))
+    : sourcesNotAbove(ordered);
   const list = (
     <ul className="co-brief-lines">
       {lines.map((sentence, index) => (
         // Indexed: two sentences may read the same, and a text key merges them.
         // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
         <li key={index}>
-          <NatureBadge sentence={sentence} />
+          {natures && <NatureBadge sentence={sentence} />}
           {sentence.text}
           {citations === "per-sentence" && citationsFor(shown[index] ?? [])}
         </li>
@@ -292,6 +302,24 @@ export function SentenceList({
       {list}
     </div>
   );
+}
+
+/**
+ * Each list of sources, less the ones an earlier list already holds. A panel
+ * then draws every source once, at the first line resting on it.
+ */
+export function firstCitations<T extends Cited>(
+  lists: readonly (readonly T[])[],
+): T[][] {
+  const key = (cited: Cited) => `${cited.entity_type}:${cited.entity_id}`;
+  const seen = new Set<string>();
+  return lists.map((list) => {
+    const fresh = list.filter((cited) => !seen.has(key(cited)));
+    for (const cited of list) {
+      seen.add(key(cited));
+    }
+    return fresh;
+  });
 }
 
 /**

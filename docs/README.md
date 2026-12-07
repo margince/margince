@@ -109,6 +109,8 @@ ready before we need it, because the first date comes 24 hours after we learn of
 - [set-up-windows-wsl-development.md](how-to/set-up-windows-wsl-development.md): work on the code
   on Windows, in WSL.
 - [move-frontend-code.md](how-to/move-frontend-code.md): put a frontend file in the folder that owns it.
+- [reach-a-dev-stack-from-meta-and-zalo.md](how-to/reach-a-dev-stack-from-meta-and-zalo.md): set up a stack on your laptop so
+  Meta and Zalo can reach it.
 - [connect-a-mailbox.md](how-to/connect-a-mailbox.md): set up mailbox and calendar capture providers.
 - [connect-a-shared-mailbox.md](how-to/connect-a-shared-mailbox.md): set up IMAP, Microsoft 365 or Google
   Workspace for a mailbox one team reads, and connect it.
@@ -374,18 +376,11 @@ A generated page, and each `perfbench/` record, says so in its first line. Do no
 ### Run it in production
 
 - [deploy-margince.md](how-to/deploy-margince.md): run Margince on your own servers.
-- [install-on-a-server.md](how-to/install-on-a-server.md): run a release on one Linux server, from its
-  files.
+- [install-on-a-server.md](how-to/install-on-a-server.md): run a release on one Linux server, from its files.
 - [change-a-setting.md](how-to/change-a-setting.md): change a setting, check it before a start, and see
   where each value comes from.
-- [self-hosting.md](explanation/self-hosting.md): why it runs the way it does, and what it does when
-  something fails.
+- [self-hosting.md](explanation/self-hosting.md): why it runs the way it does, and what it does when something fails.
 - [deployment.md](deployment.md): the old page, now a pointer to the two above.
-
-### Kept records: not how it works today
-
-- [evidence/extension-tier/README.md](evidence/extension-tier/README.md): the proof that the extension
-  tier worked, kept from 2026-08-28. The extension it shows is not in the tree today.
 
 ## Reading order for a new developer
 

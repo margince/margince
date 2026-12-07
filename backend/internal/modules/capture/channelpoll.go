@@ -161,6 +161,27 @@ func AdvanceChannelPollOffsetTx(ctx context.Context, tx pgx.Tx, id ids.UUID, bot
 	return nil
 }
 
+// RecordChannelPoll notes a getUpdates that Telegram answered, and whether the
+// answer carried an update. The poll offset write sits beside it for the same
+// reason: it is ingress's own read position, so it has no audit row.
+//
+// `channel_id = bot` keeps a poll that spoke to the outgoing bot of a replaced
+// token from stamping the incoming one.
+func RecordChannelPoll(ctx context.Context, pool *pgxpool.Pool, id ids.UUID, bot string, sawUpdate bool) error {
+	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `
+			UPDATE channel_connection
+			   SET last_polled_at = now(),
+			       last_update_at = CASE WHEN $3 THEN now() ELSE last_update_at END
+			 WHERE id = $1 AND channel_id = $2 AND archived_at IS NULL`, id, bot, sawUpdate)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("capture: recording the poll of connection %s: %w", id, err)
+	}
+	return nil
+}
+
 // StopPollingChannelConnection takes a connection out of the poll rotation and
 // records why, under the the installation's workspace.
 //

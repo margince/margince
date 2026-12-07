@@ -50,6 +50,7 @@ import (
 // between the polls that write it, and onGetUpdates lets a lifecycle change commit
 // from another call frame while a poll is still in flight.
 type telegramPollFakeAPI struct {
+	telegram.API
 	mu  sync.Mutex
 	bot telegram.Bot
 	// held is every update Telegram has not yet been told to forget.
@@ -81,12 +82,12 @@ func (f *telegramPollFakeAPI) GetMe(context.Context, string) (telegram.Bot, erro
 	return f.bot, nil
 }
 
-// WebhookRegistered answers the same field DeleteWebhook clears, so a fixture
+// WebhookInfo answers the same field DeleteWebhook clears, so a fixture
 // cannot claim a webhook was cleared that this fake never had.
-func (f *telegramPollFakeAPI) WebhookRegistered(context.Context, string) (bool, error) {
+func (f *telegramPollFakeAPI) WebhookInfo(context.Context, string) (telegram.WebhookInfo, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.webhookRegistered, nil
+	return telegram.WebhookInfo{Registered: f.webhookRegistered}, nil
 }
 
 func (f *telegramPollFakeAPI) DeleteWebhook(context.Context, string) error {
@@ -129,7 +130,7 @@ func (f *telegramPollFakeAPI) GetUpdates(_ context.Context, _ string, offset int
 	if failWith != nil {
 		return nil, 0, failWith
 	}
-	return batch, telegramHighestUpdateID(batch), nil
+	return batch, telegram.HighestUpdateID(batch), nil
 }
 
 func (f *telegramPollFakeAPI) SendMessage(context.Context, string, telegram.OutboundChannelMessage) (int64, error) {
@@ -145,20 +146,6 @@ func (f *telegramPollFakeAPI) polls() []int64 {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]int64(nil), f.getUpdatesCall...)
-}
-
-// telegramHighestUpdateID mirrors what the real client reports: the highest
-// number in the batch, 0 for an empty one. It is derived from the fixture's own
-// bytes rather than declared alongside them, so a batch cannot be scripted with an
-// acknowledgement number its updates do not carry.
-func telegramHighestUpdateID(batch []json.RawMessage) int64 {
-	var highest int64
-	for _, raw := range batch {
-		if id, ok := telegram.UpdateIDOf(raw); ok {
-			highest = max(highest, id)
-		}
-	}
-	return highest
 }
 
 // telegramAdminContext binds the principal Connect needs: a human on a full seat
@@ -270,6 +257,18 @@ func telegramStoredPollOffset(t *testing.T, e *integration.Env, conn capture.Cha
 		t.Fatalf("reading the stored poll offset: %v", err)
 	}
 	return offset
+}
+
+// telegramStoredPollTimes says whether the row carries a last poll and a last update.
+func telegramStoredPollTimes(t *testing.T, e *integration.Env, conn capture.ChannelConnection) (polled, updated bool) {
+	t.Helper()
+	ctx := context.Background()
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT last_polled_at IS NOT NULL, last_update_at IS NOT NULL FROM channel_connection WHERE id = $1`, conn.ID).Scan(&polled, &updated)
+	}); err != nil {
+		t.Fatalf("reading the stored poll times: %v", err)
+	}
+	return polled, updated
 }
 
 // telegramConnectionVersion reads the row's version, which the send path's fence

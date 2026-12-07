@@ -483,7 +483,7 @@ func TestAnAbsentOptionalIncludeIsSkipped(t *testing.T) {
 
 func TestEachListedScriptFormIsReadOrRefused(t *testing.T) {
 	t.Parallel()
-	for _, c := range slices.Concat(wrapperForms(), locationForms(), bindingForms(), spawnForms(), moduleForms(), shellForms(), probeForms(), plainTextForms(), kindForms(), spelledForms(), callerForms(), reviewForms(), secondReviewForms(), calleeForms(), negatedClassForms(), thirdReviewForms()) {
+	for _, c := range slices.Concat(wrapperForms(), locationForms(), bindingForms(), spawnForms(), moduleForms(), shellForms(), probeForms(), plainTextForms(), kindForms(), spelledForms(), callerForms(), reviewForms(), secondReviewForms(), calleeForms(), negatedClassForms(), thirdReviewForms(), scopeForms(), fourthReviewForms()) {
 		reads, refused := readPlanted(c)
 		checkForm(t, c, reads, refused)
 	}
@@ -491,7 +491,7 @@ func TestEachListedScriptFormIsReadOrRefused(t *testing.T) {
 
 func TestEachListedMakefileFormIsReadOrRefused(t *testing.T) {
 	t.Parallel()
-	for _, c := range slices.Concat(makeForms(), makeProbes(), reviewMakeForms(), secondReviewMakeForms()) {
+	for _, c := range slices.Concat(makeForms(), makeProbes(), reviewMakeForms(), secondReviewMakeForms(), thirdReviewMakeForms()) {
 		walked := walkPlantedMake(t, c.files, c.start)
 		var reads []string
 		for _, read := range walked.reads {

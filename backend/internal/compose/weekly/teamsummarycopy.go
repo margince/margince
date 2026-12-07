@@ -45,7 +45,7 @@ var teamWords = struct {
 
 var focusWords = map[string]langcopy.Phrase{
 	FocusHelpRequested:           {En: "help requested", De: "Hilfe angefragt", Vi: "yêu cầu hỗ trợ"},
-	FocusLeadsBreached:           {En: "leads breached", De: "Antwortziel für Leads überschritten", Vi: "khách hàng tiềm năng quá hạn phản hồi"},
+	FocusLeadsBreached:           {En: "leads breached", De: "Antwortziel für Leads überschritten", Vi: "lead quá hạn phản hồi"},
 	FocusCommitmentsMissed:       {En: "commitments missed", De: "Zusagen nicht eingehalten", Vi: "cam kết chưa hoàn thành"},
 	FocusDealsAtRisk:             {En: "deals at risk", De: "Deals gefährdet", Vi: "deal có rủi ro"},
 	FocusForecastDowngrades:      {En: "forecast downgrades", De: "Prognosen herabgestuft", Vi: "dự báo bị hạ"},

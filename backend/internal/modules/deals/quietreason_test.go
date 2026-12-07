@@ -47,8 +47,8 @@ func TestQuietReasonSaysWeGotNoReplyWhenWeSpokeLast(t *testing.T) {
 
 	got := quietCopyFor("en").quietReason(facts, QuietNames{anna: "Anna Weber"}, quietToday, time.UTC)
 
-	if !strings.Contains(got, "We wrote to Anna Weber") {
-		t.Errorf("reason = %q, want it to say we wrote to Anna Weber", got)
+	if !strings.Contains(got, "Your team wrote to Anna Weber") {
+		t.Errorf("reason = %q, want it to say the team wrote to Anna Weber", got)
 	}
 	if !strings.Contains(got, "no reply") {
 		t.Errorf("reason = %q, want it to say there was no reply", got)
@@ -77,7 +77,7 @@ func TestQuietReasonPicksTheDirectionOfTheNewerMessage(t *testing.T) {
 		LastInbound:  &QuietSide{At: quietAt(-9), ContactID: them},
 		LastOutbound: &QuietSide{At: quietAt(-5), ContactID: us},
 	}, names, quietToday, time.UTC)
-	if !strings.Contains(weWroteLast, "We wrote to Boris Klein") {
+	if !strings.Contains(weWroteLast, "Your team wrote to Boris Klein") {
 		t.Errorf("reason = %q, want the outbound reading — we spoke most recently", weWroteLast)
 	}
 }
@@ -92,7 +92,7 @@ func TestQuietReasonReadsATieByTheAnswerRule(t *testing.T) {
 		want     string
 	}{
 		{"two instants", false, "Anna Weber wrote"},
-		{"two day entries", true, "We wrote to Boris Klein"},
+		{"two day entries", true, "Your team wrote to Boris Klein"},
 	} {
 		got := quietCopyFor("en").quietReason(QuietFacts{
 			LastInbound:  &QuietSide{At: quietAt(-5), DateOnly: c.dateOnly, ContactID: them},
@@ -121,15 +121,15 @@ func TestQuietReasonSaysWhatActuallyHappened(t *testing.T) {
 		// call, and a meeting never gets a "reply".
 		{
 			"call", "Anna Weber called on 2026-08-06 and nobody has followed up since",
-			"We called Anna Weber on 2026-08-06 and nothing has happened since",
+			"Your team called Anna Weber on 2026-08-06 and nothing has happened since",
 		},
 		{
-			"meeting", "Anna Weber met us on 2026-08-06 and nobody has followed up since",
-			"We met Anna Weber on 2026-08-06 and nothing has happened since",
+			"meeting", "Anna Weber met your team on 2026-08-06 and nobody has followed up since",
+			"Your team met Anna Weber on 2026-08-06 and nothing has happened since",
 		},
 		{
 			"email", "Anna Weber wrote on 2026-08-06 and nobody has answered since",
-			"We wrote to Anna Weber on 2026-08-06 and there has been no reply",
+			"Your team wrote to Anna Weber on 2026-08-06 and there has been no reply",
 		},
 	} {
 		theyLast := quietCopyFor("en").quietReason(QuietFacts{

@@ -12,6 +12,7 @@ import {
   NOT_ROWS,
 } from "../../scripts/lib/dialogfields";
 import {
+  type DialogSet,
   defOf,
   dialogSet,
   elementsIn,
@@ -25,7 +26,7 @@ import { dialogsIn, hints, rowsAcross } from "../../scripts/lib/dialogrows";
 import type { CensusFile, CensusRule, CensusTree } from "../tree";
 
 // Stories are in: a reader copies them. Tests are out: their Modals are fixtures.
-const isMarkup = (file: CensusFile) =>
+export const isMarkup = (file: CensusFile) =>
   (file.area === "src" || file.area === "extensions") &&
   /\.(tsx|jsx)$/.test(file.path) &&
   !/\.test\.(tsx|jsx)$/.test(file.path);
@@ -37,12 +38,26 @@ const isSheet = (file: CensusFile) =>
 const sourcesOf = (corpus: readonly CensusFile[]): ts.SourceFile[] =>
   corpus.flatMap((file) => file.source ?? []);
 
+// The dialog set takes a whole-tree pass, and drawer-refusal reads it too.
+const dialogSets = new WeakMap<
+  CensusTree,
+  { sources: ts.SourceFile[]; dialogs: DialogSet }
+>();
+
+export function markupDialogs(tree: CensusTree) {
+  const known = dialogSets.get(tree);
+  if (known) return known;
+  const sources = sourcesOf(tree.files.filter(isMarkup));
+  const made = { sources, dialogs: dialogSet(sources) };
+  dialogSets.set(tree, made);
+  return made;
+}
+
 // The walk is the costly part, and both floors and findings read it.
 const walks = new WeakMap<CensusTree, ReturnType<typeof walk>>();
 
 function walk(corpus: readonly CensusFile[], tree: CensusTree) {
-  const sources = sourcesOf(corpus);
-  const dialogs = dialogSet(sources);
+  const { sources, dialogs } = markupDialogs(tree);
   const owners = ownersIn(tree.files.filter(isSheet).map((file) => file.text));
   return {
     sources,

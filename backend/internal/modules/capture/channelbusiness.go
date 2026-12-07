@@ -49,7 +49,8 @@ type BusinessConnection struct {
 	ApprovedAt  *time.Time
 	// SeatID, ReaderTeam and Visibility are the account's seat, the team that
 	// reads it and its mail visibility (held or shared, or classified for a
-	// member). All nil until an admin approves the account.
+	// member). SeatID is nil until an admin approves the account; the other two
+	// already name the seat an earlier link of the account left.
 	SeatID     *ids.UUID
 	ReaderTeam *ids.UUID
 	Visibility *string
@@ -59,14 +60,22 @@ type BusinessConnection struct {
 	ChatHealth
 }
 
+// businessReadersSeat is the seat whose readers a link shows. That is its own
+// seat, or for an unapproved company link the seat its account kept from an
+// earlier link. The approval reuses that seat.
+var businessReadersSeat = `coalesce(channel_connection.seat_id, CASE WHEN channel_connection.owner_user_id IS NULL THEN
+	(SELECT k.id FROM capture_connection k WHERE ` + accountTeamSeatSQL("'"+telegram.BusinessProvider+"'", "channel_connection.account_id") + `) END)`
+
 var businessConnectionColumns = `id, account_id, channel_label, status, version, created_at, approved_at, seat_id,
-	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id), owner_user_id, business_can_reply` + chatHealthColumns
+	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = ` + businessReadersSeat + `),
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = ` + businessReadersSeat + `), owner_user_id, business_can_reply` + chatHealthColumns
 
 func scanBusinessConnection(r pgx.Row) (BusinessConnection, error) {
 	var c BusinessConnection
-	err := r.Scan(&c.ID, &c.AccountID, &c.OwnerLabel, &c.Status, &c.Version, &c.ConnectedAt, &c.ApprovedAt,
-		&c.SeatID, &c.ReaderTeam, &c.Visibility, &c.Owner, &c.CanAskColleagues, &c.CaptureEnabled, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
+	err := r.Scan(append([]any{
+		&c.ID, &c.AccountID, &c.OwnerLabel, &c.Status, &c.Version, &c.ConnectedAt, &c.ApprovedAt,
+		&c.SeatID, &c.ReaderTeam, &c.Visibility, &c.Owner, &c.CanAskColleagues,
+	}, c.scanTargets()...)...)
 	return c, err
 }
 
@@ -116,8 +125,10 @@ func recordTelegramBusinessConnection(ctx context.Context, tx pgx.Tx, botConnect
 		SELECT `+businessConnectionColumns+`, channel_id FROM channel_connection
 		 WHERE provider = $1 AND account_id = $2 AND archived_at IS NULL FOR UPDATE`,
 		telegram.BusinessProvider, bc.OwnerID).
-		Scan(&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
-			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues, &current.CaptureEnabled, &current.LastReceivedAt, &current.LastProcessedAt, &current.LastErrorClass, &storedID)
+		Scan(append(append([]any{
+			&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
+			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues,
+		}, current.scanTargets()...), &storedID)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if !bc.Enabled {
 			return nil
@@ -365,8 +376,10 @@ func lockBusinessConnection(ctx context.Context, tx pgx.Tx, id ids.UUID) (Busine
 	err := tx.QueryRow(ctx, `
 		SELECT `+businessConnectionColumns+`, parent_connection_id FROM channel_connection
 		 WHERE id = $1 AND archived_at IS NULL AND `+businessConnectionRow+` FOR UPDATE`, id).
-		Scan(&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
-			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues, &current.CaptureEnabled, &current.LastReceivedAt, &current.LastProcessedAt, &current.LastErrorClass, &parent)
+		Scan(append(append([]any{
+			&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
+			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues,
+		}, current.scanTargets()...), &parent)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return BusinessConnection{}, ids.Nil, apperrors.ErrNotFound
 	}

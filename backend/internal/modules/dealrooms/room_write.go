@@ -23,16 +23,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
-// CreateRoomInput opens a room on a deal.
-type CreateRoomInput struct {
-	DealID         ids.DealID
-	Title          string
-	WelcomeMessage *string
-	StewardUserID  *ids.UserID
-	ExpiresAt      *time.Time
-	Source         string
-}
-
 // UpdateRoomInput edits a room's working copy. Every field is optional; a nil
 // pointer leaves the column unchanged.
 type UpdateRoomInput struct {
@@ -50,6 +40,9 @@ func (s *Store) CreateRoom(ctx context.Context, in CreateRoomInput) (crmcontract
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
 		return crmcontracts.DealRoom{}, err
+	}
+	if in.SourceRoomID != nil {
+		return s.copyRoom(ctx, in, by)
 	}
 
 	var out crmcontracts.DealRoom
@@ -106,8 +99,11 @@ func createRoomTx(ctx context.Context, tx pgx.Tx, in CreateRoomInput, by string)
 		return crmcontracts.DealRoom{}, fmt.Errorf("insert deal room: %w", err)
 	}
 
-	auditID, err := storekit.Audit(ctx, tx, "create", roomObject, id.UUID, nil,
-		map[string]any{"deal_id": in.DealID.UUID, columnTitle: in.Title, "state": stateLive})
+	created := map[string]any{"deal_id": in.DealID.UUID, columnTitle: in.Title, "state": stateLive}
+	if in.SourceRoomID != nil {
+		created["copied_from_room_id"] = in.SourceRoomID.UUID
+	}
+	auditID, err := storekit.Audit(ctx, tx, "create", roomObject, id.UUID, nil, created)
 	if err != nil {
 		return crmcontracts.DealRoom{}, fmt.Errorf("audit deal room create: %w", err)
 	}
@@ -229,6 +225,9 @@ func (s *Store) UpdateRoom(ctx context.Context, id ids.DealRoomID, in UpdateRoom
 	}
 	var out crmcontracts.DealRoom
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if err := refuseArchivedRoom(ctx, tx, id); err != nil {
+			return err
+		}
 		if _, err := storekit.LockRow(ctx, tx, roomObject, id.UUID, storekit.LiveOnly); err != nil {
 			return err
 		}
@@ -320,6 +319,9 @@ func (s *Store) SetExpiry(ctx context.Context, id ids.DealRoomID, expiresAt *tim
 	}
 	var out crmcontracts.DealRoom
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if err := refuseArchivedRoom(ctx, tx, id); err != nil {
+			return err
+		}
 		// Locked before the read: the empty-patch answer and a write without an
 		// If-Match both decide from the row as it stands when this lands.
 		if _, err := storekit.LockRow(ctx, tx, roomObject, id.UUID, storekit.LiveOnly); err != nil {

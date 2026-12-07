@@ -187,7 +187,8 @@ names:
   entity is established.
 - `instrument`: the `name` of one instrument the compiled pack declares, in this layer or one below.
 - `provision` and `source-url`: the part of the law, and its official text over https. Either may be
-  left out to take the instrument's own.
+  left out to take the instrument's own. The section below says when a citation needs its own
+  `source-url`.
 
 ```yaml
 citations:
@@ -279,8 +280,9 @@ digest or a check by hand, never both.
 ## Every instrument names its source
 
 Each instrument states a `source-url`, or someone reads it and sets `checked-by-hand` and
-`checked-by`. A check by hand needs no address, for a law with no official text online. Such a
-law can be declared but not cited: a citation's source is the link a rep opens, so citing it fails.
+`checked-by`. A check by hand needs no address, for a source that no plain HTTP request can read.
+A citation needs a `source-url` from itself or its instrument, because a citation's source is the
+link a rep opens. So a citation of an instrument that states none must state its own.
 `CheckSourced` in `backend/internal/platform/messagingpolicy/sourced.go` holds this, and
 `gen-messaging-rules` runs it when it writes and with `-check`. Its failure names the unit, the
 layer and the instrument.

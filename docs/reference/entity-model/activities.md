@@ -188,6 +188,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `idx_activity_calendar_sends`: `btree (calendar_uid, occurred_at DESC, id) WHERE ((calendar_uid IS NOT NULL) AND (kind = 'email'))`
 - `idx_activity_channel_thread`: `btree (channel_provider, thread_key) WHERE (channel_provider IS NOT NULL)`
 - `idx_activity_counterparty_email`: `btree (counterparty_email) WHERE (counterparty_email IS NOT NULL)`
+- `idx_activity_declined`: `btree (capture_label_declined_at) WHERE (capture_label_declined_at IS NOT NULL)`
 - `idx_activity_direction_page`: `btree (direction, occurred_at DESC, id DESC) WHERE ((direction IS NOT NULL) AND (archived_at IS NULL))`
 - `idx_activity_kind`: `btree (kind, occurred_at DESC) WHERE (archived_at IS NULL)`
 - `idx_activity_labeled`: `btree (capture_labeled_at) WHERE (capture_labeled_at IS NOT NULL)`
@@ -1035,6 +1036,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `attachment_pkey`: `unique, btree (id)`
 - `attachment_supersedes_ix`: `btree (supersedes_id) WHERE (supersedes_id IS NOT NULL)`
 - `idx_attachment_entity`: `btree (entity_type, entity_id) WHERE (archived_at IS NULL)`
+- `idx_attachment_held_chat`: `btree (created_at) WHERE (source = 'chat_capture_held')`
 - `idx_attachment_held_copy`: `btree (checksum, byte_size) WHERE ((checksum IS NOT NULL) AND (NOT bytes_withheld))`
 - `idx_attachment_owner_activity`: `btree (owner_activity_id) WHERE (owner_activity_id IS NOT NULL)`
 - `idx_attachment_owner_company`: `btree (owner_company_id) WHERE (owner_company_id IS NOT NULL)`

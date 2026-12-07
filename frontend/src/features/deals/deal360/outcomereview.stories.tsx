@@ -122,6 +122,36 @@ export const Written: Story = {
   },
 };
 
+// A loss is a result, so its outcome reads grey beside the review, never red.
+export const WrittenAfterALoss: Story = {
+  render: () => {
+    backend([
+      review({
+        outcome: "lost",
+        template_key: "loss_review",
+        questions: [
+          {
+            key: "why",
+            label: "Why did we lose?",
+            type: "text",
+            required: true,
+          },
+        ],
+        answers: { why: "The buyer chose a cheaper tool for this year." },
+      }),
+    ]);
+    return (
+      <StoryProviders>
+        <OutcomeReviewPanel
+          dealId="d-1"
+          status="lost"
+          closingOccurrenceId={CLOSING}
+        />
+      </StoryProviders>
+    );
+  },
+};
+
 // A built-in question reads in the reader's language; one an administrator
 // reworded before the review was written reads as they wrote it.
 export const Vietnamese: Story = {

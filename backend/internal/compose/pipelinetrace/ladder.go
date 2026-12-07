@@ -145,7 +145,7 @@ func (a *Assembler) activityReadable(ctx context.Context, activityID *ids.UUID) 
 	}
 	_, err := a.activities.GetActivity(ctx,
 		ids.From[ids.ActivityKind](*activityID), storekit.IncludeArchived)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	if err != nil {

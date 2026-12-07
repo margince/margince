@@ -293,6 +293,7 @@ export const SETTINGS_SECTIONS = {
       "channelInstall.title",
       "connectors.telegramTitle",
       "connectors.business.whatsapp",
+      "oauthApp.meta.title",
       "connectors.business.zalo",
       "connectors.bot.dispactTitle",
     ],
@@ -302,7 +303,7 @@ export const SETTINGS_SECTIONS = {
     ],
     units: ["settings.part.integrations.units"],
   },
-  "web-forms": ["webForms.title"],
+  "web-forms": [],
   knowledge: ["knowledge.title"],
   import: [
     "import.hub.title",

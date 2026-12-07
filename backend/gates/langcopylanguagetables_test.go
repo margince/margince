@@ -10,8 +10,7 @@ package gates
 // A map[textlang.Lang]T table no test walks through langcopytest ships a dash
 // or a "we" unseen. A test holds a table by naming it or a variable built from
 // it. Unseen: a table filled by assignment, and a walk of part of a table. Also
-// unseen: a named map type that another package declares. So is a generic map
-// type whose key is a type parameter, instantiated with textlang.Lang.
+// unseen: a named map type that another package declares.
 
 import (
 	"go/ast"
@@ -58,12 +57,12 @@ var unstyledLanguageTables = map[string]map[string]string{
 	"internal/compose/company360": {"introTable": memberDraft},
 	"internal/compose/network":    {"noteTable": memberDraft},
 	"internal/modules/signals":    {"introTable": memberDraft},
-	"internal/compose/rewrite":    {"wordLists": rewriteMatcher},
+	"internal/compose/rewrite":    {"wordLists": rewriteMatcher, "obligationLists": rewriteMatcher, "clauseLists": rewriteMatcher},
 }
 
 const (
 	draftMatcher   = "phrases a draft is matched against, never shown"
-	rewriteMatcher = "words a rewrite is matched against to refuse a softened opt-out or an added promise, never shown"
+	rewriteMatcher = "words a rewrite is matched against to refuse a softened opt-out, a promise added or dropped, or a weakened must, never shown"
 	memberDraft    = "a draft the member sends as themselves, which no style page governs"
 )
 
@@ -73,7 +72,7 @@ func TestEveryLanguageKeyedCopyTableIsHeldToTheStylePages(t *testing.T) {
 	tables, spans := 0, map[string][][2]int{}
 	for _, dir := range slices.Sorted(maps.Keys(packages)) {
 		pkg := packages[dir]
-		held := pkg.held(checks)
+		held := pkg.heldFrom(pkg.tables, namedByStyleTests(pkg.tests, checks))
 		waived := unstyledLanguageTables[dir]
 		for _, name := range slices.Sorted(maps.Keys(pkg.tables)) {
 			tables++
@@ -177,7 +176,7 @@ func TestGreetings(t *testing.T) { register, _ := reader(); register.EnglishText
 	if got := slices.Sorted(maps.Keys(pkg.tables)); !slices.Equal(got, want) {
 		t.Errorf("the arm read the tables %v, want %v", got, want)
 	}
-	held := pkg.held(langcopytestChecks(t))
+	held := pkg.heldFrom(pkg.tables, namedByStyleTests(pkg.tests, langcopytestChecks(t)))
 	if !held["walked"] || !held["buildShown"] || !held["nested"] || !held["messages"] || !held["greetings"] ||
 		held["unwalked"] || held["orphaned"] || held["notices"] {
 		t.Errorf("the arm read the walked tables as %v", held)
@@ -225,7 +224,7 @@ func TestAliased(t *testing.T) { register, _ := reader(); register.EnglishText(t
 	if got, want := slices.Sorted(maps.Keys(pkg.tables)), []string{"aliased", "direct", "elided"}; !slices.Equal(got, want) {
 		t.Errorf("the arm read the tables %v, want %v", got, want)
 	}
-	if held := pkg.held(langcopytestChecks(t)); !held["aliased"] || held["direct"] || held["elided"] {
+	if held := pkg.heldFrom(pkg.tables, namedByStyleTests(pkg.tests, langcopytestChecks(t))); !held["aliased"] || held["direct"] || held["elided"] {
 		t.Errorf("the arm read the walked tables as %v, want aliased alone", held)
 	}
 	literals := languageLiteralsIn(sourceTexts(files))
@@ -243,9 +242,8 @@ func TestAliased(t *testing.T) { register, _ := reader(); register.EnglishText(t
 
 // TestBothCensusesReadEachSpellingOfATable holds the two arms to one answer for
 // spellings one of them once misread. A declaration, a comment, a string or a
-// conversion is no literal, and a name is not built by its neighbour's value.
-// A type may be declared in a group or with type parameters, and a local type
-// may share a package type's name.
+// conversion is no literal, and a name is not built by its neighbour's value. A
+// type may be grouped, generic, keyed by the language or named like a local one.
 func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 	t.Parallel()
 	const header = "package copy\nimport \"" + textlangImport + "\"\n"
@@ -256,13 +254,55 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 		{"a grouped key alias", "type (\n\tlocale = textlang.Lang\n)\nvar x = map[locale]string{textlang.English: \"a\"}\n", "x"},
 		{"a grouped map type", "type (\n\tid int\n\traw map[textlang.Lang]string\n)\nvar x = raw{textlang.English: \"a\"}\n", "x"},
 		{"a generic map type", "type Table[T any] map[textlang.Lang]T\nvar x = Table[string]{textlang.English: \"a\"}\n", "x"},
+		{"a generic map type given the language as its key", "type Table[K comparable] map[K]string\n" +
+			"var ids = Table[string]{\"en\": \"a\"}\nvar x = Table[textlang.Lang]{textlang.English: \"a\"}\n", "x"},
+		{"a generic map of maps given a key alias second", "type locale = textlang.Lang\n" +
+			"type Nested[V any, K comparable] map[string]map[K]V\nvar ids = Nested[locale, string]{}\n" +
+			"var x = Nested[string, locale]{\"saved\": {textlang.English: \"a\"}}\n", "x"},
+		{"a type parameter named like a key alias", "type locale = textlang.Lang\n" +
+			"type Table[locale comparable] map[locale]string\nvar ids = Table[string]{\"en\": \"a\"}\n" +
+			"var x = Table[textlang.Lang]{textlang.English: \"a\"}\n", "x"},
+		{"a generic map keyed by its second parameter one level in", "type T[K, J comparable] map[K]map[J]string\n" +
+			"var ids = T[string, int]{}\nvar x = T[string, textlang.Lang]{\"a\": {textlang.English: \"x\"}}\n", "x"},
+		{"a bracketed argument before the language", "type N[V any, K comparable] map[K]V\n" +
+			"var ids = N[[]string, string]{}\nvar x = N[[]string, textlang.Lang]{textlang.English: nil}\n", "x"},
+		{"a language map given as a pointer element", "type Table[V any] map[string]*V\n" +
+			"var ids = Table[string]{}\nvar x = Table[map[textlang.Lang]string]{\"a\": {textlang.English: \"x\"}}\n", "x"},
+		{"a language instance given as another generic's element", "type Inner[K comparable] map[K]string\ntype Outer[T any] []T\n" +
+			"var ids = Outer[Inner[string]]{}\nvar x = Outer[Inner[textlang.Lang]]{{textlang.English: \"a\"}}\n", "x"},
+		{"a rune holding a bracket before the language", "type Table[V any, K comparable] map[K]V\n" +
+			"var ids = Table[[93]byte, string]{}\nvar x = Table[[']']byte, textlang.Lang]{textlang.English: {}}\n", "x"},
+		{"a language map behind a named pointer element", "type Ptr *map[textlang.Lang]string\n" +
+			"var ids = []*map[string]string{{\"a\": \"b\"}}\nvar x = []Ptr{{textlang.English: \"a\"}}\n", "x"},
+		{"a language map behind a generic named pointer element", "type Link[T any] *T\n" +
+			"var ids = []Link[map[string]string]{{\"a\": \"b\"}}\nvar x = []Link[map[textlang.Lang]string]{{textlang.English: \"a\"}}\n", "x"},
+		{"a generic language map passed to a call", "type Table[K comparable] map[K]string\nfunc keep[T any](t T) T { return t }\n" +
+			"var ids = keep(Table[string]{})\nvar x = keep(Table[textlang.Lang]{textlang.English: \"a\"})\n", "x"},
+		{"an addressed language map", "var x = &map[textlang.Lang]string{textlang.English: \"a\"}\n", "x"},
+		{"an addressed generic language map", "type Table[K comparable] map[K]string\nvar x = &Table[textlang.Lang]{textlang.English: \"a\"}\n", "x"},
+		{"an alias of a language instance", "type Table[K comparable] map[K]string\ntype Copy = Table[textlang.Lang]\n" +
+			"var ids = Table[string]{}\nvar x = Copy{textlang.English: \"a\"}\n", "x"},
+		{"a constraint holding brackets and commas", "type Table[V ~[]byte, K interface{ ~string; Key(a, b int) }] map[K]V\n" +
+			"var ids = Table[[]byte, string]{}\nvar x = Table[[]byte, textlang.Lang]{textlang.English: nil}\n", "x"},
+		{"a generic type that forwards its key to another", "type Table[K comparable] map[K]string\n" +
+			"type Box[K comparable] Table[K]\nvar ids = Box[string]{}\nvar x = Box[textlang.Lang]{textlang.English: \"a\"}\n", "x"},
+		{"a generic type that fixes another's key", "type Pair[K comparable, V any] map[K]V\n" +
+			"type Box[V any] Pair[textlang.Lang, V]\nvar x = Box[string]{textlang.English: \"a\"}\n", "x"},
+		{"a constraint holding a comma before the key", "type Table[V interface{ M(int, int) }, K comparable] map[K]V\n" +
+			"var ids = Table[any, string]{}\nvar x = Table[any, textlang.Lang]{textlang.English: nil}\n", "x"},
+		{"an argument nested two brackets deep before the language", "type N[V any, K comparable] map[K]V\n" +
+			"var ids = N[map[[2]int]string, string]{}\nvar x = N[map[[2]int]string, textlang.Lang]{textlang.English: nil}\n", "x"},
+		{"a function type holding a comma before the language", "type Table[V any, K comparable] map[K]V\n" +
+			"var ids = Table[func(int, string), string]{}\nvar x = Table[func(int, string), textlang.Lang]{textlang.English: nil}\n", "x"},
+		{"a generic language map given a nested argument", "type Table[T any] map[textlang.Lang]T\n" +
+			"var x = Table[map[[2]int][]string]{textlang.English: nil}\n", "x"},
 		{"a type switch", "func f(v any) any {\n\tswitch v.(type) {\n\tdefault:\n\t\treturn map[textlang.Lang]string{}\n\t}\n}\n", "f"},
-		{"a local type named like a key alias", "type locale = textlang.Lang\n" +
-			"func f() any { type locale string; return map[locale]string{} }\n", "f"},
+		{"a local type named like a key alias", "type locale = textlang.Lang\nfunc f() any { type locale string; return map[locale]string{} }\n", "f"},
 		{"a conversion beside a literal", "var empty = map[textlang.Lang]string(nil)\n" +
 			"var x = map[textlang.Lang]struct{ Saved string }{textlang.English: {Saved: \"a\"}}\n", "x"},
 		{"a string that spells a literal", "var s = \"y = map[textlang.Lang]string{}\"\nvar r = `z = map[textlang.Lang]string{}`\n" +
 			"var x = map[textlang.Lang]string{textlang.English: \"a\"}\n", "x"},
+		{"a language map first in a composite literal", "var x = []any{map[textlang.Lang]string{textlang.English: \"a\"}}\n", "x"},
 		{"two names given one value each", "var x, count = map[textlang.Lang]string{textlang.English: \"a\"}, 1\n", "x"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -280,22 +320,11 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 	}
 }
 
-// sourceTexts keys each non-test file as the census reads it.
-func sourceTexts(files map[string]string) map[string][]byte {
-	texts := map[string][]byte{}
-	for name, text := range files {
-		if !strings.HasSuffix(name, "_test.go") {
-			texts["copy/"+name] = []byte(text)
-		}
-	}
-	return texts
-}
-
 func parsedLanguagePackage(t *testing.T, files map[string]string) *languagePackage {
 	t.Helper()
 	pkg := newLanguagePackage()
 	for name, text := range files {
-		file, err := parser.ParseFile(token.NewFileSet(), name, text, parser.SkipObjectResolution)
+		file, err := parser.ParseFile(token.NewFileSet(), name, text, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -312,17 +341,30 @@ type languagePackage struct {
 	paths        []string
 	// tables maps a top-level name to where its language-keyed literal stands,
 	// and spans each file to the byte ranges of those declarations.
-	tables             map[string]string
-	spans              map[string][][2]int
-	langKeys, mapTypes map[string]bool
-	typeSpecs          map[string]qualifiedType
+	tables    map[string]string
+	spans     map[string][][2]int
+	langKeys  map[string]bool
+	typeSpecs map[string]*ast.TypeSpec
+	typeLangs map[string]string
 }
 
 // qualifiedType is a type expression with the name its own file imports textlang
-// under, which a file spelling the type's name may import under another.
+// under, which a file spelling the type's name may import under another. Inside
+// a generic type, params binds each type parameter to the argument it stands for.
 type qualifiedType struct {
-	expr ast.Expr
-	lang string
+	expr   ast.Expr
+	lang   string
+	params map[string]qualifiedType
+}
+
+// bind is expr read where typ stands: a type parameter is its argument.
+func (typ qualifiedType) bind(expr ast.Expr) qualifiedType {
+	if name, ok := ast.Unparen(expr).(*ast.Ident); ok {
+		if argument, isParam := typ.params[name.Name]; isParam {
+			return argument
+		}
+	}
+	return qualifiedType{expr, typ.lang, typ.params}
 }
 
 func newLanguagePackage() *languagePackage {
@@ -380,25 +422,21 @@ func (p *languagePackage) add(path string, file *ast.File) {
 // resolve finds the tables once every file of the directory is in, since a
 // named type and its literals may sit in different files.
 func (p *languagePackage) resolve() {
-	p.langKeys, p.mapTypes, p.typeSpecs = map[string]bool{}, map[string]bool{}, map[string]qualifiedType{}
+	p.langKeys, p.typeSpecs, p.typeLangs = map[string]bool{}, map[string]*ast.TypeSpec{}, map[string]string{}
 	namedAs := map[string]string{}
 	for _, file := range p.files {
 		lang := textlangQualifier(file)
 		for _, spec := range topLevelTypeSpecs(file) {
-			p.typeSpecs[spec.Name.Name] = qualifiedType{spec.Type, lang}
+			p.typeSpecs[spec.Name.Name], p.typeLangs[spec.Name.Name] = spec, lang
 			if underlying, named := ast.Unparen(spec.Type).(*ast.Ident); named {
 				namedAs[spec.Name.Name] = underlying.Name
 			}
 		}
 	}
 	for name, spec := range p.typeSpecs {
-		p.langKeys[name] = isTextlangLang(spec)
+		p.langKeys[name] = isTextlangLang(qualifiedType{expr: spec.Type, lang: p.typeLangs[name]})
 	}
 	withNamedChains(p.langKeys, namedAs)
-	for name, spec := range p.typeSpecs {
-		p.mapTypes[name] = p.keyedMap(spec)
-	}
-	withNamedChains(p.mapTypes, namedAs)
 	for i, file := range p.files {
 		lang := textlangQualifier(file)
 		for _, decl := range file.Decls {
@@ -441,7 +479,7 @@ func (p *languagePackage) holdsLanguageLiteral(part ast.Node, lang string) bool 
 		if !ok || found {
 			return !found
 		}
-		literalType := qualifiedType{literal.Type, lang}
+		literalType := qualifiedType{expr: literal.Type, lang: lang}
 		if literal.Type == nil {
 			literalType = implied[literal]
 		}
@@ -457,8 +495,9 @@ func (p *languagePackage) holdsLanguageLiteral(part ast.Node, lang string) bool 
 func (p *languagePackage) imply(literal *ast.CompositeLit, literalType qualifiedType, implied map[*ast.CompositeLit]qualifiedType) {
 	keyType, elementType := p.elementTypes(literalType)
 	elide := func(element ast.Expr, elementType qualifiedType) {
-		if pointer, ok := elementType.expr.(*ast.StarExpr); ok {
-			elementType.expr = pointer.X
+		resolved := p.underlying(elementType)
+		if pointer, ok := resolved.expr.(*ast.StarExpr); ok {
+			elementType = resolved.bind(pointer.X)
 		}
 		if inner, ok := element.(*ast.CompositeLit); ok && inner.Type == nil && elementType.expr != nil {
 			implied[inner] = elementType
@@ -476,30 +515,59 @@ func (p *languagePackage) imply(literal *ast.CompositeLit, literalType qualified
 // elementTypes answers the key and element types of a map, slice or array
 // type, through the package's named types. A struct elides nothing.
 func (p *languagePackage) elementTypes(container qualifiedType) (keyType, elementType qualifiedType) {
-	for range len(p.typeSpecs) + 1 {
-		switch t := container.expr.(type) {
-		case *ast.MapType:
-			return qualifiedType{t.Key, container.lang}, qualifiedType{t.Value, container.lang}
-		case *ast.ArrayType:
-			return qualifiedType{}, qualifiedType{t.Elt, container.lang}
-		case *ast.ParenExpr:
-			container.expr = t.X
-		case *ast.IndexExpr:
-			container.expr = t.X
-		case *ast.IndexListExpr:
-			container.expr = t.X
-		case *ast.Ident:
-			container = p.typeSpecs[t.Name]
-		default:
-			return qualifiedType{}, qualifiedType{}
-		}
+	container = p.underlying(container)
+	switch t := container.expr.(type) {
+	case *ast.MapType:
+		return container.bind(t.Key), container.bind(t.Value)
+	case *ast.ArrayType:
+		return qualifiedType{}, container.bind(t.Elt)
 	}
 	return qualifiedType{}, qualifiedType{}
 }
 
-// held answers the tables a test that reaches langcopytest names, directly or
-// through a variable whose value is built from them.
-func (p *languagePackage) held(checks styleChecks) map[string]bool {
+// underlying follows a package type, or an instance of a generic one, to the
+// type it is declared as. Each type parameter is bound to its argument, and a
+// cycle of names ends at no type.
+func (p *languagePackage) underlying(typ qualifiedType) qualifiedType {
+	for range len(p.typeSpecs) + 1 {
+		named, arguments := ast.Unparen(typ.expr), []ast.Expr(nil)
+		switch instance := named.(type) {
+		case *ast.IndexExpr:
+			named, arguments = instance.X, []ast.Expr{instance.Index}
+		case *ast.IndexListExpr:
+			named, arguments = instance.X, instance.Indices
+		}
+		name, isName := named.(*ast.Ident)
+		if !isName || p.typeSpecs[name.Name] == nil {
+			return qualifiedType{named, typ.lang, typ.params}
+		}
+		spec, params := p.typeSpecs[name.Name], map[string]qualifiedType{}
+		for i, param := range typeParamNames(spec) {
+			params[param] = qualifiedType{}
+			if i < len(arguments) {
+				params[param] = typ.bind(arguments[i])
+			}
+		}
+		typ = qualifiedType{spec.Type, p.typeLangs[name.Name], params}
+	}
+	return qualifiedType{}
+}
+
+func typeParamNames(spec *ast.TypeSpec) []string {
+	var names []string
+	if spec.TypeParams != nil {
+		for _, field := range spec.TypeParams.List {
+			for _, name := range field.Names {
+				names = append(names, name.Name)
+			}
+		}
+	}
+	return names
+}
+
+// heldFrom answers the tables of names, such as those a test that reaches
+// langcopytest names, and of each variable a name's value is built from.
+func (p *languagePackage) heldFrom(tables map[string]string, names []string) map[string]bool {
 	built, funcs := map[string][]string{}, map[string]bool{}
 	for _, file := range p.files {
 		for _, decl := range file.Decls {
@@ -512,7 +580,7 @@ func (p *languagePackage) held(checks styleChecks) map[string]bool {
 	held, seen := map[string]bool{}, map[string]bool{}
 	var follow func(name string, fromValue bool)
 	follow = func(name string, fromValue bool) {
-		if _, table := p.tables[name]; table {
+		if _, table := tables[name]; table {
 			held[name] = true
 		}
 		// A function a variable's value calls builds that value; one a test or
@@ -525,7 +593,7 @@ func (p *languagePackage) held(checks styleChecks) map[string]bool {
 			follow(next, !funcs[name])
 		}
 	}
-	for _, name := range namedByStyleTests(p.tests, checks) {
+	for _, name := range names {
 		follow(name, false)
 	}
 	return held
@@ -641,32 +709,24 @@ func declaredIn(node ast.Node) map[string]bool {
 }
 
 // languageKeyed reports whether a literal's type is a map keyed by
-// textlang.Lang, or a map type of the package declared so.
+// textlang.Lang, or a map type of the package declared or instantiated so.
 func (p *languagePackage) languageKeyed(literalType qualifiedType) bool {
-	named := ast.Unparen(literalType.expr)
-	switch instance := named.(type) {
-	case *ast.IndexExpr:
-		named = instance.X
-	case *ast.IndexListExpr:
-		named = instance.X
-	}
-	if name, isName := named.(*ast.Ident); isName {
-		return p.mapTypes[name.Name]
-	}
-	return p.keyedMap(literalType)
+	return p.keyedMap(p.underlying(literalType))
 }
 
 // keyedMap reports whether a type is a map keyed by textlang.Lang. The key is
 // spelled with its file's qualifier or by a name the package declares for it.
+// A key that names a type parameter is that parameter's argument.
 func (p *languagePackage) keyedMap(typ qualifiedType) bool {
 	m, ok := ast.Unparen(typ.expr).(*ast.MapType)
 	if !ok {
 		return false
 	}
-	if key, named := ast.Unparen(m.Key).(*ast.Ident); named {
-		return p.langKeys[key.Name]
+	key := typ.bind(m.Key)
+	if name, named := ast.Unparen(key.expr).(*ast.Ident); named {
+		return p.langKeys[name.Name]
 	}
-	return isTextlangLang(qualifiedType{m.Key, typ.lang})
+	return isTextlangLang(key)
 }
 
 func isTextlangLang(typ qualifiedType) bool {

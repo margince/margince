@@ -201,7 +201,7 @@ Vocabulary table above does not name:
 
 | Rule | What fails |
 |---|---|
-| No dashes | An em dash or an en dash |
+| No dashes | An em dash `U+2014`, an en dash `U+2013`, or one of `U+2012`, `U+2015`, `U+2E3A`, `U+2E3B`, `U+FE58`, `U+FE63` and `U+FF0D` |
 | No exclamation marks | Any `!` |
 | Curly apostrophes and quotes | A straight apostrophe between two letters, or any straight double quote |
 | Ellipsis | Three dots in a row instead of … |
@@ -229,14 +229,16 @@ English of every `langcopy.Phrase` table, and `langcopytest.StyleByLanguage` a
 table keyed by language. `langcopytest.CensusByLanguage` takes that table when
 its test also checks placeholders and that every language is written.
 `langcopytest.EnglishText` checks a sentence of another shape from its own test.
-All four live in
+`langcopytest.EnglishMarkdown` checks Markdown: inline code is wire text, and a
+list marker, a rule or a table row of dashes is no dash. These checks live in
 `backend/internal/shared/kernel/langcopy/langcopytest/`.
 
-They fail a dash as punctuation: an em dash, an en dash, `--` or a spaced
-hyphen. They also fail a contraction, `we`, `I`, a British spelling and `&`.
-They read those patterns from `stylesources_gen.go`, a snapshot of
-`copy-style.test.ts`. A test of that folder fails when the two differ, and its
-`-update` flag rewrites the snapshot.
+They fail a dash as punctuation: any dash in the table above, `--` or a spaced
+hyphen. The math sign `U+2212` and a hyphen inside a word pass. They also fail a
+contraction, `we`, `I`, a British spelling and `&`. They read those patterns from
+`stylesources_gen.go`, a snapshot of `copy-style.test.ts` and the Vietnamese
+census. A test of that folder fails when they differ, and its `-update` flag
+rewrites the snapshot.
 
 A table keyed by language is walked from its own test.
 `backend/gates/langcopylanguagetables_test.go` fails one that no test walks. The
@@ -249,10 +251,14 @@ dash, spelling and `&` rules. Text a program matches, or a reader copies as it
 stands, keeps none of them.
 
 `backend/gates/catalogcopystyle_test.go` holds the published tool catalog,
-`docs/reference/mcp-info.json`, to the English rules as member copy. It does not
-check the text the catalog copies from a `crm.yaml` operation. That is the
-summary, body and query of a routed action in `action_catalog`. It is also a
-line in a list of actions that repeats such a summary.
+`docs/reference/mcp-info.json`, to the English rules as member copy. A routed
+action in `action_catalog` copies its summary, body and query from its
+`crm.yaml` operation. The catalog gate checks that each such sentence is that
+operation's own, and checks it again as the catalog prints it.
+
+`backend/gates/crmyamlcopystyle_test.go` holds the prose of `crm.yaml` at its
+source with `EnglishMarkdown`. That is every `summary` and `description`, and each
+`x-` member that holds a sentence.
 
 Findings that wait for a rewrite are listed in `stylebaseline.txt` in that
 folder, one rule and sentence a line. The file only gets shorter.
@@ -284,8 +290,6 @@ The check does not reach:
 - text a function returns from a `switch` and not from a table;
 - a table whose map type another package declares, which the census of
   language-keyed tables cannot resolve;
-- a map type that takes its key type as a parameter, used with
-  `textlang.Lang` as the key;
 - problem details, which are strings outside a table;
 - the summaries and other text of `crm.yaml`, which issue #13562 tracks.
 

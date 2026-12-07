@@ -30,7 +30,7 @@ var momentWords = struct {
 	OpenDeal       langcopy.Phrase
 	OpenTaskList   langcopy.Phrase
 }{
-	TaskUndated:    langcopy.Phrase{En: "Open task with no due date. Stays open until somebody does it or closes it.", De: "Offene Aufgabe ohne Fälligkeitsdatum. Sie bleibt offen, bis jemand sie erledigt oder schließt.", Vi: "Nhiệm vụ đang mở chưa có hạn. Nhiệm vụ vẫn mở cho đến khi có người thực hiện hoặc đóng lại."},
+	TaskUndated:    langcopy.Phrase{En: "Open task with no due date. Stays open until somebody does it or closes it.", De: "Offene Aufgabe ohne Fälligkeitsdatum. Sie bleibt offen, bis jemand sie erledigt oder schließt.", Vi: "Việc cần làm đang mở chưa có hạn. Việc này vẫn mở cho đến khi có người thực hiện hoặc đóng lại."},
 	OweThem:        langcopy.Phrase{En: "You owe them: %s", De: "Sie schulden ihnen: %s", Vi: "Bạn cần thực hiện cho họ: %s"},
 	OweNamed:       langcopy.Phrase{En: "You owe %s: %s", De: "Sie schulden %s: %s", Vi: "Bạn cần thực hiện cho %s: %s"},
 	PromiseUndated: langcopy.Phrase{En: "Promised with no due date. Stays open until somebody does it or closes it.", De: "Zugesagt ohne Fälligkeitsdatum. Die Zusage bleibt offen, bis jemand sie erfüllt oder schließt.", Vi: "Đã cam kết nhưng chưa có hạn. Cam kết vẫn mở cho đến khi có người thực hiện hoặc đóng lại."},
@@ -39,5 +39,5 @@ var momentWords = struct {
 	Log:            langcopy.Phrase{En: "Log something", De: "Aktivität erfassen", Vi: "Ghi lại hoạt động"},
 	OpenContact:    langcopy.Phrase{En: "Open the contact", De: "Kontakt öffnen", Vi: "Mở liên hệ"},
 	OpenDeal:       langcopy.Phrase{En: "Open the deal", De: "Deal öffnen", Vi: "Mở deal"},
-	OpenTaskList:   langcopy.Phrase{En: "Open it from the task list", De: "Über die Aufgabenliste öffnen", Vi: "Mở từ danh sách nhiệm vụ"},
+	OpenTaskList:   langcopy.Phrase{En: "Open it from the task list", De: "Über die Aufgabenliste öffnen", Vi: "Mở từ danh sách việc cần làm"},
 }

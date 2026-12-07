@@ -281,7 +281,7 @@ describe("the modelled finish beside the landing", () => {
   function model(over: Partial<Parameters<typeof ModelRangeCard>[0]> = {}) {
     return (
       <ModelRangeCard
-        label="Modelled quarter finish"
+        label="Modeled quarter finish"
         range={range}
         wonMinor={400_00}
         unpriced={0}

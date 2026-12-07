@@ -45,7 +45,7 @@ import (
 // of them.
 //
 // It covers ONLY the floor. The model prompt versions itself below.
-const floorVersion = "contact-brief-floor-v4"
+const floorVersion = "contact-brief-floor-v8"
 
 // promptVersion is DERIVED from the prompt as it is SENT — boundary rule
 // included — so editing that wording bumps it whether or not anybody remembers
@@ -173,7 +173,7 @@ func renderedAmount(minor int64, currency string, lang textlang.Lang) string {
 	return moneynotation.Grouped(minor, currency, lang)
 }
 
-// ClaimIn is one thing this contact said, as the brief reads it.
+// ClaimIn is one thing captured about this contact, as the brief reads it.
 //
 // The kind rides along because "she objected to X" and "she asked for X" are
 // opposite claims about the same sentence, and the body alone loses which one
@@ -188,10 +188,16 @@ type ClaimIn struct {
 	Body   string `json:"body"`
 	Status string `json:"status"`
 	DueAt  string `json:"due_at,omitempty"`
-	// Quote is the verbatim excerpt the claim was read from — the contact's own
-	// words. A brief that can quote what somebody actually wrote says something
-	// a template never could, and the reader can check it against the source.
+	// Quote is the verbatim excerpt the claim was read from. A brief that can
+	// quote what somebody actually wrote says something a template never
+	// could, and the reader can check it against the source.
 	Quote string `json:"quote,omitempty"`
+	// StatedBy names the contact who wrote the claim's source conversation.
+	// Empty means no contact wrote it, and no line credits it to a contact.
+	StatedBy string `json:"stated_by,omitempty"`
+	// StatedByID is that contact's id. Two contacts may share a name, so only
+	// the id tells whether this contact wrote it.
+	StatedByID string `json:"stated_by_id,omitempty"`
 	// SourceID is the activity the claim was read from — carried so a sentence
 	// about a claim can cite the conversation rather than the derived row.
 	SourceID string `json:"source_id"`

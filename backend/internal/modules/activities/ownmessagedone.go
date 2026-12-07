@@ -91,7 +91,7 @@ func (s *Store) mayMarkOwnMessage(ctx context.Context, tx pgx.Tx, id ids.Activit
 // refusedOrFault turns a refusal into "may not" and keeps every other error.
 func refusedOrFault(err error) (bool, error) {
 	var refused *values.ParseError
-	if errors.As(err, &refused) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.As(err, &refused) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return false, nil
 	}
 	return false, err

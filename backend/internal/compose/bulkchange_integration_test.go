@@ -543,10 +543,11 @@ func TestAChangeThatDoesNotCommitGivesItsReservationBack(t *testing.T) {
 // They are the counts measured with one read check per row, no re-read for
 // If-Match and no read-back for the caller. A lead's writer takes its own lock.
 // Each record also reads the trigger-source journal before its audit is written.
+// A deal's new owner is also asked for the open system tasks the deal carries.
 var bulkReassignStatementsPerRecord = map[crmcontracts.BulkRecordType]int64{
 	crmcontracts.BulkRecordTypeContact: 22,
 	crmcontracts.BulkRecordTypeCompany: 16,
-	crmcontracts.BulkRecordTypeDeal:    12,
+	crmcontracts.BulkRecordTypeDeal:    13,
 	crmcontracts.BulkRecordTypeLead:    17,
 }
 

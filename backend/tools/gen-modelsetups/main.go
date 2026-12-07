@@ -144,7 +144,8 @@ export type ModelSetupId = keyof typeof MODEL_SETUPS;
 `
 
 // writeValue writes one JSON value as a TypeScript literal in the shape the
-// frontend formatter keeps. An object takes one key per line, an array one line.
+// frontend formatter keeps. An object takes one key per line, an array one
+// line unless that line would pass the formatter's 80 columns.
 func writeValue(out *bytes.Buffer, raw json.RawMessage, depth int) error {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 {
@@ -187,13 +188,44 @@ func writeObject(out *bytes.Buffer, raw json.RawMessage, depth int) error {
 	indent := strings.Repeat("  ", depth+1)
 	out.WriteString("{\n")
 	for _, key := range slices.Sorted(maps.Keys(fields)) {
-		out.WriteString(indent + tsKey(key) + ": ")
-		if err := writeValue(out, fields[key], depth+1); err != nil {
+		prefix := indent + tsKey(key) + ": "
+		out.WriteString(prefix)
+		var value bytes.Buffer
+		if err := writeValue(&value, fields[key], depth+1); err != nil {
 			return err
+		}
+		if len(prefix)+value.Len()+1 > formatterWidth && bytes.HasPrefix(value.Bytes(), []byte("[")) {
+			if err := writeWrappedArray(out, fields[key], depth+1); err != nil {
+				return err
+			}
+		} else {
+			out.Write(value.Bytes())
 		}
 		out.WriteString(",\n")
 	}
 	out.WriteString(strings.Repeat("  ", depth) + "}")
+	return nil
+}
+
+// formatterWidth is the frontend formatter's line width.
+const formatterWidth = 80
+
+// writeWrappedArray writes an array one item per line, as the formatter does
+// once the array no longer fits on its line.
+func writeWrappedArray(out *bytes.Buffer, raw json.RawMessage, depth int) error {
+	var items []json.RawMessage
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return err
+	}
+	out.WriteString("[\n")
+	for _, item := range items {
+		out.WriteString(strings.Repeat("  ", depth+1))
+		if err := writeValue(out, item, depth+1); err != nil {
+			return err
+		}
+		out.WriteString(",\n")
+	}
+	out.WriteString(strings.Repeat("  ", depth) + "]")
 	return nil
 }
 

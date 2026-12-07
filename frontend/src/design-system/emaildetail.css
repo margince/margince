@@ -42,7 +42,8 @@
   text-decoration-color: var(--borderStrong);
   text-underline-offset: 2px;
 }
-.emaildetail__party .entity-link:hover {
+.emaildetail__party
+  .entity-link:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--accentText);
   text-decoration-color: currentcolor;
 }

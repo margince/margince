@@ -79,6 +79,9 @@ type StubOpts = {
   accounts?: BusinessConnection[];
   me?: components["schemas"]["MeResponse"];
   approveStatus?: number;
+  // A team whose seat already reads the account: the first approval naming
+  // another team is refused with it.
+  seatTeam?: string;
   visibilityStatus?: number;
   visibilityDetail?: string;
 };
@@ -123,6 +126,18 @@ function stubApi(opts: StubOpts) {
       if (key.endsWith("/retry"))
         return jsonResponse({ retried: opts.retryCount ?? 0 });
       if (key.endsWith("/approve")) {
+        const asked = bodies[key] as { readerTeamId?: string } | undefined;
+        if (opts.seatTeam && asked?.readerTeamId !== opts.seatTeam) {
+          return jsonResponse(
+            {
+              status: 409,
+              code: "chat_account_readers_differ",
+              title: "Conflict",
+              details: { reader_team_id: opts.seatTeam },
+            },
+            409,
+          );
+        }
         if (opts.approveStatus === 409) {
           return jsonResponse(
             { status: 409, code: "conflict", title: "Conflict" },
@@ -205,9 +220,11 @@ describe("the Telegram Business panel", () => {
   it("names the connected bot in the setup steps and shows the empty state", async () => {
     stubApi({});
     render();
-    expect(
-      await screen.findByText(/Enters @acme_sales_bot and chooses/),
-    ).toBeVisible();
+    const steps = await screen.findByRole("list", {
+      name: englishCopy["connectors.tgbiz.stepsTitle"],
+    });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(steps).getByText("@acme_sales_bot")).toBeVisible();
     expect(
       await screen.findByText(englishCopy["connectors.tgbiz.emptyTitle"]),
     ).toBeVisible();
@@ -347,16 +364,113 @@ describe("the Telegram Business panel", () => {
     return dialog;
   }
 
-  it("names both causes when approving answers 409", async () => {
+  it("starts the approval with the team the account's seat already has", async () => {
+    const calls = stubApi({
+      accounts: [{ ...pending, readerTeamId: otherTeam.id }],
+    });
+    const user = userEvent.setup();
+    render();
+    const dialog = await openApprove(user);
+    expect(within(dialog).getByRole("combobox")).toHaveTextContent("Support");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["connectors.tgbiz.approve"],
+      }),
+    );
+    const key = `POST /telegram-business/${pending.id}/approve`;
+    await waitFor(() => expect(calls).toContain(key));
+    expect(calls.bodies[key]).toEqual({ readerTeamId: otherTeam.id });
+  });
+
+  it("labels the team that read the account before, and says it keeps it", async () => {
+    stubApi({ accounts: [{ ...pending, readerTeamId: otherTeam.id }] });
+    const user = userEvent.setup();
+    render();
+    const dialog = await openApprove(user);
+    const picker = within(dialog).getByRole("combobox");
+    const earlier = (
+      key: "connectors.tgbiz.earlierTeam" | "connectors.tgbiz.earlierTeamKept",
+    ) => englishCopy[key].replaceAll("{team}", otherTeam.name);
+    expect(picker).toHaveAccessibleDescription(
+      earlier("connectors.tgbiz.earlierTeam"),
+    );
+    await user.click(picker);
+    await user.click(await screen.findByRole("option", { name: team.name }));
+    expect(picker).toHaveAccessibleDescription(
+      earlier("connectors.tgbiz.earlierTeamKept"),
+    );
+  });
+
+  it("gives a first approval no earlier team", async () => {
+    stubApi({ accounts: [pending] });
+    const user = userEvent.setup();
+    render();
+    const dialog = await openApprove(user);
+    expect(
+      within(dialog).getByRole("combobox"),
+    ).not.toHaveAccessibleDescription();
+  });
+
+  it("says a first approval is held by the picked team, and follows the pick", async () => {
+    stubApi({ accounts: [pending] });
+    const user = userEvent.setup();
+    render();
+    const dialog = await openApprove(user);
+    const picker = within(dialog).getByRole("combobox");
+    const held = (name: string) =>
+      `Held: only ${name} reads it. You can change who reads it later with Change who reads.`;
+    await user.click(picker);
+    await user.click(await screen.findByRole("option", { name: team.name }));
+    expect(picker).toHaveAccessibleDescription(held(team.name));
+    await user.click(picker);
+    await user.click(
+      await screen.findByRole("option", { name: otherTeam.name }),
+    );
+    expect(picker).toHaveAccessibleDescription(held(otherTeam.name));
+  });
+
+  it("names the team that already reads the account and picks it again", async () => {
+    const calls = stubApi({ accounts: [pending], seatTeam: otherTeam.id });
+    const user = userEvent.setup();
+    render();
+    const dialog = await approveWithTeam(user);
+    expect(
+      await within(dialog).findByText(
+        /^Support already reads this account, so the team is set back to it/,
+      ),
+    ).toBeVisible();
+    expect(within(dialog).getByRole("combobox")).toHaveTextContent("Support");
+    expect(within(dialog).getByRole("combobox")).toHaveAccessibleDescription(
+      expect.stringContaining(
+        englishCopy["connectors.tgbiz.earlierTeam"].replaceAll(
+          "{team}",
+          otherTeam.name,
+        ),
+      ),
+    );
+    expect(calls.filter((c) => c === "GET /telegram-business")).toHaveLength(1);
+
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["connectors.tgbiz.approve"],
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(
+      calls.bodies[`POST /telegram-business/${pending.id}/approve`],
+    ).toEqual({ readerTeamId: otherTeam.id });
+  });
+
+  it("says the owner switched the link off when approving answers 409", async () => {
     const calls = stubApi({ accounts: [pending], approveStatus: 409 });
     const user = userEvent.setup();
     render();
     const dialog = await approveWithTeam(user);
-    const message = await within(dialog).findByText(/cannot be approved/);
-    expect(message).toHaveTextContent(/switched the link off/);
-    expect(message).toHaveTextContent(
-      /differs from the one that already reads/,
-    );
+    expect(
+      await within(dialog).findByText(
+        englishCopy["connectors.tgbiz.approveConflict"],
+      ),
+    ).toBeVisible();
     await waitFor(() =>
       expect(calls.filter((c) => c === "GET /telegram-business")).toHaveLength(
         2,
@@ -534,3 +648,44 @@ it.each([
     expect(await screen.findByText(message)).toBeVisible();
   },
 );
+
+describe("why a Telegram Business account is held up", () => {
+  it("pauses an approved account while its bot is stopped, and points at the bot", async () => {
+    stubApi({ bots: [{ ...bot, status: "error" }], accounts: [live] });
+    render();
+
+    const row = await screen.findByTestId("telegram-business-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.tgbiz.statusPaused"]),
+    ).toBeVisible();
+    expect(
+      within(row).getByText(englishCopy["connectors.tgbiz.botStopped"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+  });
+
+  it("says why an account approved before waits for approval again", async () => {
+    stubApi({ accounts: [{ ...pending, readerTeamId: team.id }] });
+    render();
+
+    const row = await screen.findByTestId("telegram-business-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.tgbiz.approveAgain"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+  });
+
+  it("keeps the first-approval text for an account never approved", async () => {
+    stubApi({ accounts: [pending] });
+    render();
+
+    const row = await screen.findByTestId("telegram-business-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.tgbiz.approveBeforeTest"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+  });
+});

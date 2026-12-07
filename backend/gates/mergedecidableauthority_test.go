@@ -8,8 +8,8 @@ package gates
 // Who may settle a duplicate pair has one answer, and the card must ask the
 // same thing the write asks.
 //
-// Two surfaces decide it. The disposition endpoint refuses a caller who cannot
-// write both records (ensurePairWritable → auth.EnsureWritable), and the
+// Two surfaces decide it. The disposition endpoint asks auth.EnsureWritable of
+// each record (admitPairDecision), and the
 // Worklist card decides whether to offer the verbs at all
 // (Store.DecidableForMerge). They are separate code paths because one runs at
 // the write and the other while rendering a feed, and nothing structural stops

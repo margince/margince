@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { sessionOptions } from "../../lib/session";
 import {
   company,
   company360,
@@ -24,6 +25,7 @@ import {
   jsonResponse,
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
+import { meFixture, READS_RECORDS } from "../../testing/mefixture";
 import { CompanyScreen } from "./companies";
 
 // The company record's Tasks tab: tick-to-complete without leaving the
@@ -51,10 +53,11 @@ function pretendViewerZone(timeZone: string): void {
   });
 }
 
-function render(ui: ReactNode) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+function newClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
+function render(ui: ReactNode, client = newClient()) {
   return rtlRender(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">{ui}</LocaleProvider>
@@ -76,6 +79,13 @@ const openTask = {
   // — the write under test would refuse rather than run.
   version: 1,
 };
+
+// A reader who may change tasks: the tick and the snooze PATCH the activity.
+const taskWriter = {
+  ...READS_RECORDS,
+  company: ["read", "update"],
+  activity: ["read", "create", "update"],
+} as const;
 
 // The same task as the ACTIVITY read the detail modal fires when a row is
 // expanded — the composite's summary carries no done flag, so the modal reads
@@ -170,6 +180,9 @@ describe("CompanyScreen — the Tasks tab", () => {
     let patched: unknown;
     stubFetch(
       async (url, method, request) => {
+        if (url.endsWith("/me")) {
+          return jsonResponse(meFixture({ allow: taskWriter }));
+        }
         if (method === "PATCH" && url.endsWith("/activities/a-1")) {
           patched = await request.json();
           return jsonResponse({});
@@ -181,14 +194,36 @@ describe("CompanyScreen — the Tasks tab", () => {
     render(<CompanyScreen id="o-1" />);
     await openTasksTab(user);
 
-    await waitFor(() =>
-      expect(screen.getByText(openTask.subject)).toBeTruthy(),
-    );
     await user.click(
-      screen.getByRole("checkbox", { name: `Mark ${openTask.subject} done` }),
+      await screen.findByRole("checkbox", {
+        name: `Mark ${openTask.subject} done`,
+      }),
     );
 
     await waitFor(() => expect(patched).toEqual({ is_done: true }));
+  });
+
+  it("draws no tick or snooze for a reader who may not change tasks", async () => {
+    const user = userEvent.setup();
+    stubFetch(
+      async (url) =>
+        url.endsWith("/me")
+          ? jsonResponse(meFixture({ allow: taskWriter, seat: "read" }))
+          : companyBackstop(url),
+      { company360: company360WithOpenTask },
+    );
+    const client = newClient();
+    render(<CompanyScreen id="o-1" />, client);
+    await openTasksTab(user);
+
+    expect(await screen.findByText(openTask.subject)).toBeTruthy();
+    await waitFor(() =>
+      expect(client.getQueryData(sessionOptions.queryKey)).toBeDefined(),
+    );
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["tasks.snooze"] }),
+    ).toBeNull();
   });
 
   it("dates a task's deadline on the record's clock, the same day on the row and in the detail", async () => {

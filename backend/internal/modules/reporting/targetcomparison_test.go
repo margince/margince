@@ -228,3 +228,40 @@ func TestAnOpenDealWithoutARateStillGivesTheTargetAndWhatIsWon(t *testing.T) {
 		t.Fatalf("comparison %+v, want no figure when the won total itself is short", got)
 	}
 }
+
+func TestAGoalOverEveryPipelineHoldsForTheOnlyLivePipeline(t *testing.T) {
+	evaluation, ops, held := sampleQuarter()
+	pipeline := openapi_types.UUID(ids.NewV7())
+	evaluation.Selection.PipelineId, evaluation.Context.PipelineId = &pipeline, &pipeline
+	key := keyFor(evaluation.Context.Scope, comparedMetric)
+	held[wholePipelineKey(evaluation.Context.Scope)] = held[key]
+	delete(held, key)
+
+	several := compareForecast(context.Background(), evaluation, ops, held)
+	if several.Status != "incompatible" {
+		t.Fatalf("with several live pipelines status %q, want incompatible", several.Status)
+	}
+	evaluation.Context.OnlyLivePipeline = &pipeline
+	only := compareForecast(context.Background(), evaluation, ops, held)
+	if only.Status != "compared" || only.Gap == nil {
+		t.Fatalf("with one live pipeline %+v, want the goal compared", only)
+	}
+}
+
+func TestOnlyANamedPipelineAmongSeveralReadsFewerDealsThanEveryPipeline(t *testing.T) {
+	named, other := openapi_types.UUID(ids.NewV7()), openapi_types.UUID(ids.NewV7())
+	for _, tc := range []struct {
+		name  string
+		frame crmcontracts.ReportingContext
+		want  bool
+	}{
+		{"every pipeline", crmcontracts.ReportingContext{OnlyLivePipeline: &named}, false},
+		{"the only live pipeline", crmcontracts.ReportingContext{PipelineId: &named, OnlyLivePipeline: &named}, false},
+		{"one of several live pipelines", crmcontracts.ReportingContext{PipelineId: &named}, true},
+		{"not the only live pipeline", crmcontracts.ReportingContext{PipelineId: &named, OnlyLivePipeline: &other}, true},
+	} {
+		if got := OneOfSeveralPipelines(tc.frame); got != tc.want {
+			t.Errorf("%s: one of several %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

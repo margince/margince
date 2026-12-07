@@ -8,14 +8,12 @@
 // the refusal vocabulary and the send itself. What is here is only the form.
 
 import { Mail, MessageSquare } from "lucide-react";
-import { type ReactNode, useState } from "react";
-import type { components } from "../../api/schema";
+import { memo, type ReactNode, useState } from "react";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ErrorLine } from "../../design-system/errorline";
 import { Select } from "../../design-system/select";
 import {
-  type TokenCard,
   TokenInput,
   type TokenParse,
   type TokenSuggestion,
@@ -23,19 +21,12 @@ import {
 import { useLocale, usePlural, useT } from "../../i18n";
 import { addressKey } from "../../lib/addresskey";
 import type { Transport } from "../../lib/contacttransports";
-import { ENTITY } from "../../lib/entity";
-import { routeHash } from "../../lib/router";
 import { readAddressList } from "./composeaddresslist";
 import type { RecipientCountries } from "./composecountries";
 import { RecipientCountryControl } from "./composecountry";
+import type { RecipientOffers } from "./composerecipients";
 import "./composehead.css";
 import { listFormat } from "../../format/formatters";
-
-type Contact = components["schemas"]["Contact"];
-type Contact360 = components["schemas"]["Contact360"];
-type Company360 = components["schemas"]["Company360"];
-type User = components["schemas"]["User"];
-type Team = components["schemas"]["Team"];
 
 export type AddressLine = "to" | "cc" | "bcc";
 
@@ -52,11 +43,6 @@ const NO_REPEATS: Readonly<Record<AddressLine, readonly string[]>> = {
   cc: [],
   bcc: [],
 };
-
-const MAILABLE_STATUS: ReadonlySet<User["status"]> = new Set([
-  "active",
-  "invited",
-]);
 
 /** The To line's text box inside a composer: the head draws To first. */
 export function toBox(
@@ -76,99 +62,6 @@ export function FieldNeed({
     return null;
   }
   return <ErrorLine>{need}</ErrorLine>;
-}
-
-export type RecipientOffers = Readonly<{
-  contacts: readonly TokenSuggestion[];
-  colleagues: readonly TokenSuggestion[];
-}>;
-
-/**
- * The addresses this message can be built out of, from reads the composer already holds.
- * The label is the name a reader remembers; the address is the value and the hint.
- * Contacts: the contact, the contacts around it, then the account's roster.
- * A contact with no address is left out, because it would refuse at the send.
- */
-export function recipientSuggestions({
-  contact,
-  related = [],
-  company,
-  colleagues = [],
-  senderAddress,
-}: Readonly<{
-  contact?: Contact360;
-  related?: readonly Contact[];
-  company?: Company360;
-  colleagues?: readonly (User | Team)[];
-  /** The signed-in sender's address, never a recipient of their own mail. */
-  senderAddress?: string;
-}>): RecipientOffers {
-  // The sender's own address stays out even where a contact holds it.
-  const seen = new Set(
-    senderAddress === undefined ? [] : [addressKey(senderAddress)],
-  );
-  const contacts: TokenSuggestion[] = [];
-  const members: TokenSuggestion[] = [];
-  const offerInto =
-    (out: TokenSuggestion[]) =>
-    (value: string | null | undefined, label: string, card?: TokenCard) => {
-      const address = value?.trim();
-      if (!address || seen.has(addressKey(address))) {
-        return;
-      }
-      seen.add(addressKey(address));
-      out.push({ value: address, label, hint: address, card });
-    };
-  const offer = offerInto(contacts);
-  const account = company?.company?.display_name;
-  const contactCard = (
-    id: string,
-    title: string | null | undefined,
-    employer: string | undefined,
-  ) => ({
-    identity: id,
-    href: routeHash(ENTITY.contact.route(id)),
-    about: [title, employer].filter(Boolean).join(" · ") || undefined,
-  });
-  const subject = contact?.contact;
-  for (const address of subject?.emails ?? []) {
-    offer(
-      address.email,
-      subject?.full_name ?? address.email,
-      subject && contactCard(subject.id, subject.title, account),
-    );
-  }
-  for (const around of related) {
-    offer(
-      around.primary_email,
-      around.full_name,
-      contactCard(around.id, around.title, around.employer?.company_name),
-    );
-  }
-  for (const rostered of company?.contacts?.data ?? []) {
-    offer(
-      rostered.primary_email,
-      rostered.full_name,
-      contactCard(rostered.contact_id, rostered.title, account),
-    );
-  }
-  const offerMember = offerInto(members);
-  for (const member of colleagues) {
-    // An agent seat has no mailbox anyone writes to, and a suspended or
-    // deactivated member no longer reads one.
-    if (
-      !("email" in member) ||
-      member.is_agent ||
-      !MAILABLE_STATUS.has(member.status)
-    ) {
-      continue;
-    }
-    offerMember(member.email, member.display_name, {
-      identity: member.id,
-      photo: member.avatar_url,
-    });
-  }
-  return { contacts, colleagues: members };
 }
 
 /**
@@ -228,7 +121,7 @@ export function TransportRow({
  * An address stands once on a message. One already in any field, in any case,
  * is refused and stays typed, with the field that holds it named.
  */
-export function AddressBlock({
+export const AddressBlock = memo(function AddressBlock({
   to,
   onToChange,
   cc,
@@ -443,7 +336,7 @@ export function AddressBlock({
       )}
     </>
   );
-}
+});
 
 /** What the message is about. Mail only: a channel carries no subject. */
 export function SubjectRow({
@@ -465,27 +358,52 @@ export function SubjectRow({
   /** A line under the subject, about what the subject carries. */
   under?: ReactNode;
 }>) {
-  const t = useT();
   return (
     <div className="compose-subject">
-      <Field
-        className="compose-subject-field"
-        label={t("compose.subject")}
-        labelHidden
-        error={invalid ? need : undefined}
-      >
-        {(control) => (
-          <TextInput
-            {...control}
-            placeholder={t("compose.subject")}
-            value={subject}
-            disabled={disabled}
-            onChange={(event) => onChange(event.target.value)}
-          />
-        )}
-      </Field>
+      <SubjectField
+        subject={subject}
+        onChange={onChange}
+        invalid={invalid}
+        need={need}
+        disabled={disabled}
+      />
       {aside}
       {under && <div className="compose-subject-under">{under}</div>}
     </div>
   );
 }
+
+// Apart from the row, whose filing controls arrive as new elements each render.
+const SubjectField = memo(function SubjectField({
+  subject,
+  onChange,
+  invalid,
+  need,
+  disabled,
+}: Readonly<{
+  subject: string;
+  onChange: (next: string) => void;
+  invalid: boolean;
+  need: string;
+  disabled?: boolean;
+}>) {
+  const t = useT();
+  return (
+    <Field
+      className="compose-subject-field"
+      label={t("compose.subject")}
+      labelHidden
+      error={invalid ? need : undefined}
+    >
+      {(control) => (
+        <TextInput
+          {...control}
+          placeholder={t("compose.subject")}
+          value={subject}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </Field>
+  );
+});

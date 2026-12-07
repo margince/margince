@@ -300,16 +300,18 @@ export const SETTINGS_PAGE_VIEWS = {
         import("./sharedmailboxes"),
         import("../automations/extension-units"),
         import("../capture/integrations-provider"),
+        import("./whatsappsignupapp"),
       ]),
     (
       [
         { FinanceSourceCard },
         { WebhooksCard },
-        { WorkspaceBotPanel, TelegramBusinessPanel, BusinessAccountsPanel },
+        { WorkspaceBotPanel, ...connectors },
         { MessagingAccountGroups },
         { SharedMailboxesCard },
         { ExtensionUnitsCard },
         { ProviderCard },
+        { WhatsAppSignupAppPanel },
       ],
       { tab },
     ) =>
@@ -324,12 +326,14 @@ export const SETTINGS_PAGE_VIEWS = {
                 onlyWhenConnected={!selected}
               />
             )}
+            addCustomerChannel={<connectors.AddCustomerChannel />}
             customerPanels={
               <>
                 <WorkspaceBotPanel provider="telegram" />
-                <TelegramBusinessPanel />
-                <BusinessAccountsPanel provider="whatsapp" />
-                <BusinessAccountsPanel provider="zalo-oa" />
+                <connectors.TelegramBusinessPanel />
+                <connectors.BusinessAccountsPanel provider="whatsapp" />
+                <WhatsAppSignupAppPanel />
+                <connectors.BusinessAccountsPanel provider="zalo-oa" />
               </>
             }
           />

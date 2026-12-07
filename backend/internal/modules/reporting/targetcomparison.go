@@ -115,9 +115,23 @@ func withWonAgainstTarget(out *crmcontracts.ReportingTargetComparison, ops Forec
 	return withStatus(out, crmcontracts.ReportingTargetComparisonStatusFxMissing)
 }
 
+// NamesOnlyLivePipeline answers whether the selection names the
+// installation's one live pipeline, which makes it the same records as every
+// pipeline.
+func NamesOnlyLivePipeline(frame crmcontracts.ReportingContext) bool {
+	return frame.PipelineId != nil && frame.OnlyLivePipeline != nil && *frame.PipelineId == *frame.OnlyLivePipeline
+}
+
+// OneOfSeveralPipelines answers whether the selection reads fewer deals than
+// every pipeline holds. A figure that covers every pipeline, such as the
+// manager's call, is refused for it.
+func OneOfSeveralPipelines(frame crmcontracts.ReportingContext) bool {
+	return frame.PipelineId != nil && !NamesOnlyLivePipeline(frame)
+}
+
 // heldTarget is the target the landing stands against: the one for this
-// pipeline. The scope's target over every pipeline is refused, because it is
-// not split. A target in another currency is refused first,
+// pipeline. The scope's target over every pipeline is refused when several
+// pipelines are live, because it is not split. A target in another currency is refused first,
 // whichever of the two it is.
 func heldTarget(out *crmcontracts.ReportingTargetComparison, evaluation crmcontracts.ReportingEvaluation, held heldTargets) (crmcontracts.ReportingTarget, *crmcontracts.ReportingTargetComparison) {
 	frame := evaluation.Context
@@ -129,6 +143,9 @@ func heldTarget(out *crmcontracts.ReportingTargetComparison, evaluation crmcontr
 	case (ok && target.Unit != frame.Currency) || (!ok && whole.Unit != frame.Currency):
 		// No selection changes a target's currency; it is set again.
 		return target, incompatible(out, crmcontracts.ReportingTargetComparisonIncompatibilityCurrency, nil)
+	case !ok && NamesOnlyLivePipeline(frame):
+		// With one live pipeline the whole-installation target is this pipeline's.
+		return whole, nil
 	case !ok:
 		return target, incompatible(out, crmcontracts.ReportingTargetComparisonIncompatibilityPipeline, withoutPipeline(evaluation.Selection))
 	}

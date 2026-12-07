@@ -168,11 +168,11 @@ func assuranceDealExceptionsOwnedBy(
 	}
 	// The finding's amount is the deal figure this statement selects and ranks
 	// by, so its mask is rendered here, beside the statement.
-	affected, err := auth.MaskedExpressionSQL(ctx, tableDeal, "amount_minor", "d", rawFindingMoney.affected, arg)
+	affected, err := auth.MaskedExpressionSQL(ctx, tx, tableDeal, "amount_minor", "d", rawFindingMoney.affected, arg)
 	if err != nil {
 		return nil, err
 	}
-	money, err := maskedFindingMoney(ctx, affected, arg)
+	money, err := maskedFindingMoney(ctx, tx, affected, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -237,8 +237,8 @@ var rawFindingMoney = findingMoney{affected: "e.affected_minor", currency: "e.cu
 // currency answers to the currency mask, which an amount mask also withholds.
 // The slots carry money only on assurance.DealAmountTypes, so the dates and
 // categories the other types quote stay readable.
-func maskedFindingMoney(ctx context.Context, affected string, arg func(any) int) (findingMoney, error) {
-	currency, err := auth.MaskedExpressionSQL(ctx, tableDeal, "currency", "d", rawFindingMoney.currency, arg)
+func maskedFindingMoney(ctx context.Context, tx pgx.Tx, affected string, arg func(any) int) (findingMoney, error) {
+	currency, err := auth.MaskedExpressionSQL(ctx, tx, tableDeal, "currency", "d", rawFindingMoney.currency, arg)
 	if err != nil {
 		return findingMoney{}, err
 	}
@@ -250,7 +250,7 @@ func maskedFindingMoney(ctx context.Context, affected string, arg func(any) int)
 	moneyTypes := arg(assurance.DealAmountTypes())
 	slots := []string{rawFindingMoney.claim, rawFindingMoney.observed}
 	for i, column := range slots {
-		masked, err := auth.MaskedExpressionSQL(ctx, tableDeal, "amount_minor", "d", column, arg)
+		masked, err := auth.MaskedExpressionSQL(ctx, tx, tableDeal, "amount_minor", "d", column, arg)
 		if err != nil {
 			return findingMoney{}, err
 		}

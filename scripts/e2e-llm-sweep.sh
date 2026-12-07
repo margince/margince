@@ -3,7 +3,7 @@
 # `make e2e-llm` each, so one boot, seed and search reindex serve the batch.
 #
 #   E2E_LLM_CANDIDATE=gemini E2E_LLM_VIA=cli \
-#   E2E_LLM_STACK_PRESET=config/presets/openrouter_cloud_eu.yaml \
+#   E2E_LLM_STACK_PRESET=config/presets/openrouter_mistral_eu.yaml \
 #   E2E_SWEEP_SINCE=<unix seconds the sweep began> \
 #   E2E_SWEEP_WORKTREES="<this worktree> <the other lanes' worktrees>" \
 #     scripts/e2e-llm-sweep.sh <slug> <case number>...

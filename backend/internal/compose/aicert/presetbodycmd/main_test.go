@@ -12,7 +12,7 @@ import (
 
 func TestTheCommandPrintsAPresetsBody(t *testing.T) {
 	var out, errs bytes.Buffer
-	if code := run([]string{"../../../../../config/presets/openrouter_cloud_eu.yaml"}, &out, &errs); code != 0 {
+	if code := run([]string{"../../../../../config/presets/openrouter_mistral_eu.yaml"}, &out, &errs); code != 0 {
 		t.Fatalf("exit %d: %s", code, errs.String())
 	}
 	if !strings.Contains(out.String(), `"mistralai/mistral-embed-2312"`) {
@@ -44,7 +44,7 @@ func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("closed") 
 
 func TestABodyThatCannotBeWrittenIsAFailure(t *testing.T) {
 	var errs bytes.Buffer
-	if code := run([]string{"../../../../../config/presets/openrouter_cloud_eu.yaml"}, brokenWriter{}, &errs); code != 1 ||
+	if code := run([]string{"../../../../../config/presets/openrouter_mistral_eu.yaml"}, brokenWriter{}, &errs); code != 1 ||
 		!strings.Contains(errs.String(), "writing the body") {
 		t.Errorf("exit %d, stderr %q; want exit 1 naming the write", code, errs.String())
 	}

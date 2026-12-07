@@ -18,11 +18,14 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -35,6 +38,8 @@ type ChannelHandlers struct {
 	store          *ChannelStore
 	webhookBaseURL string
 	chatRetry      ChatRetry
+	// signup holds a finished Embedded Signup login; nil answers 503.
+	signup WhatsAppSignupSession
 	// ZaloEventHandlers is Zalo's webhook, promoted so one transport serves every
 	// channel route. It stays zero, and answers 503, until composed.
 	ZaloEventHandlers
@@ -68,6 +73,26 @@ func (h ChannelHandlers) WithBotCheck(provider string, check ChannelBotCheck) Ch
 	return h
 }
 
+// WithWhatsAppGraph returns a copy whose store checks numbers through client.
+// A transport that was never composed stays uncomposed.
+func (h ChannelHandlers) WithWhatsAppGraph(client *whatsapp.Client) ChannelHandlers {
+	if h.store == nil {
+		return h
+	}
+	h.store = h.store.WithWhatsAppGraph(client)
+	return h
+}
+
+// WithZaloClient returns a copy whose store checks Official Accounts through
+// client. A transport that was never composed stays uncomposed.
+func (h ChannelHandlers) WithZaloClient(client *zalo.Client) ChannelHandlers {
+	if h.store == nil {
+		return h
+	}
+	h.store = h.store.WithZaloClient(client)
+	return h
+}
+
 // ListChannelConnections returns the workspace's live channel connections.
 func (h ChannelHandlers) ListChannelConnections(w http.ResponseWriter, r *http.Request) {
 	if !h.composed(w, r) {
@@ -80,7 +105,7 @@ func (h ChannelHandlers) ListChannelConnections(w http.ResponseWriter, r *http.R
 	}
 	data := make([]crmcontracts.ChannelConnection, 0, len(conns))
 	for _, c := range conns {
-		data = append(data, wireChannelConnection(c))
+		data = append(data, wireChannelConnection(c, h.store.now()))
 	}
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ChannelConnectionListResponse{Data: data})
 }
@@ -104,7 +129,7 @@ func (h ChannelHandlers) ConnectChannel(w http.ResponseWriter, r *http.Request) 
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusCreated, wireChannelConnection(conn))
+	httperr.WriteJSON(w, http.StatusCreated, wireChannelConnection(conn, h.store.now()))
 }
 
 // ReplaceChannelToken rotates a connection's bot token in place and returns the
@@ -127,7 +152,7 @@ func (h ChannelHandlers) ReplaceChannelToken(w http.ResponseWriter, r *http.Requ
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, wireChannelConnection(conn))
+	httperr.WriteJSON(w, http.StatusOK, wireChannelConnection(conn, h.store.now()))
 }
 
 // DisconnectChannel withdraws the binding.
@@ -140,6 +165,33 @@ func (h ChannelHandlers) DisconnectChannel(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// CheckTelegramBotSetup asks Telegram about a connected bot and changes nothing.
+func (h ChannelHandlers) CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	w.Header().Set("Cache-Control", "no-store")
+	if !h.composed(w, r) {
+		return
+	}
+	setup, err := h.store.CheckTelegramBotSetup(r.Context(), ids.UUID(id))
+	if err != nil {
+		writeChannelErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, wireTelegramBotSetup(setup))
+}
+
+func wireTelegramBotSetup(s TelegramBotSetup) crmcontracts.TelegramBotSetup {
+	if !s.TokenAccepted {
+		return crmcontracts.TelegramBotSetup{TokenAccepted: false}
+	}
+	return crmcontracts.TelegramBotSetup{
+		TokenAccepted:     true,
+		BotUsername:       &s.BotUsername,
+		BusinessMode:      &s.BusinessMode,
+		WebhookRegistered: &s.Webhook.Registered,
+		PendingUpdates:    &s.Webhook.PendingUpdates,
+	}
 }
 
 // composed reports whether this role wired a channel store, answering an
@@ -157,7 +209,8 @@ func (h ChannelHandlers) composed(w http.ResponseWriter, r *http.Request) bool {
 	return false
 }
 
-func wireChannelConnection(c ChannelConnection) crmcontracts.ChannelConnection {
+func wireChannelConnection(c ChannelConnection, now time.Time) crmcontracts.ChannelConnection {
+	pollingStopped := c.PollingStopped(now)
 	return crmcontracts.ChannelConnection{
 		Id:              openapi_types.UUID(c.ID),
 		Provider:        crmcontracts.ChannelConnectionProvider(c.Provider),
@@ -169,6 +222,9 @@ func wireChannelConnection(c ChannelConnection) crmcontracts.ChannelConnection {
 		Version:         c.Version,
 		CreatedAt:       &c.CreatedAt,
 		UpdatedAt:       &c.UpdatedAt,
+		LastPolledAt:    c.LastPolledAt,
+		LastUpdateAt:    c.LastUpdateAt,
+		PollingStopped:  &pollingStopped,
 	}
 }
 
@@ -178,6 +234,9 @@ func wireChannelConnection(c ChannelConnection) crmcontracts.ChannelConnection {
 // detail below is fixed, and the provider's description stays in the wrapped
 // error the platform mapper logs server-side.
 func writeChannelErr(w http.ResponseWriter, r *http.Request, err error) {
+	if writeWhatsAppSetupErr(w, r, err) || writeZaloSetupErr(w, r, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, telegram.ErrTokenRejected), errors.Is(err, ErrChannelTokenRejected):
 		httperr.Write(w, r, &httperr.DetailedError{

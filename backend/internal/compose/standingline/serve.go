@@ -59,7 +59,7 @@ func AttachTx(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, into **c
 
 // readable turns a refusal into no line, and passes any other failure on.
 func readable(err error) error {
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil
 	}
 	return err

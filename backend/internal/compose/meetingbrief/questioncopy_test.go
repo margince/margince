@@ -15,27 +15,27 @@ import (
 )
 
 func TestQuestionLanguageKeepsGapsAndEvidence(t *testing.T) {
-	asked, notes := questionCopyByVoice(t)
+	asked, notes := questionCopyByVoice(t, reflect.ValueOf(questionWords))
 	langcopytest.Census(t, asked,
 		langcopytest.OwnVoice("a question is what the rep asks the buyer aloud, so I and our side are the rep's"))
 	langcopytest.Census(t, notes)
 	empty := Input{ActivityID: meetingID, Company: "Original Company"}
 	typ := MeetingType{Value: crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown}
-	english := unknownsFor(empty, typ, nil)
+	english := gapQuestions(empty, typ)
 	for _, language := range []string{"en", "de", "vi"} {
 		in := empty
 		in.Language = language
-		gaps := unknownsFor(in, typ, nil)
+		gaps := gapQuestions(in, typ)
 		if len(gaps) != len(english) {
 			t.Fatal("language changed missing facts")
 		}
 		for i, gap := range gaps {
-			if gap.Kind != english[i].Kind || gap.Question == "" || (language != "en" && gap.Question == english[i].Question) {
+			if gap.Ask == "" || (language != "en" && gap.Ask == english[i].Ask) {
 				t.Fatalf("%s gap: %+v", language, gap)
 			}
 		}
-		original := questionsFor(empty, english, rankClaims(empty))
-		got := questionsFor(in, gaps, rankClaims(in))
+		original := questionsFor(empty, nil, typ, rankClaims(empty))
+		got := questionsFor(in, nil, typ, rankClaims(in))
 		if len(got) != len(original) || len(got) == 0 {
 			t.Fatal("language changed questions")
 		}
@@ -48,11 +48,12 @@ func TestQuestionLanguageKeepsGapsAndEvidence(t *testing.T) {
 }
 
 // A questionWords field in neither list would escape both censuses, so it fails here.
-func questionCopyByVoice(t *testing.T) (asked, notes map[string]langcopy.Phrase) {
+func questionCopyByVoice(t *testing.T, table reflect.Value) (asked, notes map[string]langcopy.Phrase) {
 	t.Helper()
-	askedFields := []string{"Intent", "Funding", "Approvers", "PriorContact", "Outstanding", "Background", "Joining", "Changed"}
+	askedFields := []string{"Intent", "Funding", "Approvers", "Changed", "ChangedNoted"}
 	noteFields := []string{
-		"Answer", "Progress", "Prepare", "Objection", "Evidence", "PromiseOpen", "RaisedOpen", "Named",
+		"Answer", "Progress", "Prepare", "Objection", "ObjectionNoted", "Evidence", "PromiseOpen", "RaisedOpen",
+		"RaisedOpenNoted", "Named", "NamedNoted",
 		"ListenPriority", "WhyIntent", "WhyDecision", "WhyDeal", "ListenProblem", "ListenRoles", "ListenContact",
 	}
 	asked, notes = map[string]langcopy.Phrase{}, map[string]langcopy.Phrase{}
@@ -66,7 +67,6 @@ func questionCopyByVoice(t *testing.T) (asked, notes map[string]langcopy.Phrase)
 		}
 		voiceOf[name] = notes
 	}
-	table := reflect.ValueOf(questionWords)
 	for i := range table.NumField() {
 		name := table.Type().Field(i).Name
 		voice, listed := voiceOf[name]
@@ -101,7 +101,7 @@ func TestClosedClaimsAreNotDescribedAsOutstanding(t *testing.T) {
 				if !strings.Contains(ledger, claim.Body) {
 					t.Fatal("status wording lost source text")
 				}
-				if language == "en" && (strings.Contains(ledger, "We owe") || strings.Contains(ledger, "owes us")) {
+				if language == "en" && (strings.Contains(ledger, "Your team owes") || strings.Contains(ledger, "owes your team")) {
 					t.Fatalf("closed claim described as outstanding: %s", ledger)
 				}
 			}
@@ -122,8 +122,10 @@ func TestClosedClaimsDoNotBecomeFreshMeetingPrompts(t *testing.T) {
 		if got := likelyAsksFor(in, rankClaims(in)); len(got) != 0 {
 			t.Fatalf("%s surfaced closed likely asks: %+v", language, got)
 		}
-		if got := questionsFor(in, nil, rankClaims(in)); len(got) != 0 {
-			t.Fatalf("%s surfaced closed questions: %+v", language, got)
+		for _, question := range questionsFor(in, nil, MeetingType{}, rankClaims(in)) {
+			if strings.Contains(question.Ask, "Closed matter") {
+				t.Fatalf("%s surfaced a closed claim as a question: %+v", language, question)
+			}
 		}
 		points := briefCopyFor(language).talkingPointsSection(rankClaims(in))
 		for _, point := range points {

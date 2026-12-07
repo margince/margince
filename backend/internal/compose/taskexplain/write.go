@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
+	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -55,6 +56,7 @@ ONE RECOMMENDATION: the single concrete next step, naming who to contact and wha
 The task's origin says who filed it: "commitment" is a promise read from a message (the task text names who promised), "email_request" is something a customer asked for, and any other origin is a rule or a colleague. A promise made by the CONTACT means the reader is waiting on them; a promise made by the reader means the reader owes it.
 Never restate the task's title as a finding: the reader already sees it. Never mention the due date unless the task has one and it matters.
 A message may carry a "speaker" with a "kind": "them" is the contact, "you" is the reader, anything else is a third party. Attribute every line to its own speaker and never to anyone else.
+` + contactbrief.ClaimSpeakerRule + `
 A message with "withheld": true may only be said to exist on its date. Never say what it said or who wrote it.
 Name a date, an amount or a stage only when the summary supplies it. Never compute one.
 Cite the refs the summary gave you, and put them ONLY in evidence, never in the text. A sentence about the task cites the task; one drawn from a message cites that message.
