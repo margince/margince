@@ -16,6 +16,7 @@ import (
 )
 
 func TestUnlinkedMeetingNotesLoseSubjectMentionsWithoutChangingTheInvitation(t *testing.T) {
+	t.Parallel()
 	env := setupSARIdentifiers(t)
 	ordinary, held, deal, pipeline, stage := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
 	ctx := context.Background()

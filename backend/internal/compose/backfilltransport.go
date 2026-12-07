@@ -51,10 +51,11 @@ type backfillEstimator interface {
 }
 
 type backfillHandlers struct {
-	registry  *capture.Registry
-	inserter  *jobs.Runner
-	estimator backfillEstimator // the ADR-0068 cost pre-flight; nil ⇒ preview is message-count-only
-	log       *slog.Logger
+	registry        *capture.Registry
+	inserter        *jobs.Runner
+	estimator       backfillEstimator // the ADR-0068 cost pre-flight; nil ⇒ preview is message-count-only
+	sharedEstimator backfillEstimator // as estimator, reading a shared mailbox's yields; nil ⇒ shared preview is message-count-only
+	log             *slog.Logger
 }
 
 // WithCaptureBackfill wires the backfill ops over the connect registry and
@@ -91,7 +92,7 @@ func WithBackfillEstimator(router *ai.Router) Option {
 		if s.backfillHandlers.registry == nil || router == nil {
 			return
 		}
-		s.estimator = costestimate.NewEstimator(
+		estimator := costestimate.NewEstimator(
 			ai.NewCallReadStore(InstallationDB(pool)),
 			ai.NewRateStore(InstallationDB(pool)),
 			router,
@@ -99,6 +100,8 @@ func WithBackfillEstimator(router *ai.Router) Option {
 			s.backfillHandlers.registry,
 			systemClock{},
 		)
+		s.estimator = estimator
+		s.sharedEstimator = estimator.WithYields(costestimate.SharedYields{Registry: s.backfillHandlers.registry})
 	}
 }
 
@@ -263,18 +266,7 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 		if err != nil {
 			h.log.ErrorContext(r.Context(), "backfill preview cost estimate", "err", err)
 		} else {
-			tokens := int(cost.InputTokens)
-			preview.EstimatedAiTokens = &tokens
-			quality := crmcontracts.BackfillPreviewEstimateQuality(cost.Quality)
-			preview.EstimateQuality = &quality
-			// HasCost=false ⇒ nothing priced: suppress the cost field rather than
-			// render a fabricated or silent 0 (the worst failure a consent-before-
-			// spend number has). A genuine local $0 prices with HasCost=true.
-			if cost.HasCost {
-				costMinor := int(cost.CostMinor)
-				preview.EstimatedCostMinor = &costMinor
-				preview.Currency = &cost.Currency
-			}
+			cost.ApplyTo(&preview)
 		}
 	}
 	httperr.WriteJSON(w, http.StatusOK, preview)

@@ -31,6 +31,7 @@ func (a changingHeldMailAuthority) SendableMailbox(ctx context.Context, _ ids.UU
 }
 
 func TestAResumeCannotSendWordingFromBeforeAConcurrentEdit(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	store := e.store(stubUnsubscribeLinker{token: testUnsubscribeTok, ok: true})
@@ -71,6 +72,7 @@ func TestAResumeCannotSendWordingFromBeforeAConcurrentEdit(t *testing.T) {
 // Mutation: drop refuseAnotherSeatsHold from ResumeHeldSend and the other seat
 // stages the delivery.
 func TestOnlyTheAuthorResumesAHeldMessage(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	store := e.store(stubUnsubscribeLinker{token: testUnsubscribeTok, ok: true})
@@ -109,6 +111,7 @@ func TestOnlyTheAuthorResumesAHeldMessage(t *testing.T) {
 // Resuming a held message writes the release audit row the scheduled fire
 // writes, linking the scheduled row to its activity and its delivery.
 func TestResumingAHeldMessageAuditsItsReleaseLikeTheFireDoes(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	store := e.store(stubUnsubscribeLinker{token: testUnsubscribeTok, ok: true})

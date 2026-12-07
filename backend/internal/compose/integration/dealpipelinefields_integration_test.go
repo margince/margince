@@ -57,6 +57,7 @@ func refusedFor(t *testing.T, what string, err error, field string) {
 }
 
 func TestADealFieldNarrowedToAPipelineIsRefusedOnAnotherAtEveryWrite(t *testing.T) {
+	t.Parallel()
 	f := setupDealCFV(t)
 	other, otherOpen := f.secondPipeline(t, "Partners")
 	col := f.defineDealField(t, customfields.FieldSpec{
@@ -93,6 +94,7 @@ func TestADealFieldNarrowedToAPipelineIsRefusedOnAnotherAtEveryWrite(t *testing.
 }
 
 func TestAFieldWithNoPipelineListAppliesToEveryPipeline(t *testing.T) {
+	t.Parallel()
 	f := setupDealCFV(t)
 	other, otherOpen := f.secondPipeline(t, "Partners")
 	col := f.defineDealField(t, customfields.FieldSpec{Object: "deal", Label: "Region", Type: customfields.TypeText, Source: "manual"})
@@ -107,6 +109,7 @@ func TestAFieldWithNoPipelineListAppliesToEveryPipeline(t *testing.T) {
 }
 
 func TestThePipelineListOfAFieldIsCheckedWhereItIsSet(t *testing.T) {
+	t.Parallel()
 	f := setupDealCFV(t)
 	retired, _ := f.secondPipeline(t, "Retired")
 	if err := f.e.Deals.ArchivePipeline(f.ctx, retired, nil); err != nil {
@@ -140,6 +143,7 @@ func TestThePipelineListOfAFieldIsCheckedWhereItIsSet(t *testing.T) {
 }
 
 func TestAPipelineArchivedAfterItWasListedStaysOnTheListUntilRemoved(t *testing.T) {
+	t.Parallel()
 	f := setupDealCFV(t)
 	retiring, _ := f.secondPipeline(t, "Retiring")
 	later, _ := f.secondPipeline(t, "Archived before it is added")

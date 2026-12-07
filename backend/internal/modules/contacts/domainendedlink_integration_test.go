@@ -91,6 +91,7 @@ func (e *dedupeEnv) liveEmployments(ctx context.Context, t *testing.T, contact i
 }
 
 func TestARemovedLinkIsNotMadeAgainByTheSweep(t *testing.T) {
+	t.Parallel()
 	ended := func(e *dedupeEnv, ctx context.Context, t *testing.T, edge ids.UUID) {
 		day := clocktest.Now(t).UTC().AddDate(0, 0, -1)
 		if _, err := e.store.UpdateRelationship(e.asRelationshipEditor(), edge, UpdateRelationshipInput{EndedAt: &day}); err != nil {
@@ -134,6 +135,7 @@ func TestARemovedLinkIsNotMadeAgainByTheSweep(t *testing.T) {
 }
 
 func TestCaptureDoesNotRelinkAContactWhoseJobWasEnded(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	left := e.openTriageFirst(ctx, t, "left@captured.test", "Left Leaver", "captured.test")
@@ -151,6 +153,7 @@ func TestCaptureDoesNotRelinkAContactWhoseJobWasEnded(t *testing.T) {
 }
 
 func TestTheSweepStillAttachesAContactNobodyUnlinked(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	left := e.openTriageFirst(ctx, t, "left@mixed.test", "Left Leaver", "mixed.test")
@@ -180,6 +183,7 @@ func TestTheSweepStillAttachesAContactNobodyUnlinked(t *testing.T) {
 }
 
 func TestAJobEndedElsewhereDoesNotStopTheSweep(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	triaged := e.openTriageFirst(ctx, t, "jo@elsewhere.test", "Jo Elsewhere", "elsewhere.test")
@@ -201,6 +205,7 @@ func TestAJobEndedElsewhereDoesNotStopTheSweep(t *testing.T) {
 }
 
 func TestAUserCanLinkAContactAgainAfterTheJobWasEnded(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	left := e.openTriageFirst(ctx, t, "left@relink.test", "Left Leaver", "relink.test")
@@ -218,6 +223,7 @@ func TestAUserCanLinkAContactAgainAfterTheJobWasEnded(t *testing.T) {
 }
 
 func TestTheConfirmAndItsCountSkipAContactWhoseJobAtTheSuggestedCompanyEnded(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	twin := e.createNamedCompany(ctx, t, "Twin GmbH", "twin-one.test")
@@ -253,6 +259,7 @@ func TestTheConfirmAndItsCountSkipAContactWhoseJobAtTheSuggestedCompanyEnded(t *
 }
 
 func TestAnEnrichmentDoesNotRelinkAContactWhoseJobWasEnded(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	left := e.openTriageFirst(ctx, t, "left@bought.test", "Left Leaver", "bought.test")
@@ -283,6 +290,7 @@ func (e *dedupeEnv) applyEvidence(ctx context.Context, t *testing.T, contact ids
 }
 
 func TestRetainedProviderEvidenceDoesNotRemakeARemovedLink(t *testing.T) {
+	t.Parallel()
 	ended := func(e *dedupeEnv, t *testing.T, edge ids.UUID) {
 		day := clocktest.Now(t).UTC().AddDate(0, 0, -1)
 		if _, err := e.store.UpdateRelationship(e.asRelationshipEditor(), edge, UpdateRelationshipInput{EndedAt: &day}); err != nil {

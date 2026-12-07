@@ -143,6 +143,7 @@ func filesOnDeal(t *testing.T, e *apptest.AppEnv, deal string) int {
 }
 
 func TestARoomCopiedFromAnotherDealTakesItsWordingAndDocumentsAsNewFiles(t *testing.T) {
+	t.Parallel()
 	blob := newHeldObjects()
 	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(blob))
 	e.BootstrapWorkspace(t)
@@ -210,6 +211,7 @@ func TestARoomCopiedFromAnotherDealTakesItsWordingAndDocumentsAsNewFiles(t *test
 // A welcome message sent as null leaves the copy with none, and a blank title
 // takes the source's.
 func TestACopyWithANullWelcomeTakesNone(t *testing.T) {
+	t.Parallel()
 	blob := newHeldObjects()
 	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(blob))
 	e.BootstrapWorkspace(t)
@@ -232,6 +234,7 @@ func TestACopyWithANullWelcomeTakesNone(t *testing.T) {
 
 // A copy onto an archived deal is refused before any file is copied.
 func TestACopyOntoAnArchivedDealCopiesNoFile(t *testing.T) {
+	t.Parallel()
 	blob := newHeldObjects()
 	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(blob))
 	e.BootstrapWorkspace(t)
@@ -268,6 +271,7 @@ func roomParticipants(t *testing.T, e *apptest.AppEnv, room string) int {
 
 // A source room the caller cannot read answers 404, and nothing is copied.
 func TestCopyingAnUnknownRoomAnswersNotFound(t *testing.T) {
+	t.Parallel()
 	blob := newHeldObjects()
 	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(blob))
 	e.BootstrapWorkspace(t)
@@ -287,6 +291,7 @@ func TestCopyingAnUnknownRoomAnswersNotFound(t *testing.T) {
 
 // One file that fails to copy leaves no room, no file and no stored object.
 func TestAFailedFileCopyLeavesNoRoomAndNoFile(t *testing.T) {
+	t.Parallel()
 	blob := newHeldObjects()
 	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(blob))
 	e.BootstrapWorkspace(t)

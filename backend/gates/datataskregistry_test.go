@@ -74,7 +74,7 @@ func removedTaskIDs(before, after []string) []string {
 
 func TestReleasedDataTaskIDsStayInTheWorkerCatalog(t *testing.T) {
 	t.Parallel()
-	current := compose.DataTaskIDs()
+	current := catalogTaskIDs()
 	if len(current) == 0 {
 		t.Fatal("empty worker task census")
 	}
@@ -91,8 +91,17 @@ func TestReleasedDataTaskIDsStayInTheWorkerCatalog(t *testing.T) {
 	}
 
 	if missing := removedTaskIDs(released, current); len(missing) > 0 {
-		t.Fatalf("released tasks removed from worker catalog: %v; task retirement requires a declared minimum upgrade-from release", missing)
+		t.Fatalf("released tasks removed from worker catalog: %v; an installation may still be upgrading past it, and a migration may wait for it", missing)
 	}
+}
+
+// catalogTaskIDs lists the IDs of the catalog the worker runs.
+func catalogTaskIDs() []string {
+	var ids []string
+	for _, task := range compose.DataTasks() {
+		ids = append(ids, task.ID)
+	}
+	return ids
 }
 
 func TestTaskCensusFindsConstantsButDoesNotReadCommentsOrRequires(t *testing.T) {

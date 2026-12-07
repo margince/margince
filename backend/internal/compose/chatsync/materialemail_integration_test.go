@@ -275,6 +275,7 @@ func eachProvider(t *testing.T, run func(t *testing.T, provider string)) {
 }
 
 func TestImportantChangesPostsOnlyAMaterialEmailOutcome(t *testing.T) {
+	t.Parallel()
 	eachProvider(t, func(t *testing.T, provider string) {
 		r := newMaterialRig(t, provider, chatlinks.VerbosityImportant)
 		ask, ack := r.email(t, "Check-in", routineAsk), r.email(t, "Re: Check-in", routineAck)
@@ -316,6 +317,7 @@ func TestImportantChangesPostsOnlyAMaterialEmailOutcome(t *testing.T) {
 }
 
 func TestImportantChangesNeverReadsAQuotedDecisionOrASignatureAlone(t *testing.T) {
+	t.Parallel()
 	eachProvider(t, func(t *testing.T, provider string) {
 		r := newMaterialRig(t, provider, chatlinks.VerbosityImportant)
 		quoted := r.email(t, "Re: Offer", "> We agree to a 10% discount if you sign by 1 March.\n> Please confirm the proposal deadline.")
@@ -335,6 +337,7 @@ func TestImportantChangesNeverReadsAQuotedDecisionOrASignatureAlone(t *testing.T
 }
 
 func TestImportantChangesJudgesAnEmailOnceWhateverEventsFollow(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	routine := r.email(t, "Check-in", routineAsk)
 	material := r.email(t, "Re: Proposal", deadlineAsk)
@@ -366,6 +369,7 @@ func TestImportantChangesJudgesAnEmailOnceWhateverEventsFollow(t *testing.T) {
 }
 
 func TestImportantChangesJudgesAnEmailMarkedDoneBeforeAnyPost(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	material := r.email(t, "Re: Proposal", deadlineAsk)
 	r.done(t, material)
@@ -378,6 +382,7 @@ func TestImportantChangesJudgesAnEmailMarkedDoneBeforeAnyPost(t *testing.T) {
 }
 
 func TestImportantChangesHoldsAnEmailItCannotJudgeAndStillSendsTheRest(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	held := r.email(t, "Re: Proposal", deadlineAsk)
 	r.captured(t, held)
@@ -407,6 +412,7 @@ func TestImportantChangesHoldsAnEmailItCannotJudgeAndStillSendsTheRest(t *testin
 }
 
 func TestImportantChangesBlocksANarrowedSourceAndAChangedChannelAudience(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	narrowed := r.email(t, "Re: Proposal", deadlineAsk)
 	r.captured(t, narrowed)
@@ -433,6 +439,7 @@ func TestImportantChangesBlocksANarrowedSourceAndAChangedChannelAudience(t *test
 }
 
 func TestImportantChangesPreviewMakesTheDecisionDeliveryMakes(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	routine := r.email(t, "Check-in", routineAck)
 	material := r.email(t, "Re: Proposal", deadlineAsk)
@@ -454,6 +461,7 @@ func TestImportantChangesPreviewMakesTheDecisionDeliveryMakes(t *testing.T) {
 }
 
 func TestImportantChangesLongAndShortEmailsFollowOneRule(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	long := r.email(t, "Re: Proposal", strings.Repeat("Thanks for the update on the overall plan. ", 80)+"Please note the proposal deadline moves to 14 March.")
 	short := r.email(t, "Re: Proposal", "Ok, thanks.")
@@ -469,6 +477,7 @@ func TestImportantChangesLongAndShortEmailsFollowOneRule(t *testing.T) {
 }
 
 func TestSavedPostingModesKeepTheirMeaning(t *testing.T) {
+	t.Parallel()
 	t.Run("everything keeps the legacy feed", func(t *testing.T) {
 		r := newMaterialRig(t, "slack", chatlinks.VerbosityEverything)
 		routine := r.email(t, "Check-in", routineAsk)
@@ -494,6 +503,7 @@ func TestSavedPostingModesKeepTheirMeaning(t *testing.T) {
 }
 
 func TestImportantChangesStillPostsMilestonesNotesAndRefreshesTheCard(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	r.e.handle(t, "activity.captured", "activity", r.e.shared, `{"kind":"note"}`)
 	r.e.handle(t, "deal.stage_changed", "deal", r.e.deal, `{"to_stage_name":"Proposal"}`)
@@ -512,6 +522,7 @@ func TestImportantChangesStillPostsMilestonesNotesAndRefreshesTheCard(t *testing
 }
 
 func TestTheOlderDispactPathLeavesEmailToHistoryInImportantChanges(t *testing.T) {
+	t.Parallel()
 	e := setupFlush(t)
 	material := ids.NewV7()
 	e.exec(t, `INSERT INTO activity (id, kind, subject, body, audience, source, captured_by) VALUES ($1, 'email', 'Re: Proposal', $2, 'workspace', 'manual', 'human:x')`, material, deadlineAsk)
@@ -556,6 +567,7 @@ func previewDelivery(t *testing.T, e *flushEnv, lane *materialModel, server *htt
 }
 
 func TestImportantChangesConsumesAnEmailMovedToAnotherRecord(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	other := r.e.seedDeal(t, "Other deal", nil)
 	moved := r.email(t, "Re: Proposal", deadlineAsk)
@@ -573,6 +585,7 @@ func TestImportantChangesConsumesAnEmailMovedToAnotherRecord(t *testing.T) {
 }
 
 func TestImportantChangesPostsNothingWhenTheEmailNarrowsAfterTheJudgement(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	email := r.email(t, "Re: Proposal", deadlineAsk)
 	r.captured(t, email)
@@ -590,6 +603,7 @@ func TestImportantChangesPostsNothingWhenTheEmailNarrowsAfterTheJudgement(t *tes
 }
 
 func TestImportantChangesRechecksASkippedEmailThatChangesDuringItsJudgement(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	email := r.email(t, "Re: Proposal", routineAsk)
 	r.captured(t, email)
@@ -610,6 +624,7 @@ func TestImportantChangesRechecksASkippedEmailThatChangesDuringItsJudgement(t *t
 }
 
 func TestImportantChangesRefusesAnOutcomeThatCarriesEmailText(t *testing.T) {
+	t.Parallel()
 	for name, summary := range map[string]string{
 		"address": "The proposal deadline moves to 14 March; write to carla@acme.example.",
 		"phone":   "The proposal deadline moves to 14 March; call +49 30 1234567.",
@@ -635,6 +650,7 @@ func TestImportantChangesRefusesAnOutcomeThatCarriesEmailText(t *testing.T) {
 }
 
 func TestImportantChangesNeverPostsTheSubject(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	email := r.email(t, "Re: call +49 30 1234567 at Hauptstrasse 5, Berlin", deadlineAsk)
 	r.captured(t, email)
@@ -648,6 +664,7 @@ func TestImportantChangesNeverPostsTheSubject(t *testing.T) {
 }
 
 func TestImportantChangesKeepsThePreviewJudgementAtDelivery(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	r.lane.once = true
 	email := r.email(t, "Re: Proposal", deadlineAsk)
@@ -668,6 +685,7 @@ func TestImportantChangesKeepsThePreviewJudgementAtDelivery(t *testing.T) {
 }
 
 func TestImportantChangesJudgesAgainWhenTheSourceChanges(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	r.lane.once = true
 	email := r.email(t, "Re: Proposal", deadlineAsk)
@@ -683,6 +701,7 @@ func TestImportantChangesJudgesAgainWhenTheSourceChanges(t *testing.T) {
 }
 
 func TestImportantChangesGivesUpOnAnEmailItCannotJudge(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	r.e.flusher.Lane = nil
 	email := r.email(t, "Re: Proposal", deadlineAsk)
@@ -700,6 +719,7 @@ func TestImportantChangesGivesUpOnAnEmailItCannotJudge(t *testing.T) {
 }
 
 func TestImportantChangesRewriteHoldsAnEmailItCannotJudge(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	r.e.store.WithMemberAuthority(func(ctx context.Context, _ pgx.Tx) (context.Context, error) { return ctx, nil })
 	email := r.email(t, "Re: Proposal", deadlineAsk)
@@ -752,6 +772,7 @@ func (r *materialRig) judgement(t *testing.T, activity ids.UUID) (detail string,
 }
 
 func TestImportantChangesKeepsTheOutcomeOnAPostedItem(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	email := r.email(t, "Re: Proposal", deadlineAsk)
 	r.captured(t, email)
@@ -771,6 +792,7 @@ func TestImportantChangesKeepsTheOutcomeOnAPostedItem(t *testing.T) {
 }
 
 func TestImportantChangesRewriteKeepsAPostedEmailLineWithNoModel(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	r.e.store.WithMemberAuthority(func(ctx context.Context, _ pgx.Tx) (context.Context, error) { return ctx, nil })
 	email := r.email(t, "Re: Proposal", deadlineAsk)
@@ -795,6 +817,7 @@ func TestImportantChangesRewriteKeepsAPostedEmailLineWithNoModel(t *testing.T) {
 }
 
 func TestImportantChangesWithdrawLeavesNoOutcomeOnAPostedItem(t *testing.T) {
+	t.Parallel()
 	for name, narrow := range map[string]func(r *materialRig, email ids.UUID){
 		"audience narrowed": func(r *materialRig, email ids.UUID) {
 			r.e.exec(t, `UPDATE activity SET audience='participants' WHERE id=$1`, email)
@@ -834,6 +857,7 @@ func (r *materialRig) erase(t *testing.T, email ids.UUID) {
 }
 
 func TestImportantChangesErasureRemovesAPendingOutcome(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	email := r.email(t, "Re: Proposal", deadlineAsk)
 	r.captured(t, email)
@@ -857,6 +881,7 @@ func TestImportantChangesErasureRemovesAPendingOutcome(t *testing.T) {
 // A batch that posts nothing still names its post by an item it carried. An
 // email held for the model's retry stays pending and never names that post.
 func TestANoMessagePostIsNamedByAnItemItCarried(t *testing.T) {
+	t.Parallel()
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	held := r.email(t, "Re: Proposal", deadlineAsk)
 	r.captured(t, held)

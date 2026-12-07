@@ -27,6 +27,7 @@ func archivedEntity(t *testing.T, e *promoteConsentEnv) LegalEntity {
 }
 
 func TestARestoredEntityIsLiveAgainWithItsAuditAndEvent(t *testing.T) {
+	t.Parallel()
 	e := setupPromoteConsent(t)
 	admin := actingAs(e, "admin", entityAdmin)
 	archived := archivedEntity(t, e)
@@ -64,6 +65,7 @@ func TestARestoredEntityIsLiveAgainWithItsAuditAndEvent(t *testing.T) {
 }
 
 func TestARestoreAsksTheArchiveGrantAndTheCurrentVersion(t *testing.T) {
+	t.Parallel()
 	e := setupPromoteConsent(t)
 	archived := archivedEntity(t, e)
 	editor := actingAs(e, "manager", map[string]principal.ObjectGrant{legalEntityObject: {Read: true, Update: true}})
@@ -87,6 +89,7 @@ func TestARestoreAsksTheArchiveGrantAndTheCurrentVersion(t *testing.T) {
 }
 
 func TestARestoreIsRefusedWhileItsNameIsTaken(t *testing.T) {
+	t.Parallel()
 	e := setupPromoteConsent(t)
 	admin := actingAs(e, "admin", entityAdmin)
 	archived := archivedEntity(t, e)

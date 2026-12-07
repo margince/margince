@@ -56,7 +56,7 @@ func TestMicrosoftSignInConfigEnabled(t *testing.T) {
 // stored app's pin (TestAStoredMicrosoftAppSignsInOnItsOwnDirectory), and the
 // environment's pair then cannot sign anyone in on its own.
 func TestMicrosoftSignInRefusesAMultiTenantAuthority(t *testing.T) {
-	for _, tenant := range []string{"common", "companies", "consumers", "contoso.onmicrosoft.com"} {
+	for _, tenant := range []string{"common", "organizations", "consumers", "contoso.onmicrosoft.com"} {
 		t.Run(tenant, func(t *testing.T) {
 			cfg := completeMicrosoftConfig()
 			cfg.Tenant = tenant

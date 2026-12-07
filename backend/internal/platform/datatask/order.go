@@ -5,10 +5,14 @@ package datatask
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/dbmigrate"
 )
 
 type selection struct {
@@ -82,3 +86,39 @@ func missingRequirements(ctx context.Context, tx pgx.Tx, task Task) ([]string, e
 }
 
 func complete(task Task, p Progress) bool { return p.TaskVersion == task.Version && p.Status == Done }
+
+// Finished reports whether every step of task is done at the task's current
+// version. It asks complete, the rule the worker picks its next step by.
+func Finished(ctx context.Context, q Querier, task Task) (bool, error) {
+	rows, err := q.Query(ctx, `SELECT step, task_version, status FROM data_task_run WHERE task_id = $1`, task.ID)
+	if err != nil {
+		return false, err
+	}
+	stored, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Progress, error) {
+		var p Progress
+		err := row.Scan(&p.Step, &p.TaskVersion, &p.Status)
+		return p, err
+	})
+	if err != nil {
+		return false, err
+	}
+	for _, step := range task.Steps {
+		at := slices.IndexFunc(stored, func(p Progress) bool { return p.Step == step.Name })
+		if at < 0 || !complete(task, stored[at]) {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// Ledger answers a migration that waits for one of catalog's tasks, so the
+// migrator judges the step list and version the worker runs.
+func Ledger(catalog []Task) dbmigrate.DataTaskDone {
+	return func(ctx context.Context, q dbmigrate.Querier, taskID string) (bool, error) {
+		at := slices.IndexFunc(catalog, func(task Task) bool { return task.ID == taskID })
+		if at < 0 {
+			return false, fmt.Errorf("data task %s is not in this binary's catalog", taskID)
+		}
+		return Finished(ctx, q, catalog[at])
+	}
+}

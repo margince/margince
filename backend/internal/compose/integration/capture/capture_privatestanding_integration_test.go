@@ -129,6 +129,7 @@ func judgedPersonal(t *testing.T, now time.Time, first func([]byte) []byte) capt
 }
 
 func TestMailTheSeatSendsToAPrivateSenderMakesNoContact(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 
 	env.syncSent(t, map[string]bool{"pv3@myco.example": true},
@@ -140,6 +141,7 @@ func TestMailTheSeatSendsToAPrivateSenderMakesNoContact(t *testing.T) {
 }
 
 func TestAReplyFromAPrivateSenderMakesNoContact(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 
 	env.syncSent(t, map[string]bool{"pv3@myco.example": true},
@@ -155,6 +157,7 @@ func TestAReplyFromAPrivateSenderMakesNoContact(t *testing.T) {
 }
 
 func TestAMeetingWithAPrivateSenderMakesNoContact(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 
 	// A meeting counts once it has taken place, and only if it is dated after
@@ -206,6 +209,7 @@ func connectFor(t *testing.T, env captureEnv, user ids.UUID, provider, label, pa
 }
 
 func TestTheWithdrawalHoldsForASecondMailboxOfTheSameSeat(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 	second := connectFor(t, env, env.e.Rep1, "graph", "owner.graph@myco.example", captureOwner)
 
@@ -221,6 +225,7 @@ func TestTheWithdrawalHoldsForASecondMailboxOfTheSameSeat(t *testing.T) {
 // The decision is the seat's own: a colleague who does business with the same
 // address keeps the contact their own correspondence makes.
 func TestAnotherSeatsMailboxStillMakesItsContact(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 	other := connectFor(t, env, env.e.Rep3, "graph", secondSeatAddress, secondSeatAddress)
 
@@ -237,6 +242,7 @@ func TestAnotherSeatsMailboxStillMakesItsContact(t *testing.T) {
 }
 
 func TestLiftingTheStandingDecisionLetsCorrespondenceMakeTheContact(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 
 	if err := capturemod.NewSenderOverrideStore(env.e.DB()).Remove(ownerDeskCtx(env.e), privateCorrespondent); err != nil {
@@ -263,6 +269,7 @@ func agentOf(e *integration.SearchEnv) context.Context {
 }
 
 func TestAnAgentCannotLiftAPrivateSendersStanding(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 	err := capturemod.NewSenderOverrideStore(env.e.DB()).Remove(agentOf(env.e), privateCorrespondent)
 
@@ -276,6 +283,7 @@ func TestAnAgentCannotLiftAPrivateSendersStanding(t *testing.T) {
 
 // A decision the seat typed outranks the verdict that comes later.
 func TestAPersonalVerdictDoesNotOverwriteTheSeatsOwnDecision(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	if _, err := capturemod.NewSenderOverrideStore(e.DB()).Set(ownerDeskCtx(e), privateCorrespondent, capturemod.OverrideBusiness); err != nil {
@@ -296,6 +304,7 @@ func TestAPersonalVerdictDoesNotOverwriteTheSeatsOwnDecision(t *testing.T) {
 
 // A noise verdict is a stale answer the seat's own correspondence recovers from.
 func TestACorrespondedNoiseSenderStillBecomesAContact(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	env.syncSent(t, map[string]bool{"pn2@myco.example": true},
 		email(privateCorrespondent, "Dr Keller", captureOwner, "pn1@clinic-private.example", ""))
@@ -313,6 +322,7 @@ func TestACorrespondedNoiseSenderStillBecomesAContact(t *testing.T) {
 }
 
 func TestThePrivateStandingBackfillCoversVerdictsFromBeforeItWasRecorded(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 	e := env.e
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -343,6 +353,7 @@ func TestThePrivateStandingBackfillCoversVerdictsFromBeforeItWasRecorded(t *test
 // Anyone can forge a From address, so a verdict about unauthenticated inbound
 // mail withdraws the contact and leaves no lasting decision behind.
 func TestAForgedPrivateVerdictLeavesNoStandingAndTheNextSendMakesTheContact(t *testing.T) {
+	t.Parallel()
 	env := judgedPersonal(t, captureNow, func(raw []byte) []byte { return raw })
 	if n := standingCount(t, env.e, env.e.Rep1); n != 0 {
 		t.Fatalf("%d standing decisions after a verdict on unauthenticated mail, want 0", n)
@@ -362,6 +373,7 @@ func TestAForgedPrivateVerdictLeavesNoStandingAndTheNextSendMakesTheContact(t *t
 // The seat writing to an address cannot be forged, so a verdict that the seat's
 // own mail triggered always leaves its decision.
 func TestAPrivateVerdictTriggeredByTheSeatsOwnMailLeavesAStanding(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	env.syncSent(t, map[string]bool{"po1@myco.example": true},
 		email(captureOwner, "", privateCorrespondent, "po1@myco.example", ""))
@@ -378,6 +390,7 @@ func TestAPrivateVerdictTriggeredByTheSeatsOwnMailLeavesAStanding(t *testing.T) 
 }
 
 func TestTheBackfillWritesOnlyForVerdictsThatMayStand(t *testing.T) {
+	t.Parallel()
 	env := judgedPersonal(t, captureNow, func(raw []byte) []byte { return raw })
 	e := env.e
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -419,6 +432,7 @@ func TestTheBackfillWritesOnlyForVerdictsThatMayStand(t *testing.T) {
 // The classifier writes the row as an agent, so the stamp cannot tell an agent
 // from the user. Neither a PUT nor a DELETE by an agent may change it.
 func TestAnAgentCannotReplaceAPrivateSendersStandingWithBusiness(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 	_, err := capturemod.NewSenderOverrideStore(env.e.DB()).Set(agentOf(env.e), privateCorrespondent, capturemod.OverrideBusiness)
 
@@ -433,6 +447,7 @@ func TestAnAgentCannotReplaceAPrivateSendersStandingWithBusiness(t *testing.T) {
 // Withdrawing the seat's own `business` answer hands the sender back to the
 // classifier, whose private verdict still stands.
 func TestWithdrawingABusinessAnswerRestoresThePrivateStanding(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 	store := capturemod.NewSenderOverrideStore(env.e.DB())
 	if _, err := store.Set(ownerDeskCtx(env.e), privateCorrespondent, capturemod.OverrideBusiness); err != nil {
@@ -459,6 +474,7 @@ func TestWithdrawingABusinessAnswerRestoresThePrivateStanding(t *testing.T) {
 // One sender, however it is spelled: the standing is read under the spelling
 // the contact identity layer folds to. A plus tag is another address there.
 func TestAStandingIsKeyedOnTheIdentityLayersSpelling(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -505,6 +521,7 @@ func reconnectLaneRows(t *testing.T, e *integration.SearchEnv) int {
 // Lifting a standing makes the sender not private everywhere. The reconnect
 // lane reads the same decision, so the contact shows there again.
 func TestALiftedPrivateSenderReachesTheReconnectLane(t *testing.T) {
+	t.Parallel()
 	env := mintedThenJudgedPersonal(t)
 	e := env.e
 	if err := capturemod.NewSenderOverrideStore(e.DB()).Remove(ownerDeskCtx(e), privateCorrespondent); err != nil {

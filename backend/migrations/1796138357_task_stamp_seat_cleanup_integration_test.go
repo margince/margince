@@ -16,6 +16,7 @@ import (
 // A member who became an agent or a read seat before the seat trigger existed
 // kept the stamps they gave or held. The cleanup ends those and no other.
 func TestATaskStampOfAReadSeatOrAgentIsClearedOnUpgrade(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	resetSchema(t, conn)

@@ -24,6 +24,7 @@ import (
 // The copies are written in one statement, under the key shape capture files a
 // seat's copy with. Two thousand rows through the sink would cost minutes.
 func TestMailboxCopiesDoNotCrowdADistinctMailOutOfTheRankSample(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	if _, err := e.Owner.Exec(context.Background(), `
 		INSERT INTO activity (id, kind, subject, body, direction, counterparty_email, occurred_at,
@@ -59,6 +60,7 @@ func TestMailboxCopiesDoNotCrowdADistinctMailOutOfTheRankSample(t *testing.T) {
 // reader of two copies of one mail gets one hit: their own copy, though the
 // other mailbox filed first. A mail one word apart is no copy.
 func TestSimilarSearchShowsMailTwoMailboxesCapturedOnce(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	fake := ai.NewFakeClient()
 	embedder := fakeEmbedder(t, fake)
@@ -98,6 +100,7 @@ func TestSimilarSearchShowsMailTwoMailboxesCapturedOnce(t *testing.T) {
 // More copies of one mail than the first grouping pass samples still leave
 // room for the next distinct mail. The pass that may have cut it runs again.
 func TestSimilarSearchFindsTheNextMailPastManyCopiesOfOne(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	fake := ai.NewFakeClient()
 	embedder := fakeEmbedder(t, fake)

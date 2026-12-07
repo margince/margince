@@ -1112,7 +1112,7 @@ fe-uat:
 		pnpm exec playwright install chromium >/dev/null 2>&1 && \
 		node scripts/fe-uat.mjs $(ARGS)
 
-## fe-plays — the advisory pull request job's run of fe-uat: the stories the diff
+## fe-plays — the `story-plays` CI job's run of fe-uat: the stories the diff
 ## reaches, each with its play. Beside them it builds every MCP App document,
 ## which some stories read, and not the SPA bundle: fe-quality and fe-bundle
 ## hold the type check and the bundle.
@@ -1315,7 +1315,8 @@ test-dev-dsn:
 	@./scripts/test-dev-dsn.sh
 
 ## test-testdb-redis — prove `make test-it` and scripts/test-integration-one.sh
-## settle on ONE Redis address, and that REDIS_PORT reaches both.
+## settle on ONE Redis address, the port compose publishes redis-test on, and
+## that TEST_REDIS_PORT reaches both.
 ##
 ## The failure it replaces: the script route left MARGINCE_TEST_REDIS unset, so
 ## every Redis-using test in the package failed naming Redis and telling the

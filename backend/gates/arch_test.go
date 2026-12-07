@@ -152,6 +152,32 @@ func TestSharedIsPure(t *testing.T) {
 	}
 }
 
+// TestMigrationsReachComposeOnlyFromTests: an upgrade test runs the worker's
+// data-task catalog between two migrate runs, and compose assembles it, so
+// .go-arch-lint.yml lets migrations import compose. A migration package must
+// not need the assembled program, so no file outside a test may use that edge.
+func TestMigrationsReachComposeOnlyFromTests(t *testing.T) {
+	t.Parallel()
+	dirs := packagesUnder(t, "migrations")
+	if len(dirs) == 0 {
+		t.Fatal("found no Go package under migrations; the census read nothing")
+	}
+	for _, dir := range dirs {
+		pkg, err := build.ImportDir(dir, 0)
+		if err != nil {
+			if _, ok := err.(*build.NoGoError); ok {
+				continue
+			}
+			t.Fatalf("resolving %s: %v", dir, err)
+		}
+		for _, imp := range pkg.Imports {
+			if imp == modulePath+"/internal/compose" || strings.HasPrefix(imp, modulePath+"/internal/compose/") {
+				t.Errorf("%s imports %s outside a test: only migration tests may reach compose", dir, imp)
+			}
+		}
+	}
+}
+
 // TestPublishedSurfaceIsPure: backend/pkg is the published extension
 // surface (ADR-0120 §3) and the outermost leaf — stdlib and itself,
 // nothing else. Any other import would become transitively-frozen

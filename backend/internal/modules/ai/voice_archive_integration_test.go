@@ -15,6 +15,7 @@ import (
 // An archived profile takes its builds, versions and deltas with it. A queued
 // build then never runs for it, and no history read lists its past.
 func TestArchivingAVoiceProfileRetiresItsHistory(t *testing.T) {
+	t.Parallel()
 	e := setupSendOutcomeStore(t)
 	fx := e.seedDraft(t, draftOptions{})
 	ctx := context.Background()

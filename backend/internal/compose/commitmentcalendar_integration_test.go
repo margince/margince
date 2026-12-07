@@ -22,6 +22,7 @@ import (
 )
 
 func TestCancellingOneCalendarOccurrenceLeavesTheHeldMeetingsPromiseCurrent(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	asOf := time.Date(2026, 10, 18, 12, 0, 0, 0, time.UTC)
 	ctx := withTranscriptReader(context.Background(), "human:"+e.Rep1.String(), ids.NewV7())

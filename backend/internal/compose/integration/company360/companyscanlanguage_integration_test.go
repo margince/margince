@@ -21,6 +21,7 @@ import (
 // One language other than English proves the model is told the base language
 // and the reason keeps its written language; the copy holds each phrase.
 func TestScanFailuresKeepTheirWrittenLanguage(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ language, worker, model string }{
 		{"de", "Es ist kein Worker", "Die Antwort des Modells"},
 	} {

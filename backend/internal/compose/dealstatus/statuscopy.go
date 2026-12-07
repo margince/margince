@@ -69,7 +69,7 @@ var statusWords = struct {
 	OpenTasks:        langcopy.Phrase{En: "%d tasks are still open on this deal.", De: "Für diesen Deal sind noch %d Aufgaben offen.", Vi: "Deal này còn %d việc cần làm đang mở."},
 	Meeting:          langcopy.Phrase{En: "meeting", De: "Besprechung", Vi: "cuộc họp"},
 	Booked:           langcopy.Phrase{En: "Booked: %s", De: "Geplant: %s", Vi: "Đã lên lịch: %s"},
-	Prepare:          langcopy.Phrase{En: "A meeting is booked %s. Read the brief before it.", De: "Eine Besprechung ist %s geplant. Lesen Sie vorher die Vorbereitung.", Vi: "Cuộc họp sẽ diễn ra %s. Đọc bản chuẩn bị trước cuộc họp."},
+	Prepare:          langcopy.Phrase{En: "A meeting is booked %s. Read the brief before it.", De: "Eine Besprechung ist %s geplant. Lesen Sie vorher die Vorbereitung.", Vi: "Cuộc họp sẽ diễn ra %s. Đọc bản tóm tắt trước cuộc họp."},
 	FarMeeting:       langcopy.Phrase{En: "A meeting is booked %s. No earlier open task is recorded.", De: "Eine Besprechung ist %s geplant. Davor ist keine offene Aufgabe erfasst.", Vi: "Cuộc họp sẽ diễn ra %s. Chưa ghi nhận việc cần làm nào đang mở trước cuộc họp."},
 	Complete:         langcopy.Phrase{En: "Complete the existing task: %s", De: "Erledigen Sie die bestehende Aufgabe: %s", Vi: "Hoàn thành việc cần làm hiện có: %s"},
 	Reminder:         langcopy.Phrase{En: "This request already has a reminder. The reply still needs to be handled.", De: "Für diese Anfrage gibt es bereits eine Erinnerung. Die Antwort steht noch aus.", Vi: "Yêu cầu này đã có lời nhắc. Vẫn cần xử lý câu trả lời."},

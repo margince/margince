@@ -21,6 +21,7 @@ import (
 // Mutation: ask the stager before resolveRecipients in preflightPrepared and the
 // engine is called for the address that is not on file.
 func TestAScheduleAsksTheEngineOnlyAboutAddressesTheSenderMaySee(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	company := e.seedCompany(t)
 	stager := &recordingStager{}

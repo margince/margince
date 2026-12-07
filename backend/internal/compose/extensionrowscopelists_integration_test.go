@@ -89,6 +89,7 @@ func checkLive(t *testing.T, e *integration.Env, list ids.ListID, at time.Time, 
 	t.Fatalf("the pass did not check list %s", list)
 }
 
+//testdb:serial registers into a process-wide record-kind registry
 func TestTheListReadersOfAnOwnedKindFollowTheRowScope(t *testing.T) {
 	e := integration.Setup(t)
 	visits := registerScopedVisits(t, e, "owner_id")

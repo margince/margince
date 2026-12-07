@@ -40,6 +40,7 @@ func capturedMeetingForNotes(t *testing.T, e *sendEnv, customer ids.UUID) ids.Ac
 }
 
 func TestInternalMeetingNotesStaySeparateFromCalendarText(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	customer := seedCustomer(t, e)
 	id := capturedMeetingForNotes(t, e, customer)
@@ -79,6 +80,7 @@ func TestInternalMeetingNotesStaySeparateFromCalendarText(t *testing.T) {
 }
 
 func TestManualMeetingNotesKeepLegacyClientsConsistent(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	customer := seedCustomer(t, e)
 	held := "held"
@@ -101,6 +103,7 @@ func TestManualMeetingNotesKeepLegacyClientsConsistent(t *testing.T) {
 }
 
 func TestMeetingRecordBodyDoesNotFallBackAfterAnExplicitClear(t *testing.T) {
+	t.Parallel()
 	meeting := crmcontracts.Activity{Kind: crmcontracts.ActivityKindMeeting, Body: new("Provider description"), MeetingNotes: new("")}
 	if got := MeetingRecordBody(meeting); got == nil || *got != "" {
 		t.Fatalf("record body = %v", got)
@@ -108,6 +111,7 @@ func TestMeetingRecordBodyDoesNotFallBackAfterAnExplicitClear(t *testing.T) {
 }
 
 func TestEarlierCalendarBodyNotesResolveThroughTheirRepEdit(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	id := capturedMeetingForNotes(t, e, seedCustomer(t, e))
 	store, ctx := meetingStore(e), meetingCtx(e)
@@ -132,6 +136,7 @@ func TestEarlierCalendarBodyNotesResolveThroughTheirRepEdit(t *testing.T) {
 }
 
 func TestMeetingNotesKeepTheSharedTextBoundAndMeetingKind(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	id := capturedMeetingForNotes(t, e, seedCustomer(t, e))
 	e.exec(t, `UPDATE activity SET meeting_notes=$2 WHERE id=$1`, id.UUID, strings.Repeat("n", values.TextDocumentCharacters))
@@ -152,6 +157,7 @@ func TestMeetingNotesKeepTheSharedTextBoundAndMeetingKind(t *testing.T) {
 }
 
 func TestInternalMeetingNotesStayInKeywordSearchUntilCleared(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	id := capturedMeetingForNotes(t, e, seedCustomer(t, e))
 	store, ctx := meetingStore(e), meetingCtx(e)
@@ -170,6 +176,7 @@ func TestInternalMeetingNotesStayInKeywordSearchUntilCleared(t *testing.T) {
 }
 
 func TestMeetingCopyRetirementKeepsCurrentAndLegacyInternalNotes(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	store, ctx := meetingStore(e), meetingCtx(e)
 	system := principal.SystemActing(ctx, "meeting-notes-test")

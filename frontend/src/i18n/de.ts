@@ -6227,6 +6227,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.tech.laneRefused": "Die Website hat die Analyse blockiert.",
   "co.tech.laneFailedFirst":
     "{lane} hat nicht geantwortet, daher liegt noch kein Ergebnis vor.",
+  "co.tech.notSetUp":
+    "Hier wird nichts gelesen, da technische Abfragen in dieser Installation nicht eingerichtet sind.",
+  "co.tech.laneNotSetUp":
+    "Für {lane} ist in dieser Installation keine Abfrage eingerichtet.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Zertifikate",
   "co.tech.lane.homepage": "Startseite",
@@ -6672,6 +6676,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.promotedOutcomeUnavailable":
     "Das Ergebnis der Qualifizierung kann nicht angezeigt werden.",
   "lead.terminalPromoted": "Qualifiziert. Dieser Lead ist schreibgeschützt.",
+  "lead.terminalMerged": "Zusammengeführt. Dieser Lead ist schreibgeschützt.",
+  "lead.terminalArchived": "Archiviert. Dieser Lead ist schreibgeschützt.",
   "lead.statusNew": "Neu",
   "lead.statusContacted": "Kontaktiert",
   "lead.statusEngaged": "Im Gespräch",
@@ -13539,6 +13545,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} E-Mails oder mehr. Weiter wurde nicht gezählt.",
   "backfill.estimateFolders": "Gezählt: {folders}.",
   "backfill.estimateCost": "KI-Kosten: etwa {cost}.",
+  "backfill.estimateRate": "KI-Kosten pro 1.000 E-Mails: etwa {rate}.",
+  "backfill.estimateRateUnder": "KI-Kosten pro 1.000 E-Mails: unter {rate}.",
   "backfill.estimateNote":
     "Das ist eine Schätzung, keine Rechnung. Du zahlst nur, was wirklich anfällt.",
   "backfill.startCta": "Import starten",
@@ -14014,7 +14022,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaDashboard": "Meta App Dashboard öffnen",
   "connectors.business.metaWebhookGuide": "Webhook-Anleitung von Meta",
   "connectors.business.metaNavigate":
-    "Wähle die App für diese WhatsApp-Nummer. Öffne WhatsApp, dann Configuration, dann Webhook. In der Ansicht mit Anwendungsfällen öffne Connect on WhatsApp, dann Configuration.",
+    "Wähle die App für diese WhatsApp-Nummer. Öffne Use cases, Customize, dann Step 2. Production setup und suche Configure Webhooks. In der älteren Ansicht öffne WhatsApp, dann Configuration, dann Webhook. Solange die App unveröffentlicht ist, sendet Meta ihr nur Test-Webhooks aus dem Dashboard. Veröffentliche die App, um Nachrichten von Kunden zu erhalten.",
   "connectors.business.metaPaste": "Diese beiden Werte in Meta einfügen",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Callback-URL kopieren",
@@ -14140,7 +14148,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zugangsdaten des Kontos eingeben und das Team wählen, das seine Nachrichten liest.",
   "connectors.business.wabaId": "WhatsApp Business-Konto-ID",
   "connectors.business.wabaIdHint":
-    "Auf der Seite API Setup unter WhatsApp in der App. Nicht die App-ID.",
+    "Messaging account ID auf Step 1. Try it out, älter auf API Setup. Nicht die App-ID.",
   "connectors.business.oaId": "OA-ID",
   "connectors.business.appId": "App-ID",
   "connectors.business.oaIdHint": "Die ID des Zalo OA, angezeigt in OA Admin.",
@@ -14159,7 +14167,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaAppSecretHint":
     "Das Geheimnis der App steht im Meta App Dashboard: App settings, Basic.",
   "connectors.business.metaAccessTokenHint":
-    "Das Token eines Systemnutzers, das nicht abläuft. Das Token auf API Setup läuft nach einem Tag ab.",
+    "Das Token eines Systemnutzers, das nicht abläuft. Das Token auf Step 1. Try it out (oder API Setup) läuft innerhalb eines Tages ab.",
   "connectors.business.metaTokenGuide": "Anleitung von Meta zu Zugriffstokens",
   "connectors.business.enterWhatsApp": "WhatsApp-Angaben eingeben",
   "connectors.business.enterZalo": "Zalo-Werte eingeben",
@@ -14435,7 +14443,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.getStartedGuide": "Einstiegsanleitung von Meta",
   "addChannel.whatsapp.wabaStep": "WhatsApp-Business-Konto-ID kopieren",
   "addChannel.whatsapp.wabaStepHelp":
-    "Öffne in der App WhatsApp, dann API Setup. In der Ansicht mit Anwendungsfällen öffne Use cases, Customize, dann API Setup. Es ist nicht die App-ID.",
+    "Öffne in der App Use cases, Customize, dann Step 1. Try it out, und kopiere die Messaging account ID. Es ist nicht die Phone Number ID und nicht die App-ID. In der älteren Ansicht öffne WhatsApp, dann API Setup.",
   "addChannel.whatsapp.tokenStep": "Token ohne Ablauf erzeugen",
   "addChannel.whatsapp.tokenStepHelp":
     "Öffne in den Business settings System users und füge einen Admin hinzu. Weise ihm die App zu und wähle Generate token: Ablauf Never, mit whatsapp_business_management und whatsapp_business_messaging. Meta zeigt das Token nur einmal.",
@@ -23801,6 +23809,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.hidden.rows.empty": "Diese Regel hält gerade nichts zurück.",
   "worklist.filter.label": "Arbeitstyp",
   "worklist.filter.all": "Alle",
+  "worklist.filter.allTypes": "Alle Typen",
   "worklist.filter.customer_waiting": "Kontakt wartet",
   "worklist.filter.leads": "Akquise",
   "worklist.filter.deals_at_risk": "Gefährdete Deals",

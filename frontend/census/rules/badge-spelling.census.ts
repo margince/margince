@@ -294,7 +294,7 @@ function isClassList(fragment: string): boolean {
 }
 
 /** The local names `Badge` goes by in a module: its own, and any alias. */
-function badgeNames(source: ts.SourceFile): Set<string> {
+export function badgeNames(source: ts.SourceFile): Set<string> {
   const names = new Set(["Badge"]);
   for (const statement of source.statements) {
     const bindings =
@@ -311,7 +311,10 @@ function badgeNames(source: ts.SourceFile): Set<string> {
   return names;
 }
 
-function isBadgeTag(tag: ts.JsxTagNameExpression, names: Set<string>): boolean {
+export function isBadgeTag(
+  tag: ts.JsxTagNameExpression,
+  names: Set<string>,
+): boolean {
   if (ts.isIdentifier(tag)) {
     return names.has(tag.text);
   }
@@ -319,7 +322,7 @@ function isBadgeTag(tag: ts.JsxTagNameExpression, names: Set<string>): boolean {
 }
 
 /** The expression under its parentheses, casts and non-null marks. */
-function uncast(node: ts.Expression): ts.Expression {
+export function uncast(node: ts.Expression): ts.Expression {
   let inner = node;
   while (
     ts.isParenthesizedExpression(inner) ||

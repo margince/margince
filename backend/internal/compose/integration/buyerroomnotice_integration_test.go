@@ -64,6 +64,7 @@ func sessionFromCredential(t *testing.T, e *Env, credential string) dealrooms.Se
 // The first sign-in of a seat carries the notice naming the seller's company,
 // and the sign-in it was shown on is the recorded one.
 func TestABuyerSeesTheEngagementNoticeOnFirstSignIn(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	buyer := seedBuyerInARoom(t, e, "notice.first@acme.test")
 	setInstallationName(t, e, noticeCompany)
@@ -80,6 +81,7 @@ func TestABuyerSeesTheEngagementNoticeOnFirstSignIn(t *testing.T) {
 
 // A buyer who signs in again, on this device or another, is not told twice.
 func TestTheEngagementNoticeDoesNotRepeatOnALaterSignIn(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	buyer := seedBuyerInARoom(t, e, "notice.again@acme.test")
 	setInstallationName(t, e, noticeCompany)
@@ -104,6 +106,7 @@ func TestTheEngagementNoticeDoesNotRepeatOnALaterSignIn(t *testing.T) {
 // A seller previewing the room reads what the buyer will read, every time, and
 // the preview is not recorded as a buyer arriving.
 func TestAPreviewShowsTheEngagementNoticeAndRecordsNothing(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	buyer := seedBuyerInARoom(t, e, "notice.preview@acme.test")
 	rooms := dealrooms.NewStore(e.DB())
@@ -124,6 +127,7 @@ func TestAPreviewShowsTheEngagementNoticeAndRecordsNothing(t *testing.T) {
 
 // A paused room serves no content, so it carries no notice either.
 func TestAPausedRoomCarriesNoEngagementNotice(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	buyer := seedBuyerInARoom(t, e, "notice.paused@acme.test")
 	sess := signedInBuyer(t, e, buyer)
@@ -138,6 +142,7 @@ func TestAPausedRoomCarriesNoEngagementNotice(t *testing.T) {
 // A second invitation exchanged in another tab before either session has loaded
 // the room must not hide the notice from the buyer's first session.
 func TestTheFirstSessionKeepsTheNoticeWhenASecondIsOpenedBeforeEitherLoads(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	buyer := seedBuyerInARoom(t, e, "notice.race@acme.test")
 	setInstallationName(t, e, noticeCompany)
@@ -159,6 +164,7 @@ func TestTheFirstSessionKeepsTheNoticeWhenASecondIsOpenedBeforeEitherLoads(t *te
 // With no company name stored the notice still comes, carrying no company, and
 // the screen then words it without one.
 func TestTheEngagementNoticeCarriesNoCompanyWhenTheInstallationHasNoName(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	buyer := seedBuyerInARoom(t, e, "notice.unnamed@acme.test")
 	setInstallationName(t, e, "")
@@ -173,6 +179,7 @@ func TestTheEngagementNoticeCarriesNoCompanyWhenTheInstallationHasNoName(t *test
 // The room view reads the company on the connection it already holds. On a
 // pool of one a second connection would wait for itself until the deadline.
 func TestTheRoomViewNeedsOnlyOneConnectionForItsNotice(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	buyer := seedBuyerInARoom(t, e, "notice.onepool@acme.test")
 	setInstallationName(t, e, noticeCompany)

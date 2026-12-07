@@ -28,6 +28,7 @@ import (
 )
 
 func TestTheCommercialBandReadsThePinnedDealOnlyWhereTheContactSits(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	pipeline, stage, _ := integration.DealFixture(t, e)
 	newDeal := func(name string) ids.DealID {
@@ -75,6 +76,7 @@ func TestTheCommercialBandReadsThePinnedDealOnlyWhereTheContactSits(t *testing.T
 // A draft pinned to a deal it cannot ground on answers 404. A deal the caller
 // may not see reads the same as one that does not exist.
 func TestADraftPinnedToADealItCannotGroundOnAnswersNotFound(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	pipeline, stage, _ := integration.DealFixture(t, e)
 	newDeal := func(name string) ids.DealID {

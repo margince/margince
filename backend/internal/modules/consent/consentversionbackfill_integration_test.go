@@ -19,6 +19,7 @@ import (
 )
 
 func TestConsentVersionRepairWaitsForAnUncommittedWithdrawal(t *testing.T) {
+	t.Parallel()
 	e := setupChannelConsent(t)
 	if _, err := e.store.Record(e.ctx, RecordInput{ContactID: e.contact, PurposeID: e.newsletter, NewState: "granted", PolicyText: &grantWording}); err != nil {
 		t.Fatal(err)
@@ -85,6 +86,7 @@ func TestConsentVersionRepairWaitsForAnUncommittedWithdrawal(t *testing.T) {
 }
 
 func TestConsentVersionRepairRequiresASystemActor(t *testing.T) {
+	t.Parallel()
 	e := setupChannelConsent(t)
 	if _, err := BackfillConsentVersionsTx(e.ctx, nil, ids.Nil, 1); err == nil {
 		t.Fatal("human caller reached the repair")

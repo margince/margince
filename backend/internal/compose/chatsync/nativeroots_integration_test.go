@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/slack"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
@@ -77,6 +78,7 @@ func (n *nativeSummaryBoundary) Complete(_ context.Context, request model.Reques
 }
 
 func TestNativeRootCorrectionsReviseOneRecapAndKeepHumanEdits(t *testing.T) {
+	t.Parallel()
 	e := setupFlush(t)
 	if err := e.store.Unlink(e.member(), "deal", e.deal); err != nil {
 		t.Fatal(err)
@@ -97,7 +99,7 @@ func TestNativeRootCorrectionsReviseOneRecapAndKeepHumanEdits(t *testing.T) {
 	e.exec(t, `INSERT INTO channel_connection(id,provider,channel_id,channel_label,credential_ref,status,connected_by)
  VALUES($1,'slack','T_NATIVE','Native fixture','sealed-fixture','connected',$2)`, connection, e.rep)
 	sessions := nativeRootSessions{chatlinks.Session{Provider: "slack", ConnectionID: connection, TeamID: "T_NATIVE", Chat: bot}}
-	store := chatlinks.NewStore(e.db(), sessions, noFlush{}, Viewers)
+	store := chatlinks.NewStore(e.db(), sessions, noFlush{}, Viewers(identity.RbacObjects{}))
 	memberCtx := connectNativeRecapMember(t, e, store, routedSlackHTTP{server.Client(), base})
 
 	yes := true
@@ -349,7 +351,7 @@ func resumeNativeAfterOutage(ctx context.Context, t *testing.T, e *flushEnv, con
 	fixture.limited = false
 	*now = now.Add(24 * time.Hour)
 	restarted := *puller
-	restarted.Store = chatlinks.NewStore(e.db(), puller.Chats, noFlush{}, Viewers)
+	restarted.Store = chatlinks.NewStore(e.db(), puller.Chats, noFlush{}, Viewers(identity.RbacObjects{}))
 	return &restarted
 }
 
