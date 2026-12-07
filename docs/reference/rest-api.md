@@ -95,7 +95,8 @@ A request has 30 seconds to answer (`httpserver.ResponseDeadline`), and a route 
 longer. The work stops two seconds before that limit, so there is time to answer. A request stopped there
 answers `503 request_timed_out` with a `Retry-After` header. If it saved nothing, its `Idempotency-Key` is
 free again, so send the same request after the wait. If it saved before it stopped, a retry answers
-`409 idempotency_key_failed`.
+`409 idempotency_key_failed`. A read that waits 15 seconds for a free read slot
+(`database.WithReadAdmission`) gives up and answers the same `503 request_timed_out`.
 
 The `Retry-After` header is declared in `crm.yaml` as an optional header typed by the
 `RetryAfterSeconds` schema, in whole seconds. Each operation that takes `Idempotency-Key` declares
