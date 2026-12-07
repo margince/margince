@@ -199,7 +199,8 @@ func spelledReceiverType(receiver ast.Expr, sources map[string][]ast.Expr, resul
 }
 
 // argumentReads answers, for each function or Type.method declared, whether each
-// parameter is named and read in the body. An argument for one that is not reaches no result.
+// parameter is named and read in the body. A read is a name the parser resolves to
+// the parameter, so a shadow is none. An argument for one that is not reaches no result.
 func argumentReads(files []*ast.File) map[string][]bool {
 	reads := map[string][]bool{}
 	for _, file := range files {
@@ -208,10 +209,10 @@ func argumentReads(files []*ast.File) map[string][]bool {
 			if !isFunc || fn.Body == nil {
 				continue
 			}
-			used := map[string]bool{}
+			used := map[*ast.Object]bool{}
 			ast.Inspect(fn.Body, func(node ast.Node) bool {
-				if ident, isIdent := node.(*ast.Ident); isIdent {
-					used[ident.Name] = true
+				if ident, isIdent := node.(*ast.Ident); isIdent && ident.Obj != nil {
+					used[ident.Obj] = true
 				}
 				return true
 			})
@@ -221,7 +222,7 @@ func argumentReads(files []*ast.File) map[string][]bool {
 					read = append(read, false)
 				}
 				for _, name := range param.Names {
-					read = append(read, name.Name != "_" && used[name.Name])
+					read = append(read, name.Name != "_" && name.Obj != nil && used[name.Obj])
 				}
 			}
 			name := fn.Name.Name

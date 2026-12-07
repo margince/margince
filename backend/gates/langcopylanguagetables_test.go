@@ -324,7 +324,7 @@ func parsedLanguagePackage(t *testing.T, files map[string]string) *languagePacka
 	t.Helper()
 	pkg := newLanguagePackage()
 	for name, text := range files {
-		file, err := parser.ParseFile(token.NewFileSet(), name, text, parser.SkipObjectResolution)
+		file, err := parser.ParseFile(token.NewFileSet(), name, text, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

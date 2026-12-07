@@ -694,10 +694,11 @@ func TestThePhraseTableArmSeesEveryShapeOfTable(t *testing.T) {
 	pkg := parsedLanguagePackage(t, phraseArmPlant())
 	scan := phraseTables(pkg)
 	want := []string{
-		"Carried", "Narrow", "Outside", "Shelved", "Unrun", "Wide", "assigned", "box.said", "checked", "constArgs", "constructed",
-		"covered", "duo.said", "emptied", "empty", "fromConst", "funcLit", "grown", "halves", "helped", "indexKey", "indexed",
-		"keyed", "label", "late", "listed", "localWord", "mentioned", "named", "optioned", "orphan", "others", "paired",
-		"partly", "ranged", "read", "relay", "relayUnread", "shadowed", "shelfCopy.words", "spare", "splitBoth", "sprinted",
+		"Carried", "Narrow", "Outside", "Shelved", "Unrun", "Wide", "assigned", "box.said", "checked", "constArgs",
+		"constructed", "covered", "duo.said", "emptied", "empty", "fromConst", "funcLit", "grown", "halves", "helped",
+		"indexKey", "indexed", "keyed", "label", "late", "listed", "litArg", "localWord", "mentioned", "named", "optioned",
+		"orphan", "others", "paired", "partly", "ranged", "read", "realArg", "relay", "relayUnread", "shadowArg", "shadowed",
+		"shelfCopy.words", "spare", "splitBoth", "sprinted",
 		"ta.said", "tableOf", "tb.said", "tc.said", "td.said", "tg.said", "unchecked", "unread", "untranslated", "valid",
 		"viaBuilt", "voiced.words", "wholes",
 	}
@@ -709,8 +710,8 @@ func TestThePhraseTableArmSeesEveryShapeOfTable(t *testing.T) {
 	}
 	want = []string{
 		"Unrun", "Wide", "checked", "constArgs", "constructed", "emptied", "empty", "fromConst", "funcLit", "grown",
-		"halves", "indexKey", "keyed", "label", "listed", "localWord", "mentioned", "optioned", "orphan", "others",
-		"paired", "partly", "ranged", "relayUnread", "shadowed", "spare", "sprinted", "tb.said", "tc.said", "unchecked",
+		"halves", "indexKey", "keyed", "label", "listed", "litArg", "localWord", "mentioned", "optioned", "orphan", "others",
+		"paired", "partly", "ranged", "relayUnread", "shadowArg", "shadowed", "spare", "sprinted", "tb.said", "tc.said", "unchecked",
 		"unread", "untranslated", "voiced.words",
 	}
 	if got := unreadPhraseTables(pkg, scan); !slices.Equal(got, want) {
@@ -791,6 +792,9 @@ var Narrow = map[string]lc.Phrase{"a": {En: "Narrow"}}
 var Carried = map[string]lc.Phrase{"c": {En: "Carried"}}
 var valid = map[string]lc.Phrase{"v": {En: "Valid"}}
 var untranslated = map[string]lc.Phrase{"u": {En: "Untranslated"}}
+var shadowArg = map[string]lc.Phrase{"s": {En: "Shadow"}}
+var litArg = map[string]lc.Phrase{"l": {En: "Literal"}}
+var realArg = map[string]lc.Phrase{"r": {En: "Real"}}
 var others = []map[string]lc.Phrase{{"o": {En: "Other"}}}
 var paired = map[string]lc.Phrase{"p": {En: "Paired"}}
 var spare = map[string]lc.Phrase{"s": {En: "Spare"}}
@@ -886,6 +890,14 @@ func TestGeneric(t *testing.T) {
 	langcopytest.Census(t, map[string]lc.Phrase{"d": newDuo[int, int]().said(), "t": tableOf[int]()})
 }
 func split(a, _ map[string]lc.Phrase) (map[string]lc.Phrase, map[string]lc.Phrase) { return a, a }
+func pass(a map[string]lc.Phrase) map[string]lc.Phrase { { a := other; _ = a }; return other }
+func passLit(a map[string]lc.Phrase) map[string]lc.Phrase { f := func(a T) T { return a }; return f(other) }
+func passOn(a map[string]lc.Phrase) map[string]lc.Phrase { return a }
+func TestPassed(t *testing.T) {
+	langcopytest.Census(t, pass(shadowArg))
+	langcopytest.Census(t, passLit(litArg))
+	langcopytest.Census(t, passOn(realArg))
+}
 func TestSplitIgnored(t *testing.T) {
 	first, second := split(valid, untranslated)
 	langcopytest.Census(t, first)
