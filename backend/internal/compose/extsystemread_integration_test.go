@@ -99,9 +99,8 @@ func setupSystemRead(t *testing.T) *systemReadEnv {
 
 // declare makes the dealmirror unit declare reads, in a composition bound to
 // the test's database.
-// reader is the unit's service member, created once, with every deal read and
-// the administrators' roster read, so a seat-bound read sees what the old
-// system-actor read did.
+// reader is the unit's service member, created once. It holds every deal read
+// and the administrators' roster read, so a seat-bound read sees every deal.
 func (s *systemReadEnv) reader(t *testing.T) extension.UserID {
 	t.Helper()
 	if s.readerSeat == "" {
@@ -518,21 +517,21 @@ func TestAnAttendedCanReadAnswersTheCallerUnderTheirOwnGrants(t *testing.T) {
 	}
 }
 
-// A deal id no row holds is no deal anyone may open, even for a colleague
-// whose row scope is every deal.
-func TestCanReadAnswersNoForADealThatDoesNotExist(t *testing.T) {
+// A deal id no row holds is no deal the seat may open, so the question about
+// any colleague answers ErrNotFound, for reading and for writing.
+func TestCanReadAnswersNotFoundForADealThatDoesNotExist(t *testing.T) {
 	t.Parallel()
 	s := setupSystemRead(t)
-	var shown bool
+	missing := extension.EntityRef{Type: "deal", ID: ids.NewV7().String()}
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
-		var err error
-		shown, err = rt.Authority().CanReadAs(ctx, s.reader(t), asUser(s.Rep1),
-			extension.EntityRef{Type: "deal", ID: ids.NewV7().String()}, []string{"name"})
-		return err
+		if _, err := rt.Authority().CanReadAs(ctx, s.reader(t), asUser(s.Rep1), missing, []string{"name"}); !errors.Is(err, extension.ErrNotFound) {
+			t.Errorf("CanReadAs about a deal no row holds: err = %v, want ErrNotFound", err)
+		}
+		if _, err := rt.Authority().CanWriteAs(ctx, s.reader(t), asUser(s.Rep1), missing); !errors.Is(err, extension.ErrNotFound) {
+			t.Errorf("CanWriteAs about a deal no row holds: err = %v, want ErrNotFound", err)
+		}
+		return nil
 	})
-	if shown {
-		t.Error("a colleague who may read every deal may read one that does not exist")
-	}
 }
 
 // dealWriterGrants lets its holder change every deal.
@@ -559,9 +558,6 @@ func TestCanWriteAnswersUnderTheColleaguesOwnGrants(t *testing.T) {
 	}
 	if s.canWrite(t, s.Rep1, s.deal) {
 		t.Error("a colleague who may only read deals may change one")
-	}
-	if s.canWrite(t, writer, ids.NewV7()) {
-		t.Error("a deal no row holds was answered as one a writer may change")
 	}
 	s.WsExec(t, `UPDATE deal SET archived_at = now() WHERE id = $1`, s.deal)
 	if s.canWrite(t, writer, s.deal) {

@@ -152,9 +152,9 @@ func TestASystemReadTheUnitDidNotDeclareIsRefused(t *testing.T) {
 	}
 }
 
-// CanRead and CanWrite answer as the system actor nowhere: on a job tick or a
-// bus delivery they refuse, even when the unit declares Authority reads, and the
-// unit asks CanReadAs under its own seat.
+// CanRead and CanWrite answer as the system actor nowhere. On a job tick or a
+// bus delivery they refuse, even for a unit that declares Authority reads. The
+// unit asks CanReadAs under its own seat there.
 func TestCanReadAndCanWriteAreNoSystemReads(t *testing.T) {
 	composed := composeReader(extension.SystemReadAuthority)
 	deal := extension.EntityRef{Type: "deal", ID: "01a15cc1-9f33-7665-9e65-403f04f85f6b"}

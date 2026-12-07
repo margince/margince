@@ -103,18 +103,18 @@ type Responsible struct {
 // Deals reads the installation's deals for a job tick or a bus delivery.
 type Deals interface {
 	// GetAs reads one deal as actAs, the unit's service member, sees it in the
-	// app. A deal that does not exist, was erased or is outside the seat's row
-	// scope answers ErrNotFound; an id that is not a canonical UUID answers
-	// ErrInvalid. A masked amount leaves AmountMinor, Currency and
-	// AmountDisplay empty. Another member as actAs answers ErrForbidden.
+	// app. A deal that does not exist, was erased or is out of the seat's scope
+	// answers ErrNotFound. An id that is not a canonical UUID answers ErrInvalid.
+	// A masked amount leaves the amount fields empty. Another member as actAs
+	// answers ErrForbidden.
 	GetAs(ctx context.Context, actAs UserID, dealID string) (DealSummary, error)
 
-	// ResponsibleAs answers the colleagues a deal actAs may open names: its
-	// owner, the users assigned to it, and the members of the teams assigned
-	// to it. Agents, members who cannot sign in, archived assignments and
-	// archived teams are left out. The owner comes first, then the rest by
-	// email, and the list stops at MaxResponsible. A seat with no deal read
-	// answers ErrForbidden, and a deal outside its scope ErrNotFound.
+	// ResponsibleAs answers the colleagues of a deal actAs may open. They are
+	// its owner, its assigned users and the members of its assigned teams.
+	// Agents, members who cannot sign in and archived assignments or teams are
+	// left out. The owner comes first, then the rest by email, up to
+	// MaxResponsible. A seat with no deal read answers ErrForbidden, and a deal
+	// outside its scope ErrNotFound.
 	ResponsibleAs(ctx context.Context, actAs UserID, dealID string) ([]Responsible, error)
 }
 
