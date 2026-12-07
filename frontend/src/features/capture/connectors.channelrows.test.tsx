@@ -373,10 +373,10 @@ it("runs a refused press's own failure handler after a later press started", asy
 
 it("writes a reader change's team only when the change sent one", () => {
   const changed = { mailVisibility: "shared", readerTeamId: "team-a" };
-  expect(readerFields(changed, undefined)).toEqual({
+  expect(readerFields(changed, undefined)).toStrictEqual({
     mailVisibility: "shared",
   });
-  expect(readerFields(changed, "team-a")).toEqual(changed);
+  expect(readerFields(changed, "team-a")).toStrictEqual(changed);
 });
 
 function FocusHarness({
