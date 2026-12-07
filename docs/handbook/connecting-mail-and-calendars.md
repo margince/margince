@@ -240,13 +240,12 @@ Also called: Telegram bot or Telegram Business, which Telegram, two Telegram set
 ### How do I connect the company's Telegram bot?
 To connect the Telegram bot, create a bot with BotFather, then press **Set up** on the **Telegram bot** row.
 1. In Telegram, write to @BotFather, send `/newbot`, and copy the token it gives you.
-2. In Margince, open **Settings → Integrations → Messaging accounts**. Press **Set up** on the **Telegram bot** row of the **Telegram** card.
-3. The steps of **Add customer channel** open at the bot. Press **Paste bot token**.
-4. Paste the token into **Bot token** and press **Connect**.
+2. In Margince, open **Settings → Integrations → Messaging accounts** and press **Set up** on the **Telegram bot** row. The steps of **Add customer channel** open at the bot.
+3. Press **Paste bot token**, paste the token into **Bot token** and press **Connect**.
 You then see "Connected as @yourbot." and a **Done** button. The bot starts reading messages within a minute. The next steps check the bot with Telegram and wait for a test message.
 
 Messages already waiting for the bot arrive too. Telegram keeps unread bot messages for about a day, so nothing older comes in.
-When the **Telegram bot** row says **Not available**, this installation does not serve messaging channels. Ask your system operator to turn them on.
+When the **Telegram bot** row says **Not available**, this installation does not serve messaging channels. Ask whoever runs Margince to turn them on.
 Also called: add a Telegram bot, link Telegram, BotFather token.
 
 ### Why did my Telegram bot not connect?

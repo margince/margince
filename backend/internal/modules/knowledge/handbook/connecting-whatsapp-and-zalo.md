@@ -8,7 +8,7 @@ WhatsApp Business and Zalo OA accounts capture customer conversations in **Histo
 <!-- opens: settings/integrations -->
 To add a customer channel step by step, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel** next to **Customer messaging**. Pick how customers reach you: **Telegram bot**, **Telegram account**, **WhatsApp Business** or **Zalo Official Account**. Each choice says who reads the messages and where staff reply. A channel that Margince cannot connect here says so, for example **Zalo is not available on this installation**.
 
-Under the button, each channel has a card of its own: **Telegram**, **WhatsApp Business** and **Zalo Official Account**. Each account is a row on its card. A channel with nothing connected shows a row marked **Not set up**, and its **Set up** button opens the same steps at that channel. A row marked **Not available** means this installation does not serve messaging channels. Ask your system operator to turn them on. If you are not an administrator or operations user, each card says "Only an administrator or operations user sees and changes these accounts."
+Under the button, each channel has a card of its own: **Telegram**, **WhatsApp Business** and **Zalo Official Account**. Each account is a row on its card. A channel with nothing connected shows a row marked **Not set up**, and its **Set up** button opens the same steps at that channel. A row marked **Not available** means this installation does not serve messaging channels. Ask whoever runs Margince to turn them on. If you are not an administrator or operations user, each card says "Only an administrator or operations user sees and changes these accounts."
 
 Each step says what to do and shows what Margince checked. Where a step has a check, **Next** stays off until the check passes, and the text under it says what is missing. The steps that only say what to do in Zalo or Meta, such as the webhook values, have no check.
 
@@ -37,7 +37,7 @@ Also called: connect WhatsApp through Meta, WhatsApp onboarding.
 
 ### How do I connect WhatsApp Business by hand?
 <!-- opens: settings/integrations -->
-To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel**, then **WhatsApp Business**, or **Set up** on the **WhatsApp number** row. The first step lists where each value is in Meta, in the order Meta sets. When **Connect with Meta** is on offer, these steps are folded under **Where to find each detail in Meta**.
+To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel**, then **WhatsApp Business**. **Set up** on the **WhatsApp number** row opens the same steps. The first step lists where each value is in Meta, in the order Meta sets. When **Connect with Meta** is on offer, these steps are folded under **Where to find each detail in Meta**.
 
 1. In the **Meta App Dashboard**, add the WhatsApp use case to an app of your business.
 2. Copy the WhatsApp Business Account ID. In the app, open **Use cases**, **Customize**, then **Step 1. Try it out**; Meta shows it as **Messaging account ID**. It is not the Phone Number ID or the App ID. In the older layout, open the app's WhatsApp **API Setup** page instead.
@@ -72,7 +72,7 @@ To check a business account, send a test message from a separate customer phone.
 
 Repeat with a customer already in Margince. **Awaiting first event** means no event has arrived; **Events received** means an event reached Margince, not that every message did. Check with teammates inside and outside the reader team too.
 
-**Deliveries refused** means events naming the account arrive, but Margince cannot check them with its saved secret. If the WhatsApp app secret or the Zalo OA secret key changed at the provider, choose **Replace credentials**: it is the button on that account's row. Anyone can send such an event, so a count alone does not prove the setup is wrong.
+**Deliveries refused** means events naming the account arrive, but Margince cannot check them with its saved secret. If the WhatsApp app secret or the Zalo OA secret key changed at the provider, choose **Replace credentials** on that account's row. Anyone can send such an event, so a count alone does not prove the setup is wrong.
 Also called: test WhatsApp capture, check Zalo setup.
 
 ### Who can read the messages?
