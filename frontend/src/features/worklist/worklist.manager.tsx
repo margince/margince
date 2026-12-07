@@ -57,6 +57,19 @@ const NOBODY_NAMED = {
   unassigned: "worklist.owner.nobodyYet",
 } as const satisfies Record<WorklistScope, MessageKey>;
 
+/** Whose queue the page shows when nobody is named: it follows the scope. */
+export function nobodyNamedLabel(scope: WorklistScope): MessageKey {
+  return labelFor(NOBODY_NAMED, scope);
+}
+
+/** The named owner's name, or the empty choice when nobody is named. */
+export function useViewingName(owner: string, scope: WorklistScope): string {
+  const t = useT();
+  const { options } = useAssignableUserOptions(owner !== "");
+  if (owner === "") return t(nobodyNamedLabel(scope));
+  return options.find((option) => option.value === owner)?.label ?? "";
+}
+
 export function OwnerPicker({
   owner,
   onOwner,
