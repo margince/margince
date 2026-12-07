@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/zaloedge"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo/zalotest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -39,12 +40,17 @@ const (
 )
 
 type env struct {
-	owner    *pgx.Conn
-	db       *database.DB
-	pool     *pgxpool.Pool
-	ws       ids.UUID
-	vault    keyvault.Vault
-	store    *capture.ChannelStore
+	owner *pgx.Conn
+	db    *database.DB
+	pool  *pgxpool.Pool
+	ws    ids.UUID
+	vault keyvault.Vault
+	// hook runs once before the next secret is sealed, as a writer racing a
+	// rotation would land.
+	hook  *hookVault
+	store *capture.ChannelStore
+	// zalo answers the credential check of every connect.
+	zalo     *zalotest.Zalo
 	handlers capture.ZaloEventHandlers
 	admin    context.Context
 	rep      context.Context
@@ -85,7 +91,8 @@ func setup(t *testing.T) *env {
 	if err := testdb.Reset(ctx, owner); err != nil {
 		t.Fatal(err)
 	}
-	e := &env{owner: owner, ws: ids.NewV7(), vault: keyvault.NewMemory(), team: ids.NewV7()}
+	e := &env{owner: owner, ws: ids.NewV7(), hook: &hookVault{Vault: keyvault.NewMemory()}, team: ids.NewV7()}
+	e.vault = e.hook
 	adminID, repID := ids.NewV7(), ids.NewV7()
 	for _, q := range []struct {
 		sql  string
@@ -106,7 +113,11 @@ func setup(t *testing.T) *env {
 	}
 	testdb.AssertPoolsQuiesced(t)
 	e.db = database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws))
-	e.store = capture.NewChannelStore(e.db, e.vault, telegram.NewAPI(nil, ""), nil)
+	fake, client := zalotest.New(t)
+	// A connect seals a pair that is already due, so the renewal tests find work.
+	fake.ExpiresIn = 3600
+	e.zalo = fake
+	e.store = capture.NewChannelStore(e.db, e.vault, telegram.NewAPI(nil, ""), nil).WithZaloClient(client)
 	inserter, err := jobs.NewInserter(e.pool, slog.Default())
 	if err != nil {
 		t.Fatal(err)
@@ -132,8 +143,14 @@ type account struct {
 	conn         capture.ZaloOAConnection
 }
 
+// grant makes access and refresh the pair the OA admin pastes for oaID.
+func (e *env) grant(oaID, appSecret, access, refresh string) {
+	e.zalo.Grant(zalotest.Grant{OAID: oaID, AppID: appID, AppSecret: appSecret}, access, refresh)
+}
+
 func (e *env) connect(t *testing.T, oaID, secret string) account {
 	t.Helper()
+	e.grant(oaID, "app-secret-"+oaID, "access-"+oaID, "refresh-"+oaID)
 	conn, err := e.store.ConnectZaloOA(e.admin, capture.ConnectZaloOARequest{
 		OAID: oaID, AppID: appID, DisplayName: "OA " + oaID, AppSecret: "app-secret-" + oaID, OASecretKey: secret,
 		AccessToken: "access-" + oaID, RefreshToken: "refresh-" + oaID, ReaderTeam: e.team,
@@ -181,4 +198,35 @@ func (e *env) post(body []byte, signature string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	e.handlers.ReceiveZaloOAWebhook(rec, req)
 	return rec
+}
+
+// hookVault is the memory vault with one hook run before the next Put and one
+// before the next Delete.
+type hookVault struct {
+	keyvault.Vault
+	beforePut, beforeDelete func()
+}
+
+func (h *hookVault) Delete(ctx context.Context, ws ids.WorkspaceID, ref keyvault.Ref) error {
+	if hook := h.beforeDelete; hook != nil {
+		h.beforeDelete = nil
+		hook()
+	}
+	return h.Vault.Delete(ctx, ws, ref)
+}
+
+func (h *hookVault) Put(ctx context.Context, ws ids.WorkspaceID, secret []byte) (keyvault.Ref, error) {
+	if hook := h.beforePut; hook != nil {
+		h.beforePut = nil
+		hook()
+	}
+	return h.Vault.Put(ctx, ws, secret)
+}
+
+func (h *hookVault) Count() int {
+	counted, ok := h.Vault.(interface{ Count() int })
+	if !ok {
+		return 0
+	}
+	return counted.Count()
 }

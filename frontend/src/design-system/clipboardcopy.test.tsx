@@ -9,7 +9,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { stubClipboard, stubDeferredClipboard } from "./clipboard-testing";
-import { CopyableText, useClipboardCopy } from "./clipboardcopy";
+import { CopyableRow, CopyableText, useClipboardCopy } from "./clipboardcopy";
 
 const LABELS = {
   copy: "Copy link",
@@ -216,6 +216,67 @@ describe("CopyableText", () => {
     expect(document.getSelection()?.toString()).toBe(
       "https://crm.example.test/#/set?k=1",
     );
+  });
+});
+
+function OfferedRow({
+  button,
+}: Readonly<{ button?: Readonly<{ text?: string; name?: string }> }>) {
+  const copy = useClipboardCopy("the-link", LABELS);
+  return (
+    <CopyableRow
+      text="the-link"
+      label="Room link"
+      copy={copy}
+      testId="room-link"
+      button={button}
+    />
+  );
+}
+
+describe("CopyableRow", () => {
+  it("copies its text from its button, whose word turns to Copied", async () => {
+    const user = userEvent.setup();
+    const clipboard = stubClipboard("accepts");
+    render(
+      <LocaleProvider initial="en">
+        <OfferedRow />
+      </LocaleProvider>,
+    );
+
+    await user.click(screen.getByTestId("room-link-copy"));
+
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+    expect(clipboard.written).toEqual(["the-link"]);
+    clipboard.restore();
+  });
+
+  it("puts a refusal under the value and its button, not between them", async () => {
+    const user = userEvent.setup();
+    stubClipboard("absent");
+    render(
+      <LocaleProvider initial="en">
+        <OfferedRow />
+      </LocaleProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Copy link" }));
+    const notice = await screen.findByText(LABELS.remedy);
+
+    const line = screen.getByTestId("room-link").parentElement;
+    expect(line?.contains(screen.getByTestId("room-link-copy"))).toBe(true);
+    expect(line?.contains(notice)).toBe(false);
+  });
+
+  it("says the caller's word and name on its button when the screen gives them", () => {
+    render(
+      <LocaleProvider initial="en">
+        <OfferedRow button={{ text: "Copy", name: "Copy the room link" }} />
+      </LocaleProvider>,
+    );
+
+    const button = screen.getByRole("button", { name: "Copy the room link" });
+    expect(button.textContent).toBe("Copy");
   });
 });
 

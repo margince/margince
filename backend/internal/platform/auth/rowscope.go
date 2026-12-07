@@ -266,7 +266,7 @@ func scopedPredicate(p principal.Principal, table string, arg func(any) int,
 	private := bool(capture) && ownerPrivateTables[table] && !actsForTheInstallation(p)
 	// An actor who reads every row needs no grant arm to see a shareable
 	// row — unless capture privacy just took it away from them again.
-	shareable := shareableTables[table] && (!everyRow || private)
+	shareable := shareableTables[table] && share != noShare && (!everyRow || private)
 	if !private && !shareable {
 		return scope
 	}

@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../../api/schema";
-import { en as englishCopy } from "../../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -290,31 +289,6 @@ export const TextDark: Story = {
         <RoomText room={room()} refusal={undefined} />
       </StoryProviders>
     );
-  },
-};
-
-/** A deal with no room: the verb opens the form that names the room. */
-export const OpeningARoom: Story = {
-  render: () => {
-    installFetchStub({
-      "GET /me": meRoute({ deal_room: ["read", "create", "update"] }),
-      "GET /deal-rooms": () =>
-        jsonResponse({ data: [], page: { next_cursor: null } }),
-    });
-    return (
-      <StoryProviders>
-        <DealRoomTab dealWritable dealId="deal-1" dealName="Fleet telematics" />
-      </StoryProviders>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    // state: the form opens on a press
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", {
-        name: englishCopy["room.create.open"],
-      }),
-    );
-    await screen.findByRole("dialog");
   },
 };
 

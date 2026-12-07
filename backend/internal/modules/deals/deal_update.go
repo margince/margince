@@ -178,7 +178,7 @@ type dealUpdated struct {
 func (s *Store) lockAndWriteDealInTx(ctx context.Context, tx pgx.Tx,
 	id ids.DealID, in UpdateDealInput, active []fieldcatalog.Column,
 ) (dealUpdated, error) {
-	if err := auth.RefuseArchived(ctx, tx, dealTable, id.UUID); err != nil {
+	if err := auth.RefuseArchived(auth.ContentEdit(ctx, in.OwnerID != nil, in.Clear), tx, dealTable, id.UUID); err != nil {
 		return dealUpdated{}, err
 	}
 	lock, err := storekit.LockRow(ctx, tx, dealTable, id.UUID, storekit.LiveOnly)

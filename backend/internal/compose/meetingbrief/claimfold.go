@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
@@ -77,6 +78,21 @@ func (said briefCopy) whom(claim ClaimIn) string {
 	}
 	last := len(names) - 1
 	return fmt.Sprintf(said.Say(claimWords.And), strings.Join(names[:last], ", "), names[last])
+}
+
+// voice picks a line that credits a contact with words. A buyer-side contact
+// who wrote the claim's source is named as its speaker (StatedBy). Any other
+// claim is the record's note about the contacts it was filed for, with no author.
+func (said briefCopy) voice(claim ClaimIn, spoken, noted langcopy.Phrase) (string, string) {
+	return contactbrief.Credit(said.Spoken, claim.StatedBy, said.whom(claim), spoken, noted)
+}
+
+// debtor is voice for a promise of theirs. It always names the contacts the
+// promise was filed for as the ones who owe it. A buyer who writes that a
+// colleague of theirs will send something reports that colleague's promise.
+func (said briefCopy) debtor(claim ClaimIn, spoken, noted langcopy.Phrase) (string, string) {
+	phrase, _ := said.voice(claim, spoken, noted)
+	return phrase, said.whom(claim)
 }
 
 // notCurrentPromise is an open promise the claims read marks as not current

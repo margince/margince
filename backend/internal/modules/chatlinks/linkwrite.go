@@ -161,6 +161,7 @@ type SyncOptions struct {
 	Verbosity       *string
 	Read, Post      *bool
 	MessageDetail   *string
+	Root            *string
 }
 
 // SetSyncOptions changes read and post directions under current record authority.
@@ -168,8 +169,12 @@ func (s *Store) SetSyncOptions(ctx context.Context, kind string, id ids.UUID, op
 	if err := options.validate(); err != nil {
 		return State{}, err
 	}
+	checked, err := s.checkChosenConversation(ctx, kind, id, options)
+	if err != nil {
+		return State{}, err
+	}
 	var out State
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		ctx, err := s.FilingContextTx(ctx, tx)
 		if err != nil {
 			return err
@@ -186,6 +191,14 @@ func (s *Store) SetSyncOptions(ctx context.Context, kind string, id ids.UUID, op
 		}
 		if err := options.validateTarget(before); err != nil {
 			return err
+		}
+		if options.Root != nil {
+			if err := lockChannelAssociation(ctx, tx, before.ConnectionID, before.ChannelSlug); err != nil {
+				return err
+			}
+			if before.Version != checked {
+				return apperrors.ErrConflict
+			}
 		}
 		after, err := applySyncOptionsTx(ctx, tx, kind, id, before, options)
 		if err != nil {
@@ -256,8 +269,7 @@ func (s *Store) AdoptProject(ctx context.Context, dealID ids.UUID) error {
 }
 
 func holdChannelAssociation(ctx context.Context, tx pgx.Tx, connection ids.UUID, channel, root string) error {
-	key := connection.String() + ":" + channel
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(@key,0))`, pgx.StrictNamedArgs{keyKey: key}); err != nil {
+	if err := lockChannelAssociation(ctx, tx, connection, channel); err != nil {
 		return err
 	}
 	var held bool
@@ -271,6 +283,12 @@ func holdChannelAssociation(ctx context.Context, tx pgx.Tx, connection ids.UUID,
 	return nil
 }
 
+func lockChannelAssociation(ctx context.Context, tx pgx.Tx, connection ids.UUID, channel string) error {
+	key := connection.String() + ":" + channel
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(@key,0))`, pgx.StrictNamedArgs{keyKey: key})
+	return err
+}
+
 func (options SyncOptions) validate() error {
 	if options.Verbosity != nil {
 		if err := validVerbosity(*options.Verbosity); err != nil {
@@ -280,13 +298,29 @@ func (options SyncOptions) validate() error {
 	if options.MessageDetail != nil && *options.MessageDetail != MessageDetailBrief && *options.MessageDetail != MessageDetailFull {
 		return apperrors.ErrInvalidArgument
 	}
-	if options.Verbosity == nil && options.Read == nil && options.Post == nil && options.MessageDetail == nil {
+	if options.Root != nil && (*options.Root == "" || len(*options.Root) > 1024) {
+		return apperrors.ErrInvalidArgument
+	}
+	if options.Root != nil && options.ExpectedLink == nil {
+		return fmt.Errorf("name the link the conversation is chosen for in expected_link_id: %w", apperrors.ErrInvalidArgument)
+	}
+	if options.Verbosity == nil && options.Read == nil && options.Post == nil && options.MessageDetail == nil && options.Root == nil {
 		return apperrors.ErrInvalidArgument
 	}
 	return nil
 }
 
 func (s *Store) queueSyncChanges(ctx context.Context, tx pgx.Tx, before, after Link) error {
+	if before.RootID == "" && after.RootID != "" {
+		if err := retireOtherRoots(ctx, tx, after); err != nil {
+			return err
+		}
+		if !after.ReadDisabled {
+			if err := s.jobs.EnqueuePullTx(ctx, tx, after.ConnectionID); err != nil {
+				return err
+			}
+		}
+	}
 	if before.ReadDisabled && !after.ReadDisabled {
 		if err := s.jobs.EnqueuePullTx(ctx, tx, after.ConnectionID); err != nil {
 			return err
@@ -303,6 +337,9 @@ func (s *Store) queueSyncChanges(ctx context.Context, tx pgx.Tx, before, after L
 func (options SyncOptions) validateTarget(before Link) error {
 	if options.ExpectedLink != nil && *options.ExpectedLink != before.ID || options.ExpectedVersion != nil && *options.ExpectedVersion != before.Version {
 		return apperrors.ErrConflict
+	}
+	if options.Root != nil && before.RootID != "" {
+		return ErrConversationAlreadyChosen
 	}
 	if options.Post != nil && *options.Post {
 		if !before.PostSupported {
@@ -349,6 +386,9 @@ func prepareSyncPatch(ctx context.Context, tx pgx.Tx, before Link, options SyncO
 	}
 
 	patch := storekit.NewPatch()
+	if options.Root != nil {
+		patch.Set(rootIDKey, optionalRoot(before.RootID), *options.Root)
+	}
 	if options.Verbosity != nil {
 		patch.Set("verbosity", before.Verbosity, *options.Verbosity)
 	}

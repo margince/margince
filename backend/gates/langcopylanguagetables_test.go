@@ -57,12 +57,12 @@ var unstyledLanguageTables = map[string]map[string]string{
 	"internal/compose/company360": {"introTable": memberDraft},
 	"internal/compose/network":    {"noteTable": memberDraft},
 	"internal/modules/signals":    {"introTable": memberDraft},
-	"internal/compose/rewrite":    {"wordLists": rewriteMatcher},
+	"internal/compose/rewrite":    {"wordLists": rewriteMatcher, "obligationLists": rewriteMatcher, "clauseLists": rewriteMatcher},
 }
 
 const (
 	draftMatcher   = "phrases a draft is matched against, never shown"
-	rewriteMatcher = "words a rewrite is matched against to refuse a softened opt-out or an added promise, never shown"
+	rewriteMatcher = "words a rewrite is matched against to refuse a softened opt-out, a promise added or dropped, or a weakened must, never shown"
 	memberDraft    = "a draft the member sends as themselves, which no style page governs"
 )
 
@@ -72,7 +72,7 @@ func TestEveryLanguageKeyedCopyTableIsHeldToTheStylePages(t *testing.T) {
 	tables, spans := 0, map[string][][2]int{}
 	for _, dir := range slices.Sorted(maps.Keys(packages)) {
 		pkg := packages[dir]
-		held := pkg.held(checks)
+		held := pkg.heldFrom(pkg.tables, namedByStyleTests(pkg.tests, checks))
 		waived := unstyledLanguageTables[dir]
 		for _, name := range slices.Sorted(maps.Keys(pkg.tables)) {
 			tables++
@@ -176,7 +176,7 @@ func TestGreetings(t *testing.T) { register, _ := reader(); register.EnglishText
 	if got := slices.Sorted(maps.Keys(pkg.tables)); !slices.Equal(got, want) {
 		t.Errorf("the arm read the tables %v, want %v", got, want)
 	}
-	held := pkg.held(langcopytestChecks(t))
+	held := pkg.heldFrom(pkg.tables, namedByStyleTests(pkg.tests, langcopytestChecks(t)))
 	if !held["walked"] || !held["buildShown"] || !held["nested"] || !held["messages"] || !held["greetings"] ||
 		held["unwalked"] || held["orphaned"] || held["notices"] {
 		t.Errorf("the arm read the walked tables as %v", held)
@@ -224,7 +224,7 @@ func TestAliased(t *testing.T) { register, _ := reader(); register.EnglishText(t
 	if got, want := slices.Sorted(maps.Keys(pkg.tables)), []string{"aliased", "direct", "elided"}; !slices.Equal(got, want) {
 		t.Errorf("the arm read the tables %v, want %v", got, want)
 	}
-	if held := pkg.held(langcopytestChecks(t)); !held["aliased"] || held["direct"] || held["elided"] {
+	if held := pkg.heldFrom(pkg.tables, namedByStyleTests(pkg.tests, langcopytestChecks(t))); !held["aliased"] || held["direct"] || held["elided"] {
 		t.Errorf("the arm read the walked tables as %v, want aliased alone", held)
 	}
 	literals := languageLiteralsIn(sourceTexts(files))
@@ -242,9 +242,8 @@ func TestAliased(t *testing.T) { register, _ := reader(); register.EnglishText(t
 
 // TestBothCensusesReadEachSpellingOfATable holds the two arms to one answer for
 // spellings one of them once misread. A declaration, a comment, a string or a
-// conversion is no literal, and a name is not built by its neighbour's value.
-// A type may be declared in a group or with type parameters, or take the
-// language as its key's argument. A local type may share a package type's name.
+// conversion is no literal, and a name is not built by its neighbour's value. A
+// type may be grouped, generic, keyed by the language or named like a local one.
 func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 	t.Parallel()
 	const header = "package copy\nimport \"" + textlangImport + "\"\n"
@@ -303,6 +302,7 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 			"var x = map[textlang.Lang]struct{ Saved string }{textlang.English: {Saved: \"a\"}}\n", "x"},
 		{"a string that spells a literal", "var s = \"y = map[textlang.Lang]string{}\"\nvar r = `z = map[textlang.Lang]string{}`\n" +
 			"var x = map[textlang.Lang]string{textlang.English: \"a\"}\n", "x"},
+		{"a language map first in a composite literal", "var x = []any{map[textlang.Lang]string{textlang.English: \"a\"}}\n", "x"},
 		{"two names given one value each", "var x, count = map[textlang.Lang]string{textlang.English: \"a\"}, 1\n", "x"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -324,7 +324,7 @@ func parsedLanguagePackage(t *testing.T, files map[string]string) *languagePacka
 	t.Helper()
 	pkg := newLanguagePackage()
 	for name, text := range files {
-		file, err := parser.ParseFile(token.NewFileSet(), name, text, parser.SkipObjectResolution)
+		file, err := parser.ParseFile(token.NewFileSet(), name, text, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -565,9 +565,9 @@ func typeParamNames(spec *ast.TypeSpec) []string {
 	return names
 }
 
-// held answers the tables a test that reaches langcopytest names, directly or
-// through a variable whose value is built from them.
-func (p *languagePackage) held(checks styleChecks) map[string]bool {
+// heldFrom answers the tables of names, such as those a test that reaches
+// langcopytest names, and of each variable a name's value is built from.
+func (p *languagePackage) heldFrom(tables map[string]string, names []string) map[string]bool {
 	built, funcs := map[string][]string{}, map[string]bool{}
 	for _, file := range p.files {
 		for _, decl := range file.Decls {
@@ -580,7 +580,7 @@ func (p *languagePackage) held(checks styleChecks) map[string]bool {
 	held, seen := map[string]bool{}, map[string]bool{}
 	var follow func(name string, fromValue bool)
 	follow = func(name string, fromValue bool) {
-		if _, table := p.tables[name]; table {
+		if _, table := tables[name]; table {
 			held[name] = true
 		}
 		// A function a variable's value calls builds that value; one a test or
@@ -593,7 +593,7 @@ func (p *languagePackage) held(checks styleChecks) map[string]bool {
 			follow(next, !funcs[name])
 		}
 	}
-	for _, name := range namedByStyleTests(p.tests, checks) {
+	for _, name := range names {
 		follow(name, false)
 	}
 	return held

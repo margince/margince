@@ -26,19 +26,18 @@ import (
 
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
 )
 
 // shareLevel selects which record_grant rows the visibility predicate's share
-// arm admits. Reading takes any live grant; attaching takes a `write` grant.
-// Write authority alone does not cover this. A row_scope=all caller holds it
-// over every row. Yet they may see a capture-private contact only through a
-// read share, and that share must not let them add to it.
-type shareLevel bool
+// arm admits. Reading takes any live grant; changing or adding to an
+// owner-private row takes a `write` grant (narrowedWriteArm), and a read seat
+// takes none.
+type shareLevel int
 
 const (
-	anyShare   shareLevel = false
-	writeShare shareLevel = true
+	anyShare shareLevel = iota
+	writeShare
+	noShare
 )
 
 // EnsureAttachTarget is EnsureLinkTarget for the attach direction: the record
@@ -53,47 +52,11 @@ func EnsureAttachTarget(ctx context.Context, tx pgx.Tx, table string, id ids.UUI
 	if err := EnsureLinkTarget(ctx, tx, table, id); err != nil {
 		return err
 	}
-	// An extension kind has no share to narrow; its update right is the whole
-	// of its write authority, which ensureWriteAuthority asks.
-	if !recordkinds.IsExtensionName(table) {
-		seen, err := seenForAttach(ctx, tx, table, id)
-		if err != nil {
-			return err
-		}
-		if !seen {
-			return attachRefusal(ctx, table)
-		}
-	}
 	err := ensureWriteAuthority(contentWrite(ctx), tx, table, id)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		return attachRefusal(ctx, table)
 	}
 	return err
-}
-
-// seenForAttach answers whether the row stays visible once a read-only share no
-// longer counts, or an open task's giver could add to it. giverAttachAuthority
-// holds the giver to this same narrowing, so the task passes on no more than that.
-func seenForAttach(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (bool, error) {
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	idPos := arg(id)
-	clause, err := writeShareClauseFor(ctx, table, "", arg)
-	if err != nil || clause == "" {
-		return true, err
-	}
-	p, err := rbacActor(ctx)
-	if err != nil {
-		return false, err
-	}
-	if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg, reachAttach); err != nil {
-		return false, err
-	}
-	var visible bool
-	err = tx.QueryRow(ctx,
-		fmt.Sprintf(`SELECT EXISTS (SELECT 1 FROM %s WHERE id = $%d AND %s)`, table, idPos, clause),
-		args...).Scan(&visible)
-	return visible, err
 }
 
 // attachRefusal notes the refusal as a row gate's, as refuseRowChange does.
@@ -106,7 +69,7 @@ func attachRefusal(ctx context.Context, table string) error {
 // write authority clause, and counts the open tasks WithAttachTaskWork loaded.
 // Empty means no narrowing, as ScopeClauseFor's does.
 func AttachClauseFor(ctx context.Context, table, alias string, arg func(any) int) (string, error) {
-	visible, err := writeShareClauseFor(ctx, table, alias, arg)
+	visible, err := ScopeClauseFor(ctx, table, alias, arg)
 	if err != nil {
 		return "", err
 	}
@@ -161,7 +124,7 @@ func WithAttachTaskWork(ctx context.Context, tx pgx.Tx, table string, rowIDs []i
 }
 
 // addAttachTaskWork adds the loaded tasks to the standing attach clause. The
-// task arm stands in for both of its halves, because giverAttachAuthority holds the
+// task arm stands in for both of its halves, because giverAuthority holds the
 // giver to both. Seeing the row stays the caller's own question.
 func addAttachTaskWork(ctx context.Context, table, alias, row, standing string, arg func(any) int) (string, error) {
 	givers, loaded := ctx.Value(attachGiversKey{table}).(workGivers)
@@ -172,7 +135,7 @@ func addAttachTaskWork(ctx context.Context, table, alias, row, standing string, 
 	if err != nil || p.UserID != givers.caller.UserID {
 		return standing, err
 	}
-	tasked := givers.arm(table, row, arg, reachAttach)
+	tasked := givers.arm(table, row, arg)
 	visible, err := ScopeClauseFor(ctx, table, alias, arg)
 	if err != nil || tasked == "" {
 		return standing, err
@@ -237,7 +200,7 @@ func (e *AttachAuthorityError) Unwrap() error { return apperrors.ErrPermissionDe
 
 // MessageFault names the kind of record and the remedy.
 func (e *AttachAuthorityError) MessageFault() (code, message string) {
-	return "permission_denied", fmt.Sprintf(
+	return "attach_authority", fmt.Sprintf(
 		"You can see this %s but cannot add to it. Only its owner, their team, or someone it is shared with "+
 			"for editing can. Ask the owner to share it with you with edit access.", e.Kind)
 }

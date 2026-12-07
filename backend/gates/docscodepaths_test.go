@@ -233,12 +233,6 @@ func prosePages(t *testing.T) []string {
 		if f.symlink || !strings.HasSuffix(f.path, ".md") {
 			continue
 		}
-		// docs/evidence/ records what a review checked about code since removed,
-		// so a path there may name a file that is gone. Each page carries a
-		// banner that marks it historical.
-		if strings.HasPrefix(f.path, "docs/evidence/") {
-			continue
-		}
 		// Derived, not listed: everything under docs/, every rulebook wherever a
 		// directory grows one, and the root prose beside them. A hand-kept list
 		// here read two of the nine root pages and one of the two AGENTS.md

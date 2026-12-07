@@ -5,7 +5,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { TeamPicker, VisibilityChoice } from "../../components/readerteam";
+import {
+  TeamPicker,
+  VISIBILITY_LABEL,
+  VisibilityChoice,
+} from "../../components/readerteam";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -99,6 +103,8 @@ export function ApproveBusinessDialog({
   const { locale } = useLocale();
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const [team, setTeam] = useState(connection.readerTeamId ?? "");
+  // The server's answer to a refused pick replaces the seat the row knew.
+  const [earlier, setEarlier] = useState(connection.readerTeamId);
   const approve = useMutation({
     mutationFn: async (readerTeamId: string) =>
       unwrap(
@@ -112,6 +118,7 @@ export function ApproveBusinessDialog({
       const seated = seatTeamOf(error);
       if (seated) {
         setTeam(seated);
+        setEarlier(seated);
       } else if (problemStatus(error) === 409) {
         onSwitchedOff();
       }
@@ -151,9 +158,38 @@ export function ApproveBusinessDialog({
             faults.edited("readerTeamId");
           }}
           error={faults.of("readerTeamId")}
+          hint={teamHint(earlier, team, teams, t)}
         />
       </div>
     </ConfirmModal>
+  );
+}
+
+// A first approval makes a seat, which starts held. An account linked again keeps
+// its earlier seat as it was: another team is refused until Change who reads moves it.
+function teamHint(
+  earlier: string | null | undefined,
+  picked: string,
+  teams: readonly Team[],
+  t: ReturnType<typeof useT>,
+): string | undefined {
+  const nameOf = (id: string) =>
+    teams.find((candidate) => candidate.id === id)?.name ??
+    t("sharedMailboxes.unknownTeam");
+  if (!earlier) {
+    return picked
+      ? t("connectors.tgbiz.approveHeld", {
+          held: t(VISIBILITY_LABEL.held),
+          team: nameOf(picked),
+          change: t("connectors.tgbiz.changeReaders"),
+        })
+      : undefined;
+  }
+  return t(
+    picked === earlier
+      ? "connectors.tgbiz.earlierTeam"
+      : "connectors.tgbiz.earlierTeamKept",
+    { team: nameOf(earlier) },
   );
 }
 

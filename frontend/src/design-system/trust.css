@@ -31,7 +31,7 @@
 button.evidence-chip {
   cursor: pointer;
 }
-button.evidence-chip:hover {
+button.evidence-chip:hover:where(:not(:disabled, [aria-disabled="true"])) {
   border-color: var(--borderStrong);
   color: var(--textPrimary);
 }

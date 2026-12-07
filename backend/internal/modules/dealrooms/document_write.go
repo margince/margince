@@ -171,7 +171,7 @@ func (s *Store) UpdateDocument(ctx context.Context, roomID ids.DealRoomID, id id
 		}
 		if removed, err := readArchivedDocument(ctx, tx, roomID, id); err != nil || removed.ArchivedAt != nil {
 			if err == nil {
-				err = apperrors.ErrArchived
+				err = auth.Archived(documentObject)
 			}
 			return err
 		}

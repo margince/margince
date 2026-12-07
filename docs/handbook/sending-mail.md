@@ -68,14 +68,12 @@ You reach the Margince composer from a contact, a company, a deal, a lead, or th
 
 The composer opens as a window at the bottom of the page, so the page stays in view behind it. It stays open when you go to another page. Fold it to its title bar
 with **Minimize**, make it larger with **Expand**, or drag its top or left
-side. Drag its title bar to slide it left or right. On a phone it fills the
-screen.
+side. Drag its title bar to slide it left or right. On a phone it fills the screen.
 
 The bar at the top says which thread you answer. Press **Change** or **Continue
 a thread** to pick another thread, or **New email** to start a new one. Type in
 the search box to find an older thread, and press **Show more** to see more of
-them. On a
-reply, **Show earlier messages** under the text shows what came before. That
+them. On a reply, **Show earlier messages** under the text shows what came before. That
 text is only for you to read; it is not sent.
 
 Anything that stops the send shows in a warning bar above **Send**, with what
@@ -140,7 +138,9 @@ A saved draft also keeps the deal and project you chose. Margince checks that yo
 
 ### The rewrites
 
-The AI line above the message offers **Polish**, **Shorter**, **Warmer**, **More formal** and **Add a deadline**. **Polish** makes the words clear and keeps what the mail says. **Warmer** may turn a name line into a greeting, ask in a warmer way and add one closing line, and keeps every fact and number. No rewrite adds a name or a promise your words do not hold. They work on any text in the message, whether AI drafted it or you wrote it. After a rewrite, the AI line says that AI wrote the words, and undo in the message brings your text back.
+The AI line above the message offers **Polish**, **Shorter**, **Warmer**, **More formal** and **Add a deadline**. **Polish** makes the words clear and keeps what the mail says. **Warmer** may turn a name line into a greeting, ask in a warmer way and add one closing line, and keeps every fact and number.
+
+**Add a deadline** adds a sentence that asks for an answer by a date or day. An answer deadline your words already set for a date not yet passed stops it; a meeting date does not. A day such as "by Friday" lets it keep your words as they are, even once that day has passed. No rewrite adds a name or a promise your words do not hold, and each works on any text, whether AI or you wrote it. After a rewrite, the AI line says that AI wrote the words, and undo in the message brings your text back.
 
 If you added a link or a format, or the message is too long, the rewrites are greyed out and the line says why.
 

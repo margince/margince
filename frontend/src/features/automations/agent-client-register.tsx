@@ -6,7 +6,7 @@ import { type FormEvent, useId, useState } from "react";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import {
-  CopyableText,
+  CopyableRow,
   useClipboardCopy,
 } from "../../design-system/clipboardcopy";
 import { ErrorLine } from "../../design-system/errorline";
@@ -349,23 +349,22 @@ function CopyValue({
   return (
     <div className="agentclient-value">
       <p className="t-label agentclient-value-label">{label}</p>
-      <div className="agentclient-value-row">
-        <CopyableText text={text} label={label} />
-        <Button
-          onClick={copy.copy}
-          aria-label={t(
+      <CopyableRow
+        text={text}
+        label={label}
+        copy={copy}
+        button={{
+          text: t(
+            shown ? "agentClients.value.copied" : "agentClients.value.copy",
+          ),
+          name: t(
             shown
               ? "agentClients.value.copiedNamed"
               : "agentClients.value.copyNamed",
             { value: label },
-          )}
-        >
-          {shown
-            ? t("agentClients.value.copied")
-            : t("agentClients.value.copy")}
-        </Button>
-      </div>
-      {copy.notice}
+          ),
+        }}
+      />
     </div>
   );
 }

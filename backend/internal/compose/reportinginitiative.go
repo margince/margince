@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -142,15 +141,6 @@ func initiativeMemberSQL(ctx context.Context, b *reportingBindings, alias string
 		set = members.leads
 	}
 	return " AND " + alias + ".id = ANY(" + b.add(set) + ")"
-}
-
-// reportingInitiativeOriginLabels name the groups of the initiative pipeline:
-// where each open member deal came from, against the launch.
-var reportingInitiativeOriginLabels = map[string]langcopy.Phrase{
-	"existing":      {En: "Existing at launch", De: "Beim Start vorhanden", Vi: "Có sẵn khi khởi động"},
-	"sourced":       {En: "Sourced by the initiative", De: "Durch die Initiative gewonnen", Vi: "Do sáng kiến mang về"},
-	"created_after": {En: "Created after launch", De: "Nach dem Start erstellt", Vi: "Tạo sau khi khởi động"},
-	"added_after":   {En: "Added after launch", De: "Nach dem Start hinzugefügt", Vi: "Thêm sau khi khởi động"},
 }
 
 // readReportingInitiativePipeline reads the open member deals of the

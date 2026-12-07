@@ -11,8 +11,8 @@ import { provenanceOf } from "../design-system/provenanceof";
 import { Chip } from "../design-system/readings";
 import { formatDue } from "../format/format";
 import { useLocale, useT } from "../i18n";
+import { useTaskDueClocks } from "../lib/companyzone";
 import { taskTypeOf } from "../lib/tasktype";
-import { useViewerZone } from "../lib/viewerzone";
 import { mostSpecificFirst, RecordLinkChips } from "./recordlinks";
 import { TaskDueDatePick } from "./taskduedatepick";
 import { TaskQuickActions } from "./taskquickactions";
@@ -39,16 +39,16 @@ export function TaskDetailMeta({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const readerZone = useViewerZone();
-  // The record's own clock: a deadline is a fact colleagues read back, so its
-  // day cannot depend on where the reader sits.
+  // A date-only deadline is a fact colleagues read back, so its day is the
+  // company's and cannot depend on where the reader sits.
+  const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
   const due = task.due_at
     ? t("co.next.due", {
         when: formatDue(
           task.due_at,
           task.due_has_time,
           locale,
-          readerZone,
+          print,
           task.due_intent,
         ),
       })

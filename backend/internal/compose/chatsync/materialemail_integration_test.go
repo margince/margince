@@ -853,3 +853,35 @@ func TestImportantChangesErasureRemovesAPendingOutcome(t *testing.T) {
 		t.Fatalf("an erased email posted: %q", got)
 	}
 }
+
+// A batch that posts nothing still names its post by an item it carried. An
+// email held for the model's retry stays pending and never names that post.
+func TestANoMessagePostIsNamedByAnItemItCarried(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	held := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, held)
+	other := r.e.seedDeal(t, "Other deal", nil)
+	moved := r.email(t, "Re: Terms", deadlineAsk)
+	r.captured(t, moved)
+	r.e.exec(t, `UPDATE activity_link SET deal_id=$2 WHERE activity_id=$1`, moved, other)
+	r.e.flusher.Lane = nil
+	var snooze *river.JobSnoozeError
+	if err := r.flush(t); err != nil && !errors.As(err, &snooze) {
+		t.Fatal(err)
+	}
+
+	var movedItem, postID ids.UUID
+	var heldPost *ids.UUID
+	if err := r.e.pool.QueryRow(context.Background(), `SELECT
+		(SELECT post_id FROM chat_post_item WHERE activity_id = $1),
+		(SELECT id FROM chat_post_item WHERE activity_id = $2),
+		(SELECT post_id FROM chat_post_item WHERE activity_id = $2)`, held, moved).Scan(&heldPost, &movedItem, &postID); err != nil {
+		t.Fatal(err)
+	}
+	if postID != movedItem {
+		t.Errorf("the consumed batch is named %s, want the moved email's own item %s", postID, movedItem)
+	}
+	if heldPost != nil {
+		t.Errorf("the held email was stamped with post %s, want it unposted", *heldPost)
+	}
+}

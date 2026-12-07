@@ -17,7 +17,7 @@ var activityWords = map[crmcontracts.ActivityKind]langcopy.Phrase{
 	crmcontracts.ActivityKindMeeting: {En: "meeting", De: "Besprechung", Vi: "cuộc họp"},
 	crmcontracts.ActivityKindMessage: {En: "message", De: "Nachricht", Vi: "tin nhắn"},
 	crmcontracts.ActivityKindNote:    {En: "note", De: "Notiz", Vi: "ghi chú"},
-	crmcontracts.ActivityKindTask:    {En: "task", De: "Aufgabe", Vi: "công việc"},
+	crmcontracts.ActivityKindTask:    {En: "task", De: "Aufgabe", Vi: "việc cần làm"},
 }
 
 func (said briefCopy) subjectOrKind(activity ActIn) string {

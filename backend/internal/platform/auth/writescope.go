@@ -68,9 +68,10 @@ func EnsureWritable(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 // puts something NEW on a record needs the record to still be live and not
 // merely visible.
 //
-// An archived record the caller can see answers apperrors.ErrArchived (409).
-// One the caller cannot see stays ErrNotFound, and so does an extension kind,
-// whose rows the extension's own store archives.
+// An archived record the caller may change answers Archived (409), and one the
+// caller may only read the 403 a live one gets. One the caller cannot see stays
+// ErrNotFound, and so does an extension kind, whose rows the extension's own
+// store archives.
 //
 // A path that STAGES a proposal and applies it later needs it most: the archive
 // lands inside that window, and the window is the ordinary case rather than a
@@ -218,7 +219,7 @@ func EnsureWritableForSubjectRights(ctx context.Context, tx pgx.Tx, table string
 	if err := EnsureVisibleForSubjectRights(ctx, tx, table, id); err != nil {
 		return err
 	}
-	return ensureWriteAuthority(ctx, tx, table, id)
+	return ensureAuthority(ctx, tx, table, id, taskWorkAdmitted(ctx), withoutCapturePrivacy)
 }
 
 // WritableBy is VisibleTo's write-authority twin: it answers whether the
@@ -288,7 +289,7 @@ func EnsureCanGrant(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 	if !shareableTables[table] {
 		return fmt.Errorf("auth: %q is not a shareable table", table)
 	}
-	return ensureAuthority(ctx, tx, table, id, false)
+	return ensureAuthority(ctx, tx, table, id, false, withCapturePrivacy)
 }
 
 // ensureWriteAuthority refuses a caller whose only authority over the row is a
@@ -303,12 +304,13 @@ func EnsureCanGrant(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 // the callers uniform — a mutation asks for write authority whatever its table,
 // rather than each call site deciding whether its table can be shared.
 func ensureWriteAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
-	return ensureAuthority(ctx, tx, table, id, taskWorkAdmitted(ctx))
+	return ensureAuthority(ctx, tx, table, id, taskWorkAdmitted(ctx), withCapturePrivacy)
 }
 
 // ensureAuthority is ensureWriteAuthority, with or without the right an open
 // task brings. Only a write admitted as work on content takes it (ContentEdit).
-func ensureAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, viaTask bool) error {
+// capture says whether the owner-private narrowing applies (narrowedWriteArm).
+func ensureAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, viaTask bool, capture capturePrivacy) error {
 	// An extension kind has no owner or share to narrow by: the kind's update
 	// right is the whole of the write authority.
 	if recordkinds.IsExtensionName(table) {
@@ -321,16 +323,17 @@ func ensureAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, 
 	if err != nil {
 		return err
 	}
-	if Unbounded(p) || !shareableTables[table] || admittedCaseMember(ctx, table, id) {
+	everyRow := Unbounded(p) && (capture == withoutCapturePrivacy || UnboundedFor(p, table))
+	if everyRow || !shareableTables[table] || admittedCaseMember(ctx, table, id) {
 		return nil
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	idPos := arg(id)
-	clause := writeAuthorityPredicate(p, table, arg)
+	clause := narrowedWriteArm(p, table, table, arg, capture)
 	if viaTask {
 		var err error
-		if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg, reachEdit); err != nil {
+		if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg); err != nil {
 			return err
 		}
 	}
@@ -347,22 +350,53 @@ func ensureAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, 
 	return nil
 }
 
-// writeAuthorityPredicate renders the write arm: own/team scope, or a live
-// grant that says `write`.
-//
-// Capture privacy is absent on purpose, and its absence is not a widening. The
-// visibility probe this always follows has already applied it, so re-applying
-// it here could only refuse a row that probe admitted — which is precisely what
-// the subject-rights path must not do, since it lifts capture privacy
-// deliberately and for a reason Art. 17 states.
+// writeAuthorityPredicate renders the write arm over the table's own name.
 func writeAuthorityPredicate(p principal.Principal, table string, arg func(any) int) string {
 	return writeAuthorityPredicateAs(p, table, table, arg)
 }
 
-// writeAuthorityPredicateAs renders the write arm against an aliased row —
-// the spelling the activity link walk needs, where the record sits under a
-// probe alias rather than its own table name.
+// writesEveryRow reports whether the caller may change every row of table they
+// can see, so a write needs no row check beyond the visibility probe.
+func writesEveryRow(p principal.Principal, table string) bool {
+	return Unbounded(p) && UnboundedFor(p, table)
+}
+
+// writeAuthorityPredicateAs renders the caller's right to change the row
+// aliased alias. Every write check, writable flag and task giver reads it, so
+// they agree on every row.
 func writeAuthorityPredicateAs(p principal.Principal, table, alias string, arg func(any) int) string {
+	return narrowedWriteArm(p, table, alias, arg, withCapturePrivacy)
+}
+
+// narrowedWriteArm is the owner, team or `write` grant arm, narrowed on an
+// owner-private table to rows the caller sees without a read-only share. The
+// narrowing holds for a row_scope=all caller too. A read share on a private
+// contact lets them read it, never change it or add to it. The subject-rights
+// path lifts capture privacy, and so this too.
+func narrowedWriteArm(p principal.Principal, table, alias string, arg func(any) int, capture capturePrivacy) string {
+	standing := truePredicate
+	if !Unbounded(p) {
+		standing = ownerOrWriteGrant(p, table, alias, arg)
+	}
+	if !bool(capture) || !ownerPrivateTables[table] || UnboundedFor(p, table) {
+		return standing
+	}
+	// At row_scope=all this is the only arm, so for a read seat it must name no
+	// grant either, for the reason ownerOrWriteGrant gives.
+	share := writeShare
+	if p.SeatType == principal.SeatRead {
+		share = noShare
+	}
+	seen := predicateFor(p, table, arg, withCapturePrivacy, asClassified, share)(alias)
+	if standing == truePredicate {
+		return seen
+	}
+	return "(" + standing + " AND " + seen + ")"
+}
+
+// ownerOrWriteGrant is the own/team scope, or a live grant that says `write`,
+// over an aliased row.
+func ownerOrWriteGrant(p principal.Principal, table, alias string, arg func(any) int) string {
 	// An ownerless row is nobody's to change: it is claimed first
 	// (EnsureClaimable), then written under the owner scope like any other.
 	owner := ownerPredicate(p, arg, unownedIsNobodys)(alias)
@@ -418,7 +452,7 @@ func EnsureClaimable(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) 
 	if err != nil {
 		return err
 	}
-	if Unbounded(p) {
+	if writesEveryRow(p, table) {
 		return nil
 	}
 	var args []any

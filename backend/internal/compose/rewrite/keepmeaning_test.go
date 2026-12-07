@@ -88,6 +88,9 @@ func TestWarmerKeepsASentenceThatKeepsItsNamesAndPolarity(t *testing.T) {
 		{"an indefinite pronoun before an irregular past", "Nobody came to the meeting.", "No one came to the meeting.", textlang.English},
 		{"an indefinite pronoun before a helper verb", "Someone will join the call.", "Somebody will join the call.", textlang.English},
 		{"a German adverb before a strong past", "Danach kam Anna.", "Anschließend kam Anna.", textlang.German},
+		{"a German adverb before a helper verb", "Gestern ist Anna gekommen.", "Anna ist gestern gekommen.", textlang.German},
+		{"a possessive indefinite opener", "Someone's car broke down.", "Somebody's car broke down.", textlang.English},
+		{"a German article before a helper verb", "Der hat gestern angerufen.", "Der hat uns gestern angerufen.", textlang.German},
 		{"an English indefinite opener under a German reader", "Someone will join the call.", "Somebody will join the call.", textlang.German},
 		{"a German adverb before bitte", "Jetzt bitte die Rechnung prüfen.", "Nun bitte die Rechnung prüfen.", textlang.German},
 		{"a noun opener before a present tense left out", "Budget covers the travel cost.", "It covers the travel cost.", textlang.English},
@@ -142,7 +145,11 @@ func TestAKeptSentenceMayRewordAPromiseTheRepMade(t *testing.T) {
 		{"an ask becomes a will-question with a new word", "Please send the signed offer.", "Will you please send over the signed offer?", VerbWarmer},
 		{"a promise kept", "I'll call you on Friday.", "I will call you on Friday.", VerbFormal},
 		{"a promise with no content kept", "I will.", "I will.", VerbFormal},
+		{"a promise of short words kept", "I will do it.", "I will do it.", VerbPolish},
+		{"a promise of a short verb kept shorter", "I will go to Berlin.", "I will go.", VerbPolish},
 		{"a promise whose object pronoun changes", "I will call her.", "I will call them.", VerbPolish},
+		{"a promise that gains a polite word", "I will call.", "I will please call.", VerbPolish},
+		{"a promise that gains its recipient", "I will send it.", "I will send it to you.", VerbPolish},
 		{"a promise whose possessive changes", "The choice will be his.", "The choice will be theirs.", VerbPolish},
 	} {
 		if err := Check(emailInput(tc.verb, tc.source), Reply{Body: tc.answer}); err != nil {
@@ -197,6 +204,13 @@ func TestPolishAndShorterAddNoNameAndNoPromise(t *testing.T) {
 		{"Polish swaps a promise that shares only its subject", emailInput(VerbPolish, "She will ship the offer."), Reply{Body: "She will call you."}},
 		{"Polish swaps a promise for one whose verb is too short to count", emailInput(VerbPolish, "I will send the offer."), Reply{Body: "I will go."}},
 		{"Shorter swaps a promise that shares only its name", emailInput(VerbShorter, "Anna will ship the offer."), Reply{Body: "Anna will call you."}},
+		{"Polish changes the day a promise keeps its preposition for", emailInput(VerbPolish, "I will call on Friday."), Reply{Body: "I will call on Monday."}},
+		{"Shorter changes the way a promise keeps its preposition for", emailInput(VerbShorter, "I will send it to you by mail."), Reply{Body: "I will send it by fax."}},
+		{"Polish changes the day of a German promise", germanPolish("Ich werde am Freitag anrufen."), Reply{Body: "Ich werde am Montag anrufen."}},
+		{"Polish swaps a promise that shares only a helper and a preposition", emailInput(VerbPolish, "I will be on leave."), Reply{Body: "I will be on call."}},
+		{"Polish swaps a promise that shares a day and a helper", emailInput(VerbPolish, "I will be on leave tomorrow."), Reply{Body: "I will be on call tomorrow."}},
+		{"Polish swaps a promise for one of helpers alone", emailInput(VerbPolish, "I will send the offer."), Reply{Body: "I will be there."}},
+		{"Polish swaps a German promise that shares a day and a helper", germanPolish("Ich werde morgen im Urlaub sein."), Reply{Body: "Ich werde morgen im Dienst sein."}},
 		{"Polish adds a name to a note's subject", note(VerbPolish, "call re offer", "call about the offer."), Reply{Subject: "Call Mallory about the offer", Body: "Call about the offer."}},
 	} {
 		if err := Check(tc.in, tc.reply); err == nil {
@@ -221,6 +235,25 @@ func TestPolishAndShorterAddNoNameAndNoPromise(t *testing.T) {
 	} {
 		if err := Check(tc.in, tc.reply); err != nil {
 			t.Errorf("%s: refused %+v: %v", tc.name, tc.reply, err)
+		}
+	}
+}
+
+func TestAFirstWordThatNamesNobodyIsNoNameWhateverFollowsIt(t *testing.T) {
+	for _, tc := range []struct {
+		name, sentence, rest, wantName string
+		lang                           textlang.Lang
+	}{
+		{"a German adverb before a helper verb", "Gestern ist Anna gekommen.", "", "anna", textlang.German},
+		{"a German article before a helper verb", "Der hat angerufen.", "", "", textlang.German},
+		{"an indefinite pronoun with a possessive", "Someone's car broke down.", "", "", textlang.English},
+		{"an indefinite pronoun the text capitalizes inside a sentence", "Someone called.", "Ask for Someone at the desk.", "", textlang.English},
+		{"an indefinite pronoun before a comma", "Someone, please call the office.", "", "", textlang.English},
+	} {
+		text := tc.sentence + " " + tc.rest
+		names := nameStems(tc.lang, tc.sentence, text, text, true)
+		if len(names) > 1 || len(names) == 1 && !names[tc.wantName] || len(names) == 0 && tc.wantName != "" {
+			t.Errorf("%s: %q names %v, want only %q", tc.name, tc.sentence, names, tc.wantName)
 		}
 	}
 }

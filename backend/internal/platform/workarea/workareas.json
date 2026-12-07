@@ -228,6 +228,7 @@
     "describeReportBlocks": "business",
     "describeReportVocabulary": "business",
     "describeRouterActions": "business",
+    "detachAttachmentFromContract": "business",
     "discardDomainQuestion": "capture",
     "discardMailDraft": "business",
     "discardReportingReportDraft": "business",
@@ -272,6 +273,7 @@
     "exportForecastShare": "business",
     "exportReportingEdition": "business",
     "exportReportingEvaluation": "business",
+    "fileAttachmentOnContract": "business",
     "fileChannelMessage": "capture",
     "freezeReportingEdition": "business",
     "generateMorningBrief": "business",
@@ -1035,6 +1037,7 @@
     "changePublicMeetingInvitation": "booking_pages",
     "changeUserRole": "members",
     "checkLicenseNow": "system_facts",
+    "checkTelegramBotSetup": "connectors",
     "checkWhatsAppConnectionSetup": "connectors",
     "claimRecord": "sharing",
     "claimTaskReminderDelivery": "activities",
@@ -1187,6 +1190,7 @@
     "describeReportBlocks": "reports",
     "describeReportVocabulary": "reports",
     "describeRouterActions": "search",
+    "detachAttachmentFromContract": "documents",
     "directCommunicationSend": "consent",
     "disableMyMfa": "own_security",
     "discardDomainQuestion": "capture_triage",
@@ -1252,6 +1256,7 @@
     "exportReportingEdition": "reports",
     "exportReportingEvaluation": "reports",
     "extOauthCallback": "oauth_callbacks",
+    "fileAttachmentOnContract": "documents",
     "fileChannelMessage": "connectors",
     "fileChatCapture": "documents",
     "freezeReportingEdition": "reports",
@@ -2628,6 +2633,9 @@
     "describe_views": [
       "search"
     ],
+    "detach_document_from_contract": [
+      "documents"
+    ],
     "discard_domain_question": [
       "capture_triage"
     ],
@@ -2756,6 +2764,9 @@
     ],
     "file_channel_message": [
       "connectors"
+    ],
+    "file_document_on_contract": [
+      "documents"
     ],
     "forecast_input_checks": [
       "forecast"
@@ -4792,6 +4803,9 @@
     "describe_views": [
       "business"
     ],
+    "detach_document_from_contract": [
+      "business"
+    ],
     "discard_domain_question": [
       "capture"
     ],
@@ -4920,6 +4934,9 @@
     ],
     "file_channel_message": [
       "capture"
+    ],
+    "file_document_on_contract": [
+      "business"
     ],
     "forecast_input_checks": [
       "business"

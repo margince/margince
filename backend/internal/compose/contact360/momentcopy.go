@@ -84,7 +84,7 @@ var momentWords = struct {
 	AwaitingWhy:       langcopy.Phrase{En: "Your last message went out %d days ago and is the newest on the record. The rule flags a missing reply after %d days.", De: "Ihre letzte Nachricht wurde vor %d Tagen gesendet und ist die neueste im Datensatz. Die Regel meldet eine fehlende Antwort nach %d Tagen.", Vi: "Tin nhắn gần nhất của bạn đã được gửi %d ngày trước và là tin mới nhất trong hồ sơ. Quy tắc đánh dấu khi chưa có phản hồi sau %d ngày."},
 	FollowUp:          langcopy.Phrase{En: "Draft a follow-up", De: "Nachfassnachricht entwerfen", Vi: "Soạn tin nhắn theo dõi"},
 	ReplyUnavailable:  langcopy.Phrase{En: "The original message is unavailable. Open a new email and describe its purpose.", De: "Die ursprüngliche Nachricht ist nicht verfügbar. Öffne eine neue E-Mail und beschreibe ihren Zweck.", Vi: "Tin nhắn gốc không khả dụng. Hãy mở email mới và mô tả mục đích."},
-	AskUnavailable:    langcopy.Phrase{En: "Asking a colleague for context isn't available yet", De: "Das Einholen von Kontext bei Teammitgliedern ist noch nicht verfügbar", Vi: "Chức năng hỏi đồng nghiệp về bối cảnh chưa khả dụng"},
+	AskUnavailable:    langcopy.Phrase{En: "Asking a colleague for context is not available yet", De: "Das Einholen von Kontext bei Teammitgliedern ist noch nicht verfügbar", Vi: "Chức năng hỏi đồng nghiệp về bối cảnh chưa khả dụng"},
 	Ask:               langcopy.Phrase{En: "Ask for context", De: "Nach Kontext fragen", Vi: "Hỏi thêm bối cảnh"},
 	Log:               langcopy.Phrase{En: "Log an interaction", De: "Interaktion erfassen", Vi: "Ghi lại tương tác"}, //nolint:misspell // German translation uses German spelling.
 	QuietNothing:      langcopy.Phrase{En: "No next step appears in the records checked.", De: "In den geprüften Daten ist kein nächster Schritt erfasst.", Vi: "Chưa thấy bước tiếp theo trong các dữ liệu đã kiểm tra."},
@@ -92,7 +92,7 @@ var momentWords = struct {
 	Nothing:           langcopy.Phrase{En: "Nothing needs you today", De: "Heute steht nichts an", Vi: "Hôm nay không có việc cần bạn xử lý"},
 	MissingEvidence:   langcopy.Phrase{En: "%s has no next step with them", De: "Für %s ist kein nächster Schritt mit diesem Kontakt geplant", Vi: "%s chưa có bước tiếp theo với họ"},
 	MissingHeadline:   langcopy.Phrase{En: "No next step on the open deal", De: "Kein nächster Schritt für den offenen Deal", Vi: "Deal đang mở chưa có bước tiếp theo"},
-	MissingWhy:        langcopy.Phrase{En: "The deal is open and no meeting with them is recorded. Their role is %s.", De: "Der Deal ist offen, aber es ist keine Besprechung mit diesem Kontakt erfasst. Beteiligung: %s.", Vi: "Deal đang mở nhưng chưa ghi nhận lịch hẹn với họ. Vai trò: %s."},
+	MissingWhy:        langcopy.Phrase{En: "The deal is open and no meeting with them is recorded. Their role is %s.", De: "Der Deal ist offen, aber es ist keine Besprechung mit diesem Kontakt erfasst. Beteiligung: %s.", Vi: "Deal đang mở nhưng chưa ghi nhận cuộc họp nào với họ. Vai trò: %s."},
 	OpenDeal:          langcopy.Phrase{En: "Open the deal", De: "Deal öffnen", Vi: "Mở deal"},
 	Thin:              langcopy.Phrase{En: "No interactions recorded", De: "Keine Interaktionen erfasst", Vi: "Chưa ghi nhận tương tác"},                                                                                                                                            //nolint:misspell // German translation uses German spelling.
 	ThinWhy:           langcopy.Phrase{En: "No interactions or colleagues found in the records you can see.", De: "In den sichtbaren Daten wurden keine Interaktionen oder Teammitglieder gefunden.", Vi: "Không tìm thấy tương tác hay đồng nghiệp trong các hồ sơ bạn được xem."}, //nolint:misspell // German translation uses German spelling.
@@ -101,12 +101,12 @@ var momentWords = struct {
 	LastSentMessage:   langcopy.Phrase{En: "Last message to them", De: "Letzte Nachricht an den Kontakt", Vi: "Tin nhắn gần nhất gửi cho họ"},
 	Stakeholder:       langcopy.Phrase{En: "a stakeholder", De: "ein beteiligter Kontakt", Vi: "người liên quan"},
 	RecordedRole:      langcopy.Phrase{En: "the recorded %s", De: "erfasste Rolle %s", Vi: "được ghi nhận là %s"},
-	OpenTask:          langcopy.Phrase{En: "an open task", De: "eine offene Aufgabe", Vi: "một nhiệm vụ đang mở"},
+	OpenTask:          langcopy.Phrase{En: "an open task", De: "eine offene Aufgabe", Vi: "một việc cần làm đang mở"},
 	Write:             langcopy.Phrase{En: "Write to them", De: "Nachricht schreiben", Vi: "Viết cho họ"},
 	Call:              langcopy.Phrase{En: "Call them", De: "Anrufen", Vi: "Gọi cho họ"},
 	TeamOwes:          langcopy.Phrase{En: "Your team owes them: %s", De: "Ihr Team schuldet ihnen: %s", Vi: "Nhóm của bạn cần thực hiện cho họ: %s"},
 	YouOwe:            langcopy.Phrase{En: "You owe them: %s", De: "Sie schulden ihnen: %s", Vi: "Bạn cần thực hiện cho họ: %s"},
-	TaskUndated:       langcopy.Phrase{En: "Task from %s with no due date.", De: "Aufgabe vom %s ohne Fälligkeitsdatum.", Vi: "Nhiệm vụ từ ngày %s chưa có hạn."},
+	TaskUndated:       langcopy.Phrase{En: "Task from %s with no due date.", De: "Aufgabe vom %s ohne Fälligkeitsdatum.", Vi: "Việc cần làm từ ngày %s chưa có hạn."},
 	PromisedToday:     langcopy.Phrase{En: "Promised for a date earlier today.", De: "Für einen früheren Zeitpunkt heute zugesagt.", Vi: "Đã cam kết thực hiện vào thời điểm trước đó trong hôm nay."},
 	PromisedAgo:       langcopy.Phrase{En: "Promised for a date %d days ago.", De: "Für einen Termin vor %d Tagen zugesagt.", Vi: "Đã cam kết thực hiện cách đây %d ngày."},
 	PromisedYesterday: langcopy.Phrase{En: "Promised for yesterday.", De: "Für gestern zugesagt.", Vi: "Đã cam kết thực hiện vào hôm qua."},

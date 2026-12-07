@@ -621,6 +621,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "audit.unknownBuyer",
     "history.subject.buyer",
     "history.verb.invite",
+    // "Người mua" names the buyers of a room, not a contact record.
+    "room.create.copyHint",
     "history.subject.unrecordedAuthority",
     "blockedDomains.reasonHint",
     "cf.col.addedBy",
@@ -876,6 +878,7 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // "người chịu trách nhiệm" names the colleague who owns a record or list:
     // a seat holder, kept apart from "phụ trách", the responsibility roles.
     "dealSuggestion.field.owner",
+    "channelLink.ownerRefused",
     "systemJob.assign_owner_release",
     "history.field.owner_id",
     "reporting.initiativeOwner",

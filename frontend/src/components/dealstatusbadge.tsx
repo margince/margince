@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Badge } from "../design-system/atoms";
-import { dealStatusLabel, dealStatusTone } from "../format/dealstatus";
+import { StatusBadge } from "../design-system/statusbadge";
+import { dealOutcomeKind, dealStatusLabel } from "../format/dealstatus";
 import { useT } from "../i18n";
 
 /**
@@ -12,5 +12,7 @@ import { useT } from "../i18n";
 export function DealStatusBadge({ status }: Readonly<{ status: string }>) {
   const t = useT();
   const key = dealStatusLabel(status);
-  return <Badge tone={dealStatusTone(status)}>{key ? t(key) : status}</Badge>;
+  return (
+    <StatusBadge kind={dealOutcomeKind(status)} label={key ? t(key) : status} />
+  );
 }

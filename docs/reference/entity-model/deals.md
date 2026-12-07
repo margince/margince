@@ -108,7 +108,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 | `merged_into_id` | `uuid` |  | Set when this deal was merged away into another, and null otherwise. |
 | `name` | `text` | yes |  |
 | `owner_id` | `uuid` |  | Points at `app_user.id`. |
-| `partner_attribution` | `text` |  | What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one we had). |
+| `partner_attribution` | `text` |  | What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your company had). |
 | `partner_company_id` | `uuid` |  | Deal registration/attribution to a partner company. |
 | `pipeline_id` | `uuid` | yes | The deal's pipeline. |
 | `priority` | `text` |  | Human importance, set by a colleague and never derived. |
@@ -119,7 +119,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 | `source_id` | `text` |  | At most 128 characters. |
 | `stage_id` | `uuid` | yes | The deal's current stage; must belong to pipeline_id. |
 | `status` | `text`, default `'open'::text` | yes | One of `open`, `won`, `lost`. |
-| `wait_until` | `date` |  | 'Customer asked us to wait until' date; suppresses the stalled flag but not the overdue close-date flag. |
+| `wait_until` | `date` |  | 'Customer asked your company to wait until' date; suppresses the stalled flag but not the overdue close-date flag. |
 | `win_probability_override` | `smallint` |  |  |
 | `win_probability_set_by` | `text` |  | One of `human`, `margince`. |
 | `won_without_contract_detail` | `text` |  | Required when the reason is `other`, which explains nothing on its own. |
@@ -960,7 +960,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 | `billing_interval_months` | `integer` |  | How many months one billing period spans. |
 | `billing_model` | `text` |  | Whether this price repeats. |
 | `description` | `text` | yes |  |
-| `discount_pct` | `numeric(5,2)`, default `0` | yes | 0–100, up to 2 decimal places. |
+| `discount_pct` | `numeric(5,2)`, default `0` | yes | 0 to 100, up to 2 decimal places. |
 | `evidence` | `jsonb` |  | {snippet, source_id} when AI-drafted; an AI-drafted line without evidence is omitted. |
 | `interval_count` | `integer` |  | How many billing periods the buyer commits to. |
 | `offer_id` | `uuid` | yes | Points at `offer.id`. |

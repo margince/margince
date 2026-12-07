@@ -467,7 +467,7 @@ func compileLinkLeaf(p Predicate, field Field, arg func(any) int) (string, error
 	}
 	sql := fmt.Sprintf(field.Link, inner)
 	if negate {
-		return "NOT " + sql, nil
+		return negatedLinkLeaf(field, sql, arg)
 	}
 	return sql, nil
 }

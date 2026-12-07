@@ -143,8 +143,9 @@
 .brief-report-split-won {
   background: var(--accent);
 }
+/* A lost share is a result, not a call to act: the neutral segment fill. */
 .brief-report-split-lost {
-  background: var(--warning);
+  background: var(--borderStrong);
 }
 /* One deal: what it is and when, its outcome, and what it closed at. */
 .brief-report-deal {
@@ -230,7 +231,7 @@
   text-align: start;
   cursor: pointer;
 }
-.brief-weekly-week:hover {
+.brief-weekly-week:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--bgHover);
 }
 .brief-weekly-week[aria-current="true"] {

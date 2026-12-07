@@ -81,6 +81,8 @@
   text-decoration: underline dotted var(--borderStrong);
   text-underline-offset: 3px;
 }
-.popover-trigger.evmark-trigger:not(.btn):hover {
+.popover-trigger.evmark-trigger:not(.btn):hover:where(
+  :not(:disabled, [aria-disabled="true"])
+) {
   text-decoration-color: var(--accent);
 }

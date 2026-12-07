@@ -107,7 +107,7 @@
   cursor: pointer;
 }
 
-.deal-offer-open:hover {
+.deal-offer-open:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--accentText);
 }
 

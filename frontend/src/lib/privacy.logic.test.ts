@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   endOfDayInZone,
-  isIllegalTransition,
   isLegalHold,
+  isMovedOn,
   isOverdue,
   isTerminal,
   nextStatuses,
@@ -59,12 +59,16 @@ describe("reading a refused write", () => {
   });
 
   it("reads a refused status as the request having moved on", () => {
-    expect(isIllegalTransition(refusal("status"))).toBe(true);
+    expect(isMovedOn(refusal("status"))).toBe(true);
+  });
+
+  it("reads a save from an older copy as the request having moved on", () => {
+    expect(isMovedOn({ code: "version_skew" })).toBe(true);
   });
 
   it("reads a refusal on any other field as a mistake, not a race", () => {
-    expect(isIllegalTransition(refusal("resolution"))).toBe(false);
-    expect(isIllegalTransition({ code: "permission_denied" })).toBe(false);
+    expect(isMovedOn(refusal("resolution"))).toBe(false);
+    expect(isMovedOn({ code: "permission_denied" })).toBe(false);
   });
 
   it("reads only a conflict as a legal hold", () => {

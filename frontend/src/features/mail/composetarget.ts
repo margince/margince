@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import type { Transport } from "../../lib/contacttransports";
 import type { ChosenFile } from "./composeattachments";
@@ -83,6 +83,8 @@ export function useAnswerTarget({
   };
 }
 
+const NO_FILES: readonly ChosenFile[] = [];
+
 // The files attached per target. An upload may finish after a switch, and its
 // callback keeps the bank of the target it started on. Seeded files belong to
 // the target the composer opened on, read once when it mounts.
@@ -93,15 +95,16 @@ export function useTargetFiles(
   const [filesByTarget, setFilesByTarget] = useState<
     Record<string, readonly ChosenFile[]>
   >(() => (seeded.length > 0 ? { [fileTarget]: seeded } : {}));
-  const files = filesByTarget[fileTarget] ?? [];
-  const setFiles = (
-    update: (current: readonly ChosenFile[]) => readonly ChosenFile[],
-  ) => {
-    setFilesByTarget((current) => ({
-      ...current,
-      [fileTarget]: update(current[fileTarget] ?? []),
-    }));
-  };
+  const files = filesByTarget[fileTarget] ?? NO_FILES;
+  const setFiles = useCallback(
+    (update: (current: readonly ChosenFile[]) => readonly ChosenFile[]) => {
+      setFilesByTarget((current) => ({
+        ...current,
+        [fileTarget]: update(current[fileTarget] ?? NO_FILES),
+      }));
+    },
+    [fileTarget],
+  );
   return { files, setFiles };
 }
 

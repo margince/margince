@@ -12,6 +12,7 @@ package contactdraft
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -24,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/draftreason"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/greetingregister"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -203,11 +205,12 @@ func (s *Service) Draft(
 		return crmcontracts.CompanyEmailDraft{}, nil, httperr.Validation("project_id", "not_found",
 			"that project is not one this contact is part of, or you cannot see it")
 	}
-	// The pinned read finds the deal only where this contact holds a seat and
-	// the caller may read it. A missing deal fails one of the two.
+	// The pinned read finds the deal only where it is open, this contact holds
+	// a seat and the caller may read it. Every miss is one 404, so a deal the
+	// caller cannot see reads the same as one that does not exist.
 	if req.DealID != nil && (in.Deal == nil || in.Deal.ID != req.DealID.String()) {
-		return crmcontracts.CompanyEmailDraft{}, nil, httperr.Validation("deal_id", "not_found",
-			"that deal is not an open deal this contact sits on, or you cannot see it")
+		return crmcontracts.CompanyEmailDraft{}, nil, fmt.Errorf(
+			"that deal is not an open deal this contact sits on, or you cannot see it: %w", apperrors.ErrNotFound)
 	}
 	grounding, err := in.Grounding()
 	if err != nil {

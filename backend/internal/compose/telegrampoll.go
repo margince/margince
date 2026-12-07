@@ -249,10 +249,14 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 		return jobs.FaultContext(ctx, fmt.Errorf("telegram_poll: unsealing the bot token for connection %s: %w", connID, err))
 	}
 
-	batch, highest, err := w.api.GetUpdates(ctx, string(token),
+	batch, _, err := w.api.GetUpdates(ctx, string(token),
 		target.PollOffset, telegramPollTimeoutSeconds, telegram.AllowedUpdates())
 	if err != nil {
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
+	}
+	// A failed health write must not fail the poll: the batch is still stored.
+	if err := capture.RecordChannelPoll(wsCtx, w.pool, target.ID, target.ChannelID, len(batch) > 0); err != nil {
+		w.log.WarnContext(wsCtx, "telegram_poll: could not record the poll time", "connection", target.ID.String(), "err", err)
 	}
 	if len(batch) == 0 {
 		// The long poll timed out with nothing to report — the ordinary outcome.
@@ -263,11 +267,11 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 	// numbered, so every refusal is logged. Returning early on highest == 0 would
 	// drop such a batch silently, and it would arrive again on every poll —
 	// unacknowledgeable and invisible.
-	recovered, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
+	recovered, batch, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
 	if err != nil {
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
 	}
-	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, highest, recovered))
+	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, telegram.HighestUpdateID(batch), recovered))
 }
 
 // persist commits the batch and the new cursor in ONE transaction.
@@ -392,7 +396,7 @@ func (w *telegramPollWorker) answerPollFailure(wsCtx context.Context, target cap
 func (w *telegramPollWorker) answerRivalConsumer(wsCtx context.Context, target capture.ChannelPollTarget, token string, err error) error {
 	// Asked BEFORE the clear, because afterwards there is nothing left to ask:
 	// the answer would be "none" whichever cause was true.
-	registered, infoErr := w.api.WebhookRegistered(wsCtx, token)
+	webhook, infoErr := w.api.WebhookInfo(wsCtx, token)
 	if infoErr != nil {
 		// Not fatal, and not guessed at either. Without this answer the two
 		// causes cannot be told apart, so the report below says so rather than
@@ -410,7 +414,7 @@ func (w *telegramPollWorker) answerRivalConsumer(wsCtx context.Context, target c
 		// failure is returned for River's ladder rather than the re-ask's answer
 		// being consumed here — but WHY it polls again is now known rather than
 		// assumed, and the two readings send an operator to different places.
-		if infoErr == nil && !registered {
+		if infoErr == nil && !webhook.Registered {
 			w.log.WarnContext(wsCtx, "telegram_poll: another consumer was holding this bot's updates and has stopped; no webhook was registered; retrying",
 				"connection", target.ID.String())
 			return fmt.Errorf("telegram_poll: connection %s was refused by a rival consumer that has since stopped: %w", target.ID, err)

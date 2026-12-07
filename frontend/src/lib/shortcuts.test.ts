@@ -193,6 +193,13 @@ describe("every binding the dispatcher answers", () => {
   it("runs on its keys", () => {
     for (const entry of dispatched) {
       ran = [];
+      // Alone, as a key two bindings share runs only the first answered one.
+      globalThis.removeEventListener("keydown", dispatcher.onKeyDown);
+      dispatcher = createShortcutDispatcher({
+        singleKeysOn: () => singleKeys,
+        handlerFor: (id) => (id === entry.id ? everyHandler(id) : undefined),
+      });
+      globalThis.addEventListener("keydown", dispatcher.onKeyDown);
       const keys = entry.keys;
       if (keys.kind === "chord") {
         press({
@@ -258,6 +265,19 @@ describe("the handler a binding runs", () => {
     renderHook(() => useShortcutHandler("record.writeEmail", written, false));
     pressed("m");
     expect(written).not.toHaveBeenCalled();
+  });
+
+  it("is a record's next on a record, and a list's on the list alone", () => {
+    const rows = vi.fn();
+    const records = vi.fn();
+    renderHook(() => useShortcutHandler("list.down", rows));
+    pressed("j");
+    const record = renderHook(() => useShortcutHandler("record.next", records));
+    pressed("j");
+    record.unmount();
+    pressed("j");
+    expect(records).toHaveBeenCalledOnce();
+    expect(rows).toHaveBeenCalledTimes(2);
   });
 
   it("calls the latest render's handler", () => {

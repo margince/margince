@@ -77,7 +77,7 @@ func archivedOr(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, readEr
 	case err != nil:
 		return err
 	case archived:
-		return apperrors.ErrArchived
+		return auth.Archived(kind)
 	}
 	return readErr
 }

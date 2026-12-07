@@ -112,6 +112,7 @@ The 5 tables owned by `finance`, as the migrations build them. [Back to the enti
 
 - `finance_external_customer_connection_id_extern_key`: `unique, btree (connection_id, external_customer_id)`
 - `finance_external_customer_pkey`: `unique, btree (id)`
+- `idx_finance_external_customer_match_key`: `gin (regexp_replace(replace(f_unaccent(lower(NORMALIZE(((display_name || ' ') || COALESCE(domain, '')), NFKC))), 'ς', 'σ'), '[^[:alnum:]]+', '', 'g') gin_trgm_ops)`
 
 **Triggers**
 

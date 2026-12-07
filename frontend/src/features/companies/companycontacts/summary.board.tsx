@@ -81,8 +81,8 @@ export function CommitteeBoard({
   // Who is reading, so the picture never offers them an introduction from
   // themselves: the endpoint refuses one whose introducer is the caller.
   const viewerId = useViewerId();
-  // While the committee settles, its writes are off, so the map's actions are
-  // drawn off as the board's buttons are.
+  // While the committee settles, the map's actions wait as the board's buttons do:
+  // an introduction asked now would name the previous deal.
   const model = useMemo(() => {
     const drawn = mapModelFromCoverage(
       coverage,
@@ -99,7 +99,7 @@ export function CommitteeBoard({
         ...node,
         actions: node.actions?.map((action) => ({
           ...action,
-          disabled: true,
+          waiting: true,
         })),
       })),
     };
@@ -160,6 +160,7 @@ export function CommitteeBoard({
       }))}
       value={pickedDeal ?? coverage.selected_deal_id ?? ""}
       onChange={onDeal}
+      aria-busy={settling}
     />
   );
   const toolbar = (
@@ -198,7 +199,7 @@ export function CommitteeBoard({
           }
           labels={mapLabels(t, locale)}
           onAction={(nodeId, actionId) => {
-            if (actionId === ASK_INTRO && !settling) {
+            if (actionId === ASK_INTRO) {
               setAsking(introTargetFor(model, nodeId, viewerId));
             }
           }}
@@ -352,7 +353,7 @@ function SeatCard({
         <div className="cp-seat-verbs">
           <Button
             onClick={() => onConfirm(seat)}
-            disabled={settling}
+            waiting={settling}
             pending={confirming.has(seat.relationship_id)}
             busyLabel={t("co.contacts.board.confirming")}
           >
@@ -361,7 +362,7 @@ function SeatCard({
           <Button
             variant="ghost"
             onClick={() => onChange(seat)}
-            disabled={settling}
+            waiting={settling}
           >
             {t("co.contacts.board.change")}
           </Button>

@@ -13,15 +13,3 @@
 .mfa-qr-ink {
   fill: var(--overlayDark);
 }
-
-.mfa-copy-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.mfa-copy-row .code-block {
-  flex: 1 1 16rem;
-  min-width: 0;
-}

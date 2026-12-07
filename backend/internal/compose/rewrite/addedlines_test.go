@@ -280,3 +280,81 @@ func TestAddADeadlineCountsTodayInTheInstallationZone(t *testing.T) {
 		t.Errorf("a deadline the installation's day has left blocked the sentence (today %s): %v", today.Format(time.DateOnly), err)
 	}
 }
+
+func TestAddADeadlineKeepsADeadlineWrittenInWords(t *testing.T) {
+	for _, tc := range []struct {
+		lang   textlang.Lang
+		source string
+	}{
+		{textlang.English, "Can you send the offer back by Friday?"},
+		{textlang.English, "Please confirm the seats by the end of next week."},
+		{textlang.English, "Send me the signed offer within eleven days."},
+		{textlang.German, "Kannst du das Angebot bis Freitag zurückschicken?"},
+		{textlang.German, "Bitte bestätige die Plätze innerhalb von zehn Tagen."},
+		{textlang.Vietnamese, "Anh gửi lại báo giá trước thứ Sáu nhé."},
+	} {
+		in := emailInput(VerbDeadline, tc.source)
+		in.Language = tc.lang
+		if err := Check(in, Reply{Body: tc.source}); err != nil {
+			t.Errorf("%q: the kept deadline in words was refused: %v", tc.source, err)
+		}
+	}
+}
+
+func TestAddADeadlineReadsWordsBesideADeadlineThatHasPassed(t *testing.T) {
+	in := emailInput(VerbDeadline, "The invoice was due on 2026-11-01. Please confirm it by Friday.")
+	in.Today = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	if err := Check(in, Reply{Body: in.Body}); err != nil {
+		t.Errorf("the deadline in words beside a passed date was refused: %v", err)
+	}
+}
+
+func TestAddADeadlineMayStillAddOneBesideADurationTheTextOnlyReports(t *testing.T) {
+	in := emailInput(VerbDeadline, "We delivered within eleven days. Can you confirm receipt?")
+	if err := Check(in, Reply{Body: in.Body + " Please answer by 2026-12-04."}); err != nil {
+		t.Errorf("the deadline sentence beside a reported duration was refused: %v", err)
+	}
+}
+
+func TestAddADeadlineRefusesAnAnswerThatAddsNone(t *testing.T) {
+	for _, source := range []string{
+		"Can you send the offer back?",
+		"We met on Friday. Can you send the offer back?",
+		"The invoice was due on 2026-11-01. Can you confirm it?",
+	} {
+		in := emailInput(VerbDeadline, source)
+		in.Today = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+		if err := Check(in, Reply{Body: source}); err == nil {
+			t.Errorf("%q: the answer added no deadline and was accepted", source)
+		}
+	}
+}
+
+func TestAddADeadlineReadsTheDeadlineTheSubjectAsks(t *testing.T) {
+	in := emailInput(VerbDeadline, "Can you send the offer back?")
+	in.Subject = "Offer: please reply by Friday"
+	if err := Check(in, Reply{Subject: in.Subject, Body: in.Body}); err != nil {
+		t.Errorf("a deadline in the subject did not count: %v", err)
+	}
+}
+
+// An answer with no sentence left after the greeting dropped every sentence.
+// The judge refuses it on its own, whatever the length check before it says.
+func TestAddADeadlineRefusesAnAnswerWithNoSentence(t *testing.T) {
+	in := emailInput(VerbDeadline, "Anna,\n\nCan you send the offer?")
+	if err := Check(in, Reply{Body: "Anna,"}); err == nil {
+		t.Error("a reply with only the greeting was accepted")
+	}
+	if _, err := alignAndJudge(in, "Can you send the offer?", []string{"Can you send the offer?"}, nil); err == nil {
+		t.Error("the judge accepted an answer with no sentence")
+	}
+}
+
+// A window that lies behind asks for nothing, so the draft back unchanged adds
+// no deadline and is refused.
+func TestAddADeadlineIsNotHeldByAPastWindow(t *testing.T) {
+	in := emailInput(VerbDeadline, "We met within the last 3 days. Can you send the offer?")
+	if err := Check(in, Reply{Body: in.Body}); err == nil {
+		t.Error("an unchanged draft naming a past window passed as holding a deadline")
+	}
+}

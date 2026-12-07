@@ -23,7 +23,7 @@
     border-color var(--dur-state) var(--ease-in-out),
     background var(--dur-state) var(--ease-in-out);
 }
-.mw-aistat-btn:hover {
+.mw-aistat-btn:hover:where(:not(:disabled, [aria-disabled="true"])) {
   border-color: var(--ai);
   background: color-mix(in srgb, var(--ai) 14%, var(--bgField));
 }

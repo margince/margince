@@ -48,9 +48,9 @@ func TestCompanyMatchKeysReachTheAccountsThatWereMissed(t *testing.T) {
 		{"100 DAYS software projects GmbH", "100 days software projects"},
 		{"marcos software", "marcossoftware"},
 	} {
-		if !slices.Contains(companyMatchKeys(tc.company), tc.account) {
+		if !slices.Contains(companyStringKeys(tc.company), tc.account) {
 			t.Errorf("%q → %v, missing the key %q that reaches its account",
-				tc.company, companyMatchKeys(tc.company), tc.account)
+				tc.company, companyStringKeys(tc.company), tc.account)
 		}
 	}
 }
@@ -58,7 +58,7 @@ func TestCompanyMatchKeysReachTheAccountsThatWereMissed(t *testing.T) {
 // The exact key is always first, so a company whose full name IS an account
 // can never be resolved by a looser fallback to a different one.
 func TestCompanyMatchKeysPutTheExactNameFirst(t *testing.T) {
-	keys := companyMatchKeys("Acme Consulting GmbH")
+	keys := companyStringKeys("Acme Consulting GmbH")
 	if len(keys) == 0 || keys[0] != "acme consulting" {
 		t.Fatalf("keys = %v, want the exact name first", keys)
 	}
@@ -70,7 +70,7 @@ func TestCompanyMatchKeysPutTheExactNameFirst(t *testing.T) {
 // network to whichever account happened to share a word.
 func TestCompanyMatchKeysRefuseWhatIsNotACompany(t *testing.T) {
 	for _, notACompany := range []string{"", "   ", ".", "|", "..."} {
-		if keys := companyMatchKeys(notACompany); len(keys) != 0 {
+		if keys := companyStringKeys(notACompany); len(keys) != 0 {
 			t.Errorf("%q → %v, want no keys at all", notACompany, keys)
 		}
 	}

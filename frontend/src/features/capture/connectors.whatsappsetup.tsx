@@ -4,6 +4,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { Button, Modal } from "../../design-system/atoms";
+import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
@@ -84,26 +85,37 @@ export function WhatsAppNumberStep({
   );
 }
 
-/** What Meta confirmed: the number, then the app's subscription to its account. */
+/** What Meta confirmed: the number, the app's subscription to its account,
+ *  and the token and app secret pair. Every call of the check carried the
+ *  secret's appsecret_proof, which Meta refuses for a token of another app, so
+ *  any answer proves the pair. A check that confirms less answers an error. */
+function whatsAppSetupFacts(
+  setup: WhatsAppSetup,
+  t: ReturnType<typeof useT>,
+): string[] {
+  return [
+    t("connectors.whatsapp.numberVerified", {
+      number: setup.number.displayPhoneNumber,
+    }),
+    t(
+      setup.subscribedNow
+        ? "connectors.whatsapp.subscribedNow"
+        : "connectors.whatsapp.subscribedAlready",
+    ),
+    t("connectors.whatsapp.pairMatched"),
+  ];
+}
+
 export function WhatsAppSetupFacts({
   setup,
 }: Readonly<{ setup: WhatsAppSetup }>) {
   const t = useT();
   return (
-    <ul className="form-stack">
-      <li>
-        {t("connectors.whatsapp.numberVerified", {
-          number: setup.number.displayPhoneNumber,
-        })}
-      </li>
-      <li>
-        {t(
-          setup.subscribedNow
-            ? "connectors.whatsapp.subscribedNow"
-            : "connectors.whatsapp.subscribedAlready",
-        )}
-      </li>
-    </ul>
+    <Checklist label={t("addChannel.whatsapp.checkLabel")}>
+      {whatsAppSetupFacts(setup, t).map((fact) => (
+        <ChecklistStep key={fact} state="done" title={fact} />
+      ))}
+    </Checklist>
   );
 }
 

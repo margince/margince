@@ -362,6 +362,9 @@ func TestAReplacementStillBumpsTheVersionOnAPolledConnection(t *testing.T) {
 	if offset := telegramStoredPollOffset(t, e, conn); offset == 0 {
 		t.Fatal("the cursor did not move, so this test would pass against a condition that skips the bump whenever the cursor changes")
 	}
+	if polled, updated := telegramStoredPollTimes(t, e, conn); !polled || !updated {
+		t.Fatalf("last_polled_at set=%v, last_update_at set=%v after the arranging poll, want both", polled, updated)
+	}
 	beforeSwap := telegramConnectionVersion(t, e, conn)
 
 	replaceTestTelegramBot(t, e, vault, conn.ID, 92000012, "the_replacement")
@@ -372,6 +375,9 @@ func TestAReplacementStillBumpsTheVersionOnAPolledConnection(t *testing.T) {
 	}
 	if offset := telegramStoredPollOffset(t, e, conn); offset != 0 {
 		t.Errorf("poll_offset = %d after the swap, want 0 — update_id is per-bot", offset)
+	}
+	if polled, updated := telegramStoredPollTimes(t, e, conn); polled || updated {
+		t.Errorf("last_polled_at set=%v, last_update_at set=%v after the swap, want both null — the old bot's health says nothing about the new one", polled, updated)
 	}
 }
 

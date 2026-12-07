@@ -1,4 +1,5 @@
 import { ShieldAlert } from "lucide-react";
+import { memo } from "react";
 import { Field } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Select } from "../../design-system/select";
@@ -13,14 +14,14 @@ import {
   reasonOptions,
 } from "../../lib/compose-context";
 import type { Activity } from "./compose";
-import type { Meeting } from "./composemeeting";
+import type { MeetingPick } from "./composemeeting";
 import type { MissingField } from "./composesend";
 
 // Why the reader is writing, asked where the record does not answer it. A
 // reply derives its category from the thread it answers, which the checks say.
 // The line under the pick says what the answer does to the message, so a rep
 // sees that only marketing carries an unsubscribe link.
-export function ComposeWhy({
+export const ComposeWhy = memo(function ComposeWhy({
   anchorActivity,
   needsReason,
   flagged,
@@ -34,7 +35,7 @@ export function ComposeWhy({
   flagged: ReadonlySet<MissingField>;
   context: CommunicationContext | "";
   onContextChange: (next: CommunicationContext | "") => void;
-  meeting: Meeting;
+  meeting: MeetingPick;
 }>) {
   const t = useT();
   if (!asksWhy(anchorActivity, needsReason || meeting.on)) {
@@ -89,4 +90,4 @@ export function ComposeWhy({
       )}
     </div>
   );
-}
+});

@@ -1,7 +1,7 @@
 import type { components } from "../../api/schema";
-import { Badge } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { Panel } from "../../design-system/panel";
+import { StatusBadge, type StatusKind } from "../../design-system/statusbadge";
 import {
   formatDateAbbrev,
   formatMoneyWhole,
@@ -15,7 +15,7 @@ import {
   useT,
 } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { labelFor } from "../../lib/labelfor";
+import { labelFor, valueFor } from "../../lib/labelfor";
 import { useViewerZone } from "../../lib/viewerzone";
 
 type FinanceSummary = components["schemas"]["CompanyFinanceSummary"];
@@ -156,13 +156,16 @@ function InvoiceStatus({
   const { t, plural, locale } = cells;
   const late = invoice.days_late != null && invoice.days_late > 0;
   return (
-    <Badge tone={STATUS_TONE[invoice.status]}>
-      {late && invoice.days_late != null
-        ? plural(daysLateBase(invoice.status), invoice.days_late, {
-            days: formatNumber(invoice.days_late, locale),
-          })
-        : t(labelFor(STATUS_LABEL, invoice.status))}
-    </Badge>
+    <StatusBadge
+      kind={valueFor(STATUS_KIND, invoice.status, "neutral")}
+      label={
+        late && invoice.days_late != null
+          ? plural(daysLateBase(invoice.status), invoice.days_late, {
+              days: formatNumber(invoice.days_late, locale),
+            })
+          : t(labelFor(STATUS_LABEL, invoice.status))
+      }
+    />
   );
 }
 
@@ -185,18 +188,15 @@ const STATUS_LABEL: Record<FinanceInvoice["status"], MessageKey> = {
   void: "finance.status.void",
 };
 
-const STATUS_TONE: Record<
-  FinanceInvoice["status"],
-  "success" | "warning" | "danger" | undefined
-> = {
-  draft: undefined,
-  open: undefined,
-  partially_paid: "warning",
-  paid: "success",
-  overdue: "danger",
-  disputed: "warning",
-  credited: undefined,
-  void: undefined,
+const STATUS_KIND: Record<FinanceInvoice["status"], StatusKind> = {
+  draft: "neutral",
+  open: "neutral",
+  partially_paid: "attention",
+  paid: "done",
+  overdue: "failure",
+  disputed: "attention",
+  credited: "neutral",
+  void: "neutral",
 };
 
 // Where the figures came from and when. Both are the card's own honesty: a

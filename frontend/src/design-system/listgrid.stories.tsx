@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Badge } from "./atoms";
 import { CellStrip } from "./listgrid";
@@ -23,6 +23,7 @@ type Deal = { id: string; name: string; quiet: string };
 const deals: Deal[] = [
   { id: "d1", name: "Fleet retrofit", quiet: "three weeks and two days" },
   { id: "d2", name: "Harbour lighting", quiet: "two days" },
+  { id: "d3", name: "Depot solar", quiet: "a week" },
 ];
 
 const columns: ListColumn<Deal>[] = [
@@ -72,3 +73,36 @@ export const StripInANumericColumn: Story = {
     );
   },
 };
+
+/**
+ * The focused row from the keyboard. J and K or the arrows move the ring, and
+ * it runs whole around the row, the frozen name cell included.
+ */
+export const RowFocus: Story = {
+  render: () => (
+    <LocaleProvider initial="en">
+      <ListTable
+        rows={deals}
+        columns={columns}
+        rowKey={(deal) => deal.id}
+        rowHref={(deal) => `#/deals/${deal.id}`}
+        onRowClick={() => undefined}
+        unit="deals"
+      />
+    </LocaleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: keys, J moves the ring and the frozen name cell draws its part
+    const canvas = within(canvasElement);
+    const first = (await canvas.findByText("Fleet retrofit")).closest("tr");
+    first?.focus();
+    await userEvent.keyboard("j");
+    const second = canvas.getByText("Harbour lighting").closest("tr");
+    await expect(second).toHaveFocus();
+    const name = second?.querySelector("td");
+    await expect(second && getComputedStyle(second).outlineStyle).toBe("solid");
+    await expect(name && getComputedStyle(name).outlineStyle).toBe("solid");
+  },
+};
+
+export const RowFocusDark: Story = { ...RowFocus, globals: { theme: "dark" } };

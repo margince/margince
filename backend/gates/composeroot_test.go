@@ -81,7 +81,8 @@ const (
 	// unexported knowledge ingest worker.
 	// Raised by 1 test file for the retention job's purge cases, which drive the
 	// unexported job worker.
-	composeRootTestFiles = 1_942
+	// Raised by 1 for the deal owner hand-over cases.
+	composeRootTestFiles = 1_943
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -193,9 +194,21 @@ const (
 	// the history folder case drives with a fake Graph API.
 	// Raised by 151 for the WhatsApp Embedded Signup start and callback, which
 	// bind the unexported state signer, nonce cookie and grantor check.
-	// Raised by 10 for the Telegram poll worker, whose batch transaction records
-	// the business links compose/telegramlinks recovers before it opens.
-	composeRootProductionLines = 234_064
+	// Raised by 4 for the meeting plan case naming who wrote each claim's source.
+	// Raised by 10 for main's Telegram poll worker, whose batch transaction
+	// records the business links compose/telegramlinks recovers before it opens.
+	// Raised by 30 for develop's contact brief case naming who wrote each claim's
+	// source, through the unexported fixture author.
+	// Raised by 6 for that case carrying the writer's contact id beside the name.
+	// Raised by 17 for the Zalo client the channel surface now wires. The rest is
+	// the Meta and Zalo fakes the channel tests swap in, which need its handlers.
+	// Raised by 3 for the logged activity's deal choice keeping only deals the
+	// caller may file on.
+	// Raised by 4 for the capture deal candidates subpackage: its imports and keyed literals.
+	// Raised by 11 for the deal owner hand-over of a deal's open system tasks and
+	// the nightly check's repair of one it missed.
+	// Raised by 5 for the poll time the Telegram poll worker records.
+	composeRootProductionLines = 234_096
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -236,7 +249,15 @@ const (
 	// stage chart case, which drive the unexported analytics run and evaluator.
 	// Raised by 50 for the extension job pause case and the related deals gate
 	// cases, which drive the unexported job worker and the contact handlers.
-	composeRootTestLines = 364_624
+	// Raised by 26 for the WhatsApp signup's missing-vault case, which drives the unexported Server fields.
+	// Raised by 55 for develop's contact brief case on a note no contact wrote,
+	// which reuses the unexported relationship fixture.
+	// Raised by 1 test line measured when that case met main in the sync.
+	// Raised by 385 test lines for the deal owner hand-over cases, which drive
+	// the unexported nightly check, the overnight sweep and the decision seam.
+	// Raised by 69 test lines for the poll-time cases, which drive the
+	// unexported Telegram poll worker.
+	composeRootTestLines = 365_160
 )
 
 // A read under these floors stopped early or read the wrong place, and would

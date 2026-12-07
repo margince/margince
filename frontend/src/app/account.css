@@ -91,16 +91,13 @@
   text-decoration: none;
   cursor: pointer;
 }
-.acctrow:hover {
+.acctrow:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }
 .acctrow:disabled {
   opacity: 0.6;
   cursor: default;
-}
-.acctrow:disabled:hover {
-  background: transparent;
 }
 .acctrow:focus-visible {
   outline: var(--focus-ring);

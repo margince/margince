@@ -723,7 +723,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_sync_state
 
-8 columns · primary key `(connection_id)` · referenced by 0 foreign keys
+11 columns · primary key `(connection_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -732,9 +732,12 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `failing_since` | `timestamp with time zone` |  |  |
 | `last_delivery_at` | `timestamp with time zone` |  |  |
 | `last_error_class` | `text` |  | One of `rate_limited`, `unreachable`, `auth`, `history_gone`, `forbidden`, `internal`. |
+| `last_refused_at` | `timestamp with time zone` |  |  |
 | `last_success_at` | `timestamp with time zone` |  |  |
 | `last_synced_at` | `timestamp with time zone` |  |  |
 | `next_sync_at` | `timestamp with time zone`, default `now()` | yes |  |
+| `refused_deliveries` | `integer`, default `0` | yes |  |
+| `refused_since` | `timestamp with time zone` |  |  |
 
 **Points at**
 
@@ -879,7 +882,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## channel_connection
 
-23 columns · primary key `(id)` · referenced by 4 foreign keys
+25 columns · primary key `(id)` · referenced by 4 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -895,6 +898,8 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `connected_by` | `uuid` | yes | Points at `app_user.id`. |
 | `credential_ref` | `text` | yes |  |
 | `events_credential_ref` | `text` |  |  |
+| `last_polled_at` | `timestamp with time zone` |  |  |
+| `last_update_at` | `timestamp with time zone` |  |  |
 | `owner_user_id` | `uuid` |  | Points at `app_user.id`. |
 | `ownership` | `text`, default `'workspace'::text` | yes | One of `workspace`, `member`. |
 | `parent_connection_id` | `uuid` |  | Points at `channel_connection.id`. |
@@ -941,7 +946,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `home_read_fence_business_connection`: `AFTER UPDATE FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
-- `trg_channel_connection_updated`: `BEFORE UPDATE FOR EACH ROW WHEN (((to_jsonb(old.*) - 'poll_offset') IS DISTINCT FROM (to_jsonb(new.*) - 'poll_offset'))) EXECUTE FUNCTION set_updated_at_bump_version()`
+- `trg_channel_connection_updated`: `BEFORE UPDATE FOR EACH ROW WHEN (((((to_jsonb(old.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') IS DISTINCT FROM (((to_jsonb(new.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at'))) EXECUTE FUNCTION set_updated_at_bump_version()`
 
 ## raw_capture
 

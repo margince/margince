@@ -38,6 +38,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo/zalotest"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -172,12 +174,12 @@ func (f *fakeTelegramAPI) DeleteWebhook(context.Context, string) error {
 	return nil
 }
 
-// WebhookRegistered: these bots arrive with none, which is the ordinary case.
+// WebhookInfo: these bots arrive with none, which is the ordinary case.
 // Recorded like every other call, so a suite asserting the provider sequence
 // sees the ask rather than only its consequence.
-func (f *fakeTelegramAPI) WebhookRegistered(context.Context, string) (bool, error) {
+func (f *fakeTelegramAPI) WebhookInfo(context.Context, string) (telegram.WebhookInfo, error) {
 	f.record("getWebhookInfo")
-	return false, nil
+	return telegram.WebhookInfo{}, nil
 }
 
 // GetUpdates answers the offset contract: everything still held at or above
@@ -242,6 +244,10 @@ type telegramEnv struct {
 	conn capture.ChannelConnection
 	// zaloAPI answers a Zalo worker's profile reads, so no test reaches Zalo.
 	zaloAPI *zaloProfiles
+	// zaloGrants answers the credential check of a Zalo connect, and graph
+	// the checks of a WhatsApp number.
+	zaloGrants *zalotest.Zalo
+	graph      *whatsapptest.Graph
 }
 
 // setupTelegram boots the api composition with the channel surface live and then

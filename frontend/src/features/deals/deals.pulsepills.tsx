@@ -1,5 +1,6 @@
 import { DealStatusBadge } from "../../components/dealstatusbadge";
 import { Badge } from "../../design-system/atoms";
+import { StatusBadge } from "../../design-system/statusbadge";
 import { useT } from "../../i18n";
 import type { Deal } from "./deals";
 
@@ -15,9 +16,11 @@ export function DealPulsePills({
   return (
     <>
       {yourMove && (
-        <Badge tone="warning" dot>
-          {t("deal.standing.teamReply")}
-        </Badge>
+        <StatusBadge
+          kind="attention"
+          label={t("deal.standing.teamReply")}
+          dot
+        />
       )}
       <DealStatusBadge status={status} />
       {archived && <Badge>{t("deal.archived")}</Badge>}

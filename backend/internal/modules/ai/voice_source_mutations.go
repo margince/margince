@@ -107,7 +107,7 @@ func (s *VoiceStore) updateVoiceSource(ctx context.Context, tx pgx.Tx, profileID
 		return VoiceCorpusSource{}, CorpusSummary{}, err
 	}
 	if before.ArchivedAt != nil {
-		return VoiceCorpusSource{}, CorpusSummary{}, apperrors.ErrArchived
+		return VoiceCorpusSource{}, CorpusSummary{}, auth.Archived("voice_corpus_source")
 	}
 	if in.IfVersion != nil && *in.IfVersion != before.Version {
 		return VoiceCorpusSource{}, CorpusSummary{}, apperrors.ErrVersionSkew

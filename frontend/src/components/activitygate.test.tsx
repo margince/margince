@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { sessionOptions } from "../lib/session";
 import { meFixture } from "../testing/mefixture";
 import {
+  contactOnSight,
   useActivityGate,
   useWritingVerbOffered,
   writableTarget,
@@ -105,5 +106,22 @@ describe("useActivityGate", () => {
         { writable: true },
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("contactOnSight", () => {
+  const gateFor = (contact: object | null) =>
+    renderHook(() => useActivityGate("contact", contactOnSight(contact)), {
+      wrapper: withMe({
+        allow: { activity: ["read", "create"], contact: ["read", "update"] },
+      }),
+    }).result.current;
+
+  it("does not refuse a call ahead of time for a contact the reader may not change", () => {
+    expect(gateFor({ attachable: false }).refusalKey).toBeUndefined();
+  });
+
+  it("waits for a contact that is still loading", () => {
+    expect(gateFor(null).pending).toBe(true);
   });
 });

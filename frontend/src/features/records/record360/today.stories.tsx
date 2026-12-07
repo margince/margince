@@ -206,7 +206,7 @@ export const FoundMoveNarrowRefusedAndLongBasis: Story = {
               <span className="today-verb">
                 <Button
                   variant="ghost"
-                  reason="Asking a colleague for context isn't available yet"
+                  reason="Asking a colleague for context is not available yet"
                 >
                   Ask for context
                 </Button>

@@ -24,10 +24,9 @@ package gates
 // unrelated sentence. Reachability is the property that actually matters to a
 // reader, and it is the one derived from the tree rather than from a list here.
 //
-// There is no skip-list. A page that should not be advertised is still a page a
-// reader can arrive at, so the answer is a line in the index saying what it is —
-// which is what docs/evidence/ got — and not an exemption here, because an
-// exemption is the second place a census learns to under-report.
+// There is no skip-list. A reader can still arrive at a page nobody advertises,
+// so it gets a line in the index saying what it is. An exemption here would be
+// the second place a census learns to under-report.
 
 import (
 	"os"
