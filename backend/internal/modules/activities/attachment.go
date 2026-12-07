@@ -483,7 +483,7 @@ func ensureContractFileable(ctx context.Context, tx pgx.Tx, contractID *ids.UUID
 	if contractID == nil {
 		return nil
 	}
-	if err := auth.Require(ctx, contractTable, principal.ActionRead); err != nil {
+	if err := auth.Require(ctx, "contract", principal.ActionRead); err != nil {
 		return err
 	}
 	anchor, anchorID, err := auth.ContractAnchorTx(ctx, tx, *contractID)

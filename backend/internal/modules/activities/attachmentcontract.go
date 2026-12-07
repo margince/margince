@@ -127,7 +127,7 @@ func authorizeContractFiling(
 // Then write authority on its deal or company (denied when visible only). Last,
 // an archived agreement answers Archived, for a filing and a detach alike.
 func ensureContractWritable(ctx context.Context, tx pgx.Tx, contractID ids.UUID) error {
-	if err := auth.Require(ctx, contractTable, principal.ActionUpdate); err != nil {
+	if err := auth.Require(ctx, "contract", principal.ActionUpdate); err != nil {
 		return err
 	}
 	anchor, anchorID, err := auth.ContractAnchorTx(ctx, tx, contractID)
