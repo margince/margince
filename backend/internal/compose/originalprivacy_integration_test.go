@@ -11,6 +11,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -21,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/originalstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -255,5 +258,30 @@ func TestMissingOriginalDoesNotBlockTheDocumentLinkRepairCursor(t *testing.T) {
 		return nil
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The stored-key id never changes once set, so the original store's request
+// binding reads it for the first request and opens no transaction after that.
+func TestTheOriginalStoreBindsARequestWithoutATransaction(t *testing.T) {
+	e := integration.Setup(t)
+	bound := false
+	handler := originalStorageHTTP(e.Pool, blobstore.NewMemory(), http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		_, err := originalstore.Objects(r.Context())
+		bound = err == nil
+	}))
+	for request := range 2 {
+		ctx, meter := database.WithStatementMeter(e.Admin())
+		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/v1/me", nil).WithContext(ctx))
+		if !bound {
+			t.Fatal("the request carried no original store")
+		}
+		cost := meter.Cost()
+		if request == 0 && cost.Transactions == 0 {
+			t.Fatal("the first request read no stored-key id, so this test checks nothing")
+		}
+		if request == 1 && cost.Transactions != 0 {
+			t.Errorf("a later request opened %d transactions to bind the original store, want 0", cost.Transactions)
+		}
 	}
 }

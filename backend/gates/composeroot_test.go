@@ -280,7 +280,9 @@ const (
 	// Raised by 73 for the late VAT binding cases and the composed-kind posture
 	// case, which drive the unexported store queues and job registry.
 	// Raised by 2 for develop's two root tests that now run in parallel too.
-	composeRootTestLines = 369_585
+	// Raised by 28 test lines for the original store's request binding case,
+	// which drives the unexported middleware.
+	composeRootTestLines = 369_613
 )
 
 // A read under these floors stopped early or read the wrong place, and would

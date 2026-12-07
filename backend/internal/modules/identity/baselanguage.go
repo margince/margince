@@ -88,6 +88,9 @@ func BaseLanguageForPrompt(ctx context.Context, pool *pgxpool.Pool) string {
 	if !may {
 		return lang
 	}
+	if admitted, ok := admittedBaseLanguage(ctx); ok {
+		return admitted
+	}
 	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		resolved, err := BaseLanguageOf(ctx, tx)
 		if err != nil {
@@ -160,4 +163,20 @@ func baseLanguageReader(ctx context.Context) (context.Context, bool) {
 		return ctx, false
 	}
 	return readCtx, true
+}
+
+type admittedBaseLanguageKey struct{}
+
+// withAdmittedBaseLanguage binds the base language the request's admission
+// read. It is as current as the session read, so it needs no invalidation.
+func withAdmittedBaseLanguage(ctx context.Context, lang string) context.Context {
+	if !textlang.Known(lang) {
+		return ctx
+	}
+	return context.WithValue(ctx, admittedBaseLanguageKey{}, lang)
+}
+
+func admittedBaseLanguage(ctx context.Context) (string, bool) {
+	lang, ok := ctx.Value(admittedBaseLanguageKey{}).(string)
+	return lang, ok
 }
