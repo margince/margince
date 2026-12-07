@@ -427,12 +427,6 @@ type outboundChannelMessage struct {
 // activity is the timeline row the reply commits — the row that makes the sent
 // message survive a page reload, which is the whole reason the rep can trust the
 // surface.
-//
-// It carries NO natural key, and that is a statement rather than an omission: a
-// bot has no companion app filing an echo of the sent message back into capture
-// (design §6.4), so there is no second copy for a (source_system, source_id) key
-// to collapse onto. The provider's own message id lands on the delivery row,
-// where the receipt is recorded.
 func (m outboundChannelMessage) activity() LogActivityInput {
 	direction := "outbound"
 	return SentRecord(LogActivityInput{
@@ -443,13 +437,11 @@ func (m outboundChannelMessage) activity() LogActivityInput {
 		// provider to separate one transport from another — so an outbound leg
 		// filed with either half wrong is a conversation the next inbound
 		// message cannot match into.
-		Kind:            KindMessage,
-		ChannelProvider: m.provider,
-		Body:            &m.in.Body,
-		Direction:       &direction,
-		Links:           m.links,
-		// A send's links are what its caller named, and probeLinkTargets
-		// answered for them before this insert.
+		Kind:             KindMessage,
+		ChannelProvider:  m.provider,
+		Body:             &m.in.Body,
+		Direction:        &direction,
+		Links:            m.links,
 		LinksFromRequest: true,
 		Source:           sourceManual,
 		// The same conversation the anchor is filed under: capture's

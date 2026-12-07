@@ -18,8 +18,8 @@ import (
 )
 
 // filedChatEntitySQL is the legal entity of the connection that filed the
-// chat message aliased a: the business account its row names, or the bot
-// whose own thread key it carries ("<provider>:<bot id>:<chat>").
+// chat message aliased a. That is the business account its row names, or the
+// bot whose own thread key it carries ("<provider>:<bot id>:<chat>").
 var filedChatEntitySQL = `coalesce(
 	(SELECT ` + storekit.ChannelEntitySQL("link") + ` FROM channel_connection link WHERE link.id = a.business_chat_link_id),
 	(SELECT ` + storekit.ChannelEntitySQL("bot") + ` FROM channel_connection bot
@@ -32,9 +32,9 @@ var filedChatEntitySQL = `coalesce(
 var unstampedChatsSQL = `FROM activity a WHERE a.legal_entity_id IS NULL AND a.kind = '` + KindMessage + `'
 	AND a.source_system = a.channel_provider AND ` + filedChatEntitySQL + ` IS NOT NULL`
 
-// ChatEntitiesDataTask gives chat messages filed before connections named a
-// legal entity the entity of their connection, so the consent check reads a
-// customer's message to the bot as written to that company.
+// ChatEntitiesDataTask stamps older chat messages with the legal entity of
+// their connection. The consent check then reads a customer's message to the
+// bot as written to that company.
 func ChatEntitiesDataTask() datatask.Task {
 	return datatask.Task{
 		ID: "core/1796602690_chat_sending_companies", Version: 1,

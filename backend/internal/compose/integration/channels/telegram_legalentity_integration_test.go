@@ -6,8 +6,8 @@
 package channels
 
 // A customer who wrote to the company's bot can be answered when the install
-// trades as two legal entities. The bot speaks for one entity, capture stamps
-// it on what the bot files, and a reply through the bot goes out for it, so the
+// has two legal entities. The bot speaks for one entity. Capture stamps it on
+// what the bot files, and a reply through the bot goes out for it. So the
 // consent check finds the customer's message for the company that answers.
 
 import (

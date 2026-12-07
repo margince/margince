@@ -62,7 +62,7 @@ func LegalEntityOfSQL(user string) string {
 }
 
 // ChannelEntitySQL is the legal entity the channel_connection row aliased conn
-// speaks for: the live entity an admin set on it, else its owner's, else the
+// speaks for. That is the live entity an admin set, else its owner's, else the
 // default. Capture stamps it on what the connection files, and a reply through
 // the connection goes out for it.
 func ChannelEntitySQL(conn string) string {
