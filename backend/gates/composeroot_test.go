@@ -281,8 +281,10 @@ const (
 	// case, which drive the unexported store queues and job registry.
 	// Raised by 2 for develop's two root tests that now run in parallel too.
 	// Raised by 29 test lines for the original store's request binding case,
-	// which drives the unexported middleware.
-	composeRootTestLines = 369_614
+	// which drives the unexported middleware. Raised by 14 test lines for the
+	// CanReadAs and CanWriteAs cases on a delivery, which mint the unexported
+	// call runtime.
+	composeRootTestLines = 369_628
 )
 
 // A read under these floors stopped early or read the wrong place, and would
