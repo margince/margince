@@ -20,6 +20,7 @@ import (
 // request answered in it opens no transaction of its own. A change to the
 // setting applies from the next request.
 func TestTheAdmissionCarriesTheCurrentBaseLanguage(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "admitted-language")
 	token := e.signIn(t, "device")
 	cfg := unlockedConfig(t, e.pool)

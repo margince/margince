@@ -264,6 +264,7 @@ func TestMissingOriginalDoesNotBlockTheDocumentLinkRepairCursor(t *testing.T) {
 // The stored-key id never changes once set, so the original store's request
 // binding reads it for the first request and opens no transaction after that.
 func TestTheOriginalStoreBindsARequestWithoutATransaction(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	bound := false
 	handler := originalStorageHTTP(e.Pool, blobstore.NewMemory(), http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
