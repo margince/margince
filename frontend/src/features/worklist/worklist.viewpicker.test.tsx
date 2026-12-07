@@ -11,7 +11,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "../../testing/queryrender";
 import { day } from "../../testing/worklist.testkit";
 import type { Worklist } from "./worklist.queries";
-import { WorklistViewPicker } from "./worklist.views";
+import { viewHeadline, WorklistViewPicker } from "./worklist.views";
 
 afterEach(() => {
   cleanup();
@@ -79,4 +79,35 @@ it("draws every count that is exact as a plain number", () => {
   for (const name of ["Today, 12", "Decisions, 4", "System, 2"]) {
     expect(views.getByRole("button", { name: named(name) })).toBeVisible();
   }
+});
+
+it("reads a floor the same as the view's headline once more rows load", () => {
+  const counts: Count[] = [
+    { category: "decisions", considered: 2, shown: 2, more_available: true },
+  ];
+  const loaded = [1, 2, 3].map((n) => ({
+    id: `decision-${n}`,
+    occurred_precision: "instant" as const,
+    source: "task" as const,
+    category: "decisions" as const,
+    level: 4,
+    consequence: "task_slips" as const,
+    title: `Decide ${n}`,
+    because: [],
+    actions: [],
+  }));
+  const page = day({ counts, summary: TOTAL });
+  renderWithQueryClient(
+    <WorklistViewPicker
+      day={page}
+      loaded={loaded}
+      view="decisions"
+      onView={() => {}}
+    />,
+  );
+  const views = within(screen.getByRole("group", { name: "Work view" }));
+  expect(
+    views.getByRole("button", { name: named("Decisions, 3+") }),
+  ).toBeVisible();
+  expect(viewHeadline(page, "decisions", "en", loaded)).toContain("3+");
 });

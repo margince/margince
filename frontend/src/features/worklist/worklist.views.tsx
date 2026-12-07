@@ -73,25 +73,36 @@ export function viewHeadline(
   });
 }
 
-/** Today, Decisions and System, each with its count, or the floor it counted. */
-export function WorklistViewPicker({
-  day,
-  view,
-  onView,
-}: Readonly<{
-  day: Worklist;
-  view: WorklistView;
-  onView: (next: WorklistView) => void;
-}>) {
-  const t = useT();
+/**
+ * Each view's figure for its tab. It is the headline's own figure, loaded rows
+ * included, so a tab and its headline never read two floors.
+ */
+export function viewFigures(day: Worklist, loaded: readonly WorklistItem[]) {
   const counts: Partial<Record<WorklistView, number>> = {};
   const floors: Partial<Record<WorklistView, boolean>> = {};
   for (const option of WORKLIST_VIEWS) {
-    const figure = viewCount(day, option);
+    const figure = loadedFigure(day, "all", loaded, option);
     if (figure === undefined) continue;
     counts[option] = figure.count;
     floors[option] = figure.floor;
   }
+  return { counts, floors };
+}
+
+/** Today, Decisions and System, each with its count, or the floor it counted. */
+export function WorklistViewPicker({
+  day,
+  loaded = [],
+  view,
+  onView,
+}: Readonly<{
+  day: Worklist;
+  loaded?: readonly WorklistItem[];
+  view: WorklistView;
+  onView: (next: WorklistView) => void;
+}>) {
+  const t = useT();
+  const { counts, floors } = viewFigures(day, loaded);
   return (
     <SegmentedControl
       options={WORKLIST_VIEWS}

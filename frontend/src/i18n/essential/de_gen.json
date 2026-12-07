@@ -5352,6 +5352,7 @@
   "worklist.rowMenu": "Weitere Aktionen für {title}",
   "worklist.filter.label": "Arbeitstyp",
   "worklist.filter.all": "Alle",
+  "worklist.filter.allTypes": "Alle Typen",
   "worklist.filter.customer_waiting": "Kontakt wartet",
   "worklist.filter.leads": "Akquise",
   "worklist.filter.deals_at_risk": "Gefährdete Deals",

@@ -71,7 +71,7 @@ var momentWords = struct {
 	Meeting:           langcopy.Phrase{En: "Meeting", De: "die Besprechung", Vi: "Cuộc họp"},
 	Prepare:           langcopy.Phrase{En: "Prepare for %s", De: "Auf %s vorbereiten", Vi: "Chuẩn bị cho %s"},
 	PrepareWhy:        langcopy.Phrase{En: "Prepare before the meeting, not after.", De: "Vor der Besprechung vorbereiten, nicht danach.", Vi: "Chuẩn bị trước cuộc họp, không phải sau đó."},
-	Brief:             langcopy.Phrase{En: "Open meeting brief", De: "Besprechungsvorbereitung öffnen", Vi: "Mở bản chuẩn bị cuộc họp"},
+	Brief:             langcopy.Phrase{En: "Open meeting brief", De: "Besprechungsvorbereitung öffnen", Vi: "Mở bản tóm tắt trước cuộc họp"},
 	Agenda:            langcopy.Phrase{En: "Draft agenda", De: "Tagesordnung entwerfen", Vi: "Soạn chương trình họp"},
 	Replied:           langcopy.Phrase{En: "They wrote back; your last message was %d days earlier", De: "Eine Antwort ist eingegangen; Ihre letzte Nachricht lag %d Tage davor", Vi: "Họ đã trả lời; tin nhắn gần nhất của bạn được gửi trước đó %d ngày"},
 	RepliedWhy:        langcopy.Phrase{En: "Their latest message has no later outgoing message recorded. Your last recorded message is older than the re-engagement rule allows.", De: "Nach der letzten Nachricht dieses Kontakts ist keine ausgehende Nachricht erfasst. Ihre letzte erfasste Nachricht liegt länger zurück, als die Regel zur erneuten Kontaktaufnahme vorsieht.", Vi: "Chưa ghi nhận tin nhắn gửi đi sau tin nhắn gần nhất của họ. Tin nhắn gần nhất của bạn đã quá thời hạn theo quy tắc liên hệ lại."},

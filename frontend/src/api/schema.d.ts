@@ -15866,6 +15866,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shared-mailboxes/{id}/history-import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a shared mailbox's history import, the scope and AI cost before the spend.
+         * @description Returns what `POST /connectors/{provider}/backfill/preview` returns for a personal mailbox:
+         *     the provider-side message count for the window and the projected AI cost. Starting the
+         *     import is `POST /shared-mailboxes/{id}/history-import`. A provider outage surfaces as `502`.
+         *
+         *     Admin only, in a signed-in session.
+         */
+        post: operations["previewSharedMailboxHistoryImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/connectors/{provider}/signature-enrichment": {
         parameters: {
             query?: {
@@ -95565,6 +95592,46 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    previewSharedMailboxHistoryImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedMailboxHistoryImportRequest"];
+            };
+        };
+        responses: {
+            /** @description The window's estimated scope and cost. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillPreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Provider unreachable; the estimate needs the provider (`code: provider_unreachable`). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     setConnectorSignatureEnrichment: {
