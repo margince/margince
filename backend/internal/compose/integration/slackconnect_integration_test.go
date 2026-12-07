@@ -71,6 +71,7 @@ func workspaceDistribution(t *testing.T, e *apptest.AppEnv) string {
 // Starting a Slack install asks for consent and changes nothing yet: the
 // catch-up profile moves only when the bot is installed.
 func TestStartingASlackInstallLeavesTheCatchUpProfileUntilConsent(t *testing.T) {
+	t.Parallel()
 	e := setupSlackInstall(t)
 	selectTeamChat(t, e, map[string]any{"provider": "slack", "slack_distribution": "internal"})
 	var started struct {
@@ -86,6 +87,7 @@ func TestStartingASlackInstallLeavesTheCatchUpProfileUntilConsent(t *testing.T) 
 }
 
 func TestASlackInstallIsRefusedUntilSlackIsTheSelectedService(t *testing.T) {
+	t.Parallel()
 	e := setupSlackInstall(t)
 	selectTeamChat(t, e, map[string]any{"provider": "slack", "slack_distribution": "internal"})
 	selectTeamChat(t, e, map[string]any{"provider": "teams"})

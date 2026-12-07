@@ -48,9 +48,7 @@ func TestAnInstalledSlackBotKeepsItsProfileOnlyWhileSlackIsSelected(t *testing.T
 	} {
 		t.Run(name, func(t *testing.T) {
 			profiles := &recordedProfiles{selection: tc.selection}
-			if err := KeepSlackHistoryProfile(context.Background(), profiles, consented, at); err != nil {
-				t.Fatal(err)
-			}
+			KeepSlackHistoryProfile(context.Background(), profiles, consented, at)
 			if len(profiles.written) != tc.want || (tc.want == 1 && profiles.written[0] != "non_marketplace") {
 				t.Fatalf("wrote %v, want %d write of non_marketplace", profiles.written, tc.want)
 			}

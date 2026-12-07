@@ -6,10 +6,13 @@ package chatsync
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
@@ -18,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/slack"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/teams"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/teamchat"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -180,17 +184,28 @@ type SlackProfiles interface {
 	SetWorkspaceHistoryProfile(ctx context.Context, selected teamchat.Selection, distribution string, at time.Time) error
 }
 
+// CheckSlackSelected refuses a Slack install before consent with the rule
+// every other writer applies: another service selected, or none, is a 409.
+func CheckSlackSelected(ctx context.Context, db *database.DB) error {
+	return db.Tx(ctx, func(tx pgx.Tx) error {
+		return teamchat.Check(ctx, tx, chatlinks.ProviderSlack)
+	})
+}
+
 // KeepSlackHistoryProfile records the consented distribution as the
 // workspace's once the bot is installed, and not before. A consent that is
 // cancelled or fails leaves the live catch-up limits as they were. The
 // selection read now fences it, so a service changed since writes nothing.
-func KeepSlackHistoryProfile(ctx context.Context, profiles SlackProfiles, profile *chatwire.HistoryProfile, at time.Time) error {
+// The bot already holds the profile sealed with it, so a failure is logged.
+func KeepSlackHistoryProfile(ctx context.Context, profiles SlackProfiles, profile *chatwire.HistoryProfile, at time.Time) {
 	selection, err := profiles.MessengerSelection(ctx)
+	if err == nil && (selection.Version == 0 || selection.Provider != chatlinks.ProviderSlack) {
+		return
+	}
+	if err == nil {
+		err = profiles.SetWorkspaceHistoryProfile(ctx, selection, profile.Distribution, at)
+	}
 	if err != nil {
-		return err
+		slog.Default().WarnContext(ctx, "slack: the bot is installed, but the workspace catch-up profile was not updated", "err", err)
 	}
-	if selection.Version == 0 || selection.Provider != chatlinks.ProviderSlack {
-		return nil
-	}
-	return profiles.SetWorkspaceHistoryProfile(ctx, selection, profile.Distribution, at)
 }
