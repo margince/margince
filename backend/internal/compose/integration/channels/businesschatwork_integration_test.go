@@ -142,7 +142,13 @@ func TestBusinessChatWorkStaysSharedThroughItsLifecycle(t *testing.T) {
 			if got := onlyBusinessReply(t, r.worklist(outside, t).Queue); got == nil {
 				t.Fatal("a new message after explicit completion did not open work")
 			}
-			r.e.WsExec(t, `UPDATE channel_connection SET status = 'disconnected' WHERE id = @link`, pgx.StrictNamedArgs{"link": link})
+			for _, ending := range accountEndings {
+				if ending.provider == provider {
+					ending.end(t, r, link)
+					break
+				}
+			}
+			requireNoOpenReplyWork(t, r, link)
 			if got := onlyBusinessReply(t, r.worklist(outside, t).Queue); got != nil {
 				t.Fatalf("disconnected account still has work: %+v", got)
 			}
