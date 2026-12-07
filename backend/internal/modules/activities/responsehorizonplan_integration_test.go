@@ -42,6 +42,8 @@ type planNode struct {
 	IndexCond    string  `json:"Index Cond"`
 	PlanRows     float64 `json:"Plan Rows"`
 	Filter       string  `json:"Filter"`
+	// Parent is how the node feeds its parent: Outer, Inner, Member or SubPlan.
+	Parent string `json:"Parent Relationship"`
 	// Filled only by EXPLAIN ANALYZE.
 	ActualRows      float64    `json:"Actual Rows"`
 	ActualLoops     float64    `json:"Actual Loops"`

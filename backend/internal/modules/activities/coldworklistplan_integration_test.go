@@ -8,6 +8,7 @@ package activities
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -54,17 +55,45 @@ func TestASeatsPageReadsItsOwnMailNotTheTeamsHorizon(t *testing.T) {
 		if judged == 0 {
 			t.Fatal("the page judged no mail, so the seat's young mail is not on it and this test checks nothing")
 		}
-		paths := activityPaths(plan)
-		for _, path := range strings.Split(paths, ", ") {
-			if !strings.HasSuffix(path, " activity_pkey") {
-				t.Errorf("the page read activity by %s for a seat with 2 young mails, not by id alone", paths)
-				break
-			}
+		if indexes := candidateIndexes(plan); len(indexes) == 0 || slices.ContainsFunc(indexes, func(index string) bool { return index != "activity_pkey" }) {
+			t.Errorf("the page read activity by %v for a seat with 2 young mails, not by id alone", indexes)
 		}
 		if read > 4*pageCap {
 			t.Errorf("the page read %v messages and judged %v for a seat with 2 young mails", read, judged)
 		}
 	})
+}
+
+// candidateIndexes names every index the plan reads the candidate activity by,
+// a bitmap's own index scans included.
+func candidateIndexes(plan planNode) []string {
+	var out []string
+	plan.walk(func(n planNode) {
+		if n.RelationName != "activity" || planCopySuffix.ReplaceAllString(n.Alias, "") != "a" {
+			return
+		}
+		if n.IndexName != "" {
+			out = append(out, n.IndexName)
+		}
+		out = append(out, bitmapIndexes(n)...)
+	})
+	return out
+}
+
+// bitmapIndexes names the index scans a bitmap heap scan combines, leaving out
+// the subplans its filter runs.
+func bitmapIndexes(n planNode) []string {
+	var out []string
+	for _, child := range n.Plans {
+		switch {
+		case child.Parent != "Outer" && child.Parent != "Member":
+		case child.NodeType == "Bitmap Index Scan":
+			out = append(out, child.IndexName)
+		default:
+			out = append(out, bitmapIndexes(child)...)
+		}
+	}
+	return out
 }
 
 // A statement tests its activities against its one gated set by a hashed
