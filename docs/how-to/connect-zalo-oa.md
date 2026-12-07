@@ -52,7 +52,9 @@ key. Verify real signed payloads and native OA Admin replies before qualifying t
 
 ## Connect the account
 
-An admin sends `POST /v1/channel-connections/zalo-oa` with the values above, a display name and `readerTeamId`.
+On the screen, an admin chooses **Add customer channel** and then **Zalo Official Account**, or **Set up** on the
+**Official Account** row of an empty **Zalo Official Account** card. The steps end in this request. An admin sends
+`POST /v1/channel-connections/zalo-oa` with the values above, a display name and `readerTeamId`.
 The server first answers what it can decide alone: a missing value, an OA that is already connected, a reader team
 it would refuse. Then it checks the tokens with Zalo:
 

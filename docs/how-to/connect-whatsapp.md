@@ -27,8 +27,9 @@ and `/channel-events/whatsapp`).
 
 ## Connect the number
 
-In **Settings → Integrations → Messaging accounts → WhatsApp Business**, an admin chooses **Connect account**. Its
-first step lists where in Meta each value is, with a link to the page and to Meta's guide. When **Connect with Meta**
+In **Settings → Integrations → Messaging accounts**, an admin chooses **Add customer channel** and then
+**WhatsApp Business**. On a **WhatsApp Business** card with no number yet, **Set up** on its **WhatsApp number** row
+opens the same steps. Their first step lists where in Meta each value is, with a link to the page and to Meta's guide. When **Connect with Meta**
 is on offer, that list is folded under **Where to find each detail in Meta**, which the admin opens first. The admin then chooses
 **Enter details**, enters the WhatsApp Business Account id, the access token and the app secret, and chooses **Find numbers**. The server reads
 `GET /{waba-id}/phone_numbers` from Meta, page by page, with that token (`POST /v1/channel-connections/whatsapp/phone-numbers`).
@@ -95,7 +96,8 @@ What the operator sets up once:
    configuration id.
 3. The callback address listed under the app's redirect URIs in Margince
    (`<api base>/v1/channel-connections/whatsapp/signup/callback`) in **Valid OAuth Redirect URIs**.
-4. In Margince, the app id, app secret and configuration id in **Meta app for WhatsApp**
+4. In Margince, the app id, app secret and configuration id in **Meta app for WhatsApp**, the row in the
+   **Connect with Meta** group of the **WhatsApp Business** card
    (`PUT /v1/installation/oauth-apps/meta` with `client_id`, `client_secret` and `config_id`). The secret is sealed.
 5. A connector state key (`--connector-state-key`) and `--public-base-url`, as every OAuth connect needs.
 

@@ -18,7 +18,8 @@ what each step does on the server, and what each failure means. The REST surface
 
 ## Connect the bot
 
-An admin opens **Settings → Integrations** and connects the Dispact bot with the web address and the
+An admin opens **Settings → Integrations → Messaging accounts**. Once Dispact is the service in use, the
+**Company service** card holds the **Dispact bot** row. **Set up** on that row asks for the web address and the
 token. The server then does three things in order:
 
 1. It calls `GET /api/bot/me` on the address with the token. A refused token answers `400`
@@ -95,8 +96,8 @@ worker reads that bot's channels at once.
 1. Install the app from the manifest as above. Its `events` block names the URL and the notice types:
    `message.created`, `thread.replied`, `message.updated` and `channel.archived`.
 2. Dispact shows the app's events secret once, at install. It starts with `whsec_`.
-3. An admin pastes it into **Events secret** when connecting the bot, or with **Replace token** on a
-   bot already connected. The secret is sealed in the credential store beside the token, and the bot's
+3. An admin pastes it into **Events secret** when connecting the bot, or with **Replace token** in the
+   **…** menu of the **Dispact bot** row. The secret is sealed in the credential store beside the token, and the bot's
    row shows only `eventsSecretSet: true`. A replacement with the field left empty keeps the saved
    secret. Disconnecting the bot destroys both. Setting or replacing the secret is in the audit log of
    the connection.

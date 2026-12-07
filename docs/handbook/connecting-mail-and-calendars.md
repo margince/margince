@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/capture/health.go frontend/src/app/capturehealthbanner.tsx frontend/src/features/capture/connectors.tsx frontend/src/features/capture/imap-connect-form.tsx frontend/src/features/capture/imap-send-fields.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/backfill.tsx backend/internal/modules/capture/registry_connections.go backend/internal/modules/capture/oauthflow backend/internal/modules/capture/backfill.go backend/internal/modules/capture/historybaseline.go frontend/src/features/capture/connection-service.tsx frontend/src/features/capture/connection-stop.tsx backend/internal/modules/capture/gdocs backend/internal/modules/capture/meetingnotes.go backend/internal/modules/capture/meetingnotesread.go backend/internal/modules/capture/meetingnotesmail.go backend/internal/modules/activities/meetingnotes.go backend/internal/modules/activities/meetingnotesmail.go backend/internal/compose/connectors_sharedconsent.go backend/internal/compose/connectors_picture.go -->
+<!-- describes: backend/internal/modules/capture/health.go frontend/src/app/capturehealthbanner.tsx frontend/src/features/capture/connectors.tsx frontend/src/features/capture/imap-connect-form.tsx frontend/src/features/capture/imap-send-fields.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.telegramchannel.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/backfill.tsx backend/internal/modules/capture/registry_connections.go backend/internal/modules/capture/oauthflow backend/internal/modules/capture/backfill.go backend/internal/modules/capture/historybaseline.go frontend/src/features/capture/connection-service.tsx frontend/src/features/capture/connection-stop.tsx backend/internal/modules/capture/gdocs backend/internal/modules/capture/meetingnotes.go backend/internal/modules/capture/meetingnotesread.go backend/internal/modules/capture/meetingnotesmail.go backend/internal/modules/activities/meetingnotes.go backend/internal/modules/activities/meetingnotesmail.go backend/internal/compose/connectors_sharedconsent.go backend/internal/compose/connectors_picture.go -->
 # Connecting your mailbox and calendar
 
 Capture reads mail and meetings only from an account you connect. This page shows how to connect Google, Microsoft 365 or another mail host. It also shows what each connection tells you, how to reconnect or disconnect one, and how to import your older mail. What happens to a message once it arrives is in [Capture](capture.md).
@@ -216,9 +216,9 @@ check.
 
 ## The company's Telegram bot
 
-One Telegram bot receives and sends messages for the whole company. It sits on
-**Settings → Integrations** in the **Telegram bot** card. Only an administrator or operations
-user can connect or change it, and an agent never can.
+One Telegram bot receives and sends messages for the whole company. It is the **Telegram bot**
+row of the **Telegram** card, on **Settings → Integrations → Messaging accounts**. Only an
+administrator or operations user can connect or change it, and an agent never can.
 
 A Telegram bot cannot start a chat. A contact writes to the bot first, and only
 then can you reply to them there. What a reply looks like is in
@@ -230,7 +230,7 @@ Use the company bot when customers write to the bot. Link a Telegram Business ac
 | | Company bot | Telegram Business account |
 |---|---|---|
 | The customer writes to | the company bot | a colleague's own Telegram account |
-| You set up | a BotFather token, then **Connect Telegram bot** | the company bot first, then the owner links it in Telegram, then an administrator approves |
+| You set up | a BotFather token, through **Set up** on the **Telegram bot** row | the company bot first, then the owner links it in Telegram, then an administrator approves |
 | Who reads the messages | everyone who can see the contact | the team you choose (**Held**), or as the contact is shared (**Shared**) |
 | Replying | from Margince, once the contact wrote first | in the Telegram app only |
 
@@ -238,14 +238,15 @@ Use the company bot when customers write to the bot. Link a Telegram Business ac
 Also called: Telegram bot or Telegram Business, which Telegram, two Telegram setups.
 
 ### How do I connect the company's Telegram bot?
-To connect the Telegram bot, create a bot with BotFather, then press **Connect Telegram bot** on **Settings → Integrations**.
+To connect the Telegram bot, create a bot with BotFather, then press **Set up** on the **Telegram bot** row.
 1. In Telegram, write to @BotFather, send `/newbot`, and copy the token it gives you.
-2. In Margince, open **Settings**, then **Integrations**, and press **Connect Telegram bot** in the **Telegram bot** card.
-3. Paste the token into **Bot token** and press **Connect**.
-You then see "Connected as @yourbot." and a **Done** button. The bot starts reading messages within a minute.
+2. In Margince, open **Settings → Integrations → Messaging accounts**. Press **Set up** on the **Telegram bot** row of the **Telegram** card.
+3. The steps of **Add customer channel** open at the bot. Press **Paste bot token**.
+4. Paste the token into **Bot token** and press **Connect**.
+You then see "Connected as @yourbot." and a **Done** button. The bot starts reading messages within a minute. The next steps check the bot with Telegram and wait for a test message.
 
 Messages already waiting for the bot arrive too. Telegram keeps unread bot messages for about a day, so nothing older comes in.
-The card may say "Messaging channels are not configured on this installation." Then an administrator has to set it up first.
+When the **Telegram bot** row says **Not available**, this installation does not serve messaging channels. Ask your system operator to turn them on.
 Also called: add a Telegram bot, link Telegram, BotFather token.
 
 ### Why did my Telegram bot not connect?
@@ -256,7 +257,7 @@ When connecting fails, the form shows **Bot not connected** with the reason. The
 Also called: Telegram token rejected, bot not connected.
 
 ### How do I replace the Telegram bot token?
-To replace the bot token, open **Settings → Integrations** and choose **Replace token** in the bot's **…** (**Actions**) menu. Paste the new token into **Bot token** in **Replace bot token**, and press **Replace token**.
+To replace the bot token, open **Settings → Integrations** and choose **Replace token** in the bot's **…** (**Actions**) menu. When Telegram refused the token, **Replace token** is the row's own button instead. Paste the new token into **Bot token** in **Replace bot token**, and press **Replace token**.
 The connection keeps its chats and contacts. Switching to a different bot removes its business links. Each owner must then link again and wait for approval.
 
 Reading starts again once Margince checks the new token. For **Sync error**, first stop the other program reading the bot, then replace the token.
@@ -276,23 +277,24 @@ Margince does not try again on its own. Once the other reader is gone, choose **
 Also called: Telegram not syncing, bot stopped capturing.
 
 ### How do I link a Telegram Business account?
-To capture a company's Telegram Business account, connect the company's bot in Margince first. Then the account owner links the bot inside the Telegram app, and an administrator approves the account in Margince. The **Telegram Business** card appears on **Settings → Integrations** once the Telegram bot is connected. Only an administrator or operations user sees it.
+To capture a company's Telegram Business account, connect the company's bot in Margince first. Then the account owner links the bot inside the Telegram app, and an administrator approves the account in Margince. Until the bot is connected, the **Telegram** card shows a **Telegram Business** row whose **Set up** is locked with "Set up the Telegram bot first." Once it is connected, the card has a **Business accounts** group. Only an administrator or operations user sees it.
 1. In Telegram, write to @BotFather and turn on Business Mode for the bot. Then connect the bot in Margince as shown above.
-2. The account owner opens Telegram, then **Settings**, then **Edit**, then **Chat Automation**. Older Telegram apps show **Settings**, then **Telegram Business**, then **Chatbots**.
-3. The owner enters the bot's name from the **Telegram Business** card and chooses which chats the bot may see.
-4. In Margince, the account appears in the **Telegram Business** card as **Waiting for approval**. Press **Approve as company account**, choose the team that reads the account's messages, and confirm. An account approved before starts with its earlier team.
-5. To test it, write to the account from another Telegram account. The message and its contact appear in **History**.
+2. While no account is linked, **Business accounts** holds a **Telegram Business** row. Press its **Set up**: the steps show the owner what to do in Telegram. For a later account, choose **Add customer channel** and then **Telegram account**.
+3. The account owner opens Telegram, then **Settings**, then **Edit**, then **Chat Automation**. Older Telegram apps show **Settings**, then **Telegram Business**, then **Chatbots**.
+4. The owner enters the bot's name from those steps and chooses which chats the bot may see. **Copy** beside the name copies it.
+5. In Margince, the account appears as a row under **Business accounts**, marked **Waiting for approval**. Press **Approve as company account** on the row, choose the team that reads the account's messages, and confirm. An account approved before starts with its earlier team.
+6. To test it, write to the account from another Telegram account. The message and its contact appear in **History**.
 Messages received before approval are not kept and cannot be imported later. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**. Staff keep replying in Telegram, because Margince has no reply box for these chats.
 
-A waiting account is saved and audited, but keeps no messages; once approved, it starts as **Held**, and only the team you chose reads them. Check with the owner which chats they selected before you approve. A new choice under **Chat Automation** returns the account to **Waiting for approval**, and turning the bot off there shows **Disconnected**. The card warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** moves the account to another team later.
+A waiting account is saved and audited, but keeps no messages; once approved, it starts as **Held**, and only the team you chose reads them. Check with the owner which chats they selected before you approve. A new choice under **Chat Automation** returns the account to **Waiting for approval**, and turning the bot off there shows **Disconnected**. The account's row warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** in the row's **…** menu moves the account to another team later.
 Also called: Telegram Business bot, approve a Telegram account, connect a business account.
 
 ### Who reads a Telegram Business account's messages?
-Each approved account shows **Read by** its team and either **Held** or **Shared** on its row in the **Telegram Business** card.
+Each approved account shows **Read by** its team and either **Held** or **Shared** on its row under **Business accounts** in the **Telegram** card.
 - **Held** means only the reader team can read the messages.
 - **Shared** means a message follows the sharing of the contact it is filed on.
 
-To change it, press **Change who reads** on the row, choose the reader team and **Held** or **Shared**, then confirm with **Change access**. Visibility changes apply to future messages. Earlier held messages stay held. Changing the reader team also moves access to this account’s held history.
+To change it, choose **Change who reads** in the row's **…** menu, choose the reader team and **Held** or **Shared**, then confirm with **Change access**. Visibility changes apply to future messages. Earlier held messages stay held. Changing the reader team also moves access to this account’s held history.
 
 **Shared** needs the company's opt-in. Without it the dialog says so and nothing changes. An account that belongs to a single member shows **each chat is held** and has no team to change.
 Also called: Telegram Business visibility, who sees business chats, reader team.
@@ -303,13 +305,13 @@ The account cannot be approved while it is switched off, and pressing **Approve 
 Also called: Telegram Business account disconnected, owner removed the bot.
 
 ### Why does a Telegram Business account not capture?
-Find what the **Telegram Business** card shows in the table below.
+Find what the account's row under **Business accounts** shows in the table below.
 
 | You see | It means | Do this |
 |---|---|---|
-| No account on the card | The owner has not linked the bot yet, or no message has arrived since | Ask the owner to link the bot. A missed link shows as **Waiting for approval** after a later message from it, and messages before approval are not kept |
-| **Waiting for approval** | Not approved yet, or Telegram sent the link again because the owner changed the chats the bot may see or linked the bot again. The account stays on the card, but its messages are not kept until you approve it again | Approve the account again |
-| **Paused** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: its row says why it stopped. Then choose **Replace token** on the bot's row |
+| No account row, only a **Telegram Business** row with **Set up** | The owner has not linked the bot yet, or no message has arrived since | Ask the owner to link the bot. A missed link shows as **Waiting for approval** after a later message from it, and messages before approval are not kept |
+| **Waiting for approval** | Not approved yet, or Telegram sent the link again because the owner changed the chats the bot may see or linked the bot again. The account keeps its row, but its messages are not kept until you approve it again | Approve the account again |
+| **Paused** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: its row says why it stopped. Then choose **Replace token** on the bot's row or in its **…** menu |
 | **Delayed** | Messages arrive but nothing has been filed for 10 minutes. The background worker may not be running | Check **System health**. Received messages wait until the worker runs |
 | "already reads this account" when you approve | The account was approved before with another team | Approve with that team, then use **Change who reads** |
 | **Withheld** or "Content for participants only" on a message | You are not in the team that reads the account | Join that team, or change who reads |
@@ -318,7 +320,7 @@ Find what the **Telegram Business** card shows in the table below.
 Also called: Telegram Business not working, messages missing, account not showing.
 
 ### How do I disconnect a Telegram Business account?
-To stop capturing a Telegram Business account, open the **…** (**Actions**) menu on its row in the **Telegram Business** card, choose **Disconnect**, and confirm.
+To stop capturing a Telegram Business account, open the **…** (**Actions**) menu on its row under **Business accounts**, choose **Disconnect**, and confirm.
 Margince stops capturing from the account at once. Everything it already captured stays in the CRM. If the owner links the bot again, the account waits for approval again.
 Also called: remove a business account, stop Telegram Business capture.
 

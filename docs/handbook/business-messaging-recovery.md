@@ -1,12 +1,12 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.channelrows.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go -->
 # Fix business messaging
 
 A saved business account needs provider setup and a running worker before messages reach **History**. Receiving an event and filing it are separate facts; neither proves that every message was sent to Margince.
 
 ### How do I find the webhook settings again?
 <!-- opens: settings/integrations -->
-To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations** and choose **Setup guide** in that account's menu. For WhatsApp, copy **Callback URL** and press **Show verification token** to read the **Verify token** field. For Zalo, copy the webhook URL. Only an admin can do this. If the public address is missing, ask the admin to set it up before turning events on.
+To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations** and choose **Setup guide** in the **…** menu on that account's row. For WhatsApp, copy **Callback URL** and press **Show verification token** to read the **Verify token** field. For Zalo, copy the webhook URL. Only an admin can do this. If the public address is missing, ask the admin to set it up before turning events on.
 Also called: lost verification token, webhook URL, finish setup.
 
 ### Why does an account say Awaiting first event?
@@ -30,12 +30,12 @@ Also called: capture health, last event processed.
 Also called: messages not filed, capture is late.
 
 ### Why does a Telegram Business account say Paused?
-**Paused** means the company's Telegram bot has stopped, so nothing arrives from the account. The bot's row in **Settings → Integrations** says why it stopped. Fix that cause, then choose **Replace token** on the bot's row. The account starts again once Margince checks the token.
+**Paused** means the company's Telegram bot has stopped, so nothing arrives from the account. The bot's row in **Settings → Integrations** says why it stopped. Fix that cause, then choose **Replace token** on the bot's row or in its **…** menu. The account starts again once Margince checks the token.
 Also called: Telegram Business paused, Telegram bot stopped.
 
 ### How do I replace expired credentials?
 <!-- opens: settings/integrations -->
-To renew WhatsApp or Zalo access, open the account's menu in **Settings → Integrations** and choose **Replace credentials**. Enter new credentials for the same account and confirm.
+To renew WhatsApp or Zalo access, open the **…** menu on the account's row in **Settings → Integrations** and choose **Replace credentials**. On a row that shows **Deliveries refused**, **Replace credentials** is the row's own button. Enter new credentials for the same account and confirm.
 
 Margince checks them with Meta or Zalo first; for Zalo that covers the app and the token pair, not the OA secret key. With a wrong key, events that reach Margince fail their signature check, and the account's row can show **Deliveries refused**. If the checked credentials are refused, Margince saves nothing, and the message says what to fix or to try again. Only a Zalo message that the refresh token may be used up can follow a finished save; try again with a new pair. The account, readers, conversation keys and WhatsApp verification token stay.
 
@@ -44,7 +44,7 @@ Also called: renew Zalo token, new WhatsApp credentials.
 
 ### How do I retry failed events?
 <!-- opens: settings/integrations -->
-To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the account's menu. Margince queues retained failed events from the account's current capture period. Turning capture off and back on starts a new period.
+To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the **…** menu on the account's row. A short message then says how many events were sent again. Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry.
 
 Retry cannot fetch a message the provider never sent to Margince. A Telegram Business retry selects only that account. A parent-bot retry skips business accounts waiting for approval or switched off.
 Also called: retry WhatsApp capture, recover a failed Zalo job.
@@ -59,7 +59,7 @@ Also called: new BotFather token, change Telegram bot, relink business account.
 
 ### How do I check the Telegram bot's setup?
 <!-- opens: settings/integrations -->
-To check the company's Telegram bot, an admin opens **Settings → Integrations** and presses **Check setup** on the bot's row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on. When the row shows **Sync error** because another program reads the bot, the check names that first, with the same fix as the row.
+To check the company's Telegram bot, an admin opens **Settings → Integrations** and chooses **Check setup** in the **…** menu on the **Telegram bot** row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on. When the row shows **Sync error** because another program reads the bot, the check names that first, with the same fix as the row.
 
 Telegram refuses Margince while a webhook is set or another program reads the same bot. The background worker tries to clear a webhook the next time Telegram refuses it. If a webhook comes back, another program sets it. If Telegram still refuses with no webhook set, another program reads the bot.
 

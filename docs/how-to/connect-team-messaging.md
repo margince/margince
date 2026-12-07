@@ -5,7 +5,7 @@ Use this page to prepare an app registration for Messenger and channel sync. For
 
 ## Choose the service
 
-Open **Settings**, **Integrations**, **Messaging accounts** as an administrator. Choose the workspace's team messaging service and confirm. Switching disconnects the old service's shared and personal accounts and ends its channel links. History remains. Records can be linked to the new service. If cleanup fails, resolve the reported problem and retry the same selection.
+Open **Settings**, **Integrations**, **Messaging accounts** as an administrator. In the **Company service** card, pick the service in the **Service** row, choose **Use this service** and confirm in the dialog. For Slack, the dialog asks the Slack app type before it confirms. The chosen service then shows as a row marked **In use**. Its **…** menu holds **Change service**, which opens the same dialog with the service list, and **Disconnect service**. Switching disconnects the old service's shared and personal accounts and ends its channel links. History remains. Records can be linked to the new service. If cleanup fails, resolve the reported problem and retry the same selection.
 
 On upgrade, the earliest shared connection keeps the workspace service choice. When there is no shared connection, the earliest retained personal consent determines it. Other services remain blocked until an administrator confirms a choice and completes cleanup.
 
@@ -17,12 +17,12 @@ A shared connection runs channel sync. Each colleague connects an account to sen
 2. Download **Slack app setup** from the shared channel setup. Apply the generated manifest to the app. It declares both OAuth redirect addresses, the bot and personal permissions, and the event subscription address. Keep the generated addresses unchanged.
 3. Enable the event subscriptions. Margince can answer Slack's signed verification challenge before the bot is installed, using the configured signing secret.
 4. Install or reconnect the shared Slack bot from Margince. Declare the app's actual distribution when asked. An app created from a manifest is not necessarily an internal app: a commercially distributed app without Marketplace approval can have lower history limits.
-5. Add the bot to each channel to be linked. Each colleague connects a personal Slack account from **Messaging accounts**.
+5. Add the bot to each channel to be linked. Each colleague connects a personal Slack account under **Settings**, **Connections**, **Messenger**.
 6. Link a channel from a company, deal or project. Public channels support incoming summaries; outgoing CRM sharing requires a private internal audience and its separate review.
 
-Record the actual distribution under the service selector before using personal Messenger, including when no shared bot is installed. Without confirmation, personal reads use conservative limits. This setting does not change Slack's limits.
+Record the actual distribution as the Slack app type in the service dialog before using personal Messenger, including when no shared bot is installed. Without confirmation, personal reads use conservative limits. This setting does not change Slack's limits.
 
-Existing private-channel bot installations can refresh with their existing permissions. Reinstall to add public-channel reading. Old installations may retain a delegated history-reader consent in Slack; Margince no longer uses it. Reconnect the shared bot to replace older locally saved credentials. Review and revoke an obsolete grant in Slack after checking whether it also authorizes personal Messenger.
+Existing private-channel bot installations can refresh with their existing permissions. Reinstall to add public-channel reading. Old installations may retain a delegated history-reader consent in Slack; Margince does not use it. Reconnect the shared bot to replace older locally saved credentials. Review and revoke an obsolete grant in Slack after checking whether it also authorizes personal Messenger.
 
 Reinstall after changing app permissions. A successful send does not prove reply-reading access. Check a thread with replies and a channel with enough messages to need another page.
 
