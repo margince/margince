@@ -35,6 +35,8 @@ const bot: ChannelConnection = {
   channelLabel: "acme_sales_bot",
   status: "connected",
   version: 1,
+  lastPolledAt: "2026-03-04T10:00:00Z",
+  pollingStopped: false,
 };
 
 const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
@@ -298,11 +300,15 @@ describe("the Telegram Business accounts", () => {
     for (const key of [
       "connectors.tgbiz.changeReaders",
       "connectors.capture.pause",
-      "connectors.business.retryEvents",
       "connectors.disconnect",
     ] as const) {
       expect(await menuItem(key)).toBeVisible();
     }
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["connectors.business.retryEvents"],
+      }),
+    ).toBeNull();
 
     expect(
       within(rows[2]).getByText(
@@ -693,13 +699,19 @@ describe("the Telegram Business accounts", () => {
   });
 });
 
+// An account with retained failed work, the only kind Retry is offered for.
+const failing: BusinessConnection = {
+  ...live,
+  lastErrorClass: "retained_events",
+};
+
 it.each([
   { count: 1, message: /^Queued 1 retained event for another attempt\./ },
   { count: 2, message: /^Queued 2 retained events for another attempt\./ },
 ])(
   "uses the right word for $count queued Telegram events",
   async ({ count, message }) => {
-    const calls = stubApi({ accounts: [live], retryCount: count });
+    const calls = stubApi({ accounts: [failing], retryCount: count });
     render();
     const user = userEvent.setup({ delay: null });
     await openActions(user, "Jonas Weiss");
@@ -710,7 +722,7 @@ it.each([
 );
 
 it("shows a refused retry as a danger toast", async () => {
-  stubApi({ accounts: [live], retryRefused: true });
+  stubApi({ accounts: [failing], retryRefused: true });
   render();
   const user = userEvent.setup();
   await openActions(user, "Jonas Weiss");
@@ -720,7 +732,7 @@ it("shows a refused retry as a danger toast", async () => {
 });
 
 it("offers no retry for an account whose capture is off", async () => {
-  stubApi({ accounts: [{ ...live, captureEnabled: false }] });
+  stubApi({ accounts: [{ ...failing, captureEnabled: false }] });
   render();
   const user = userEvent.setup();
   const row = await screen.findByTestId("telegram-business-connection");

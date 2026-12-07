@@ -138,7 +138,10 @@ const liveNumber = {
 };
 
 it("retries a number's failed events from its menu", async () => {
-  const writes = mount("whatsapp", { retryCount: 2, accounts: [liveNumber] });
+  const writes = mount("whatsapp", {
+    retryCount: 2,
+    accounts: [{ ...liveNumber, lastErrorClass: "retained_events" }],
+  });
   const user = userEvent.setup({ delay: null });
   await user.click(
     await screen.findByRole("button", { name: "Actions for +49 170 1234567" }),

@@ -6,6 +6,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
@@ -27,6 +28,8 @@ type ServerOptions = {
   retryCount?: number;
   failure?: boolean;
   notConfigured?: boolean;
+  /** Refuse the account list, as a failed refresh would. */
+  listRefused?: boolean;
   accounts?: unknown[];
   teams?: (typeof team)[];
   setupRefused?: boolean;
@@ -35,6 +38,8 @@ type ServerOptions = {
   locale?: "en" | "de";
   /** The team whose seat already reads the account a connect names. */
   seatTeam?: string;
+  /** Rows the page passes into the card after the accounts. */
+  children?: ReactNode;
 };
 
 function json(body: unknown, status = 200) {
@@ -76,6 +81,7 @@ function fixedAnswer(path: string, options: ServerOptions) {
 function listAnswer(path: string, options: ServerOptions) {
   if (options.notConfigured)
     return problem(503, "channel_credentials_not_configured");
+  if (options.listRefused) return problem(500, "internal");
   return json({
     data: options.accounts ?? [],
     webhookUrl: path.endsWith("/zalo-oa")
@@ -140,7 +146,9 @@ export function mount(provider: BusinessProvider, options: ServerOptions = {}) {
     <QueryClientProvider client={client}>
       <LocaleProvider initial={options.locale ?? "en"}>
         <ToastProvider>
-          <BusinessAccountsPanel provider={provider} />
+          <BusinessAccountsPanel provider={provider}>
+            {options.children}
+          </BusinessAccountsPanel>
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>
