@@ -263,7 +263,9 @@ const (
 	// generic-plan cases. They drive the unexported sight check and evidence read.
 	// Raised by 7 test lines for the site-read case with no AI model, which
 	// drives the unexported crawl diagnosis.
-	composeRootTestLines = 365_268
+	// Raised by 3 test lines for the shared snapshot reader masked on the
+	// currency alone, which reuses the unexported forecast fixture.
+	composeRootTestLines = 365_271
 )
 
 // A read under these floors stopped early or read the wrong place, and would
