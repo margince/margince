@@ -43,13 +43,19 @@ output() {
   fi
 }
 
+# git_diff diffs the repository with paths as they are: git quotes a path
+# with a byte past ASCII, and a quoted path matches no file as a pathspec.
+git_diff() {
+  git -C "$ROOT" -c core.quotePath=false diff "$@"
+}
+
 changed_test_files() {
   local base="$1" path
   while IFS= read -r path; do
     if is_test_file "$path"; then
       echo "$path"
     fi
-  done < <(if [[ "$base" == "-" ]]; then cat; else git -C "$ROOT" diff --name-only --diff-filter=d "$base"...HEAD; fi)
+  done < <(if [[ "$base" == "-" ]]; then cat; else git_diff --name-only --diff-filter=d "$base"...HEAD; fi)
 }
 
 scope() {
@@ -65,7 +71,7 @@ scope() {
 # deleted_go_test_files are the Go test files the diff removes. The plan reads
 # their tests too: a new test costs what the tests it replaces cost.
 deleted_go_test_files() {
-  git -C "$ROOT" diff --name-only --no-renames --diff-filter=D "$1"...HEAD -- 'backend/*_test.go'
+  git_diff --name-only --no-renames --diff-filter=D "$1"...HEAD -- 'backend/*_test.go'
 }
 
 plan() {
@@ -75,7 +81,7 @@ plan() {
   : >"$out"
   if ((${#files[@]} > 0)); then
     while IFS= read -r path; do files+=("$path"); done < <(deleted_go_test_files "$base")
-    git -C "$ROOT" diff -U0 --no-color --no-ext-diff --no-renames "$base"...HEAD -- "${files[@]}" |
+    git_diff -U0 --no-color --no-ext-diff --no-renames "$base"...HEAD -- "${files[@]}" |
       (cd "$ROOT/backend" && GOWORK="$ROOT/go.work" go run ./tools/changed-tests \
         -root "$ROOT" -timing "$ROOT/scripts/integration-test-timing.txt") >"$out"
   fi
