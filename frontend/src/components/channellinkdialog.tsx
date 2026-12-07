@@ -7,6 +7,7 @@ import type { components } from "../api/schema";
 import { Button, Checkbox, Field, Modal } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { ComboBox } from "../design-system/combobox";
+import { ErrorLine } from "../design-system/errorline";
 import { Heading } from "../design-system/heading";
 import { useFieldFaults } from "../design-system/savepage";
 import { Select } from "../design-system/select";
@@ -71,12 +72,15 @@ function suggestedValue(
 // The form that links a channel the team already talks in. The history summary
 // is asked for by default, as the talk so far is what a new reader of the
 // record lacks. The field offers the channels the bot is in, and still takes a
-// typed name or link.
+// typed name or link. A failed read of those channels shows under the field.
+// Otherwise an empty list would look like a bot that is in no channel.
 export function LinkExistingDialog({
   open,
   onClose,
   link,
   channels,
+  channelsError,
+  onRetryChannels,
   provider = "dispact",
 }: Readonly<{
   provider?: components["schemas"]["MessengerProvider"];
@@ -84,6 +88,8 @@ export function LinkExistingDialog({
   onClose: () => void;
   link: UseMutationResult<ChannelLinkState, Error, LinkChannelRequest>;
   channels: readonly LinkableChannel[] | undefined;
+  channelsError?: unknown;
+  onRetryChannels?: () => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -95,16 +101,12 @@ export function LinkExistingDialog({
   const [verbosity, setVerbosity] = useState<Verbosity>(DEFAULT_VERBOSITY);
   const channelLabel = t("channelLink.channelField");
   const failed = link.isError && link.variables?.mode === "existing";
+  const close = () => {
+    faults.show(new Map());
+    onClose();
+  };
   return (
-    <Modal
-      open={open}
-      onClose={() => {
-        faults.show(new Map());
-        onClose();
-      }}
-      labelledBy={headingId}
-      intent="form"
-    >
+    <Modal open={open} onClose={close} labelledBy={headingId} intent="form">
       <Heading size="large" id={headingId} className="t-h2 modal-title">
         {t("channelLink.linkExisting")}
       </Heading>
@@ -152,6 +154,14 @@ export function LinkExistingDialog({
             />
           )}
         </Field>
+        <ErrorLine
+          error={channelsError}
+          actions={
+            onRetryChannels && (
+              <Button onClick={onRetryChannels}>{t("common.retry")}</Button>
+            )
+          }
+        />
         <Field label={t("channelLink.verbosity")}>
           {(control) => (
             <Select
@@ -184,7 +194,7 @@ export function LinkExistingDialog({
         )}
       </form>
       <div className="actions">
-        <Button type="button" onClick={onClose} disabled={link.isPending}>
+        <Button type="button" onClick={close} disabled={link.isPending}>
           {t("create.cancel")}
         </Button>
         <Button
