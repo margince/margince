@@ -31,7 +31,7 @@ that ships often:
   not restart.
 - **Five years is a floor** (point 126). It is not the default; a product used for longer gets a longer period.
 - **Article 13(10) covers software released every few months** (point 131, example 53). The manufacturer
-  may stop fixing earlier versions once users can upgrade free of charge and with no added cost. Margince relies on this reading without a separate legal opinion.
+  may stop fixing earlier versions once users can upgrade free of charge and with no added cost. Margince relies on this reading; the legal counsel review below is still open.
 - **Added cost means new hardware**, replaced infrastructure or a basic change to the operating environment
   (point 130). Staff time, routine tests, configuration changes and dependency upgrades are normal upgrade
   effort and do not count.
@@ -56,10 +56,11 @@ that ships often:
 Decision: the support period stays at five years. Owner: Lars. Date: 30 November 2026, in
 [#13593](https://github.com/margince/margince/issues/13593).
 
-Reason: a CRM is often in use for longer than five years, and point 126 of the guidance makes five years a
-floor. Margince covers that longer use with the latest-release rule above. Fixes ship in the latest release,
-the upgrade is free and adds no cost, so a customer on the latest release is supported for as long as they use
-Margince. Dependencies and the operating environment move with the latest release. An upgrade that needs new
+Reason: a CRM is often in use for longer than five years, and point 126 of the guidance asks for a longer
+period when the expected use is longer. The decision answers that with the latest-release rule above, in place
+of a longer declared period. Fixes ship in the latest release and the upgrade is free, so every customer on the
+latest release is supported while it adds no cost. What the declaration promises after its end date is part of
+the counsel review. Dependencies and the operating environment move with the latest release. An upgrade that needs new
 hardware or a basic change to the environment counts as an added cost, and the *No added cost* row applies.
 The decision rests on this reading of Article 13(8) and 13(10); legal counsel reviews its wording before
 Gradion Pte. Ltd. signs a declaration.
