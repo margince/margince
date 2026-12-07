@@ -395,3 +395,5 @@
 1796138357_a_task_stamp_of_a_read_seat_or_agent_is_cleared.down.sql | * | the down migration is a single SELECT 1 that changes nothing
 1796168303_an_accounting_customer_domain_has_the_shared_text_limit.up.sql | * | replaces the two text-bound triggers on finance_external_customer, which act on later writes only; no existing row is changed
 1796168303_an_accounting_customer_domain_has_the_shared_text_limit.down.sql | * | restores the two text-bound triggers on finance_external_customer as they stood before; no existing row is changed
+1796632588_a_history_import_can_recover_an_unread_period.down.sql | capture_backfill | runs only on a rollback and deletes only recovery runs, at most one per unread period of a connection, so the set is small
+1796632589_the_window_or_span_check_is_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing

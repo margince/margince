@@ -37,6 +37,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 		credentialRef *string
 		authBytes     []byte
 		after         time.Time
+		until         *time.Time
 		cursor        []byte
 		status        string
 		generation    int
@@ -44,10 +45,11 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 	)
 	err = r.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
-			SELECT b.connection_id, b.after_date, b.cursor, b.status, c.provider, c.user_id, c.credential_ref, c.auth, c.generation, `+backfillMatchesAccount+`
+			SELECT b.connection_id, COALESCE(b.recovers_from, b.after_date::timestamp AT TIME ZONE 'UTC'), b.recovers_to,
+			       b.cursor, b.status, c.provider, c.user_id, c.credential_ref, c.auth, c.generation, `+backfillMatchesAccount+`
 			FROM capture_backfill b JOIN capture_connection c ON c.id = b.connection_id
 			WHERE b.id = $1 AND (c.user_id IS NOT NULL OR `+sharedMailboxLiveSQL+`)`, backfillID).
-			Scan(&connID, &after, &cursor, &status, &name, &grantedBy, &credentialRef, &authBytes, &generation, &sameAccount)
+			Scan(&connID, &after, &until, &cursor, &status, &name, &grantedBy, &credentialRef, &authBytes, &generation, &sameAccount)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true, false, 0, fmt.Errorf("this history import no longer exists: %w", apperrors.ErrNotFound)
@@ -82,7 +84,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 	if err != nil {
 		return true, false, 0, errors.Join(err, r.failBackfill(ctx, backfillID, err))
 	}
-	bf, ok := supportsBackfill(c)
+	readPage, ok := readerFor(c, until)
 	if !ok {
 		return true, false, 0, errors.Join(ErrBackfillUnsupported, r.failBackfill(ctx, backfillID, ErrBackfillUnsupported))
 	}
@@ -111,7 +113,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 		pageCtx = connector.WithBackfillSkip(pageCtx, ids...)
 	}
 	pageCtx = capturemetrics.ForProvider(pageCtx, name)
-	res, pageErr := bf.BackfillPage(pageCtx, auth, after, pageToken, r.sink)
+	res, pageErr := readPage(pageCtx, auth, after, pageToken, r.sink)
 	capturemetrics.ObservePage(pageCtx, pageErr)
 	if pageErr != nil {
 		if pageToken != "" && classifySyncError(pageErr) == classHistoryGone {

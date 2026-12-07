@@ -55963,6 +55963,8 @@ export interface components {
              * @description The moment reading resumed.
              */
             to: string;
+            /** @description A recovery is queued or running: a history import over this span alone, which the sync that recorded the span asked for. False when none is, and an import the owner starts is what reads the span. */
+            recovering: boolean;
         };
         CaptureOwnerReview: {
             /** Format: uuid */

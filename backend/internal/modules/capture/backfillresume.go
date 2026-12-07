@@ -90,7 +90,7 @@ func resumeFailedBackfillTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, win
 		 WHERE id = (
 		         SELECT b.id FROM capture_backfill b
 		           JOIN capture_connection c ON c.id = b.connection_id
-		          WHERE b.id = (SELECT id FROM capture_backfill WHERE connection_id = $1
+		          WHERE b.id = (SELECT id FROM capture_backfill WHERE connection_id = $1 AND `+chosenWindowRun+`
 		                         ORDER BY created_at DESC, id DESC LIMIT 1)
 		            AND b.window_months >= $2
 		            AND `+resumableRunPredicate+`)

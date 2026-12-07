@@ -42521,6 +42521,9 @@ type CaptureUnreadPeriod struct {
 	// From The first moment nobody read.
 	From time.Time `json:"from"`
 
+	// Recovering A recovery is queued or running: a history import over this span alone, which the sync that recorded the span asked for. False when none is, and an import the owner starts is what reads the span.
+	Recovering bool `json:"recovering"`
+
 	// To The moment reading resumed.
 	To time.Time `json:"to"`
 }

@@ -33,17 +33,19 @@ type SharedMailboxView struct {
 	// UnreadFrom..UnreadTo is a span no sync read, which a history import
 	// recovers. Both nil when there is none.
 	UnreadFrom, UnreadTo *time.Time
+	// Recovering says a recovery of that span is queued or running.
+	Recovering bool
 	// HistoryNarrowing is nil unless earlier mail is still being narrowed.
 	HistoryNarrowing *HistoryNarrowing
 	narrowingHeld    *bool
 }
 
-const sharedMailboxColumns = `id, provider, account_label, reader_team_id, mail_posture, status, connected_by, connected_at, backup_owner_id, cardinality(coalesce(provider_scopes, '{}')) > 0, unread_from, unread_to, history_narrowing_held`
+var sharedMailboxColumns = `id, provider, account_label, reader_team_id, mail_posture, status, connected_by, connected_at, backup_owner_id, cardinality(coalesce(provider_scopes, '{}')) > 0, unread_from, unread_to, ` + RecoveringSQL("capture_connection") + `, history_narrowing_held`
 
 func scanSharedMailbox(row pgx.Row) (SharedMailboxView, error) {
 	var v SharedMailboxView
 	err := row.Scan(&v.ID, &v.Provider, &v.Address, &v.ReaderTeam, &v.Posture, &v.Status, &v.ConnectedBy, &v.ConnectedAt, &v.BackupOwner,
-		&v.ReplyEnabled, &v.UnreadFrom, &v.UnreadTo, &v.narrowingHeld)
+		&v.ReplyEnabled, &v.UnreadFrom, &v.UnreadTo, &v.Recovering, &v.narrowingHeld)
 	return v, err
 }
 

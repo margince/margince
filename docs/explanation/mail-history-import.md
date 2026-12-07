@@ -279,12 +279,22 @@ unread span (`unread_from`, `unread_to`). The owner's connection row serves it a
 `unread_period`, beside `last_success_at` and the import's `done`, so neither reads as a complete
 mailbox. Connecting the same account again keeps the cursor and replays nothing.
 
-The recovery is a new history import whose window reaches back over the span. It reads the window
-through the same Sink as a sync. A message already captured lands on its provider key and writes no
+The sync that records the span also queues a recovery: a history import over the span alone
+(`queueGapRecoveryTx`). It has no window (`window_months` is null). It reads from `recovers_from`
+to `recovers_to` through the connector's `GapBackfiller`, so it reads neither the mail after the
+gap nor any before it. The owner's status, widest window and the failed run a new start picks up leave
+it out (`chosenWindowRun`). The connection row reports it as `unread_period.recovering`.
+
+A span gets one recovery. When that one stops or fails a message, the span waits for the owner's
+own import, whose window reaches back over it. A Graph connection has no `GapBackfiller` and only
+that import.
+
+Either run reads through the same Sink as a sync. A message already captured lands on its provider key and writes no
 second activity, link, import row or audit row. Sender blocks, thread holds and audiences apply as
-on a first capture. A finished import that failed no message and reaches back over the span clears
-it (`settleUnreadPeriodTx`). `TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut` holds
-this through the real Gmail connector.
+on a first capture. A finished run that failed no message and reaches over the span clears it
+(`settleUnreadPeriodTx`). `TestASyncThatLostItsCursorRecoversTheMailItLeftOut` holds the recovery
+and `TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut` the owner's import, both through
+the real Gmail connector.
 
 A calendar connection supplies no mail history. A reader who cannot read connections gets no claim of complete history.
 

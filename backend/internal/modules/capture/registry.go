@@ -320,7 +320,7 @@ func (r *Registry) syncConnection(ctx context.Context, connectionID ids.UUID) er
 		}
 		return syncErr
 	}
-	superseded, err := r.commitSyncCursor(ctx, snapshot, next, tally.receivedAt())
+	superseded, err := r.commitSyncCursor(ctx, snapshot, next, tally.receivedAt(), gapRecovery(runCtx, c))
 	if err != nil {
 		return err
 	}
@@ -330,34 +330,6 @@ func (r *Registry) syncConnection(ctx context.Context, connectionID ids.UUID) er
 			"connection_id", connectionID, "provider", name)
 	}
 	return nil
-}
-
-// The cursor and successful health verdict commit under the same snapshot fence.
-func (r *Registry) commitSyncCursor(ctx context.Context, snapshot syncSnapshot, next connector.Cursor, receivedAt *time.Time) (superseded bool, err error) {
-	err = r.db.Tx(ctx, func(tx pgx.Tx) error {
-		args := snapshot.args()
-		cur := cursorJSON(next)
-		args["next"] = cur
-		tag, err := tx.Exec(ctx, `UPDATE capture_connection SET sync_cursor=@next, sync_revision=sync_revision+1
-			WHERE `+syncSnapshotMatch, args)
-		if err != nil {
-			return err
-		}
-		if tag.RowsAffected() == 0 {
-			superseded = true
-			return nil
-		}
-		// In the same transaction as the watermark. A cursor stored with the
-		// anchor still held leaves a stale lower bound, which a later
-		// re-anchor would read as a point somebody chose.
-		if len(cur) > 0 {
-			if err := releaseSyncAnchor(ctx, tx, snapshot.id, snapshot.generation); err != nil {
-				return err
-			}
-		}
-		return r.recordSyncSuccessTx(ctx, tx, snapshot.id, receivedAt)
-	})
-	return superseded, err
 }
 
 // seedOwnDomainFromAccount registers the connected mailbox's own domain before

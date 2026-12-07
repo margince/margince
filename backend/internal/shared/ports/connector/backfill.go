@@ -37,6 +37,12 @@ type Backfiller interface {
 	BackfillPage(ctx context.Context, auth Auth, after time.Time, pageToken string, sink Sink) (BackfillPageResult, error)
 }
 
+// GapBackfiller is the OPTIONAL seam that reads back a span a sync left unread.
+// A page holds only messages received from after up to before.
+type GapBackfiller interface {
+	BackfillGapPage(ctx context.Context, auth Auth, after, before time.Time, pageToken string, sink Sink) (BackfillPageResult, error)
+}
+
 // BackfillEstimate is how big a window is, AND what kind of number that is.
 //
 // The two providers answer differently and a surface showing both has to be

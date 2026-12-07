@@ -42,6 +42,7 @@ import { HealthCard } from "./healthcard";
 type Health = components["schemas"]["CaptureHealth"];
 type Sweep = components["schemas"]["CaptureSweepHealth"];
 type Mailbox = components["schemas"]["CaptureMailboxHealth"];
+type UnreadPeriod = components["schemas"]["CaptureUnreadPeriod"];
 
 // Keyed on the contract's union, so a pass added upstream is a compile error
 // here rather than a raw token on the card.
@@ -174,6 +175,14 @@ function sweepColumns(
 }
 
 // A count above zero is the one thing in the row worth finding.
+/** The sentence under an unread period: a recovery reading it, or the import
+ *  someone must start. */
+export function unreadPeriodKey(period: UnreadPeriod): MessageKey {
+  return period.recovering
+    ? "captureHealth.unreadPeriodRecovering"
+    : "captureHealth.unreadPeriodFolded";
+}
+
 function waitingCount(count: number, shown: ReactNode): ReactNode {
   return count > 0 ? <Badge tone="warning">{shown}</Badge> : shown;
 }
@@ -254,7 +263,7 @@ function mailboxColumns(
           : "",
       folded: (box) =>
         box.unread_period
-          ? t("captureHealth.unreadPeriodFolded", {
+          ? t(unreadPeriodKey(box.unread_period), {
               from: formatDateTime(box.unread_period.from, locale, zone),
               to: formatDateTime(box.unread_period.to, locale, zone),
             })

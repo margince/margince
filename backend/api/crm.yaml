@@ -77787,7 +77787,7 @@ components:
     CaptureUnreadPeriod:
       type: object
       additionalProperties: false
-      required: [from, to]
+      required: [from, to, recovering]
       description: >-
         The span between where a first sync was to read from and where it had to start
         instead. Both ends or neither: a start with no end is a period nobody can ask for
@@ -77795,6 +77795,12 @@ components:
       properties:
         from: { type: string, format: date-time, description: The first moment nobody read. }
         to: { type: string, format: date-time, description: The moment reading resumed. }
+        recovering:
+          type: boolean
+          description: >-
+            A recovery is queued or running: a history import over this span alone, which
+            the sync that recorded the span asked for. False when none is, and an import the
+            owner starts is what reads the span.
 
     CaptureOwnerReview:
       type: object

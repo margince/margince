@@ -49,7 +49,7 @@ func (r *Registry) BackfillYields(ctx context.Context, mailbox Mailbox, userID i
 			ctx, `
 			SELECT scanned, captured, contacts_created, companies_created
 			FROM capture_backfill
-			WHERE connection_id = $1 AND status = 'done'
+			WHERE connection_id = $1 AND status = 'done' AND `+chosenWindowRun+`
 			ORDER BY window_months DESC, created_at DESC
 			LIMIT 1`, connID,
 		).Scan(&y.Scanned, &y.Captured, &y.ContactsCreated, &y.CompaniesCreated)

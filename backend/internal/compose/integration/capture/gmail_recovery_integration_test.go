@@ -83,12 +83,8 @@ func (g *listedGmail) listing(r *http.Request) map[string]any {
 	defer g.mu.Unlock()
 	newest := slices.Clone(g.notes)
 	slices.SortFunc(newest, func(a, b gmailNote) int { return b.at.Compare(a.at) })
-	if after, ok := strings.CutPrefix(r.URL.Query().Get("q"), "after:"); ok {
-		since, err := time.Parse("2006/01/02", after)
-		if err == nil {
-			newest = slices.DeleteFunc(newest, func(n gmailNote) bool { return n.at.Before(since) })
-		}
-	}
+	query := r.URL.Query().Get("q")
+	newest = slices.DeleteFunc(newest, func(n gmailNote) bool { return !inQuery(query, n.at) })
 	offset, _ := strconv.Atoi(r.URL.Query().Get("pageToken"))
 	size, err := strconv.Atoi(r.URL.Query().Get("maxResults"))
 	if err != nil || size <= 0 {
@@ -104,6 +100,25 @@ func (g *listedGmail) listing(r *http.Request) map[string]any {
 		out["nextPageToken"] = strconv.Itoa(end)
 	}
 	return out
+}
+
+// inQuery answers whether mail received at falls inside the query's after: and
+// before: terms, each a date or epoch seconds as Gmail reads them.
+func inQuery(query string, at time.Time) bool {
+	for term := range strings.FieldsSeq(query) {
+		operator, value, _ := strings.Cut(term, ":")
+		bound, err := time.Parse("2006/01/02", value)
+		if seconds, parseErr := strconv.ParseInt(value, 10, 64); parseErr == nil {
+			bound, err = time.Unix(seconds, 0), nil
+		}
+		if err != nil {
+			continue
+		}
+		if operator == "after" && at.Before(bound) || operator == "before" && !at.Before(bound) {
+			return false
+		}
+	}
+	return true
 }
 
 // message answers one messages.get call, in the format it asked for.
@@ -360,9 +375,9 @@ func newsletters(first time.Time, count int) []gmailNote {
 // The reported shape: the owner met a customer and sent the follow-up from
 // Gmail. The mailbox then went quiet longer than Gmail keeps a history cursor.
 // More mail arrived since than one recovery round lists. So the sync after the
-// stall reads the newest and never the follow-up. The import over the gap files
-// it under the contact and settles the reminder. Mail the sync already read
-// lands no second time.
+// stall reads the newest and never the follow-up. With the recovery it queued
+// stopped, the owner's import over the gap files it under the contact and
+// settles the reminder. Mail the sync already read lands no second time.
 func TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut(t *testing.T) {
 	connected := time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
 	r := newRecoveryEnv(t, connected)
@@ -417,6 +432,15 @@ func TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut(t *testing.T) {
 		t.Fatalf("mail on a thread judged private reads to %q; the hold under test is not in place", audience)
 	}
 	before := r.captureState(t)
+	// The recovery the sync queued is stopped, so the owner's own import is the
+	// only reader of the gap. A sync after that leaves the gap to the owner.
+	if _, err := r.registry.CancelBackfill(r.owner, capturemod.ProviderMailbox("gmail"), ids.From[ids.UserKind](r.e.Rep1)); err != nil {
+		t.Fatalf("stopping the recovery the sync queued: %v", err)
+	}
+	r.sync(t)
+	if row := r.connectionRow(t); row.Recovering {
+		t.Fatal("a sync queued a second recovery over a gap whose recovery was stopped")
+	}
 
 	run := r.recoverWindow(t)
 	if run.Status != "done" || run.Failed != 0 || run.Scanned != 58 {

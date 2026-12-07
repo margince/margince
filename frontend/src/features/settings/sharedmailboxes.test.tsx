@@ -142,6 +142,7 @@ describe("the Shared mailboxes card", () => {
             unread_period: {
               from: "2026-03-01T09:00:00Z",
               to: "2026-03-04T09:00:00Z",
+              recovering: false,
             },
           },
         ],
@@ -161,6 +162,36 @@ describe("the Shared mailboxes card", () => {
     expect(within(row).queryByRole("button", { name: "Change" })).toBeNull();
   });
 
+  it("leaves the import second while a recovery reads the span", async () => {
+    backend(() =>
+      json({
+        items: [
+          {
+            ...SALES,
+            unread_period: {
+              from: "2026-03-01T09:00:00Z",
+              to: "2026-03-04T09:00:00Z",
+              recovering: true,
+            },
+          },
+        ],
+      }),
+    );
+    draw();
+
+    const row = await screen.findByTestId("shared-mailbox");
+    const reading = en["captureHealth.unreadPeriodRecovering"].split("{to}")[1];
+    expect(
+      within(row).getByText((text) => text.endsWith(reading)),
+    ).toBeTruthy();
+    expect(within(row).getByRole("button", { name: "Change" })).toBeTruthy();
+    expect(
+      within(row).queryByRole("button", {
+        name: en["sharedMailboxes.importHistory"],
+      }),
+    ).toBeNull();
+  });
+
   it("shows an unread span and a narrowing still running side by side", async () => {
     backend(() =>
       json({
@@ -170,6 +201,7 @@ describe("the Shared mailboxes card", () => {
             unread_period: {
               from: "2026-03-01T09:00:00Z",
               to: "2026-03-04T09:00:00Z",
+              recovering: false,
             },
             history_narrowing: { posture: "held", remaining: 40 },
           },
