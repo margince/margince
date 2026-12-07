@@ -14051,7 +14051,7 @@ export const en = {
   "connectors.business.metaAppSecretHint":
     "The app’s secret is in the Meta App Dashboard: App settings, Basic.",
   "connectors.business.metaAccessTokenHint":
-    "A system user token that does not expire. The one on Step 1. Try it out (or API Setup) lasts a day.",
+    "A system user token that does not expire. The one on Step 1. Try it out (or API Setup) expires within a day.",
   "connectors.business.metaTokenGuide": "Meta’s guide to access tokens",
   "connectors.business.enterWhatsApp": "Enter WhatsApp details",
   "connectors.business.enterZalo": "Enter Zalo values",

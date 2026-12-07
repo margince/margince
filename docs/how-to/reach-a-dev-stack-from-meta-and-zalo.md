@@ -94,7 +94,8 @@ Two limits follow from the proxy:
 - **Connect with Meta** does not work. Its callback is under `/v1/channel-connections/`, which the proxy does not
   pass on. Use **Enter details** for WhatsApp.
 - The API sees every tunneled request as coming from the proxy, so all senders share one per-IP rate limit. That is
-  fine for a short test. To split it, trust the proxy's address with `MARGINCE_TRUSTED_PROXIES`, as the
+  fine for a short test. To split it, set `MARGINCE_TRUSTED_PROXIES=127.0.0.1/32` in `.env.local`, because the proxy
+  connects from `127.0.0.1`. The value is a comma-separated list of CIDR prefixes, as the
   [configuration reference](../reference/configuration.md) describes.
 
 ## Pass Zalo's domain check
