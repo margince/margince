@@ -121,6 +121,12 @@ function writeAnswer(
   );
 }
 
+function idOf(account: unknown): unknown {
+  return typeof account === "object" && account !== null && "id" in account
+    ? account.id
+    : undefined;
+}
+
 /** Renders one provider's card on the fake server, and answers each write
  *  the card made: its JSON body, or the method and path of one without. */
 export function mount(provider: BusinessProvider, options: ServerOptions = {}) {
@@ -137,8 +143,13 @@ export function mount(provider: BusinessProvider, options: ServerOptions = {}) {
       if (request.method === "GET") return listAnswer(path, options);
       const body = request.body ? await request.json() : null;
       writes.push(body ?? { method: request.method, path });
-      if (request.method === "DELETE")
+      if (request.method === "DELETE") {
+        options.accounts = options.accounts?.filter(
+          (account) =>
+            path !== `/v1/channel-connections/${provider}/${idOf(account)}`,
+        );
         return new Response(null, { status: 204 });
+      }
       return writeAnswer(provider, path, body ?? {}, options);
     }),
   );

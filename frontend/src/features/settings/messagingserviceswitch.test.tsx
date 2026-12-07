@@ -430,6 +430,21 @@ describe("with two services in use", () => {
       ).toBeVisible();
   });
 
+  it("draws no Not set up row beside the services in conflict", async () => {
+    // No service is the active one while two are connected.
+    show(ADMIN, {
+      ...conflict([]),
+      "GET /messenger/service": () =>
+        jsonResponse({ providers: ["dispact", "slack"] }),
+    });
+    await screen.findByText(en["messenger.serviceConflictTitle"]);
+    expect(screen.getAllByText(en["messenger.inUse"])).toHaveLength(2);
+    expect(screen.queryByText(en["connectors.tile.notSetUp"])).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: en["messenger.chooseServiceCta"] }),
+    ).toBeNull();
+  });
+
   it("keeps the row's own service from its Keep verb", async () => {
     const writes: unknown[] = [];
     show(ADMIN, conflict(writes));
@@ -483,11 +498,11 @@ describe("with two services in use", () => {
     );
   });
 
-  it("offers only Disconnect service in a row's menu", async () => {
+  it("offers only Disconnect service in the selected service's menu", async () => {
     show(ADMIN, conflict([]));
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: actionsFor("Slack") }),
+      await screen.findByRole("button", { name: actionsFor("Dispact") }),
     );
     expect(
       await screen.findByRole("button", {
@@ -499,32 +514,51 @@ describe("with two services in use", () => {
     ).toBeNull();
   });
 
-  it.each([
-    ["the left-over one", "Slack", "delete slack"],
-    ["the one in use", "Dispact", "delete dispact"],
-  ])(
-    "disconnects the service of the row whose menu was opened: %s",
-    async (_case, name, write) => {
-      const writes: unknown[] = [];
-      show(ADMIN, conflict(writes));
-      const user = userEvent.setup();
-      await user.click(
+  // The server refuses to disconnect any service but the selected one.
+  it("gives a left-over service only its Keep verb", async () => {
+    show(ADMIN, conflict([]));
+    expect(
+      await screen.findByRole("button", {
+        name: fill(en["messenger.keepService"], "Slack"),
+      }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: actionsFor("Slack") }),
+    ).toBeNull();
+  });
+
+  it("offers Disconnect on every row while no service is selected", async () => {
+    show(ADMIN, {
+      ...conflict([]),
+      "GET /messenger/service": () =>
+        jsonResponse({ providers: ["dispact", "slack"] }),
+    });
+    for (const name of ["Dispact", "Slack"])
+      expect(
         await screen.findByRole("button", { name: actionsFor(name) }),
-      );
-      await user.click(
-        screen.getByRole("button", { name: en["messenger.disconnectService"] }),
-      );
-      const dialog = await screen.findByRole("dialog", {
+      ).toBeVisible();
+  });
+
+  it("disconnects the selected service from its row's menu", async () => {
+    const writes: unknown[] = [];
+    show(ADMIN, conflict(writes));
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: actionsFor("Dispact") }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["messenger.disconnectService"] }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: en["messenger.disconnectService"],
+    });
+    await user.click(
+      within(dialog).getByRole("button", {
         name: en["messenger.disconnectService"],
-      });
-      await user.click(
-        within(dialog).getByRole("button", {
-          name: en["messenger.disconnectService"],
-        }),
-      );
-      await waitFor(() => expect(writes).toEqual([write]));
-    },
-  );
+      }),
+    );
+    await waitFor(() => expect(writes).toEqual(["delete dispact"]));
+  });
 });
 
 it("keeps the rows a page passes in when the read of the service fails", async () => {

@@ -99,7 +99,7 @@ export const TelegramTwoBots: Story = {
         id: "018f3a1b-0000-7000-8000-0000000000d2",
         channelId: "555000222",
         channelLabel: "acme_support_bot",
-        status: "pending_approval",
+        status: "connected",
       },
     ],
   }),

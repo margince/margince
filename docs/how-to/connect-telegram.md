@@ -2,7 +2,7 @@
 # Connect a Telegram bot
 
 The handbook page [connecting-mail-and-calendars.md](../handbook/connecting-mail-and-calendars.md) covers what an
-admin does on the screen: connect the bot, replace its token, and disconnect it. This page is for the operator. It covers what
+admin does on the screen: connect the bot, replace its token, and disconnect it. This page is for those who run Margince. It covers what
 the installation needs, what each step does on the server, how to check it, and what each failure means. The REST
 surface is the contract (`backend/api/crm.yaml`, `/channel-connections*`).
 
@@ -48,10 +48,10 @@ You need two things:
 - **The vault key**, `MARGINCE_KEYVAULT_ROOT_KEY` (`base64` of 32 bytes), on **both** the API and the
   worker. The API seals the token on connect, and the worker opens it on every poll.
 
-Without a vault, the list still answers `200`, so the **Telegram bot** row shows **Set up** and **Add customer
-channel** is offered. The connect then fails with `channel_credentials_not_configured` (503), as does every path that
-changes data, so the API stores no token that nothing could open. And the worker registers **neither**
-Telegram job: `telegram_poll` and `telegram_poll_sweep` declare `registration: {when: [ChannelVault], absent: registers_nothing}`.
+Without a vault, the list still answers `200`. An already connected bot still lists, and its row shows no **Set up**.
+Only an installation with no bot shows **Set up** on the **Telegram bot** row and offers the bot in **Add customer channel**.
+A connect there fails with `channel_credentials_not_configured` (503), as does every path that changes data, so the
+API stores no token that nothing could open. And the worker registers **neither** Telegram job: `telegram_poll` and `telegram_poll_sweep` declare `registration: {when: [ChannelVault], absent: registers_nothing}`.
 
 ```sh
 export MARGINCE_KEYVAULT_ROOT_KEY="$(openssl rand -base64 32)"  # base64 of exactly 32 bytes
@@ -211,7 +211,7 @@ a log or an audit row.
 
 A company can also link a Telegram Business account to the bot. The owner of the account picks the bot in the
 Telegram app, and the bot then sees the private chats of that account. The steps for an admin on the screen are in
-the handbook page. This section is for the operator.
+the handbook page. This section is for those who run Margince.
 
 - Customers write to the account, not to the bot. Messages in both directions file in the history of the customer,
   including the replies the owner types in the Telegram app.

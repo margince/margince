@@ -14069,8 +14069,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Anbieter hat die Berechtigung zum Senden verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
   "connectors.business.processingError":
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und starte gespeicherte Ereignisse erneut. Ersetze widerrufene Zugangsdaten.",
-  "connectors.business.lastReceived": "Letzte Nachricht: {date}",
-  "connectors.business.lastProcessed": "Zuletzt abgelegt: {date}",
+  "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
+  "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.business.refused": "Zustellungen abgelehnt",
   "connectors.business.refusedWhatsApp_one":
     "Seit {date} wurde {count} Zustellung für diese Nummer abgelehnt, weil sich ihre Signatur mit dem gespeicherten App-Geheimnis nicht prüfen ließ. Wenn es sich bei Meta geändert hat, wähle „Zugangsdaten ersetzen“.",
@@ -14163,7 +14163,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zalo zeigt ihn auf der Webhook-Seite der App, sobald die Webhook-URL gespeichert ist, und signiert damit jedes Ereignis.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
-    "Der Zugriff ist abgelaufen. Ersetze die Zugangsdaten, um ihn zu erneuern.",
+    "Der Zugriff muss erneuert werden. Ersetze die Zugangsdaten, um ihn zu erneuern.",
   "connectors.business.refused.tokenRejected":
     "Meta hat das Zugriffstoken abgelehnt: Es ist falsch, abgelaufen oder widerrufen. Erstelle ein neues System-User-Token und versuche es dann erneut.",
   "connectors.business.refused.appSecretMismatch":
@@ -14199,16 +14199,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.channel.setUpLabel": "{channel} einrichten",
   "connectors.channel.unavailable": "Nicht verfügbar",
   "connectors.channel.unavailableReason":
-    "Für diese Installation nicht eingeschaltet. Wende dich an die Systemadministration.",
+    "Für diese Installation nicht aktiviert. Wende dich an die Systemadministration.",
   "connectors.channel.withheld":
-    "Nur Admins und Operations sehen und ändern diese Konten.",
+    "Nur eine Rolle, die Messaging-Konten ändern darf, sieht sie.",
   "connectors.channel.telegram": "Telegram",
   "connectors.channel.botFact":
     "Kunden schreiben dem Bot. Antworten gehen von ihm aus.",
   "connectors.channel.businessFact":
-    "Die eigenen Telegram-Business-Chats eines Teammitglieds, mit dem Bot verknüpft.",
+    "Eigene Chats eines Teammitglieds in Telegram Business, mit dem Bot verknüpft",
   "connectors.channel.businessLocked": "Richte zuerst den Telegram-Bot ein.",
-  "connectors.channel.businessGroup": "Telegram-Business-Konten",
+  "connectors.channel.businessGroup": "Konten von Telegram Business",
   "connectors.channel.whatsappIntro":
     "Nachrichten an eine WhatsApp-Nummer des Unternehmens erscheinen im Verlauf. Antworten bleiben in WhatsApp.",
   "connectors.channel.whatsappNumber": "WhatsApp-Nummer",
@@ -14289,6 +14289,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.approveBeforeTest":
     "Gib dieses Konto frei, bevor du die Erfassung testest. Vor der Freigabe empfangene Nachrichten werden verworfen.",
   "connectors.tgbiz.title": "Telegram Business",
+  "connectors.tgbiz.unknownTeam": "ein Team, das du nicht siehst",
   "connectors.tgbiz.stepsTitle":
     "Wer das Konto besitzt, macht in Telegram Folgendes:",
   "connectors.tgbiz.ownerOpen": "Chat-Automatisierung öffnen",
@@ -16735,7 +16736,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sharedMailboxes.emptyTitle": "Noch keine gemeinsamen Postfächer",
   "sharedMailboxes.empty":
     "Verbinde eines, damit ein Team seine Mails in Margince liest.",
-  "sharedMailboxes.unknownTeam": "ein Team, das du nicht siehst",
+  "sharedMailboxes.unknownTeam": "einem Team, das du nicht siehst",
   "sharedMailboxes.readBy": "Gelesen von {team} · {visibility}",
   "sharedMailboxes.provider": "Maildienst",
   "sharedMailboxes.address": "Adresse des Postfachs",

@@ -14,13 +14,18 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { Panel } from "../../design-system/panel";
 import { ProviderList } from "../../design-system/providerrow";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { useMe } from "../../lib/session";
 import { meFixture } from "../../testing/mefixture";
-import { useChannelConnections, WorkspaceBotRows } from "./connectors.telegram";
+import {
+  DispactBotRows,
+  useChannelConnections,
+  WorkspaceBotRows,
+} from "./connectors.telegram";
 import { TelegramChannelPanel } from "./connectors.telegramchannel";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
@@ -45,6 +50,8 @@ type StubOpts = {
   setup?: components["schemas"]["TelegramBotSetup"];
   /** What POST /channel-connections/{id}/retry answers; the ids it was asked for land in `retried`. */
   retry?: { retried: number; asked: string[] };
+  /** The bot POST /channel-connections creates, added to `channels`. */
+  connects?: ChannelConnection;
 };
 
 function stubApi(opts: StubOpts) {
@@ -68,6 +75,10 @@ function stubApi(opts: StubOpts) {
       // are linked in these cases.
       if (path.endsWith("/telegram-business") || path.endsWith("/teams")) {
         return jsonResponse({ data: [], page: {} });
+      }
+      if (path.endsWith("/channel-connections") && opts.connects) {
+        opts.channels = [...(opts.channels ?? []), opts.connects];
+        return jsonResponse(opts.connects, 201);
       }
       if (request.method === "DELETE") {
         opts.channels = opts.channels?.filter(
@@ -352,6 +363,37 @@ describe("the workspace bot rows", () => {
     ).toBeVisible();
   });
 
+  it("lands focus on the card's title once a bot connects from its Set up row", async () => {
+    const user = userEvent.setup();
+    stubApi({ channels: [], connects: chatBot, me: botManager });
+    render(
+      <Panel title="Company bots">
+        <DispactRows offerSetUp />
+      </Panel>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Set up Dispact bot" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText("Chat address *"),
+      "https://chat.example.com",
+    );
+    await user.type(within(dialog).getByLabelText("Bot token *"), "gwapp_x");
+    await user.click(within(dialog).getByRole("button", { name: "Connect" }));
+    await screen.findByTestId("dispact-connection");
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: englishCopy["webhooks.secret.done"],
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Company bots" }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("shows the Set up row without its verb to a reader who may not create", async () => {
     stubApi({
       me: meFixture({
@@ -422,14 +464,34 @@ describe("the workspace bot rows", () => {
   // row says the installation is the reason, not the reader's grants.
   it("marks the bot not available on an installation without channels", async () => {
     stubApi({ channelsNotConfigured: true, me: botManager });
-    render(<DispactRows offerSetUp />);
+    render(
+      <>
+        <DispactRows offerSetUp />
+        <Settled />
+      </>,
+    );
     expect(
       await screen.findByText(englishCopy["connectors.channel.unavailable"]),
     ).toBeVisible();
     expect(
       screen.getByText(englishCopy["connectors.channel.unavailableReason"]),
     ).toBeVisible();
+    // Absence proves nothing while /me is in flight, when every grant is false.
+    await screen.findByText("settled");
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("shows the Dispact card's failed first read of the bots, with Retry", async () => {
+    stubApi({ channelsFail: true, me: botManager });
+    render(
+      <ProviderList>
+        <DispactBotRows setUpFacts="connectors.bot.dispactEmptyNote" />
+      </ProviderList>,
+    );
+    expect(
+      await screen.findByRole("button", { name: englishCopy["common.retry"] }),
+    ).toBeVisible();
+    expect(screen.getByRole("alert")).toBeVisible();
   });
 
   it("draws each bot among its own provider's rows", async () => {

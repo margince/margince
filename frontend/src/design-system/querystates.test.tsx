@@ -249,6 +249,32 @@ describe("QueryStates keep", () => {
     expect(screen.getByRole("button", { name: "Pressed 1" })).toBeTruthy();
   });
 
+  it("keeps the children through a network failure", () => {
+    render(
+      <Kept query={{ ...refreshFailed, error: new TypeError("offline") }} />,
+    );
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pressed 0" })).toBeTruthy();
+  });
+
+  it.each([401, 403])(
+    "drops the children for the failure card when a refresh answers %s",
+    (status) => {
+      render(
+        <Kept
+          query={{
+            ...refreshFailed,
+            error: new ProblemError({ status, detail: "access refused" }),
+          }}
+        />,
+      );
+      expect(screen.queryByRole("button", { name: /Pressed/ })).toBeNull();
+      expect(
+        screen.getByRole("button", { name: t("common.retry") }),
+      ).toBeTruthy();
+    },
+  );
+
   it("falls back to the failure card and Retry when no read has answered", () => {
     const retry = vi.fn();
     render(

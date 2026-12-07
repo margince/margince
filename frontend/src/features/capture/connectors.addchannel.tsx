@@ -16,6 +16,7 @@ import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { type Choice, ChoiceList } from "../../design-system/choicelist";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { usePanelFocusAfterWrite } from "../../design-system/panel";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -118,13 +119,33 @@ export function AddCustomerChannel() {
   );
 }
 
+/** Focus for this dialog opened from a card's Set up row. The dialog reads the
+ *  card's own lists, so a channel it connects has removed that row by the close;
+ *  focus then goes to the card's title. Call it inside the card's `Panel`. */
+export function useSetUpFocus() {
+  const focus = usePanelFocusAfterWrite();
+  const opener = useRef<Element | null>(null);
+  return {
+    opened: () => {
+      opener.current = document.activeElement;
+      focus.opened();
+    },
+    closed: () => {
+      if (!opener.current?.isConnected) focus.landed();
+    },
+    target: focus.target,
+  };
+}
+
 export function AddChannelDialog({
   onClose,
   startWith,
+  returnFocusTo,
 }: Readonly<{
   onClose: () => void;
   /** Opens on that channel's first step, as a provider panel's Connect does. */
   startWith?: CustomerChannel;
+  returnFocusTo?: () => HTMLElement | null;
 }>) {
   const t = useT();
   const toast = useToast();
@@ -162,7 +183,13 @@ export function AddChannelDialog({
     last: step === steps.length - 1,
   };
   return (
-    <Modal open onClose={onClose} labelledBy={titleId} intent="form">
+    <Modal
+      open
+      onClose={onClose}
+      labelledBy={titleId}
+      intent="form"
+      returnFocusTo={returnFocusTo}
+    >
       <Heading
         size="large"
         id={titleId}

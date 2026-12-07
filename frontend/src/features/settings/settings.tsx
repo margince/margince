@@ -306,7 +306,7 @@ export const SETTINGS_PAGE_VIEWS = {
       [
         { FinanceSourceCard },
         { WebhooksCard },
-        { WorkspaceBotRows, ...connectors },
+        { DispactBotRows, ...connectors },
         { MessagingAccountGroups },
         { SharedMailboxesCard },
         { ExtensionUnitsCard },
@@ -321,7 +321,7 @@ export const SETTINGS_PAGE_VIEWS = {
         telegram: (
           <MessagingAccountGroups
             dispactBot={(setUpFacts) => (
-              <WorkspaceBotRows provider="dispact" setUpFacts={setUpFacts} />
+              <DispactBotRows setUpFacts={setUpFacts} />
             )}
             addCustomerChannel={<connectors.AddCustomerChannel />}
             customerPanels={

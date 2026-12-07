@@ -228,7 +228,7 @@ describe("an account whose deliveries fail their signature check", () => {
       businessAccountProgress(refused, say, (instant) => instant, {
         refusal: sentence,
       }),
-    ).toBe(`${sentence} Last message 2026-11-01T10:00:00Z`);
+    ).toBe(`${sentence} Last event received 2026-11-01T10:00:00Z`);
   });
 
   it("counts one refusal in the singular, and a Zalo one names its key", () => {

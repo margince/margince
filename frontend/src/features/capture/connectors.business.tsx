@@ -29,7 +29,7 @@ import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { AddChannelDialog } from "./connectors.addchannel";
+import { AddChannelDialog, useSetUpFocus } from "./connectors.addchannel";
 import type { CustomerChannel } from "./connectors.addchannel.model";
 import {
   type BusinessAccount,
@@ -57,6 +57,8 @@ import {
   ChannelSetUpRow,
   ChannelUnavailableRow,
   ChannelWithheldPanel,
+  dropCachedConnection,
+  useCaptureFocus,
   useCaptureToggle,
   useConnectionWriting,
   useEventRetry,
@@ -154,13 +156,14 @@ function BusinessAccountsBody({
     null,
   );
   const focus = usePanelFocusAfterWrite();
+  const setUpFocus = useSetUpFocus();
   const disconnect = useMutation({
     mutationFn: (account: BusinessAccount) =>
       disconnectBusinessAccount(provider, account.id),
-    onSuccess: async () => {
+    onSuccess: async (_, account) => {
       focus.landed();
       setDisconnecting(null);
-
+      dropCachedConnection(qc, queryKey, account.id);
       await qc.invalidateQueries({ queryKey });
     },
   });
@@ -174,8 +177,10 @@ function BusinessAccountsBody({
     <>
       <PanelBody>
         <PanelIntro>{t(card.intro)}</PanelIntro>
-        <QueryStates query={query} pendingLabel={title} keep>
-          <ProviderList headingLevel="h4">
+        {/* The list holds the read's states, so `children` stay drawn whatever
+            the account read says: they are the app the accounts sign in with. */}
+        <ProviderList headingLevel="h4">
+          <QueryStates query={query} pendingLabel={title} keep>
             {query.data?.notConfigured && (
               <ChannelUnavailableRow mark={<Mark />} name={t(card.empty)} />
             )}
@@ -186,7 +191,14 @@ function BusinessAccountsBody({
                   mark={<Mark />}
                   name={t(card.empty)}
                   facts={t(card.emptyFact)}
-                  onSetUp={canConnect ? () => setConnecting(true) : undefined}
+                  onSetUp={
+                    canConnect
+                      ? () => {
+                          setUpFocus.opened();
+                          setConnecting(true);
+                        }
+                      : undefined
+                  }
                 />
               )}
             {(query.data?.data ?? []).map((account) => {
@@ -204,10 +216,10 @@ function BusinessAccountsBody({
                   checkable={checkable}
                   refusalCopy={businessRefusalCopy[provider]}
                   canManage={canManage}
+                  // No field says whether work is retained: an error class
+                  // may be a sync failure. The toast reports what was queued.
                   onRetry={
-                    canManage &&
-                    account.captureEnabled !== false &&
-                    account.lastErrorClass
+                    canManage && account.captureEnabled !== false
                       ? () => retry.mutate(account.id)
                       : undefined
                   }
@@ -231,9 +243,9 @@ function BusinessAccountsBody({
                 />
               );
             })}
-            {children}
-          </ProviderList>
-        </QueryStates>
+          </QueryStates>
+          {children}
+        </ProviderList>
         <RosterFailedLine kind="team" roster={roster} />
       </PanelBody>
       {settingUp && (
@@ -257,7 +269,9 @@ function BusinessAccountsBody({
       {connecting && (
         <AddChannelDialog
           startWith={PROVIDER_CHANNEL[provider]}
+          returnFocusTo={setUpFocus.target}
           onClose={() => {
+            setUpFocus.closed();
             setConnecting(false);
             refresh();
           }}
@@ -377,6 +391,11 @@ function BusinessAccountRow({
     onCredentials &&
     (deliveriesRefused(account) || account.status === "reauth_required");
   const capturing = account.captureEnabled !== false;
+  const menuLabel = t("table.rowActions", { name: account.name });
+  const { row: captureRow, focus: captureFocus } = useCaptureFocus(
+    capturing,
+    menuLabel,
+  );
   const [checking, setChecking] = useState(false);
   let action: ReactNode;
   if (credentialsFirst) {
@@ -386,75 +405,82 @@ function BusinessAccountRow({
       </Button>
     );
   } else if (capture && !capturing) {
-    action = <CaptureButton toggle={capture} id={account.id} enabled />;
+    action = (
+      <CaptureButton
+        toggle={capture}
+        id={account.id}
+        enabled
+        focus={captureFocus}
+      />
+    );
   }
   return (
-    <ProviderRow
-      mark={mark}
-      name={account.name}
-      status={{ tone: status.tone, label: t(status.label) }}
-      facts={t("sharedMailboxes.readBy", {
-        team: teamName,
-        visibility: t(
-          labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
-        ),
-      })}
-      reason={businessAccountProgress(account, t, date, health)}
-      action={action}
-      menu={
-        <OverflowMenu
-          label={t("table.rowActions", { name: account.name })}
-          pending={writing}
-        >
-          {onReaders && (
-            <Button aria-haspopup="dialog" onClick={onReaders}>
-              {t("connectors.tgbiz.changeReaders")}
+    <div ref={captureRow}>
+      <ProviderRow
+        mark={mark}
+        name={account.name}
+        status={{ tone: status.tone, label: t(status.label) }}
+        facts={t("sharedMailboxes.readBy", {
+          team: teamName,
+          visibility: t(
+            labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
+          ),
+        })}
+        reason={businessAccountProgress(account, t, date, health)}
+        action={action}
+        menu={
+          <OverflowMenu label={menuLabel} pending={writing}>
+            {onReaders && (
+              <Button aria-haspopup="dialog" onClick={onReaders}>
+                {t("connectors.tgbiz.changeReaders")}
+              </Button>
+            )}
+            {onCredentials && !credentialsFirst && (
+              <Button aria-haspopup="dialog" onClick={onCredentials}>
+                {t("connectors.business.replaceCredentials")}
+              </Button>
+            )}
+            {/* Resume is the row's action unless credentials hold that place. */}
+            {capture && (capturing || credentialsFirst) && (
+              <CaptureButton
+                toggle={capture}
+                id={account.id}
+                enabled={!capturing}
+                focus={captureFocus}
+              />
+            )}
+            {checkable && canManage && (
+              <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
+                {t("connectors.whatsapp.checkSetup")}
+              </Button>
+            )}
+            <Button aria-haspopup="dialog" onClick={onSetup}>
+              {t("connectors.business.setup")}
             </Button>
-          )}
-          {onCredentials && !credentialsFirst && (
-            <Button aria-haspopup="dialog" onClick={onCredentials}>
-              {t("connectors.business.replaceCredentials")}
-            </Button>
-          )}
-          {/* Resume is the row's action unless credentials hold that place. */}
-          {capture && (capturing || credentialsFirst) && (
-            <CaptureButton
-              toggle={capture}
-              id={account.id}
-              enabled={!capturing}
-            />
-          )}
-          {checkable && canManage && (
-            <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
-              {t("connectors.whatsapp.checkSetup")}
-            </Button>
-          )}
-          <Button aria-haspopup="dialog" onClick={onSetup}>
-            {t("connectors.business.setup")}
-          </Button>
-          {onRetry && (
-            <Button onClick={onRetry}>
-              {t("connectors.business.retryEvents")}
-            </Button>
-          )}
-          {onDisconnect && (
-            <Button
-              variant="danger"
-              aria-haspopup="dialog"
-              onClick={onDisconnect}
-            >
-              {t("connectors.disconnect")}
-            </Button>
-          )}
-        </OverflowMenu>
-      }
-    >
-      {checking && (
-        <WhatsAppCheckDialog
-          account={account}
-          onClose={() => setChecking(false)}
-        />
-      )}
-    </ProviderRow>
+            {onRetry && (
+              <Button onClick={onRetry}>
+                {t("connectors.business.retryEvents")}
+              </Button>
+            )}
+            {onDisconnect && (
+              <Button
+                variant="danger"
+                aria-haspopup="dialog"
+                onClick={onDisconnect}
+              >
+                {t("connectors.disconnect")}
+              </Button>
+            )}
+          </OverflowMenu>
+        }
+      >
+        {checking && (
+          <WhatsAppCheckDialog
+            account={account}
+            onClose={() => setChecking(false)}
+          />
+        )}
+      </ProviderRow>
+    </div>
   );
 }

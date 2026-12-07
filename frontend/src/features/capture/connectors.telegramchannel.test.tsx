@@ -78,6 +78,55 @@ describe("the Telegram channel card", () => {
     );
   });
 
+  it("returns focus to the bot's Set up row when the steps close unconnected", async () => {
+    const { user } = mount(fakeServer());
+    const setUp = await screen.findByRole("button", {
+      name: "Set up Telegram bot",
+    });
+    await user.click(setUp);
+    await screen.findByRole("dialog");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(setUp).toHaveFocus();
+  });
+
+  it("lands focus on the card's title once the steps connect the bot", async () => {
+    const { user } = mount(fakeServer());
+    await user.click(
+      await screen.findByRole("button", { name: "Set up Telegram bot" }),
+    );
+    const steps = await screen.findByRole("dialog", {
+      name: copy("connectors.telegramTitle"),
+    });
+    await user.click(
+      within(steps).getByRole("button", { name: copy("addChannel.bot.paste") }),
+    );
+    const form = await screen.findByRole("dialog", {
+      name: copy("connectors.telegramModalTitle"),
+    });
+    await user.type(within(form).getByLabelText("Bot token *"), "555:AA-x");
+    await user.click(
+      within(form).getByRole("button", {
+        name: copy("connectors.telegramSubmitCta"),
+      }),
+    );
+    await user.click(
+      await within(form).findByRole("button", {
+        name: copy("webhooks.secret.done"),
+      }),
+    );
+    await screen.findByTestId("telegram-connection");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", {
+          name: copy("connectors.channel.telegram"),
+        }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("lists the Business accounts under a connected bot", async () => {
     mount(fakeServer({ bots: [bot], links: [pendingLink] }));
     expect(
@@ -207,20 +256,17 @@ describe("the Telegram channel card", () => {
       }),
     );
     const row = await screen.findByTestId("telegram-connection");
-    await user.click(await within(row).findByRole("button", { name: botMenu }));
+    const trigger = await within(row).findByRole("button", { name: botMenu });
+    await user.click(trigger);
+    const menu = document.getElementById(
+      trigger.getAttribute("aria-controls") ?? "",
+    );
+    if (!menu) throw new Error("the bot's menu drew no panel");
     expect(
-      screen.getByRole("button", { name: copy("connectors.disconnect") }),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("button", {
-        name: copy("connectors.telegramSetup.check"),
-      }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", {
-        name: copy("connectors.telegramEditToken"),
-      }),
-    ).toBeNull();
+      within(menu)
+        .getAllByRole("button")
+        .map((item) => item.textContent),
+    ).toEqual([copy("connectors.disconnect")]);
   });
 
   it("gives the bot no menu for a reader who may neither update nor delete", async () => {

@@ -18,7 +18,7 @@ import {
   BUSINESS_LINKS_KEY,
   CHANNEL_CONNECTIONS_KEY,
 } from "./channelconfiguration";
-import { AddChannelDialog } from "./connectors.addchannel";
+import { AddChannelDialog, useSetUpFocus } from "./connectors.addchannel";
 import type { CustomerChannel } from "./connectors.addchannel.model";
 import { ChannelSetUpRow, WithheldAccounts } from "./connectors.channelrows";
 import { useChannelConnections, WorkspaceBotRows } from "./connectors.telegram";
@@ -31,10 +31,22 @@ import { TelegramBusinessRows } from "./connectors.telegrambusiness";
  *  answers only to `update`. */
 export function TelegramChannelPanel() {
   const t = useT();
+  return (
+    <Panel title={t("connectors.channel.telegram")}>
+      <TelegramChannelBody />
+    </Panel>
+  );
+}
+
+// Drawn inside the Panel, so a connect that removes its Set up row can hand
+// focus to the panel's title.
+function TelegramChannelBody() {
+  const t = useT();
   const qc = useQueryClient();
   const canCreate = useCanWrite("channel_connection", "create");
   const canChange = useCanWrite("channel_connection", "update");
   const query = useChannelConnections();
+  const focus = useSetUpFocus();
   const [settingUp, setSettingUp] = useState<CustomerChannel | null>(null);
   const title = t("connectors.channel.telegram");
   const listed = query.data?.notConfigured ? undefined : query.data;
@@ -44,9 +56,14 @@ export function TelegramChannelPanel() {
   // The guided steps check the bot and list the other channels, which takes
   // `update`; a reader who may only create gets the bot's own token form.
   const setUp = (channel: CustomerChannel) =>
-    canCreate && canChange ? () => setSettingUp(channel) : undefined;
+    canCreate && canChange
+      ? () => {
+          focus.opened();
+          setSettingUp(channel);
+        }
+      : undefined;
   return (
-    <Panel title={title}>
+    <>
       <PanelBody>
         <PanelIntro>{t("connectors.telegramSub")}</PanelIntro>
         <QueryStates query={query} pendingLabel={title} keep>
@@ -78,14 +95,16 @@ export function TelegramChannelPanel() {
       {settingUp && (
         <AddChannelDialog
           startWith={settingUp}
+          returnFocusTo={focus.target}
           onClose={() => {
+            focus.closed();
             setSettingUp(null);
             void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
             void qc.invalidateQueries({ queryKey: BUSINESS_LINKS_KEY });
           }}
         />
       )}
-    </Panel>
+    </>
   );
 }
 

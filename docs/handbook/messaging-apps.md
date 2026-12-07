@@ -64,11 +64,13 @@ The chosen service is then a row marked **In use**. Its **…** menu holds **Cha
 
 When several services are connected, the card warns "Several services are connected". Each row then has a **Keep** button with its name, such as **Keep Slack**, in place of **Change service**. It opens the same dialog. The service you keep stays; the others, their personal accounts and channel links are disconnected, and History stays.
 
-When Dispact is the service, the **Dispact bot** row sits in the same card. It offers **Set up** while no bot is connected; after that, its **…** menu holds **Replace token** and **Disconnect**. For Slack or Teams, the app and channel links follow under the card.
+When Dispact is the service, the **Dispact bot** row sits in the same card. It offers **Set up** while no bot is connected; after that, its **…** menu holds **Replace token** and **Disconnect**. When Dispact refuses the token, **Replace token** is the row's own button instead. The **Replace token** form also takes the bot's **Events secret**, and keeps the saved one when you leave that field empty. For Slack or Teams, the app and channel links follow under the card.
 
 **Customer messaging** has a card for Telegram, one for WhatsApp Business and one for Zalo OA. See [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md#how-do-i-add-a-customer-channel-step-by-step).
 
 To stop filing new messages and creating reply tasks for one account, choose **Pause capture** in the **…** menu on its row. The row then shows **Paused** and a **Resume capture** button, and a short message confirms "Capture paused". The account stays connected, and the same team can still read its History. When you resume capture, Margince starts with new messages. Messages sent while capture was off stay in the messaging app.
+
+A paused WhatsApp or Zalo account can also need new credentials or have refused deliveries. Its row then shows **Needs attention** or **Deliveries refused** in place of **Paused**. Its button is **Replace credentials**, and **Resume capture** is in the row's **…** menu.
 Also called: connect chat, messaging setup.
 
 ## What is different about Dispact?

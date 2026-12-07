@@ -51,6 +51,7 @@ export function BotConnectForm({
   onClose,
   connection,
   onConnected,
+  returnFocusTo,
 }: Readonly<{
   provider?: BotProvider;
   open: boolean;
@@ -59,7 +60,9 @@ export function BotConnectForm({
   // the first connect. Its presence alone decides PATCH vs POST below —
   // there is no separate "mode" flag to drift out of sync with it.
   connection?: ChannelConnection;
+  /** Fires when the reader leaves the confirmation, by Done or by closing it. */
   onConnected?: () => void;
+  returnFocusTo?: () => HTMLElement | null;
 }>) {
   const t = useT();
   const headingId = useId();
@@ -158,9 +161,19 @@ export function BotConnectForm({
     ? problemMessageOf(connect.error, t)
     : null;
   const resolved = connect.isSuccess ? connect.data : null;
+  const leaveConfirmation = () => {
+    onConnected?.();
+    onClose();
+  };
 
   return (
-    <Modal open={open} onClose={onClose} labelledBy={headingId} intent="form">
+    <Modal
+      open={open}
+      onClose={resolved ? leaveConfirmation : onClose}
+      labelledBy={headingId}
+      intent="form"
+      returnFocusTo={returnFocusTo}
+    >
       <Heading size="large" id={headingId} className="t-h2 modal-title">
         {connection ? t("connectors.telegramEditTitle") : t(copy.modalTitle)}
       </Heading>
@@ -179,13 +192,7 @@ export function BotConnectForm({
             </div>
           </div>
           <div className="actions">
-            <Button
-              variant="primary"
-              onClick={() => {
-                onConnected?.();
-                onClose();
-              }}
-            >
+            <Button variant="primary" onClick={leaveConfirmation}>
               {t("webhooks.secret.done")}
             </Button>
           </div>

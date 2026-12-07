@@ -111,6 +111,14 @@ describe("the Google and Microsoft apps card", () => {
     ).toBeTruthy();
   });
 
+  it("heads each vendor's row one level under the card's title", async () => {
+    mount(app("google", "none"), app("microsoft", "stored"));
+    for (const name of ["Google app", "Microsoft app"])
+      expect(
+        await screen.findByRole("heading", { name, level: 3 }),
+      ).toBeTruthy();
+  });
+
   it("says an app is not set up, and who it is for", async () => {
     mount(app("google", "none"), app("microsoft", "stored"));
     const google = await row("Google app");

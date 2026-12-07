@@ -4,7 +4,7 @@ An admin connects one WhatsApp Business phone number, and Meta then posts the nu
 installation. Each customer message, and each message the business types in the WhatsApp Business app (a
 Coexistence echo), files in the customer's history through a team seat, as a shared mailbox's mail does. The
 handbook page [connecting-whatsapp-and-zalo.md](../handbook/connecting-whatsapp-and-zalo.md) covers the screen. This
-page is for the operator. The REST surface is the contract (`backend/api/crm.yaml`, `/channel-connections/whatsapp*`
+page is for whoever runs the installation. The REST surface is the contract (`backend/api/crm.yaml`, `/channel-connections/whatsapp*`
 and `/channel-events/whatsapp`).
 
 ## What you need
@@ -90,7 +90,7 @@ be another installation's, so the account's events must name this one.
 One Meta app can serve every business, and several installations. The business logs in to that app and picks its
 number in Meta's window; nobody types an id, a token or a PIN.
 
-What the operator sets up once:
+What whoever runs the installation sets up once:
 
 1. A Meta business app with the WhatsApp product and Facebook Login for Business. Its app review must grant
    `whatsapp_business_management` and `whatsapp_business_messaging` before businesses outside the app's own can sign up.
@@ -138,7 +138,7 @@ eligibility before promising a connection. A number merely registered with Cloud
 The app owner must finish required verification, app review and permission grants. A test number proves less
 than a live customer-owned business number. Do not ask a business to paste another provider's private app secret.
 An external onboarding provider must arrange delivery compatible with Margince's signature verification under
-an app the operator controls, or this credential flow cannot connect that setup.
+an app the installation's owner controls, or this credential flow cannot connect that setup.
 
 **Verify and connect** and **Check setup** subscribe the token's app to the account through
 [the account's subscribed-apps edge](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps).
@@ -236,8 +236,9 @@ builds a chat record, writes its activity row or calls a provider's send API.
 ## Observe and recover
 
 The API status `connected` means configured and admitted for capture. The screen shows **Waiting for first message**
-until an authenticated event arrives, then **Capturing** with **Last message**. It adds **Last filed** only while
-filing lags (**Delayed**). Neither proves complete coverage. Unless a fault of the connection comes first, it shows **Deliveries refused** while `refusedDeliveries` is
+until an authenticated event arrives, then **Capturing** with **Last event received**. It adds **Last event processed**
+only while processing lags, once an earlier event was processed. Both stamps measure events: a reaction moves both
+and is discarded. Neither proves complete coverage. Unless a fault of the connection comes first, it shows **Deliveries refused** while `refusedDeliveries` is
 above `0`. A count alone does not prove the secret is wrong: choose **Replace credentials** only if the app secret
 changed at Meta, then send a test message. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
 

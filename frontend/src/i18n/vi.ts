@@ -13685,8 +13685,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhà cung cấp từ chối quyền gửi tin nhắn. Kiểm tra các quyền của ứng dụng. Với WhatsApp, cấp whatsapp_business_messaging trước khi thử lại câu hỏi cho đồng nghiệp.",
   "connectors.business.processingError":
     "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân và thử lại sự kiện còn lưu. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
-  "connectors.business.lastReceived": "Tin nhắn gần nhất {date}",
-  "connectors.business.lastProcessed": "Lưu gần nhất {date}",
+  "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
+  "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
   "connectors.business.refused": "Sự kiện bị từ chối",
   "connectors.business.refusedWhatsApp_one":
     "Từ {date}, {count} lần gửi đến số này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật ứng dụng đã lưu. Nếu khóa đã thay đổi trên Meta, hãy chọn “Thay thông tin xác thực”.",
@@ -13780,7 +13780,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Zalo hiện khóa này trên trang Webhook của ứng dụng sau khi lưu URL webhook, và dùng nó để ký mỗi sự kiện.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
-    "Quyền truy cập đã hết hạn. Thay thông tin xác thực để gia hạn.",
+    "Quyền truy cập cần được gia hạn. Thay thông tin xác thực để gia hạn.",
   "connectors.business.refused.tokenRejected":
     "Meta từ chối mã truy cập: mã sai, đã hết hạn hoặc bị thu hồi. Tạo mã system-user mới rồi thử lại.",
   "connectors.business.refused.appSecretMismatch":
@@ -13816,9 +13816,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.channel.setUpLabel": "Thiết lập {channel}",
   "connectors.channel.unavailable": "Không khả dụng",
   "connectors.channel.unavailableReason":
-    "Chưa được bật cho bản cài đặt này. Hãy hỏi người vận hành hệ thống.",
+    "Chưa được bật cho bản cài đặt này. Liên hệ người vận hành hệ thống.",
   "connectors.channel.withheld":
-    "Chỉ quản trị viên hoặc thành viên Vận hành mới xem và đổi được các tài khoản này.",
+    "Chỉ vai trò được đổi tài khoản nhắn tin mới xem được các tài khoản này.",
   "connectors.channel.telegram": "Telegram",
   "connectors.channel.botFact":
     "Khách hàng nhắn cho bot. Trả lời được gửi từ bot.",
@@ -13865,9 +13865,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Telegram đã từ chối token. Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
   "connectors.telegramNotPolling": "Không truy vấn",
   "connectors.telegramNotPolled":
-    "Margince chưa truy vấn bot này từ {date}. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy lại. Hãy nhờ người vận hành hệ thống kiểm tra worker.",
+    "Margince chưa truy vấn bot này từ {date}. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy lại. Liên hệ người vận hành hệ thống để kiểm tra worker.",
   "connectors.telegramNeverPolled":
-    "Margince chưa truy vấn bot này lần nào. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy. Hãy nhờ người vận hành hệ thống kiểm tra worker.",
+    "Margince chưa truy vấn bot này lần nào. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy. Liên hệ người vận hành hệ thống để kiểm tra worker.",
   "connectors.telegramLastPolled": "Truy vấn lần cuối {date}",
   "connectors.telegramLastUpdate": "Tin nhắn mới nhất {date}",
   "connectors.telegramSetup.check": "Kiểm tra thiết lập",
@@ -13904,6 +13904,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.approveBeforeTest":
     "Duyệt tài khoản này trước khi thử thu thập. Tin nhắn nhận trước khi duyệt bị loại bỏ.",
   "connectors.tgbiz.title": "Telegram cho doanh nghiệp",
+  "connectors.tgbiz.unknownTeam": "một nhóm bạn không xem được",
   "connectors.tgbiz.stepsTitle":
     "Chủ tài khoản làm các bước sau trong Telegram:",
   "connectors.tgbiz.ownerOpen": "Mở Chat Automation",

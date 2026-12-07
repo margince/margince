@@ -7,16 +7,15 @@ import {
   StoryProviders,
   stubWithSession,
 } from "../../testing/story-utils";
-import { TelegramBusinessRows } from "./connectors.telegrambusiness";
 import { TelegramChannelPanel } from "./connectors.telegramchannel";
 
 // The Business accounts as the Telegram card draws them, under its bot.
-const meta: Meta<typeof TelegramBusinessRows> = {
+const meta: Meta<typeof TelegramChannelPanel> = {
   title: "Settings/Data/Integrations/Telegram business",
-  component: TelegramBusinessRows,
+  component: TelegramChannelPanel,
 };
 export default meta;
-type Story = StoryObj<typeof TelegramBusinessRows>;
+type Story = StoryObj<typeof TelegramChannelPanel>;
 
 const bot = {
   id: "018f3a1b-0000-7000-8000-0000000000d1",

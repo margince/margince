@@ -2,12 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
+  type QueryClient,
   type QueryKey,
   useMutation,
   useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { api } from "../../api/client";
 import { Button } from "../../design-system/atoms";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
@@ -147,6 +148,55 @@ export function useConnectionWriting(id: string): boolean {
   }).includes(id);
 }
 
+// The two list shapes the cards cache: a bare array, or one under `data`.
+function mapCachedRows(
+  cached: unknown,
+  rows: (items: readonly unknown[]) => unknown[],
+): unknown {
+  if (Array.isArray(cached)) return rows(cached);
+  if (
+    typeof cached === "object" &&
+    cached !== null &&
+    "data" in cached &&
+    Array.isArray(cached.data)
+  )
+    return { ...cached, data: rows(cached.data) };
+  return cached;
+}
+
+function hasId(item: unknown, id: string): item is object {
+  return (
+    typeof item === "object" && item !== null && "id" in item && item.id === id
+  );
+}
+
+/** Writes a change the server confirmed into one connection of a cached list,
+ *  so a failed refresh after it, which keeps the list, cannot undo it. */
+export function updateCachedConnection(
+  qc: QueryClient,
+  queryKey: QueryKey,
+  id: string,
+  change: Readonly<Record<string, unknown>>,
+) {
+  qc.setQueryData<unknown>(queryKey, (cached: unknown) =>
+    mapCachedRows(cached, (items) =>
+      items.map((item) => (hasId(item, id) ? { ...item, ...change } : item)),
+    ),
+  );
+}
+
+/** Takes a connection the server removed out of a cached list, so a failed
+ *  refresh after it cannot keep the row. */
+export function dropCachedConnection(
+  qc: QueryClient,
+  queryKey: QueryKey,
+  id: string,
+) {
+  qc.setQueryData<unknown>(queryKey, (cached: unknown) =>
+    mapCachedRows(cached, (items) => items.filter((item) => !hasId(item, id))),
+  );
+}
+
 /** Pause or resume capture on one account. The write lands on press, so its
  *  outcome is a toast: the row holds no line of its own under the list. */
 export function useCaptureToggle(queryKey: QueryKey) {
@@ -162,7 +212,8 @@ export function useCaptureToggle(queryKey: QueryKey) {
           body: { enabled },
         }),
       ),
-    onSuccess: async (_, { enabled }) => {
+    onSuccess: async (_, { id, enabled }) => {
+      updateCachedConnection(qc, queryKey, id, { captureEnabled: enabled });
       await qc.invalidateQueries({ queryKey });
       toast.show(
         t(enabled ? "connectors.capture.resumed" : "connectors.capture.paused"),
@@ -176,18 +227,82 @@ export function useCaptureToggle(queryKey: QueryKey) {
 
 export type CaptureToggle = ReturnType<typeof useCaptureToggle>;
 
+/** Where focus goes once this row's own Pause or Resume lands. The write swaps
+ *  the row's verbs, so focus follows the one that undoes it: Resume on the row,
+ *  or Pause in the menu named `menuLabel`. Focus the reader moved on is left. */
+export function useCaptureFocus(capturing: boolean, menuLabel: string) {
+  const row = useRef<HTMLDivElement>(null);
+  const resume = useRef<HTMLButtonElement>(null);
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    const menu = labelledButton(row.current, menuLabel);
+    if (!focusStaysWith(row.current, menu)) return;
+    const resumeShown = resume.current?.closest("[hidden]") === null;
+    (!capturing && resumeShown ? resume.current : menu)?.focus();
+  }, [capturing, menuLabel]);
+  return {
+    row,
+    focus: {
+      resume,
+      pressed: () => {
+        pressed.current = true;
+      },
+      failed: () => {
+        pressed.current = false;
+      },
+    },
+  };
+}
+
+export type CaptureFocus = ReturnType<typeof useCaptureFocus>["focus"];
+
+function labelledButton(
+  row: HTMLElement | null,
+  label: string,
+): HTMLButtonElement | undefined {
+  return [...(row?.querySelectorAll("button") ?? [])].find(
+    (button) => button.getAttribute("aria-label") === label,
+  );
+}
+
+// Focus is still ours when it fell to the page with the pressed verb. It is
+// also ours inside the row, or inside its menu's panel, portalled elsewhere.
+function focusStaysWith(
+  row: HTMLElement | null,
+  menu: HTMLElement | undefined,
+): boolean {
+  const active = document.activeElement;
+  if (!active || active === document.body) return true;
+  const panelId = menu?.getAttribute("aria-controls");
+  const panel = panelId ? document.getElementById(panelId) : null;
+  return Boolean(row?.contains(active) || panel?.contains(active));
+}
+
 /** The verb that turns one account's capture to `enabled`: Resume as a row's
  *  action, Pause in its menu. */
 export function CaptureButton({
   toggle,
   id,
   enabled,
-}: Readonly<{ toggle: CaptureToggle; id: string; enabled: boolean }>) {
+  focus,
+}: Readonly<{
+  toggle: CaptureToggle;
+  id: string;
+  enabled: boolean;
+  /** The row's focus, which this press hands to the verb that undoes it. */
+  focus?: CaptureFocus;
+}>) {
   const t = useT();
   return (
     <Button
+      ref={enabled ? focus?.resume : undefined}
       pending={useConnectionWriting(id)}
-      onClick={() => toggle.mutate({ id, enabled })}
+      onClick={() => {
+        focus?.pressed();
+        toggle.mutate({ id, enabled }, { onError: focus?.failed });
+      }}
     >
       {t(enabled ? "connectors.capture.resume" : "connectors.capture.pause")}
     </Button>

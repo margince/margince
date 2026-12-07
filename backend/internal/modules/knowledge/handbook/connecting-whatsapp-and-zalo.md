@@ -12,7 +12,7 @@ Under the button, each channel has a card of its own: **Telegram**, **WhatsApp B
 
 When **Set up** cannot be used yet, the row says why, such as "Set up the Telegram bot first." A row marked **Not available** says "Not turned on for this installation. Ask your system operator." Ask whoever runs Margince to turn messaging channels on.
 
-If you are not an administrator or operations user, the **Telegram** card still shows the **Telegram bot** row. Only its **Telegram Business accounts** group says "Only an administrator or operations user sees and changes these accounts." The **WhatsApp Business** and **Zalo Official Account** cards show that line in place of their rows.
+If your role may not change messaging accounts, the **Telegram** card still shows the **Telegram bot** row. Only its **Telegram Business accounts** group says "Only a role that may change messaging accounts sees them." The **WhatsApp Business** and **Zalo Official Account** cards show that line in place of their rows.
 
 Each step says what to do and shows what Margince checked. Where a step has a check, **Next** stays off until the check passes, and the text under it says what is missing. The steps that only say what to do in Zalo or Meta, such as the webhook values, have no check.
 
@@ -74,18 +74,18 @@ Also called: connect Zalo OA, Zalo customer chat.
 ### How do I check that setup worked?
 To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once.
 
-Repeat with a customer already in Margince. **Waiting for first message** means no message has arrived, and the row says how to send a test message. **Capturing** means a message reached Margince, not that every message did. The row then shows **Last message** with its date. Check with teammates inside and outside the reader team too.
+Repeat with a customer already in Margince. **Waiting for first message** means no message has arrived, and the row says how to send a test message. **Capturing** means an event reached Margince, not that every message did. The row then shows **Last event received** with its date. That event may be a WhatsApp reaction, which Margince does not file, so check **History** for the message itself. Check with teammates inside and outside the reader team too.
 
 **Deliveries refused** means events naming the account arrive, but Margince cannot check them with its saved secret. If the WhatsApp app secret or the Zalo OA secret key changed at the provider, choose **Replace credentials** on that account's row. Anyone can send such an event, so a count alone does not prove the setup is wrong.
 Also called: test WhatsApp capture, check Zalo setup.
 
 ### Who can read the messages?
-Business accounts start **Held**, so only their reader team reads the messages. A colleague outside that team may still see the contact and its phone numbers. **Shared** makes future messages follow the contact's sharing and needs the company's opt-in. Messages held before the change stay held. A reader-team handover also changes who may read held messages captured through that account.
+Business accounts start **Held**, so only their reader team reads the messages; one connected again keeps its setting. A colleague outside that team may still see the contact and its phone numbers. **Shared** makes future messages follow the contact's sharing and needs the company's opt-in. Messages held before the change stay held. A reader-team handover also changes who may read held messages captured through that account.
 Also called: who sees WhatsApp chats, Zalo privacy, held messages.
 
 ### How do I change the reader team?
 <!-- opens: settings/integrations -->
-To change a business account's reader team, open **Settings → Integrations**, find the account's row and choose **Change who reads** in its **…** menu. Pick the reader team and visibility, then confirm with **Change access**. This keeps the account and its History. Check a member of each team after the handover. An account you connect again keeps the team that read it before: if you choose another, the dialog names that team and selects it again.
+To change a business account's reader team, open **Settings → Integrations → Messaging accounts**, find the account's row and choose **Change who reads** in its **…** menu. Pick the reader team and visibility, then confirm with **Change access**. This keeps the account and its History. Check a member of each team after the handover. An account you connect again keeps the team that read it before: if you choose another, the dialog names that team and selects it again.
 Also called: transfer WhatsApp to another team, change Zalo readers.
 
 ### Can I reply from Margince?

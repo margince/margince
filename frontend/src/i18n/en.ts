@@ -13961,8 +13961,8 @@ export const en = {
     "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
   "connectors.business.processingError":
     "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
-  "connectors.business.lastReceived": "Last message {date}",
-  "connectors.business.lastProcessed": "Last filed {date}",
+  "connectors.business.lastReceived": "Last event received {date}",
+  "connectors.business.lastProcessed": "Last event processed {date}",
   "connectors.business.refused": "Deliveries refused",
   "connectors.business.refusedWhatsApp_one":
     "Since {date}, {count} delivery naming this number was refused: its signature could not be verified with the saved app secret. If the app secret changed in Meta, choose Replace credentials.",
@@ -14056,7 +14056,7 @@ export const en = {
     "Zalo shows it on the app’s Webhook page once the webhook URL is saved, and signs each event with it.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
-    "Access expired. Replace credentials to renew it.",
+    "Access needs renewing. Replace credentials to renew it.",
   "connectors.business.refused.tokenRejected":
     "Meta refused the access token: it is wrong, expired or revoked. Create a new system-user token, then try again.",
   "connectors.business.refused.appSecretMismatch":
@@ -14094,7 +14094,7 @@ export const en = {
   "connectors.channel.unavailableReason":
     "Not turned on for this installation. Ask your system operator.",
   "connectors.channel.withheld":
-    "Only an administrator or operations user sees and changes these accounts.",
+    "Only a role that may change messaging accounts sees them.",
   "connectors.channel.telegram": "Telegram",
   "connectors.channel.botFact":
     "Customers message the bot. Replies go out from it.",
@@ -14178,6 +14178,7 @@ export const en = {
   "connectors.tgbiz.approveBeforeTest":
     "Approve this account before testing capture. Messages received before approval are discarded.",
   "connectors.tgbiz.title": "Telegram Business",
+  "connectors.tgbiz.unknownTeam": "a team you cannot see",
   "connectors.tgbiz.stepsTitle": "The account owner does this in Telegram:",
   "connectors.tgbiz.ownerOpen": "Open Chat Automation",
   "connectors.tgbiz.ownerOpenHelp":

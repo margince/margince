@@ -55,7 +55,7 @@ export function readersDifferMessage(
   }
   const team =
     teams.find((candidate) => candidate.id === seated)?.name ??
-    t("sharedMailboxes.unknownTeam");
+    t("connectors.tgbiz.unknownTeam");
   return t("connectors.business.readersDiffer", { team });
 }
 
@@ -175,7 +175,7 @@ function teamHint(
 ): string | undefined {
   const nameOf = (id: string) =>
     teams.find((candidate) => candidate.id === id)?.name ??
-    t("sharedMailboxes.unknownTeam");
+    t("connectors.tgbiz.unknownTeam");
   if (!earlier) {
     return picked
       ? t("connectors.tgbiz.approveHeld", {

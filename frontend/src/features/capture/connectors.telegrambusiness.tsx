@@ -35,6 +35,8 @@ import {
   CaptureButton,
   type CaptureToggle,
   ChannelSetUpRow,
+  dropCachedConnection,
+  useCaptureFocus,
   useCaptureToggle,
   useConnectionWriting,
   useEventRetry,
@@ -127,6 +129,11 @@ function BusinessRow({
   const changeReaders = connected && connection.readerTeamId && onVisibility;
   const toggle = connected ? capture : undefined;
   const capturing = connection.captureEnabled !== false;
+  const menuLabel = t("table.rowActions", { name: connection.ownerLabel });
+  const { row: captureRow, focus: captureFocus } = useCaptureFocus(
+    capturing,
+    menuLabel,
+  );
   let action: ReactNode;
   if (approve) {
     action = (
@@ -135,11 +142,18 @@ function BusinessRow({
       </Button>
     );
   } else if (toggle && !capturing) {
-    action = <CaptureButton toggle={toggle} id={connection.id} enabled />;
+    action = (
+      <CaptureButton
+        toggle={toggle}
+        id={connection.id}
+        enabled
+        focus={captureFocus}
+      />
+    );
   }
   const pause = toggle && capturing;
   return (
-    <div data-testid="telegram-business-connection">
+    <div data-testid="telegram-business-connection" ref={captureRow}>
       <ProviderRow
         mark={<Briefcase />}
         name={connection.ownerLabel}
@@ -154,10 +168,7 @@ function BusinessRow({
         action={action}
         menu={
           (changeReaders || pause || onRetry || onDisconnect) && (
-            <OverflowMenu
-              label={t("table.rowActions", { name: connection.ownerLabel })}
-              pending={writing}
-            >
+            <OverflowMenu label={menuLabel} pending={writing}>
               {changeReaders && (
                 <Button aria-haspopup="dialog" onClick={onVisibility}>
                   {t("connectors.tgbiz.changeReaders")}
@@ -168,6 +179,7 @@ function BusinessRow({
                   toggle={toggle}
                   id={connection.id}
                   enabled={false}
+                  focus={captureFocus}
                 />
               )}
               {onRetry && (
@@ -232,9 +244,10 @@ export function TelegramBusinessRows({
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: (_, connection) => {
       focus.landed();
       setDisconnecting(null);
+      dropCachedConnection(qc, BUSINESS_LINKS_KEY, connection.id);
       void refresh();
     },
   });
@@ -273,10 +286,11 @@ export function TelegramBusinessRows({
                 now={now}
                 stopped={botStopped(bot.status) || !polledRecently(bot)}
                 capture={capture}
+                // No field says whether work is retained; the toast reports
+                // what was queued.
                 onRetry={
                   connection.status === "connected" &&
-                  connection.captureEnabled !== false &&
-                  connection.lastErrorClass
+                  connection.captureEnabled !== false
                     ? () => retry.mutate(connection.id)
                     : undefined
                 }

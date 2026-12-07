@@ -11,6 +11,7 @@ import { ConfirmModal } from "../../design-system/confirmmodal";
 import { OverflowMenu } from "../../design-system/overflowmenu";
 import { usePanelFocusAfterWrite } from "../../design-system/panel";
 import { ProviderRow } from "../../design-system/providerrow";
+import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -32,6 +33,7 @@ import { pollStopped } from "./connectors.businesshealth";
 import {
   ChannelSetUpRow,
   ChannelUnavailableRow,
+  dropCachedConnection,
   useConnectionWriting,
   useEventRetry,
 } from "./connectors.channelrows";
@@ -318,9 +320,10 @@ export function WorkspaceBotRows({
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: (_, connection) => {
       focus.landed();
       setDisconnecting(null);
+      dropCachedConnection(qc, CHANNEL_CONNECTIONS_KEY, connection.id);
       void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
     },
   });
@@ -339,6 +342,18 @@ export function WorkspaceBotRows({
     setConnectOpen(false);
     setEditingConnection(null);
   };
+  // A new bot replaces its Set up row. A renewed token moves Replace token into
+  // the menu. Either write removes the press that opened the form.
+  const afterConnect = () => {
+    if (!editingConnection || editingConnection.status === "reauth_required")
+      focus.landed();
+    closeForms();
+  };
+  const openForm = (connection: ChannelConnection | null) => {
+    focus.opened();
+    if (connection) setEditingConnection(connection);
+    else setConnectOpen(true);
+  };
   const Mark = BOT_MARK[provider];
   const name = t(BOT_COPY[provider].title);
   return (
@@ -351,9 +366,7 @@ export function WorkspaceBotRows({
           mark={<Mark />}
           name={name}
           facts={t(setUpFacts)}
-          onSetUp={
-            canCreate ? (onSetUp ?? (() => setConnectOpen(true))) : undefined
-          }
+          onSetUp={canCreate ? (onSetUp ?? (() => openForm(null))) : undefined}
         />
       )}
       {connections.map((connection) => (
@@ -368,7 +381,7 @@ export function WorkspaceBotRows({
               ? () => retry.mutate(connection.id)
               : undefined
           }
-          onEdit={canEdit ? () => setEditingConnection(connection) : undefined}
+          onEdit={canEdit ? () => openForm(connection) : undefined}
           onCheck={
             canEdit && provider === "telegram"
               ? () => setCheckingId(connection.id)
@@ -393,7 +406,8 @@ export function WorkspaceBotRows({
         open={connectOpen || editingConnection !== null}
         connection={editingConnection ?? undefined}
         onClose={closeForms}
-        onConnected={closeForms}
+        onConnected={afterConnect}
+        returnFocusTo={focus.target}
       />
       {checking && (
         <CheckedBotDialog bot={checking} onClose={() => setCheckingId(null)} />
@@ -419,6 +433,20 @@ export function WorkspaceBotRows({
         <DisconnectBody provider={provider} />
       </ConfirmModal>
     </>
+  );
+}
+
+/** The Dispact bot's rows for the company service card, behind the read of
+ *  the bot list, so a failed first read shows its error and Retry. */
+export function DispactBotRows({
+  setUpFacts,
+}: Readonly<{ setUpFacts?: MessageKey }>) {
+  const t = useT();
+  const query = useChannelConnections();
+  return (
+    <QueryStates query={query} pendingLabel={t(BOT_COPY.dispact.title)} keep>
+      <WorkspaceBotRows provider="dispact" setUpFacts={setUpFacts} />
+    </QueryStates>
   );
 }
 

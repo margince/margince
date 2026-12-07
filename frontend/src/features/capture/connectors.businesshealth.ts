@@ -145,8 +145,8 @@ function progressExplanation(
   if (paused) return undefined;
   if (filingDelayed(account, context.now))
     return "connectors.business.delayedHelp";
-  // The test proves itself with the first message, so a row that has one
-  // has nothing left to try.
+  // The hint is for a row that has had no message yet. After one, the row
+  // reports health; the full test stays in the setup guide.
   return account.lastReceivedAt ? undefined : "connectors.business.testSetup";
 }
 

@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { type FieldLabels, isGone, problemMessageOf } from "../lib/problem";
+import {
+  type FieldLabels,
+  isGone,
+  problemMessageOf,
+  problemStatus,
+} from "../lib/problem";
 import { Button, EmptyState, PendingBody } from "./atoms";
 import { Callout } from "./callout";
 import { ErrorLine } from "./errorline";
@@ -18,6 +23,8 @@ export interface QueryLike<Data> {
   data: Data | undefined;
   refetch: () => unknown;
 }
+
+const ACCESS_REFUSED: ReadonlySet<number> = new Set([401, 403]);
 
 // The pending and error halves of the screen-state matrix: one skeleton
 // spelling and one error+retry spelling for every query-backed screen.
@@ -52,6 +59,7 @@ export function QueryStates({
   gone?: ReactNode;
   // A read that has answered keeps its children through a failed refresh. The
   // failure is a line above them, so a poll never closes a dialog they hold.
+  // A 401 or 403 is no failed refresh: it drops them for the failure card.
   keep?: boolean;
   children: ReactNode;
 }>) {
@@ -67,7 +75,10 @@ export function QueryStates({
   if (query.isError && gone && isGone(query.error)) {
     return <>{gone}</>;
   }
-  const kept = query.isError && keep && query.data !== undefined;
+  // A refusal of access takes back what the read showed: the reader may no
+  // longer see it.
+  const refused = ACCESS_REFUSED.has(problemStatus(query.error));
+  const kept = query.isError && keep && query.data !== undefined && !refused;
   if (query.isError && !kept) {
     return (
       <EmptyState>

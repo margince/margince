@@ -85,6 +85,10 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
   const active = messengerServiceInUse(service.data);
   const providers = service.data?.providers ?? [];
   const conflict = providers.length > 1;
+  // The server disconnects only the selected service while one is selected.
+  const selected = service.data?.active_provider;
+  const disconnectable = (provider: MessengerProvider) =>
+    !selected || provider === selected;
   const close = () => {
     Intent(null);
     Choose(null);
@@ -154,7 +158,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
         {/* Outside the read of the service: the Dispact bot rows hold their own
             dialogs, and a bot must stay removable whatever that read says. */}
         <ProviderList headingLevel="h4">
-          {service.data && !active && (
+          {service.data && providers.length === 0 && (
             <ProviderRow
               mark={<MessagesSquare />}
               name={t("messenger.serviceLabel")}
@@ -196,7 +200,8 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
                 )
               }
               menu={
-                canSwitch && (
+                canSwitch &&
+                (!conflict || disconnectable(provider)) && (
                   <OverflowMenu
                     label={t("table.rowActions", {
                       name: providerLabel(provider),

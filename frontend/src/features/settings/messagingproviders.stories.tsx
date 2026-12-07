@@ -30,19 +30,16 @@ function stubService(service: MessengerService) {
 }
 
 // The page passes the capture feature's Dispact bot rows in; this row stands in
-// for them so the story stays inside the settings feature.
+// for them so the story stays inside the settings feature. No story holds a
+// bot, so the rows draw only the Set up row, and only while Dispact is chosen.
 function dispactBot(setUpFacts?: string) {
-  const selected = setUpFacts !== undefined;
+  if (setUpFacts === undefined) return null;
   return (
     <ProviderRow
       mark={<ProviderMark providerKey="dispact" />}
       name="Dispact bot"
-      status={{ tone: "default", label: selected ? "Not set up" : "Left over" }}
-      action={
-        selected ? (
-          <Button aria-label="Set up Dispact bot">Set up</Button>
-        ) : undefined
-      }
+      status={{ tone: "default", label: "Not set up" }}
+      action={<Button aria-label="Set up Dispact bot">Set up</Button>}
     />
   );
 }

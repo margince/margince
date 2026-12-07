@@ -302,15 +302,11 @@ describe("the Telegram Business accounts", () => {
     for (const key of [
       "connectors.tgbiz.changeReaders",
       "connectors.capture.pause",
+      "connectors.business.retryEvents",
       "connectors.disconnect",
     ] as const) {
       expect(await menuItem(key)).toBeVisible();
     }
-    expect(
-      screen.queryByRole("button", {
-        name: englishCopy["connectors.business.retryEvents"],
-      }),
-    ).toBeNull();
 
     expect(
       within(rows[2]).getByText(
@@ -351,7 +347,7 @@ describe("the Telegram Business accounts", () => {
     return screen.findByRole("dialog");
   }
 
-  it("pauses and resumes capture for only the selected approved account", async () => {
+  it("pauses capture for only the selected approved account", async () => {
     const other = { ...live, id: "other-business", ownerLabel: "Other owner" };
     const calls = stubApi({ accounts: [pending, live, other, off] });
     const user = userEvent.setup();
@@ -378,8 +374,25 @@ describe("the Telegram Business accounts", () => {
     ).toBeVisible();
     expect(within(rows[1]).getByText(new RegExp(team.name))).toBeVisible();
     expect(within(rows[2]).queryByRole("button", resume)).toBeNull();
+    // Pause left the menu with the write; focus goes to the row's Resume.
+    await waitFor(() =>
+      expect(within(rows[1]).getByRole("button", resume)).toHaveFocus(),
+    );
+    expect(calls).not.toContain(`PATCH /${other.id}/capture`);
+  });
 
-    await user.click(within(rows[1]).getByRole("button", resume));
+  it("resumes a paused account and hands focus to its menu", async () => {
+    const paused = { ...live, captureEnabled: false };
+    const calls = stubApi({ accounts: [paused] });
+    const user = userEvent.setup();
+    render();
+
+    const row = await screen.findByTestId("telegram-business-connection");
+    await user.click(
+      await within(row).findByRole("button", {
+        name: englishCopy["connectors.capture.resume"],
+      }),
+    );
     expect(
       await screen.findByText(englishCopy["connectors.capture.resumed"]),
     ).toBeVisible();
@@ -387,9 +400,23 @@ describe("the Telegram Business accounts", () => {
       enabled: true,
     });
     await waitFor(() =>
-      expect(within(rows[1]).queryByRole("button", resume)).toBeNull(),
+      expect(
+        within(row).queryByRole("button", {
+          name: englishCopy["connectors.capture.resume"],
+        }),
+      ).toBeNull(),
     );
-    expect(calls).not.toContain(`PATCH /${other.id}/capture`);
+    // Resume left with the write; focus follows Pause into the row's menu.
+    await waitFor(() =>
+      expect(
+        within(row).getByRole("button", {
+          name: englishCopy["table.rowActions"].replace(
+            "{name}",
+            "Jonas Weiss",
+          ),
+        }),
+      ).toHaveFocus(),
+    );
   });
 
   it("shows a refused capture change as a danger toast and keeps the row", async () => {

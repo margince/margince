@@ -19,7 +19,10 @@ const number = {
   readerTeamId: team.id,
   mailVisibility: "held",
 };
-const actions = "Actions for +49 170 1234567";
+function rowActions(name: string) {
+  return en["table.rowActions"].replace("{name}", name);
+}
+const actions = rowActions(number.displayPhoneNumber);
 
 // Fixed instants long past, so the lag check reads the same on any later clock.
 const RECEIVED = "2026-11-01T10:00:00Z";
@@ -39,8 +42,13 @@ function badge(label: string) {
   return screen.getByText(label).closest(".badge");
 }
 
+// A dated line's words before its date, as the row prints them.
+function dated(key: "lastReceived" | "lastProcessed") {
+  return en[`connectors.business.${key}`].replace(" {date}", "");
+}
+
 function menuVerbs() {
-  const items = document.querySelector(".overflow-menu-items");
+  const items = document.querySelector(".overflow-menu-items:not([hidden])");
   if (!(items instanceof HTMLElement)) throw new Error("the menu is closed");
   return within(items)
     .getAllByRole("button")
@@ -51,7 +59,9 @@ describe("an account's reason line and status", () => {
   it("offers the test hint and waits for a first message before one arrived", async () => {
     mount("whatsapp", { accounts: [number] });
     expect(await rowReason()).toBe(en["connectors.business.testSetup"]);
-    expect(badge("Waiting for first message")).not.toHaveClass("badge-success");
+    expect(badge(en["connectors.business.awaiting"])).not.toHaveClass(
+      "badge-success",
+    );
   });
 
   it("says Capturing and when the last message came, without the test hint or the filed time", async () => {
@@ -61,10 +71,12 @@ describe("an account's reason line and status", () => {
       ],
     });
     const reason = await rowReason();
-    expect(reason).toMatch(/^Last message \S/);
+    expect(reason.startsWith(`${dated("lastReceived")} `)).toBe(true);
     expect(reason).not.toContain(en["connectors.business.testSetup"]);
-    expect(reason).not.toContain("Last filed");
-    expect(badge("Capturing")).toHaveClass("badge-success");
+    expect(reason).not.toContain(dated("lastProcessed"));
+    expect(badge(en["connectors.business.receiving"])).toHaveClass(
+      "badge-success",
+    );
   });
 
   it("adds the filed time while filing lags, after the explanation and a space", async () => {
@@ -78,7 +90,9 @@ describe("an account's reason line and status", () => {
       en["connectors.business.delayedHelp"],
     );
     expect(explanation).toBe(en["connectors.business.delayedHelp"]);
-    expect(times).toMatch(/^ Last message .+ · Last filed .+$/);
+    const [received, filed] = times.split(" · ");
+    expect(received.startsWith(` ${dated("lastReceived")} `)).toBe(true);
+    expect(filed.startsWith(`${dated("lastProcessed")} `)).toBe(true);
   });
 
   it("says Paused while capture is off", async () => {
@@ -87,13 +101,15 @@ describe("an account's reason line and status", () => {
         { ...number, captureEnabled: false, lastReceivedAt: RECEIVED },
       ],
     });
-    expect(await screen.findByText("Paused")).toBeVisible();
+    expect(
+      await screen.findByText(en["connectors.business.captureOff"]),
+    ).toBeVisible();
     const [explanation, times] = splitAfter(
       await rowReason(),
       en["connectors.business.captureOffReason"],
     );
     expect(explanation).toBe(en["connectors.business.captureOffReason"]);
-    expect(times).toMatch(/^ Last message \S/);
+    expect(times.startsWith(` ${dated("lastReceived")} `)).toBe(true);
   });
 });
 
@@ -139,10 +155,62 @@ describe("an account's verbs", () => {
     await waitFor(() => expect([...writes]).toEqual([{ enabled: true }]));
   });
 
-  it("offers no retry for an account without failed work", async () => {
-    mount("whatsapp", { accounts: [number] });
+  it("moves focus to the row's menu once Resume capture lands", async () => {
+    const options: Parameters<typeof mount>[1] = {
+      accounts: [{ ...number, captureEnabled: false }],
+    };
+    mount("whatsapp", options);
+    const user = userEvent.setup();
+    const resume = await screen.findByRole("button", {
+      name: en["connectors.capture.resume"],
+    });
+    // The server turns capture back on, so the reload draws Pause in the menu.
+    options.accounts = [number];
+    await user.click(resume);
+    await waitFor(() => expect(resume).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: actions })).toHaveFocus(),
+    );
+  });
+
+  it("moves focus to the row's Resume once Pause capture lands", async () => {
+    const options: Parameters<typeof mount>[1] = { accounts: [number] };
+    mount("whatsapp", options);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: actions }));
+    // The server turns capture off, so the reload draws Resume on the row.
+    options.accounts = [{ ...number, captureEnabled: false }];
+    await user.click(
+      screen.getByRole("button", { name: en["connectors.capture.pause"] }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: en["connectors.capture.resume"] }),
+      ).toHaveFocus(),
+    );
+  });
+
+  // No field says whether work is retained, so a capturing account always
+  // offers the retry; a paused one has nothing it would run.
+  it("offers retry on a capturing account and not on a paused one", async () => {
+    mount("whatsapp", {
+      accounts: [
+        number,
+        {
+          ...number,
+          id: "wa-off",
+          displayPhoneNumber: "+49 170 7654321",
+          captureEnabled: false,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: actions }));
+    expect(menuVerbs()).toContain(en["connectors.business.retryEvents"]);
+    await user.keyboard("{Escape}");
+    await user.click(
+      screen.getByRole("button", { name: rowActions("+49 170 7654321") }),
+    );
     expect(menuVerbs()).not.toContain(en["connectors.business.retryEvents"]);
   });
 
@@ -169,7 +237,10 @@ describe("the card's list", () => {
     const options: Parameters<typeof mount>[1] = {};
     const { client } = mount("whatsapp", options);
     const setUp = await screen.findByRole("button", {
-      name: "Set up WhatsApp number",
+      name: en["connectors.channel.setUpLabel"].replace(
+        "{channel}",
+        en["connectors.channel.whatsappNumber"],
+      ),
     });
     options.listRefused = true;
     await act(() => client.refetchQueries({ type: "active" }));
@@ -189,6 +260,64 @@ describe("the card's list", () => {
     expect(passed.closest(".provider-list")).toBe(
       account.closest(".provider-list"),
     );
+  });
+});
+
+describe("a write the server confirmed, then a failed refresh", () => {
+  it("takes a disconnected account's row away", async () => {
+    const options: Parameters<typeof mount>[1] = { accounts: [number] };
+    mount("whatsapp", options);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: actions }));
+    await user.click(
+      screen.getByRole("button", { name: en["connectors.disconnect"] }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    options.listRefused = true;
+    await user.click(
+      within(dialog).getByRole("button", { name: en["connectors.disconnect"] }),
+    );
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: number.displayPhoneNumber }),
+    ).toBeNull();
+  });
+
+  it("keeps a resumed account capturing, with Pause in its menu", async () => {
+    const options: Parameters<typeof mount>[1] = {
+      accounts: [
+        {
+          ...number,
+          captureEnabled: false,
+          lastReceivedAt: RECEIVED,
+          lastProcessedAt: FILED_AFTER,
+        },
+      ],
+    };
+    mount("whatsapp", options);
+    const user = userEvent.setup();
+    const resume = await screen.findByRole("button", {
+      name: en["connectors.capture.resume"],
+    });
+    options.listRefused = true;
+    await user.click(resume);
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(badge(en["connectors.business.receiving"])).toHaveClass(
+      "badge-success",
+    );
+    await user.click(screen.getByRole("button", { name: actions }));
+    expect(menuVerbs()).toContain(en["connectors.capture.pause"]);
+  });
+});
+
+describe("the rows the page passes in", () => {
+  it("stay drawn when the account read fails with nothing kept", async () => {
+    mount("whatsapp", {
+      listRefused: true,
+      children: <ProviderRow mark={null} name="Meta app" />,
+    });
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Meta app" })).toBeVisible();
   });
 });
 
@@ -213,14 +342,12 @@ describe("focus after a disconnect", () => {
       const writes = mount(provider, options);
       const user = userEvent.setup();
       await user.click(
-        await screen.findByRole("button", { name: `Actions for ${name}` }),
+        await screen.findByRole("button", { name: rowActions(name) }),
       );
       await user.click(
         screen.getByRole("button", { name: en["connectors.disconnect"] }),
       );
       const dialog = await screen.findByRole("dialog");
-      // The server forgets the account, so the reload takes its row and menu.
-      options.accounts = [];
       await user.click(
         within(dialog).getByRole("button", {
           name: en["connectors.disconnect"],
@@ -231,6 +358,8 @@ describe("focus after a disconnect", () => {
       await waitFor(() =>
         expect(screen.getByRole("heading", { name: title })).toHaveFocus(),
       );
+      expect(screen.queryByRole("heading", { name })).toBeNull();
+      expect(options.accounts).toEqual([]);
     },
   );
 
@@ -240,7 +369,7 @@ describe("focus after a disconnect", () => {
       mount(provider, { accounts: [account] });
       const user = userEvent.setup();
       const menu = await screen.findByRole("button", {
-        name: `Actions for ${name}`,
+        name: rowActions(name),
       });
       await user.click(menu);
       await user.click(
