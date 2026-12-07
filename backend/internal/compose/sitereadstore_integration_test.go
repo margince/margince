@@ -144,8 +144,7 @@ func TestSiteReadWorkerAdvancesTheDossierThroughGuardedTransitions(t *testing.T)
 		t.Fatalf("stopped_reason = %v, want page_cap", done.StoppedReason)
 	}
 	if len(done.ProposalIDs) != 2 || done.ProposalIDs[0] != proposal || done.ProposalIDs[1] != other ||
-		e.WsCount(t, `SELECT count(*) WHERE ARRAY(SELECT approval_id FROM site_read_proposal
-			WHERE site_read_id = $1 ORDER BY position) = ARRAY[$2::uuid, $3::uuid]`, read.ID, proposal, other) != 1 {
+		e.WsCount(t, `SELECT count(*) WHERE ARRAY(SELECT approval_id FROM site_read_proposal WHERE site_read_id = $1 ORDER BY position) = ARRAY[$2::uuid, $3::uuid]`, read.ID, proposal, other) != 1 {
 		t.Fatalf("proposal_ids = %v, want [%s %s] with keyed rows in that order: staging order, a repeat kept once", done.ProposalIDs, proposal, other)
 	}
 
