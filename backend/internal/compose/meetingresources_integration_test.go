@@ -34,6 +34,7 @@ func legacyCalendarContact(t *testing.T, e *integration.Env, name, address strin
 }
 
 func TestLegacyCalendarResourcesAreNotMeetingCounterparties(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	resource := legacyCalendarContact(t, e, "A calendar room", "room@resource.calendar.google.com")
 	contactID := e.SeedContact(t, "Zora Buyer", nil)
@@ -82,6 +83,7 @@ func TestLegacyCalendarResourcesAreNotMeetingCounterparties(t *testing.T) {
 // A meeting whose only guest is an invited colleague has no outside party. A
 // stranger's address on the same kind of meeting does.
 func TestAnInvitedColleagueIsNoOutsidePartyToAMeeting(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	const colleague = "invited@colleague.example"
 	invitedColleague(t, e, colleague)

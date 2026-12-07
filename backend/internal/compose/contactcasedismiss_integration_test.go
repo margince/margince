@@ -48,6 +48,7 @@ func (c *caseEnv) caseHolds(ctx context.Context, t *testing.T, from, member ids.
 // The case view offers the dismissal on the same rule as the pair route: an
 // owner of either end, with shared merge reviews off.
 func TestAnOwnerOfOneEndDismissesAColleaguesPair(t *testing.T) {
+	t.Parallel()
 	c := setupCases(t)
 	members := c.seedCase(t, c.e.Rep1, c.e.Rep2, c.e.Rep3)
 	rep, stranger := c.rep(c.e.Rep1), c.rep(c.e.Rep3)
@@ -85,6 +86,7 @@ func TestAnOwnerOfOneEndDismissesAColleaguesPair(t *testing.T) {
 }
 
 func TestAReadSeatOwnerMayNotDismissAColleaguesPair(t *testing.T) {
+	t.Parallel()
 	c := setupCases(t)
 	members := c.seedCase(t, c.e.Rep1, c.e.Rep2)
 	if _, err := integration.OwnerConn(t).Exec(context.Background(),

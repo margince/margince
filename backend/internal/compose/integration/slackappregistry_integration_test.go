@@ -13,6 +13,7 @@ import (
 )
 
 func TestSlackApplicationParticipatesInInstallationSetup(t *testing.T) {
+	t.Parallel()
 	e := setupConnectorAppHTTP(t)
 	secret, signing := "synthetic-slack-client-secret", "0123456789abcdef0123456789abcdef"
 	input := crmcontracts.ConnectorAppInput{ClientId: "123.456", ClientSecret: &secret, SigningSecret: &signing}

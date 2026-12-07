@@ -20,6 +20,7 @@ import (
 )
 
 func TestCoreFeatureSwitchesBlockBothDoorsAndKeepDataForReenable(t *testing.T) {
+	t.Parallel()
 	var disabled []string
 	e := apptest.SetupAppWithOriginOptions(t, func(origin string) []compose.Option {
 		return []compose.Option{compose.WithMCPConnector(), compose.WithMCPResource(origin + "/mcp"), compose.WithListsEnabled(true), compose.WithDisabledCoreFeatures(disabled)}
@@ -141,6 +142,7 @@ func assertCoreFeatureDoors(t *testing.T, e *apptest.AppEnv, disabled []string) 
 // A switched-off record type withdraws only the filters that read it. The
 // report itself keeps running.
 func TestSwitchingContactsOffWithdrawsOnlyTheSingleContactFilter(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupAppWithOriginOptions(t, func(origin string) []compose.Option {
 		return []compose.Option{compose.WithMCPConnector(), compose.WithMCPResource(origin + "/mcp"), compose.WithDisabledCoreFeatures([]string{"contacts"})}
 	})

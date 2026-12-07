@@ -141,6 +141,7 @@ func unitFor(snap jobs.Snapshot, kind string) (jobs.SweepUnit, bool) {
 // under its kind and state alone. A row queued by an earlier release still
 // carries a workspace key and must land beside the rows that do not.
 func TestStatsCountsLiveWorkPerKindWhateverItsArgsCarry(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 
@@ -165,6 +166,7 @@ func TestStatsCountsLiveWorkPerKindWhateverItsArgsCarry(t *testing.T) {
 // history, not queue depth. Without this the gauges only fall when River's
 // cleaner runs.
 func TestStatsExcludesCompletedWorkFromTheRuntimeGauges(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	seedJob(ctx, t, pool, seed{Kind: "done", State: "completed"})
@@ -186,6 +188,7 @@ func TestStatsExcludesCompletedWorkFromTheRuntimeGauges(t *testing.T) {
 // its own now(): subtracting a database timestamp from the app clock is a
 // live intermittent flake elsewhere in this tree.
 func TestStatsMeasuresTheAgeOfRunnableWorkOnlyAndInTheDatabasesOwnClock(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	anHourAgo := time.Now().Add(-time.Hour)
@@ -236,6 +239,7 @@ func TestStatsMeasuresTheAgeOfRunnableWorkOnlyAndInTheDatabasesOwnClock(t *testi
 // deduplicated out of the newer fan-out, and a newer one has ended. The kind
 // reports one pass, and its outcome is the latest row that ended.
 func TestSweepReadsAKindsLatestEndedOutcomeAndSurvivesADeduplicatedRetry(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	older, newer := time.Now().Add(-2*time.Hour), time.Now().Add(-1*time.Hour)
@@ -275,6 +279,7 @@ func TestSweepReadsAKindsLatestEndedOutcomeAndSurvivesADeduplicatedRetry(t *test
 // telegram_poll is used, not a made-up kind. The unit read is derived from the
 // contract, so a fixture kind would prove a query that never runs.
 func TestTheUnitPairSeesAFailedConnectionTheKindPairMasks(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	earlier, later := time.Now().Add(-2*time.Hour), time.Now().Add(-1*time.Hour)
@@ -327,6 +332,7 @@ func TestTheUnitPairSeesAFailedConnectionTheKindPairMasks(t *testing.T) {
 // or its number would be published twice and an operator summing the pairs
 // would double-count the fleet.
 func TestTheUnitPairIgnoresAnUntaggedRowAndAWorkspaceGrainedKind(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	ws := ids.NewV7()
@@ -366,6 +372,7 @@ func TestTheUnitPairIgnoresAnUntaggedRowAndAWorkspaceGrainedKind(t *testing.T) {
 // InsertOpts merge that dropped them, fails here rather than silently
 // emptying the sweep gauges in production.
 func TestARealRiverInsertCarriesTheSweepTagIntoTheColumnTheReadFiltersOn(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 
@@ -418,6 +425,7 @@ func (taggedWorker) Work(context.Context, *river.Job[taggedArgs]) error { return
 // TestSweepIgnoresASupersededFailure is the mirror of the above. A pass that
 // failed and then succeeded is not a pass being missed.
 func TestSweepIgnoresASupersededFailure(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	ws := ids.NewV7()
@@ -450,6 +458,7 @@ func TestSweepIgnoresASupersededFailure(t *testing.T) {
 // kind can never be in the dispatcher set, so only a real one would catch the
 // exclusion being dropped.
 func TestSweepOmitsADispatchersOwnRow(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	seedJob(ctx, t, pool, seed{
@@ -471,6 +480,7 @@ func TestSweepOmitsADispatchersOwnRow(t *testing.T) {
 // kind and not a made-up one, because the dispatcher exclusion is derived from
 // the contract.
 func TestSweepCountsAStandaloneFleetPassByKind(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 
@@ -500,6 +510,7 @@ func TestSweepCountsAStandaloneFleetPassByKind(t *testing.T) {
 // holds for the per-kind arm: an earlier failing tick a later successful
 // one supersedes must not still read as failed.
 func TestSweepReadsOnlyTheLatestTickOfAStandaloneFleetPass(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	earlier, later := time.Now().Add(-2*time.Hour), time.Now().Add(-time.Hour)
@@ -533,6 +544,7 @@ func TestSweepReadsOnlyTheLatestTickOfAStandaloneFleetPass(t *testing.T) {
 // case. A fleet with nothing queued is a real state, and the reader above
 // must be able to tell it from a failed read.
 func TestStatsOnAnEmptyJobTableIsAnEmptySnapshotNotAnError(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 
 	snap, err := jobs.Stats(t.Context(), pool)
@@ -554,6 +566,7 @@ func TestStatsOnAnEmptyJobTableIsAnEmptySnapshotNotAnError(t *testing.T) {
 // proving nothing. It issues no query of its own, so a query-counting check
 // will read it as infra-free; it is not.
 func TestStatsFailsLoudlyWhenTheJobTableIsUnreachable(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 
 	cancelled, cancel := context.WithCancel(t.Context())
@@ -570,6 +583,7 @@ func TestStatsFailsLoudlyWhenTheJobTableIsUnreachable(t *testing.T) {
 // an unfinished successor almost all the time, so reading the newest row as the
 // outcome let every discard read as healthy.
 func TestAPendingNextTickDoesNotMaskADiscardedStandalonePass(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	earlier, later := time.Now().Add(-2*time.Hour), time.Now().Add(-time.Hour)
@@ -604,6 +618,7 @@ func TestAPendingNextTickDoesNotMaskADiscardedStandalonePass(t *testing.T) {
 // The same for a fan-out child kind: its last finished row discarded, and a
 // newer unfinished one of the next pass over it.
 func TestAPendingNextChildDoesNotMaskADiscardedShare(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	earlier, later := time.Now().Add(-2*time.Hour), time.Now().Add(-time.Hour)
@@ -637,6 +652,7 @@ func TestAPendingNextChildDoesNotMaskADiscardedShare(t *testing.T) {
 // A pass with nothing finished yet reports no outcome either way, which is what
 // keeps the fix from inventing a failure out of silence.
 func TestAPassWithNothingEndedYetReportsNoFailure(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 
@@ -665,6 +681,7 @@ func TestAPassWithNothingEndedYetReportsNoFailure(t *testing.T) {
 // sentence stops being true: a connection whose share was discarded kept reading
 // healthy while its retry was merely pending.
 func TestAPendingNextChildDoesNotMaskADiscardedUnit(t *testing.T) {
+	t.Parallel()
 	_, pool := migratedAppPool(t)
 	ctx := t.Context()
 	ws, conn := ids.NewV7(), ids.NewV7()

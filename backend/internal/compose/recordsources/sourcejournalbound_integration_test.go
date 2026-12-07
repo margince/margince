@@ -85,6 +85,7 @@ func countJournalBytes(total *int, dest []any) {
 // Unrelated edits must not copy the complete pending journal on each audit.
 // The generous byte allowance depends on pending changes, not machine speed.
 func TestSourceJournalTransfersEachPendingChangeWithoutRepeatingTheWholeDocument(t *testing.T) {
+	t.Parallel()
 	o := seedOlder(t)
 	const pending = 500
 	const edits = 100

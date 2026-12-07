@@ -20,6 +20,7 @@ import (
 // A patch is one change. Its row, the audit row that says what changed and the
 // event that tells consumers are written by one transaction.
 func TestAContractPatchCommitsItsRowItsAuditAndItsEventTogether(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	company := e.SeedCompany(t, "Acme", nil)
 	created, err := e.Contracts.CreateContract(e.Admin(), contracts.CreateContractInput{
@@ -81,6 +82,7 @@ func TestAContractPatchCommitsItsRowItsAuditAndItsEventTogether(t *testing.T) {
 // Creating, activating and archiving a contract each commit the contract row,
 // the audit row that records the act and the event that announces it together.
 func TestEachContractLifecycleWriteCommitsItsAuditAndItsEventTogether(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	company := e.SeedCompany(t, "Acme", nil)
 	created, err := e.Contracts.CreateContract(e.Admin(), contracts.CreateContractInput{

@@ -16,6 +16,7 @@ import (
 )
 
 func TestExplicitSalutationsRoundTripThroughTheAPIAndCSV(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	for _, object := range []string{"contact", "lead"} {

@@ -44,6 +44,7 @@ type captureFixture struct {
 }
 
 func TestBusinessCaptureSwitchKeepsEachAccountIndependent(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		fixture func(*testing.T) captureFixture
@@ -136,6 +137,7 @@ func proveBusinessCaptureSwitch(t *testing.T, f captureFixture) {
 }
 
 func TestBusinessCaptureDoesNotFileQueuedMessagesAfterResume(t *testing.T) {
+	t.Parallel()
 	f := whatsAppCaptureFixture(t)
 	account := f.accounts[0]
 	account.deliver(1, time.Unix(telegramProviderDate, 0), false)
@@ -153,6 +155,7 @@ func TestBusinessCaptureDoesNotFileQueuedMessagesAfterResume(t *testing.T) {
 }
 
 func TestBusinessCaptureRetryOnlyCountsEventsFromTheCurrentSession(t *testing.T) {
+	t.Parallel()
 	f := whatsAppCaptureFixture(t)
 	account := f.accounts[0]
 	account.deliver(1, time.Unix(telegramProviderDate, 0), false)

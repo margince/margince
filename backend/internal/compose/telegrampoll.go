@@ -41,6 +41,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/channelstore"
 	"github.com/margince/margince/backend/internal/compose/telegramlinks"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
@@ -317,7 +318,8 @@ func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.Chann
 			return nil
 		}
 		actorCtx := principal.WithCorrelationID(principal.WithActor(wsCtx, telegramChannelPrincipal()), ids.NewV7())
-		if err := capture.RecordTelegramBusinessConnectionsTx(actorCtx, tx, target.ID, recovered); err != nil {
+		replyWork := channelstore.ReplyWorkCloser(InstallationDB(w.pool))
+		if err := capture.RecordTelegramBusinessConnectionsTx(actorCtx, tx, target.ID, recovered, replyWork); err != nil {
 			return err
 		}
 		keptByID := make(map[int64]telegramPolledUpdate, len(keep))
@@ -327,7 +329,7 @@ func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.Chann
 		// Telegram's order: a link change applies to the messages after it only.
 		for _, raw := range batch {
 			updateID, _ := telegram.UpdateIDOf(raw)
-			if err := capture.RecordTelegramBusinessUpdateTx(actorCtx, tx, target.ID, raw); err != nil {
+			if err := capture.RecordTelegramBusinessUpdateTx(actorCtx, tx, target.ID, raw, replyWork); err != nil {
 				return err
 			}
 			if update, kept := keptByID[updateID]; kept {

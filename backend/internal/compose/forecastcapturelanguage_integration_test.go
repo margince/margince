@@ -21,6 +21,7 @@ import (
 )
 
 func TestForecastCaptureFailureKeepsItsWrittenLanguage(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	store := newForecastStoreFor(e.Pool)
 	writer := principal.WithCorrelationID(principal.SystemActing(context.Background(), "system:capture-language"), ids.NewV7())

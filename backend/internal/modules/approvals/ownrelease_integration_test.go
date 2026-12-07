@@ -18,6 +18,7 @@ import (
 // outside a built-in scheduled run. The credential needs write and decision
 // grants, and it must be allowed to act on the target.
 func TestAStagedCallIsReleasableByTheCallerOnlyWhenDecideWouldAllowIt(t *testing.T) {
+	t.Parallel()
 	e := setupStaging(t)
 	target := ids.NewV7()
 	if _, err := e.owner.Exec(context.Background(), `

@@ -21,6 +21,7 @@ import (
 )
 
 func TestAttachmentOwnerTaskBoundsRepairAndPreservesUnknownOwners(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	owner := integration.OwnerConn(t)
 	contact := e.SeedContact(t, "Buyer", nil)

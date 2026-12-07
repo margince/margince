@@ -18,6 +18,7 @@ import (
 )
 
 func TestMessengerMergeKeepsTheSurvivorsRoomAndUncertainReceipt(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{RecordCompany, RecordDeal} {
 		t.Run(kind, func(t *testing.T) {
 			client := &receiptClient{sendErr: messaging.ErrDeliveryUnknown}
@@ -63,6 +64,7 @@ func TestMessengerMergeKeepsTheSurvivorsRoomAndUncertainReceipt(t *testing.T) {
 }
 
 func TestDeletedRecordKeepsDeliveryEvidenceButCannotExposeItsRoomOrReceipt(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{sendErr: messaging.ErrDeliveryUnknown}
 	e, in := setupUnlinkedMessenger(t, client)
 	ctx := e.seat(e.rep)

@@ -291,6 +291,9 @@ func (s *AutomationStore) updateRule(ctx context.Context, id ids.AutomationID, i
 	}
 	var a Automation
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := auth.RefuseArchived(ctx, tx, "automation", id.UUID); err != nil {
+			return err
+		}
 		// The row lock makes the state read and the update below one
 		// race-free unit.
 		if _, err := storekit.LockRow(ctx, tx, "automation", id.UUID, storekit.LiveOnly); err != nil {
@@ -386,7 +389,7 @@ func (s *AutomationStore) archiveRule(ctx context.Context, id ids.AutomationID) 
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := scanAutomation(tx.QueryRow(ctx, storekit.SQLf(
-			`SELECT %s FROM automation WHERE id = $1 AND archived_at IS NULL`, automationColumns,
+			`SELECT %s FROM automation WHERE id = $1 FOR UPDATE`, automationColumns,
 		), id))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
@@ -394,11 +397,16 @@ func (s *AutomationStore) archiveRule(ctx context.Context, id ids.AutomationID) 
 		if err != nil {
 			return err
 		}
+		// Asked under the lock, so an overlapping archive reads this one's commit,
+		// and a rule the caller cannot see stays not found.
+		if archived, err := auth.ArchivedAlready(ctx, tx, "automation", id.UUID); err != nil || archived {
+			return err
+		}
 		if err := refuseAgentArchivingSeeded(ctx, before); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx,
-			`UPDATE automation SET archived_at = $2, enabled = false WHERE id = $1`, id, s.now().UTC()); err != nil {
+			`UPDATE automation SET archived_at = $2, enabled = false WHERE id = $1 AND archived_at IS NULL`, id, s.now().UTC()); err != nil {
 			return err
 		}
 		_, err = storekit.Audit(ctx, tx, "archive", "automation", id.UUID,

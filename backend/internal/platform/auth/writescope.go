@@ -101,7 +101,7 @@ func EnsureWritable(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 // writers owe it is derived in backend/liveprobelock_test.go.
 func EnsureWritableLive(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
 	if err := EnsureVisibleLive(ctx, tx, table, id); err != nil {
-		return archivedOrHidden(ctx, tx, table, id, err)
+		return ArchivedOrHidden(ctx, tx, table, id, err)
 	}
 	return ensureWriteAuthority(ctx, tx, table, id)
 }

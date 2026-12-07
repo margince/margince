@@ -69,6 +69,7 @@ func (e *sendEnv) seedColleagueContact(t *testing.T, name, visibility string) id
 // strict question, and a contact the caller cannot see is a 404 whatever deal
 // sits beside it. The pre-check agrees with the write in every case.
 func TestAnAttendeeOfACallOnAnAttachableDealNeedsOnlySight(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	owned := e.ownedDeal(t, "Owned deal")
 	colleaguesDeal := e.seedDeal(t, "Colleague deal")

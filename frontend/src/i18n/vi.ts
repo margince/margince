@@ -6054,6 +6054,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không kiểm tra được {lane}. Vẫn giữ kết quả lần trước.",
   "co.tech.laneRefused": "Trang web đã chặn truy cập.",
   "co.tech.laneFailedFirst": "{lane} không phản hồi nên chưa có kết quả nào.",
+  "co.tech.notSetUp":
+    "Bản cài đặt này chưa thiết lập tra cứu kỹ thuật nên không có gì được đọc ở đây.",
+  "co.tech.laneNotSetUp": "{lane} chưa được thiết lập trên bản cài đặt này.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Chứng chỉ",
   "co.tech.lane.homepage": "Trang chủ",
@@ -6487,6 +6490,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.promotedOutcomeUnavailable":
     "Không thể hiển thị kết quả xác nhận đủ điều kiện.",
   "lead.terminalPromoted": "Đủ điều kiện. Lead này ở chế độ chỉ xem.",
+  "lead.terminalMerged": "Đã gộp. Lead này ở chế độ chỉ xem.",
+  "lead.terminalArchived": "Trong kho lưu trữ. Lead này ở chế độ chỉ xem.",
   "lead.statusNew": "Mới",
   "lead.statusContacted": "Đã liên hệ",
   "lead.statusEngaged": "Đang trao đổi",
@@ -9161,6 +9166,45 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{address} đã đạt giới hạn thư quảng cáo.",
   "compose.sendAnyway.finding.lawfulBasis":
     "Chưa ghi nhận căn cứ pháp lý cho {address}.",
+  "compose.sendAnyway.finding.unknownPurpose":
+    "Tin nhắn này không nêu mục đích nào mà bước kiểm tra biết cho {address}.",
+  "compose.sendAnyway.finding.noSingleContact":
+    "{address} không khớp với một liên hệ duy nhất.",
+  "compose.sendAnyway.finding.labelMissing":
+    "Tiêu đề thiếu nhãn quảng cáo mà {address} cần.",
+  "compose.sendAnyway.finding.labelsConflict":
+    "{address} cần nhãn quảng cáo khác với các địa chỉ nhận còn lại.",
+  "compose.sendAnyway.finding.transactionUnproven":
+    "Không có dữ liệu nào cho thấy tin nhắn này tới {address} thuộc một giao dịch.",
+  "compose.sendAnyway.finding.purposeContradicted":
+    "Theo dữ liệu đã ghi nhận, tin nhắn này tới {address} thuộc loại khác với loại được nêu.",
+  "compose.sendAnyway.editChannel": "Sửa tin nhắn để gửi.",
+  "compose.sendAnyway.channelFinding.objected":
+    "Liên hệ này đã phản đối quảng cáo.",
+  "compose.sendAnyway.channelFinding.withdrawn":
+    "Liên hệ này đã rút lại sự đồng ý cho loại thư này.",
+  "compose.sendAnyway.channelFinding.askedToStop":
+    "Liên hệ này đã yêu cầu không liên hệ.",
+  "compose.sendAnyway.channelFinding.restricted":
+    "Dữ liệu về liên hệ này đang bị hạn chế xử lý.",
+  "compose.sendAnyway.channelFinding.optedOut":
+    "Liên hệ này đã hủy nhận quảng cáo sau khi yêu cầu báo giá này.",
+  "compose.sendAnyway.channelFinding.noReason":
+    "Chưa ghi nhận lý do liên hệ với liên hệ này.",
+  "compose.sendAnyway.channelFinding.noPermission":
+    "Chưa ghi nhận quyền gửi quảng cáo cho liên hệ này.",
+  "compose.sendAnyway.channelFinding.tooMany":
+    "Liên hệ này đã đạt giới hạn thư quảng cáo.",
+  "compose.sendAnyway.channelFinding.lawfulBasis":
+    "Chưa ghi nhận căn cứ pháp lý cho liên hệ này.",
+  "compose.sendAnyway.channelFinding.unknownPurpose":
+    "Tin nhắn này không nêu mục đích nào mà bước kiểm tra biết cho liên hệ này.",
+  "compose.sendAnyway.channelFinding.transactionUnproven":
+    "Không có dữ liệu nào cho thấy tin nhắn này tới liên hệ này thuộc một giao dịch.",
+  "compose.sendAnyway.channelFinding.purposeContradicted":
+    "Theo dữ liệu đã ghi nhận, tin nhắn này tới liên hệ này thuộc loại khác với loại được nêu.",
+  "compose.sendAnyway.channelFinding.other":
+    "Không thể gửi tin nhắn này tới liên hệ này ở dạng hiện tại.",
   "compose.sendAnyway.finding.other":
     "Không thể gửi tin nhắn này tới {address} ở dạng hiện tại.",
   "compose.sendAnyway.finding.none":
@@ -10580,7 +10624,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "agent.ticker.read.contact360": "Đang tải tổng quan liên hệ",
   "agent.ticker.read.contactBrief": "Đang tóm tắt liên hệ",
   "agent.ticker.read.pipelines": "Đang tải pipeline",
-  "agent.ticker.read.meetingBrief": "Đang chuẩn bị tóm tắt cuộc họp",
+  "agent.ticker.read.meetingBrief": "Đang chuẩn bị bản tóm tắt trước cuộc họp",
   "agent.ticker.read.recordHistory": "Đang tải lịch sử hồ sơ",
   "agent.ticker.read.tasks": "Đang tải công việc",
   "agent.ticker.read.teams": "Đang tải nhóm",
@@ -13167,6 +13211,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.estimateMessagesAtLeast_other":
     "{count} email trở lên. Đã dừng đếm ở đó.",
   "backfill.estimateCost": "Chi phí AI: khoảng {cost}.",
+  "backfill.estimateRate": "Chi phí AI cho mỗi 1.000 email: khoảng {rate}.",
+  "backfill.estimateRateUnder": "Chi phí AI cho mỗi 1.000 email: dưới {rate}.",
   "backfill.estimateNote":
     "Đây là ước tính, không phải hóa đơn. Chỉ tính phí cho phần đã dùng.",
   "backfill.startCta": "Bắt đầu nhập",
@@ -13831,6 +13877,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không khả dụng trên bản cài đặt này",
   "connectors.telegramReadOnly":
     "Chỉ quản trị viên hoặc thành viên Vận hành mới có thể kết nối hoặc đổi bot.",
+  "connectors.botEntity": "Pháp nhân của {name}",
+  "connectors.botEntityHint":
+    "Tin nhắn gửi tới bot được ghi nhận cho pháp nhân này, và câu trả lời qua bot được gửi thay mặt pháp nhân đó. Tin nhắn đã lưu giữ nguyên pháp nhân của chúng.",
+  "connectors.botEntitySaved": "{name} giờ đại diện cho {entity}",
   "connectors.telegramEditToken": "Thay token",
   "connectors.telegramDisconnectTitle": "Ngắt kết nối bot này?",
   "connectors.telegramDisconnectBody":
@@ -15354,7 +15404,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal360.bringInManager": "Mời quản lý tham gia",
   "deal360.managerAsked": "Đã nhờ quản lý",
   "deal360.followUpCreated": "Đã tạo việc tiếp theo",
-  "deal360.openBrief": "Mở bản tóm tắt cuộc họp",
+  "deal360.openBrief": "Mở bản tóm tắt trước cuộc họp",
   "deal360.unreadable":
     "Không thể tải bản tóm tắt này. Tải lại trang hoặc tạo lại bản tóm tắt.",
   "prefs.rateLimited":
@@ -16810,11 +16860,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "license.holder.contact": "Liên hệ",
   "license.holder.installation": "Bản cài đặt",
   "license.holder.validUntil": "Có hiệu lực đến",
-  "license.holder.expiredOn": "Hết hạn vào",
   "license.holder.id": "Mã giấy phép",
-  "license.grace.title": "Giấy phép này đã hết hạn",
-  "license.grace.body":
-    "Giấy phép đã hết hạn vào {expiry}, nên Margince bị khóa cho đến khi có giấy phép hợp lệ.",
   "license.renewal.title": "Giấy phép cần gia hạn",
   "license.renewal.body":
     "Giấy phép hết hạn vào {expiry}. Không có gì thay đổi trước ngày đó.",
@@ -17921,12 +17967,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "license.locked.title": "Giấy phép Margince của bạn không còn hiệu lực",
   "license.locked.body":
     "Giấy phép đã hết hạn hoặc bị từ chối, nên Margince đang bị khóa và tác vụ nền đang tạm dừng cho đến khi có giấy phép hợp lệ. Dữ liệu của bạn vẫn được giữ nguyên, không có gì bị xóa.",
+  "license.locked.graceUntil":
+    "Giấy phép đã hết hạn vào {expiry}. Thời gian ân hạn kết thúc vào {graceUntil}, sau ngày đó bước kiểm tra giấy phép sẽ từ chối giấy phép này.",
   "common.licenseLapsed":
     "Giấy phép của bản cài đặt này đã hết hạn hoặc bị từ chối, nên thay đổi này chưa được lưu. Hãy thực hiện lại khi đã có giấy phép hợp lệ. Dữ liệu của bạn vẫn được giữ nguyên.",
   "licensebanner.link": "Mở {tab}",
-  "licensebanner.grace.title": "Giấy phép đã hết hạn",
-  "licensebanner.grace.body":
-    "Giấy phép của bản cài đặt này đã hết hạn, nên Margince bị khóa cho đến khi có giấy phép hợp lệ.",
 
   "aicalls.title": "Dấu vết lượt gọi AI",
   "aicalls.withheld":
@@ -21307,7 +21352,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.title": "Tóm tắt trước cuộc họp",
   "contact.meeting.brief": "Chuẩn bị cho cuộc họp",
   "contact.meeting.empty": "Chưa ghi nhận gì cho cuộc họp này.",
-  "contact.meeting.loading": "Đang chuẩn bị tóm tắt…",
+  "contact.meeting.loading": "Đang chuẩn bị bản tóm tắt trước cuộc họp…",
   "contact.meeting.header": "Tổng quan",
   "contact.meeting.what_changed": "Từ lần trao đổi gần nhất",
   "contact.meeting.goal": "Mục tiêu cuộc họp",
@@ -21339,7 +21384,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.about": "Cuộc họp này về điều gì",
   "contact.meeting.aboutUnstated": "Chưa ai trong cuộc họp này nói họ muốn gì.",
   "contact.meeting.writing":
-    "Margince vẫn đang soạn bản chuẩn bị đầy đủ. Bản này sẽ được thay thế khi hoàn tất.",
+    "Margince vẫn đang soạn đầy đủ bản tóm tắt trước cuộc họp. Bản này sẽ được thay thế khi hoàn tất.",
   "contact.meeting.questions": "Câu hỏi nên đặt",
   "contact.meeting.question.listenFor": "Lắng nghe",
 
@@ -22136,6 +22181,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.undo": "Hoàn tác",
   "sched.moveFor": "Đổi giờ gửi: {subject}",
   "sched.edit": "Chỉnh sửa",
+  "sched.channelReply": "Trả lời qua kênh",
+  "sched.channelReplyTo": "Gửi tới cuộc trò chuyện mà nó trả lời",
   "sched.editFor": "Chỉnh sửa: {subject}",
   "sched.deleteFor": "X\u00f3a: {subject}",
   "sched.editRefused.operatorReason":
@@ -23166,6 +23213,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.hidden.rows.empty": "Quy tắc này hiện không giữ lại thư nào.",
   "worklist.filter.label": "Loại việc",
   "worklist.filter.all": "Tất cả",
+  "worklist.filter.allTypes": "Tất cả loại việc",
   "worklist.filter.customer_waiting": "Khách hàng đang chờ",
   "worklist.filter.leads": "Tìm khách hàng mới",
   "worklist.filter.deals_at_risk": "Deal có rủi ro",
@@ -26008,9 +26056,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.appReady": "Mọi người có thể kết nối tài khoản.",
   "messenger.appMissing":
     "Quản trị viên cần hoàn tất thiết lập ứng dụng trước.",
-  "messenger.participantScopes": "Quyền cần thiết của người tham gia",
-  "messenger.teamsTenant":
-    "Gắn ứng dụng Microsoft với ID thư mục của bạn. Quản trị viên thư mục phải cấp các quyền được ủy quyền trong Entra trước khi đồng nghiệp kết nối.",
   "messenger.editDraft": "Sửa bản nháp",
   "messenger.reviewDelivery": "Kiểm tra việc gửi trước khi sửa",
   "messenger.checkedConversation": "Đã kiểm tra cuộc trò chuyện",

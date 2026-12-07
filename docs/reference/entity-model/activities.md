@@ -429,6 +429,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `idx_alink_company`: `btree (company_id) WHERE (company_id IS NOT NULL)`
 - `idx_alink_contact`: `btree (contact_id) WHERE (contact_id IS NOT NULL)`
 - `idx_alink_deal`: `btree (deal_id) WHERE (deal_id IS NOT NULL)`
+- `idx_alink_deal_judged`: `btree (deal_id, activity_id) WHERE (deal_relevance = ANY (ARRAY['unrelated', 'uncertain']))`
 - `idx_alink_lead`: `btree (lead_id) WHERE (lead_id IS NOT NULL)`
 - `idx_alink_project`: `btree (project_id) WHERE (project_id IS NOT NULL)`
 - `idx_alink_work_given_by`: `btree (work_given_by) WHERE (work_given_by IS NOT NULL)`
@@ -1496,7 +1497,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## transcript_read
 
-13 columns · primary key `(id)` · referenced by 1 foreign key
+12 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1507,7 +1508,6 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `finished_at` | `timestamp with time zone` |  |  |
 | `line_count` | `integer`, default `0` | yes |  |
 | `outcome` | `jsonb` |  |  |
-| `proposal_ids` | `uuid[]`, default `'{}'::uuid[]` | yes |  |
 | `requested_by` | `text` | yes |  |
 | `started_at` | `timestamp with time zone` |  |  |
 | `status` | `text`, default `'queued'::text` | yes | One of `queued`, `running`, `done`, `failed`. |

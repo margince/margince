@@ -84,3 +84,35 @@ it("shows the company setup shortcut exactly when the Integrations page opens", 
     screen.queryByRole("button", { name: en["messenger.companySetup"] }),
   ).toBeNull();
 });
+
+it("tells a Teams member only whether the app is ready, never the company setup", async () => {
+  const callback = "https://api.example.test/v1/messenger/teams/callback";
+  installFetchStub({
+    "GET /me": meRoute({}, { seat: "full" }),
+    "GET /messenger/service": () =>
+      jsonResponse({ providers: ["teams"], active_provider: "teams" }),
+    "GET /messenger/teams/identity": () =>
+      jsonResponse({ state: "needs_consent" }),
+    "GET /messenger/teams/setup": () =>
+      jsonResponse({
+        provider: "teams",
+        configured: true,
+        callback_url: callback,
+        participant_scopes: ["Chat.ReadWrite", "ChatMessage.Send"],
+        max_group_recipients: 10,
+      }),
+  });
+  render(
+    <StoryProviders>
+      <MessengerSignIn />
+    </StoryProviders>,
+  );
+  expect(await screen.findByText(en["messenger.appReady"])).toBeVisible();
+  expect(screen.queryByText(en["messenger.setupDetails"])).toBeNull();
+  expect(screen.queryByText("Chat.ReadWrite")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: en["oauthApp.copy"] }),
+  ).toBeNull();
+  expect(document.body.textContent).not.toContain("Entra");
+  expect(document.body.textContent).not.toContain(callback);
+});

@@ -75,6 +75,10 @@ type Namespace struct {
 	// Baseline, when set, is what a new installation applies in place of the
 	// versions it replaces (baseline.go).
 	Baseline *Baseline
+	// DataTaskDone answers for the migrations that wait for a data task
+	// (afterdatatask.go). It is wiring, so the manifest cmd/migrate writes
+	// leaves it out.
+	DataTaskDone DataTaskDone `json:"-"`
 }
 
 // apply runs one migration's SQL and records it, wrapped or not as the file asked.

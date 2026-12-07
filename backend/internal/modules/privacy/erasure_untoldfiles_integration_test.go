@@ -17,6 +17,7 @@ import (
 )
 
 func TestUntoldLeadErasureScrubsFilesBeforeItsParentCascades(t *testing.T) {
+	t.Parallel()
 	env := setupSARIdentifiers(t)
 	lead := seedPlainLead(t, env, "Untold buyer")
 	activity, delivery := ids.NewV7(), ids.NewV7()

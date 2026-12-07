@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/heldreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
@@ -53,7 +55,7 @@ func (s *Store) CorrectHeldWording(ctx context.Context, intent ids.UUID, in comm
 	if err != nil {
 		return 0, err
 	}
-	locate := fmt.Sprintf(`SELECT version, status FROM scheduled_send WHERE id = $%d AND %s AND held_reason = ANY($%d) FOR UPDATE`,
+	locate := fmt.Sprintf(`SELECT version, status, payload_version FROM scheduled_send WHERE id = $%d AND %s AND held_reason = ANY($%d) FOR UPDATE`,
 		arg(intent), own, arg(heldreason.Reviewable()))
 	var version int64
 	err = s.tx(ctx, func(tx pgx.Tx) error {
@@ -61,7 +63,8 @@ func (s *Store) CorrectHeldWording(ctx context.Context, intent ids.UUID, in comm
 			return err
 		}
 		var status string
-		if err := tx.QueryRow(ctx, locate, args...).Scan(&version, &status); err != nil {
+		var shape int
+		if err := tx.QueryRow(ctx, locate, args...).Scan(&version, &status, &shape); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return apperrors.ErrNotFound
 			}
@@ -69,6 +72,9 @@ func (s *Store) CorrectHeldWording(ctx context.Context, intent ids.UUID, in comm
 		}
 		if version != in.Version || status != ScheduledStatusHeld {
 			return apperrors.ErrVersionSkew
+		}
+		if err := correctionFitsShape(in, markup, shape == payloadVersionChannel); err != nil {
+			return err
 		}
 		receipt, err := authority.RecordWordingCorrectionTx(ctx, tx, intent, in)
 		if err != nil {
@@ -94,8 +100,8 @@ func (s *Store) CorrectHeldWording(ctx context.Context, intent ids.UUID, in comm
 }
 
 func validateWordingCorrection(in commsauthz.WordingCorrection) error {
-	if err := RefuseBlankMail(in.Subject, in.Body); err != nil {
-		return err
+	if strings.TrimSpace(in.Body) == "" {
+		return &RequiredFieldError{Field: fieldBody}
 	}
 	if in.Version < 1 {
 		return apperrors.ErrInvalidArgument
@@ -105,6 +111,21 @@ func validateWordingCorrection(in commsauthz.WordingCorrection) error {
 	}
 	if utf8.RuneCountInString(in.Subject) > maxDraftSubject {
 		return &InvalidMailDraftError{Field: fieldSubject, Reason: "is too long"}
+	}
+	return nil
+}
+
+// correctionFitsShape holds a correction to the shape of the held message. A
+// mail keeps a subject; a channel reply is text only, so it takes none.
+func correctionFitsShape(in commsauthz.WordingCorrection, markup string, channel bool) error {
+	if !channel {
+		return RefuseBlankMail(in.Subject, in.Body)
+	}
+	if in.Subject != "" || markup != "" {
+		return &values.ParseError{
+			Field: fieldSubject, Code: "channel_reply_has_no_subject",
+			Message: "a channel reply is text only; correct its body and leave the subject and markup empty",
+		}
 	}
 	return nil
 }

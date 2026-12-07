@@ -25,18 +25,13 @@ package activities
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -98,6 +93,9 @@ type ChannelDeliveryRequest struct {
 	// disagree about what was sent.
 	Attachments    []OutboundFile
 	ConsentPurpose string
+	// ResumingIntentID names the held reply being released, so staging can
+	// spend the decision a human recorded on its review.
+	ResumingIntentID ids.UUID
 }
 
 // ChannelReachability answers where a contact can be reached on a messaging
@@ -196,115 +194,6 @@ func (e *ChannelRecipientError) Code() string {
 		return "contact_unreachable"
 	}
 	return "ambiguous_channel_recipient"
-}
-
-// SendMessage runs the governed channel reply: anchor visibility → write grant →
-// wiring guards → a message to send → channel pre-flight → recipient resolution →
-// consent gate → the outbound activity and its delivery, committed together in
-// the write shape.
-//
-// The ORDER is the invariant, and it is SendEmail's order for SendEmail's
-// reasons: AUTHORIZATION REFUSES BEFORE ANYTHING ELSE ANSWERS. A caller with no
-// rights over the anchor learns neither how this installation is wired nor
-// whether the contact behind the conversation consented — both are facts about a
-// record they may not read.
-//
-// Recipient resolution precedes the consent gate because the gate is asked about
-// the recipient, and a gate handed an empty list refuses nobody.
-func (s *Store) SendMessage(ctx context.Context, anchorID ids.ActivityID, in SendMessageInput, gate ConsentGate, stager ChannelDeliveryStager) (crmcontracts.Activity, error) {
-	anchor, err := s.GetActivity(ctx, anchorID, storekit.LiveOnly)
-	if err != nil {
-		return crmcontracts.Activity{}, err
-	}
-	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
-		return crmcontracts.Activity{}, err
-	}
-	// The composition guards sit HERE, after authorization, for SendEmail's
-	// reason: they report a deployment defect, and a caller who may not send has
-	// no business learning which parts of this installation's send path are
-	// wired.
-	if gate == nil {
-		// Fail closed: a send surface without its suppression gate is a wiring
-		// defect, not an implicit allow.
-		return crmcontracts.Activity{}, fmt.Errorf("channel send path has no consent authority wired: %w", apperrors.ErrConsentNotGranted)
-	}
-	if stager == nil {
-		return crmcontracts.Activity{}, errNoDeliveryStager
-	}
-	if s.reachability == nil {
-		return crmcontracts.Activity{}, errNoChannelReachability
-	}
-	if strings.TrimSpace(in.Body) == "" {
-		return crmcontracts.Activity{}, errEmptyMessageBody
-	}
-	// The transport is READ, never recovered from the anchor's kind. Since
-	// ADR-0107/A158 the kind names no transport at all, so there is nothing left
-	// to derive from — and before it, the two vocabularies merely coincided for
-	// the channels shipped so far, which was never a rule. An empty provider is
-	// the anchor saying it never travelled on a channel, which the database now
-	// guarantees is true exactly when the kind is not a message.
-	provider, err := s.channelProviderOf(ctx, anchorID)
-	if err != nil {
-		return crmcontracts.Activity{}, err
-	}
-	if provider == "" {
-		// Reported by the anchor's KIND, which is what a rep recognises — being
-		// told "a note is not a messaging-channel conversation" names the mistake,
-		// where an empty provider would name the storage.
-		return crmcontracts.Activity{}, &NotAChannelConversationError{Kind: string(anchor.Kind)}
-	}
-	// The bot binding is the workspace's, and its absence is knowable now: a
-	// send accepted without one can only park where the rep never sees it.
-	capable, err := s.canSend(ctx, provider)
-	if err != nil {
-		return crmcontracts.Activity{}, err
-	}
-	if !capable {
-		return crmcontracts.Activity{}, &ChannelNotSendCapableError{Provider: provider}
-	}
-
-	conversation, err := s.resolveConversation(ctx, anchorID, provider)
-	if err != nil {
-		return crmcontracts.Activity{}, err
-	}
-	// The files, resolved to snapshots while the sender's own read gate still
-	// applies and BEFORE the transaction — mail's ordering, for mail's reason:
-	// the transaction holds writes only, and the whole send is refused when one
-	// file cannot be resolved, because a message carrying fewer files than the
-	// sender attached is one nobody is told is wrong.
-	files, err := s.PreviewSendAttachments(ctx, in.AttachmentIDs)
-	if err != nil {
-		return crmcontracts.Activity{}, err
-	}
-
-	message := outboundChannelMessage{
-		in: in, provider: provider, conversation: conversation,
-		links: inheritedLinks(anchor), files: files, anchorID: anchorID,
-	}
-	var sent crmcontracts.Activity
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		// The staged delivery names the anchor's conversation and the contact it
-		// is with, so this transaction reads records too — and anything that
-		// reads a record carries the row-scope gate, whatever an earlier read
-		// already answered.
-		if err := auth.EnsureActivityContentVisible(ctx, tx, anchorID.UUID); err != nil {
-			return err
-		}
-		var err error
-		sent, _, err = logActivityInTx(ctx, tx, message.activity())
-		if err != nil {
-			return err
-		}
-		return stager.StageChannelTx(ctx, tx, message.delivery(ids.From[ids.ActivityKind](ids.UUID(sent.Id))))
-	})
-	if err != nil {
-		// A channel refusal is recorded on the same terms an email one is: a
-		// message the engine stopped is the same piece of work whichever
-		// transport it was going out on, and a rep reading a code with no
-		// record is the same dead end.
-		return crmcontracts.Activity{}, recordChannelRefusal(ctx, stager, err)
-	}
-	return sent, nil
 }
 
 // channelConversation is the anchor read the reply needs and the contract's
@@ -416,17 +305,16 @@ type outboundChannelMessage struct {
 	// needs it: a reply to a message the subject sent is a reply, and the
 	// anchor is what says so without the caller having to.
 	anchorID ids.ActivityID
+	// entity is the legal entity the bot speaks for, which the reply goes out
+	// for. Zero when no bot row names one, and the sender's entity applies.
+	entity ids.UUID
+	// resuming is the held reply this send releases, zero for a new reply.
+	resuming ids.UUID
 }
 
 // activity is the timeline row the reply commits — the row that makes the sent
 // message survive a page reload, which is the whole reason the rep can trust the
 // surface.
-//
-// It carries NO natural key, and that is a statement rather than an omission: a
-// bot has no companion app filing an echo of the sent message back into capture
-// (design §6.4), so there is no second copy for a (source_system, source_id) key
-// to collapse onto. The provider's own message id lands on the delivery row,
-// where the receipt is recorded.
 func (m outboundChannelMessage) activity() LogActivityInput {
 	direction := "outbound"
 	return SentRecord(LogActivityInput{
@@ -437,20 +325,19 @@ func (m outboundChannelMessage) activity() LogActivityInput {
 		// provider to separate one transport from another — so an outbound leg
 		// filed with either half wrong is a conversation the next inbound
 		// message cannot match into.
-		Kind:            KindMessage,
-		ChannelProvider: m.provider,
-		Body:            &m.in.Body,
-		Direction:       &direction,
-		Links:           m.links,
-		// A send's links are what its caller named, and probeLinkTargets
-		// answered for them before this insert.
+		Kind:             KindMessage,
+		ChannelProvider:  m.provider,
+		Body:             &m.in.Body,
+		Direction:        &direction,
+		Links:            m.links,
 		LinksFromRequest: true,
 		Source:           sourceManual,
 		// The same conversation the anchor is filed under: capture's
 		// reply-detection joins an inbound message against outbound activities
 		// on this key, so a reply filed anywhere else is a reply that
 		// conversation never had.
-		ThreadKey: m.conversation.threadKey,
+		ThreadKey:            m.conversation.threadKey,
+		correspondenceEntity: m.entity,
 	})
 }
 
@@ -475,12 +362,13 @@ func (m outboundChannelMessage) evidence() commsauthz.Evidence {
 
 func (m outboundChannelMessage) delivery(activityID ids.ActivityID) ChannelDeliveryRequest {
 	return ChannelDeliveryRequest{
-		ActivityID:     activityID,
-		Provider:       m.provider,
-		Recipient:      m.conversation.recipient,
-		Body:           m.in.Body,
-		Attachments:    m.files,
-		ConsentPurpose: m.in.ConsentPurpose,
+		ResumingIntentID: m.resuming,
+		ActivityID:       activityID,
+		Provider:         m.provider,
+		Recipient:        m.conversation.recipient,
+		Body:             m.in.Body,
+		Attachments:      m.files,
+		ConsentPurpose:   m.in.ConsentPurpose,
 		// The recipient the conversation resolved to, which a caller never
 		// named and cannot substitute.
 		Authorization: commsauthz.Request{
@@ -491,6 +379,7 @@ func (m outboundChannelMessage) delivery(activityID ids.ActivityID) ChannelDeliv
 			OperatorReason:    m.in.OperatorReason,
 			Evidence:          m.evidence(),
 			AnchorActivityID:  m.anchorID.UUID,
+			SendingEntity:     m.entity,
 			Links:             linkedRecordIDs(m.links),
 			Body:              m.in.Body,
 			AuthoredBody:      m.in.Body,

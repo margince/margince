@@ -30,9 +30,11 @@ import (
 	"github.com/margince/margince/composition"
 	"golang.org/x/term"
 
+	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/dbmigrate"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/buildinfo"
@@ -73,6 +75,7 @@ func runMigration(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	email := fs.String("email", "", "user email (reset-password only)")
 	name := fs.String("name", "", "database name (recreate-db, drop-db, db-exists only)")
 	template := fs.String("template", "", "template database to copy (recreate-db only)")
+	testCopies := fs.Bool("test-copies", false, "also drop the per-test copies testdb named after --name (drop-db only)")
 	var drill drillFlags
 	addDrillFlags(fs, &drill)
 	// Bounds how long a single migration statement may HOLD its lock. Every
@@ -117,10 +120,13 @@ func runMigration(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	if err != nil {
 		return err
 	}
+	taskDone := datatask.Ledger(compose.DataTasks())
+	core.DataTaskDone = taskDone
 	custom, err := migrations.Custom()
 	if err != nil {
 		return err
 	}
+	custom.DataTaskDone = taskDone
 
 	commands := map[string]func() error{
 		"up": func() error {
@@ -130,6 +136,9 @@ func runMigration(ctx context.Context, args []string, stdout, stderr io.Writer) 
 			exts, err := dbmigrate.ExtensionNamespaces(composition.Extensions())
 			if err != nil {
 				return err
+			}
+			for i := range exts {
+				exts[i].DataTaskDone = taskDone
 			}
 			return up(ctx, conn, resolved, core, custom, exts, *statementTimeout, stdout)
 		},
@@ -141,7 +150,7 @@ func runMigration(ctx context.Context, args []string, stdout, stderr io.Writer) 
 		},
 		"reset-password":   func() error { return resetPassword(ctx, conn, *email, os.Stdin, stdout) },
 		"recreate-db":      func() error { return recreateDB(ctx, conn, *name, *template, stdout) },
-		"drop-db":          func() error { return dropDB(ctx, conn, *name, stdout) },
+		"drop-db":          func() error { return dropDB(ctx, conn, *name, *testCopies, stdout) },
 		"db-exists":        func() error { return dbExists(ctx, conn, *name, stdout) },
 		"workspace-exists": func() error { return workspaceExists(ctx, conn, stdout) },
 		"setup-token":      func() error { return rotateSetupToken(ctx, resolved, stdout) },
@@ -201,6 +210,9 @@ func up(ctx context.Context, conn *pgx.Conn, dsn string, core, custom dbmigrate.
 	if err != nil {
 		return err
 	}
+	if err := reportDeferred(report.Deferred, stdout); err != nil {
+		return err
+	}
 	if report.Reconciled > 0 {
 		if _, err := fmt.Fprintf(stdout, "moved %d renumbered migration(s) to their current version in the ledger\n", report.Reconciled); err != nil {
 			return fmt.Errorf("migrate up: writing the reconcile count: %w", err)
@@ -224,6 +236,20 @@ func up(ctx context.Context, conn *pgx.Conn, dsn string, core, custom dbmigrate.
 	}
 	if _, err := fmt.Fprintf(stdout, upSummaryFormat, report.Applied, riverApplied); err != nil {
 		return fmt.Errorf("migrate up: writing the confirmation: %w", err)
+	}
+	return nil
+}
+
+// reportDeferred names each migration left waiting for its data task. The
+// summary line still says the schema is at head: a binary has all it needs to
+// serve. These lines say what the next run applies.
+func reportDeferred(deferred []dbmigrate.Deferral, stdout io.Writer) error {
+	for _, d := range deferred {
+		if _, err := fmt.Fprintf(stdout, "deferred %s %s_%s: it waits for data task %s, which has not finished here. "+
+			"The worker runs it (margince-migrate data-tasks status); the next migrate up after it finishes applies this migration\n",
+			d.Namespace, d.Version, d.Name, d.Task); err != nil {
+			return fmt.Errorf("migrate up: writing a deferred migration: %w", err)
+		}
 	}
 	return nil
 }
@@ -327,11 +353,11 @@ func recreateDB(ctx context.Context, conn *pgx.Conn, name, template string, stdo
 	if _, err := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize()+" WITH (FORCE)"); err != nil {
 		return fmt.Errorf("migrate recreate-db: dropping %q: %w", name, err)
 	}
-	create := "CREATE DATABASE " + pgx.Identifier{name}.Sanitize()
 	if template != "" {
-		create += " TEMPLATE " + pgx.Identifier{template}.Sanitize()
-	}
-	if _, err := conn.Exec(ctx, create); err != nil {
+		if err := dbmigrate.CopyDatabase(ctx, conn, name, template); err != nil {
+			return fmt.Errorf("migrate recreate-db: %w", err)
+		}
+	} else if _, err := conn.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize()); err != nil {
 		return fmt.Errorf("migrate recreate-db: creating %q: %w", name, err)
 	}
 	if _, err := fmt.Fprintf(stdout, "recreated %s\n", name); err != nil {
@@ -344,16 +370,33 @@ func recreateDB(ctx context.Context, conn *pgx.Conn, name, template string, stdo
 // lingering sessions: the verb tears down throwaway clones right after a
 // test process exits, when its backends may not have noticed yet, and a
 // teardown that can lose that race would fail flakily. Dropping an absent
-// database succeeds (IF EXISTS), so teardown paths need no pre-check.
-func dropDB(ctx context.Context, conn *pgx.Conn, name string, stdout io.Writer) error {
+// database succeeds (IF EXISTS), so teardown paths need no pre-check. With
+// testCopies it also drops the copies a killed test process left (testCopiesOf).
+// Only a caller that made name for tests asks, because a name pattern cannot
+// prove which databases testdb made.
+func dropDB(ctx context.Context, conn *pgx.Conn, name string, testCopies bool, stdout io.Writer) error {
 	if name == "" {
 		return errors.New("migrate drop-db: --name is required")
 	}
 	if err := fitsIdentifier(ctx, conn, "migrate drop-db: --name", name); err != nil {
 		return err
 	}
-	if _, err := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize()+" WITH (FORCE)"); err != nil {
-		return fmt.Errorf("migrate drop-db: dropping %q: %w", name, err)
+	var leaked []string
+	if testCopies {
+		var err error
+		if leaked, err = testCopiesOf(ctx, conn, name); err != nil {
+			return err
+		}
+	}
+	for _, copied := range append(leaked, name) {
+		if _, err := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{copied}.Sanitize()+" WITH (FORCE)"); err != nil {
+			return fmt.Errorf("migrate drop-db: dropping %q: %w", copied, err)
+		}
+	}
+	for _, copied := range leaked {
+		if _, err := fmt.Fprintf(stdout, "dropped leaked test copy %s\n", copied); err != nil {
+			return fmt.Errorf("migrate drop-db: writing the confirmation: %w", err)
+		}
 	}
 	if _, err := fmt.Fprintf(stdout, "dropped %s\n", name); err != nil {
 		return fmt.Errorf("migrate drop-db: writing the confirmation: %w", err)

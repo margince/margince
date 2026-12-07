@@ -190,6 +190,7 @@ func (f bounceFixture) liveAddresses(t *testing.T) []string {
 }
 
 func TestSendAgainSendsTheSameMessageToTheCorrectedAddressUnderTheOriginalPurpose(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	if !f.canSendAgain(t, f.bounceID) {
 		t.Fatal("a hard bounce of the rep's own send is not offered Send again")
@@ -238,6 +239,7 @@ func TestSendAgainSendsTheSameMessageToTheCorrectedAddressUnderTheOriginalPurpos
 }
 
 func TestABouncedMessageIsSentAgainOnceAndTheRepeatIsNotOfferedAgain(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	if _, err := f.svc.SendAgain(f.rep, f.bounceID, correctedAddress); err != nil {
 		t.Fatalf("SendAgain: %v", err)
@@ -261,6 +263,7 @@ func TestABouncedMessageIsSentAgainOnceAndTheRepeatIsNotOfferedAgain(t *testing.
 }
 
 func TestSendAgainIsRefusedWhenConsentWasWithdrawnSinceTheBounce(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	f.setConsent(t, "withdrawn")
 
@@ -278,6 +281,7 @@ func TestSendAgainIsRefusedWhenConsentWasWithdrawnSinceTheBounce(t *testing.T) {
 }
 
 func TestSendAgainIsRefusedWhenTheContactWasSuppressedSinceTheBounce(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	if err := f.consents.Suppress(f.e.Admin(), consent.SuppressInput{
 		ContactID: ids.From[ids.ContactKind](f.contact), Kind: "subject_request", Reason: "asked to stop",
@@ -295,6 +299,7 @@ func TestSendAgainIsRefusedWhenTheContactWasSuppressedSinceTheBounce(t *testing.
 }
 
 func TestOnlySomeoneWhoMaySendAndChangeTheContactMaySendAgain(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		ctx   func(f bounceFixture) context.Context
@@ -337,6 +342,7 @@ func TestOnlySomeoneWhoMaySendAndChangeTheContactMaySendAgain(t *testing.T) {
 }
 
 func TestSendAgainRefusesAnAddressThatCannotReplaceTheBouncedOne(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	for _, typed := range []string{bouncedAddress, strings.ToUpper(bouncedAddress), "not an address", "Name <x@buyer.test>", ""} {
 		_, err := f.svc.SendAgain(f.rep, f.bounceID, typed)
@@ -391,6 +397,7 @@ func (f bounceFixture) addressesOf(t *testing.T, contact ids.UUID) []string {
 }
 
 func TestSendAgainChangesOnlyTheContactWhoseAddressBounced(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	other := f.linkSecondContact(t, "other@buyer.test")
 
@@ -406,6 +413,7 @@ func TestSendAgainChangesOnlyTheContactWhoseAddressBounced(t *testing.T) {
 }
 
 func TestSendAgainChecksConsentForTheContactWhoseAddressBounced(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	other := f.linkSecondContact(t, "other@buyer.test")
 	// The linked contact that did not bounce has consent. A send that put the
@@ -424,6 +432,7 @@ func TestSendAgainChecksConsentForTheContactWhoseAddressBounced(t *testing.T) {
 }
 
 func TestSendAgainIsRefusedWhenNoVisibleLinkedContactHoldsTheBouncedAddress(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	elsewhere := f.e.SeedContact(t, "Unlinked Contact", &f.e.Rep1)
 	f.e.WsExec(t, `UPDATE contact_email SET contact_id = $1 WHERE email = $2`, elsewhere, bouncedAddress)
@@ -441,6 +450,7 @@ func TestSendAgainIsRefusedWhenNoVisibleLinkedContactHoldsTheBouncedAddress(t *t
 }
 
 func TestTwoPressesWithDifferentAddressesMakeOneEditAndOneDelivery(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	addresses := []string{"first@buyer.test", "second@buyer.test"}
 	results := make([]error, len(addresses))
@@ -479,6 +489,7 @@ func (f bounceFixture) decisionOf(t *testing.T, delivery string) string {
 }
 
 func TestSendAgainAsksTheConsentEngineTheQuestionTheFirstSendAsked(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixtureSending(t, func(bounceFixture) context.Context { return nil }, func(in *activities.SendEmailInput) {
 		in.Context = commsauthz.CategoryMarketing
 		in.OperatorReason = "they asked at the fair"
@@ -502,6 +513,7 @@ func TestSendAgainAsksTheConsentEngineTheQuestionTheFirstSendAsked(t *testing.T)
 }
 
 func TestTheOwnerOfABounceIsTheLiveHolderOfTheBouncedAddress(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	activity := f.e.WsScalar(t, `SELECT activity_id::text FROM comms_outbound WHERE id = $1`, f.bounceID)
 	// A linked contact that only ever held the address, with the lower id.
@@ -529,6 +541,7 @@ func TestTheOwnerOfABounceIsTheLiveHolderOfTheBouncedAddress(t *testing.T) {
 }
 
 func TestABounceOfAMergedContactIsNotOfferedSendAgain(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	survivor := f.e.SeedContact(t, "Survivor", &f.e.Rep1)
 	f.e.WsExec(t, `UPDATE contact SET merged_into_id = $2 WHERE id = $1`, f.contact, survivor)
@@ -542,6 +555,7 @@ func TestABounceOfAMergedContactIsNotOfferedSendAgain(t *testing.T) {
 }
 
 func TestAMessageAnAgentWroteIsNotSentAgainWithOneClick(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixtureSending(t, func(f bounceFixture) context.Context {
 		return f.e.AgentFor(t, f.e.Rep1, []ids.UUID{f.e.Team1}, integration.SchedulerPerms)
 	}, nil)
@@ -556,6 +570,7 @@ func TestAMessageAnAgentWroteIsNotSentAgainWithOneClick(t *testing.T) {
 }
 
 func TestTheTimelineOffersSendAgainByTheSameRuleAsTheWorklist(t *testing.T) {
+	t.Parallel()
 	f := newBounceFixture(t)
 	activity := ids.MustParse(f.e.WsScalar(t, `SELECT activity_id::text FROM comms_outbound WHERE id = $1`, f.bounceID))
 	offered := func() bool {

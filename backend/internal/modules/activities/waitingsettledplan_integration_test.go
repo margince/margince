@@ -15,10 +15,10 @@ import (
 
 // Mail whose thread is already settled, with no request anyone holds, never
 // reaches the seat rule, the dearest per-message subquery of the waiting scan.
-// The times that rule ran are the messages it judged. A live audit log holds
-// millions of rows, and the planner orders the terms by what it prices them.
+// The times that rule ran are the messages it judged.
 func TestSettledMailIsDroppedBeforeAnyPerMessageSubquery(t *testing.T) {
-	const settledShare, auditRows = 90, 1_000_000
+	t.Parallel()
+	const settledShare = 90
 	statement := `SELECT a.id FROM activity a
 		WHERE a.direction = 'inbound' AND a.archived_at IS NULL
 		  AND ` + soleDirectSeatSQL("'{}'::jsonb") + ` IS NULL
@@ -26,8 +26,6 @@ func TestSettledMailIsDroppedBeforeAnyPerMessageSubquery(t *testing.T) {
 	plan := explainOnMailbox(t, `
 		UPDATE activity SET reply_settled_at = occurred_at + interval '2 days'
 		 WHERE id IN (SELECT id FROM mailbox_inbound WHERE g % 100 < `+fmt.Sprint(settledShare)+`);
-		INSERT INTO audit_log (actor_type, actor_id, entity_type, entity_id, action)
-		  SELECT 'human', 'human:seed', 'activity', gen_random_uuid(), 'update' FROM generate_series(1, `+fmt.Sprint(auditRows)+`);
 		ANALYZE activity`,
 		"SET LOCAL enable_bitmapscan = off; SET LOCAL max_parallel_workers_per_gather = 0",
 		"EXPLAIN (ANALYZE, FORMAT JSON) ", statement, clocktest.Now(t))
@@ -48,9 +46,42 @@ func TestSettledMailIsDroppedBeforeAnyPerMessageSubquery(t *testing.T) {
 	}
 }
 
+// The settled term reads the requests a human took once per statement. Read per
+// message, that check walks audit_log, and on a large log Postgres prices it
+// above the seat rule and runs the seat rule first.
+func TestTheSettledTermReadsTakenRequestsOncePerStatement(t *testing.T) {
+	t.Parallel()
+	plan := explainOnMailbox(t, "", "SET LOCAL max_parallel_workers_per_gather = 0", "EXPLAIN (FORMAT JSON) ",
+		`SELECT a.id FROM activity a WHERE a.direction = 'inbound' AND `+settledOrIntendedSQL("$1::timestamptz"),
+		clocktest.Now(t))
+	var reads []string
+	var visit func(n planNode, subplan string)
+	visit = func(n planNode, subplan string) {
+		if n.SubplanName != "" {
+			subplan = n.SubplanName
+		}
+		if n.Alias == "accepted" {
+			reads = append(reads, subplan)
+		}
+		for _, child := range n.Plans {
+			visit(child, subplan)
+		}
+	}
+	visit(plan, "")
+	if len(reads) == 0 {
+		t.Fatal("the plan reads no taken request, so this test checks nothing")
+	}
+	for _, subplan := range reads {
+		if !strings.HasPrefix(subplan, "InitPlan") {
+			t.Errorf("the settled term reads taken requests in %q, once per message; want an InitPlan", subplan)
+		}
+	}
+}
+
 // The waiting queue states the settled rule once, as the term the scan orders
 // ahead of its subqueries.
 func TestTheWaitingQueueCarriesTheSettledRuleOnce(t *testing.T) {
+	t.Parallel()
 	if got := strings.Count(waitingEligibleFromSQL, settledOrIntendedSQL("$%[1]d")); got != 1 {
 		t.Fatalf("the waiting queue carries the settled rule %d times, want once", got)
 	}

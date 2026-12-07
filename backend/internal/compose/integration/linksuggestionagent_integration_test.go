@@ -24,6 +24,7 @@ import (
 // colleague, by the colleague's own rules. Another colleague's agent neither
 // sees it nor answers it.
 func TestAnAgentReadsAndAnswersOnlyItsOwnColleaguesDealQuestion(t *testing.T) {
+	t.Parallel()
 	d := newTwoDoors(t, "agent-which-deal", "read", "write")
 	// A member is invited only once the installation has described its company.
 	d.e.DescribeCompany(t)

@@ -85,6 +85,7 @@ func geminiNotesMailFor(msgID, subject string, sent time.Time) []byte {
 }
 
 func TestANotesMailInAnyLanguageLandsOnAPublicBookingMeeting(t *testing.T) {
+	t.Parallel()
 	subjects := map[string]func(title string, day time.Time) string{
 		"English": func(title string, day time.Time) string {
 			return fmt.Sprintf("Notes: “%s” %s", title, day.Format("Jan 2, 2006"))

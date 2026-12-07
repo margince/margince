@@ -4,6 +4,7 @@
 // front of it can no longer push it off the row.
 import type { components } from "../../api/schema";
 import type { CreateFieldOption } from "../../components/create.fields";
+import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import {
   createdColumn,
   lastActivityColumn,
@@ -13,6 +14,7 @@ import {
 import { Avatar, Badge } from "../../design-system/atoms";
 import { CellStrip, type ListColumn } from "../../design-system/listtable";
 import { ReadOnlyValue } from "../../design-system/readonlyvalue";
+import { StatusBadge } from "../../design-system/statusbadge";
 import { taskDueOnDay } from "../../format/calendarday";
 import { formatDateAbbrev, formatNumber } from "../../format/format";
 import type { useLocale, useT } from "../../i18n";
@@ -21,13 +23,8 @@ import { type LeadOrigin, originLabelFor } from "../../lib/leadorigins";
 import { LeadCompanyName } from "./leadcompany";
 import { openTaskCountLabel } from "./leadopentasks";
 import { LeadPartnerName } from "./leadpartner";
-import {
-  SlaBadge,
-  StatusBadge,
-  scoreFactorLabel,
-  scoreTone,
-} from "./leadpresentation";
-import { terminalBadge } from "./leadstanding";
+import { SlaBadge, scoreFactorLabel, scoreTone } from "./leadpresentation";
+import { archivedMark } from "./leadstanding";
 
 type Lead = components["schemas"]["Lead"];
 type Translate = ReturnType<typeof useT>;
@@ -45,16 +42,14 @@ export function leadColumns(
       key: "name",
       header: t("contacts.name"),
       cell: (lead: Lead) => {
-        const terminal = terminalBadge(lead);
+        const mark = archivedMark(lead);
         const shown = leadIdentityName(lead);
         return (
           <span className="avatar-row">
             {/* Not the fallback words: they would draw letters for a lead with no name. */}
             <Avatar identity={lead.id} name={shown} />
             <strong>{shown || t("lead.unnamed")}</strong>
-            {terminal && (
-              <Badge tone={terminal.tone}>{t(terminal.label)}</Badge>
-            )}
+            {mark && <StatusBadge kind="neutral" label={t(mark)} />}
           </span>
         );
       },
@@ -108,7 +103,10 @@ export function leadColumns(
       phone: "end",
       cell: (lead: Lead) => (
         <span className="lead-status-cell">
-          <StatusBadge status={lead.status} />
+          <LeadStatusBadge
+            status={lead.status}
+            archived={Boolean(lead.archived_at)}
+          />
           <SlaBadge state={lead.sla_state} />
         </span>
       ),

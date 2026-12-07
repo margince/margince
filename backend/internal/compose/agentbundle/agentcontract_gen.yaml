@@ -3110,7 +3110,7 @@ paths:
       security: [{bearerAuth: []}]
       summary: End the partner program while keeping the company and commission history.
       description: |-
-        Retires the partner extension. Company update authority is required. Existing terms and commission entries stay on record. The partner relationship type is removed in the same transaction; other relationship types stay.
+        Retires the partner extension. Company update authority is required. Existing terms and commission entries stay on record. The partner relationship type is removed in the same transaction; other relationship types stay. An archived company answers `409 record_archived`. Ending a program that has already ended answers `204` again, writes nothing and skips `If-Match`; a company that never had a program answers `404`.
 
         Needs the passport permission Change records.
 
@@ -6117,6 +6117,13 @@ paths:
       tags: [Projects]
       operationId: removeProjectStakeholder
       summary: Detach a contact from a project (archives the edge).
+      description: |-
+        A contact detached already answers `204` again and writes nothing; a contact that was
+        never on the project answers `404`. An archived project answers `409 record_archived`.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
       parameters:
         - $ref: '#/components/parameters/ApprovalToken'
       responses:
@@ -6124,13 +6131,8 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
-      description: |-
-        Detach a contact from a project (archives the edge).
-
-        Needs the passport permission Change records.
-
-        Runs at once.
   /projects/{id}/companies:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -6176,6 +6178,8 @@ paths:
         The company keeps every record it owns; only its place on this project ends. Taking the
         LAST company off a project is refused: a project no company is on is work nobody is doing,
         and it would vanish from every company page that could lead a reader back to it.
+        A company taken off already answers `204` again and writes nothing; a company that was
+        never on the project answers `404`. An archived project answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -6187,6 +6191,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /pipelines:
     get:
@@ -6717,7 +6722,19 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
+        '409':
+          description: |-
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the stage is archived.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '503': {$ref: '#/components/responses/RetryLater'}
   /stages/{id}/exit-criteria/{criterion_id}:
@@ -6737,6 +6754,7 @@ paths:
         criterion by key across an edit, so changing it would silently orphan every
         claim already recorded against it. Archive the criterion and add a new one
         under the new key instead.
+        An archived stage answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -6768,6 +6786,7 @@ paths:
         Requires `pipeline:update`. Archiving rather than deleting is what keeps
         recorded evidence readable: a claim references the criterion it settled.
         The surviving criteria shift down so `position` stays contiguous.
+        An archived stage answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -8956,7 +8975,7 @@ paths:
       security: [{bearerAuth: []}]
       summary: Update params or flip status (enable / pause).
       description: |-
-        Re-parameterize, rename, or flip `status` between `enabled` and `paused`. This is how the editor's toggle maps to the contract (no separate enable/pause verbs).
+        Re-parameterize, rename, or flip `status` between `enabled` and `paused`. This is how the editor's toggle maps to the contract (no separate enable/pause verbs). A deleted automation answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -8975,6 +8994,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Automation'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '503': {$ref: '#/components/responses/WebsiteFormBusy'}
     delete:
@@ -8982,17 +9002,17 @@ paths:
       operationId: deleteAutomation
       security: [{bearerAuth: []}]
       summary: Delete an automation instance.
+      description: |-
+        Archives the instance, so it stops firing and its runs keep their referent. Deleting an automation that is already deleted answers `204` again and writes nothing.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
       responses:
         '204': {description: Deleted.}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '503': {$ref: '#/components/responses/WebsiteFormBusy'}
-      description: |-
-        Delete an automation instance.
-
-        Needs the passport permission Change records.
-
-        Runs at once.
   /automations/{id}/preview:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -9448,7 +9468,8 @@ paths:
       summary: Update a lead (partial).
       description: |-
         A `project_id` that names a project the caller cannot read answers 422 naming `project_id`,
-        the same for a missing record and for one hidden by row scope.
+        the same for a missing record and for one hidden by row scope. An archived lead answers
+        `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -9473,6 +9494,7 @@ paths:
             A live contact holds the new email or LinkedIn profile (`contact_holds_email`).
             `existing_id` names the contact and `field` the key that matched, only when the caller
             can read the contact.
+            An archived lead answers `record_archived`.
           headers:
             Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
@@ -9485,7 +9507,7 @@ paths:
       operationId: disqualifyLead
       summary: Disqualify (soft-archive) a lead, with a reason.
       description: |-
-        Sets `archived_at` + `status=disqualified` and records the reason and note; still fetchable by id.
+        Sets `archived_at` + `status=disqualified` and records the reason and note; still fetchable by id. A lead that is already archived answers `200` with the lead and writes nothing.
 
         Needs the passport permission Change records.
 
@@ -13064,6 +13086,7 @@ paths:
         Archives the connection as `disconnected` (which is what stops ingress, since only a
         live `connected` binding is polled) and destroys the sealed bot token and events secret. Already-captured
         activities are retained: disconnecting stops capture, it does not erase history.
+        A second disconnect answers `204` again and writes nothing.
 
         Needs the passport permission Change records.
 
@@ -13257,6 +13280,8 @@ paths:
         Margince stops posting and reading. The channel and its messages stay in the chat, and the
         notes already filed stay on the record. Linking the same channel again later files no
         summary twice.
+        A record whose link is gone already answers `204` again and writes nothing; a record that
+        never had a link answers `404`.
 
         Needs the passport permission Change records.
 
@@ -21376,6 +21401,7 @@ paths:
         Idempotent on `source_ref`. Transcript inputs are speaker-filtered to the supplied owner label;
         other speakers contribute zero words. V1 accepts text/transcript formats only, never binary
         documents. Ingest updates the meter and marks a built profile stale but makes no model call.
+        An archived profile answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -21400,7 +21426,19 @@ paths:
                   summary: {$ref: '#/components/schemas/VoiceCorpusSummary'}
                   ingest_stats: {$ref: '#/components/schemas/VoiceIngestStats'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
+        '409':
+          description: |-
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the profile is archived.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
         '422':
           description: |-
             Unusable input. details.errors[].code is stable and voiceable:
@@ -21459,6 +21497,12 @@ paths:
       operationId: updateVoiceCorpusSource
       security: [{bearerAuth: []}]
       summary: Exclude/re-include a source or change its weight without rebuilding inline.
+      description: |-
+        A removed source, and any source of an archived profile, answers `409 record_archived`.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -21478,13 +21522,8 @@ paths:
                   source: {$ref: '#/components/schemas/VoiceCorpusSource'}
                   summary: {$ref: '#/components/schemas/VoiceCorpusSummary'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
-      description: |-
-        Exclude/re-include a source or change its weight without rebuilding inline.
-
-        Needs the passport permission Change records.
-
-        Runs at once.
   /voice-profiles/{id}/builds:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -22347,6 +22386,7 @@ paths:
         room's `deal_id`); any other id is 404. The attachment row is the exact
         version the buyer will be shown. The buyer sees it at once, so an agent spends
         `send` on it. Refused once the room can no longer reach a buyer.
+        An archived room answers `409 record_archived`.
 
         Needs the passport permission Send messages.
 
@@ -22380,7 +22420,7 @@ paths:
       security: [{bearerAuth: []}]
       summary: Rename, regroup or reorder a room document.
       description: |-
-        The buyer reads the change at once, like adding one, so an agent spends `send` on it.
+        The buyer reads the change at once, like adding one, so an agent spends `send` on it. The answers come in this order. First the deal's write authority (`403`), then an archived deal or room (`409 record_archived`), then a closed or expired room (`409 deal_room_content_not_editable`), and last a removed document (`409 record_archived`).
 
         Needs the passport permission Send messages.
 
@@ -22411,6 +22451,9 @@ paths:
       description: |-
         Marks the entry removed; the attachment itself is untouched. The buyer stops
         seeing it at once, so an agent spends `send` on it.
+        A document removed already answers `200` with the removed document, writes nothing and
+        skips `If-Match`. Any document of an archived room answers `409 record_archived`, a removed
+        one too.
 
         Needs the passport permission Send messages.
 
@@ -22459,8 +22502,9 @@ paths:
       description: |-
         The first comment is the body. The buyer reads it at once, so an agent spends
         `send` on it. Refused once the room can no longer reach a
-        buyer (closed, expired, archived): `409 deal_room_content_not_editable`. A
+        buyer (closed, expired): `409 deal_room_content_not_editable`. A
         document thread is pinned to the document's current version.
+        An archived room answers `409 record_archived`.
 
         Needs the passport permission Send messages.
 
@@ -22496,6 +22540,7 @@ paths:
         The buyer reads it at once, so an agent spends `send` on it. Refused on a resolved
         thread (`409 deal_room_thread_resolved`: open a new thread instead) and in a room that can no longer reach a buyer
         (`409 deal_room_content_not_editable`).
+        An archived room answers `409 record_archived`.
 
         Needs the passport permission Send messages.
 
@@ -22532,6 +22577,7 @@ paths:
         Resolving a required-change thread is the seller answering the buyer's objection.
         Resolving an already
         resolved thread answers 200 with the thread unchanged.
+        An archived room answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -32126,6 +32172,12 @@ components:
         lastPolledAt: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.'}
         lastUpdateAt: {type: [string, 'null'], format: date-time, readOnly: true, description: Most recent poll that brought an update.}
         pollingStopped: {type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.'}
+        legalEntityId:
+          type: string
+          format: uuid
+          readOnly: true
+          description: >-
+            The legal entity the bot speaks for: the one an admin chose with `setChannelConnectionLegalEntity`, else the default entity. Messages it files are recorded for this entity, and a reply through it goes out for it.
     ChannelConnectionListResponse:
       type: object
       required: [data]
@@ -44384,6 +44436,10 @@ components:
         scheduled_tz:
           type: string
           description: The IANA zone the human picked the moment in, kept so it re-renders as meant.
+        channel_provider:
+          type: string
+          description: >-
+            Set on a channel reply the consent check refused, which is held for Send anyway on its review. It names the network the reply goes out on. Such a reply has no subject and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the recipient is resolved from it when the reply is sent. It cannot be edited or moved here; its review sends it, now or later, or it is canceled.
         subject: {type: string}
         to: {type: array, items: {type: string, format: email}}
         cc: {type: array, items: {type: string, format: email}}
@@ -54165,7 +54221,7 @@ components:
         company_id: {type: [string, 'null'], format: uuid}
         root_url: {type: string, format: uri}
         status: {type: string, enum: [queued, deferred, reading, ready, partial, failed, confirmed, abandoned]}
-        status_code: {type: [string, 'null'], enum: [null, budget_deferred, bot_blocked, http_server_error, timeout, http_client_error, dns, tls, robots_disallowed, unreadable, internal, stale_reclaim], description: 'Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.'}
+        status_code: {type: [string, 'null'], enum: [null, budget_deferred, bot_blocked, http_server_error, timeout, http_client_error, dns, tls, robots_disallowed, unreadable, internal, stale_reclaim, ai_not_configured], description: 'Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.'}
         deferral_reason: {type: string, description: 'Machine reason for a deferred operation: provider or budget. Absent outside a recognized deferral; preserve status_detail for unknown reasons.'}
         status_detail: {type: [string, 'null'], description: 'Safe guidance only; never provider payload, prompt, SQL, or stack data.'}
         next_attempt_at: {type: [string, 'null'], format: date-time}
@@ -54497,13 +54553,14 @@ components:
           description: 'The public source: DNS records, certificate-transparency logs, or the company''s own homepage.'
         outcome:
           type: [string, 'null']
-          enum: [null, applied, empty, failed, refused]
+          enum: [null, applied, empty, failed, refused, not_configured]
           description: |-
             What the last attempt did. `empty` is an authoritative nothing (the source answered
             and the company publishes none of what this lane reads), while `failed` is a lookup
             that did not complete, which changes nothing on the record. `refused` is the site's
-            robots.txt declining the homepage read.
-        attempts: {type: integer, description: 'How many times this lane has been tried since it last succeeded.'}
+            robots.txt declining the homepage read. `not_configured` is an installation with no
+            technical lookup set up, so nothing was asked.
+        attempts: {type: integer, description: 'How many times this lane has been tried since it last succeeded. A pass that found it not set up counts too.'}
         last_success_at:
           type: [string, 'null']
           format: date-time
@@ -54541,7 +54598,7 @@ components:
         company_id: {type: string, format: uuid}
         seed_url: {type: string, format: uri}
         status: {type: string, enum: [queued, deferred, running, done, partial, failed, cancelled]}
-        status_code: {type: [string, 'null'], enum: [null, budget_deferred, bot_blocked, http_server_error, timeout, http_client_error, dns, tls, robots_disallowed, unreadable, internal, stale_reclaim], description: 'Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.'}
+        status_code: {type: [string, 'null'], enum: [null, budget_deferred, bot_blocked, http_server_error, timeout, http_client_error, dns, tls, robots_disallowed, unreadable, internal, stale_reclaim, ai_not_configured], description: 'Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.'}
         deferral_reason: {type: string, description: 'Machine reason for a deferred operation: provider or budget. Absent outside a recognized deferral; preserve status_detail for unknown reasons.'}
         status_detail: {type: [string, 'null'], description: 'Safe guidance only; never provider payload, prompt, SQL, or stack data.'}
         next_attempt_at: {type: [string, 'null'], format: date-time}
@@ -55623,6 +55680,9 @@ components:
         reason_code: {type: string}
         explanation: {type: string}
         warning_version: {type: string}
+        channel_reply:
+          type: boolean
+          description: The held message is a channel reply. It has no subject and no markup, so a correction changes its body only.
       additionalProperties: false
     ConfirmSubmission:
       type: object

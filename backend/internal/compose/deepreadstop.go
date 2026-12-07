@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/webread"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -43,6 +44,8 @@ func diagnoseCrawlFailure(cause error) (code, detail string) {
 		return contacts.SiteReadFailureInternal, "The read failed without recording a cause."
 	case errors.Is(cause, webread.ErrRobotsDisallowed):
 		return contacts.SiteReadFailureRobots, "The site's robots.txt asks this crawler not to read the page."
+	case errors.Is(cause, httperr.ErrNotConfigured):
+		return contacts.SiteReadFailureNoAIModel, "No AI model is connected, so the pages were not read. Connect one under Settings, AI."
 	}
 	if status, ok := errors.AsType[*webread.StatusError](cause); ok {
 		if status.Retryable() {

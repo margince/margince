@@ -7512,6 +7512,7 @@ func (e CompanySiteReadStatus) Valid() bool {
 
 // Defines values for CompanySiteReadStatusCode.
 const (
+	CompanySiteReadStatusCodeAiNotConfigured  CompanySiteReadStatusCode = "ai_not_configured"
 	CompanySiteReadStatusCodeBotBlocked       CompanySiteReadStatusCode = "bot_blocked"
 	CompanySiteReadStatusCodeBudgetDeferred   CompanySiteReadStatusCode = "budget_deferred"
 	CompanySiteReadStatusCodeDns              CompanySiteReadStatusCode = "dns"
@@ -7528,6 +7529,8 @@ const (
 // Valid indicates whether the value is a known member of the CompanySiteReadStatusCode enum.
 func (e CompanySiteReadStatusCode) Valid() bool {
 	switch e {
+	case CompanySiteReadStatusCodeAiNotConfigured:
+		return true
 	case CompanySiteReadStatusCodeBotBlocked:
 		return true
 	case CompanySiteReadStatusCodeBudgetDeferred:
@@ -25977,6 +25980,7 @@ func (e SiteReadReportStatus) Valid() bool {
 
 // Defines values for SiteReadReportStatusCode.
 const (
+	SiteReadReportStatusCodeAiNotConfigured  SiteReadReportStatusCode = "ai_not_configured"
 	SiteReadReportStatusCodeBotBlocked       SiteReadReportStatusCode = "bot_blocked"
 	SiteReadReportStatusCodeBudgetDeferred   SiteReadReportStatusCode = "budget_deferred"
 	SiteReadReportStatusCodeDns              SiteReadReportStatusCode = "dns"
@@ -25993,6 +25997,8 @@ const (
 // Valid indicates whether the value is a known member of the SiteReadReportStatusCode enum.
 func (e SiteReadReportStatusCode) Valid() bool {
 	switch e {
+	case SiteReadReportStatusCodeAiNotConfigured:
+		return true
 	case SiteReadReportStatusCodeBotBlocked:
 		return true
 	case SiteReadReportStatusCodeBudgetDeferred:
@@ -26835,10 +26841,11 @@ func (e TechnicalEnrichLaneLane) Valid() bool {
 
 // Defines values for TechnicalEnrichLaneOutcome.
 const (
-	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeApplied TechnicalEnrichLaneOutcome = "applied"
-	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeEmpty   TechnicalEnrichLaneOutcome = "empty"
-	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeFailed  TechnicalEnrichLaneOutcome = "failed"
-	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeRefused TechnicalEnrichLaneOutcome = "refused"
+	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeApplied       TechnicalEnrichLaneOutcome = "applied"
+	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeEmpty         TechnicalEnrichLaneOutcome = "empty"
+	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeFailed        TechnicalEnrichLaneOutcome = "failed"
+	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeNotConfigured TechnicalEnrichLaneOutcome = "not_configured"
+	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeRefused       TechnicalEnrichLaneOutcome = "refused"
 )
 
 // Valid indicates whether the value is a known member of the TechnicalEnrichLaneOutcome enum.
@@ -26849,6 +26856,8 @@ func (e TechnicalEnrichLaneOutcome) Valid() bool {
 	case TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeEmpty:
 		return true
 	case TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeFailed:
+		return true
+	case TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeNotConfigured:
 		return true
 	case TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeRefused:
 		return true
@@ -42591,6 +42600,9 @@ type ChannelConnection struct {
 	// LastUpdateAt Most recent poll that brought an update.
 	LastUpdateAt *time.Time `json:"lastUpdateAt,omitempty"`
 
+	// LegalEntityId The legal entity the bot speaks for: the one an admin chose with `setChannelConnectionLegalEntity`, else the default entity. Messages it files are recorded for this entity, and a reply through it goes out for it.
+	LegalEntityId *openapi_types.UUID `json:"legalEntityId,omitempty"`
+
 	// PollingStopped Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.
 	PollingStopped *bool                     `json:"pollingStopped,omitempty"`
 	Provider       ChannelConnectionProvider `json:"provider"`
@@ -45889,7 +45901,7 @@ type CompanySiteRead struct {
 	RootUrl       string                `json:"root_url"`
 	Status        CompanySiteReadStatus `json:"status"`
 
-	// StatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.
+	// StatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 	StatusCode *CompanySiteReadStatusCode `json:"status_code"`
 
 	// StatusDetail Safe guidance only; never provider payload, prompt, SQL, or stack data.
@@ -45908,7 +45920,7 @@ type CompanySiteReadPhase string
 // CompanySiteReadStatus defines model for CompanySiteRead.Status.
 type CompanySiteReadStatus string
 
-// CompanySiteReadStatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.
+// CompanySiteReadStatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 type CompanySiteReadStatusCode string
 
 // CompanySiteReadStoppedReason Why the crawl ended early; null when it exhausted discovery. Same column and vocabulary as SiteReadReport: one deep-read engine serves onboarding and every company.
@@ -49104,12 +49116,16 @@ type CoreFeature string
 type CorrectCommunicationWordingRequest struct {
 	Body            string `json:"body"`
 	ExpectedWording string `json:"expected_wording"`
-	HtmlBody        string `json:"html_body"`
+
+	// HtmlBody Empty for a held channel reply, which is text only.
+	HtmlBody string `json:"html_body"`
 
 	// MeaningUnchanged The original approver attests that only spelling or punctuation changed and meaning is unchanged.
-	MeaningUnchanged bool   `json:"meaning_unchanged"`
-	Subject          string `json:"subject"`
-	Version          int64  `json:"version" minimum:"1"`
+	MeaningUnchanged bool `json:"meaning_unchanged"`
+
+	// Subject Required for a mail. Empty for a held channel reply (`channel_reply`), which has no subject; a subject there answers `422`.
+	Subject string `json:"subject"`
+	Version int64  `json:"version" minimum:"1"`
 }
 
 // CorrectDealCloseDayRequest defines model for CorrectDealCloseDayRequest.
@@ -59687,10 +59703,11 @@ type LicenseEntitlement struct {
 	//
 	// The two results are the server's, so a client cannot arrive at a different answer
 	// than the one the installation acts on. `in_grace` says the license is past its expiry
-	// and still accepted: it works today and will stop. `renewal_due` says expiry is near
-	// enough to act on; the window is the same 90 days the module's grace period runs for,
-	// which is a deliberate symmetry rather than a shared constant (the module owns its
-	// grace and does not report it).
+	// and the module still accepts it. The installation is locked from `expiry` on, as
+	// `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
+	// warning opens as long before `expiry` as the grace period runs after it. The module
+	// reports the end of the grace period as `grace_until`. With no `grace_until` later than
+	// `expiry`, `renewal_due` is true at once.
 	//
 	// The token itself is never here. It is a credential, and this response reaches a
 	// browser.
@@ -59743,10 +59760,11 @@ type LicenseEntitlementState string
 //
 // The two results are the server's, so a client cannot arrive at a different answer
 // than the one the installation acts on. `in_grace` says the license is past its expiry
-// and still accepted: it works today and will stop. `renewal_due` says expiry is near
-// enough to act on; the window is the same 90 days the module's grace period runs for,
-// which is a deliberate symmetry rather than a shared constant (the module owns its
-// grace and does not report it).
+// and the module still accepts it. The installation is locked from `expiry` on, as
+// `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
+// warning opens as long before `expiry` as the grace period runs after it. The module
+// reports the end of the grace period as `grace_until`. With no `grace_until` later than
+// `expiry`, `renewal_due` is true at once.
 //
 // The token itself is never here. It is a credential, and this response reaches a
 // browser.
@@ -59765,16 +59783,23 @@ type LicenseHolder struct {
 	// Expiry When the license stops being current.
 	Expiry time.Time `json:"expiry"`
 
+	// GraceUntil When the grace period after `expiry` ends, as the validation module reports it.
+	// After it, the module refuses the license. Absent when the module reports no grace
+	// end later than `expiry`; `renewal_due` is then true, because there is no window to
+	// measure.
+	GraceUntil *time.Time `json:"grace_until,omitempty"`
+
 	// Id The license id. What support asks for.
 	Id string `json:"id"`
 
 	// InGrace The license is past `expiry` and the grace period still accepts it. The
-	// installation keeps working and will stop, which is the one state worth
-	// interrupting an admin about.
+	// installation is locked all the same; the license check refuses the license
+	// only after `grace_until`.
 	InGrace bool `json:"in_grace"`
 
 	// RenewalDue Expiry is within the warning window, or already past it. True whenever `in_grace`
-	// is true, so a client that reads only this one still warns.
+	// is true, so a client that reads only this one still warns. Also true when there is
+	// no `grace_until` later than `expiry`, because there is no window to measure.
 	RenewalDue bool `json:"renewal_due"`
 
 	// Subject The operator-chosen handle the license was issued against, for example
@@ -69687,6 +69712,9 @@ type ScheduledSend struct {
 	Body *string                `json:"body,omitempty"`
 	Cc   *[]openapi_types.Email `json:"cc,omitempty"`
 
+	// ChannelProvider Set on a channel reply the consent check refused, which is held for Send anyway on its review. It names the network the reply goes out on. Such a reply has no subject and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the recipient is resolved from it when the reply is sent. It cannot be edited or moved here; its review sends it, now or later, or it is canceled.
+	ChannelProvider *string `json:"channel_provider,omitempty"`
+
 	// CommunicationContext What the sender claimed the message is, frozen with it. Absent when nothing was
 	// claimed, which is the ordinary case for a reply: the engine derives it from the
 	// anchor.
@@ -71349,6 +71377,12 @@ type SetBlockedDomainRequest struct {
 // SetBlockedDomainRequestAdmission defines model for SetBlockedDomainRequest.Admission.
 type SetBlockedDomainRequestAdmission string
 
+// SetChannelConnectionLegalEntityRequest defines model for SetChannelConnectionLegalEntityRequest.
+type SetChannelConnectionLegalEntityRequest struct {
+	// LegalEntityId A live entity from `listLegalEntities`.
+	LegalEntityId openapi_types.UUID `json:"legalEntityId"`
+}
+
 // SetChannelVerbosityRequest defines model for SetChannelVerbosityRequest.
 type SetChannelVerbosityRequest struct {
 	ExpectedLinkId  *openapi_types.UUID   `json:"expected_link_id,omitempty"`
@@ -72074,7 +72108,7 @@ type SiteReadReport struct {
 	Skipped     []SiteReadSkip       `json:"skipped"`
 	Status      SiteReadReportStatus `json:"status"`
 
-	// StatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.
+	// StatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 	StatusCode *SiteReadReportStatusCode `json:"status_code"`
 
 	// StatusDetail Safe guidance only; never provider payload, prompt, SQL, or stack data.
@@ -72090,7 +72124,7 @@ type SiteReadReportPhase string
 // SiteReadReportStatus defines model for SiteReadReport.Status.
 type SiteReadReportStatus string
 
-// SiteReadReportStatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.
+// SiteReadReportStatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 type SiteReadReportStatusCode string
 
 // SiteReadReportStoppedReason Why the crawl ended early; null when it exhausted discovery.
@@ -73396,7 +73430,7 @@ type TeamsChannelSetup struct {
 
 // TechnicalEnrichLane What one public source last did.
 type TechnicalEnrichLane struct {
-	// Attempts How many times this lane has been tried since it last succeeded.
+	// Attempts How many times this lane has been tried since it last succeeded. A pass that found it not set up counts too.
 	Attempts int `json:"attempts"`
 
 	// Lane The public source: DNS records, certificate-transparency logs, or the company's own homepage.
@@ -73411,7 +73445,8 @@ type TechnicalEnrichLane struct {
 	// Outcome What the last attempt did. `empty` is an authoritative nothing (the source answered
 	// and the company publishes none of what this lane reads), while `failed` is a lookup
 	// that did not complete, which changes nothing on the record. `refused` is the site's
-	// robots.txt declining the homepage read.
+	// robots.txt declining the homepage read. `not_configured` is an installation with no
+	// technical lookup set up, so nothing was asked.
 	Outcome *TechnicalEnrichLaneOutcome `json:"outcome,omitempty"`
 }
 
@@ -73421,7 +73456,8 @@ type TechnicalEnrichLaneLane string
 // TechnicalEnrichLaneOutcome What the last attempt did. `empty` is an authoritative nothing (the source answered
 // and the company publishes none of what this lane reads), while `failed` is a lookup
 // that did not complete, which changes nothing on the record. `refused` is the site's
-// robots.txt declining the homepage read.
+// robots.txt declining the homepage read. `not_configured` is an installation with no
+// technical lookup set up, so nothing was asked.
 type TechnicalEnrichLaneOutcome string
 
 // TechnicalEnrichStarted The 202 handle for a queued technical lookup.
@@ -77461,7 +77497,10 @@ type WhatsAppWebhookReceipt struct {
 // WordingCorrectionContext The current approved wording, visible only to its original human approver while the
 // decision is unspent. The original reason remains on the instruction.
 type WordingCorrectionContext struct {
-	Body           string             `json:"body"`
+	Body string `json:"body"`
+
+	// ChannelReply The held message is a channel reply. It has no subject and no markup, so a correction changes its body only.
+	ChannelReply   *bool              `json:"channel_reply,omitempty"`
 	Explanation    string             `json:"explanation"`
 	HtmlBody       string             `json:"html_body"`
 	InstructionId  openapi_types.UUID `json:"instruction_id"`
@@ -90035,6 +90074,9 @@ type ReplaceChannelTokenJSONRequestBody = ReplaceChannelTokenRequest
 // UpdateBusinessChatCaptureJSONRequestBody defines body for UpdateBusinessChatCapture for application/json ContentType.
 type UpdateBusinessChatCaptureJSONRequestBody = UpdateBusinessChatCaptureRequest
 
+// SetChannelConnectionLegalEntityJSONRequestBody defines body for SetChannelConnectionLegalEntity for application/json ContentType.
+type SetChannelConnectionLegalEntityJSONRequestBody = SetChannelConnectionLegalEntityRequest
+
 // ReceiveDispactChannelEventJSONRequestBody defines body for ReceiveDispactChannelEvent for application/json ContentType.
 type ReceiveDispactChannelEventJSONRequestBody = DispactChannelEvent
 
@@ -90991,6 +91033,9 @@ type UpdateSharedMailboxJSONRequestBody = UpdateSharedMailboxRequest
 
 // StartSharedMailboxHistoryImportJSONRequestBody defines body for StartSharedMailboxHistoryImport for application/json ContentType.
 type StartSharedMailboxHistoryImportJSONRequestBody = SharedMailboxHistoryImportRequest
+
+// PreviewSharedMailboxHistoryImportJSONRequestBody defines body for PreviewSharedMailboxHistoryImport for application/json ContentType.
+type PreviewSharedMailboxHistoryImportJSONRequestBody = SharedMailboxHistoryImportRequest
 
 // CreateSignalJSONRequestBody defines body for CreateSignal for application/json ContentType.
 type CreateSignalJSONRequestBody = CreateSignalRequest
@@ -106042,6 +106087,9 @@ type ServerInterface interface {
 	// Turn capture off or on for a connected business messaging account.
 	// (PATCH /channel-connections/{id}/capture)
 	UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id)
+	// Choose the legal entity a bot connection speaks for.
+	// (PUT /channel-connections/{id}/legal-entity)
+	SetChannelConnectionLegalEntity(w http.ResponseWriter, r *http.Request, id Id)
 	// Retry failed chat events whose originals are still retained.
 	// (POST /channel-connections/{id}/retry)
 	RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id)
@@ -108358,6 +108406,9 @@ type ServerInterface interface {
 	// Import a connected shared mailbox's past mail.
 	// (POST /shared-mailboxes/{id}/history-import)
 	StartSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id)
+	// Preview a shared mailbox's history import, the scope and AI cost before the spend.
+	// (POST /shared-mailboxes/{id}/history-import/preview)
+	PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id)
 	// List signals (cursor-paginated), newest first.
 	// (GET /signals)
 	ListSignals(w http.ResponseWriter, r *http.Request, params ListSignalsParams)
@@ -110635,6 +110686,12 @@ func (_ Unimplemented) ReplaceChannelToken(w http.ResponseWriter, r *http.Reques
 // Turn capture off or on for a connected business messaging account.
 // (PATCH /channel-connections/{id}/capture)
 func (_ Unimplemented) UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Choose the legal entity a bot connection speaks for.
+// (PUT /channel-connections/{id}/legal-entity)
+func (_ Unimplemented) SetChannelConnectionLegalEntity(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -115267,6 +115324,12 @@ func (_ Unimplemented) DisconnectSharedMailbox(w http.ResponseWriter, r *http.Re
 // Import a connected shared mailbox's past mail.
 // (POST /shared-mailboxes/{id}/history-import)
 func (_ Unimplemented) StartSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Preview a shared mailbox's history import, the scope and AI cost before the spend.
+// (POST /shared-mailboxes/{id}/history-import/preview)
+func (_ Unimplemented) PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129553,6 +129616,38 @@ func (siw *ServerInterfaceWrapper) UpdateBusinessChatCapture(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateBusinessChatCapture(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetChannelConnectionLegalEntity operation middleware
+func (siw *ServerInterfaceWrapper) SetChannelConnectionLegalEntity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetChannelConnectionLegalEntity(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -163649,6 +163744,38 @@ func (siw *ServerInterfaceWrapper) StartSharedMailboxHistoryImport(w http.Respon
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewSharedMailboxHistoryImport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewSharedMailboxHistoryImport(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSignals operation middleware
 func (siw *ServerInterfaceWrapper) ListSignals(w http.ResponseWriter, r *http.Request) {
 
@@ -170852,6 +170979,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/channel-connections/{id}/capture", wrapper.UpdateBusinessChatCapture)
 	})
 	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/channel-connections/{id}/legal-entity", wrapper.SetChannelConnectionLegalEntity)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-connections/{id}/retry", wrapper.RetryChatConnectionEvents)
 	})
 	r.Group(func(r chi.Router) {
@@ -173166,6 +173296,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/shared-mailboxes/{id}/history-import", wrapper.StartSharedMailboxHistoryImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/shared-mailboxes/{id}/history-import/preview", wrapper.PreviewSharedMailboxHistoryImport)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/signals", wrapper.ListSignals)

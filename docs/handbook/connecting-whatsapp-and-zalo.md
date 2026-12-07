@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.whatsapp.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.whatsapp.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go frontend/src/features/capture/connectors.botentity.tsx frontend/src/features/mail/scheduledsends.row.tsx backend/internal/modules/activities/channelheld.go -->
 # Connecting WhatsApp and Zalo
 
 WhatsApp Business and Zalo OA accounts capture customer conversations in **History**. Staff answer in the provider's app. An administrator connects each company account and chooses its reader team. Several accounts can be connected, with separate threads for each account.
@@ -86,6 +86,21 @@ Also called: transfer WhatsApp to another team, change Zalo readers.
 WhatsApp Business and Zalo company conversations are read-only in Margince. Reply in the WhatsApp Business app or OA Admin chat. Margince captures the reply when the provider delivers it. A bot conversation that can be answered from Margince is a separate kind of connection.
 Also called: reply to WhatsApp, reply to Zalo, read-only chat.
 
+### Which legal entity is the Telegram bot for?
+When your company has more than one legal entity, the bot's row shows **Legal entity of Telegram**. A new bot is for your default entity.
+Messages customers write to the bot count for that entity, and your replies through the bot go out for it. So you can answer a customer who wrote to the bot first, and the consent check does not read your reply as marketing.
+
+To change it, press the entity on the bot's row, choose another one, and save. A message that already has an entity keeps it. Older messages without one get the bot's entity when a background task reaches them. A bot moved before then gives them the new entity. Consent counts per entity, so after a move a reply to an earlier customer can be refused.
+Also called: which company the bot belongs to, bot legal entity, second company.
+
+### What if Margince refuses a reply through the bot?
+When the send check refuses your reply, the bar above **Send** names the reason, as it does for an email. Margince keeps the reply, so you do not type it again.
+
+When your reason may lift the refusal, the bar asks for it. Write your reason and press **Send anyway**. Margince sends the exact words you were shown, to the customer of this conversation. When the refusal cannot be lifted with a reason, the bar says "Edit the message to send it."
+
+The kept reply waits in **Scheduled messages** under **Needs attention** as **Channel reply**. From there you open its review to send it, or delete it. You cannot edit or reschedule it there.
+Also called: bot reply refused, held channel reply, Telegram reply blocked.
+
 ### Which messages and files are kept?
 WhatsApp and Zalo capture supported customer messages and native-app replies. Photos and files are downloaded within the capture limits; a missing file or one over the size limit leaves a notice beside the message. Content the provider cannot read here can appear as a file note. Group chats and old-chat imports are outside these capture steps. Check the file types your team uses during setup.
 Also called: WhatsApp photos, Zalo documents, missing attachment.
@@ -104,7 +119,7 @@ The account's reader team sees one open reply task on **Home** and **Worklist** 
 
 A reader of the account can reopen a task completed by mistake, as long as no newer task is open for that conversation. Whoever holds the task can pass it to another reader of the account by changing its assignee.
 
-Earlier chats stay in History when reply tasks are introduced or the account is disconnected.
+Earlier chats stay in History when reply tasks are introduced or the account is disconnected. Disconnecting the account closes its open reply tasks.
 
 
 ### Where is the customer's WhatsApp number?

@@ -1168,9 +1168,9 @@ public.agent_task_pkey CREATE UNIQUE INDEX agent_task_pkey ON public.agent_task 
 public.ai_call acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.ai_call.agent_run_id uuid gen=- def=-
 public.ai_call.ai_call_cache_write_tokens_js_safe CHECK (((cache_write_tokens >= '-9007199254740991'::bigint) AND (cache_write_tokens <= '9007199254740991'::bigint)))
-public.ai_call.ai_call_cache_write_tokens_not_negative CHECK ((cache_write_tokens >= 0)) NOT VALID
+public.ai_call.ai_call_cache_write_tokens_not_negative CHECK ((cache_write_tokens >= 0))
 public.ai_call.ai_call_cached_tokens_js_safe CHECK (((cached_tokens >= '-9007199254740991'::bigint) AND (cached_tokens <= '9007199254740991'::bigint)))
-public.ai_call.ai_call_cached_tokens_not_negative CHECK ((cached_tokens >= 0)) NOT VALID
+public.ai_call.ai_call_cached_tokens_not_negative CHECK ((cached_tokens >= 0))
 public.ai_call.ai_call_config_fk FOREIGN KEY (config_hash) REFERENCES ai_call_config(hash) ON DELETE RESTRICT
 public.ai_call.ai_call_context_fingerprint_check CHECK (((context_fingerprint = ''::text) OR (context_fingerprint ~ '^[0-9a-f]{64}$'::text)))
 public.ai_call.ai_call_context_scopes_check CHECK ((context_scopes <@ ARRAY['identity'::text, 'positioning'::text, 'sales'::text, 'offer'::text, 'market'::text, 'proof'::text, 'administrative'::text]))
@@ -1181,13 +1181,13 @@ public.ai_call.ai_call_kind_check CHECK ((kind = ANY (ARRAY['completion'::text, 
 public.ai_call.ai_call_latency_ms_js_safe CHECK (((latency_ms >= '-9007199254740991'::bigint) AND (latency_ms <= '9007199254740991'::bigint)))
 public.ai_call.ai_call_pkey PRIMARY KEY (id)
 public.ai_call.ai_call_reasoning_tokens_js_safe CHECK (((reasoning_tokens >= '-9007199254740991'::bigint) AND (reasoning_tokens <= '9007199254740991'::bigint)))
-public.ai_call.ai_call_reasoning_tokens_not_negative CHECK ((reasoning_tokens >= 0)) NOT VALID
+public.ai_call.ai_call_reasoning_tokens_not_negative CHECK ((reasoning_tokens >= 0))
 public.ai_call.ai_call_source_check CHECK ((served_identity_source = ANY (ARRAY['response'::text, 'echo'::text, 'configured'::text])))
 public.ai_call.ai_call_subject_shape CHECK (((subject_type IS NULL) = (subject_id IS NULL)))
 public.ai_call.ai_call_tokens_in_js_safe CHECK (((tokens_in >= '-9007199254740991'::bigint) AND (tokens_in <= '9007199254740991'::bigint)))
-public.ai_call.ai_call_tokens_in_not_negative CHECK ((tokens_in >= 0)) NOT VALID
+public.ai_call.ai_call_tokens_in_not_negative CHECK ((tokens_in >= 0))
 public.ai_call.ai_call_tokens_out_js_safe CHECK (((tokens_out >= '-9007199254740991'::bigint) AND (tokens_out <= '9007199254740991'::bigint)))
-public.ai_call.ai_call_tokens_out_not_negative CHECK ((tokens_out >= 0)) NOT VALID
+public.ai_call.ai_call_tokens_out_not_negative CHECK ((tokens_out >= 0))
 public.ai_call.attempt integer NOT NULL gen=- def=1
 public.ai_call.attempt_reason text NOT NULL gen=- def=''::text
 public.ai_call.cache_hit boolean NOT NULL gen=- def=false
@@ -2902,6 +2902,7 @@ public.channel_connection.capture_resumed_at timestamp with time zone gen=- def=
 public.channel_connection.channel_connection_address_check CHECK ((((provider = 'dispact'::text) = (address IS NOT NULL)) AND ((address IS NULL) OR (address ~ '^https?://'::text))))
 public.channel_connection.channel_connection_child_names_account CHECK (((parent_connection_id IS NULL) OR (account_id IS NOT NULL)))
 public.channel_connection.channel_connection_connected_by_fkey FOREIGN KEY (connected_by) REFERENCES app_user(id) ON DELETE RESTRICT
+public.channel_connection.channel_connection_legal_entity_id_fkey FOREIGN KEY (legal_entity_id) REFERENCES legal_entity(id) ON DELETE RESTRICT
 public.channel_connection.channel_connection_owner_shape CHECK (((ownership = 'member'::text) = (owner_user_id IS NOT NULL)))
 public.channel_connection.channel_connection_owner_user_id_fkey FOREIGN KEY (owner_user_id) REFERENCES app_user(id) ON DELETE RESTRICT
 public.channel_connection.channel_connection_ownership_check CHECK ((ownership = ANY (ARRAY['workspace'::text, 'member'::text])))
@@ -2921,6 +2922,7 @@ public.channel_connection.home_read_fence_business_connection CREATE TRIGGER hom
 public.channel_connection.id uuid NOT NULL gen=- def=uuidv7()
 public.channel_connection.last_polled_at timestamp with time zone gen=- def=-
 public.channel_connection.last_update_at timestamp with time zone gen=- def=-
+public.channel_connection.legal_entity_id uuid gen=- def=-
 public.channel_connection.owner_user_id uuid gen=- def=-
 public.channel_connection.ownership text NOT NULL gen=- def='workspace'::text
 public.channel_connection.parent_connection_id uuid gen=- def=-
@@ -2930,7 +2932,7 @@ public.channel_connection.seat_id uuid gen=- def=-
 public.channel_connection.status text NOT NULL gen=- def=-
 public.channel_connection.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
 public.channel_connection.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
-public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN (((((to_jsonb(old.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) IS DISTINCT FROM (((to_jsonb(new.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
+public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN ((((((to_jsonb(old.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) - 'legal_entity_id'::text) IS DISTINCT FROM ((((to_jsonb(new.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) - 'legal_entity_id'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
 public.channel_connection.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.channel_connection.version bigint NOT NULL gen=- def=1
 public.channel_connection_owner_idx CREATE INDEX channel_connection_owner_idx ON public.channel_connection USING btree (owner_user_id) WHERE (owner_user_id IS NOT NULL)
@@ -4294,7 +4296,7 @@ public.company_technical_state.attempts integer NOT NULL gen=- def=0
 public.company_technical_state.company_id uuid NOT NULL gen=- def=-
 public.company_technical_state.company_technical_state_company_id_fkey FOREIGN KEY (company_id) REFERENCES company(id) ON DELETE CASCADE
 public.company_technical_state.company_technical_state_lane_check CHECK ((lane = ANY (ARRAY['dns'::text, 'certlog'::text, 'homepage'::text])))
-public.company_technical_state.company_technical_state_outcome_check CHECK (((last_outcome IS NULL) OR (last_outcome = ANY (ARRAY['applied'::text, 'empty'::text, 'failed'::text, 'refused'::text]))))
+public.company_technical_state.company_technical_state_outcome_check CHECK (((last_outcome IS NULL) OR (last_outcome = ANY (ARRAY['applied'::text, 'empty'::text, 'failed'::text, 'refused'::text, 'not_configured'::text]))))
 public.company_technical_state.company_technical_state_pkey PRIMARY KEY (company_id, lane)
 public.company_technical_state.lane text NOT NULL gen=- def=-
 public.company_technical_state.last_outcome text gen=- def=-
@@ -7191,6 +7193,7 @@ public.idx_ai_call_occurred CREATE INDEX idx_ai_call_occurred ON public.ai_call 
 public.idx_alink_company CREATE INDEX idx_alink_company ON public.activity_link USING btree (company_id) WHERE (company_id IS NOT NULL)
 public.idx_alink_contact CREATE INDEX idx_alink_contact ON public.activity_link USING btree (contact_id) WHERE (contact_id IS NOT NULL)
 public.idx_alink_deal CREATE INDEX idx_alink_deal ON public.activity_link USING btree (deal_id) WHERE (deal_id IS NOT NULL)
+public.idx_alink_deal_judged CREATE INDEX idx_alink_deal_judged ON public.activity_link USING btree (deal_id, activity_id) WHERE (deal_relevance = ANY (ARRAY['unrelated'::text, 'uncertain'::text]))
 public.idx_alink_lead CREATE INDEX idx_alink_lead ON public.activity_link USING btree (lead_id) WHERE (lead_id IS NOT NULL)
 public.idx_alink_project CREATE INDEX idx_alink_project ON public.activity_link USING btree (project_id) WHERE (project_id IS NOT NULL)
 public.idx_alink_work_given_by CREATE INDEX idx_alink_work_given_by ON public.activity_link USING btree (work_given_by) WHERE (work_given_by IS NOT NULL)
@@ -11232,13 +11235,12 @@ public.site_read.pages_read integer NOT NULL gen=- def=0
 public.site_read.phase text gen=- def=-
 public.site_read.profile_fields jsonb NOT NULL gen=- def='[]'::jsonb
 public.site_read.proposal_hash text NOT NULL gen=- def=''::text
-public.site_read.proposal_ids uuid[] NOT NULL gen=- def='{}'::uuid[]
 public.site_read.requested_by text NOT NULL gen=- def=-
 public.site_read.seed_url text NOT NULL gen=- def=-
 public.site_read.site_read_attempt_check CHECK ((attempt >= 1))
 public.site_read.site_read_company_fkey FOREIGN KEY (company_id) REFERENCES company(id) ON DELETE CASCADE
 public.site_read.site_read_draft_version_check CHECK ((draft_version > 0))
-public.site_read.site_read_outcome_shape CHECK ((((status = 'deferred'::text) AND (status_code = 'budget_deferred'::text) AND (status_detail IS NOT NULL) AND (next_attempt_at IS NOT NULL)) OR ((status = 'failed'::text) AND (status_code IS NOT NULL) AND (status_code = ANY (ARRAY['bot_blocked'::text, 'http_client_error'::text, 'http_server_error'::text, 'timeout'::text, 'dns'::text, 'tls'::text, 'robots_disallowed'::text, 'unreadable'::text, 'internal'::text, 'stale_reclaim'::text])) AND (status_detail IS NOT NULL)) OR ((status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'partial'::text, 'cancelled'::text])) AND (status_code IS NULL) AND (status_detail IS NULL) AND (next_attempt_at IS NULL))))
+public.site_read.site_read_outcome_shape CHECK ((((status = 'deferred'::text) AND (status_code = 'budget_deferred'::text) AND (status_detail IS NOT NULL) AND (next_attempt_at IS NOT NULL)) OR ((status = 'failed'::text) AND (status_code IS NOT NULL) AND (status_code = ANY (ARRAY['bot_blocked'::text, 'http_client_error'::text, 'http_server_error'::text, 'timeout'::text, 'dns'::text, 'tls'::text, 'robots_disallowed'::text, 'unreadable'::text, 'internal'::text, 'stale_reclaim'::text, 'ai_not_configured'::text])) AND (status_detail IS NOT NULL)) OR ((status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'partial'::text, 'cancelled'::text])) AND (status_code IS NULL) AND (status_detail IS NULL) AND (next_attempt_at IS NULL))))
 public.site_read.site_read_phase_check CHECK ((phase = ANY (ARRAY['crawling'::text, 'extracting'::text])))
 public.site_read.site_read_pkey PRIMARY KEY (id)
 public.site_read.site_read_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'deferred'::text, 'running'::text, 'done'::text, 'partial'::text, 'failed'::text, 'cancelled'::text])))
@@ -11946,7 +11948,6 @@ public.transcript_read.finished_at timestamp with time zone gen=- def=-
 public.transcript_read.id uuid NOT NULL gen=- def=uuidv7()
 public.transcript_read.line_count integer NOT NULL gen=- def=0
 public.transcript_read.outcome jsonb gen=- def=-
-public.transcript_read.proposal_ids uuid[] NOT NULL gen=- def='{}'::uuid[]
 public.transcript_read.requested_by text NOT NULL gen=- def=-
 public.transcript_read.started_at timestamp with time zone gen=- def=-
 public.transcript_read.status text NOT NULL gen=- def='queued'::text

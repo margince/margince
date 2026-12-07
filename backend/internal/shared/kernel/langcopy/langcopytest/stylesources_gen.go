@@ -43,6 +43,8 @@ var ownerSnapshot = styleSnapshot{
 		`hàng đợi công việc`,
 		`bản tóm tắt buổi sáng`,
 		`briefing`,
+		`bản chuẩn bị`,
+		`bản tóm tắt cuộc họp`,
 		`chấp thuận`,
 		`phán quyết`,
 		`verdict`,

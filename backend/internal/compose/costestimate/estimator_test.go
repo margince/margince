@@ -97,9 +97,12 @@ func estimatorFor(totals *fakeTotals, rates fakeRates, ladder fakeLadder, labels
 	return NewEstimator(totals, rates, ladder, labels, yields, clock)
 }
 
-func mustEstimate(t *testing.T, e *Estimator, scanned int64) BackfillCost {
+// mustEstimate prices `fresh` messages beyond the completed run the yields
+// describe: the estimator drops those already-stored messages from the count.
+func mustEstimate(t *testing.T, e *Estimator, fresh int64) BackfillCost {
 	t.Helper()
-	got, err := e.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), scanned)
+	stored := e.yields.(fakeYields).Captured
+	got, err := e.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), fresh+stored)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
@@ -137,7 +140,13 @@ func TestEstimateObservedSingleBoundModel(t *testing.T) {
 		},
 		ladders: defaultLadders(),
 	}
-	totals := &fakeTotals{rows: []ai.ServedTaskTotal{classify, enrich, embed}}
+	senderVerdict := ai.ServedTaskTotal{
+		Task: ai.TaskCaptureCounterpartyVerdict, Tier: ai.TierLocalSmall, Provider: "ollama", ModelID: "gemma3",
+		TokensIn: 300, TokensOut: 12, Calls: 2, CompletedCalls: 2,
+	}
+	threadVerdict := senderVerdict
+	threadVerdict.Task = ai.TaskCaptureConfidentialityVerdict
+	totals := &fakeTotals{rows: []ai.ServedTaskTotal{classify, enrich, senderVerdict, threadVerdict, embed}}
 	yields := fakeYields{Scanned: 200, Captured: 200, ContactsCreated: 20}
 	e := estimatorFor(totals, rates, ladder, fakeLabels(50), yields)
 
@@ -611,6 +620,42 @@ func TestEstimateAsksForTheBackfillTasksOverTheWindow(t *testing.T) {
 	for i, task := range backfillTasks {
 		if totals.got[i] != task {
 			t.Fatalf("task[%d] = %s, want %s", i, totals.got[i], task)
+		}
+	}
+}
+
+// A re-preview of a window the connection already imported prices only what
+// lies beyond it: the stored messages replay and queue no AI work.
+func TestEstimateSkipsMessagesAlreadyStored(t *testing.T) {
+	classify := ai.ServedTaskTotal{
+		Task: ai.TaskCaptureClassify, Tier: ai.TierCheapCloud, Provider: "gemini", ModelID: "flash",
+		TokensIn: 1_000_000, TokensOut: 100_000, Calls: 5, CompletedCalls: 5,
+	}
+	ladder := fakeLadder{
+		tiers:   map[ai.Tier]ai.ModelRef{ai.TierCheapCloud: {Provider: "gemini", Model: "flash"}},
+		ladders: defaultLadders(),
+	}
+	rates := fakeRates{rateKey("gemini", "flash"): pricedRate}
+	e := estimatorFor(&fakeTotals{rows: []ai.ServedTaskTotal{classify}}, rates, ladder, fakeLabels(50), fakeYields{Scanned: 200, Captured: 200})
+
+	again := mustEstimate(t, e, 0)
+	if again.InputTokens != 0 || again.CostMinor != 0 {
+		t.Fatalf("a window fully stored priced %d tokens, %d minor; want none", again.InputTokens, again.CostMinor)
+	}
+	wider := mustEstimate(t, e, 100)
+	if wider.CostMinor == 0 {
+		t.Fatal("the messages beyond the stored window were not priced")
+	}
+}
+
+// A completed run that captured nothing says nothing about the next window, so
+// every task falls to its floor rather than an observed zero.
+func TestExpectedUnitsFloorWhenTheRunCapturedNothing(t *testing.T) {
+	empty := capture.BackfillYields{Scanned: 100}
+	for _, task := range backfillTasks {
+		units, observed := expectedUnits(task, 100, empty)
+		if observed || units != unitsFloor(task, 100) {
+			t.Errorf("%s: units=%d observed=%v, want the floor %d", task, units, observed, unitsFloor(task, 100))
 		}
 	}
 }

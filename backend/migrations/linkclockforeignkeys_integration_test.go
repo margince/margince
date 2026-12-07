@@ -20,12 +20,14 @@ import (
 )
 
 func TestConcurrentLinkClockWritersKeepForeignKeyLocksCompatible(t *testing.T) {
-	ownerDSN, _ := dsns(t)
-	conn := connect(t, ownerDSN)
+	t.Parallel()
 	for _, operation := range []string{"insert", "redate", "move", "delete"} {
 		t.Run(operation, func(t *testing.T) {
 			for _, kind := range []string{"company", "contact", "deal", "project"} {
 				t.Run(kind, func(t *testing.T) {
+					// Each case seeds the same fixture, so each takes a database of its own.
+					ownerDSN := testdb.New(t).OwnerDSN
+					conn := connect(t, ownerDSN)
 					headSchema(t, conn)
 					ctx, cancel := context.WithTimeout(context.Background(), 2*testdb.ProbeBudget)
 					defer cancel()
@@ -117,6 +119,7 @@ func TestConcurrentLinkClockWritersKeepForeignKeyLocksCompatible(t *testing.T) {
 }
 
 func TestActivityStrengthPrelocksKeepForeignKeyLocksCompatible(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
