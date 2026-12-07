@@ -60334,13 +60334,17 @@ export interface components {
             reason_code: string;
             explanation: string;
             warning_version: string;
+            /** @description The held message is a channel reply. It has no subject and no markup, so a correction changes its body only. */
+            channel_reply?: boolean;
         };
         CorrectCommunicationWordingRequest: {
             /** Format: int64 */
             version: number;
             expected_wording: string;
+            /** @description Required for a mail. Empty for a held channel reply (`channel_reply`), which has no subject; a subject there answers `422`. */
             subject: string;
             body: string;
+            /** @description Empty for a held channel reply, which is text only. */
             html_body: string;
             /** @description The original approver attests that only spelling or punctuation changed and meaning is unchanged. */
             meaning_unchanged: boolean;

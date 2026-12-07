@@ -204,6 +204,25 @@ func (s *Store) resumeHeldChannel(
 	return sent, nil
 }
 
+// channelContextChanged asks a due channel reply what changedScheduledContext
+// asks a due mail: whether the follow-up it answers was settled since. The
+// reply-pause check matches on addresses, which a channel reply has none of.
+func channelContextChanged(ctx context.Context, tx pgx.Tx, claimed claimedSend) (string, error) {
+	var payload scheduledPayload
+	if err := json.Unmarshal(claimed.Payload, &payload); err != nil {
+		return "", fmt.Errorf("held reply: reading the frozen reply: %w", err)
+	}
+	in, err := payload.thawChannel()
+	if err != nil {
+		return "", err
+	}
+	if claimed.Anchor == nil {
+		return "", errors.New("held reply: a channel reply with no conversation")
+	}
+	return changedScheduledContext(ctx, tx, SendEmailInput{Context: in.Context, Evidence: in.Evidence},
+		*claimed.Anchor, claimed.CreatedAt, claimed.RepliesSince)
+}
+
 // fireChannelTx sends a channel reply that was moved to a later moment, in
 // the fire's transaction.
 func (s *Store) fireChannelTx(

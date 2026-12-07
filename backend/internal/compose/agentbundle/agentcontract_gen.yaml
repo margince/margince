@@ -55626,6 +55626,9 @@ components:
         reason_code: {type: string}
         explanation: {type: string}
         warning_version: {type: string}
+        channel_reply:
+          type: boolean
+          description: The held message is a channel reply. It has no subject and no markup, so a correction changes its body only.
       additionalProperties: false
     ConfirmSubmission:
       type: object

@@ -93,6 +93,10 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 		}
 
 		if claimed.Version == payloadVersionChannel {
+			reason, contextErr := channelContextChanged(ctx, tx, claimed)
+			if done, err := s.holdForContextTx(ctx, tx, id, reason, contextErr, &out); done || err != nil {
+				return err
+			}
 			sent, err := s.fireChannelTx(ctx, tx, id, claimed, gate, stager)
 			if err != nil {
 				// Nothing it wrote survives the rollback, so the hold runs below
@@ -109,16 +113,8 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 			return err
 		}
 		reason, contextErr := changedScheduledContext(ctx, tx, in, origin.anchor.UUID, claimed.CreatedAt, claimed.RepliesSince)
-		if contextErr != nil {
-			if held, known := holdReasonFor(contextErr); known {
-				out.Held = held
-				return s.holdInTx(ctx, tx, id, held)
-			}
-			return contextErr
-		}
-		if reason != "" {
-			out.Held = reason
-			return s.holdInTx(ctx, tx, id, reason)
+		if done, err := s.holdForContextTx(ctx, tx, id, reason, contextErr, &out); done || err != nil {
+			return err
 		}
 		// The row is the intent a review binds to, so a decision a human
 		// recorded on it before this moment is spent by this send.
@@ -171,6 +167,26 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 	}
 	out.Observed = observed
 	return out, nil
+}
+
+// holdForContextTx holds a due message whose context changed since it was
+// scheduled, and reports whether it did. A refusal of the check itself that
+// is about the world holds too; any other error is returned for a retry.
+func (s *Store) holdForContextTx(
+	ctx context.Context, tx pgx.Tx, id ids.UUID, reason string, contextErr error, out *FireOutcome,
+) (bool, error) {
+	if contextErr != nil {
+		held, known := holdReasonFor(contextErr)
+		if !known {
+			return true, contextErr
+		}
+		reason = held
+	}
+	if reason == "" {
+		return false, nil
+	}
+	out.Held = reason
+	return true, s.holdInTx(ctx, tx, id, reason)
 }
 
 // finishFireTx releases a fired row and ends a review a reschedule left live,

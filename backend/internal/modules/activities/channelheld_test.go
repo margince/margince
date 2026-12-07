@@ -53,3 +53,19 @@ func TestAMailReplayOfAHeldChannelReplyIsRefused(t *testing.T) {
 		t.Fatalf("replay answered %v, want errHeldChannelReply", err)
 	}
 }
+
+// A correction keeps the shape of the held message: a mail needs a subject,
+// and a channel reply takes none.
+func TestACorrectionKeepsTheShapeOfTheHeldMessage(t *testing.T) {
+	body := commsauthz.WordingCorrection{Body: "Thank you!"}
+	if err := correctionFitsShape(body, "", true); err != nil {
+		t.Fatalf("a channel reply's body-only correction was refused: %v", err)
+	}
+	if err := correctionFitsShape(body, "", false); err == nil {
+		t.Fatal("a mail correction with no subject was accepted")
+	}
+	withSubject := commsauthz.WordingCorrection{Subject: "Hello", Body: "Thank you!"}
+	if err := correctionFitsShape(withSubject, "", true); err == nil {
+		t.Fatal("a channel reply took a subject")
+	}
+}
