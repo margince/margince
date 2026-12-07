@@ -110,9 +110,9 @@ func (r TranscriptRead) Live() bool {
 // transcriptReadColumns is the column list scanTranscriptRead pairs with. A
 // statement using it names transcript_read without an alias, which the
 // proposal list's subquery reads.
-const transcriptReadColumns = `id, activity_id, status, status_detail, line_count,
-	ARRAY(SELECT p.approval_id FROM transcript_read_proposal p
-	 WHERE p.transcript_read_id = transcript_read.id ORDER BY p.position), outcome, requested_by, started_at, finished_at, created_at, attempt, attempt_at`
+var transcriptReadColumns = `id, activity_id, status, status_detail, line_count, ` +
+	storekit.KeyedUUIDListSQL("transcript_read", "proposal_ids", "transcript_read_proposal", "transcript_read_id", "approval_id") +
+	`, outcome, requested_by, started_at, finished_at, created_at, attempt, attempt_at`
 
 func scanTranscriptRead(r pgx.Row) (TranscriptRead, error) {
 	var read TranscriptRead

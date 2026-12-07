@@ -137,8 +137,8 @@ func finishRunning(t *testing.T, e *integration.Env, list []ids.UUID) (site, tra
 
 // An upgraded installation keeps the arrays until the task has finished, and
 // drops them on the next run. While an array exists the writers keep it equal
-// to its keyed rows. The readers read the keyed rows in both schemas, and the
-// copy still runs once the arrays are gone.
+// to its keyed rows and the readers read it, so a list not yet copied is whole.
+// Once the arrays are gone the keyed rows serve, and the copy still runs.
 func TestTheArraysGoOnlyAfterTheTaskAndTheCodeRunsOnBothSchemas(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -148,6 +148,10 @@ func TestTheArraysGoOnlyAfterTheTaskAndTheCodeRunsOnBothSchemas(t *testing.T) {
 
 	if !u.up(t) || u.arraysPresent(t) != 2 {
 		t.Fatal("the arrays went, or their drop was not deferred, before the task ran")
+	}
+	if siteList, transcriptList := readLists(t, e, olderSite, olderTranscript); !slices.Equal(siteList, []ids.UUID{first, second}) ||
+		!slices.Equal(transcriptList, []ids.UUID{second, first}) {
+		t.Fatalf("before the copy the readers read %v and %v, want the lists the arrays hold", siteList, transcriptList)
 	}
 	newSite, newTranscript := finishRunning(t, e, []ids.UUID{second})
 	if n := e.WsCount(t, `SELECT (SELECT count(*) FROM site_read WHERE id = $1 AND proposal_ids = ARRAY[$3::uuid])

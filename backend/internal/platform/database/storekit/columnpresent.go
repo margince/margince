@@ -22,3 +22,16 @@ func ColumnPresent(ctx context.Context, tx pgx.Tx, table, column string) (bool, 
 	}
 	return present, nil
 }
+
+// KeyedUUIDListSQL selects a row's uuid list from keyed in position order. While
+// the array it replaces is still there, the array answers: its writers keep it
+// equal to the keyed rows, and the data task that copies older lists may not
+// have reached this row. The statement must name table without an alias. Every
+// argument is a compile-time identifier.
+func KeyedUUIDListSQL(table, array, keyed, key, item string) string {
+	return `(SELECT CASE WHEN legacy.r ? '` + array + `'
+		THEN ARRAY(SELECT listed.id::uuid FROM jsonb_array_elements_text(legacy.r -> '` + array + `')
+			WITH ORDINALITY AS listed(id, n) ORDER BY listed.n)
+		ELSE ARRAY(SELECT k.` + item + ` FROM ` + keyed + ` k WHERE k.` + key + ` = ` + table + `.id ORDER BY k.position) END
+	FROM (SELECT to_jsonb(` + table + `) AS r) legacy)`
+}
