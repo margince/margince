@@ -236,7 +236,7 @@ changes ──┬─> deterministic-gates *
   craft-residue  (every non-draft change, independent)
   secret-scan    (every non-draft change, independent — + the image-pin gate)
   repeat-changed-tests  (every non-draft pull request, independent, advisory)
-  story-plays *  (`frontend` scope, non-draft pull request, independent)
+  story-plays *  (`frontend` scope, non-draft pull request or merge queue, independent)
 
   ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates,
          backend-lint, craftsmanship, craft-residue, secret-scan, integration,
@@ -333,7 +333,7 @@ The job runs with `if: always()`. An aggregate that is skipped, together with a 
 report a **green** required check.
 
 A lane joins `needs` as its own change, so a red aggregate has one candidate cause. `license-gate`,
-`images`, `uat` and `release-scripts` each joined that way. `ci-image` is there because a failed image
+`images`, `uat`, `story-plays` and `release-scripts` each joined that way. `ci-image` is there because a failed image
 build skips every job that needs it, and a skip passes on a pull request.
 
 These jobs are not in `needs`:
@@ -350,8 +350,8 @@ These jobs are not in `needs`:
     baseline, each as its own change, so a regression has one cause.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
   that is wrong stops no merge. It skips on the merge queue, where `scripts/ci-verdict.sh` fails a skip.
-`story-plays` is in the aggregate too. A diff of over 1,200 stories skips its captures with a note, to stay
-inside 20 minutes. It runs on the merge queue, where a skip fails, and compares with the default branch there.
+`story-plays` is in the aggregate. A diff of over 1,200 stories skips its captures with a note, to stay inside
+20 minutes. It runs on the merge queue, where a skip fails, and compares with the default branch there.
 
 `uat` is in the aggregate. It reads no clock. PERF-1 holds a request, and checks that the heading did not
 wait on it; the budget for opening a record belongs to `make bench-mobile`. So a busy runner cannot turn
