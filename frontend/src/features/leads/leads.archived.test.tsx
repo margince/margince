@@ -376,6 +376,29 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    ["retention archived at an open status", {}, "lead.terminalArchived"],
+    ["merged away", { merged_into_id: "l-9" }, "lead.terminalMerged"],
+  ] as const)(
+    "names the ending of a lead %s, never disqualified",
+    async (_, ending, sentence) => {
+      stubFetchWithMe(async () =>
+        jsonResponse({
+          ...lead,
+          ...ending,
+          status: "engaged",
+          archived_at: "2026-06-20T08:00:00Z",
+          writable: false,
+        }),
+      );
+      render(<LeadScreen id="l-1" />);
+      await waitFor(() =>
+        expect(screen.getAllByText(en[sentence]).length).toBeGreaterThan(0),
+      );
+      expect(screen.queryByText(en["lead.terminalDisqualified"])).toBeNull();
+    },
+  );
+
   it("never prints an absent source into the sentence about it", async () => {
     // The suite let this ship: a lead with no source interpolated the missing
     // value and rendered "Came in as undefined" at a rep.

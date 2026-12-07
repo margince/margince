@@ -7,6 +7,7 @@ import type { WorklistView } from "../../lib/worklistviews";
 import { jsonResponse, StoryProviders } from "../../testing/story-utils";
 import { WorklistHeader } from "./worklist.header";
 import type { Worklist, WorklistScope } from "./worklist.queries";
+import "./worklist.embedded.css";
 
 type WorklistBuckets = components["schemas"]["WorklistBuckets"];
 
@@ -80,24 +81,33 @@ function frame(
   shape: (page: Worklist) => Worklist = (page) => page,
   scope: WorklistScope = "mine",
   view: WorklistView = "today",
+  embedded = false,
 ) {
   globalThis.fetch = (async (): Promise<Response> =>
     jsonResponse(roster)) as typeof fetch;
   const page = shape(day(scopes, buckets));
+  const header = (
+    <WorklistHeader
+      day={page}
+      loaded={page.queue}
+      scope={scope}
+      view={view}
+      onView={() => {}}
+      filter="all"
+      owner={owner}
+      onScope={() => {}}
+      onFilter={() => {}}
+      onOwner={() => {}}
+      embedded={embedded}
+    />
+  );
   return (
     <StoryProviders>
-      <WorklistHeader
-        day={page}
-        loaded={page.queue}
-        scope={scope}
-        view={view}
-        onView={() => {}}
-        filter="all"
-        owner={owner}
-        onScope={() => {}}
-        onFilter={() => {}}
-        onOwner={() => {}}
-      />
+      {embedded ? (
+        <div className="wrap worklist worklist-embedded">{header}</div>
+      ) : (
+        header
+      )}
     </StoryProviders>
   );
 }
@@ -226,4 +236,23 @@ export const LimitedAndUnread: Story = {
         { source: "bounce", category: "system", reason: "failed" },
       ],
     })),
+};
+
+/** Home's drawer: the views as tabs with whose work at their end, and the kind
+ *  of work as one menu over the list. */
+export const InTheDrawer: Story = {
+  render: () =>
+    frame(
+      ["mine", "unassigned", "team", "all"],
+      "",
+      undefined,
+      grouped,
+      "mine",
+      "today",
+      true,
+    ),
+};
+export const InTheDrawerDark: Story = {
+  ...InTheDrawer,
+  globals: { theme: "dark" },
 };

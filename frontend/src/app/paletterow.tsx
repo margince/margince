@@ -181,7 +181,11 @@ export function PaletteRow({
         )}
       </span>
       {command.status && (
-        <StatusBadge kind={command.status.kind} label={command.status.label} />
+        <StatusBadge
+          kind={command.status.kind}
+          label={command.status.label}
+          dot={command.status.dot}
+        />
       )}
       {command.aside && (
         <span className="palette-aside t-caption">{command.aside}</span>

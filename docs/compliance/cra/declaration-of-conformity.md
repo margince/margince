@@ -55,7 +55,8 @@ procedure and certificate identification here.
 - Place and date of issue: [place and date].
 - Name and function: [authorised signatory].
 - Signature: [unsigned].
-- Retained dossier reference and support end date: [approved release record].
+- Support period: [date the version is first placed on the market] to [end date, five years later].
+- Retained dossier reference: [approved release record].
 
 After approval, affix the CE marking to the issued declaration or an easily accessible accompanying
 software website under Article 30(1). Supply the declaration, or the Annex VI simplified declaration

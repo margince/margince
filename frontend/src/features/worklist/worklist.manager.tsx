@@ -29,7 +29,7 @@ import { Select } from "../../design-system/select";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { labelFor } from "../../lib/labelfor";
+import { labelFor, UNKNOWN_VALUE_LABEL } from "../../lib/labelfor";
 import { useMe } from "../../lib/session";
 import { InquiryAssignmentDialog } from "./worklist.inquiryassignment";
 import {
@@ -56,6 +56,22 @@ const NOBODY_NAMED = {
   all: "worklist.owner.everyone",
   unassigned: "worklist.owner.nobodyYet",
 } as const satisfies Record<WorklistScope, MessageKey>;
+
+/** Whose queue the page shows when nobody is named: it follows the scope. */
+export function nobodyNamedLabel(scope: WorklistScope): MessageKey {
+  return labelFor(NOBODY_NAMED, scope);
+}
+
+/** The named owner's name, or the empty choice when nobody is named. A named
+ *  owner the roster cannot name still shows that someone is named. */
+export function useViewingName(owner: string, scope: WorklistScope): string {
+  const t = useT();
+  const { options, roster } = useAssignableUserOptions(owner !== "");
+  if (owner === "") return t(nobodyNamedLabel(scope));
+  const named = options.find((option) => option.value === owner)?.label;
+  if (named !== undefined) return named;
+  return t(roster.isPending ? "common.loading" : UNKNOWN_VALUE_LABEL);
+}
 
 export function OwnerPicker({
   owner,

@@ -87,7 +87,7 @@ export type Command = {
   // The kind of record a hit is, which picks its glyph.
   kind?: SearchHitGroup;
   // Where the record stands, drawn on the right: a status, or a quiet fact.
-  status?: Readonly<{ kind: StatusKind; label: string }>;
+  status?: Readonly<{ kind: StatusKind; label: string; dot?: boolean }>;
   aside?: string;
 };
 

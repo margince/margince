@@ -69,7 +69,9 @@ export function hitFacts(
   if (!status && said.length === 0 && marks.length === 0) return undefined;
   return (
     <span className="search-hit-marks">
-      {status && <StatusBadge kind={status.kind} label={status.label} />}
+      {status && (
+        <StatusBadge kind={status.kind} label={status.label} dot={status.dot} />
+      )}
       {said.map((line) => (
         <span key={line}>{line}</span>
       ))}

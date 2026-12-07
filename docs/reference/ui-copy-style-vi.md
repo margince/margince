@@ -220,6 +220,7 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Something a party said they would do | cam kết | `lời hứa` |
 | The reader's queue | Danh sách công việc; a control inside the Worklist screen itself may say Danh sách; an item in it is việc | `worklist`, `hàng đợi công việc`; hộp thư đến for the Worklist; mục for a Worklist item |
 | Daily digest | Bản tin sáng | `bản tóm tắt buổi sáng`, `briefing` |
+| Meeting brief | bản tóm tắt trước cuộc họp; its title is Tóm tắt trước cuộc họp | `bản chuẩn bị`, `bản tóm tắt cuộc họp`, which reads as minutes written after the meeting |
 | Approvals surface; approve | Phê duyệt; duyệt, đã duyệt | `chấp thuận` |
 | Review (look again before acting) | xem lại; weekly review tổng kết tuần; outcome review đánh giá | rà soát |
 | Snooze | tạm hoãn (Not now / set aside = gác lại, Để sau) | |
@@ -396,5 +397,4 @@ dashes, no !, no "nhé", "nha" or "ạ", the three Never rows, formal and outsid
 names another register with a reason. Agent allows tôi. Outsider allows quý khách and vui lòng and fails bạn. Controller also allows chúng tôi. Own voice keeps only
 tone marks, NFC, quotes, dashes and !, and Verbatim none. `langcopytest/stylebaseline.txt` lists the findings to rewrite and only shrinks: `make style-baseline-shrinks`
 fails a line its copy at the merge base with `main` lacks, a swap included. `wantStyleWaivers` and `wantStyleDigest` pin its count and SHA-256, and the
-[recut](ui-copy-style.md#copy-the-server-writes) only drops passing or gone lines. The [English page](ui-copy-style.md#copy-the-server-writes) lists what the check does
-not reach.
+[recut](ui-copy-style.md#copy-the-server-writes) only drops passing or gone lines. The [English page](ui-copy-style.md#copy-the-server-writes) lists what the check does not reach.

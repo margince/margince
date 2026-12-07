@@ -1797,6 +1797,7 @@
     "previewNoticeSource": "privacy_notices",
     "previewReportingReportAsRole": "reports",
     "previewSendAuthorization": "activities",
+    "previewSharedMailboxHistoryImport": "connectors",
     "previewVoiceCorpusSource": "voice",
     "previewWebFormHandling": "web_forms",
     "previewWebhookBody": "webhooks",

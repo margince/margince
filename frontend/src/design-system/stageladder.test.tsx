@@ -178,6 +178,7 @@ describe.each(SHAPES)("a long pipeline in the %s shape", (variant) => {
   // it moves every rung before the current one.
   it("comes to rest again once a web font lands and moves the rungs", () => {
     const { land } = stubFontSet();
+    overflowing();
     const { scroller } = show("Negotiation", false, variant);
     pitch = 130;
 
@@ -190,6 +191,7 @@ describe.each(SHAPES)("a long pipeline in the %s shape", (variant) => {
 
   it("leaves a run the reader scrolled where they put it when a font lands", () => {
     const { land } = stubFontSet();
+    overflowing();
     const { scroller } = show("Negotiation", false, variant);
     if (!scroller) {
       throw new Error("The ladder drew no scroller.");
@@ -222,6 +224,7 @@ describe.each(SHAPES)("a long pipeline in the %s shape", (variant) => {
 
   it("rests on a renamed current stage when a font lands", () => {
     const { land } = stubFontSet();
+    overflowing();
     const { rerender } = render(
       <StageLadder
         label="Stage"
