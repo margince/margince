@@ -190,8 +190,11 @@ func followUpReadableSQL(alias string) string { return InGatedSetSQL(followUpRea
 // InGatedSetSQL tests the activity under alias against set, a statement's one
 // gated set of readable ids. Postgres plans each copy of the content gate, and
 // a pooled connection keeps that memory, so an alias tests membership instead.
+// IS TRUE keeps the test a hashed lookup, since Postgres turns only a bare IN
+// into a join. As a join it priced the set at a few rows and read all of it
+// once per row of the alias. An id is never NULL, so IS TRUE changes no answer.
 func InGatedSetSQL(set, alias string) string {
-	return alias + ".id IN (SELECT id FROM " + set + ")"
+	return "(" + alias + ".id IN (SELECT id FROM " + set + ")) IS TRUE"
 }
 
 // followUpStatement puts the candidates and the one gated set before body.
