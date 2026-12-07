@@ -92,6 +92,13 @@ var notThisRecordType = regexp.MustCompile(
 // reads it, which the record-type rename once did to the image version label.
 var standardKey = regexp.MustCompile(`org\.opencontainers\.`)
 
+// microsoftAuthorityAliases is Microsoft's three multi-tenant authority aliases,
+// written together. `organizations` is Entra's own name for its work directories.
+var microsoftAuthorityAliases = regexp.MustCompile(
+	"(?i)[`\"]common[`\"]" + aliasSeparator + "[`\"]organizations[`\"]" + aliasSeparator + "[`\"]consumers[`\"]")
+
+const aliasSeparator = `(?:\s*[,/]\s*(?:and\s+)?|\s+and\s+)`
+
 var hostname = regexp.MustCompile(
 	"(?:^|[\\s\"'`(<,=|/@\\[])(?:[a-z0-9][a-z0-9.\\\\-]*)?\\\\?\\.orgs?(?:\\.[a-z]{2}(?:[^A-Za-z0-9_]|$)|\\.(?:\\s|$)|[^A-Za-z0-9_.]|$)")
 
@@ -124,13 +131,12 @@ var companyExempt = gatekit.Waive(map[string]string{
 		"fail the scan's quality gate — it stops the scan running at all, which is a different " +
 		"colour of red and took a CI round to read",
 
-	// Microsoft's authority alias: `companies` is a literal path segment at
-	// login.microsoftonline.com beside `common` and `consumers`, and renaming
-	// it stops sign-in working.
-	"backend/internal/modules/capture/connectorapp.go":             "Microsoft's `companies` authority alias",
-	"backend/internal/modules/capture/connectorapp_test.go":        "Microsoft's `companies` authority alias",
-	"backend/internal/modules/capture/graph/sharedmailbox_test.go": "Microsoft's multi-tenant authority aliases, which a shared mailbox's tenant must never be",
-	"docs/reference/connectors-and-sign-in.md":                     "the Microsoft authority aliases",
+	// Microsoft's own names, which Entra matches as Microsoft spells them. The three
+	// aliases written together are microsoftAuthorityAliases; these name one alone.
+	"backend/internal/modules/capture/connectorapp_test.go": "`Organizations`, Microsoft's work-directory " +
+		"authority alias, alone as a tenant the store must refuse",
+	"docs/reference/connectors-and-sign-in.md": "`organizations`, Microsoft's work-directory authority alias, " +
+		"named alone as a route, and `AzureADMultipleOrgs`, Microsoft's name for that audience",
 
 	"backend/internal/platform/licensecheck/host.go":              "the license module's `org` wire key; Company is the application's name",
 	"backend/internal/platform/licensecheck/licensecheck_test.go": "the license module's `org` wire key",
@@ -397,6 +403,32 @@ func TestThePathCheckSeesAConcatenatedName(t *testing.T) {
 	}
 }
 
+// Microsoft's three authority aliases written together are its own names. The
+// word alone, or beside one other alias, still reads as the record type.
+func TestOnlyTheThreeMicrosoftAliasesTogetherExcuseTheWord(t *testing.T) {
+	t.Parallel()
+	for _, aliases := range []string{
+		"the aliases `common`, `organizations` and `consumers` are refused",
+		"Sign-in cannot run on `common`/`organizations`/`consumers`.",
+		`case "common", "organizations", "consumers":`,
+		`"", "common", "Organizations", "consumers", "contoso"`,
+	} {
+		if namesTheOtherWord(aliases) {
+			t.Errorf("%s names Microsoft's three authority aliases and the check reads the old word", aliases)
+		}
+	}
+	for _, named := range []string{
+		"many work directories go through `organizations`",
+		"`common` and `organizations` widen the app",
+		`"organizations", "consumers"`,
+		"`common`, `organizations` and `consumers` with the organizations list",
+	} {
+		if !namesTheOtherWord(named) {
+			t.Errorf("%s names the old word beside fewer than three aliases and the check does not see it", named)
+		}
+	}
+}
+
 // namesTheOtherWord reports whether a line calls this record type by a former
 // name, once the words that merely resemble it are taken out.
 func namesTheOtherWord(line string) bool {
@@ -406,6 +438,7 @@ func namesTheOtherWord(line string) bool {
 		return false
 	}
 	line = standardKey.ReplaceAllString(line, "")
+	line = microsoftAuthorityAliases.ReplaceAllString(line, "")
 	line = hostname.ReplaceAllString(line, "")
 	line = notThisRecordType.ReplaceAllString(line, "")
 	return theOtherWord.MatchString(line)

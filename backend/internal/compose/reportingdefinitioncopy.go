@@ -24,6 +24,16 @@ var (
 	reportingForecastCaveats     = metriccopy.ForecastCaveats
 	cohortWords                  = metriccopy.CohortWords
 	reportingComponentKindLabels = metriccopy.ComponentKindLabels
+
+	reportingWords                  = metriccopy.FigureWords
+	entryCohortWords                = metriccopy.EntryCohortWords
+	reportingInitiativeOriginLabels = metriccopy.InitiativeOriginLabels
+	overviewReview                  = metriccopy.Overview.Review
+	forecastRemedyWords             = metriccopy.ForecastRemedies
+	assessmentForecastLabels        = metriccopy.AssessmentLabels
+	assessmentBasisWords            = metriccopy.AssessmentBasis
+	assessmentTargetStatusWords     = metriccopy.AssessmentTargetStatus
+	assessmentWorkWords             = metriccopy.AssessmentWork
 )
 
 // reportingMetricName names a metric in the language of names. An edition keeps no

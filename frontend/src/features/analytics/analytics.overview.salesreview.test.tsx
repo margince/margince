@@ -107,7 +107,7 @@ describe("the lead and its readings", () => {
     for (const label of [
       "Sales won",
       "Won + Likely deals",
-      "Modelled quarter finish",
+      "Modeled quarter finish",
       "Pipeline due this quarter",
     ])
       expect(strip.getByText(label)).toBeVisible();

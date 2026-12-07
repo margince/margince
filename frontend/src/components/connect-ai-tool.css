@@ -90,18 +90,6 @@
   min-width: 0;
 }
 
-.aiconnect-address {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.aiconnect-address > .code-block {
-  flex: 1 1 16rem;
-  min-width: 0;
-}
-
 .aiconnect-devhint {
   margin: 0;
 }

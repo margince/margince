@@ -7,7 +7,7 @@ import { api } from "../../api/client";
 import { Button, Modal } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import {
-  CopyableText,
+  CopyableRow,
   useClipboardCopy,
 } from "../../design-system/clipboardcopy";
 import { Disclosure } from "../../design-system/disclosure";
@@ -78,20 +78,16 @@ function SetupValueCopy({
     remedy: t("connectors.business.copyRemedy"),
   });
   return (
-    <div className="setup-value-row">
-      <CopyableText text={value} label={label} />
-      <Button
-        aria-label={
-          clipboard.copied
-            ? t("connectors.business.copiedField", { field: label })
-            : copy
-        }
-        onClick={clipboard.copy}
-      >
-        {clipboard.label}
-      </Button>
-      {clipboard.notice}
-    </div>
+    <CopyableRow
+      text={value}
+      label={label}
+      copy={clipboard}
+      button={{
+        name: clipboard.copied
+          ? t("connectors.business.copiedField", { field: label })
+          : copy,
+      }}
+    />
   );
 }
 

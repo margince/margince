@@ -83,7 +83,7 @@ The 3 tables owned by `projects`, as the migrations build them. [Back to the ent
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
-| `assessed_at` | `timestamp with time zone` | yes | When the judgement APPLIES, which is not when it was written: a lead catching up on Monday records Friday's reading, and the timeline shows it on Friday. |
+| `assessed_at` | `timestamp with time zone` | yes | When the judgment APPLIES, which is not when it was written: a lead catching up on Monday records Friday's reading, and the timeline shows it on Friday. |
 | `note` | `text` |  | Why. |
 | `project_id` | `uuid` | yes | Points at `project.id`. |
 | `source_author` | `text` |  | Who is on record as having judged it, when that is not whoever typed it in. |

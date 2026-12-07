@@ -297,7 +297,7 @@ export const WholeCurrencyRangeOnPhone: Story = {
     <StatStrip label="Quarter readings">
       <StatCard
         narrow="stack"
-        label="Modelled quarter finish"
+        label="Modeled quarter finish"
         value="6,100,000 EUR – 9,800,000 EUR"
         href="#/analytics/forecast"
         opens="forecast"
