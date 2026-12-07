@@ -5,7 +5,7 @@ import { useId } from "react";
 import { useObjectCustomFields } from "../../components/customfields.form";
 import { Button, Modal } from "../../design-system/atoms";
 import {
-  CopyableText,
+  CopyableRow,
   useClipboardCopy,
 } from "../../design-system/clipboardcopy";
 import { Heading } from "../../design-system/heading";
@@ -69,25 +69,6 @@ function snippetOf(form: WebForm, url: string): string {
     : browserSnippet(form, url);
 }
 
-type Copy = ReturnType<typeof useClipboardCopy>;
-
-function CopyBlock({
-  text,
-  label,
-  testId,
-  copy,
-}: Readonly<{ text: string; label: string; testId: string; copy: Copy }>) {
-  return (
-    <div className="webform-step-value">
-      <CopyableText text={text} label={label} testId={testId} />
-      <Button data-testid={`${testId}-copy`} onClick={copy.copy}>
-        {copy.label}
-      </Button>
-      {copy.notice}
-    </div>
-  );
-}
-
 // How a website posts to one form, as numbered steps with what each one needs
 // to copy. Right after a create or rotate it also shows the minted secret, this
 // once; closing destroys that copy.
@@ -130,7 +111,7 @@ export function WebFormSetupModal({
     switch (value) {
       case "address":
         return (
-          <CopyBlock
+          <CopyableRow
             text={url}
             label={t("webForms.setup.address")}
             testId="web-form-address"
@@ -139,7 +120,7 @@ export function WebFormSetupModal({
         );
       case "snippet":
         return (
-          <CopyBlock
+          <CopyableRow
             text={snippet}
             label={t("webForms.setup.snippet")}
             testId="web-form-snippet"
@@ -148,7 +129,7 @@ export function WebFormSetupModal({
         );
       case "secret":
         return secret ? (
-          <CopyBlock
+          <CopyableRow
             text={secret}
             label={t("webForms.setup.secret")}
             testId="web-form-secret"
@@ -176,7 +157,9 @@ export function WebFormSetupModal({
           {STEPS[form.sender].map((step) => (
             <li key={step.text}>
               <p>{t(step.text, { name: SECRET_VARIABLE })}</p>
-              {step.value && handOver(step.value)}
+              {step.value && (
+                <div className="webform-step-value">{handOver(step.value)}</div>
+              )}
             </li>
           ))}
         </ol>
