@@ -20,6 +20,7 @@ import {
 } from "../../lib/contacttransports";
 import { navigate } from "../../lib/router";
 import { useShortcut } from "../../lib/shortcuts";
+import { CopyRecordLink } from "../records/copyrecordlink";
 import { EmailVerb } from "../records/recordemail";
 import { ShareAction } from "../records/share";
 import { openContactTab } from "../worklist/worklist.return";
@@ -128,6 +129,7 @@ export function ContactActions({
           disabledReasonId={refusedReasonId}
         />
       )}
+      <CopyRecordLink route={{ screen: "contacts", id: contactId }} />
       <AddToShortlistAction
         entityType="contact"
         entityId={contactId}

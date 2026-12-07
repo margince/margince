@@ -293,6 +293,7 @@ describe("every secondary verb is a row of the header's one menu", () => {
     en["merge.contact"],
     en["scheduling.new"],
     en["record.share"],
+    en["record.copyLink"],
     en["record.fullHistory"],
     en["contact.action.research"],
     en["record.archive"],

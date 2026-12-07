@@ -344,9 +344,14 @@ describe("the deal header's overflow menu", () => {
     ).toBeEnabled();
   });
 
-  it("leaves a read-only deal only Add task, shut with the reason", async () => {
+  it("leaves a read-only deal only Add task, shut with the reason, and its link", async () => {
     mount(grants, { status: "lost", writable: false });
     await openOverflow();
+
+    // Copying a link changes nothing, so a reader who may only read keeps it.
+    expect(
+      screen.getByRole("button", { name: en["record.copyLink"] }),
+    ).toBeEnabled();
 
     const addTask = screen.getByRole("button", { name: en["log.addTask"] });
     await waitFor(() =>

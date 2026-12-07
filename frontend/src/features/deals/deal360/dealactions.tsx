@@ -36,6 +36,7 @@ import { unwrap } from "../../../lib/problem";
 import { navigate } from "../../../lib/router";
 import { useShortcut } from "../../../lib/shortcuts";
 import { useArchiveRefusal } from "../../../lib/writerefusal";
+import { CopyRecordLink } from "../../records/copyrecordlink";
 import { RecordEmailVerb } from "../../records/recordemail";
 import { ShareAction } from "../../records/share";
 import { archiveDeal } from "../deals.write";
@@ -320,6 +321,7 @@ export function DealActions({
             disabledReasonId={refusedReasonId}
           />
         )}
+        <CopyRecordLink route={{ screen: "deals", id: deal.id }} />
         <MovePipelineAction deal={deal} />
         <AddToShortlistAction entityType="deal" entityId={deal.id} />
         <RequestLegalReviewAction deal={deal} />

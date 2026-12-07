@@ -35,6 +35,7 @@ import { catalogOfRecord } from "../../lib/customfields.logic";
 import { labelFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
 import { useShortcut } from "../../lib/shortcuts";
+import { CopyRecordLink } from "../records/copyrecordlink";
 import { ShareAction } from "../records/share";
 import { TaskDetailModal } from "../worklist/taskdetailmodal";
 import { useProjectScreenReads } from "./project360.reads";
@@ -429,6 +430,7 @@ function ProjectActions({
           />
         </>
       )}
+      <CopyRecordLink route={{ screen: "projects", id: project.id }} />
       <Button onClick={() => onOpen("contacts")}>
         {t("project.more.contacts")}
       </Button>

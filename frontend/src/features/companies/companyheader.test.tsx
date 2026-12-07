@@ -654,6 +654,7 @@ describe("the shape of the header's verbs", () => {
       en["merge.company"],
       en["record.share"],
       en["share.companyContacts"],
+      en["record.copyLink"],
       en["record.fullHistory"],
       en["company.partnerSetUp"],
       en["record.archive"],

@@ -3483,10 +3483,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.card.changeCloseDate": "Abschlussdatum ändern",
   "deal.card.closedReopen":
     "Dieser Deal ist abgeschlossen. Öffne ihn auf seiner Seite wieder, um ihn zu verschieben.",
-  "deal.card.copyLink": "Link kopieren",
-  "deal.card.linkCopied": "Link kopiert",
-  "deal.card.copyFailed":
-    "Der Link konnte nicht kopiert werden. Öffne den Deal und kopiere die Adresse aus der Adressleiste des Browsers.",
   "deal.mail.sent": "Gesendet {ago}",
   "deal.mail.received": "Erhalten {ago}",
   "deal.mail.sentOn": "Gesendet am {date}",
@@ -3578,6 +3574,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.attachRefused":
     "Du kannst diesen Datensatz nur lesen. Frage das zuständige Teammitglied nach Schreibzugriff.",
   "record.share": "Teilen",
+  "record.copyLink": "Link kopieren",
+  "record.linkCopied": "Link kopiert",
+  "record.copyLinkFailed":
+    "Der Link konnte nicht kopiert werden. Öffne den Datensatz und kopiere die Adresse aus der Adressleiste des Browsers.",
   "record.moreActions": "Weitere Aktionen",
   "record.moreActionsFor": "Weitere Aktionen für {subject}",
   "record.fullHistory": "Vollständiger Verlauf",
@@ -21306,7 +21306,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "In den Nachrichten, die du öffnen kannst, hat nur dein Team geschrieben. Eine Antwort ist nicht dabei.",
   "contact.standing.direction.none":
     "Keine Nachrichten in den Daten, die du öffnen kannst.",
-  "contact.subtitle.at": "bei",
   "contact.standing.dims": "Wie die Beziehung steht",
   "contact.standing.dim.promises": "Deine Zusagen",
   "contact.standing.dim.promisesNone": "Keine offen",

@@ -35,6 +35,7 @@ import { unwrap } from "../../lib/problem";
 import { useMe, useViewerId } from "../../lib/session";
 import { useShortcut } from "../../lib/shortcuts";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
+import { CopyRecordLink } from "../records/copyrecordlink";
 import { ShareAction } from "../records/share";
 import type { Company360View } from "./companies";
 import { companyArchiveConfirm } from "./companyarchiveconfirm";
@@ -347,6 +348,7 @@ export function CompanyActionBadges({
             />
           </>
         )}
+        <CopyRecordLink route={{ screen: "companies", id: company.id }} />
         {/* The audit spine: who changed this record and when. It reads as an
             inspection of the record rather than part of its story, so it sits
             with the other rare verbs instead of beside the account's own

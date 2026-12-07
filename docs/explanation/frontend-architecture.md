@@ -44,8 +44,11 @@ reading `/.well-known/oauth-protected-resource`. That is **not a `/v1` route**,
 so the typed client does not carry it.
 
 Routing uses the **URL hash** (`#/deals/01J9ZK` → `{ screen: "deals", id: "01J9ZK" }`).
-Record links also carry `/r/{kind}/{id}` before the hash so a preview fetcher can name the record.
-The web tier serves the app for a browser and sends other fetches to the public card endpoint.
+The address bar keeps only the hash. A link to a deal, company or contact carries `/r/{kind}/{id}`
+before the hash, so a preview fetcher can name the record. The **Copy link** row in a record page's
+**More** menu copies that link. A lead or a project has no public card, so its link is the hash
+address alone. The web tier serves the app for a browser and sends other fetches to the public card
+endpoint. An app that opens at `/r/{kind}/{id}` moves the bar back to `/` and keeps the hash.
 `AppLink` keeps app links rooted at the same origin. A hash may carry a query of its own.
 The router removes it, so a `?utm=…` never ends up in a screen name.
 

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { CompanyPeekLink } from "../../components/companypeek";
-import { useT } from "../../i18n";
 import {
   currentEmployer,
   useEmploymentZone,
@@ -8,13 +7,12 @@ import {
 import { BoughtMark, BoughtText, boughtFields } from "./boughtmarks";
 import type { Contact360 } from "./contact360";
 
-// The lines under the name, one fact each: "{title} at" over the employer,
-// a link to a record of its own that previews the company on hover or focus.
+// The lines under the name, one fact each, as the lead's head draws them: the
+// title over the employer, a link that previews the company on hover or focus.
 // A title a purchase filled is underlined as bought; its mark sits beside it.
 export function ContactSubtitle({
   view,
 }: Readonly<{ view: Contact360 }>): ReactNode {
-  const t = useT();
   const contact = view.contact;
   const bought = boughtFields(contact);
   const employment = currentEmployer(
@@ -27,7 +25,6 @@ export function ContactSubtitle({
       {contact.title && (
         <span>
           <BoughtText value={contact.title} bought={bought.get("title")} />
-          {company && ` ${t("contact.subtitle.at")}`}
         </span>
       )}
       {employment && company && (

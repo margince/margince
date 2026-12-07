@@ -3378,10 +3378,6 @@ export const en = {
   "deal.card.changeCloseDate": "Change close date",
   "deal.card.closedReopen":
     "This deal is closed. Reopen it on its page to move it.",
-  "deal.card.copyLink": "Copy link",
-  "deal.card.linkCopied": "Link copied",
-  "deal.card.copyFailed":
-    "Could not copy the link. Open the deal and copy the address from the browser’s address bar.",
   "deal.mail.sent": "Sent {ago}",
   "deal.mail.received": "Received {ago}",
   "deal.mail.sentOn": "Sent on {date}",
@@ -3471,6 +3467,10 @@ export const en = {
   "record.attachRefused":
     "You can only read this record. Ask its owner for write access.",
   "record.share": "Share",
+  "record.copyLink": "Copy link",
+  "record.linkCopied": "Link copied",
+  "record.copyLinkFailed":
+    "Could not copy the link. Open the record and copy the address from the browser’s address bar.",
   "record.moreActions": "More actions",
   "record.moreActionsFor": "More actions for {subject}",
   "record.fullHistory": "Full history",
@@ -21026,7 +21026,6 @@ export const en = {
     "In the messages you can open, only your team has written. No reply appears.",
   "contact.standing.direction.none":
     "No messages either way in what you can open.",
-  "contact.subtitle.at": "at",
   "contact.standing.dims": "How the relationship stands",
   "contact.standing.dim.promises": "Your commitments",
   "contact.standing.dim.promisesNone": "None open",

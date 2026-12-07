@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useEffectEvent, useId } from "react";
+import { useId } from "react";
 import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { ArchiveAction } from "../../components/archive";
 import { OwnerPick } from "../../components/ownerpick";
 import { useRailText } from "../../components/railfield";
 import { Button } from "../../design-system/button";
-import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
 import type { DealCardActions } from "../../design-system/dealcard";
 import {
@@ -16,12 +15,11 @@ import {
 } from "../../design-system/fieldeditdialog";
 import { ListPopover } from "../../design-system/listpopover";
 import { useCloseOverflowMenu } from "../../design-system/overflowmenu";
-import { type useOwnToast, useToast } from "../../design-system/toast";
+import type { useOwnToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
-import { appHref } from "../../lib/recordaddress";
-import { routeHash } from "../../lib/router";
 import { useArchiveRefusal } from "../../lib/writerefusal";
+import { CopyRecordLink } from "../records/copyrecordlink";
 import type { Deal, Stage } from "./deals";
 import { dealCloseDate, dealCloseDateField } from "./deals.fields";
 import { archiveDeal, openDealEdit, saveDealEdit } from "./deals.write";
@@ -70,7 +68,10 @@ export function DealCardMenu({
       {verbs.onAddTask && (
         <Button onClick={verbs.onAddTask}>{t("log.addTask")}</Button>
       )}
-      <CopyDealLink dealId={deal.id} refusal={copyRefusal} />
+      <CopyRecordLink
+        route={{ screen: "deals", id: deal.id }}
+        refusal={copyRefusal}
+      />
       {live && (
         <>
           <AddToShortlistAction entityType="deal" entityId={deal.id} />
@@ -211,45 +212,6 @@ function DealOwnerPick({ deal }: Readonly<{ deal: Deal }>) {
       recordKey="deal"
       onAssigned={closeMenu}
     />
-  );
-}
-
-// The menu closes on the press, so both answers go to a toast, and a refusal
-// stays until it is read. One refusal at a time: a new press withdraws it.
-function CopyDealLink({
-  dealId,
-  refusal,
-}: Readonly<{ dealId: string; refusal: RefusalSlot }>) {
-  const t = useT();
-  const toast = useToast();
-  const link = `${globalThis.location.origin}${appHref(routeHash({ screen: "deals", id: dealId }))}`;
-  const clipboard = useClipboardCopy(
-    link,
-    {
-      copy: t("deal.card.copyLink"),
-      copied: t("deal.card.linkCopied"),
-      remedy: t("deal.card.copyFailed"),
-    },
-    () => toast.show(t("deal.card.linkCopied")),
-  );
-  const failed = clipboard.notice !== null;
-  const refuse = useEffectEvent(() =>
-    refusal.show(t("deal.card.copyFailed"), { tone: "danger", sticky: true }),
-  );
-  useEffect(() => {
-    if (failed) {
-      refuse();
-    }
-  }, [failed]);
-  return (
-    <Button
-      onClick={() => {
-        refusal.withdraw();
-        clipboard.copy();
-      }}
-    >
-      {t("deal.card.copyLink")}
-    </Button>
   );
 }
 

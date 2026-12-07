@@ -3375,10 +3375,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.card.changeCloseDate": "Đổi ngày chốt",
   "deal.card.closedReopen":
     "Deal này đã đóng. Mở lại deal trên trang của deal để chuyển giai đoạn.",
-  "deal.card.copyLink": "Sao chép liên kết",
-  "deal.card.linkCopied": "Đã sao chép liên kết",
-  "deal.card.copyFailed":
-    "Không thể sao chép liên kết. Mở deal và sao chép địa chỉ từ thanh địa chỉ của trình duyệt.",
   "deal.mail.sent": "Đã gửi {ago}",
   "deal.mail.received": "Đã nhận {ago}",
   "deal.mail.sentOn": "Đã gửi ngày {date}",
@@ -3466,6 +3462,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.attachRefused":
     "Bạn chỉ có quyền xem. Hãy liên lạc người phụ trách để được cấp quyền sửa.",
   "record.share": "Chia sẻ",
+  "record.copyLink": "Sao chép liên kết",
+  "record.linkCopied": "Đã sao chép liên kết",
+  "record.copyLinkFailed":
+    "Không thể sao chép liên kết. Mở hồ sơ và sao chép địa chỉ từ thanh địa chỉ của trình duyệt.",
   "record.moreActions": "Thao tác khác",
   "record.moreActionsFor": "Thao tác khác cho {subject}",
   "record.fullHistory": "Toàn bộ lịch sử",
@@ -20706,7 +20706,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Trong các trao đổi bạn có quyền xem, mới chỉ có nhóm bạn gửi đi và chưa có phản hồi.",
   "contact.standing.direction.none":
     "Không có tin nhắn nào trong dữ liệu bạn mở được.",
-  "contact.subtitle.at": "tại",
   "contact.standing.dims": "Tình hình mối quan hệ",
   "contact.standing.dim.promises": "Việc đã cam kết",
   "contact.standing.dim.promisesNone": "Không có cam kết mở",

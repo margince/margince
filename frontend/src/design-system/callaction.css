@@ -15,6 +15,11 @@
   box-shadow: none;
   color: var(--textSecondary);
 }
+/* Under the pointer or keyboard focus the mark takes the accent ink, as the
+   copy glyph beside a value does (clipboardcopy.css). */
+.callaction-chats .btn-icon:is(:hover, :focus-visible) {
+  color: var(--accentText);
+}
 /* Under a thumb each mark's 44px layer reaches past its square; the gap keeps
    one mark's layer off its neighbour's. */
 @media (pointer: coarse) {

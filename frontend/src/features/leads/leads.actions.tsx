@@ -11,6 +11,7 @@ import { leadIdentityName } from "../../lib/leadname";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
 import { useShortcut } from "../../lib/shortcuts";
 import { useUrlParams } from "../../lib/urlstate";
+import { CopyRecordLink } from "../records/copyrecordlink";
 import { RecordEmailVerb } from "../records/recordemail";
 import { ShareAction } from "../records/share";
 import { ReopenAction, terminalSentence } from "./leadband";
@@ -246,6 +247,7 @@ export function LeadActions({
             disabledReasonId={refusedReasonId}
           />
         )}
+        <CopyRecordLink route={{ screen: "leads", id: lead.id }} />
         {/* The server keeps no list membership for a closed lead. */}
         <AddToShortlistAction
           entityType="lead"
