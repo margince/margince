@@ -157,6 +157,7 @@ func (g *Graph) subscribedApps(w http.ResponseWriter, account string) {
 		App struct {
 			ID string `json:"id"`
 		} `json:"whatsapp_business_api_data"`
+		Override string `json:"override_callback_uri,omitempty"`
 	}
 	list := struct {
 		Data []appData `json:"data"`
@@ -164,6 +165,7 @@ func (g *Graph) subscribedApps(w http.ResponseWriter, account string) {
 	for _, app := range g.Subscribed[account] {
 		var entry appData
 		entry.App.ID = app
+		entry.Override = g.Overrides[account].CallbackURL
 		list.Data = append(list.Data, entry)
 	}
 	writeJSON(w, list)
