@@ -19,7 +19,6 @@ import {
   useClippedEdges,
 } from "./scrollregion";
 import type { StageStep } from "./stageladder";
-import { watchSize } from "./watchsize";
 
 /**
  * The scrolling row of open stages that both shapes of `StageLadder` draw. It
@@ -39,41 +38,7 @@ export function LadderRun({
   // A refused ladder holds no rung that takes focus, so an overflowing run
   // needs its own keyboard stop. The hook gives one only while it overflows.
   const region = useScrollRegion(runRef, label);
-  const settleOn = restingStage(steps);
-  const readerMoved = useRef(false);
-  const holdPlace = useCallback(() => {
-    readerMoved.current = true;
-  }, []);
-  useLayoutEffect(() => {
-    const scroller = runRef.current;
-    if (!scroller) {
-      return;
-    }
-    readerMoved.current = false;
-    settle(scroller, settleOn);
-    // A late font or a renamed stage moves the rest position after this first
-    // settle. The run's own scroll event is not a reader move, so it is not heard.
-    const resettle = () => {
-      if (!readerMoved.current) {
-        settle(scroller, settleOn);
-      }
-    };
-    const list = scroller.firstElementChild;
-    const stops = [scroller, list instanceof HTMLElement ? list : null].map(
-      (box) => watchSize({ current: box })(resettle),
-    );
-    for (const move of READER_MOVES) {
-      scroller.addEventListener(move, holdPlace, { passive: true });
-    }
-    return () => {
-      for (const stop of stops) {
-        stop();
-      }
-      for (const move of READER_MOVES) {
-        scroller.removeEventListener(move, holdPlace);
-      }
-    };
-  }, [settleOn, holdPlace]);
+  const holdPlace = useRest(runRef, restingStage(steps));
   const edges = useClippedEdges(runRef);
   return (
     <RunPager runRef={runRef} edges={edges} onPage={holdPlace}>
@@ -92,18 +57,77 @@ export function isOfferedExit(step: StageStep): boolean {
   return step.terminal === true && (step.current === true || !!step.onPick);
 }
 
-// What a reader does to move the run: drag it, wheel or swipe it, or key it.
-const READER_MOVES = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
+/**
+ * Rests the run on rung `settleOn`. It rests again each time the run or its
+ * rungs change size, until the reader moves the run or focuses in it. A resize
+ * keeps a focused rung in view. Returns the mark for a move no scroll shows yet.
+ */
+function useRest(
+  runRef: RefObject<HTMLDivElement | null>,
+  settleOn: number,
+): () => void {
+  const readerMoved = useRef(false);
+  const holdPlace = useCallback(() => {
+    readerMoved.current = true;
+  }, []);
+  useLayoutEffect(() => {
+    const scroller = runRef.current;
+    if (!scroller) {
+      return;
+    }
+    readerMoved.current = false;
+    let rested = settle(scroller, settleOn);
+    const resized = () => {
+      const focused = document.activeElement;
+      if (
+        focused !== scroller &&
+        focused instanceof HTMLElement &&
+        scroller.contains(focused)
+      ) {
+        focused.scrollIntoView({ block: "nearest", inline: "nearest" });
+      } else if (!readerMoved.current) {
+        rested = settle(scroller, settleOn);
+      }
+    };
+    // Only a scroll off the last rest is the reader's. A wheel or swipe down
+    // the page over the run starts no such scroll.
+    const scrolled = () => {
+      if (Math.abs(scroller.scrollLeft - rested) > 0.5) {
+        holdPlace();
+      }
+    };
+    // Not watchSize: its font listener repeats the resize a late font gives the list.
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(resized);
+    observer?.observe(scroller);
+    const list = scroller.firstElementChild;
+    if (list) {
+      observer?.observe(list);
+    }
+    scroller.addEventListener("scroll", scrolled, { passive: true });
+    scroller.addEventListener("focusin", holdPlace);
+    return () => {
+      observer?.disconnect();
+      scroller.removeEventListener("scroll", scrolled);
+      scroller.removeEventListener("focusin", holdPlace);
+    };
+  }, [runRef, settleOn, holdPlace]);
+  return holdPlace;
+}
 
-function settle(scroller: HTMLElement, settleOn: number) {
+// Returns where the run came to rest, as the browser clamped it.
+function settle(scroller: HTMLElement, settleOn: number): number {
   const rung = scroller.firstElementChild?.children[settleOn];
   if (!rung) {
     scroller.scrollLeft = 0;
-    return;
+    return scroller.scrollLeft;
   }
   // Measured against the scroller's own box, so no ancestor needs a position.
   // The browser clamps past either end, so a ladder that fits stays put.
   scroller.scrollLeft += restingShift(rung.getBoundingClientRect(), scroller);
+  return scroller.scrollLeft;
 }
 
 // The rung the run centres on: where the record stands, or, for a record that

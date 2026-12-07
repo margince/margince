@@ -47,7 +47,9 @@ const steps: StageStep[] = [
   onPick: noop,
 }));
 
-function NarrowRun() {
+// `focusable` draws each rung as a button, as the ladder does for a reader
+// who may move the record.
+function NarrowRun({ focusable = false }: Readonly<{ focusable?: boolean }>) {
   return (
     <div style={{ inlineSize: 360 }}>
       <LadderRun label="Stage" steps={steps}>
@@ -58,7 +60,13 @@ function NarrowRun() {
               className="stage-ladder-step"
               aria-current={step.current ? "step" : undefined}
             >
-              <span className="stage-ladder-label">{step.label}</span>
+              {focusable ? (
+                <button type="button" className="stage-ladder-label">
+                  {step.label}
+                </button>
+              ) : (
+                <span className="stage-ladder-label">{step.label}</span>
+              )}
             </li>
           ))}
         </ol>
@@ -159,6 +167,63 @@ export const ReaderPlaceHoldsWhenAStageGrows: Story = {
       canvas.getByRole("button", { name: englishCopy["stageLadder.earlier"] }),
     );
     await waitFor(() => expect(run.scrollLeft).toBe(0));
+    earlier.style.paddingInlineEnd = "80px";
+    await frames();
+    await expect(run.scrollLeft).toBe(0);
+  },
+};
+
+/**
+ * A reader who Shift+Tabs back onto the last stage keeps it in view while an
+ * earlier stage grows.
+ */
+export const FocusedStageStaysInViewWhenAStageGrows: Story = {
+  render: () => <NarrowRun focusable />,
+  play: async ({ canvasElement }) => {
+    // browser: keys, Shift+Tab scrolls the last rung in and a resize keeps it there
+    const { canvas, run, earlier } = await restingRun(canvasElement);
+    canvas
+      .getByRole("button", { name: englishCopy["stageLadder.later"] })
+      .focus();
+    await userEvent.tab({ shift: true });
+    const last = canvas.getByRole("button", { name: "Signature" });
+    await expect(last).toHaveFocus();
+    const inView = () => {
+      const box = last.getBoundingClientRect();
+      const runBox = run.getBoundingClientRect();
+      return box.left >= runBox.left - 1 && box.right <= runBox.right + 1;
+    };
+    await waitFor(() => expect(inView()).toBe(true));
+    earlier.style.paddingInlineEnd = "80px";
+    await frames();
+    await expect(inView()).toBe(true);
+  },
+};
+
+/** A wheel or swipe down the page over the run leaves its rest to the run. */
+export const PageScrollOverTheRunKeepsItsRest: Story = {
+  render: () => <NarrowRun />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the run settles again after a downward wheel over it
+    const { run, earlier, offRest } = await restingRun(canvasElement);
+    run.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, bubbles: true }));
+    run.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    earlier.style.paddingInlineEnd = "80px";
+    await waitFor(() => expect(offRest()).toBeLessThanOrEqual(1));
+  },
+};
+
+/** A run the reader scrolled sideways stays where they left it. */
+export const SidewaysScrollHoldsWhenAStageGrows: Story = {
+  render: () => <NarrowRun />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, a scroll the run did not make holds after a rung widens
+    const { run, earlier } = await restingRun(canvasElement);
+    const scrolled = new Promise((resolve) =>
+      run.addEventListener("scroll", resolve, { once: true }),
+    );
+    run.scrollLeft = 0;
+    await scrolled;
     earlier.style.paddingInlineEnd = "80px";
     await frames();
     await expect(run.scrollLeft).toBe(0);
