@@ -54,11 +54,12 @@ const notDismissedSQL = `NOT EXISTS (SELECT 1 FROM activity_sales_state dismisse
 var acceptedRequestSQL = `EXISTS (SELECT 1 FROM activity accepted
  WHERE ` + acceptedTaskSQL + ` AND accepted.source_activity_id = a.id)`
 
-// acceptedRequestListedSQL is acceptedRequestSQL read once per statement as an
-// id list. Per message, the EXISTS is priced by the audit_log it walks. On a
-// large log Postgres then runs it after the scan's dearer terms.
-var acceptedRequestListedSQL = `a.id = ANY (ARRAY(SELECT accepted.source_activity_id FROM activity accepted
- WHERE ` + acceptedTaskSQL + ` AND accepted.source_activity_id IS NOT NULL))`
+// acceptedRequestSetSQL is acceptedRequestSQL read once per statement into a
+// hashed set. Per message, the EXISTS is priced by the audit_log it walks, and on
+// a large log Postgres runs it after the scan's dearer terms. The set keeps every
+// request ever taken, so each message probes a hash and never scans an array.
+var acceptedRequestSetSQL = `a.id IN (SELECT accepted.source_activity_id FROM activity accepted
+ WHERE ` + acceptedTaskSQL + ` AND accepted.source_activity_id IS NOT NULL)`
 
 var acceptedTaskSQL = `accepted.source_system = '` + EmailRequestTaskSource + `'
  AND ` + storekit.HumanWroteActivityClause("accepted")

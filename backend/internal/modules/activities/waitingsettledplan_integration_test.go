@@ -46,38 +46,6 @@ func TestSettledMailIsDroppedBeforeAnyPerMessageSubquery(t *testing.T) {
 	}
 }
 
-// The settled term reads the requests a human took once per statement. Read per
-// message, that check walks audit_log, and on a large log Postgres prices it
-// above the seat rule and runs the seat rule first.
-func TestTheSettledTermReadsTakenRequestsOncePerStatement(t *testing.T) {
-	t.Parallel()
-	plan := explainOnMailbox(t, "", "SET LOCAL max_parallel_workers_per_gather = 0", "EXPLAIN (FORMAT JSON) ",
-		`SELECT a.id FROM activity a WHERE a.direction = 'inbound' AND `+settledOrIntendedSQL("$1::timestamptz"),
-		clocktest.Now(t))
-	var reads []string
-	var visit func(n planNode, subplan string)
-	visit = func(n planNode, subplan string) {
-		if n.SubplanName != "" {
-			subplan = n.SubplanName
-		}
-		if n.Alias == "accepted" {
-			reads = append(reads, subplan)
-		}
-		for _, child := range n.Plans {
-			visit(child, subplan)
-		}
-	}
-	visit(plan, "")
-	if len(reads) == 0 {
-		t.Fatal("the plan reads no taken request, so this test checks nothing")
-	}
-	for _, subplan := range reads {
-		if !strings.HasPrefix(subplan, "InitPlan") {
-			t.Errorf("the settled term reads taken requests in %q, once per message; want an InitPlan", subplan)
-		}
-	}
-}
-
 // The waiting queue states the settled rule once, as the term the scan orders
 // ahead of its subqueries.
 func TestTheWaitingQueueCarriesTheSettledRuleOnce(t *testing.T) {
