@@ -362,8 +362,6 @@ func weightedPipelineMinor(ctx context.Context, tx pgx.Tx, included []ids.UUID, 
 	if err != nil {
 		return 0, err
 	}
-	// The conversion reads the currency, so its mask withholds the deal too.
-	// The base value gives the rate away, and a missing rate names it.
 	currency, err := auth.MaskedColumnSQL(ctx, tx, "deal", "currency", "d", "currency", arg)
 	if err != nil {
 		return 0, err
@@ -388,11 +386,9 @@ func weightedPipelineMinor(ctx context.Context, tx pgx.Tx, included []ids.UUID, 
 
 	var total int64
 	for _, d := range openRows {
-		// An amountless deal contributes a real 0, never an error. The
-		// deal_amount_currency_pair CHECK pairs a stored amount with its
-		// currency, so a null beside an amount is a mask.
+		// A stored amount carries its currency, so a null one is a mask: its base value would name it.
 		if d.amountMinor == nil || d.currency == nil {
-			continue
+			continue // an amountless deal contributes a real 0, never an error
 		}
 		baseMinor, err := fx.toBase(ctx, *d.amountMinor, *d.currency)
 		if err != nil {
