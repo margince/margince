@@ -21314,7 +21314,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.title": "Tóm tắt trước cuộc họp",
   "contact.meeting.brief": "Chuẩn bị cho cuộc họp",
   "contact.meeting.empty": "Chưa ghi nhận gì cho cuộc họp này.",
-  "contact.meeting.loading": "Đang chuẩn bị bản tóm tắt…",
+  "contact.meeting.loading": "Đang chuẩn bị bản tóm tắt trước cuộc họp…",
   "contact.meeting.header": "Tổng quan",
   "contact.meeting.what_changed": "Từ lần trao đổi gần nhất",
   "contact.meeting.goal": "Mục tiêu cuộc họp",

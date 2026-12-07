@@ -29,7 +29,14 @@ function namesJob(attributes: ts.JsxAttributes): boolean {
     const spread = uncast(property.expression);
     return (
       ts.isObjectLiteralExpression(spread) &&
-      spread.properties.some((member) => member.name?.getText() === "job")
+      spread.properties.some((member) => {
+        const key = member.name;
+        return (
+          key !== undefined &&
+          (ts.isIdentifier(key) || ts.isStringLiteral(key)) &&
+          key.text === "job"
+        );
+      })
     );
   });
 }
@@ -64,13 +71,15 @@ function namesWithoutHanding(node: ts.Node, inStories: boolean): boolean {
   const parent = node.parent;
   if (
     ts.isImportSpecifier(parent) ||
-    ts.isExportSpecifier(parent) ||
     ts.isImportClause(parent) ||
     ts.isJsxAttribute(parent)
   ) {
     return true;
   }
-  if (ts.isBindingElement(parent) && parent.propertyName === node) return true;
+  // A re-export or a destructuring that renames Badge hides it from the next reader.
+  if (ts.isExportSpecifier(parent) || ts.isBindingElement(parent)) {
+    return parent.name.getText() === "Badge";
+  }
   if (ts.isPropertyAssignment(parent)) {
     return (
       parent.name === node ||
@@ -235,17 +244,24 @@ export function renamesSince(
     "diff",
     "-M",
     "--name-status",
+    "-z",
     base,
     "--",
     "frontend",
     "extensions",
   ]);
+  // -z leaves paths unquoted: a status, then one path, or two for a rename or copy.
+  const fields = listed.split("\0");
   const renames = new Map<string, string>();
-  for (const line of listed.split("\n")) {
-    const [status, from, to] = line.split("\t");
-    if (status?.startsWith("R") && from && to) {
+  for (let at = 0; at < fields.length; ) {
+    const status = fields[at] ?? "";
+    const paths = /^[RC]/.test(status) ? 2 : 1;
+    const from = fields[at + 1];
+    const to = fields[at + 2];
+    if (status.startsWith("R") && from && to) {
       renames.set(censusPath(to), censusPath(from));
     }
+    at += 1 + paths;
   }
   return renames;
 }

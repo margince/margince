@@ -50,9 +50,10 @@ describe("a jobless site", () => {
           "export const B = (job: Job) => <Badge job={job}>7</Badge>;",
           'export const C = () => <Badge {...{ job: "status" as const }}>7</Badge>;',
           "export const D = (job: Job) => <Badge {...({ job } as Props)} />;",
+          'export const E = () => <Badge {...{ "job": "count" }} />;',
         ].join("\n"),
       ),
-    ).toEqual({ elements: 4, jobless: [] });
+    ).toEqual({ elements: 5, jobless: [] });
   });
 
   it("counts a spread it cannot read as naming no job", () => {
@@ -91,6 +92,8 @@ describe("a Badge handed on as a value", () => {
     ["a parameter default", "const A = ({ as: Tag = Badge }) => <Tag />;"],
     ["a default export", "export default Badge;"],
     ["a meta component outside a story", "const meta = { component: Badge };"],
+    ["a renaming re-export", "export { Badge as Pill };"],
+    ["a renaming destructuring", "const { Badge: Pill } = ds;"],
   ])("fails %s", (_, line) => {
     expect(handedIn(`import { Badge } from "./atoms";\n${line}`)).toEqual([2]);
   });
@@ -101,6 +104,7 @@ describe("a Badge handed on as a value", () => {
         [
           'import { Badge, Badge as Chip } from "./atoms";',
           'export { Badge } from "./atoms";',
+          "const { Badge } = ds;",
           'export const A = () => <Badge job="count">7</Badge>;',
           'export const B = () => <ds.Badge job="count">7</ds.Badge>;',
           'export const C = () => <Chip job="status" />;',
@@ -311,18 +315,20 @@ describe("the ledger against its base", () => {
     const run = (args: readonly string[]) => {
       asked.push([...args]);
       return [
-        "R100\tfrontend/src/b.tsx\tfrontend/src/moved/b.tsx",
-        "R087\textensions/x/a.tsx\textensions/y/a.tsx",
-        "M\tfrontend/src/a.tsx",
-        "D\tfrontend/src/gone.tsx",
-        "A\tfrontend/src/c.tsx",
+        ...["R100", "frontend/src/b.tsx", "frontend/src/moved/b.tsx"],
+        ...["M", "frontend/src/a.tsx"],
+        ...["R087", "extensions/x/a.tsx", "extensions/y/a.tsx"],
+        ...["C100", "frontend/src/c.tsx", "frontend/src/copy.tsx"],
+        ...["R100", "frontend/src/café.tsx", "frontend/src/moved/café.tsx"],
+        ...["D", "frontend/src/gone.tsx"],
         "",
-      ].join("\n");
+      ].join("\0");
     };
     expect(renamesSince("abc1234567890", run)).toEqual(
       new Map([
         ["src/moved/b.tsx", "src/b.tsx"],
         ["../extensions/y/a.tsx", "../extensions/x/a.tsx"],
+        ["src/moved/café.tsx", "src/café.tsx"],
       ]),
     );
     expect(asked).toEqual([
@@ -330,6 +336,7 @@ describe("the ledger against its base", () => {
         "diff",
         "-M",
         "--name-status",
+        "-z",
         "abc1234567890",
         "--",
         "frontend",

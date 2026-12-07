@@ -1,6 +1,7 @@
 # Modules that still draw a <Badge> with no job, as `<path from frontend/> <count>`.
 # This list only shrinks: name the job, then lower the module's count here and
-# JOBLESS_BADGES in rules/badge-jobs.census.ts. Never add a line or raise a count.
+# JOBLESS_BADGES in rules/badge-jobs.census.ts. A module left with none loses its
+# line, since a count is never 0. Never add a line or raise a count.
 ../extensions/openchannel/frontend/endpointcard.tsx 3
 ../extensions/openchannel/frontend/traffic.tsx 2
 src/app/agentrecap.tsx 2

@@ -37,3 +37,7 @@ export const AllFive: Story = {
 export const German: Story = {
   render: () => <Statuses locale="de" />,
 };
+
+export const Vietnamese: Story = {
+  render: () => <Statuses locale="vi" />,
+};
