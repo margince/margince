@@ -110,8 +110,8 @@ func sameContract(a, b *openapi_types.UUID) bool {
 }
 
 // authorizeContractFiling asks the contract authorities for a filing or a
-// detach. The archived check comes last, so only a caller every other gate
-// admits learns that an agreement is archived.
+// detach, on contracts it holds first. The archived check comes last, so only a
+// caller every other gate admits learns that an agreement is archived.
 func authorizeContractFiling(
 	ctx context.Context, tx pgx.Tx, id ids.UUID, before crmcontracts.Attachment, target *ids.UUID,
 ) error {
@@ -120,6 +120,9 @@ func authorizeContractFiling(
 		held := ids.UUID(*before.ContractId)
 		current = &held
 	}
+	if err := holdContracts(ctx, tx, current, target); err != nil {
+		return err
+	}
 	if target == nil {
 		if current == nil {
 			return nil
@@ -127,7 +130,7 @@ func authorizeContractFiling(
 		if err := ensureContractWritable(ctx, tx, *current); err != nil {
 			return err
 		}
-		return refuseArchivedContract(ctx, tx, *current)
+		return auth.RefuseArchived(ctx, tx, contractTable, *current)
 	}
 	if err := ensureContractWritable(ctx, tx, *target); err != nil {
 		return err
@@ -144,7 +147,7 @@ func authorizeContractFiling(
 	if err := ensureInContractCompany(ctx, tx, id, target); err != nil {
 		return err
 	}
-	return refuseArchivedContract(ctx, tx, *target)
+	return auth.RefuseArchived(ctx, tx, contractTable, *target)
 }
 
 // ensureContractWritable asks what the contracts module asks of a write to an
@@ -161,14 +164,24 @@ func ensureContractWritable(ctx context.Context, tx pgx.Tx, contractID ids.UUID)
 	return auth.EnsureWritable(ctx, tx, anchor, anchorID)
 }
 
-// refuseArchivedContract answers Archived for an archived agreement, which
-// takes no new paper. The share lock holds until the write commits, so an
-// archive cannot land between this check and the write.
-func refuseArchivedContract(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM `+contractTable+` WHERE id = $1 FOR SHARE`, id); err != nil {
+// holdContracts holds the named agreements until the write commits, before any
+// gate reads them. An archive or a new anchor cannot land between the checks
+// and the write. Share locks do not block another filing.
+func holdContracts(ctx context.Context, tx pgx.Tx, contracts ...*ids.UUID) error {
+	var named []ids.UUID
+	for _, id := range contracts {
+		if id != nil {
+			named = append(named, *id)
+		}
+	}
+	if len(named) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx,
+		`SELECT 1 FROM `+contractTable+` WHERE id = ANY($1) ORDER BY id FOR SHARE`, named); err != nil {
 		return fmt.Errorf("activities: holding the contract: %w", err)
 	}
-	return auth.RefuseArchived(ctx, tx, contractTable, id)
+	return nil
 }
 
 // ensureContractFileable refuses a contract reference the uploader may not see.
@@ -179,10 +192,14 @@ func ensureContractFileable(ctx context.Context, tx pgx.Tx, contractID *ids.UUID
 	if contractID == nil {
 		return nil
 	}
+	if err := holdContracts(ctx, tx, contractID); err != nil {
+		return err
+	}
 	if err := ensureContractAttachable(ctx, tx, *contractID); err != nil {
 		return err
 	}
-	return refuseArchivedContract(ctx, tx, *contractID)
+	// An archived agreement takes no new paper.
+	return auth.RefuseArchived(ctx, tx, contractTable, *contractID)
 }
 
 // ensureContractAttachable is ensureContractFileable without the archived

@@ -10,12 +10,15 @@ package integration
 // still gets 404.
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -156,13 +159,10 @@ func TestAFilingWithoutReadOnTheCompanyIsDeniedOnAnArchivedContract(t *testing.T
 	}
 }
 
-// A filing that queues behind an archive of its agreement reads that archive,
-// so no paper lands on an agreement archived while the filing ran.
-func TestAFilingQueuedBehindAnArchiveOfItsContractAnswersArchived(t *testing.T) {
-	t.Parallel()
-	e := Setup(t)
-	f := paperDeal(t, e, agreementState{signed: true, active: true})
-	doc := ids.UUID(f.upload(t, e, "", nil).Id)
+// raceBehindContract holds the agreement's row while change and then filing
+// queue behind it, releases it, and returns both answers in that order.
+func raceBehindContract(t *testing.T, e *Env, contract ids.UUID, change, filing func() error) (error, error) {
+	t.Helper()
 	ctx := context.Background()
 	holder, err := e.Pool.Begin(ctx)
 	if err != nil {
@@ -173,33 +173,99 @@ func TestAFilingQueuedBehindAnArchiveOfItsContractAnswersArchived(t *testing.T) 
 	if err := holder.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&holderPID); err != nil {
 		t.Fatalf("reading the holder's backend: %v", err)
 	}
-	if _, err := holder.Exec(ctx, `SELECT 1 FROM contract WHERE id = $1 FOR UPDATE`, f.contract); err != nil {
+	if _, err := holder.Exec(ctx, `SELECT 1 FROM contract WHERE id = $1 FOR UPDATE`, contract); err != nil {
 		t.Fatalf("holding the agreement: %v", err)
 	}
-
-	archive, filing := make(chan error, 1), make(chan error, 1)
+	changed, filed := make(chan error, 1), make(chan error, 1)
 	returned := make(chan struct{}, 2)
 	go func() {
-		archive <- e.Contracts.ArchiveContract(e.Admin(), ids.From[ids.ContractKind](f.contract))
+		changed <- change()
 		returned <- struct{}{}
 	}()
-	testdb.AwaitQueuedBehind(t, OwnerConn(t), holderPID, 1, returned, "the archive")
+	testdb.AwaitQueuedBehind(t, OwnerConn(t), holderPID, 1, returned, "the change")
 	go func() {
-		_, err := f.files.SetAttachmentContract(e.Admin(), doc, &f.contract)
-		filing <- err
+		filed <- filing()
 		returned <- struct{}{}
 	}()
-	testdb.AwaitQueuedBehind(t, OwnerConn(t), holderPID, 2, returned, "the archive and the filing")
+	testdb.AwaitQueuedBehind(t, OwnerConn(t), holderPID, 2, returned, "the change and the filing")
 	if err := holder.Rollback(ctx); err != nil {
 		t.Fatalf("releasing the agreement: %v", err)
 	}
-	if err := <-archive; err != nil {
-		t.Fatalf("archiving the agreement: %v", err)
+	return <-changed, <-filed
+}
+
+// A filing that queues behind an archive of its agreement reads that archive,
+// so no paper lands on an agreement archived while the filing ran.
+func TestAFilingQueuedBehindAnArchiveOfItsContractAnswersArchived(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	f := paperDeal(t, e, agreementState{signed: true, active: true})
+	doc := ids.UUID(f.upload(t, e, "", nil).Id)
+	archived, filed := raceBehindContract(t, e, f.contract,
+		func() error { return e.Contracts.ArchiveContract(e.Admin(), ids.From[ids.ContractKind](f.contract)) },
+		func() error {
+			_, err := f.files.SetAttachmentContract(e.Admin(), doc, &f.contract)
+			return err
+		})
+	if archived != nil {
+		t.Fatalf("archiving the agreement: %v", archived)
 	}
-	if err := <-filing; !errors.Is(err, apperrors.ErrArchived) {
-		t.Errorf("the filing behind the archive: err = %v, want archived", err)
+	if !errors.Is(filed, apperrors.ErrArchived) {
+		t.Errorf("the filing behind the archive: err = %v, want archived", filed)
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND contract_id IS NULL`, doc); n != 1 {
+		t.Errorf("the refused filing still put the document on the agreement")
+	}
+}
+
+// A filing queued behind a move of its agreement is judged on the new deal.
+// The rep may file before the move to another rep's deal, not after it.
+func TestAFilingQueuedBehindAMoveOfItsContractIsJudgedOnTheNewDeal(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	company := e.SeedCompany(t, "Acme", &e.Rep1)
+	pipeline, open, _ := DealFixture(t, e)
+	own := e.SeedDeal(t, "Own rollout", pipeline, open, &e.Rep1)
+	other := e.SeedDeal(t, "Other rollout", pipeline, open, &e.Rep3)
+	anchorOnCompany(t, e, own, company)
+	anchorOnCompany(t, e, other, company)
+	contract := seedContract(t, e, contracts.CreateContractInput{
+		CompanyID: companyIDOf(company), DealID: dealIDPtr(own), Title: "Agreement", ValueBasis: contracts.BasisTotal, Source: "manual",
+	})
+	files, _ := attachmentStore(e)
+	doc, err := files.UploadAttachment(e.Admin(), activities.AttachmentInput{
+		EntityType: "company", EntityID: company, Filename: "signed.pdf",
+		ContentType: "application/pdf", Content: bytes.NewReader([]byte("%PDF-1.4 moved")),
+	})
+	if err != nil {
+		t.Fatalf("uploading the paper: %v", err)
+	}
+	grants := paperEditor(true)
+	grants.RowScope = principal.RowScopeOwn
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, grants)
+	if _, err := files.SetAttachmentContract(rep, ids.UUID(doc.Id), &contract.UUID); err != nil {
+		t.Fatalf("filing on the agreement on the rep's own deal: %v", err)
+	}
+	if _, err := files.SetAttachmentContract(rep, ids.UUID(doc.Id), nil); err != nil {
+		t.Fatalf("detaching it again: %v", err)
+	}
+	moved, filed := raceBehindContract(t, e, contract.UUID,
+		func() error {
+			to := crmcontracts.Id(other)
+			_, err := e.Contracts.UpdateContract(e.Admin(), contract, crmcontracts.UpdateContractRequest{DealId: &to}, nil, nil)
+			return err
+		},
+		func() error {
+			_, err := files.SetAttachmentContract(rep, ids.UUID(doc.Id), &contract.UUID)
+			return err
+		})
+	if moved != nil {
+		t.Fatalf("moving the agreement: %v", moved)
+	}
+	if !errors.Is(filed, apperrors.ErrPermissionDenied) {
+		t.Errorf("the filing behind the move: err = %v, want permission denied on the new deal", filed)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND contract_id IS NULL`, ids.UUID(doc.Id)); n != 1 {
 		t.Errorf("the refused filing still put the document on the agreement")
 	}
 }
