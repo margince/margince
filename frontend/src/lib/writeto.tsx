@@ -23,9 +23,9 @@ import type { RelinkKind } from "./recordtargets";
  * its header verb open the same drawer rather than two.
  * The host is `WriteToHost` in `features/settings/writetohost.tsx`.
  *
- * Also when the reader has no mailbox the product can send from. The composer
- * then says so, links to Connections and holds Send, so the words are written
- * and filed here. A `mailto:` only stands in where nothing hosts a composer.
+ * The composer opens even when the reader has no mailbox to send from. It then
+ * says so, links to Connections and keeps Send disabled. A `mailto:` only
+ * stands in where nothing hosts a composer.
  */
 
 /** The record an address belongs to, which a message to it is filed under. */

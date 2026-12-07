@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../design-system/atoms";
+import { en } from "../../i18n/en";
 import { useWriteTo } from "../../lib/writeto";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import {
@@ -70,7 +71,14 @@ export const Connected: Story = {
 // state: with no mailbox the composer still opens and says so itself.
 export const NoMailbox: Story = {
   render: () => host(false),
-  play: pressAndOpen,
+  play: async (context) => {
+    await pressAndOpen(context);
+    const dialog = within(await visibleDialog());
+    await dialog.findByText(en["compose.mailboxNotConnected"]);
+    await expect(
+      dialog.getByRole("link", { name: en["compose.mailboxNotConnectedGoto"] }),
+    ).toBeVisible();
+  },
 };
 export const ConnectedDark: Story = {
   ...Connected,
