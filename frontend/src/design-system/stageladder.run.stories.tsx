@@ -189,7 +189,7 @@ async function focusLastStage(canvasElement: HTMLElement) {
     return box.left >= runBox.left - 1 && box.right <= runBox.right + 1;
   };
   await waitFor(() => expect(inView()).toBe(true));
-  return { earlier, inView };
+  return { earlier, inView, run };
 }
 
 /**
@@ -230,6 +230,29 @@ export const FocusedStageLeavesThePageWhereItWas: Story = {
   },
 };
 
+/**
+ * A reader who scrolls the run away from the stage that holds focus sees it
+ * again once a stage grows: keys still act on it.
+ */
+export const FocusOutranksAScrollWhenAStageGrows: Story = {
+  render: () => <NarrowRun focusable />,
+  play: async ({ canvasElement }) => {
+    // browser: keys, a resize brings the focused rung back after a scroll away
+    const { earlier, inView, run } = await focusLastStage(canvasElement);
+    // A web font landing now would be a resize of its own, before the one below.
+    await document.fonts.ready;
+    const scrolled = new Promise((resolve) =>
+      run.addEventListener("scroll", resolve, { once: true }),
+    );
+    run.scrollLeft = 0;
+    await scrolled;
+    await expect(inView()).toBe(false);
+    earlier.style.paddingInlineEnd = "80px";
+    await frames();
+    await expect(inView()).toBe(true);
+  },
+};
+
 /** A reader who tabs through the run without scrolling it leaves its rest to the run. */
 export const FocusThatMovedNothingHandsTheRestBack: Story = {
   render: () => <NarrowRun />,
@@ -262,15 +285,52 @@ export const SettlesAgainWhenAnEarlierStageShrinks: Story = {
   },
 };
 
-/** A wheel or swipe down the page over the run leaves its rest to the run. */
+/**
+ * A wheel or swipe down the page over the run scrolls the page, never the run,
+ * and leaves its rest to the run.
+ */
 export const PageScrollOverTheRunKeepsItsRest: Story = {
-  render: () => <NarrowRun />,
+  render: () => (
+    <div style={{ blockSize: "300vh" }}>
+      <NarrowRun />
+    </div>
+  ),
   play: async ({ canvasElement }) => {
-    // browser: layout, the run settles again after a downward wheel over it
+    // browser: layout, the run settles again after the page scrolls over it
     const { run, earlier, offRest } = await restingRun(canvasElement);
+    const rest = run.scrollLeft;
     run.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, bubbles: true }));
     run.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+    globalThis.scrollTo(0, 120);
+    await waitFor(() => expect(globalThis.scrollY).toBe(120));
+    await expect(run.scrollLeft).toBe(rest);
     earlier.style.paddingInlineEnd = "80px";
+    await expect(offRest()).toBeGreaterThan(40);
+    await waitFor(() => expect(offRest()).toBeLessThanOrEqual(1));
+    await expect(globalThis.scrollY).toBe(120);
+    globalThis.scrollTo(0, 0);
+  },
+};
+
+/**
+ * An earlier stage grows as a later one shrinks by as much, so the list keeps
+ * its width. The run still settles again on the current stage.
+ */
+export const SettlesAgainWhenTwoStagesTradeWidth: Story = {
+  render: () => <NarrowRun />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the run returns to its rest when two rungs trade width
+    const { canvas, earlier, offRest } = await restingRun(canvasElement);
+    const later = canvas.getByText("Negotiation").closest("li");
+    if (!later) {
+      throw new Error("The run drew no later rung.");
+    }
+    later.style.paddingInlineEnd = "80px";
+    await frames();
+    await expect(offRest()).toBeLessThanOrEqual(1);
+    earlier.style.paddingInlineEnd = "80px";
+    later.style.paddingInlineEnd = "";
+    await expect(offRest()).toBeGreaterThan(40);
     await waitFor(() => expect(offRest()).toBeLessThanOrEqual(1));
   },
 };

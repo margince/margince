@@ -84,6 +84,7 @@ function useRest(
         focused instanceof HTMLElement &&
         scroller.contains(focused)
       ) {
+        // Focus outranks the reader's scroll: keys act on the focused rung, so it stays seen.
         // Not scrollIntoView: it scrolls the page too, back to a ladder the reader left.
         scroller.scrollLeft += inViewShift(
           focused.getBoundingClientRect(),
@@ -103,7 +104,7 @@ function useRest(
       }
     };
     const focusLeft = () => {
-      if (Math.abs(scroller.scrollLeft - rested) <= 0.5) {
+      if (!movedOff()) {
         readerMoved.current = false;
       }
     };
@@ -116,6 +117,11 @@ function useRest(
     const list = scroller.firstElementChild;
     if (list) {
       observer?.observe(list);
+      // Two rungs can trade width and leave the list's width as it was. A rung's
+      // padding widens it too, so its border box is the one watched.
+      for (const rung of list.children) {
+        observer?.observe(rung, { box: "border-box" });
+      }
     }
     scroller.addEventListener("scroll", scrolled, { passive: true });
     scroller.addEventListener("focusin", holdPlace);
