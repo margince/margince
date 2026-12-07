@@ -9378,6 +9378,45 @@ export const en = {
     "{address} reached the marketing message limit.",
   "compose.sendAnyway.finding.lawfulBasis":
     "No lawful basis is on record for {address}.",
+  "compose.sendAnyway.finding.unknownPurpose":
+    "This message names no purpose the check knows for {address}.",
+  "compose.sendAnyway.finding.noSingleContact":
+    "{address} matches no single contact.",
+  "compose.sendAnyway.finding.labelMissing":
+    "The subject lacks the advertising label {address} needs.",
+  "compose.sendAnyway.finding.labelsConflict":
+    "{address} needs a different advertising label than the other recipients.",
+  "compose.sendAnyway.finding.transactionUnproven":
+    "Nothing on record shows this message to {address} is part of a transaction.",
+  "compose.sendAnyway.finding.purposeContradicted":
+    "The record reads this message to {address} as another kind than the one it names.",
+  "compose.sendAnyway.editChannel": "Edit the message to send it.",
+  "compose.sendAnyway.channelFinding.objected":
+    "This contact objected to marketing.",
+  "compose.sendAnyway.channelFinding.withdrawn":
+    "This contact withdrew consent for this kind of message.",
+  "compose.sendAnyway.channelFinding.askedToStop":
+    "This contact asked not to be contacted.",
+  "compose.sendAnyway.channelFinding.restricted":
+    "Processing of data about this contact is restricted.",
+  "compose.sendAnyway.channelFinding.optedOut":
+    "This contact opted out after asking for this quote.",
+  "compose.sendAnyway.channelFinding.noReason":
+    "No reason to write to this contact is on record.",
+  "compose.sendAnyway.channelFinding.noPermission":
+    "No marketing permission is on record for this contact.",
+  "compose.sendAnyway.channelFinding.tooMany":
+    "This contact reached the marketing message limit.",
+  "compose.sendAnyway.channelFinding.lawfulBasis":
+    "No lawful basis is on record for this contact.",
+  "compose.sendAnyway.channelFinding.unknownPurpose":
+    "This message names no purpose the check knows for this contact.",
+  "compose.sendAnyway.channelFinding.transactionUnproven":
+    "Nothing on record shows this message to the contact is part of a transaction.",
+  "compose.sendAnyway.channelFinding.purposeContradicted":
+    "The record reads this message to the contact as another kind than the one it names.",
+  "compose.sendAnyway.channelFinding.other":
+    "This message cannot be sent to this contact as it stands.",
   "compose.sendAnyway.finding.other":
     "This message cannot be sent to {address} as it stands.",
   "compose.sendAnyway.finding.none":
@@ -14107,6 +14146,10 @@ export const en = {
   "connectors.telegramNotConfiguredTitle": "Not available on this installation",
   "connectors.telegramReadOnly":
     "Only an administrator or operations user can connect or change the bot.",
+  "connectors.botEntity": "Legal entity of {name}",
+  "connectors.botEntityHint":
+    "Messages to the bot are recorded for this entity, and replies through it go out for it. Messages already filed keep their entity.",
+  "connectors.botEntitySaved": "{name} now speaks for {entity}",
   "connectors.telegramEditToken": "Replace token",
   "connectors.telegramDisconnectTitle": "Disconnect this bot?",
   "connectors.telegramDisconnectBody":

@@ -395,3 +395,4 @@
 1796138357_a_task_stamp_of_a_read_seat_or_agent_is_cleared.down.sql | * | the down migration is a single SELECT 1 that changes nothing
 1796168303_an_accounting_customer_domain_has_the_shared_text_limit.up.sql | * | replaces the two text-bound triggers on finance_external_customer, which act on later writes only; no existing row is changed
 1796168303_an_accounting_customer_domain_has_the_shared_text_limit.down.sql | * | restores the two text-bound triggers on finance_external_customer as they stood before; no existing row is changed
+1796602690_a_bot_connection_speaks_for_a_legal_entity.down.sql | * | the down migration recreates the version trigger and drops one column; it changes no row

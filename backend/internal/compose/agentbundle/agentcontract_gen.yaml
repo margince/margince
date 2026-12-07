@@ -32121,6 +32121,12 @@ components:
         lastPolledAt: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.'}
         lastUpdateAt: {type: [string, 'null'], format: date-time, readOnly: true, description: Most recent poll that brought an update.}
         pollingStopped: {type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.'}
+        legalEntityId:
+          type: string
+          format: uuid
+          readOnly: true
+          description: >-
+            The legal entity the bot speaks for: the one an admin chose with `setChannelConnectionLegalEntity`, else the default entity. Messages it files are recorded for this entity, and a reply through it goes out for it.
     ChannelConnectionListResponse:
       type: object
       required: [data]
