@@ -2,7 +2,7 @@
 # Connect a Telegram bot
 
 The handbook page [connecting-mail-and-calendars.md](../handbook/connecting-mail-and-calendars.md) covers what an
-admin does on the screen: connect the bot, replace its token, and disconnect it. This page is for the operator. It covers what
+admin does on the screen: connect the bot, replace its token, and disconnect it. This page is for those who run Margince. It covers what
 the installation needs, what each step does on the server, how to check it, and what each failure means. The REST
 surface is the contract (`backend/api/crm.yaml`, `/channel-connections*`).
 
@@ -23,7 +23,7 @@ bot is an **admin who binds one bot for every user**. That has these results:
 - **One live bot, and no more.** `uq_channel_connection_provider` is a unique index over only the live
   rows, keyed on `(provider)`. Every reply that goes out looks up the bot of the installation, so with two
   live bindings the send path refuses to guess. A second bot would remove the way to reply on either one.
-- The card holds this rule on the screen too: once a bot has a binding, its connect button is not shown.
+- The screen holds this rule too: once a bot has a binding, the **Telegram bot** row has no **Set up** button.
 - **Admin and ops bind it; all read it.** The RBAC grants for `channel_connection` give create,
   update and delete to `admin` and `ops` only. `management`, `manager`, `rep` and `read_only` all hold
   read. A rep needs to know whether the channel is live before they expect a reply to come there.
@@ -48,10 +48,10 @@ You need two things:
 - **The vault key**, `MARGINCE_KEYVAULT_ROOT_KEY` (`base64` of 32 bytes), on **both** the API and the
   worker. The API seals the token on connect, and the worker opens it on every poll.
 
-Without a vault, the card shows `Messaging channels are not configured on this installation.`, and no
-connect button. The API refuses every path that changes data, by name, so it does not store a token that
-nothing could open. And the worker registers **neither** Telegram job. Both `telegram_poll` and
-`telegram_poll_sweep` declare `registration: {when: [ChannelVault], absent: registers_nothing}`.
+Without a vault, the list still answers `200`. An already connected bot still lists, and its row shows no **Set up**.
+Only an installation with no bot shows **Set up** on the **Telegram bot** row and offers the bot in **Add customer channel**.
+A connect there fails with `channel_credentials_not_configured` (503), as does every path that changes data, so the
+API stores no token that nothing could open. And the worker registers **neither** Telegram job: `telegram_poll` and `telegram_poll_sweep` declare `registration: {when: [ChannelVault], absent: registers_nothing}`.
 
 ```sh
 export MARGINCE_KEYVAULT_ROOT_KEY="$(openssl rand -base64 32)"  # base64 of exactly 32 bytes
@@ -106,7 +106,7 @@ the reason in `poll_stopped_because`, because the row itself has no column for i
 
 ## Rotate the token
 
-**Replace token** on the card rotates **in place**; it is never a disconnect and then a reconnect. Here is what stays, and
+**Replace token** on the bot's row rotates **in place**; it is never a disconnect and then a reconnect. Here is what stays, and
 what starts again:
 
 - **The row stays**, and with it every channel identity binding and all captured history. Telegram user
@@ -142,7 +142,7 @@ sealed token nothing could then delete.
 
 ## Check it from end to end
 
-1. **The bot has a binding.** **Settings → Connections** shows the Telegram row as **Capturing**.
+1. **The bot has a binding.** **Settings → Integrations → Messaging accounts** shows the **Telegram bot** row as **Capturing**.
 2. **A customer message turns into an activity.** From a **second** Telegram account, open a private chat
    with the bot and send a message.
 3. **The contact was created.** The Sink sends the sender through the one place that finds copies, in
@@ -189,7 +189,7 @@ More on step 7: the audit images carry the provider, bot ID, label and status, a
 
 ## When connecting fails
 
-Every refused call answers with RFC 7807, and a fixed `detail`. The panel shows that `detail` word for word, in a warning
+Every refused call answers with RFC 7807, and a fixed `detail`. The connect form shows that `detail` word for word, in a warning
 box, and does not turn it into `couldn't connect`. The `description` text from Telegram never reaches
 the wire: it stays in the error that the server logs. The `code` column is what you will find in
 a log or an audit row.
@@ -198,20 +198,20 @@ a log or an audit row.
 |---|---|---|
 | The token was refused, or cannot be a BotFather token at all | `channel_token_rejected` (400) | Check the token BotFather gave you, and that no one revoked it. |
 | A bot is already connected here | `channel_workspace_already_bound` (409) | Disconnect it first, or use **Replace token** to point the binding at a different bot. |
-| Someone else changed this connection while it was open for you | `version_skew` (409) | Open the card again and try again; nothing was written. |
+| Someone else changed this connection while it was open for you | `version_skew` (409) | Open the page again and try again; nothing was written. |
 | Telegram could not be reached | `channel_provider_unreachable` (502) | Nothing was changed; try again once the provider is back. |
 | Telegram read the request and refused it | `channel_provider_rejected` (502) | Nothing was changed; check that no one has limited or deleted the bot in BotFather. |
 | No credential store is set up | `channel_credentials_not_configured` (503) | Set `MARGINCE_KEYVAULT_ROOT_KEY`, and restart. |
-| `Messaging channels are not configured on this installation.` | `channel_connections_not_configured` (503) | This server role has no channel store, and says so with a 503 and not a 500. `cmd/api` serves it. |
+| The **Telegram bot** row says **Not available** | `channel_connections_not_configured` (503) | The list itself was refused: this server role has no channel store, and says so with a 503 and not a 500. `cmd/api` always has one (`WithChannelSurface`), so a missing vault never shows this. |
 | You may not change this | `permission_denied` (403) | Every role can read; only admin and ops can bind. |
-| No such connection | `not_found` (404) | This keeps it secret whether the row exists: an archived binding reads the same. Open the card again. |
+| No such connection | `not_found` (404) | This keeps it secret whether the row exists: an archived binding reads the same. Open the page again. |
 | (no warning box) | `conflict` (409) | This binary has no code for that provider, or some unique index other than the rule on live rows refused the write. Margince has code only for `telegram`. This is the last answer, and adds no second rule for bindings. |
 
 ## Telegram Business accounts
 
 A company can also link a Telegram Business account to the bot. The owner of the account picks the bot in the
 Telegram app, and the bot then sees the private chats of that account. The steps for an admin on the screen are in
-the handbook page. This section is for the operator.
+the handbook page. This section is for those who run Margince.
 
 - Customers write to the account, not to the bot. Messages in both directions file in the history of the customer,
   including the replies the owner types in the Telegram app.
@@ -279,7 +279,7 @@ questions must work. Margince does not grant itself that permission. An admin ch
 approves the company account and chooses its reader team. Messages before approval are not kept or queued.
 No Bot API history endpoint can recover them.
 
-Every provider-reported business connection change returns the account to approval. The card warns when Telegram reports that the bot cannot reply to colleagues. Switching to another bot removes the old bot's
+Every provider-reported business connection change returns the account to approval. The account's row warns when Telegram reports that the bot cannot reply to colleagues. Switching to another bot removes the old bot's
 business links. Rotating the token of the same bot keeps its links. Check replies from the Telegram app, allowed-chat changes,
 file notes and colleague questions using [the live procedure](qualify-business-messaging.md).
 
@@ -333,7 +333,7 @@ file notes and colleague questions using [the live procedure](qualify-business-m
 | The tables | `channel_connection`, `contact_channel_identity`, the channel rows of `erasure_suppression`, and the channel shape of `comms_outbound` |
 | The REST contract | `backend/api/crm.yaml` (`/channel-connections*`, `/activities/{id}/send-message`) |
 | Where jobs are declared | `backend/api/jobs.yaml` (`telegram_poll_sweep`, `telegram_poll`, `telegram_ingest`) |
-| The card, the panel to connect or replace, and the words for each status | `frontend/src/features/capture/connectors.tsx`, `telegram-connect-form.tsx`, `connector-status.ts` |
+| The **Telegram** card, its rows, the form to connect or replace, and the words for each status | `frontend/src/features/capture/connectors.telegramchannel.tsx`, `connectors.telegram.tsx`, `connectors.telegrambusiness.tsx`, `telegram-connect-form.tsx`, `frontend/src/lib/connector-status.ts` |
 | The reply composer, and the **Reply** button on the timeline | `frontend/src/features/mail/compose.tsx`, `contacttransports.ts` |
 
 ## Where to go next

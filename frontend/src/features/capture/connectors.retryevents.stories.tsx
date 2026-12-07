@@ -23,7 +23,7 @@ const account = "018f3a1b-0000-7000-8000-0000000000a1";
 
 // The outcome draws only once a retry has run, so the story runs it once.
 function Retried() {
-  const retry = useRetryEvents(() => {});
+  const retry = useRetryEvents(["story-retry-list"]);
   const { mutate } = retry;
   useEffect(() => mutate(account), [mutate]);
   return <RetryEventsOutcome retry={retry} account={account} />;

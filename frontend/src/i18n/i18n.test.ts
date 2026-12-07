@@ -231,9 +231,10 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "connectors.provGdocs",
   "connectors.provGmail",
   "connectors.provGraph",
-  "connectors.provTelegram",
+  "connectors.channel.telegram",
+  "connectors.channel.zaloName",
+  "addChannel.account.name",
   "connectors.business.whatsapp",
-  "connectors.bot.provDispact",
   "connectors.vendorGoogle",
   "connectors.vendorMicrosoft",
   // Meta's own field names match the dashboard when the operator pastes values.

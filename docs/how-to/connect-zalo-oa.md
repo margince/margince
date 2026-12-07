@@ -29,7 +29,7 @@ Zalo fixes the order. It refuses a webhook URL until the app has verified the do
 only once the webhook URL is saved. So the webhook comes before the connect:
 
 1. In the app's **Domain verification**, add the host of `<api_base_url>`. Zalo offers a DNS TXT record, an
-   HTML file or a meta tag. Margince serves none of them, so the operator adds one, then verifies in Zalo.
+   HTML file or a meta tag. Margince serves none of them, so whoever runs the installation adds one, then verifies in Zalo.
 2. On the app's **Webhook** page, save `<api_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
    message events.
 3. Copy the OA secret key that the page now shows.
@@ -54,7 +54,10 @@ key. Verify real signed payloads and native OA Admin replies before qualifying t
 
 ## Connect the account
 
-An admin sends `POST /v1/channel-connections/zalo-oa` with the values above, a display name and `readerTeamId`.
+An admin connects the account on the screen, as
+[Connecting WhatsApp and Zalo](../handbook/connecting-whatsapp-and-zalo.md#how-do-i-connect-a-zalo-oa) shows. The
+screen sends `POST /v1/channel-connections/zalo-oa` on the admin's behalf, so no one calls it by hand. The request
+carries the values above, a display name and `readerTeamId`, and runs at the dialog's third step, **Connect**.
 The server first answers what it can decide alone: a missing value, an OA that is already connected, a reader team
 it would refuse. Then it checks the tokens with Zalo:
 
@@ -77,13 +80,20 @@ When Zalo accepts, the server does four things in one transaction:
 
 1. It seals the renewed access and refresh tokens together in the credential store.
 2. It seals the app secret and the OA secret key together in the credential store.
-3. It makes the OA's team seat, read by the reader team and starting `held`.
+3. It makes the OA's team seat, read by the reader team and starting `held`. An OA connected before wakes its
+   earlier seat instead, which keeps its reader team and its `held` or `shared` posture.
 4. It writes one `channel_connection` row with `provider = zalo_oa`, the OA id in `account_id`, the app id in
    `channel_id` and the status `connected`, together with its audit row. The admin is the approver, so there is no
    waiting state.
 
 No secret is returned, logged or written to the audit row. Connecting an OA that already has a live connection
 answers `409`. Only a human admin can connect, list, change the visibility of or disconnect an OA.
+
+Once the connect succeeds, the dialog's last step, **Test message**, asks for a message to the OA from a personal
+Zalo account and waits for it to be filed. It reads the account's `lastReceivedAt` and `lastProcessedAt`: a new
+receipt shows as received, and as filed once `lastProcessedAt` reaches it. **Done** stays locked until then. Only
+a receipt that `lastProcessedAt` has not reached, while the account has a `lastErrorClass`, shows as not filed; a
+processed receipt shows as filed even when the account has an error class.
 
 ## Who reads the messages
 
@@ -111,8 +121,8 @@ Zalo expects a `200` within two seconds and retries a failed delivery after 30 s
   own key did not sign it. The count is `refusedDeliveries` on the connection, with `refusedSince` and
   `lastRefusedAt`, on the one `capture_sync_state` row of the account's seat. A stored message sets the count back
   to `0` and clears `refusedSince`; `lastRefusedAt` stays. Anyone can name an OA, so a count only shows that events
-  naming it fail. The row then says **Deliveries refused** and offers
-  **Replace credentials**.
+  naming it fail. What the account's row then shows, and when an admin replaces the credentials, is in
+  [Fix business messaging](../handbook/business-messaging-recovery.md#why-does-an-account-say-deliveries-refused).
 - A key covers only its own OA: the event's OA id and app id must both be those of the connection whose key
   verified. Any other event is skipped.
 - The OA id is the recipient of a `user_send_*` event and the sender of an `oa_send_*` event.
@@ -153,7 +163,10 @@ and replaces the pair of every connected OA that has under six hours left.
   locked row, so two runs never spend one refresh token.
 - If sealing fails after Zalo issued the new pair, the new pair is lost and the old refresh token no longer works.
   The next run then sees Zalo refuse it, and the connection becomes `reauth_required`.
-- When Zalo refuses the refresh token, the connection becomes `reauth_required`. Use **Replace credentials** with a fresh token pair. A `reauth_required` connection still receives and files messages, because their signature does
+- When Zalo refuses the refresh token, the connection becomes `reauth_required`. An admin replaces the credentials with
+  a fresh token pair, as
+  [Fix business messaging](../handbook/business-messaging-recovery.md#how-do-i-replace-expired-credentials) shows. A
+  `reauth_required` connection still receives and files messages, because their signature does
   not use the access token. Only sending and calls that need the token fail.
 
 ## Disconnect

@@ -93,8 +93,10 @@ func (c *telegramEnv) channelIdentities(t *testing.T, u telegramUpdate) int {
 		 WHERE provider = 'telegram' AND channel_user_id = $1 AND archived_at IS NULL`, u.account())
 }
 
-// ingestOne puts one update into Telegram's hands and runs the whole leg — the
-// poll that collects it and the ingest that captures it — to completion.
+// ingestOne puts one update into Telegram's hands and runs its poll and ingest
+// to completion. Its runner outlives the call and can take a later update's
+// ingest, which this call's feed never reports. So a test with two updates
+// shares one runner.
 func (c *telegramEnv) ingestOne(t *testing.T, u telegramUpdate, cfg compose.JobRunnerConfig) {
 	t.Helper()
 	c.ingestAll(t, cfg, u)

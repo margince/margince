@@ -1,11 +1,13 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
+import type { QueryClient } from "@tanstack/react-query";
 
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { AddCustomerChannel } from "./connectors.addchannel";
 import {
+  bot,
   button,
   fakeServer,
   findButton,
@@ -42,6 +44,52 @@ describe("the Add customer channel entry", () => {
     await waitFor(() =>
       expect(client.getQueryState(["me"])?.status).toBe("success"),
     );
+    expect(
+      screen.queryByRole("button", { name: en["addChannel.open"] }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("the weight of the Add customer channel entry", () => {
+  /** Waits until every list the entry reads has answered. */
+  async function settled(client: QueryClient) {
+    await waitFor(() => {
+      for (const key of [
+        ["me"],
+        ["channel-connections"],
+        businessAccountsKey("whatsapp"),
+        businessAccountsKey("zalo-oa"),
+      ]) {
+        expect(client.getQueryState(key)?.status).toBe("success");
+      }
+    });
+  }
+
+  it("is the page's primary button while no customer channel exists", async () => {
+    const { client } = mountWith(fakeServer(), <AddCustomerChannel />);
+    await settled(client);
+    expect(button("addChannel.open")).toHaveClass("btn-primary");
+  });
+
+  it.each<[string, Parameters<typeof fakeServer>[0]]>([
+    ["a Telegram bot", { bots: [bot] }],
+    ["a WhatsApp number", { whatsapp: [{ id: "wa-1", status: "connected" }] }],
+    [
+      "a Zalo Official Account",
+      { zalo: [{ id: "oa-1", status: "connected" }] },
+    ],
+  ])("steps back once %s exists", async (_, held) => {
+    const { client } = mountWith(fakeServer(held), <AddCustomerChannel />);
+    await settled(client);
+    expect(button("addChannel.open")).not.toHaveClass("btn-primary");
+  });
+
+  it("is hidden when the installation does not serve messaging channels", async () => {
+    const { client } = mountWith(
+      fakeServer({ bots: "off" }),
+      <AddCustomerChannel />,
+    );
+    await settled(client);
     expect(
       screen.queryByRole("button", { name: en["addChannel.open"] }),
     ).not.toBeInTheDocument();
@@ -115,6 +163,17 @@ describe("choosing how customers reach you", () => {
     expect(
       screen.getByRole("radio", { name: new RegExp(cards[3]) }),
     ).toBeDisabled();
+  });
+
+  it("offers no second Telegram bot once one is set up", async () => {
+    mountDialog(fakeServer({ bots: [bot] }));
+    expect(await screen.findByText(en["addChannel.botExists"])).toBeVisible();
+    expect(
+      screen.getByRole("radio", { name: new RegExp(cards[0]) }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("radio", { name: new RegExp(cards[1]) }),
+    ).toBeEnabled();
   });
 
   it("names WhatsApp when this installation cannot connect it", async () => {
