@@ -69,7 +69,7 @@ func WithParticipantSpellingCheckLifted(t *testing.T, mutate func(pgx.Tx) error)
 }
 
 // withChecksLifted runs mutate with the named checks dropped, then adds each
-// back NOT VALID from its own catalog definition, in one owner transaction.
+// back `NOT VALID` from its own catalog definition, in one owner transaction.
 // The planted rows predate the check, as on an upgraded database.
 func withChecksLifted(t *testing.T, names []string, mutate func(pgx.Tx) error) {
 	t.Helper()
