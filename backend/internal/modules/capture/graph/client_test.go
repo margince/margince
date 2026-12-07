@@ -335,15 +335,14 @@ func TestThrottledCallMapsRateLimitWithRetryAfter(t *testing.T) {
 	}
 }
 
-func TestEstimateAfterReadsODataCount(t *testing.T) {
+func TestCountAfterReadsODataCount(t *testing.T) {
 	_, api := newTestClients(t)
-	n, err := api.EstimateAfter(context.Background(), "access-2", time.Date(2026, 1, 18, 0, 0, 0, 0, time.UTC), HistoryFolders(nil))
+	n, err := api.CountAfter(context.Background(), "access-2", time.Date(2026, 1, 18, 0, 0, 0, 0, time.UTC), folderInbox)
 	if err != nil {
-		t.Fatalf("EstimateAfter: %v", err)
+		t.Fatalf("CountAfter: %v", err)
 	}
-	// Two per folder, summed over Sent Items and Inbox only.
-	if n != 4 {
-		t.Errorf("estimate = %d, want 4 (the @odata.count of each synced folder)", n)
+	if n != 2 {
+		t.Errorf("count = %d, want 2 (the @odata.count of the folder)", n)
 	}
 }
 
@@ -436,7 +435,7 @@ func TestGraphRefusalCarriesMicrosoftsErrorCode(t *testing.T) {
 	t.Cleanup(srv.Close)
 	api := NewAPI(srv.Client(), srv.URL)
 
-	_, err := api.EstimateAfter(context.Background(), "access", time.Time{}, HistoryFolders(nil))
+	_, err := api.CountAfter(context.Background(), "access", time.Time{}, folderInbox)
 
 	if !errors.Is(err, ErrAuthRejected) {
 		t.Fatalf("err = %v, want ErrAuthRejected", err)
@@ -850,19 +849,11 @@ func TestAFolderScopedFetchOfAMovedMessageIsASkip(t *testing.T) {
 	}
 }
 
-func TestEstimateAfterCountsArchiveOnlyWhenAsked(t *testing.T) {
+func TestCountAfterCountsTheFolderItIsGiven(t *testing.T) {
 	_, api := newTestClients(t)
-	after := time.Date(2026, 1, 18, 0, 0, 0, 0, time.UTC)
-	base, err := api.EstimateAfter(context.Background(), "access-2", after, HistoryFolders(nil))
-	if err != nil {
-		t.Fatalf("EstimateAfter: %v", err)
-	}
-	withArchive, err := api.EstimateAfter(context.Background(), "access-2", after, HistoryFolders([]string{FolderArchive}))
-	if err != nil {
-		t.Fatalf("EstimateAfter with archive: %v", err)
-	}
-	if withArchive != base+2 {
-		t.Errorf("with archive = %d, want %d: one more folder of two", withArchive, base+2)
+	n, err := api.CountAfter(context.Background(), "access-2", time.Date(2026, 1, 18, 0, 0, 0, 0, time.UTC), FolderArchive)
+	if err != nil || n != 2 {
+		t.Errorf("archive count = %d, %v; want 2", n, err)
 	}
 }
 

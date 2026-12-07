@@ -288,8 +288,12 @@ func (a *historyGraphAPI) FolderID(_ context.Context, _, wellKnown string) (stri
 	return wellKnown, nil
 }
 
-func (a *historyGraphAPI) EstimateAfter(_ context.Context, _ string, _ time.Time, folders []string) (int, error) {
-	a.counted = folders
+func (a *historyGraphAPI) ListFolders(context.Context, string) ([]connector.NamedContainer, bool, error) {
+	return nil, false, nil
+}
+
+func (a *historyGraphAPI) CountAfter(_ context.Context, _ string, _ time.Time, folder string) (int, error) {
+	a.counted = append(a.counted, folder)
 	return 0, nil
 }
 

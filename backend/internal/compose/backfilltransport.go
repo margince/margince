@@ -232,6 +232,13 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 		ComputedAt:        time.Now().UTC(),
 		AfterDate:         &openapi_types.Date{Time: estimate.AfterDate},
 	}
+	if len(estimate.Folders) > 0 {
+		folders := make([]crmcontracts.BackfillFolderCount, 0, len(estimate.Folders))
+		for _, f := range estimate.Folders {
+			folders = append(folders, crmcontracts.BackfillFolderCount{Name: f.Name, Count: f.Count})
+		}
+		preview.Folders = &folders
+	}
 	if estimate.InternalMail != nil {
 		preview.InternalMail = &crmcontracts.InternalMailHistoryPreview{
 			PreviewToken: estimate.InternalMail.Token, ReceivedAfter: estimate.InternalMail.ReceivedAfter, Folders: estimate.InternalMail.Folders,

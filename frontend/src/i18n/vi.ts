@@ -13166,6 +13166,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{count} email trở lên. Đã dừng đếm ở đó.",
   "backfill.estimateMessagesAtLeast_other":
     "{count} email trở lên. Đã dừng đếm ở đó.",
+  "backfill.estimateFolders": "Đã đếm: {folders}.",
   "backfill.estimateCost": "Chi phí AI: khoảng {cost}.",
   "backfill.estimateNote":
     "Đây là ước tính, không phải hóa đơn. Chỉ tính phí cho phần đã dùng.",

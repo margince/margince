@@ -13431,6 +13431,7 @@ export const en = {
     "{count} email or more. Counting stopped there.",
   "backfill.estimateMessagesAtLeast_other":
     "{count} emails or more. Counting stopped there.",
+  "backfill.estimateFolders": "Counted: {folders}.",
   "backfill.estimateCost": "AI cost: about {cost}.",
   "backfill.estimateNote":
     "This is an estimate, not a bill. You only pay for what is used.",
