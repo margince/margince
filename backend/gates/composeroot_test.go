@@ -277,7 +277,8 @@ const (
 	// compose test run in parallel, met with main's in the merge.
 	// Raised by 73 for the late VAT binding cases and the composed-kind posture
 	// case, which drive the unexported store queues and job registry.
-	composeRootTestLines = 369_583
+	// Raised by 2 for develop's two root tests that now run in parallel too.
+	composeRootTestLines = 369_585
 )
 
 // A read under these floors stopped early or read the wrong place, and would

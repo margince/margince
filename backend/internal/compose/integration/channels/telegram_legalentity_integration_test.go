@@ -58,6 +58,7 @@ func (c *telegramEnv) replyAsComposer(t *testing.T, activityID, body string) int
 }
 
 func TestACustomerWhoWroteToTheBotIsAnsweredWhenTheInstallHasTwoLegalEntities(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	second := c.addLegalEntity(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.sendRegistry()})
@@ -99,6 +100,7 @@ func TestACustomerWhoWroteToTheBotIsAnsweredWhenTheInstallHasTwoLegalEntities(t 
 }
 
 func TestABotIsMovedOnlyToALiveLegalEntity(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	var problem struct {
 		Details struct {
@@ -117,6 +119,7 @@ func TestABotIsMovedOnlyToALiveLegalEntity(t *testing.T) {
 }
 
 func TestOlderBotMessagesGetTheBotsLegalEntity(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	c.addLegalEntity(t)
 	start := telegramUpdate{updateID: 7801, messageID: 71, senderID: 770801, username: "ola", firstName: "Ola", text: "/start"}
@@ -155,6 +158,7 @@ func (c *telegramEnv) stampChatEntities(t *testing.T) {
 // A message under a retention hold refuses every write. The task leaves it
 // as it is and still stamps the messages beside it.
 func TestARestrictedBotMessageDoesNotStopTheLegalEntityStamp(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	c.addLegalEntity(t)
 	held := telegramUpdate{updateID: 7811, messageID: 81, senderID: 770811, username: "hal", firstName: "Hal", text: "keep this"}

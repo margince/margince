@@ -8,7 +8,6 @@ package chatlinks
 import (
 	"context"
 	"errors"
-	"os"
 	"slices"
 	"testing"
 
@@ -23,6 +22,7 @@ import (
 // service away from Dispact is ended by the switch. No live link is left on
 // the archived connection, and the record links again on the new service.
 func TestADispactLinkInFlightDuringAServiceSwitchIsEndedByIt(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	ctx := context.Background()
 	connection := linkConnection(t, e)
@@ -61,6 +61,7 @@ func TestADispactLinkInFlightDuringAServiceSwitchIsEndedByIt(t *testing.T) {
 // A Dispact link that starts while the switch archives the connection waits
 // for the archive and is then refused as not connected.
 func TestADispactLinkStartedDuringAServiceSwitchIsRefused(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	ctx := context.Background()
 	connection := linkConnection(t, e)
@@ -97,7 +98,7 @@ func linkConnection(t *testing.T, e *linkEnv) ids.UUID {
 func lockSession(t *testing.T) pgx.Tx {
 	t.Helper()
 	ctx := context.Background()
-	conn, err := pgx.Connect(ctx, os.Getenv("MARGINCE_TEST_DSN"))
+	conn, err := pgx.Connect(ctx, testdb.For(t).OwnerDSN)
 	if err != nil {
 		t.Fatal(err)
 	}

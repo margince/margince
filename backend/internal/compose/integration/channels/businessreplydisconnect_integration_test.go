@@ -66,6 +66,7 @@ var accountEndings = []accountEnding{
 // Every way a business account ends closes its open reply tasks, each with its
 // own audit row. Its work does not stay open where nobody can see it.
 func TestAnEndedBusinessAccountClosesItsReplyTasks(t *testing.T) {
+	t.Parallel()
 	for _, ending := range accountEndings {
 		t.Run(ending.name, func(t *testing.T) {
 			r := newReplyWorkEnv(t)

@@ -198,6 +198,7 @@ func currencyMaskedRep() principal.Permissions {
 // A currency mask withholds another team's currency from the band, and the
 // amount beside it stays readable.
 func TestTheAccountsPipelineBandNullsAMaskedCurrency(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	svc := company360Service(e)
 	company, mine, theirs := seedTwoPricedDeals(t, e, "open")
@@ -233,6 +234,7 @@ func TestTheAccountsPipelineBandNullsAMaskedCurrency(t *testing.T) {
 // Beside the visible amount, a base value gives the rate away, and the rate
 // the currency.
 func TestTheAccountsWonLifetimeExcludesADealWhoseCurrencyIsMasked(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	svc := company360Service(e)
 	company, _, _ := seedTwoPricedDeals(t, e, "won")

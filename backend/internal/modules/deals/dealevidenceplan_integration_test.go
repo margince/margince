@@ -46,6 +46,7 @@ func (n evidencePlanNode) judgedRowsRead() (int64, []string) {
 // deal's side, once per activity. It must then find the deal's judged links
 // without reading every link the deal has.
 func TestADealsJudgedLinksAreFoundWithoutReadingItsHistory(t *testing.T) {
+	t.Parallel()
 	const history = 2000
 	e := setupConfigEnv(t)
 	busy, _, _ := twoStagePipeline(t, e)

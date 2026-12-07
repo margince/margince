@@ -294,6 +294,7 @@ func TestAnEmptyOfferTableIsCheckedNotUnavailable(t *testing.T) {
 // for one deal, so it keeps its generic plan from the first read. It binds no
 // column a partial index's predicate compares, since a generic plan cannot.
 func TestADealsEvidenceReadKeepsItsGenericPlan(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	pipeline, open, _ := integration.DealFixture(t, e)
 	deal := integration.SeedIDRow(t, integration.OwnerConn(t), `

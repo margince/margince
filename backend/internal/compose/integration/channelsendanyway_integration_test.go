@@ -48,6 +48,7 @@ func heldChannelReplies(t *testing.T, c *consentEnv) int {
 }
 
 func TestSendAnywaySendsTheChannelReplyTheEngineRefused(t *testing.T) {
+	t.Parallel()
 	c, reviews, read := refusedChannelReply(t)
 	if n := heldChannelReplies(t, reviews); n != 1 {
 		t.Fatalf("%d channel replies held after the refusal, want 1", n)
@@ -70,6 +71,7 @@ func TestSendAnywaySendsTheChannelReplyTheEngineRefused(t *testing.T) {
 }
 
 func TestAHeldChannelReplyPressedAgainIsOneHeldReply(t *testing.T) {
+	t.Parallel()
 	c, reviews, _ := refusedChannelReply(t)
 	if status := c.Call(t, http.MethodPost, "/v1/activities/"+c.ActivityID+"/send-message",
 		AnyMap{"body": "Our spring offer", "consent_purpose": "marketing_email"}, nil, nil); status != http.StatusConflict {
@@ -83,6 +85,7 @@ func TestAHeldChannelReplyPressedAgainIsOneHeldReply(t *testing.T) {
 // A held channel reply names no address, so the erasure finds it through the
 // conversation it answers: it is cancelled and its words are gone.
 func TestErasingTheCustomerCancelsTheirHeldChannelReply(t *testing.T) {
+	t.Parallel()
 	c, reviews, _ := refusedChannelReply(t)
 	admin := (&preflightEnv{AppEnv: c.AppEnv, user: c.User}).privacyAdmin(t)
 	if err := privacy.NewEraser(compose.InstallationDB(c.Pool)).WithEdgeInvalidator(search.RecomputeEdgesForActivities).

@@ -301,6 +301,7 @@ func TestAContactOnlyADecidedPlansFootprintNamesIsExportedAndErased(t *testing.T
 // plan touched in one read per record type. A longer page sends no more
 // statements, so the done-for-you lane does not grow with the night's work.
 func TestAPageOfDecidedPlansChecksItsReaderOncePerRecordType(t *testing.T) {
+	t.Parallel()
 	s := newMailSight(t)
 	decide := func(from, to int) {
 		t.Helper()

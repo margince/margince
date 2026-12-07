@@ -169,6 +169,7 @@ func TestWeeklyOpenedPipelineNamesNoCurrencyOfAMaskedDeal(t *testing.T) {
 // A rep whose deal currency is masked freezes no money on a closed line. The
 // amount alone is no figure, and the currency is theirs to read nowhere.
 func TestAWeekFreezesNoMoneyOnALineWhoseCurrencyIsMasked(t *testing.T) {
+	t.Parallel()
 	e := setupWeekly(t)
 	pipeline, open, _ := integration.DealFixture(t, e.Env)
 	eur := "EUR"
