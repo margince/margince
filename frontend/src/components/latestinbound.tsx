@@ -19,6 +19,7 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
+import type { FocusEvidence, FocusStep } from "../design-system/focuscard";
 import { NextBar } from "../design-system/nextbar";
 import { type Translator, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -220,41 +221,77 @@ function JustInNextBar({
   more?: NextBarProps["more"];
 }>) {
   const t = useT();
-  const { activity, kind, notice } = latest;
-  const { subject, excerpt } = itemWords(activity);
-  const sender = activity.email_summary?.counterparty?.trim();
+  const step = justInStep(scope, latest, open, t);
   return (
     <NextBar
-      title={subject ?? kindLabel(kind, t)}
-      late={{ label: kindLabel(kind, t), tone: "success" }}
-      detail={excerpt !== subject ? excerpt : undefined}
-      sub={
-        <span className="latest-sub">
-          {sender && <span className="latest-sender">{sender} · </span>}
-          <When activity={activity} />
-        </span>
-      }
-      insight={
-        open && (
-          <Button variant="link" onClick={open}>
-            {readLabel(kind, t)}
-          </Button>
-        )
-      }
-      action={
-        <>
-          {scope.actions?.(activity)}
-          <TaskFromItem scope={scope} latest={latest} />
-          {notice && (
-            <Button variant="ghost" onClick={notice}>
-              {t("latest.noticed")}
-            </Button>
-          )}
-        </>
-      }
+      title={step.title}
+      late={step.late}
+      detail={step.detail}
+      sub={step.sub}
+      insight={step.insight}
+      action={step.action}
       more={more}
     />
   );
+}
+
+/**
+ * The record's unanswered item as a candidate for a Focus card's step slot,
+ * unless the step already in hand cites it (`about`). Undefined outside a
+ * `JustInScope`, or with nothing waiting.
+ */
+export function useJustInStep(
+  about: readonly (string | null | undefined)[] = [],
+): FocusStep | undefined {
+  const t = useT();
+  const scope = useContext(JustInContext);
+  const open = useOpenItem(scope);
+  const latest = scope?.latest;
+  if (!scope || !latest || about.includes(latest.activity.id)) {
+    return undefined;
+  }
+  return justInStep(scope, latest, open, t);
+}
+
+// One spelling of the item for the Next bar and the Focus card alike.
+function justInStep(
+  scope: JustInScopeValue,
+  latest: JustIn,
+  open: (() => void) | undefined,
+  t: Translator,
+): FocusStep {
+  const { activity, kind, notice } = latest;
+  const { subject, excerpt } = itemWords(activity);
+  const sender = activity.email_summary?.counterparty?.trim();
+  return {
+    key: `inbound-${activity.id}`,
+    kind: "inbound",
+    title: subject ?? kindLabel(kind, t),
+    late: { label: kindLabel(kind, t), tone: "success" },
+    detail: excerpt !== subject ? excerpt : undefined,
+    sub: (
+      <span className="latest-sub">
+        {sender && <span className="latest-sender">{sender} · </span>}
+        <When activity={activity} />
+      </span>
+    ),
+    insight: open && (
+      <Button variant="link" onClick={open}>
+        {readLabel(kind, t)}
+      </Button>
+    ),
+    action: (
+      <>
+        {scope.actions?.(activity)}
+        <TaskFromItem scope={scope} latest={latest} />
+        {notice && (
+          <Button variant="ghost" onClick={notice}>
+            {t("latest.noticed")}
+          </Button>
+        )}
+      </>
+    ),
+  };
 }
 
 type WhoseMove = components["schemas"]["LastExchange"]["whose_move"];
@@ -289,41 +326,67 @@ function exchangeKind(kind: Activity["kind"]): ExchangeKind | undefined {
 }
 
 /**
- * The record's last call, meeting, mail or message, as one history line above
- * a Next bar with nothing next: what it was, when, whose move it leaves where
- * the server can tell, and a verb that names what opens. Nothing draws while
- * the read is out or when there is no exchange.
+ * The record's last call, meeting, mail or message as evidence: what it was,
+ * when, whose move it leaves where the server can tell, its subject, and a
+ * verb that names what opens. Undefined while the read is out or when there
+ * is no exchange.
  */
-function LastExchangeLine({ scope }: Readonly<{ scope: JustInScopeValue }>) {
+export function useLastExchange(
+  entityType: EntityKind,
+  entityId: string,
+  onOpenEmail?: (activityId: string) => void,
+): FocusEvidence | undefined {
   const t = useT();
-  const opener = useSourceOpener(scope.onOpenEmail);
-  const exchange = useLatestInboundRead(scope.entityType, scope.entityId).data
+  const opener = useSourceOpener(onOpenEmail);
+  const exchange = useLatestInboundRead(entityType, entityId).data
     ?.last_exchange;
   if (!exchange) {
-    return null;
+    return undefined;
   }
   const { activity, whose_move } = exchange;
   const kind = exchangeKind(activity.kind);
-  const open = opener({
-    id: activity.id,
-    kind: activity.kind,
-    contentState: activity.content_state,
-  });
   const move = MOVE_WORDS[whose_move];
-  const subject = itemWords(activity).subject;
+  return {
+    head: (
+      <>
+        {kind ? t(EXCHANGE_LAST[kind]) : t("standing.exchange.last.other")} ·{" "}
+        <When activity={activity} />
+        {move && ` · ${t(move)}`}
+      </>
+    ),
+    quote: itemWords(activity).subject,
+    onOpen: opener({
+      id: activity.id,
+      kind: activity.kind,
+      contentState: activity.content_state,
+    }),
+    openLabel: kind
+      ? t(EXCHANGE_VIEW[kind])
+      : t("standing.exchange.view.other"),
+  };
+}
+
+// The last exchange as one history line above a Next bar with nothing next.
+function LastExchangeLine({ scope }: Readonly<{ scope: JustInScopeValue }>) {
+  const exchange = useLastExchange(
+    scope.entityType,
+    scope.entityId,
+    scope.onOpenEmail,
+  );
+  if (!exchange) {
+    return null;
+  }
   return (
     <div className="latest-line latest-history">
       <span className="latest-line-text">
-        <span className="latest-line-kind">
-          {kind ? t(EXCHANGE_LAST[kind]) : t("standing.exchange.last.other")} ·{" "}
-          <When activity={activity} />
-          {move && ` · ${t(move)}`}
-        </span>
-        {subject && <span className="latest-line-subject">{subject}</span>}
+        <span className="latest-line-kind">{exchange.head}</span>
+        {exchange.quote && (
+          <span className="latest-line-subject">{exchange.quote}</span>
+        )}
       </span>
-      {open && (
-        <Button variant="link" onClick={open}>
-          {kind ? t(EXCHANGE_VIEW[kind]) : t("standing.exchange.view.other")}
+      {exchange.onOpen && (
+        <Button variant="link" onClick={exchange.onOpen}>
+          {exchange.openLabel}
         </Button>
       )}
     </div>

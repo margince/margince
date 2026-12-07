@@ -2,21 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import { formatNumber } from "../format/format";
-import { useLocale, usePlural, useT } from "../i18n";
+import { useT } from "../i18n";
 import { Badge, Button } from "./atoms";
+import { type FocusMore, MoreTasks } from "./focuscard";
 import { Panel } from "./panel";
-import { type PeekContent, usePeek } from "./peek";
 import { badgeTone, type ReadingTone } from "./readingtone";
 import "./nextbar.css";
 
-/** The other open tasks behind the bar: how many, where the list is, and which
- *  they are. */
-export type NextBarMore = Readonly<{
-  count: number;
-  onOpen: () => void;
-  peek?: PeekContent;
-}>;
+/** The other open tasks behind the bar. */
+export type NextBarMore = FocusMore;
 
 /**
  * The one thing to do next on a record, as a bar at the top of its Overview.
@@ -111,23 +105,5 @@ export function NextBar({
         )}
       </div>
     </Panel>
-  );
-}
-
-function MoreTasks({ more }: Readonly<{ more: NextBarMore }>) {
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const { ref, props, panel } = usePeek<HTMLButtonElement>({
-    content: more.peek,
-  });
-  return (
-    <>
-      <Button ref={ref} variant="link" onClick={more.onOpen} {...props}>
-        {plural("standing.next.more", more.count, {
-          count: formatNumber(more.count, locale),
-        })}
-      </Button>
-      {panel}
-    </>
   );
 }

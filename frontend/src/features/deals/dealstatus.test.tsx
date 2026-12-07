@@ -213,9 +213,7 @@ describe("Deal360 leads with the call", () => {
     // An `activity` citation has no detail route, so it renders as a flat
     // label rather than a button — the point is that the receipt is THERE,
     // under the sentence it belongs to, not that it is clickable.
-    const cites = document.querySelectorAll(
-      ".standing-sheet-sentence .co-brief-cites",
-    );
+    const cites = document.querySelectorAll(".focus-card .co-brief-cites");
     expect(cites.length).toBeGreaterThan(0);
     expect(cites[0].textContent).not.toBe("");
   });
@@ -287,11 +285,11 @@ describe("Deal360 leads with the call", () => {
     );
   });
 
-  it("claims Margince as the source only when a model wrote the call", async () => {
+  it("labels the source only when a model wrote the call", async () => {
     serve({ standing: "live", writer: "deterministic" });
     renderCard();
     await screen.findByText("On track");
-    expect(screen.getByText(en["standing.sources.records"])).toBeVisible();
+    expect(screen.queryByText(en["standing.sources.records"])).toBeNull();
     expect(screen.queryByText(/Margince ·/)).toBeNull();
   });
 
@@ -303,9 +301,9 @@ describe("Deal360 leads with the call", () => {
 });
 
 function washOf(word: HTMLElement): string {
-  const sheet = word.closest(".standing-sheet");
-  return sheet instanceof HTMLElement
-    ? sheet.style.getPropertyValue("--standing-wash")
+  const card = word.closest(".focus-card");
+  return card instanceof HTMLElement
+    ? card.style.getPropertyValue("--focus-wash")
     : "";
 }
 

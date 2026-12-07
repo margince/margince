@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../i18n/en";
+import { Button } from "./atoms";
+import {
+  ClampedText,
+  FOCUS_SIGNAL_LIMIT,
+  FocusCard,
+  type FocusSignal,
+  type FocusStatus,
+  type FocusStep,
+  rankFocusSteps,
+} from "./focuscard";
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const status: FocusStatus = {
+  word: "Slipping",
+  tone: "warning",
+  driver: "No meeting",
+};
+
+function step(over: Partial<FocusStep> & Pick<FocusStep, "key">): FocusStep {
+  return { kind: "task", title: over.key, ...over };
+}
+
+describe("the Focus card's step slot", () => {
+  it("ranks a due move over what came in, and what came in over a task", () => {
+    const ranked = rankFocusSteps([
+      step({ key: "task" }),
+      step({ key: "mail", kind: "inbound" }),
+      step({ key: "move", kind: "urgent" }),
+    ]);
+    expect(ranked.map((each) => each.key)).toEqual(["move", "mail", "task"]);
+  });
+
+  it("keeps the caller's order between two of one kind", () => {
+    const ranked = rankFocusSteps([
+      step({ key: "first" }),
+      step({ key: "second" }),
+    ]);
+    expect(ranked.map((each) => each.key)).toEqual(["first", "second"]);
+  });
+
+  it("puts the best step in the slot and the rest behind +N more", () => {
+    render(
+      <FocusCard
+        status={status}
+        steps={[
+          step({ key: "Reply to Dana", kind: "inbound" }),
+          step({ key: "Book the meeting", kind: "urgent" }),
+        ]}
+      />,
+    );
+    const slot = document.querySelector(".focus-card-move");
+    expect(slot).toHaveTextContent("Book the meeting");
+    expect(screen.getByText("+1 more")).toBeInTheDocument();
+  });
+
+  it("says no step is set and offers the caller's verb", () => {
+    render(<FocusCard status={status} add={<Button>Add task</Button>} />);
+    expect(screen.getByText(en["standing.next.none"])).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add task" })).toBeVisible();
+  });
+
+  it("draws no step slot for a record with none by nature", () => {
+    render(<FocusCard status={status} empty={null} />);
+    expect(screen.queryByText(en["standing.next.none"])).toBeNull();
+    expect(document.querySelector(".focus-card-step")).toBeNull();
+  });
+});
+
+describe("a reader who may not act", () => {
+  it("reads a statement where the verbs were, and keeps the set-aside", () => {
+    const onSnooze = vi.fn();
+    render(
+      <FocusCard
+        status={status}
+        statement="You can view this deal but not change it."
+        steps={[
+          step({
+            key: "Book the meeting",
+            kind: "urgent",
+            action: <Button>Create follow-up</Button>,
+            snooze: { onSnooze },
+          }),
+          step({
+            key: "mail",
+            kind: "inbound",
+            action: <Button>Create task</Button>,
+          }),
+        ]}
+      />,
+    );
+    expect(
+      screen.getByText("You can view this deal but not change it."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Create follow-up" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create task" })).toBeNull();
+    screen.getByRole("button", { name: en["standing.next.snooze"] }).click();
+    expect(onSnooze).toHaveBeenCalledOnce();
+  });
+
+  it("offers no Add with nothing next", () => {
+    render(
+      <FocusCard
+        status={status}
+        statement="This deal is archived and takes no changes."
+        add={<Button>Add task</Button>}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Add task" })).toBeNull();
+    expect(
+      screen.getByText("This deal is archived and takes no changes."),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("the status line", () => {
+  it("is the card's heading, with the driver beside the word", () => {
+    render(<FocusCard status={status} empty={null} />);
+    const heading = screen.getByRole("heading", { level: 2 });
+    expect(heading).toHaveTextContent("Slipping");
+    expect(heading).toHaveTextContent("No meeting");
+    expect(screen.getByRole("region")).toHaveAccessibleName(
+      heading.textContent ?? "",
+    );
+  });
+
+  it("labels the source only when a model wrote it", () => {
+    const { rerender } = render(<FocusCard status={status} empty={null} />);
+    expect(screen.queryByText(/Margince ·/)).toBeNull();
+    expect(screen.queryByText(en["standing.sources.records"])).toBeNull();
+    rerender(<FocusCard status={status} empty={null} modelSources={3} />);
+    expect(screen.getByText("Margince · 3 sources")).toBeInTheDocument();
+  });
+});
+
+describe("the signals", () => {
+  const many: FocusSignal[] = ["a", "b", "c", "d", "e"].map((key) => ({
+    key,
+    label: `Label ${key}`,
+    value: `Value ${key}`,
+  }));
+
+  it("shows at most four", () => {
+    render(<FocusCard status={status} empty={null} signals={many} />);
+    const strip = screen.getByRole("region", { name: en["focus.signals"] });
+    expect(within(strip).getAllByText(/^Label /)).toHaveLength(
+      FOCUS_SIGNAL_LIMIT,
+    );
+    expect(screen.queryByText("Label e")).toBeNull();
+  });
+
+  it("lights the signal the status rests on, and none for an unjudged status", () => {
+    const { rerender } = render(
+      <FocusCard status={status} empty={null} signals={many} driving="c" />,
+    );
+    const lit = document.querySelectorAll(".focus-card-signal[data-driving]");
+    expect(lit).toHaveLength(1);
+    expect(lit[0]).toHaveTextContent("Value c");
+    rerender(
+      <FocusCard
+        status={{ word: "Not assessed", tone: "neutral" }}
+        empty={null}
+        signals={many}
+        driving="c"
+      />,
+    );
+    expect(
+      document.querySelectorAll(".focus-card-signal[data-driving]"),
+    ).toHaveLength(0);
+  });
+
+  it("draws no strip with no signal", () => {
+    render(<FocusCard status={status} empty={null} />);
+    expect(
+      screen.queryByRole("region", { name: en["focus.signals"] }),
+    ).toBeNull();
+  });
+});
+
+describe("text held to two lines", () => {
+  it("opens in place when clipped, and closes again", () => {
+    // happy-dom lays nothing out: the text reads as taller than its box.
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains("clamped-text") ? 80 : 0;
+      },
+    );
+    render(
+      <ClampedText
+        text="The board stayed with their supplier."
+        className="note"
+      />,
+    );
+    const text = screen.getByText(/stayed with their supplier/);
+    expect(text).toHaveAttribute("data-clamped");
+    const more = screen.getByRole("button", { name: en["standing.noteMore"] });
+    expect(more).toHaveAttribute("aria-controls", text.id);
+    fireEvent.click(more);
+    expect(text).not.toHaveAttribute("data-clamped");
+    fireEvent.click(
+      screen.getByRole("button", { name: en["standing.noteLess"] }),
+    );
+    expect(text).toHaveAttribute("data-clamped");
+  });
+
+  it("offers no control for text that fits", () => {
+    render(<ClampedText text="Budget frozen" className="note" />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  // happy-dom loads no stylesheet, so the two-line cut is read off the sheet.
+  it("cuts clamped text at two lines", () => {
+    const css = readFileSync(join(here, "focuscard.css"), "utf8");
+    const rule = /\.clamped-text\[data-clamped\]\s*\{([^}]*)\}/.exec(css);
+    expect(rule?.[1]).toMatch(/(?:^|[\s;])line-clamp:\s*2;/);
+    expect(rule?.[1]).toMatch(/-webkit-line-clamp:\s*2;/);
+    expect(rule?.[1]).toMatch(/display:\s*-webkit-box;/);
+    expect(rule?.[1]).toMatch(/-webkit-box-orient:\s*vertical;/);
+    expect(rule?.[1]).toMatch(/overflow:\s*hidden;/);
+  });
+});

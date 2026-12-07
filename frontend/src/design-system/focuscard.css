@@ -1,0 +1,227 @@
+/* FocusCard: the status line as the heading, the next step as the largest
+   words on the card with one static tint behind it, the evidence, the signals
+   on a plate, and Details. The status tone arrives as --focus-mark,
+   --focus-ink and --focus-wash from readingtone.ts. Nothing here moves, so a
+   reader who asked for less motion has nothing to turn off. */
+
+.focus-card {
+  container-type: inline-size;
+}
+.focus-card > .focus-card-pane {
+  --focus-inset: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--focus-inset) var(--space-4);
+}
+@container (max-width: 520px) {
+  .focus-card > .focus-card-pane {
+    --focus-inset: var(--padPane);
+    gap: var(--space-3);
+  }
+}
+
+.focus-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+/* One line in the body face, larger than a caption and far under the step;
+   scoped under the head so it outranks the heading's own size rule. */
+.focus-card-head > .focus-card-status {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+  margin: 0;
+  font: var(--fontBodyLarge);
+  color: var(--textPrimary);
+  overflow-wrap: anywhere;
+}
+.focus-card-dot {
+  display: inline-block;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  background: var(--focus-mark);
+  vertical-align: 0.05em;
+}
+.focus-card-word {
+  font-weight: var(--fontWeightBold);
+  color: var(--focus-ink);
+}
+.focus-card-sep {
+  margin-inline: var(--space-2);
+  color: var(--textSecondary);
+}
+.focus-card-driver {
+  color: var(--textSecondary);
+}
+.focus-card-updated {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+/* The one point of light: a still tint from the step's start corner. */
+.focus-card-step {
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background-image: radial-gradient(
+    farthest-corner at 0 0,
+    var(--accentLight),
+    transparent 70%
+  );
+}
+.focus-card-move-body,
+.focus-card-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+.focus-card-move-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 22rem;
+  min-inline-size: 0;
+}
+.focus-card-move,
+.focus-card-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--textPrimary);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.focus-card-move {
+  font: var(--fontHeadingLarge);
+}
+@container (max-width: 520px) {
+  .focus-card-move {
+    font: var(--fontHeadingMedium);
+  }
+}
+.focus-card-row-title {
+  font: var(--fontHeadingXSmall);
+}
+/* The task's own words, cut at one line; the title attribute keeps the rest. */
+.focus-card-detail {
+  font: var(--fontBody);
+  color: var(--textPrimary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.focus-card-sub,
+.focus-card-none,
+.focus-card-statement {
+  margin: 0;
+  font: var(--fontBody);
+  color: var(--textSecondary);
+  overflow-wrap: anywhere;
+}
+.focus-card-none {
+  font: var(--fontHeadingSmall);
+  color: var(--textPrimary);
+}
+.focus-card-none-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+/* Sized to its verbs, so the cap is what lets it wrap on a narrow card. */
+.focus-card-verbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  max-inline-size: 100%;
+}
+.focus-card-more-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  list-style: none;
+}
+
+.focus-card-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-inline-size: 72ch;
+}
+.focus-card-evidence-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.focus-card-quote {
+  font: var(--fontBody);
+  color: var(--textPrimary);
+}
+
+/* ClampedText: two lines until Show more. */
+.clamped-text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.clamped-text[data-clamped] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.clamped-text-toggle {
+  align-self: flex-start;
+  margin-inline-start: -4px;
+  font: var(--fontBodySmall);
+}
+/* Two links on one line: Show more beside the caller's own. */
+.clamped-text-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.clamped-text-links > .clamped-text-toggle {
+  margin-inline-start: 0;
+}
+
+/* The signals run to the card's edges; two to a row on a phone. */
+.focus-card-pane > .stat-strip-wrap {
+  margin-inline: calc(-1 * var(--focus-inset));
+}
+@container (max-width: 520px) {
+  .focus-card-pane .stat-strip[data-density="plate"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* The signal the status word rests on carries the status's tone, over the
+   plate's own reset of a cell's ground. */
+.focus-card .focus-card-signal[data-driving] > .stat-card {
+  background-image: linear-gradient(var(--focus-wash), var(--focus-wash));
+  box-shadow: inset 0 2px 0 var(--focus-mark);
+}
+
+.focus-card-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-block-start: var(--space-3);
+}

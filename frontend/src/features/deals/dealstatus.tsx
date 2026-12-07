@@ -3,12 +3,16 @@ import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { RecordNextBar } from "../../components/latestinbound";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
-import { HowItStands } from "../../design-system/howitstands";
-import type { NextBarMore } from "../../design-system/nextbar";
+import {
+  FocusCard,
+  type FocusEvidence,
+  type FocusMore,
+  type FocusStep,
+} from "../../design-system/focuscard";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { activityDay } from "../../format/activitywhen";
 import { formatDayMonth } from "../../format/format";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -23,15 +27,16 @@ import {
   useSetAside,
   WrittenBy,
 } from "../records/record360";
+import { moveWords } from "./deal360/dealfocusmap";
 import type { DealStandingHead } from "./deal360/dealhowitstands";
 import { dealVerdictTone, verdictSourceCount } from "./deal360/dealstanding";
 import { ReminderDone, reminderToComplete } from "./dealmoveverb";
 import { useDealSignals } from "./dealsignals";
 import "./dealstatus.css";
 
-// The deal page's reading, read before a call. The next bar is the one move
-// the status card names, with the verb that performs it. How it stands is the
-// call the server reached and its first line of reasoning, with its receipts.
+// The deal page's reading, read before a call. The Focus card heads with the
+// call the server reached and its first line of reasoning, with its receipts,
+// then the one move the status card names, with the verb that performs it.
 // The brief is drawn in the board's drawer only. It says what has happened and
 // what the buyer wants, in prose with its sources, the rest behind a fold.
 //
@@ -76,26 +81,37 @@ export function useDealStatusCard(dealId: string, live: boolean) {
   });
 }
 
+/** The deal card's move as the Focus card takes it: the step with its verbs,
+ *  a statement in place of a verb this reader may not take, the records the
+ *  step cites, and what it rests on. */
+export type DealMoveFocus = Readonly<{
+  step?: FocusStep;
+  statement?: string;
+  about: readonly (string | null | undefined)[];
+  evidence?: FocusEvidence;
+}>;
+
 /**
- * The deal's reading on its Overview: the next move as a bar, How it stands,
- * then the written brief. How it stands is drawn in every state of the read,
- * because the stage ladder it carries is how the deal is moved. While the
- * card is pending or unreadable it says so in its own words.
+ * The deal's reading as a Focus card: its call and the move the card names.
+ * The card is drawn in every state of the read, because what it keeps behind
+ * Details is how the deal is moved. While the read is pending or unreadable
+ * its status says so in its own words.
  */
 export function DealStatusCardPanel({
   deal,
-  renderStanding,
+  renderFocus,
   onOpenEmail,
   more,
 }: Readonly<{
   deal: DealRef;
-  // How it stands, drawn by the page that holds the ladder's write path.
-  // Absent, the card draws the verdict alone, as the board's drawer does.
-  renderStanding?: (head: DealStandingHead) => ReactNode;
+  // The card drawn by the page that holds the ladder's write path and the
+  // deal's own reads. Absent, the call and the move alone, as the board's
+  // drawer draws them, with the written brief under them.
+  renderFocus?: (head: DealStandingHead, move: DealMoveFocus) => ReactNode;
   // Opens a cited message in the deal page's own email drawer.
   onOpenEmail?: (activityId: string) => void;
-  // The other open tasks, for the Next bar's tail.
-  more?: NextBarMore;
+  // The other open tasks, beside the step's verbs.
+  more?: FocusMore;
 }>) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -113,68 +129,76 @@ export function DealStatusCardPanel({
     onSuccess: (data) =>
       queryClient.setQueryData(["deal-status", deal.id], data),
   });
-  const card = status.data;
-  const standing =
-    renderStanding ?? ((head: DealStandingHead) => <VerdictOnly head={head} />);
-  if (card?.story) {
-    return (
-      <>
-        <DealNextBar
+  const card = status.data?.story ? status.data : undefined;
+  const move = useDealMoveFocus(deal.id, card, onOpenEmail);
+  // `story` is required on the wire, so a loaded card without one is not the
+  // shape the contract promises; saying so beats a verdict nobody reached.
+  const head = card
+    ? cardHead(card, deal, t, onOpenEmail)
+    : unreadHead(
+        deal,
+        t,
+        status.isSuccess ? t("deal360.unreadable") : undefined,
+      );
+  return (
+    <>
+      {renderFocus ? (
+        renderFocus(head, move)
+      ) : (
+        <CallAndMove head={head} move={move} more={more} />
+      )}
+      {move.failure && <ErrorLine error={move.failure} />}
+      {status.isError && <ErrorLine error={status.error} />}
+      {/* The record page says what the brief says through its Focus card and
+          its cards; the board's drawer has neither, so only it reads the
+          brief. */}
+      {card && !renderFocus ? (
+        <Briefing
           dealId={deal.id}
           card={card}
           onOpenEmail={onOpenEmail}
-          more={more}
+          onRewrite={() => rewrite.mutate()}
+          rewriting={rewrite.isPending}
         />
-        {standing(cardHead(card, deal, t, onOpenEmail))}
-        {/* The record page says what the brief says through How it stands and
-            its cards; the board's drawer has neither, so only it reads the
-            brief. */}
-        {renderStanding ? null : (
-          <Briefing
-            dealId={deal.id}
-            card={card}
-            onOpenEmail={onOpenEmail}
-            onRewrite={() => rewrite.mutate()}
-            rewriting={rewrite.isPending}
-          />
-        )}
-      </>
-    );
-  }
-  // `story` is required on the wire, so a loaded card without one is not the
-  // shape the contract promises; saying so beats a verdict nobody reached.
-  return (
-    <>
-      {standing(
-        unreadHead(
-          deal,
-          t,
-          status.isSuccess ? t("deal360.unreadable") : undefined,
-        ),
-      )}
-      {status.isError && <ErrorLine error={status.error} />}
+      ) : null}
     </>
   );
 }
 
-// The verdict without the deal page's ladder and figures. A read with no
-// instant of its own has no day to head the card with, so it draws nothing.
-function VerdictOnly({ head }: Readonly<{ head: DealStandingHead }>) {
-  const { locale } = useLocale();
-  const zone = useViewerZone();
+// The call and the move without the deal page's signals and Details. A read
+// with no instant of its own has no call to show, so it draws nothing.
+function CallAndMove({
+  head,
+  move,
+  more,
+}: Readonly<{
+  head: DealStandingHead;
+  move: DealMoveFocus;
+  more?: FocusMore;
+}>) {
   if (!head.readAt) {
     return null;
   }
   return (
-    <HowItStands
-      date={formatDayMonth(head.readAt, locale, zone)}
-      verdict={head.verdict}
-      sources={head.sources}
+    <FocusCard
+      status={{
+        word: head.verdict.word,
+        tone: head.verdict.tone,
+        driver: head.verdict.sentence,
+      }}
+      modelSources={
+        head.sources.by === "model" ? head.sources.count : undefined
+      }
+      receipts={head.receipts}
+      steps={move.step ? [move.step] : []}
+      statement={move.statement}
+      evidence={move.evidence}
+      more={more}
     />
   );
 }
 
-/** The head of How it stands when no card is on hand: the archived deal, a
+/** The head of the Focus card when no card is on hand: the archived deal, a
  *  read in flight or one that failed. Nothing model-written is claimed. */
 export function unreadHead(
   deal: Pick<DealRef, "stalled">,
@@ -207,19 +231,17 @@ function cardHead(
     verdict: {
       word: verdictLabel(card.verdict.standing, t),
       tone: dealVerdictTone(card.verdict.standing),
-      // The lead line keeps its receipts: it is the sentence a reader is most
-      // likely to challenge.
-      sentence: lead ? (
-        <>
-          {lead.text}
-          <Citations
-            evidence={lead.evidence}
-            onOpenRecord={openCitation}
-            onOpenEmail={onOpenEmail}
-          />
-        </>
-      ) : undefined,
+      sentence: lead?.text,
     },
+    // The lead line keeps its receipts: it is the sentence a reader is most
+    // likely to challenge.
+    receipts: lead ? (
+      <Citations
+        evidence={lead.evidence}
+        onOpenRecord={openCitation}
+        onOpenEmail={onOpenEmail}
+      />
+    ) : undefined,
     standing: card.verdict.standing,
     // The indigo pill claims a model wrote the call; the structured fallback
     // wrote this one when it did not.
@@ -368,25 +390,22 @@ function verdictLabel(
   return key ? t(key) : standing;
 }
 
-// The move the briefing names, as the bar at the top of the Overview. The
-// reason is the ask, the first line of evidence is why, and the verb performs
-// it. A move with no verb of its own can still be snoozed.
-function DealNextBar({
-  dealId,
-  card,
-  onOpenEmail,
-  more,
-}: Readonly<{
-  dealId: string;
-  card: DealStatusCard;
-  onOpenEmail?: (activityId: string) => void;
-  more?: NextBarMore;
-}>) {
+// The move the briefing names, as the Focus card's step. The reason is the
+// ask, the first line of evidence is what it rests on, and the verb performs
+// it. A move with no verb of its own can still be set aside. A move this
+// reader may not take is a statement of why, never a refused verb.
+function useDealMoveFocus(
+  dealId: string,
+  card: DealStatusCard | undefined,
+  onOpenEmail?: (activityId: string) => void,
+): DealMoveFocus & Readonly<{ failure?: Error | null }> {
   const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
   const notNow = useDealMoveSetAside(dealId);
-  const move = card.next;
-  if (!move) {
-    return <RecordNextBar more={more} />;
+  const move = card?.next;
+  if (!card || !move) {
+    return { about: [], failure: notNow.failure };
   }
   // Only the message the buyer is owed an answer to opens in the email
   // drawer. A task or a meeting the move cites is not a message.
@@ -402,36 +421,44 @@ function DealNextBar({
     ? source
     : undefined;
   const snooze = move.fingerprint ? notNow.deferOf(move.fingerprint) : null;
-  return (
-    <>
-      <RecordNextBar
-        // The deal's ladder already weighs its requests, so its move keeps
-        // the bar and what just came in sits above it.
-        urgent
-        about={[source, ...move.evidence.map((row) => row.activity_id)]}
-        title={move.reason}
-        sub={move.evidence[0]?.text}
-        insight={
-          message && onOpenEmail ? (
-            <Button variant="link" onClick={() => onOpenEmail(message)}>
-              {t("deal.standing.next.openMessage")}
-            </Button>
-          ) : undefined
-        }
-        action={dealMoveVerb(dealId, card, move)}
-        snooze={
-          snooze
-            ? { onSnooze: snooze.onDefer, pending: snooze.pending }
-            : undefined
-        }
-        more={more}
-      />
-      {notNow.failure && <ErrorLine error={notNow.failure} />}
-    </>
-  );
+  const [basis] = move.evidence;
+  const words = moveWords(move.reason);
+  return {
+    step: {
+      key: move.fingerprint ?? "deal-move",
+      // The deal's ladder already weighs its requests, so its move keeps
+      // the slot over what just came in.
+      kind: "urgent",
+      title: words.title,
+      sub: words.why,
+      action: move.blocked_reason
+        ? undefined
+        : dealMoveVerb(dealId, card, move),
+      snooze: snooze
+        ? { onSnooze: snooze.onDefer, pending: snooze.pending }
+        : undefined,
+    },
+    statement: move.blocked_reason,
+    about: [source, ...move.evidence.map((row) => row.activity_id)],
+    evidence: basis && {
+      head: basis.occurred_at
+        ? activityDay(
+            basis.occurred_at,
+            basis.occurred_precision,
+            locale,
+            zone,
+            formatDayMonth,
+          )
+        : undefined,
+      quote: basis.text,
+      onOpen: message && onOpenEmail ? () => onOpenEmail(message) : undefined,
+      openLabel: t("deal.standing.next.openMessage"),
+    },
+    failure: notNow.failure,
+  };
 }
 
-/** The verb the deal's Next bar draws, or none when the move has no control. */
+/** The verb the deal's step draws, or none when the move has no control. */
 function dealMoveVerb(
   dealId: string,
   card: DealStatusCard,

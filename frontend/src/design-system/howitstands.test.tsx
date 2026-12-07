@@ -134,19 +134,6 @@ describe("How it stands", () => {
     );
   });
 
-  // happy-dom loads no stylesheet, so the two-line cut is read off the sheet.
-  it("cuts a clamped note at two lines", () => {
-    const css = readFileSync(join(here, "howitstands.css"), "utf8");
-    const rule = /\.standing-sheet-note\[data-clamped\]\s*\{([^}]*)\}/.exec(
-      css,
-    );
-    expect(rule?.[1]).toMatch(/(?:^|[\s;])line-clamp:\s*2;/);
-    expect(rule?.[1]).toMatch(/-webkit-line-clamp:\s*2;/);
-    expect(rule?.[1]).toMatch(/display:\s*-webkit-box;/);
-    expect(rule?.[1]).toMatch(/-webkit-box-orient:\s*vertical;/);
-    expect(rule?.[1]).toMatch(/overflow:\s*hidden;/);
-  });
-
   it("offers no control for a note that fits", () => {
     render(
       <HowItStands

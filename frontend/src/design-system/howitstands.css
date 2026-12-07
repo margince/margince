@@ -84,25 +84,13 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-.standing-sheet-note[data-clamped] {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
 .standing-sheet-note-toggle {
   align-self: flex-start;
   margin-inline-start: -4px;
   font: var(--fontBodySmall);
 }
-/* Two links on one line: Show more beside the way into History. */
-.standing-sheet-note-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-.standing-sheet-note-links > .standing-sheet-note-toggle {
+/* Open in History sits beside Show more, on the toggle's line. */
+.clamped-text-links > .standing-sheet-note-toggle {
   margin-inline-start: 0;
 }
 /* The newest thing said on the record, in a recess under the call so it reads

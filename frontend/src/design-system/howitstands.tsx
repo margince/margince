@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Badge } from "./atoms";
+import { ClampedText } from "./focuscard";
 import { Heading } from "./heading";
-import { useLineClamped } from "./lineclamp";
 import { Panel } from "./panel";
 import { type ReadingTone, readingColours } from "./readingtone";
 import "./howitstands.css";
@@ -136,7 +136,12 @@ export function HowItStands({
             {verdict.sentence && citations && citations.length > 0 ? (
               <Citations citations={citations} />
             ) : null}
-            {verdict.note ? <ClampedText text={verdict.note} /> : null}
+            {verdict.note ? (
+              <ClampedText
+                text={verdict.note}
+                className="standing-sheet-note"
+              />
+            ) : null}
             {latest ? <LatestWord latest={latest} /> : null}
           </div>
           {(dims || besideRing) && (
@@ -193,6 +198,7 @@ function LatestWord({ latest }: Readonly<{ latest: StandingLatest }>) {
       </p>
       <ClampedText
         text={latest.text}
+        className="standing-sheet-note"
         tail={
           latest.onOpen && (
             <button
@@ -206,49 +212,6 @@ function LatestWord({ latest }: Readonly<{ latest: StandingLatest }>) {
         }
       />
     </div>
-  );
-}
-
-// The whole text stays in the card: the clamp only shortens it, and the
-// control shows only when the clamp hides something.
-function ClampedText({
-  text,
-  tail,
-}: Readonly<{ text: string; tail?: ReactNode }>) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const [setBox, clipped] = useLineClamped(open, text);
-  const textId = useId();
-  const toggle = (clipped || open) && (
-    <button
-      type="button"
-      className="link-button standing-sheet-note-toggle"
-      aria-expanded={open}
-      aria-controls={textId}
-      onClick={() => setOpen(!open)}
-    >
-      {t(open ? "standing.noteLess" : "standing.noteMore")}
-    </button>
-  );
-  return (
-    <>
-      <p
-        ref={setBox}
-        id={textId}
-        className="standing-sheet-note"
-        data-clamped={open ? undefined : ""}
-      >
-        {text}
-      </p>
-      {tail ? (
-        <span className="standing-sheet-note-links">
-          {toggle}
-          {tail}
-        </span>
-      ) : (
-        toggle
-      )}
-    </>
   );
 }
 

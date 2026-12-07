@@ -2,13 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { useIdempotencyKey } from "../../api/idempotencykey";
+import { useEmployerSummary } from "../../components/contactemployersummary";
 import {
   LatestInboundLine,
   useLatestInbound,
   useLatestInboundRead,
 } from "../../components/latestinbound";
 import { useRailRename } from "../../components/railfield";
-import { useEmployerSummary } from "../../components/contactemployersummary";
 import { RecordGone } from "../../components/recordgone";
 import { ViewOnly } from "../../components/viewonly";
 import { ErrorLine } from "../../design-system/errorline";
