@@ -26,7 +26,7 @@ func personalMailResponsibilitySQL(owner *ids.UUID, identities string, arg func(
 		return "(a.kind <> 'email' OR " + soleDirectSeatSQL(identities) + " IS NOT NULL)"
 	}
 	seat := fmt.Sprintf("$%d::uuid", arg(*owner))
-	return fmt.Sprintf("(a.kind = 'email' AND a.id = ANY (%s) AND %s = %s)",
+	return fmt.Sprintf("(a.kind = 'email' AND a.id IN (SELECT unnest(%s)) AND %s = %s)",
 		storekit.DirectMailActivitiesSQL(identities, seat, waitingMailCutoffSQL(asOf, days), heldRequestIDsSQL()), soleDirectSeatSQL(identities), seat)
 }
 

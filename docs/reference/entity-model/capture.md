@@ -882,7 +882,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## channel_connection
 
-25 columns · primary key `(id)` · referenced by 4 foreign keys
+26 columns · primary key `(id)` · referenced by 4 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -900,6 +900,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `events_credential_ref` | `text` |  |  |
 | `last_polled_at` | `timestamp with time zone` |  |  |
 | `last_update_at` | `timestamp with time zone` |  |  |
+| `legal_entity_id` | `uuid` |  | Points at `legal_entity.id`. |
 | `owner_user_id` | `uuid` |  | Points at `app_user.id`. |
 | `ownership` | `text`, default `'workspace'::text` | yes | One of `workspace`, `member`. |
 | `parent_connection_id` | `uuid` |  | Points at `channel_connection.id`. |
@@ -917,6 +918,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | Columns | Table | When the parent goes |
 |---|---|---|
 | `connected_by` | `app_user` | the parent cannot be deleted while this row points at it |
+| `legal_entity_id` | `legal_entity` | the parent cannot be deleted while this row points at it |
 | `owner_user_id` | `app_user` | the parent cannot be deleted while this row points at it |
 | `parent_connection_id` | `channel_connection` | the parent cannot be deleted while this row points at it |
 | `seat_id` | `capture_connection` | the parent cannot be deleted while this row points at it |
@@ -946,7 +948,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `home_read_fence_business_connection`: `AFTER UPDATE FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
-- `trg_channel_connection_updated`: `BEFORE UPDATE FOR EACH ROW WHEN (((((to_jsonb(old.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') IS DISTINCT FROM (((to_jsonb(new.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at'))) EXECUTE FUNCTION set_updated_at_bump_version()`
+- `trg_channel_connection_updated`: `BEFORE UPDATE FOR EACH ROW WHEN ((((((to_jsonb(old.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') - 'legal_entity_id') IS DISTINCT FROM ((((to_jsonb(new.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') - 'legal_entity_id'))) EXECUTE FUNCTION set_updated_at_bump_version()`
 
 ## raw_capture
 

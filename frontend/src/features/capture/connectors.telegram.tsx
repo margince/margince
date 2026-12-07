@@ -26,6 +26,7 @@ import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BOT_COPY, type BotProvider } from "./botcopy";
 import { channelConnectionsNotConfigured } from "./channelconfiguration";
+import { BotEntity } from "./connectors.botentity";
 import { pollStopped } from "./connectors.businesshealth";
 import { BotRetryOutcome, useBotRetry } from "./connectors.telegramretry";
 import { TelegramSetupDialog } from "./connectors.telegramsetup";
@@ -235,7 +236,15 @@ function BotConnectionRow({
             </>
           ) : undefined
         }
-      />
+      >
+        {/* Only a Telegram bot talks to customers, so only it needs a company. */}
+        {provider === "telegram" && (
+          <BotEntity
+            connection={connection}
+            name={t(BOT_COPY[provider].name)}
+          />
+        )}
+      </ProviderRow>
     </div>
   );
 }

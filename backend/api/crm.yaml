@@ -18324,6 +18324,46 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /channel-connections/{id}/legal-entity:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Connectors]
+      operationId: setChannelConnectionLegalEntity
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Choose the legal entity a bot connection speaks for.
+      description: |
+        Messages the bot files from now on are recorded for this entity, and a reply through the
+        bot goes out for it. The consent check reads a customer's message to the bot as evidence for
+        this entity only. A message that already has an entity keeps it. An older message without
+        one gets the bot's entity when the background backfill reaches it, so a bot moved before then
+        gives it the new entity. Evidence is kept per entity, so after a move a reply to such a
+        customer can be refused. Admin only, in a signed-in session. An unknown or archived entity is refused with `422`
+        `unknown_legal_entity`. A Telegram Business account is not a bot connection, so its id
+        answers `404`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetChannelConnectionLegalEntityRequest' }
+      responses:
+        '200':
+          description: The connection as it now stands.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChannelConnection' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: 'This deployment serves no messaging channels (`code: channel_connections_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /channel-connections/{id}/retry:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -51319,6 +51359,14 @@ components:
         lastPolledAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.' }
         lastUpdateAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent poll that brought an update. }
         pollingStopped: { type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.' }
+        legalEntityId:
+          type: string
+          format: uuid
+          readOnly: true
+          description: >-
+            The legal entity the bot speaks for: the one an admin chose with
+            `setChannelConnectionLegalEntity`, else the default entity. Messages it files are
+            recorded for this entity, and a reply through it goes out for it.
     TelegramBotSetup:
       type: object
       description: What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again.
@@ -51329,6 +51377,12 @@ components:
         businessMode: { type: boolean, description: 'BotFather''s Business Mode (`can_connect_to_business`). Needed only for Telegram Business accounts linked through Chat Automation.' }
         webhookRegistered: { type: boolean, description: 'A webhook is set on the bot. Telegram refuses polling while it is set.' }
         pendingUpdates: { type: integer, minimum: 0, description: 'Updates Telegram holds that no reader has taken yet. A number that keeps growing means updates arrive faster than they are taken, or are not taken at all.' }
+    SetChannelConnectionLegalEntityRequest:
+      type: object
+      additionalProperties: false
+      required: [legalEntityId]
+      properties:
+        legalEntityId: { type: string, format: uuid, description: 'A live entity from `listLegalEntities`.' }
     UpdateBusinessChatCaptureRequest:
       type: object
       additionalProperties: false
@@ -68346,6 +68400,14 @@ components:
         scheduled_tz:
           type: string
           description: The IANA zone the human picked the moment in, kept so it re-renders as meant.
+        channel_provider:
+          type: string
+          description: >-
+            Set on a channel reply the consent check refused, which is held for Send anyway on
+            its review. It names the network the reply goes out on. Such a reply has no subject
+            and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the
+            recipient is resolved from it when the reply is sent. It cannot be edited or moved
+            here; its review sends it, now or later, or it is canceled.
         subject: { type: string }
         to: { type: array, items: { type: string, format: email } }
         cc: { type: array, items: { type: string, format: email } }
@@ -83548,6 +83610,9 @@ components:
         reason_code: { type: string }
         explanation: { type: string }
         warning_version: { type: string }
+        channel_reply:
+          type: boolean
+          description: The held message is a channel reply. It has no subject and no markup, so a correction changes its body only.
       additionalProperties: false
 
     CorrectCommunicationWordingRequest:
@@ -83556,9 +83621,12 @@ components:
       properties:
         version: { type: integer, format: int64, minimum: 1 }
         expected_wording: { type: string, pattern: '^[a-f0-9]{64}$' }
-        subject: { type: string, minLength: 1, maxLength: 998 }
+        subject:
+          type: string
+          maxLength: 998
+          description: Required for a mail. Empty for a held channel reply (`channel_reply`), which has no subject; a subject there answers `422`.
         body: { type: string, minLength: 1, maxLength: 1000000 }
-        html_body: { type: string, maxLength: 1000000 }
+        html_body: { type: string, maxLength: 1000000, description: 'Empty for a held channel reply, which is text only.' }
         meaning_unchanged:
           type: boolean
           description: The original approver attests that only spelling or punctuation changed and meaning is unchanged.

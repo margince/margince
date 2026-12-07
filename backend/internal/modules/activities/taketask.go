@@ -213,12 +213,13 @@ const (
 	replyTaskArg   = "reply_task"
 )
 
-// businessReplyReaderSQL is true when seat reads the business account of the
-// reply task aliased task.
+// businessReplyReaderSQL is true when seat reads the live business account of
+// the reply task aliased task. A task of an ended account goes to nobody.
 func businessReplyReaderSQL(task, seat string) string {
 	return fmt.Sprintf(`EXISTS (
 		SELECT 1 FROM channel_connection account JOIN capture_connection reply_claim_box ON reply_claim_box.id = account.seat_id
-		WHERE account.id = %s.business_chat_link_id AND %s)`, task, auth.SeatReadsSharedMailboxSQL("reply_claim_box", seat))
+		WHERE account.id = %s.business_chat_link_id AND account.archived_at IS NULL
+		  AND account.status IN ('connected', 'reauth_required') AND %s)`, task, auth.SeatReadsSharedMailboxSQL("reply_claim_box", seat))
 }
 
 // TakeableTask reports whether a stored activity is an open task nobody holds

@@ -155,7 +155,7 @@ func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot Chan
 			return err
 		}
 		if bot.ID != current.ChannelID {
-			if err := archiveBusinessConnectionsOfTx(ctx, tx, current.ID); err != nil {
+			if err := archiveBusinessConnectionsOfTx(ctx, tx, current.ID, s.replyWork); err != nil {
 				return err
 			}
 		}
@@ -255,7 +255,7 @@ func (s *ChannelStore) archiveDisconnected(ctx context.Context, current channelR
 			channelAuditImage(current.ChannelConnection), channelAuditImage(after)); err != nil {
 			return err
 		}
-		return archiveBusinessConnectionsOfTx(ctx, tx, after.ID)
+		return archiveBusinessConnectionsOfTx(ctx, tx, after.ID, s.replyWork)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The lock resolved a LIVE row — an already-archived or absent one fails
@@ -278,7 +278,7 @@ func (s *ChannelStore) readChannelRow(ctx context.Context, id ids.UUID) (channel
 			 FROM channel_connection WHERE id = $1 AND archived_at IS NULL AND `+botConnectionRow, id)
 		var address *string
 		if err := row.Scan(&out.ID, &out.Provider, &out.ChannelID, &out.ChannelLabel, &address,
-			&out.Status, &out.Version, &out.CreatedAt, &out.UpdatedAt, &out.EventsSecretSet, &out.LastPolledAt, &out.LastUpdateAt, &credentialRef, &eventsRef); err != nil {
+			&out.Status, &out.Version, &out.CreatedAt, &out.UpdatedAt, &out.EventsSecretSet, &out.LastPolledAt, &out.LastUpdateAt, &out.LegalEntityID, &credentialRef, &eventsRef); err != nil {
 			return err
 		}
 		if address != nil {

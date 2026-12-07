@@ -397,3 +397,4 @@
 1796168303_an_accounting_customer_domain_has_the_shared_text_limit.down.sql | * | restores the two text-bound triggers on finance_external_customer as they stood before; no existing row is changed
 1796633356_a_read_names_a_missing_model_or_lookup.down.sql | company_technical_state, site_read | runs only on a rollback and rewrites only rows holding the two values this migration added, a no-model read failure and the lanes of an installation with no technical lookup, which existed only since this release
 1796633357_a_read_names_a_missing_model_or_lookup_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1796640500_a_bot_connection_speaks_for_a_legal_entity.down.sql | * | the down migration recreates the version trigger and drops one column; it changes no row

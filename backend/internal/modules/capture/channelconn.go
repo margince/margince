@@ -85,10 +85,9 @@ const (
 // workspace's bot names this. It never assumes one live row per provider.
 const botConnectionRow = "account_id IS NULL AND parent_connection_id IS NULL"
 
-// channelConnectionColumns is the read shape, spelled once so every scan
-// agrees with every select.
-const channelConnectionColumns = `id, provider, channel_id, channel_label, address, status, version, created_at, updated_at,
-	events_credential_ref IS NOT NULL, last_polled_at, last_update_at`
+// channelConnectionColumns is the read shape scanChannelConnection scans.
+var channelConnectionColumns = `id, provider, channel_id, channel_label, address, status, version, created_at, updated_at,
+	events_credential_ref IS NOT NULL, last_polled_at, last_update_at, ` + storekit.ChannelEntitySQL("channel_connection")
 
 // ChannelConnection is one channel binding as read back. No vault ref rides this
 // shape: the bot token lives sealed in the vault, addressed by a ref no caller
@@ -118,6 +117,8 @@ type ChannelConnection struct {
 	// is not polled, and before the first poll.
 	LastPolledAt *time.Time
 	LastUpdateAt *time.Time
+	// LegalEntityID is the entity the connection speaks for (storekit.ChannelEntitySQL).
+	LegalEntityID *ids.UUID
 }
 
 // pollStoppedAfter is four missed ticks of the thirty-second telegram_poll_sweep
@@ -193,6 +194,8 @@ type ChannelStore struct {
 	// zalo checks an Official Account's credentials before they are saved.
 	// Nil refuses the Zalo connect and the replacement of its credentials.
 	zalo *zalo.Client
+	// replyWork closes a business account's reply tasks when it disconnects.
+	replyWork ReplyWorkCloser
 }
 
 // NewChannelStore wires the channel-connection store. vault may be nil when the
@@ -441,6 +444,7 @@ func channelAuditImage(c ChannelConnection) map[string]any {
 		"address":           c.Address,
 		"status":            c.Status,
 		"events_secret_set": c.EventsSecretSet,
+		"legal_entity_id":   c.LegalEntityID,
 	}
 }
 
@@ -448,7 +452,7 @@ func scanChannelConnection(r pgx.Row) (ChannelConnection, error) {
 	var c ChannelConnection
 	var address *string
 	err := r.Scan(&c.ID, &c.Provider, &c.ChannelID, &c.ChannelLabel, &address,
-		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt)
+		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt, &c.LegalEntityID)
 	if address != nil {
 		c.Address = *address
 	}

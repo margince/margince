@@ -137,3 +137,26 @@ it("keeps a plain-only message plain after a wording correction", async () => {
   await waitFor(() => expect(saved).toHaveBeenCalledOnce());
   expect(submitted).toMatchObject({ body: "Thank you!", html_body: "" });
 });
+
+// A channel reply is text only, so its correction has no subject to fill.
+it("corrects a channel reply's body with no subject", async () => {
+  draw(vi.fn(), {
+    ...approved,
+    subject: "",
+    html_body: "",
+    channel_reply: true,
+  });
+  const user = userEvent.setup();
+  expect(screen.queryByRole("textbox", { name: "Subject" })).toBeNull();
+  await user.type(screen.getByRole("textbox", { name: "Body" }), "!");
+  await user.click(
+    screen.getByRole("checkbox", {
+      name: /only spelling or punctuation changed/i,
+    }),
+  );
+  expect(
+    screen.getByRole("button", {
+      name: englishCopy["directSend.correctionSave"],
+    }),
+  ).not.toBeDisabled();
+});

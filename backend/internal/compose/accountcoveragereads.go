@@ -65,10 +65,10 @@ func scopedPopulation(ctx context.Context, pop *coveragePopulation) (*coverageSc
 }
 
 // baseValue renders the deal's value in the installation currency under alias
-// d, NULL where the reader's field mask withholds the amount.
+// d, NULL where the reader's field mask withholds the amount or its currency.
 func (scope *coverageScope) baseValue(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) (string, error) {
 	asOf := fmt.Sprintf("$%d::timestamptz", scope.arg(pop.now))
-	return auth.MaskedExpressionSQL(ctx, tx, tableDeal, "amount_minor", "d",
+	return auth.MaskedDerivedSQL(ctx, tx, tableDeal, "amount_minor_base", "d",
 		deals.BaseValueSQL(asOf, installationBaseCurrencySQL, "d"), scope.arg)
 }
 

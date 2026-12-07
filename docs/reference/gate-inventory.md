@@ -210,6 +210,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `ratelimitreference_test.go` | H3 | TestRateLimitReferenceMatchesTheEnforcedConstructors derives the reference from every fixed-window limiter constructor and the configurable form defaults. |
 | `rbacvocabulary_test.go` | H3 | The RBAC vocabulary is declared in the contract and restated in Go, and the two must not drift. |
 | `recordkindopenlist_test.go` | H3 | A column that names a kind of record accepts an extension's kind only when a writer puts one there. |
+| `refusalfindings_test.go` | H3 | Every refusal the consent engine can return has its own sentence in the composer. |
 | `regionalformats_test.go` | H3 | The store validates through the generated read enum. |
 | `releasepublisheroption_test.go` | H2 | _(no doc comment)_ |
 | `reopenconditionparity_test.go` | H3 | What a snooze may wait for is spelled in four places, and all four must agree. |

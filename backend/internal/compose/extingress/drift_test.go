@@ -162,6 +162,8 @@ var waivedActivityFields = gatekit.Waive(map[string]string{
 		"that routes its authenticated conversation to a reader team",
 	"businessChatCustomerKeys": "empty for an extension. The adapter derives these scoped keys from its " +
 		"verified customer identities so a record cannot claim another conversation",
+	"through":       "zero for an extension. A unit keys its records under its own source and files through no channel_connection row whose legal entity could be stamped",
+	"legalEntity":   "unexported, and read by the sink from the connection named in through, so a record cannot name the company it speaks for",
 	"memberOwned":   "unexported, and derived from the binding FileChatMessage is handed: a source is member-owned when it pins a posture, which is a declaration an operator reads and no record can state",
 	"pinnedPosture": "unexported, and copied from the declared source's IngressSource.PinnedPosture onto the chat binding. A unit stating it per record could pick the widest posture its declaration allows",
 	"judged": "unexported, and the sink sets it from Envelope. A unit stating it would state the " +

@@ -43,6 +43,8 @@ const isRelinkKind = (type: string): type is RelinkKind =>
 function composerCanCarry(send: ScheduledSend): boolean {
   return (
     (send.status === "scheduled" || send.status === "held") &&
+    // A held channel reply is sent from its review; the mail composer cannot carry it.
+    !send.channel_provider &&
     !send.marketing_purpose &&
     !send.consent_purpose &&
     !send.evidence &&

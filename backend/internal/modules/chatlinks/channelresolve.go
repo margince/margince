@@ -16,11 +16,10 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
 )
 
-// identityOf turns what a member typed into the text the chat can look a
-// channel up by. A pasted Slack or Teams link becomes its channel identity,
-// and a link that names another channel or tenant is refused as not found.
-// Every other text, including a link to any other host, is only trimmed,
-// because a name is matched later. parsed says the text was a channel link.
+// identityOf turns a typed channel name or link into the text the chat looks a
+// channel up by. A link naming two channels, or a Teams link to another tenant,
+// is refused. A Slack link's team is not compared: the bot reads by ID with its
+// own token. Other text is only trimmed; parsed says it was a channel link.
 func identityOf(ctx context.Context, chat Chat, provider, raw string) (identity string, parsed bool, err error) {
 	text := strings.TrimSpace(raw)
 	link, ok := httpsLink(text)
@@ -31,7 +30,7 @@ func identityOf(ctx context.Context, chat Chat, provider, raw string) (identity 
 	host := strings.ToLower(link.Hostname())
 	switch {
 	case provider == ProviderSlack && slackHost(host):
-		identity, err = slackIdentity(link, segments, text)
+		identity, err = slackIdentity(link, host, segments, text)
 	case provider == ProviderTeams && host == "teams.microsoft.com":
 		identity, err = teamsIdentity(ctx, chat, link, segments, text)
 	default:
@@ -53,13 +52,17 @@ func slackHost(host string) bool {
 	return host == "slack.com" || strings.HasSuffix(host, ".slack.com")
 }
 
-// slackIdentity takes the ID from /archives/<ID> or the channel parameter.
+// slackIdentity takes the ID from /archives/<ID>, from the web client's
+// address bar (app.slack.com/client/<team>/<ID>) or from the channel parameter.
 // When a link carries both, they must agree. Slack spells every channel ID in
 // upper case, and the bot reads the channel back by that spelling.
-func slackIdentity(link *url.URL, segments []string, text string) (string, error) {
+func slackIdentity(link *url.URL, host string, segments []string, text string) (string, error) {
 	fromPath := ""
-	if len(segments) >= 2 && segments[0] == "archives" {
+	switch {
+	case len(segments) >= 2 && segments[0] == "archives":
 		fromPath = strings.ToUpper(segments[1])
+	case host == "app.slack.com" && len(segments) >= 3 && segments[0] == "client" && segments[2] != "":
+		fromPath = strings.ToUpper(segments[2])
 	}
 	fromQuery := strings.ToUpper(link.Query().Get("channel"))
 	switch {

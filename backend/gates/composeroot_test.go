@@ -212,11 +212,15 @@ const (
 	// Raised by 11 for the deal owner hand-over of a deal's open system tasks and
 	// the nightly check's repair of one it missed.
 	// Raised by 5 for the poll time the Telegram poll worker records.
+	// Raised by 38 for the approval sight check over a page of decided plans.
+	// It reads each record type once for the page, not once per plan.
 	// Raised by 167 production lines when the state each composition owns met
 	// main's in the merge.
 	// Raised by 16 for the VAT enqueue a store built before WithVatChecking
 	// resolves when a number lands.
-	composeRootProductionLines = 234_314
+	// Raised by 3 production lines measured when main's newest commits met this
+	// tree in the merge.
+	composeRootProductionLines = 234_358
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -265,13 +269,18 @@ const (
 	// the unexported nightly check, the overnight sweep and the decision seam.
 	// Raised by 69 test lines for the poll-time cases, which drive the
 	// unexported Telegram poll worker.
+	// Raised by 101 test lines for the decided-plan page cost and the win-chance
+	// generic-plan cases. They drive the unexported sight check and evidence read.
 	// Raised by 7 test lines for the site-read case with no AI model, which
 	// drives the unexported crawl diagnosis.
+	// Raised by 3 test lines for the shared snapshot reader masked on the
+	// currency alone, which reuses the unexported forecast fixture.
 	// Raised by the per-test state and t.Parallel lines that let every root
 	// compose test run in parallel, met with main's in the merge.
 	// Raised by 73 for the late VAT binding cases and the composed-kind posture
 	// case, which drive the unexported store queues and job registry.
-	composeRootTestLines = 369_479
+	// Raised by 2 for develop's two root tests that now run in parallel too.
+	composeRootTestLines = 369_585
 )
 
 // A read under these floors stopped early or read the wrong place, and would
