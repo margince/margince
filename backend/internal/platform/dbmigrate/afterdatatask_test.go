@@ -34,6 +34,9 @@ func TestAMalformedAfterDataTaskMarkerFailsLoad(t *testing.T) {
 		"no space":      "--pgmigrate:after-data-task core/1_a\nSELECT 1;",
 		"in prose":      "-- see pgmigrate:after-data-task for why\nSELECT 1;",
 		"after a colon": "-- pgmigrate:after-data-task: core/1_a\nSELECT 1;",
+		"underscores":   "-- pgmigrate:after_data_task core/1_a\nSELECT 1;",
+		"capitals":      "-- pgmigrate:After-Data-Task core/1_a\nSELECT 1;",
+		"a lost dash":   "-- pgmigrate:after-datatask core/1_a\nSELECT 1;",
 	} {
 		fsys := fstest.MapFS{
 			"core/0001_gated.up.sql":   {Data: []byte(sql)},

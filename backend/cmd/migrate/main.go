@@ -119,11 +119,13 @@ func runMigration(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	if err != nil {
 		return err
 	}
-	core.DataTaskDone = datatask.Ledger(compose.DataTasks())
+	taskDone := datatask.Ledger(compose.DataTasks())
+	core.DataTaskDone = taskDone
 	custom, err := migrations.Custom()
 	if err != nil {
 		return err
 	}
+	custom.DataTaskDone = taskDone
 
 	commands := map[string]func() error{
 		"up": func() error {
@@ -133,6 +135,9 @@ func runMigration(ctx context.Context, args []string, stdout, stderr io.Writer) 
 			exts, err := dbmigrate.ExtensionNamespaces(composition.Extensions())
 			if err != nil {
 				return err
+			}
+			for i := range exts {
+				exts[i].DataTaskDone = taskDone
 			}
 			return up(ctx, conn, resolved, core, custom, exts, *statementTimeout, stdout)
 		},

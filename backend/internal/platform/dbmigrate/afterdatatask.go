@@ -19,7 +19,11 @@ import (
 // its own: `-- pgmigrate:after-data-task core/<second>_<name>`.
 const AfterDataTaskMarker = "-- pgmigrate:after-data-task"
 
-const afterDataTaskWord = "pgmigrate:after-data-task"
+// afterDataTaskWord is the marker word with case, dashes, underscores and
+// spaces folded away, so a near spelling is refused rather than ignored.
+const afterDataTaskWord = "pgmigrate:afterdatatask"
+
+var markerFold = strings.NewReplacer("-", "", "_", "", " ", "", "\t", "")
 
 // DataTaskDone reports whether the data task with this ID finished at the
 // version this binary runs. cmd/migrate wires the worker's catalog; a nil one
@@ -41,7 +45,7 @@ type Deferral struct {
 func (m Migration) AfterDataTask() (string, error) {
 	task := ""
 	for line := range strings.SplitSeq(m.UpSQL, "\n") {
-		if !strings.Contains(line, afterDataTaskWord) {
+		if !strings.Contains(markerFold.Replace(strings.ToLower(line)), afterDataTaskWord) {
 			continue
 		}
 		fields := strings.Fields(line)

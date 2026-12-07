@@ -56,10 +56,11 @@ removed merely because one installation finished it.
 
 Application reads must handle partially corrected data. A schema step that needs a task to have
 finished, such as validating a constraint after the task corrected the old rows, goes in a migration
-that names the task. The migrator defers that migration until the task is done on the installation,
-and applies it on a later `migrate up`. A deferred migration does not hold readiness, so the worker
-starts and runs the task. Such a migration may only validate or drop, because it can apply after
-migrations with higher versions. The steps are in
+that names the task. On an installation that already holds data, the migrator defers that migration
+until the task is done, and applies it on a later `migrate up`. A new installation applies it at
+once, because no old rows exist for the task to correct. A deferred migration does not hold
+readiness, so the worker starts and runs the task. Such a migration may only validate or drop, plus
+`SET LOCAL lock_timeout`, because it can apply after migrations with higher versions. The steps are in
 [Add a background data task](../how-to/add-a-data-task.md#finish-the-schema-after-the-task).
 Core tasks are supported; custom and extension task registration needs a separate public contract.
 

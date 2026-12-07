@@ -64,12 +64,16 @@ func newGatedFixture(t *testing.T, name string) gatedFixture {
 		Name: name,
 		Migrations: []dbmigrate.Migration{
 			{Version: "0001", Name: "table", UpSQL: "CREATE TABLE " + name + " (n int);", DownSQL: "DROP TABLE " + name + ";"},
-			{Version: "0002", Name: "floor",
+			{
+				Version: "0002", Name: "floor",
 				UpSQL:   "ALTER TABLE " + name + " ADD CONSTRAINT " + name + "_floor CHECK (n >= 0) NOT VALID;",
-				DownSQL: "ALTER TABLE " + name + " DROP CONSTRAINT " + name + "_floor;"},
-			{Version: "0003", Name: "floor_validated",
+				DownSQL: "ALTER TABLE " + name + " DROP CONSTRAINT " + name + "_floor;",
+			},
+			{
+				Version: "0003", Name: "floor_validated",
 				UpSQL:   dbmigrate.AfterDataTaskMarker + " " + task.ID + "\nALTER TABLE " + name + " VALIDATE CONSTRAINT " + name + "_floor;",
-				DownSQL: "SELECT 1;"},
+				DownSQL: "SELECT 1;",
+			},
 			{Version: "0004", Name: "later", UpSQL: "CREATE TABLE " + name + "_later ();", DownSQL: "DROP TABLE " + name + "_later;"},
 		},
 		DataTaskDone: func(ctx context.Context, q dbmigrate.Querier, id string) (bool, error) {

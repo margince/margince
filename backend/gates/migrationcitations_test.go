@@ -743,7 +743,8 @@ func withoutDataTaskIdentity(body string) string {
 // a data task ID, which is not a migration version.
 func maskAfterDataTaskMarkers(lines []string) {
 	for i, line := range lines {
-		if strings.HasPrefix(strings.TrimSpace(line), dbmigrate.AfterDataTaskMarker+" ") {
+		fields := strings.Fields(line)
+		if len(fields) > 2 && fields[0]+" "+fields[1] == dbmigrate.AfterDataTaskMarker {
 			lines[i] = dbmigrate.AfterDataTaskMarker
 		}
 	}
@@ -793,12 +794,17 @@ func TestTaskIdentityDoesNotHideMigrationRequirements(t *testing.T) {
 // The same ID on any other line is still a citation.
 func TestTheAfterDataTaskMarkerIsNotACitation(t *testing.T) {
 	t.Parallel()
-	source := dbmigrate.AfterDataTaskMarker + " core/1792592656_restore\n-- see core/1792592656_restore\n"
-	var got []string
-	for _, citation := range danglingCitationsIn("probe.up.sql", source, nil) {
-		got = append(got, citation.version)
-	}
-	if strings.Join(got, ",") != "1792592656" {
-		t.Fatalf("citations=%v want only the prose line's 1792592656", got)
+	// The loader splits the marker on any white space, so tabs mark it too.
+	for _, marker := range []string{
+		dbmigrate.AfterDataTaskMarker + " core/1792592656_restore",
+		"--\tpgmigrate:after-data-task\tcore/1792592656_restore",
+	} {
+		var got []string
+		for _, citation := range danglingCitationsIn("probe.up.sql", marker+"\n-- see core/1792592656_restore\n", nil) {
+			got = append(got, citation.version)
+		}
+		if strings.Join(got, ",") != "1792592656" {
+			t.Errorf("%q: citations=%v want only the prose line's 1792592656", marker, got)
+		}
 	}
 }

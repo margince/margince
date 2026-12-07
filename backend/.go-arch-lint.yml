@@ -321,8 +321,10 @@ deps:
   # test package this directory's tagged suites live in (package
   # migrations_test), which they need in order to reach platform/testdb — and
   # testdb imports migrations, so the internal test package would be a cycle.
+  # compose: an upgrade test runs the worker's data-task engine between two
+  # migrate runs, and the task catalog is assembled in compose. Tests only.
   migrations:
-    mayDependOn: [platform, migrations]
+    mayDependOn: [platform, migrations, compose]
     canUse: [pgx]
   # The fitness gates walk the authoritative contract document
   # (api/crm.yaml) directly — the RD-AC-7 negative-scope gate reads the
@@ -407,8 +409,10 @@ deps:
     # group leaves out, as it does for the compose handlers.
     # xtext: stringliteralnfc_test.go holds every shipped literal to NFC; the
     # shared copy packages stay stdlib-only, so the norm check lives here.
+    # migrationdatatask_test.go reads each core migration's data-task marker
+    # and holds it to the worker's task catalog.
     # gates carries test files only, so this grants no production edge.
-    mayDependOn: [contracts, compose, ai, collections, webforms, platform, activities, aiactivity, agents, approvals, contacts, customfields, deals, forecasting, comms, identity, introductions, privacy, assurance, automation, search]
+    mayDependOn: [contracts, compose, migrations, ai, collections, webforms, platform, activities, aiactivity, agents, approvals, contacts, customfields, deals, forecasting, comms, identity, introductions, privacy, assurance, automation, search]
     canUse: [yaml, jsonschema, xtext]
   cmd:
     mayDependOn: [compose, identity, contacts, privacy, continuity, deals, activities, aiactivity, approvals, agents, automation, ai, search, capture, consent, collections, recordlinks, initiatives, signals, customfields, migration, webhooks, webforms, comms, notices, introductions, weeklyplan, forecasting, reporting, assurance, finance, integrations, agreements, commissions, contracts, dealrooms, chatlinks, assignments, platform, migrations, projects]
