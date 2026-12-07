@@ -27,33 +27,63 @@ func (r Register) EnglishText(t reporter, name, english string) {
 // as an enum value or a flag. A list marker, a rule or a table row of dashes is no dash.
 func EnglishMarkdown(t reporter, name, markdown string) {
 	t.Helper()
-	prose := withoutMarkdownStructure(withoutCodeSpans(withoutTildeFences(markdown)))
+	prose := withoutMarkdownStructure(withoutCode(markdown))
 	judge(asWrittenIn{t, prose, markdown}, member, textlang.English, name, prose, prose)
 }
 
 // codeStandIn takes a code span's place, so the words around it stay apart.
 const codeStandIn = "code"
 
-// withoutTildeFences puts codeStandIn in place of a ~~~ fenced block. As in
-// CommonMark, a fence that never closes runs to the end.
-func withoutTildeFences(markdown string) string {
-	lines := strings.Split(markdown, "\n")
-	var out []string
-	opened := ""
-	for _, line := range lines {
-		mark := strings.TrimLeft(line, " ")
-		run := mark[:len(mark)-len(strings.TrimLeft(mark, "~"))]
-		switch {
-		case opened == "" && len(run) >= 3 && len(line)-len(mark) <= 3:
-			opened = run
-			out = append(out, codeStandIn)
-		case opened == "":
-			out = append(out, line)
-		case len(run) >= len(opened) && strings.TrimSpace(mark[len(run):]) == "":
-			opened = ""
+// withoutCode puts codeStandIn in place of each fenced block, then of each code
+// span within one paragraph. As in CommonMark, a fence that never closes runs to the end.
+func withoutCode(markdown string) string {
+	var out, paragraph []string
+	endParagraph := func() {
+		if len(paragraph) > 0 {
+			out, paragraph = append(out, withoutCodeSpans(strings.Join(paragraph, "\n"))), nil
 		}
 	}
+	fence := ""
+	for _, line := range strings.Split(markdown, "\n") {
+		switch {
+		case fence != "":
+			if closesFence(line, fence) {
+				fence = ""
+			}
+		case opensFence(line) != "":
+			endParagraph()
+			fence, out = opensFence(line), append(out, codeStandIn)
+		case strings.TrimSpace(line) == "":
+			endParagraph()
+			out = append(out, line)
+		default:
+			paragraph = append(paragraph, line)
+		}
+	}
+	endParagraph()
 	return strings.Join(out, "\n")
+}
+
+// opensFence is the run of three or more backticks or tildes that opens a fenced
+// block on line. A backtick fence's info string holds no backtick.
+func opensFence(line string) string {
+	mark := strings.TrimLeft(line, " ")
+	if len(line)-len(mark) > 3 || mark == "" || (mark[0] != '`' && mark[0] != '~') {
+		return ""
+	}
+	run := mark[:len(mark)-len(strings.TrimLeft(mark, mark[:1]))]
+	if len(run) < 3 || (run[0] == '`' && strings.Contains(mark[len(run):], "`")) {
+		return ""
+	}
+	return run
+}
+
+// closesFence reports whether line closes the block fence opened: a run of the
+// same mark at least as long, with only whitespace after it.
+func closesFence(line, fence string) bool {
+	mark := strings.TrimLeft(line, " ")
+	run := mark[:len(mark)-len(strings.TrimLeft(mark, fence[:1]))]
+	return len(line)-len(mark) <= 3 && len(run) >= len(fence) && strings.TrimSpace(mark[len(run):]) == ""
 }
 
 // withoutCodeSpans follows CommonMark: a backtick run that never closes is text,

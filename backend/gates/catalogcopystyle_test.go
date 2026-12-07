@@ -800,15 +800,13 @@ func checkContractActionWords(t testing.TB, catalog any, contract operationWords
 			}
 			summary := map[string]bool{contract.summary(route): true}
 			for _, member := range contractMembers {
+				where := fmt.Sprintf(".action_catalog.%s[%v].%s", router, action["action"], member)
 				words, own := contractActionWords(action[member], member), own
 				if member == "does" {
-					own = summary
-				}
-				if member == "does" && len(words) > 0 {
-					described++
+					words, own = doesLine(t, where, action[member]), summary
+					described += min(1, len(words))
 				}
 				for _, said := range words {
-					where := fmt.Sprintf(".action_catalog.%s[%v].%s", router, action["action"], member)
 					head, tail, cut := strings.Cut(said, ": ")
 					switch {
 					case own[said]:
@@ -826,6 +824,22 @@ func checkContractActionWords(t testing.TB, catalog any, contract operationWords
 	if routed == 0 || described < routed {
 		t.Errorf("read the does line of %d of the catalog's %d contract actions, and each has one", described, routed)
 	}
+}
+
+// doesLine is a contract action's does line, which the catalog prints as one
+// sentence. Anything but a nonempty string is no does line, whatever it holds.
+//
+//craft:ignore naked-any the node is the decoded member as the catalog holds it
+func doesLine(t testing.TB, where string, node any) []string {
+	t.Helper()
+	does, isString := node.(string)
+	if collapsed := strings.Join(strings.Fields(does), " "); collapsed != "" {
+		return []string{collapsed}
+	}
+	if node != nil || isString {
+		t.Errorf("%s is %v, and a does line is one nonempty sentence", where, node)
+	}
+	return nil
 }
 
 //craft:ignore naked-any the node is any part of the decoded catalog
@@ -931,6 +945,11 @@ func TestAContractActionsOwnWordsAreRead(t *testing.T) {
 			return printListInBody(contract, action)
 		}, "uses a dash"},
 		{"no does line", func(_, action map[string]any, _ operationWords) bool { delete(action, "does"); return true }, ""},
+		{"a does object holding its summary", func(_, action map[string]any, contract operationWords) bool {
+			route, _ := action["route"].(string)
+			action["does"] = map[string]any{"description": contract.summary(route)}
+			return contract.summary(route) != ""
+		}, "a does line is one nonempty sentence"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

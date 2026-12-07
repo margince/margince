@@ -7,6 +7,7 @@ import (
 	"go/ast"
 	"go/token"
 	"maps"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -75,10 +76,44 @@ func phraseCensusRoots(pkg *languagePackage) []string {
 	for name := range testFunctionsRun(tests) {
 		local := declaredIn(funcs[name])
 		reached(funcs[name], func(source string) {
-			if base, _, _ := strings.Cut(source, "."); !local[base] {
+			if base := source[:strings.IndexAny(source+".", ".[")]; !local[base] {
 				roots = append(roots, source)
 			}
 		})
+	}
+	return roots
+}
+
+// externalCensusRoots answers the roots an external test package passes to the
+// census through its import of the package, named as the package names them.
+func externalCensusRoots(pkg *languagePackage) []string {
+	if len(pkg.paths) == 0 {
+		return nil
+	}
+	subjectPath, run, results := modulePath+"/"+path.Dir(pkg.paths[0]), testFunctionsRun(pkg.tests), resultTypes(pkg.tests)
+	var roots []string
+	for _, file := range pkg.tests {
+		subject, _ := gatekit.ImportedAs(file, subjectPath)
+		tester, _ := gatekit.ImportedAs(file, langcopytestImport)
+		if subject == "" || tester == "" {
+			continue
+		}
+		for _, decl := range file.Decls {
+			fn, isFunc := decl.(*ast.FuncDecl)
+			if !isFunc || fn.Body == nil || fn.Recv != nil || !run[fn.Name.Name] {
+				continue
+			}
+			ast.Inspect(fn.Body, func(node ast.Node) bool {
+				if call, isCall := node.(*ast.CallExpr); isCall && selects(uninstantiated(call), tester, "Census") && len(call.Args) > 1 {
+					for _, name := range flowsFrom(fn, call.Args[1], results) {
+						if table, ours := strings.CutPrefix(name, subject+"."); ours {
+							roots = append(roots, table)
+						}
+					}
+				}
+				return true
+			})
+		}
 	}
 	return roots
 }
@@ -117,7 +152,7 @@ func flowsFrom(fn *ast.FuncDecl, expr ast.Expr, results map[string]string) []str
 	visit = func(node ast.Expr, member string) {
 		switch n := ast.Unparen(node).(type) {
 		case *ast.SelectorExpr:
-			visit(n.X, "."+n.Sel.Name)
+			visit(n.X, "."+n.Sel.Name+member)
 		case *ast.IndexExpr:
 			if key, isString := n.Index.(*ast.BasicLit); isString && key.Kind == token.STRING {
 				if unquoted, err := strconv.Unquote(key.Value); err == nil {
@@ -234,7 +269,51 @@ func creditedSources(node ast.Node) map[string][]ast.Expr {
 		return true
 	})
 	maps.DeleteFunc(sources, func(name string, _ []ast.Expr) bool { return plain[name] > 1 })
+	withholdSplitResults(node, sources)
 	return sources
+}
+
+// withholdSplitResults drops a call that sets many targets from their sources,
+// unless node passes each target to a census itself. Which result is which needs the callee.
+func withholdSplitResults(node ast.Node, sources map[string][]ast.Expr) {
+	censused := map[string]bool{}
+	ast.Inspect(node, func(n ast.Node) bool {
+		if call, isCall := n.(*ast.CallExpr); isCall && len(call.Args) > 1 {
+			if census, selects := uninstantiated(call).(*ast.SelectorExpr); selects && census.Sel.Name == "Census" {
+				if table, named := ast.Unparen(call.Args[1]).(*ast.Ident); named {
+					censused[table.Name] = true
+				}
+			}
+		}
+		return true
+	})
+	withhold := func(targets, values []ast.Expr) {
+		if len(targets) < 2 || len(values) != 1 {
+			return
+		}
+		if _, isCall := ast.Unparen(values[0]).(*ast.CallExpr); !isCall {
+			return
+		}
+		if slices.ContainsFunc(targets, func(target ast.Expr) bool { return !censused[rootName(target)] }) {
+			for _, target := range targets {
+				name := rootName(target)
+				sources[name] = slices.DeleteFunc(sources[name], func(source ast.Expr) bool { return source == values[0] })
+			}
+		}
+	}
+	ast.Inspect(node, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			withhold(n.Lhs, n.Rhs)
+		case *ast.ValueSpec:
+			targets := make([]ast.Expr, len(n.Names))
+			for i, name := range n.Names {
+				targets[i] = name
+			}
+			withhold(targets, n.Values)
+		}
+		return true
+	})
 }
 
 func localSources(node ast.Node) map[string][]ast.Expr {
