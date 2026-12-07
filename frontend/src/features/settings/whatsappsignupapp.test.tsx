@@ -1,0 +1,65 @@
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import { en } from "../../i18n/en";
+import { useMe } from "../../lib/session";
+import type { GrantSpec } from "../../testing/mefixture";
+import {
+  installFetchStub,
+  jsonResponse,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
+import { WhatsAppSignupAppGroup } from "./whatsappsignupapp";
+
+afterEach(cleanup);
+
+// Drawn once /me has answered, so a refusal is read from the grants and not
+// from the moment before they load.
+function GrantsAnswered() {
+  return useMe().isSuccess ? <p>Grants answered</p> : null;
+}
+
+function show(allow: GrantSpec) {
+  installFetchStub({
+    "GET /me": meRoute(allow, { seat: "full" }),
+    "GET /installation/oauth-apps/meta": () =>
+      jsonResponse({
+        provider: "meta",
+        configured: false,
+        client_id: "",
+        source: "none",
+        locks: [],
+        redirect_uris: [],
+      }),
+  });
+  render(
+    <StoryProviders>
+      <WhatsAppSignupAppGroup />
+      <GrantsAnswered />
+    </StoryProviders>,
+  );
+}
+
+it("heads the Meta app as the Connect with Meta group and lets a manager set it up", async () => {
+  show({ capture_settings: ["read", "update"] });
+  expect(
+    screen.getByRole("heading", { name: en["connectors.channel.metaGroup"] }),
+  ).toBeVisible();
+  const setUp = await screen.findByRole("button", {
+    name: en["oauthApp.meta.setUp"],
+  });
+  await waitFor(() => expect(setUp).toBeEnabled());
+  expect(screen.queryByText(en["oauthApp.noWriteReason"])).toBeNull();
+});
+
+it("refuses the Meta app setup to a reader without the settings grant and says why", async () => {
+  show({ capture_settings: ["read"] });
+  await screen.findByText("Grants answered");
+  const setUp = await screen.findByRole("button", {
+    name: en["oauthApp.meta.setUp"],
+  });
+  expect(setUp).toBeDisabled();
+  expect(setUp).toHaveAccessibleDescription(en["oauthApp.noWriteReason"]);
+});

@@ -12,10 +12,11 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
-import { en as englishCopy } from "../../i18n/en";
+import { en as englishCopy, type MessageKey } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
-import { TelegramBusinessPanel } from "./connectors.telegrambusiness";
+import { TelegramChannelPanel } from "./connectors.telegramchannel";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
 type BusinessConnection = components["schemas"]["TelegramBusinessConnection"];
@@ -73,8 +74,20 @@ const admin = meFixture({
   allow: { channel_connection: ["read", "create", "update", "delete"] },
 });
 
+// The refusal a write answers when the server will not take it.
+const refusal = {
+  status: 409,
+  code: "conflict",
+  title: "Conflict",
+  detail: "The bot that carries this account is not running.",
+};
+
 type StubOpts = {
   retryCount?: number;
+  /** Refuse every capture change with `refusal`. */
+  captureRefused?: boolean;
+  /** Refuse every retry with `refusal`. */
+  retryRefused?: boolean;
   bots?: ChannelConnection[];
   accounts?: BusinessConnection[];
   me?: components["schemas"]["MeResponse"];
@@ -115,6 +128,7 @@ function stubApi(opts: StubOpts) {
         return jsonResponse({ data: opts.accounts ?? [] });
       }
       if (key.endsWith("/capture")) {
+        if (opts.captureRefused) return jsonResponse(refusal, 409);
         const enabled = (await request.json()).enabled === true;
         opts.accounts = opts.accounts?.map((account) =>
           key === `PATCH /${account.id}/capture`
@@ -123,8 +137,10 @@ function stubApi(opts: StubOpts) {
         );
         return new Response(null, { status: 204 });
       }
-      if (key.endsWith("/retry"))
+      if (key.endsWith("/retry")) {
+        if (opts.retryRefused) return jsonResponse(refusal, 409);
         return jsonResponse({ retried: opts.retryCount ?? 0 });
+      }
       if (key.endsWith("/approve")) {
         const asked = bodies[key] as { readerTeamId?: string } | undefined;
         if (opts.seatTeam && asked?.readerTeamId !== opts.seatTeam) {
@@ -205,10 +221,32 @@ function render() {
       }
     >
       <LocaleProvider initial="en">
-        <TelegramBusinessPanel />
+        <ToastProvider>
+          <TelegramChannelPanel />
+          <ToastRegion />
+        </ToastProvider>
       </LocaleProvider>
     </QueryClientProvider>,
   );
+}
+
+async function openActions(
+  user: ReturnType<typeof userEvent.setup>,
+  owner: string,
+) {
+  await user.click(
+    await screen.findByRole("button", { name: `Actions for ${owner}` }),
+  );
+}
+
+function menuItem(key: MessageKey) {
+  return screen.findByRole("button", { name: englishCopy[key] });
+}
+
+// The tone the toast that says `text` was raised with.
+async function toastTone(text: string) {
+  const said = await screen.findByText(text);
+  return said.closest(".toast")?.querySelector(".dot")?.className;
 }
 
 afterEach(() => {
@@ -216,22 +254,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the Telegram Business panel", () => {
-  it("names the connected bot in the setup steps and shows the empty state", async () => {
+describe("the Telegram Business accounts", () => {
+  it("offers Set up under the bot while no account is linked", async () => {
     stubApi({});
     render();
-    const steps = await screen.findByRole("list", {
-      name: englishCopy["connectors.tgbiz.stepsTitle"],
-    });
-    expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(steps).getByText("@acme_sales_bot")).toBeVisible();
     expect(
-      await screen.findByText(englishCopy["connectors.tgbiz.emptyTitle"]),
+      await screen.findByRole("heading", {
+        name: englishCopy["connectors.channel.businessGroup"],
+      }),
     ).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: "Set up Telegram Business" }),
+    ).toBeVisible();
+    expect(screen.queryByTestId("telegram-business-connection")).toBeNull();
   });
 
   it("shows one row per status with its own badge and verbs", async () => {
     stubApi({ accounts: [pending, live, off] });
+    const user = userEvent.setup();
     render();
     const rows = await screen.findAllByTestId("telegram-business-connection");
     expect(rows).toHaveLength(3);
@@ -254,14 +294,15 @@ describe("the Telegram Business panel", () => {
         name: englishCopy["connectors.tgbiz.approve"],
       }),
     ).toBeNull();
-    expect(
-      within(rows[1]).getByRole("button", {
-        name: englishCopy["connectors.tgbiz.changeReaders"],
-      }),
-    ).toBeVisible();
-    expect(
-      within(rows[1]).getByRole("button", { name: "Actions for Jonas Weiss" }),
-    ).toBeVisible();
+    await openActions(user, "Jonas Weiss");
+    for (const key of [
+      "connectors.tgbiz.changeReaders",
+      "connectors.capture.pause",
+      "connectors.business.retryEvents",
+      "connectors.disconnect",
+    ] as const) {
+      expect(await menuItem(key)).toBeVisible();
+    }
 
     expect(
       within(rows[2]).getByText(
@@ -276,6 +317,23 @@ describe("the Telegram Business panel", () => {
     ).toBeNull();
   });
 
+  it("offers a switched-off account only Disconnect", async () => {
+    stubApi({ accounts: [off] });
+    const user = userEvent.setup();
+    render();
+    await openActions(user, "Lena Brandt");
+    expect(await menuItem("connectors.disconnect")).toBeVisible();
+    for (const key of [
+      "connectors.tgbiz.changeReaders",
+      "connectors.capture.pause",
+      "connectors.business.retryEvents",
+    ] as const) {
+      expect(
+        screen.queryByRole("button", { name: englishCopy[key] }),
+      ).toBeNull();
+    }
+  });
+
   async function openApprove(user: ReturnType<typeof userEvent.setup>) {
     await user.click(
       await screen.findByRole("button", {
@@ -285,39 +343,63 @@ describe("the Telegram Business panel", () => {
     return screen.findByRole("dialog");
   }
 
-  it("turns capture off and back on for only the selected approved account", async () => {
+  it("pauses and resumes capture for only the selected approved account", async () => {
     const other = { ...live, id: "other-business", ownerLabel: "Other owner" };
     const calls = stubApi({ accounts: [pending, live, other, off] });
     const user = userEvent.setup();
     render();
 
     const rows = await screen.findAllByTestId("telegram-business-connection");
-    const label = englishCopy["connectors.business.capture"];
-    const capture = within(rows[1]).getByRole("switch", { name: label });
-    const otherCapture = within(rows[2]).getByRole("switch", { name: label });
-    expect(capture).toBeChecked();
-    expect(within(rows[0]).queryByRole("switch")).toBeNull();
-    expect(within(rows[3]).queryByRole("switch")).toBeNull();
+    const resume = { name: englishCopy["connectors.capture.resume"] };
+    for (const row of rows) {
+      expect(within(row).queryByRole("button", resume)).toBeNull();
+    }
 
-    await user.click(capture);
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.capture.pause"));
+    expect(
+      await screen.findByText(englishCopy["connectors.capture.paused"]),
+    ).toBeVisible();
+    expect(calls.bodies[`PATCH /${live.id}/capture`]).toEqual({
+      enabled: false,
+    });
     expect(
       await within(rows[1]).findByText(
         englishCopy["connectors.business.captureOff"],
       ),
     ).toBeVisible();
-    expect(calls.bodies[`PATCH /${live.id}/capture`]).toEqual({
-      enabled: false,
-    });
-    expect(capture).not.toBeChecked();
-    expect(otherCapture).toBeChecked();
     expect(within(rows[1]).getByText(new RegExp(team.name))).toBeVisible();
+    expect(within(rows[2]).queryByRole("button", resume)).toBeNull();
 
-    await user.click(capture);
-    await waitFor(() => expect(capture).toBeChecked());
+    await user.click(within(rows[1]).getByRole("button", resume));
+    expect(
+      await screen.findByText(englishCopy["connectors.capture.resumed"]),
+    ).toBeVisible();
     expect(calls.bodies[`PATCH /${live.id}/capture`]).toEqual({
       enabled: true,
     });
-    expect(otherCapture).toBeChecked();
+    await waitFor(() =>
+      expect(within(rows[1]).queryByRole("button", resume)).toBeNull(),
+    );
+    expect(calls).not.toContain(`PATCH /${other.id}/capture`);
+  });
+
+  it("shows a refused capture change as a danger toast and keeps the row", async () => {
+    const calls = stubApi({ accounts: [live], captureRefused: true });
+    const user = userEvent.setup();
+    render();
+
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.capture.pause"));
+    expect(await toastTone(refusal.detail)).toContain("toast-dot-danger");
+    expect(calls).toContain(`PATCH /${live.id}/capture`);
+    expect(
+      screen.queryByText(englishCopy["connectors.capture.paused"]),
+    ).toBeNull();
+    const row = screen.getByTestId("telegram-business-connection");
+    expect(
+      within(row).queryByText(englishCopy["connectors.business.captureOff"]),
+    ).toBeNull();
   });
 
   it("needs a reader team, then posts the approval with it and reloads the list", async () => {
@@ -507,6 +589,7 @@ describe("the Telegram Business panel", () => {
         },
       ],
     });
+    const user = userEvent.setup();
     render();
     const rows = await screen.findAllByTestId("telegram-business-connection");
     expect(
@@ -516,19 +599,18 @@ describe("the Telegram Business panel", () => {
       within(rows[1]).getByText(/Read by Sales desk · Shared/),
     ).toBeVisible();
     expect(within(rows[2]).getByText(/each chat is held/)).toBeVisible();
+    await openActions(user, "Own");
+    await menuItem("connectors.capture.pause");
     expect(
-      within(rows[2]).queryByRole("button", {
+      screen.queryByRole("button", {
         name: englishCopy["connectors.tgbiz.changeReaders"],
       }),
     ).toBeNull();
   });
 
   async function openVisibility(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(
-      await screen.findByRole("button", {
-        name: englishCopy["connectors.tgbiz.changeReaders"],
-      }),
-    );
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.tgbiz.changeReaders"));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("radio", { name: /Shared/ }));
     await user.click(
@@ -577,10 +659,8 @@ describe("the Telegram Business panel", () => {
     const calls = stubApi({ accounts: [live] });
     const user = userEvent.setup();
     render();
-    await user.click(
-      await screen.findByRole("button", { name: "Actions for Jonas Weiss" }),
-    );
-    await user.click(await screen.findByRole("button", { name: "Disconnect" }));
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.disconnect"));
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText(/stops capturing from this account/),
@@ -596,35 +676,20 @@ describe("the Telegram Business panel", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("withdraws when no Telegram bot is connected", async () => {
-    const calls = stubApi({ bots: [] });
-    const { container } = render();
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
-    expect(calls).not.toContain("GET /telegram-business");
-  });
-
-  it("withdraws from a reader who may delete but not update", async () => {
-    const calls = stubApi({
-      me: meFixture({
-        roles: ["rep"],
-        allow: { channel_connection: ["read", "delete"] },
-      }),
+  it("offers no Disconnect to a reader without the delete grant", async () => {
+    stubApi({
+      accounts: [live],
+      me: meFixture({ allow: { channel_connection: ["read", "update"] } }),
     });
-    const { container } = render();
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
-    expect(calls).not.toContain("GET /telegram-business");
-  });
-
-  it("withdraws from a reader who holds neither verb", async () => {
-    const calls = stubApi({
-      me: meFixture({
-        roles: ["rep"],
-        allow: { channel_connection: ["read"] },
+    const user = userEvent.setup();
+    render();
+    await openActions(user, "Jonas Weiss");
+    await menuItem("connectors.tgbiz.changeReaders");
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["connectors.disconnect"],
       }),
-    });
-    const { container } = render();
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
-    expect(calls).not.toContain("GET /telegram-business");
+    ).toBeNull();
   });
 });
 
@@ -634,20 +699,45 @@ it.each([
 ])(
   "uses the right word for $count queued Telegram events",
   async ({ count, message }) => {
-    stubApi({ accounts: [live], retryCount: count });
+    const calls = stubApi({ accounts: [live], retryCount: count });
     render();
     const user = userEvent.setup({ delay: null });
-    await user.click(
-      await screen.findByRole("button", { name: "Actions for Jonas Weiss" }),
-    );
-    await user.click(
-      screen.getByRole("button", {
-        name: englishCopy["connectors.business.retryEvents"],
-      }),
-    );
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.business.retryEvents"));
     expect(await screen.findByText(message)).toBeVisible();
+    expect(calls).toContain(`POST /${live.id}/retry`);
   },
 );
+
+it("shows a refused retry as a danger toast", async () => {
+  stubApi({ accounts: [live], retryRefused: true });
+  render();
+  const user = userEvent.setup();
+  await openActions(user, "Jonas Weiss");
+  await user.click(await menuItem("connectors.business.retryEvents"));
+  expect(await toastTone(refusal.detail)).toContain("toast-dot-danger");
+  expect(screen.queryByText(/^Queued/)).toBeNull();
+});
+
+it("offers no retry for an account whose capture is off", async () => {
+  stubApi({ accounts: [{ ...live, captureEnabled: false }] });
+  render();
+  const user = userEvent.setup();
+  const row = await screen.findByTestId("telegram-business-connection");
+  expect(
+    within(row).getByRole("button", {
+      name: englishCopy["connectors.capture.resume"],
+    }),
+  ).toBeVisible();
+  await openActions(user, "Jonas Weiss");
+  await menuItem("connectors.tgbiz.changeReaders");
+  for (const key of [
+    "connectors.business.retryEvents",
+    "connectors.capture.pause",
+  ] as const) {
+    expect(screen.queryByRole("button", { name: englishCopy[key] })).toBeNull();
+  }
+});
 
 describe("why a Telegram Business account is held up", () => {
   it("pauses an approved account while its bot is stopped, and points at the bot", async () => {

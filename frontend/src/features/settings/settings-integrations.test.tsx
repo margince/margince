@@ -52,6 +52,8 @@ function wiringSettingsBackend(opts: { roles: string[]; allow?: GrantSpec }) {
         user: { ...me.user, email: "ada@acme.test" },
       });
     }
+    if (url.endsWith("/v1/messenger/service"))
+      return jsonResponse({ providers: [] });
     const provider = new URL(url).pathname.split("/")[3];
     if (url.includes("/v1/messenger/") && url.endsWith("/identity"))
       return jsonResponse({ provider, state: "needs_consent" });
@@ -132,8 +134,12 @@ describe("SettingsScreen connections and integrations tabs", () => {
       }),
     ).toBeTruthy();
     // And nothing workspace-wide: a key everybody spends from, the
-    // subscriptions everybody's writes fire and the company's one bot.
-    for (const heading of ["Contact data", "Webhooks", "Telegram bot"]) {
+    // subscriptions everybody's writes fire and the company's messaging service.
+    for (const heading of [
+      "Contact data",
+      "Webhooks",
+      englishCopy["messenger.serviceChoice"],
+    ]) {
       expect(screen.queryByRole("heading", { name: heading })).toBeNull();
     }
     // What the mailbox did with mail is the Activity tab's, and the address in
@@ -197,7 +203,7 @@ describe("SettingsScreen connections and integrations tabs", () => {
 
   it.each([
     ["webhooks", "Webhooks"],
-    ["telegram", "Telegram bot"],
+    ["telegram", englishCopy["messenger.serviceChoice"]],
     ["shared-mailboxes", "Shared mailboxes"],
   ])("renders %s on its own Integrations tab", async (tab, heading) => {
     vi.stubGlobal(

@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, expect, it } from "vitest";
 import { en } from "../../i18n/en";
 import {
@@ -14,7 +15,7 @@ import { UNUSED_INSTALLATION_ROUTES } from "./settingspages.fixtures";
 
 afterEach(cleanup);
 
-function show(provider: "dispact" | "slack") {
+function show(provider: "dispact" | "slack", addCustomerChannel?: ReactNode) {
   installFetchStub({
     ...UNUSED_INSTALLATION_ROUTES,
     "GET /me": meRoute({
@@ -33,24 +34,28 @@ function show(provider: "dispact" | "slack") {
           />
         )}
         customerPanels={<section aria-label="Customer panels stand-in" />}
+        addCustomerChannel={addCustomerChannel}
       />
     </StoryProviders>,
   );
 }
 
-it("draws the Dispact bot inside the team group and the customer panels in their own", async () => {
+it("draws the Dispact bot inside the company service card and the customer panels in their own group", async () => {
   show("dispact");
   const team = await screen.findByRole("region", {
     name: en["messenger.serviceTitle"],
   });
-  const customer = screen.getByRole("region", {
-    name: en["messenger.customerGroup"],
+  const service = within(team).getByRole("region", {
+    name: en["messenger.serviceChoice"],
   });
   expect(
-    await within(team).findByRole("region", {
+    await within(service).findByRole("region", {
       name: "Dispact bot stand-in, selected",
     }),
   ).toBeVisible();
+  const customer = screen.getByRole("region", {
+    name: en["messenger.customerGroup"],
+  });
   expect(
     within(customer).getByRole("region", { name: "Customer panels stand-in" }),
   ).toBeVisible();
@@ -70,6 +75,27 @@ it("keeps the Dispact bot reachable beside the Slack setup when Slack is selecte
     await within(team).findByRole("region", { name: en["messenger.apps"] }),
   ).toBeVisible();
   expect(
+    within(
+      within(team).getByRole("region", { name: en["messenger.serviceChoice"] }),
+    ).getByRole("region", { name: "Dispact bot stand-in, left over" }),
+  ).toBeVisible();
+  expect(
     screen.queryByRole("region", { name: "Dispact bot stand-in, selected" }),
+  ).toBeNull();
+});
+
+it("puts Add customer channel on the customer group only", async () => {
+  show("dispact", <button type="button">Add customer channel</button>);
+  const customer = await screen.findByRole("region", {
+    name: en["messenger.customerGroup"],
+  });
+  const team = screen.getByRole("region", {
+    name: en["messenger.serviceTitle"],
+  });
+  expect(
+    within(customer).getByRole("button", { name: "Add customer channel" }),
+  ).toBeVisible();
+  expect(
+    within(team).queryByRole("button", { name: "Add customer channel" }),
   ).toBeNull();
 });

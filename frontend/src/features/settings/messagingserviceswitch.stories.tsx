@@ -1,62 +1,127 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { components } from "../../api/schema";
+import { Button } from "../../design-system/atoms";
+import { ProviderMark } from "../../design-system/provider-mark";
+import { ProviderRow } from "../../design-system/providerrow";
 import { en } from "../../i18n/en";
+import type { GrantSpec } from "../../testing/mefixture";
 import {
-  installFetchStub,
   jsonResponse,
-  meRoute,
   StoryProviders,
+  stubWithSession,
 } from "../../testing/story-utils";
 import { MessagingServiceSwitch } from "./messagingserviceswitch";
+
+type MessengerService = components["schemas"]["MessengerService"];
+
+const ADMIN: GrantSpec = { channel_connection: ["read", "update", "delete"] };
+const READER: GrantSpec = { channel_connection: ["read", "update"] };
+
+// The page passes the capture feature's Dispact bot rows in; this row stands in
+// for them so the story stays inside the settings feature.
+const dispactBotRow = (
+  <ProviderRow
+    mark={<ProviderMark providerKey="dispact" />}
+    name="Dispact bot"
+    status={{ tone: "default", label: "Not set up" }}
+    action={<Button aria-label="Set up Dispact bot">Set up</Button>}
+  />
+);
+
+function serviceStory(service: MessengerService, allow: GrantSpec = ADMIN) {
+  return () => {
+    stubWithSession(
+      {
+        "GET /messenger/service": () => jsonResponse(service),
+        "PUT /messenger/service": () => new Response(null, { status: 204 }),
+      },
+      allow,
+      { seat: "full" },
+    );
+    return (
+      <StoryProviders>
+        <MessagingServiceSwitch>{dispactBotRow}</MessagingServiceSwitch>
+      </StoryProviders>
+    );
+  };
+}
 
 const meta = {
   title: "Settings/Data/Integrations/Messaging service",
   component: MessagingServiceSwitch,
-  decorators: [
-    (Story) => {
-      installFetchStub({
-        "GET /me": meRoute(
-          { channel_connection: ["read", "delete"] },
-          { seat: "full" },
-        ),
-        "GET /messenger/service": () =>
-          jsonResponse({ active_provider: "dispact", providers: ["dispact"] }),
-        "PUT /messenger/service": () => new Response(null, { status: 204 }),
-      });
-      return (
-        <StoryProviders>
-          <Story />
-        </StoryProviders>
-      );
-    },
-  ],
 } satisfies Meta<typeof MessagingServiceSwitch>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const Connected: Story = {};
-export const ConfirmSwitch: Story = {
+
+export const NotChosen: Story = { render: serviceStory({ providers: [] }) };
+
+export const InUse: Story = {
+  render: serviceStory({ providers: ["dispact"], active_provider: "dispact" }),
+};
+
+export const Conflict: Story = {
+  render: serviceStory({
+    providers: ["dispact", "slack"],
+    active_provider: "dispact",
+  }),
+};
+
+export const ReaderNotChosen: Story = {
+  render: serviceStory({ providers: [] }, READER),
+};
+
+export const ReaderInUse: Story = {
+  render: serviceStory(
+    { providers: ["dispact"], active_provider: "dispact" },
+    READER,
+  ),
+};
+
+export const ChooseSlack: Story = {
+  render: serviceStory({ providers: [] }),
   play: async ({ canvasElement }) => {
-    // state: the confirmation opens only from a picked service and plan, which no arg holds
+    // state: the dialog and its Slack question open only from a press, which no arg holds
     const canvas = within(canvasElement);
-    const select = await canvas.findByRole("combobox", {
-      name: en["messenger.serviceTitle"],
+    const page = within(document.body);
+    const use = await canvas.findByRole("button", {
+      name: en["messenger.useService"],
     });
-    await waitFor(() => expect(select).toBeEnabled());
-    await userEvent.click(select);
+    await waitFor(() => expect(use).toBeEnabled());
     await userEvent.click(
-      await within(document.body).findByRole("option", { name: "Slack" }),
+      canvas.getByRole("combobox", { name: en["messenger.serviceLabel"] }),
     );
+    await userEvent.click(await page.findByRole("option", { name: "Slack" }));
+    await userEvent.click(use);
+    const dialog = await page.findByRole("dialog");
+    await expect(
+      within(dialog).getByRole("combobox", {
+        name: en["channelProfile.distribution"],
+      }),
+    ).toBeVisible();
+  },
+};
+
+export const ChangeService: Story = {
+  render: serviceStory({ providers: ["dispact"], active_provider: "dispact" }),
+  play: async ({ canvasElement }) => {
+    // state: the change dialog opens only from the row's menu, which no arg holds
+    const canvas = within(canvasElement);
     await userEvent.click(
-      canvas.getByRole("combobox", { name: en["channelProfile.distribution"] }),
-    );
-    await userEvent.click(
-      await within(document.body).findByRole("option", {
-        name: en["channelProfile.internal"],
+      await canvas.findByRole("button", {
+        name: en["table.rowActions"].replace("{name}", "Dispact"),
       }),
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: en["messenger.switchService"] }),
+      await within(document.body).findByRole("button", {
+        name: en["messenger.switchService"],
+      }),
     );
     await within(document.body).findByRole("dialog");
   },
+};
+
+export const Dark: Story = {
+  ...InUse,
+  globals: { theme: "dark" },
 };

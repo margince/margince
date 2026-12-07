@@ -4,6 +4,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Plus } from "lucide-react";
 import { Button } from "../../design-system/atoms";
+import { ProviderMark } from "../../design-system/provider-mark";
+import { ProviderRow } from "../../design-system/providerrow";
 import {
   installFetchStub,
   jsonResponse,
@@ -13,13 +15,20 @@ import {
 import { MessagingAccountGroups } from "./messagingaccountgroups";
 import { UNUSED_INSTALLATION_ROUTES } from "./settingspages.fixtures";
 
-// The page passes in the capture feature's panels and its Add customer channel
-// press; the stand-ins keep the story inside the settings feature.
+// The page passes in the capture feature's Dispact bot rows, its panels and its
+// Add customer channel press; the stand-ins keep the story inside the settings
+// feature.
 const meta = {
   title: "Settings/Data/Integrations/Messaging account groups",
   component: MessagingAccountGroups,
   args: {
-    dispactBot: () => null,
+    dispactBot: () => (
+      <ProviderRow
+        mark={<ProviderMark providerKey="dispact" />}
+        name="Dispact bot"
+        status={{ tone: "default", label: "Not set up" }}
+      />
+    ),
     customerPanels: <section aria-label="Customer panels stand-in" />,
   },
   decorators: [
