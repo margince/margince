@@ -799,6 +799,14 @@ func (stubs) DownloadAttachment(w nethttp.ResponseWriter, r *nethttp.Request, id
 	httperr.NotImplemented(w, r, "DownloadAttachment")
 }
 
+func (stubs) DetachAttachmentFromContract(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "DetachAttachmentFromContract")
+}
+
+func (stubs) FileAttachmentOnContract(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "FileAttachmentOnContract")
+}
+
 func (stubs) GetAttachmentExtraction(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.GetAttachmentExtractionParams) {
 	httperr.NotImplemented(w, r, "GetAttachmentExtraction")
 }
@@ -1249,6 +1257,10 @@ func (stubs) UpdateBusinessChatCapture(w nethttp.ResponseWriter, r *nethttp.Requ
 
 func (stubs) RetryChatConnectionEvents(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "RetryChatConnectionEvents")
+}
+
+func (stubs) CheckTelegramBotSetup(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "CheckTelegramBotSetup")
 }
 
 func (stubs) ReceiveDispactChannelEvent(w nethttp.ResponseWriter, r *nethttp.Request) {

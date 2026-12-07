@@ -66,6 +66,7 @@ export function TagPill({
   const t = useT();
   return (
     <Badge
+      job="category"
       mark={
         !archived &&
         isTagTone(tone) && (

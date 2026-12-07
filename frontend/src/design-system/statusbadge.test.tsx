@@ -27,9 +27,9 @@ describe("StatusBadge", () => {
     ]);
   });
 
-  it("draws neutral as the plain grey badge", () => {
+  it("draws neutral as the plain grey badge in the status type", () => {
     render(<StatusBadge kind="neutral" label="Lost" />);
-    expect(badgeFor("Lost").className).toBe("badge");
+    expect(badgeFor("Lost").className).toBe("badge badge-status");
   });
 
   it("draws each other kind in its tone", () => {
@@ -41,6 +41,17 @@ describe("StatusBadge", () => {
     render(<StatusBadge kind="neutral" label="Syncing" live />);
     const first = badgeFor("Syncing").firstElementChild;
     expect(first).toHaveClass("badge-live-dot");
+  });
+
+  it("rests a dot on a status that waits on the reader, and lets live win", () => {
+    render(
+      <>
+        <StatusBadge kind="attention" label="Your move" dot />
+        <StatusBadge kind="neutral" label="Syncing" live dot />
+      </>,
+    );
+    expect(badgeFor("Your move").firstElementChild).toHaveClass("badge-dot");
+    expect(badgeFor("Syncing").querySelector(".badge-dot")).toBeNull();
   });
 
   it("draws no dot when the status is not live", () => {

@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math"
 	"slices"
 	"sync"
 	"time"
@@ -43,14 +44,18 @@ type Recoverer struct {
 }
 
 // Recover runs before the batch's transaction opens, so a slow answer holds no
-// lock. A refused ask is logged and skipped: the message is refused as before,
-// and a message after the interval asks again. A throttle is returned.
-func (r *Recoverer) Recover(ctx context.Context, bot ids.UUID, token string, batch []json.RawMessage) ([]telegram.BusinessConnection, error) {
+// lock. A refused ask is logged, and its messages stay refused. A throttle, an
+// outage or a cancelled poll is no answer, so it is returned and the batch comes
+// back. The batch it returns stops below every link the cap left unasked.
+func (r *Recoverer) Recover(ctx context.Context, bot ids.UUID, token string, batch []json.RawMessage) (
+	[]telegram.BusinessConnection, []json.RawMessage, error,
+) {
 	unknown, err := r.Unknown(ctx, bot, unannouncedLinks(batch))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var found []telegram.BusinessConnection
+	var unasked []string
 	asked := 0
 	for _, id := range unknown {
 		key := bot.String() + "/" + id
@@ -62,13 +67,14 @@ func (r *Recoverer) Recover(ctx context.Context, bot ids.UUID, token string, bat
 			continue
 		}
 		if asked == lookupsPerBatch {
+			unasked = append(unasked, id)
 			continue
 		}
 		asked++
 		bc, err := r.API.GetBusinessConnection(ctx, token, id)
-		if _, limited := errors.AsType[*connector.RateLimitedError](err); limited {
-			// Telegram's interval governs the next poll; the link stays unasked for it.
-			return nil, err
+		if noAnswer(ctx, err) {
+			// Telegram's interval or River's retry governs the next poll; the link stays unasked for it.
+			return nil, nil, errors.Join(err, ctx.Err())
 		}
 		if err != nil {
 			r.asked.remember(key, r.Now(), nil)
@@ -79,7 +85,34 @@ func (r *Recoverer) Recover(ctx context.Context, bot ids.UUID, token string, bat
 		r.asked.remember(key, r.Now(), &bc)
 		found = append(found, bc)
 	}
-	return found, nil
+	return found, batchBefore(batch, unasked), nil
+}
+
+// noAnswer reports a failed ask in which Telegram said nothing about the link: a
+// throttle, an outage, or a poll cancelled before the answer came.
+func noAnswer(ctx context.Context, err error) bool {
+	_, limited := errors.AsType[*connector.RateLimitedError](err)
+	return limited || errors.Is(err, telegram.ErrUnreachable) || (err != nil && ctx.Err() != nil)
+}
+
+// batchBefore keeps the updates numbered below every update that names one of
+// links. The poll acknowledges the highest number it keeps, so a kept update
+// numbered above a withheld one would acknowledge it, whatever the batch order.
+func batchBefore(batch []json.RawMessage, links []string) []json.RawMessage {
+	if len(links) == 0 {
+		return batch
+	}
+	first := int64(math.MaxInt64)
+	for _, raw := range batch {
+		link, _, business, err := telegram.BusinessDeliveryOf(raw)
+		if number, numbered := telegram.UpdateIDOf(raw); numbered && err == nil && business && slices.Contains(links, link) {
+			first = min(first, number)
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(batch), func(raw json.RawMessage) bool {
+		number, numbered := telegram.UpdateIDOf(raw)
+		return numbered && number >= first
+	})
 }
 
 // New asks api about the links a batch names that pool holds no row for.

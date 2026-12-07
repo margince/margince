@@ -16,7 +16,7 @@ import { Select, type SelectOption } from "../../design-system/select";
 import { useToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
 import { blankRequired } from "../../lib/blankrequired";
-import { problemCodeOf } from "../../lib/problem";
+import { isAccessRefusal } from "../../lib/problem";
 import { useCoachTeammate, type WorklistItem } from "./worklist.queries";
 
 // COACH_KINDS is the contract's vocabulary, spelled once. A kind the server
@@ -216,7 +216,7 @@ function coachRefused(
   t: ReturnType<typeof useT>,
   toast: ReturnType<typeof useToast>,
 ): void {
-  const refused = problemCodeOf(failure) === "permission_denied";
+  const refused = isAccessRefusal(failure);
   toast.show(
     refused && name
       ? t("worklist.manager.coachRefused", { name })

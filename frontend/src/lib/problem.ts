@@ -16,6 +16,7 @@ import {
   problemRequestId,
 } from "./problembody";
 import {
+  archivedRecordCopy,
   heldByColleagueCopy,
   legalReviewRefusalCopy,
   PROBLEM_CODE_COPY,
@@ -47,6 +48,7 @@ function problemDetail(
   labels?: FieldLabels,
 ): string | null {
   const copyKey =
+    archivedRecordCopy(problem) ??
     heldByColleagueCopy(problem) ??
     roleCannotCaptureCopy(problem) ??
     legalReviewRefusalCopy(problem) ??
@@ -206,6 +208,13 @@ export function writeMayHaveLanded(error: unknown): boolean {
 // or a thrown Error never claims a server code it doesn't have.
 export function problemCodeOf(error: unknown): string | null {
   return error instanceof ProblemError ? problemCode(error.problem) : null;
+}
+
+// A write the caller's access refused: the role's denial, or a record they can
+// see but not add to (`attach_authority`).
+export function isAccessRefusal(error: unknown): boolean {
+  const code = problemCodeOf(error);
+  return code === "permission_denied" || code === "attach_authority";
 }
 
 // The free-form details of a failure, on the same terms as problemCodeOf.

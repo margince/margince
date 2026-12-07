@@ -195,6 +195,7 @@ var aiCertPresetOrder = []string{
 	"anthropic_cloud.yaml",
 	"openrouter_openai.yaml",
 	"openrouter_gemma4.yaml",
+	"openrouter_deepseek.yaml",
 	"openrouter_mistral_eu.yaml",
 	"gemma4_local_ollama.yaml",
 }

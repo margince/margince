@@ -32,14 +32,12 @@ func RowArchived(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (boo
 	return archived, err
 }
 
-// RefuseArchived is the one answer a change to an archived record gets:
-// apperrors.ErrArchived (409). Every update path asks it before its write; an
-// archive path asks ArchivedAlready instead, because a second archive is a
-// no-op and not a refusal.
+// RefuseArchived answers Archived (409) for a change to an archived record. An
+// archive path asks ArchivedAlready instead, because a repeat is a no-op.
 //
-// A row-scoped table is admitted by its row scope first, so a row the caller
-// cannot see stays ErrNotFound. A table scoped through another record asks its
-// own gate before this.
+// Permission comes first. On a row-scoped table a hidden row stays ErrNotFound.
+// A row the caller may only read answers the 403 a live one would. A table
+// scoped through another record asks its own gate before this.
 func RefuseArchived(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
 	if ownerScopedTables[table] {
 		if err := probeVisible(ctx, tx, table, id, probeExisting); err != nil {
@@ -47,13 +45,36 @@ func RefuseArchived(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 		}
 	}
 	archived, err := RowArchived(ctx, tx, table, id)
-	if err != nil {
+	if err != nil || !archived {
 		return err
 	}
-	if archived {
-		return apperrors.ErrArchived
+	if ownerScopedTables[table] {
+		if err := ensureWriteAuthority(ctx, tx, table, id); err != nil {
+			return err
+		}
 	}
-	return nil
+	return Archived(table)
+}
+
+// restoredByUndo are the kinds whose archive the change history's undo brings
+// back, through the module's own un-archive.
+var restoredByUndo = map[string]bool{tableContact: true, tableCompany: true, tableDeal: true, ActivityArchive.table: true}
+
+// restoredByOperation are the kinds with a restore operation of their own.
+// TestEveryArchivedRecordAnswersTheSameWay holds the set against crm.yaml.
+var restoredByOperation = map[string]bool{
+	"pipeline": true, tableList: true, "tag": true, "legal_entity": true,
+	"role": true, "knowledge_corpus": true, "report_definition": true,
+}
+
+// RestoredByUndo reports whether the change history's undo brings an archived
+// record of table back.
+func RestoredByUndo(table string) bool { return restoredByUndo[table] }
+
+// Archived is the refusal of a change to an archived row of table. Its text
+// asks for a restore only when the kind has one.
+func Archived(table string) error {
+	return apperrors.ArchivedError{Restorable: restoredByUndo[table] || restoredByOperation[table]}
 }
 
 // ArchivedAlready reports that a row the caller may archive is archived

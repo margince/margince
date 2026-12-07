@@ -154,7 +154,7 @@ A forecast link can share a live view or a stored capture. The user who gets it 
 
 ## How do I read the sales review?
 
-**Sales review** opens with sales won, the forecast, its modelled range and pipeline due this quarter. The forecast names its basis. A manager call keeps its date, and the target comparison uses the same scope and period.
+**Sales review** opens with sales won, the forecast, its modeled range and pipeline due this quarter. The forecast names its basis. A manager call keeps its date, and the target comparison uses the same scope and period.
 
 **Quarter outlook** explains the measured figures in connected paragraphs. **View supporting records** opens the evidence, and **Refresh assessment** asks again. A suggested decision can fill in the deal and owner when you choose **Record decision**.
 
@@ -205,7 +205,7 @@ Open **Targets** and choose a figure that takes a target. Sales won, qualified p
 Two of these figures count work done for colleagues:
 
 - **Introductions made**: the introductions a colleague made between another colleague and a contact. An asked introduction counts on the day it was completed. One recorded afterwards counts on the day it was recorded, not on the date it names. Permission to mention a name does not count.
-- **Meetings booked for colleagues**: the meetings a colleague booked, or had an agent book, for another colleague to host. They count for the colleague who booked them, on the day of booking. A meeting you host yourself does not count. Neither does a meeting entered after it took place, an imported one, or one from a transcript, a calendar sync or a public booking page. A booking cancelled later still counts.
+- **Meetings booked for colleagues**: the meetings a colleague booked, or had an agent book, for another colleague to host. They count for the colleague who booked them, on the day of booking. A meeting you host yourself does not count. Neither does a meeting entered after it took place, an imported one, or one from a transcript, a calendar sync or a public booking page. A booking canceled later still counts.
 
 An introduction someone asked for is visible only to the two colleagues in it. For anyone else it is left out of these figures.
 

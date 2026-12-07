@@ -28,6 +28,7 @@ package gates
 //     shipped language, is invisible to it.
 
 import (
+	"cmp"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -35,7 +36,9 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -64,6 +67,7 @@ const phraseTableFloor = 4
 type phraseOwner struct {
 	certifiedBy string
 	privateWalk []string
+	pkg         *languagePackage
 }
 
 func TestOneCensusReadsEveryPhraseTable(t *testing.T) {
@@ -164,10 +168,21 @@ func walksShippedLanguages(file *ast.File) bool {
 // calls the census, and neither names what the other does.
 func phraseOwners(t *testing.T) map[string]*phraseOwner {
 	t.Helper()
+	owners, err := sweptPhraseOwners()
+	if err != nil {
+		t.Fatalf("sweeping the module for langcopy.Phrase tables: %v", err)
+	}
+	return owners
+}
+
+// sweptPhraseOwners parses the module once for every test of this file, which
+// only read what it answers.
+var sweptPhraseOwners = sync.OnceValues(func() (map[string]*phraseOwner, error) {
 	owners := map[string]*phraseOwner{}
 	files := map[string][]*ast.File{}
 	census := map[string]string{}
 	walks := map[string][]string{}
+	pkgs := map[string]*languagePackage{}
 
 	err := gatekit.WalkDir(".", func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -189,6 +204,10 @@ func phraseOwners(t *testing.T) map[string]*phraseOwner {
 		}
 		dir := filepath.ToSlash(filepath.Dir(path))
 		files[dir] = append(files[dir], file)
+		if pkgs[dir] == nil {
+			pkgs[dir] = newLanguagePackage()
+		}
+		pkgs[dir].add(path, file)
 		if gatekit.References(file, langcopytestImport, "Census") {
 			census[dir] = path
 		}
@@ -198,14 +217,577 @@ func phraseOwners(t *testing.T) map[string]*phraseOwner {
 		return nil
 	})
 	if err != nil {
-		t.Fatalf("sweeping the module for langcopy.Phrase tables: %v", err)
+		return nil, err
 	}
 
 	for dir, parsed := range files {
 		if !slices.ContainsFunc(parsed, declaresPhraseTable) {
 			continue
 		}
-		owners[dir] = &phraseOwner{certifiedBy: census[dir], privateWalk: walks[dir]}
+		owners[dir] = &phraseOwner{certifiedBy: census[dir], privateWalk: walks[dir], pkg: pkgs[dir]}
 	}
-	return owners
+	return owners, nil
+})
+
+// A package certified by one table's census still ships every other table it
+// declares, so each table must be passed to the census itself.
+func TestEveryPhraseTableIsReadByTheCensus(t *testing.T) {
+	t.Parallel()
+	owners, tables := phraseOwners(t), 0
+	for _, dir := range slices.Sorted(maps.Keys(owners)) {
+		pkg := owners[dir].pkg
+		scan := phraseTables(pkg)
+		if scan.foundNothing() && slices.ContainsFunc(pkg.files, declaresPhraseTable) {
+			t.Errorf("%s names langcopy.Phrase outside its tests, and the table scan finds no phrase literal or table "+
+				"there: the scan passed over a table", dir)
+		}
+		tables += len(scan.tables)
+		for _, name := range unreadPhraseTables(pkg, scan) {
+			t.Errorf("%s is a langcopy.Phrase table that no test passes to langcopytest.Census, so nothing holds it "+
+				"to every shipped language or to the style pages", scan.tables[name])
+		}
+	}
+	if tables < len(owners) {
+		t.Errorf("found %d phrase tables in %d packages that declare one", tables, len(owners))
+	}
+}
+
+// unreadPhraseTables names the tables no test passes to the census. A relay is
+// read once each table it passes on is; a name built from calls is no table.
+func unreadPhraseTables(pkg *languagePackage, scan phraseScan) []string {
+	held := pkg.heldFrom(scan.tables, wholeRoots(phraseCensusRoots(pkg), scan))
+	unread := func(root string) bool { _, table := scan.tables[root]; return table && !held[root] }
+	for grew := true; grew; {
+		grew = false
+		for name, roots := range scan.relays {
+			if !held[name] && !slices.ContainsFunc(roots, unread) {
+				held[name], grew = true, true
+			}
+		}
+	}
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(scan.tables)), func(name string) bool { return held[name] })
+}
+
+// phraseScan is what phraseTables finds. relays maps a name whose phrases all
+// come from package tables to them. members and keys list a table's phrase members
+// and string keys. A table init writes to lists no keys, since init may add some.
+type phraseScan struct {
+	tables   map[string]string
+	relays   map[string][]string
+	members  map[string][]string
+	keys     map[string][]string
+	literals int
+}
+
+// foundNothing reports a scan that read no phrase literal and no table. A package
+// naming langcopy.Phrase shows that only when the scan passed over its table.
+func (s phraseScan) foundNothing() bool {
+	return s.literals == 0 && len(s.tables) == 0
+}
+
+// phraseTables maps each top-level name that spells a phrase literal to where it
+// stands. A variable init assigns is built there, and a method by its name.
+// A variable a call builds counts as well (callBuiltPhraseTables).
+func phraseTables(pkg *languagePackage) phraseScan {
+	reader := newPhraseReader(pkg.files)
+	scan := phraseScan{
+		tables: map[string]string{}, relays: map[string][]string{}, members: map[string][]string{}, keys: map[string][]string{},
+	}
+	spelled, grown := map[string]bool{}, map[string]bool{}
+	for i, file := range pkg.files {
+		qualifier, _ := gatekit.ImportedAs(file, langcopyImport)
+		for _, decl := range file.Decls {
+			for name, parts := range phraseParts(decl) {
+				grown[name] = grown[name] || isInit(decl)
+				reader.roots = map[string]bool{}
+				for _, part := range parts {
+					reader.local, reader.sources = declaredIn(part), localSources(part)
+					if literal, isLiteral := part.(*ast.CompositeLit); isLiteral && len(parts) == 1 {
+						scan.members[name] = reader.phraseMembers(literal.Type)
+						if keys, known := stringKeys(literal); known {
+							scan.keys[name] = keys
+						}
+					}
+					ast.Inspect(part, func(node ast.Node) bool {
+						literal, ok := node.(*ast.CompositeLit)
+						if ok && literal.Type != nil && holdsPhrase(literal.Type, qualifier, reader.held) {
+							scan.literals++
+							spelled[name] = reader.literal(literal, nil) || spelled[name]
+						}
+						return true
+					})
+				}
+				if spelled[name] || len(reader.roots) > 0 {
+					scan.tables[name] = pkg.paths[i] + ": " + name
+				}
+				scan.relays[name] = append(scan.relays[name], slices.Sorted(maps.Keys(reader.roots))...)
+			}
+		}
+	}
+	maps.DeleteFunc(scan.relays, func(name string, roots []string) bool { return spelled[name] || len(roots) == 0 })
+	maps.DeleteFunc(scan.keys, func(name string, _ []string) bool { return grown[name] })
+	maps.Copy(scan.tables, callBuiltPhraseTables(pkg, scan))
+	return scan
+}
+
+// stringKeys answers the keys of a literal whose every key is a string literal.
+func stringKeys(literal *ast.CompositeLit) ([]string, bool) {
+	var keys []string
+	for _, element := range literal.Elts {
+		pair, keyed := element.(*ast.KeyValueExpr)
+		if !keyed {
+			return nil, false
+		}
+		key, isString := pair.Key.(*ast.BasicLit)
+		if !isString || key.Kind != token.STRING {
+			return nil, false
+		}
+		unquoted, err := strconv.Unquote(key.Value)
+		if err != nil {
+			return nil, false
+		}
+		keys = append(keys, unquoted)
+	}
+	return keys, len(keys) > 0
+}
+
+// phraseParts is declParts, except that init builds each package variable it
+// assigns, and a method is named Type.method.
+func phraseParts(decl ast.Decl) map[string][]ast.Node {
+	parts := map[string][]ast.Node{}
+	if fn, ok := decl.(*ast.FuncDecl); ok && isInit(fn) && fn.Body != nil {
+		ast.Inspect(fn.Body, func(node ast.Node) bool {
+			if assign, isAssign := node.(*ast.AssignStmt); isAssign && assign.Tok == token.ASSIGN && len(assign.Lhs) == len(assign.Rhs) {
+				for i, target := range assign.Lhs {
+					if root := rootName(target); root != "" {
+						parts[root] = append(parts[root], assign.Rhs[i])
+					}
+				}
+			}
+			return true
+		})
+		return parts
+	}
+	for name, part := range declParts(decl) {
+		if fn, isFunc := decl.(*ast.FuncDecl); isFunc && fn.Recv != nil && len(fn.Recv.List) == 1 {
+			name = namedTypeOf(fn.Recv.List[0].Type) + "." + name
+		}
+		parts[name] = append(parts[name], part.builds)
+	}
+	return parts
+}
+
+func isInit(decl ast.Decl) bool {
+	fn, isFunc := decl.(*ast.FuncDecl)
+	return isFunc && fn.Recv == nil && fn.Name.Name == "init"
+}
+
+func rootName(expr ast.Expr) string {
+	for {
+		switch e := ast.Unparen(expr).(type) {
+		case *ast.IndexExpr:
+			expr = e.X
+		case *ast.Ident:
+			return e.Name
+		default:
+			return ""
+		}
+	}
+}
+
+// phraseReader reads a literal by its type, so only a member holding a phrase is
+// judged. A selector into a package table relays that table's phrase.
+type phraseReader struct {
+	held, qualifiers, packageNames, strings map[string]bool
+	specs                                   map[string]*ast.TypeSpec
+	local, roots                            map[string]bool
+	sources                                 map[string][]ast.Expr
+}
+
+func newPhraseReader(files []*ast.File) *phraseReader {
+	reader := &phraseReader{
+		held: phraseTypes(files), qualifiers: map[string]bool{}, packageNames: map[string]bool{},
+		strings: map[string]bool{}, specs: map[string]*ast.TypeSpec{},
+	}
+	for _, file := range files {
+		if qualifier, _ := gatekit.ImportedAs(file, langcopyImport); qualifier != "" {
+			reader.qualifiers[qualifier] = true
+		}
+		for _, spec := range topLevelTypeSpecs(file) {
+			reader.specs[spec.Name.Name] = spec
+		}
+		for _, decl := range file.Decls {
+			for name := range declParts(decl) {
+				reader.packageNames[name] = true
+			}
+			reader.markStrings(decl)
+		}
+	}
+	return reader
+}
+
+// markStrings notes each package constant, and each variable that is a string.
+func (r *phraseReader) markStrings(decl ast.Decl) {
+	gen, ok := decl.(*ast.GenDecl)
+	if !ok || (gen.Tok != token.CONST && gen.Tok != token.VAR) {
+		return
+	}
+	for _, spec := range gen.Specs {
+		value, isValue := spec.(*ast.ValueSpec)
+		for i := 0; isValue && i < len(value.Names); i++ {
+			text, isLiteral := ast.Expr(nil), false
+			if i < len(value.Values) {
+				text = value.Values[i]
+			}
+			if literal, ok := text.(*ast.BasicLit); ok {
+				isLiteral = literal.Kind == token.STRING
+			}
+			typed, _ := value.Type.(*ast.Ident)
+			if gen.Tok == token.CONST || isLiteral || (typed != nil && typed.Name == "string") {
+				r.strings[value.Names[i].Name] = true
+			}
+		}
+	}
+}
+
+// phraseMembers names the members of a struct type that hold a phrase.
+func (r *phraseReader) phraseMembers(typ ast.Expr) []string {
+	structType, ok := r.underlying(typ).(*ast.StructType)
+	if !ok {
+		return nil
+	}
+	var members []string
+	for _, field := range structType.Fields.List {
+		for _, name := range field.Names {
+			if r.holds(field.Type) {
+				members = append(members, name.Name)
+			}
+		}
+	}
+	return members
+}
+
+func (r *phraseReader) holds(typ ast.Expr) bool {
+	for qualifier := range r.qualifiers {
+		if holdsPhrase(typ, qualifier, r.held) {
+			return true
+		}
+	}
+	return holdsPhrase(typ, "", r.held)
+}
+
+// literal reports whether literal spells a phrase of its own. A literal with no
+// elements is a zero value, and a struct entry that leaves out a phrase is unwritten.
+func (r *phraseReader) literal(literal *ast.CompositeLit, typ ast.Expr) bool {
+	if literal.Type != nil {
+		typ = literal.Type
+	}
+	if len(literal.Elts) == 0 {
+		return false
+	}
+	switch resolved := r.underlying(typ).(type) {
+	case *ast.SelectorExpr:
+		if x, ok := resolved.X.(*ast.Ident); ok && r.qualifiers[x.Name] && resolved.Sel.Name == "Phrase" {
+			return r.entries(literal, nil)
+		}
+	case *ast.StructType:
+		return r.structLiteral(literal, resolved)
+	case *ast.MapType:
+		return r.entries(literal, resolved.Value)
+	case *ast.ArrayType:
+		return r.entries(literal, resolved.Elt)
+	}
+	return !r.derivedPhrase(literal)
+}
+
+// entries reads the elements of literal as values of typ.
+func (r *phraseReader) entries(literal *ast.CompositeLit, typ ast.Expr) bool {
+	spells := false
+	for _, element := range literal.Elts {
+		if pair, keyed := element.(*ast.KeyValueExpr); keyed {
+			element = pair.Value
+		}
+		spells = r.value(element, typ) || spells
+	}
+	return spells
+}
+
+func (r *phraseReader) structLiteral(literal *ast.CompositeLit, typ *ast.StructType) bool {
+	var names []string
+	types := map[string]ast.Expr{}
+	for _, field := range typ.Fields.List {
+		fieldNames := []string{embeddedFieldName(field.Type)}
+		if len(field.Names) > 0 {
+			fieldNames = nil
+			for _, name := range field.Names {
+				fieldNames = append(fieldNames, name.Name)
+			}
+		}
+		for _, name := range fieldNames {
+			names, types[name] = append(names, name), field.Type
+		}
+	}
+	spells, given, givenPhrase := false, map[string]bool{}, false
+	for i, element := range literal.Elts {
+		name := ""
+		if i < len(names) {
+			name = names[i]
+		}
+		if pair, keyed := element.(*ast.KeyValueExpr); keyed {
+			key, _ := pair.Key.(*ast.Ident)
+			name, element = key.String(), pair.Value
+		}
+		given[name], givenPhrase = true, givenPhrase || r.holds(types[name])
+		spells = r.value(element, types[name]) || spells
+	}
+	for _, name := range names {
+		spells = spells || (givenPhrase && !given[name] && r.holds(types[name]))
+	}
+	return spells
+}
+
+// value reports whether expr, of type typ, spells a phrase. A constant or a local
+// set from a string spells one; an empty literal there is written empty.
+func (r *phraseReader) value(expr, typ ast.Expr) bool {
+	if typ != nil && !r.holds(typ) {
+		return false
+	}
+	root := expr
+	for {
+		switch e := ast.Unparen(root).(type) {
+		case *ast.CompositeLit:
+			if len(e.Elts) == 0 {
+				return r.holds(cmp.Or(e.Type, typ))
+			}
+			return r.literal(e, typ)
+		case *ast.CallExpr:
+			return r.spellsString(e)
+		case *ast.UnaryExpr:
+			root = e.X
+			continue
+		case *ast.SelectorExpr:
+			root = e.X
+			continue
+		case *ast.IndexExpr:
+			root = e.X
+			continue
+		case *ast.Ident:
+			if r.local[e.Name] {
+				return slices.ContainsFunc(r.sources[e.Name], r.spellsIn)
+			}
+			if r.packageNames[e.Name] && !r.strings[e.Name] {
+				r.roots[e.Name] = true
+			}
+			return r.strings[e.Name]
+		}
+		return true
+	}
+}
+
+// spellsIn reports a string literal inside expr, a package string it names, or a
+// local set from either. A selected name is a member, never a string of the package.
+func (r *phraseReader) spellsIn(expr ast.Expr) bool { return r.spells(expr, map[string]bool{}) }
+
+func (r *phraseReader) spells(expr ast.Node, seen map[string]bool) bool {
+	found := false
+	ast.Inspect(expr, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.BasicLit:
+			found = found || n.Kind == token.STRING
+		case *ast.SelectorExpr:
+			found = found || r.spells(n.X, seen)
+			return false
+		case *ast.Ident:
+			switch {
+			case !r.local[n.Name]:
+				found = found || r.strings[n.Name]
+			case !seen[n.Name]:
+				seen[n.Name] = true
+				found = found || slices.ContainsFunc(r.sources[n.Name], func(source ast.Expr) bool { return r.spells(source, seen) })
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+// underlying follows the package's named types to a type literal or a type of
+// another package.
+func (r *phraseReader) underlying(typ ast.Expr) ast.Expr {
+	for range len(r.specs) + 1 {
+		switch t := ast.Unparen(typ).(type) {
+		case *ast.StarExpr:
+			typ = t.X
+		case *ast.Ident:
+			if r.specs[t.Name] == nil {
+				return t
+			}
+			typ = r.specs[t.Name].Type
+		default:
+			return t
+		}
+	}
+	return nil
+}
+
+// derivedPhrase reports a literal whose every element is a call with no string
+// argument. Its words are spelled where those calls read them.
+func (r *phraseReader) derivedPhrase(literal *ast.CompositeLit) bool {
+	for _, element := range literal.Elts {
+		if pair, keyed := element.(*ast.KeyValueExpr); keyed {
+			element = pair.Value
+		}
+		call, called := ast.Unparen(element).(*ast.CallExpr)
+		if !called || r.spellsString(call) {
+			return false
+		}
+	}
+	return len(literal.Elts) > 0
+}
+
+// spellsString reports a string among a call's arguments, as spellsIn reads one,
+// or in the body of a function literal it calls.
+func (r *phraseReader) spellsString(call *ast.CallExpr) bool {
+	if _, literal := call.Fun.(*ast.FuncLit); literal && r.spellsIn(call.Fun) {
+		return true
+	}
+	return slices.ContainsFunc(call.Args, r.spellsIn)
+}
+
+// phraseTypes are the package's named types that hold a langcopy.Phrase, at any depth.
+func phraseTypes(files []*ast.File) map[string]bool {
+	held := map[string]bool{}
+	for grew := true; grew; {
+		grew = false
+		for _, file := range files {
+			qualifier, _ := gatekit.ImportedAs(file, langcopyImport)
+			for _, spec := range topLevelTypeSpecs(file) {
+				if !held[spec.Name.Name] && holdsPhrase(spec.Type, qualifier, held) {
+					held[spec.Name.Name], grew = true, true
+				}
+			}
+		}
+	}
+	return held
+}
+
+func holdsPhrase(typ ast.Expr, qualifier string, held map[string]bool) bool {
+	found := false
+	ast.Inspect(typ, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.SelectorExpr:
+			x, ok := n.X.(*ast.Ident)
+			found = found || (ok && qualifier != "" && x.Name == qualifier && n.Sel.Name == "Phrase")
+			return false
+		case *ast.Ident:
+			found = found || held[n.Name]
+		}
+		return !found
+	})
+	return found
+}
+
+// TestThePhraseTableArmSeesEveryShapeOfTable is the vacuity check: each shape of
+// table, relay, call-built phrase and zero value, read or unread.
+func TestThePhraseTableArmSeesEveryShapeOfTable(t *testing.T) {
+	t.Parallel()
+	pkg := parsedLanguagePackage(t, phraseArmPlant())
+	scan := phraseTables(pkg)
+	want := []string{
+		"Carried", "Narrow", "OutWords", "Outside", "Shelved", "Unrun", "Wide", "assigned", "bothValid", "box.said",
+		"checked", "constArgs", "constructed", "covered", "duo.said", "emptied", "empty", "fromConst", "funcLit",
+		"grown", "halves", "helped", "inWords", "indexKey", "indexed", "keyed", "label", "late", "listed", "litArg",
+		"localWord", "mentioned", "named", "optioned", "orphan", "others", "paired", "partly", "ranged", "read",
+		"realArg", "relay", "relayUnread", "shadowArg", "shadowed", "shelfCopy.words", "spare", "splitBoth",
+		"sprinted", "ta.said", "tableOf", "tb.said", "tc.said", "td.said", "tg.said", "unchecked", "unread",
+		"untranslated", "valid", "viaBuilt", "voiced.words", "wholes",
+	}
+	if got := slices.Sorted(maps.Keys(scan.tables)); !slices.Equal(got, want) {
+		t.Errorf("the arm read the phrase tables %v, want %v", got, want)
+	}
+	if got, want := scan.relays["relay"], []string{"named", "read"}; !slices.Equal(got, want) {
+		t.Errorf("the arm reads relay as passing on %v, want %v", got, want)
+	}
+	want = []string{
+		"Unrun", "Wide", "checked", "constArgs", "constructed", "emptied", "empty", "fromConst", "funcLit", "grown",
+		"halves", "indexKey", "keyed", "label", "listed", "litArg", "localWord", "mentioned", "optioned", "orphan", "others",
+		"paired", "partly", "ranged", "relayUnread", "shadowArg", "shadowed", "spare", "sprinted", "tb.said", "tc.said", "unchecked",
+		"unread", "untranslated", "voiced.words",
+	}
+	if got := unreadPhraseTables(pkg, scan); !slices.Equal(got, want) {
+		t.Errorf("the arm reports %v unread, want %v", got, want)
+	}
+	derived := parsedLanguagePackage(t, map[string]string{"copy.go": `package copy
+import lc "github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+var built = lc.Phrase{En: copyOf(key), Vi: copyOf(key)}
+`})
+	if scan := phraseTables(derived); scan.literals != 1 || len(scan.tables) != 0 {
+		t.Errorf("a package whose phrases are built from calls read %d literals and tables %v, want 1 and none",
+			scan.literals, scan.tables)
+	}
+}
+
+// A variable set from a call shows the scan no literal, so it is a table of its
+// own. A call passed only tables relays them, and a call to a table is read there.
+func TestAPhraseTableACallBuildsIsATable(t *testing.T) {
+	t.Parallel()
+	pkg := parsedLanguagePackage(t, map[string]string{"copy.go": `package copy
+import (
+	lc "github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"example.com/other"
+)
+type labels struct{ Saved lc.Phrase }
+var read = map[string]lc.Phrase{"a": {En: "A"}}
+var Built = build()
+var Method = labels{}.built()
+var late map[string]lc.Phrase
+func init() { late = build() }
+var Merged = merge(read, read)
+var Spelled = spelled()
+var Counted = count()
+var Generic = buildOf[string]()
+func buildOf[T any]() map[string]lc.Phrase { return other.Make() }
+var Elsewhere = other.Make()
+func build() map[string]lc.Phrase { return other.Make() }
+func (labels) built() map[string]lc.Phrase { return other.Make() }
+func merge(tables ...map[string]lc.Phrase) map[string]lc.Phrase { return other.Merge(tables) }
+func spelled() lc.Phrase { return lc.Phrase{En: "Saved"} }
+func count() int { return 1 }
+`, "copy_test.go": `package copy
+import "github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
+func TestCopy(t *testing.T) { langcopytest.Census(t, read); langcopytest.Census(t, Built) }
+`})
+	scan := phraseTables(pkg)
+	if got, want := slices.Sorted(maps.Keys(scan.tables)), []string{"Built", "Generic", "Method", "late", "read", "spelled"}; !slices.Equal(got, want) {
+		t.Errorf("the arm read the phrase tables %v, want %v", got, want)
+	}
+	if got, want := unreadPhraseTables(pkg, scan), []string{"Generic", "Method", "late", "spelled"}; !slices.Equal(got, want) {
+		t.Errorf("the arm reports %v unread, want %v", got, want)
+	}
+}
+
+// A package whose one table a call builds shows the scan no literal, and the scan
+// still finds it. A package naming the type and holding no table finds nothing.
+func TestAScanThatFindsOnlyACallBuiltTableFoundATable(t *testing.T) {
+	t.Parallel()
+	const header = `package copy
+import (
+	lc "github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"example.com/other"
+)
+`
+	built := parsedLanguagePackage(t, map[string]string{
+		"copy.go": header + "var Built = build()\nfunc build() map[string]lc.Phrase { return other.Make() }\n",
+		"copy_test.go": `package copy
+import "github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
+func TestCopy(t *testing.T) { langcopytest.Census(t, Built) }
+`,
+	})
+	if scan := phraseTables(built); scan.foundNothing() || len(unreadPhraseTables(built, scan)) > 0 {
+		t.Errorf("a censused table a call builds read %d literals and tables %v, want it found and read", scan.literals, scan.tables)
+	}
+	bare := parsedLanguagePackage(t, map[string]string{"copy.go": header + "var zero lc.Phrase\nvar _ = other.Make\n"})
+	if scan := phraseTables(bare); !scan.foundNothing() {
+		t.Errorf("a package holding no phrase table read %d literals and tables %v, want neither", scan.literals, scan.tables)
+	}
 }

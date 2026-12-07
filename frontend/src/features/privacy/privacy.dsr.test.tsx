@@ -363,7 +363,7 @@ describe("fulfilling an erasure", () => {
     const confirm = screen.getByRole("button", { name: /erase and suppress/i });
     await userEvent.click(confirm);
 
-    expect(await screen.findByText(/else decided this/i)).toBeInTheDocument();
+    expect(await screen.findByText(/else changed this/i)).toBeInTheDocument();
     expect(confirm).toBeDisabled();
     // The refusal must cause the same re-read as the row's own PATCH race:
     // a second GET after the first page load. Then the row behind this modal

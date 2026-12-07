@@ -21,7 +21,7 @@ import { ProviderMark } from "../design-system/provider-mark";
 import { QueryStates } from "../design-system/querystates";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
-import { problemMessageOf, unwrap } from "../lib/problem";
+import { problemCodeOf, problemMessageOf, unwrap } from "../lib/problem";
 import {
   CHANNEL_LINK_KEY,
   linkPath,
@@ -137,6 +137,9 @@ function UnlinkedBody({
   const service = useMessengerService();
   const provider = messengerServiceInUse(service.data);
   const createFailed = link.isError && link.variables?.mode === "create";
+  const nameTaken =
+    createFailed && problemCodeOf(link.error) === "channel_name_taken";
+  const [linkRequested, setLinkRequested] = useState(false);
   return (
     <>
       {!hasEndedSync && (
@@ -173,6 +176,8 @@ function UnlinkedBody({
           <LinkRecordChannelAction
             record={record}
             label={t("channelLink.linkExisting")}
+            requested={linkRequested}
+            onRequestHandled={() => setLinkRequested(false)}
           />
         </div>
       )}
@@ -181,6 +186,13 @@ function UnlinkedBody({
           tone="danger"
           kind="outcome"
           title={t("channelLink.linkFailed")}
+          actions={
+            nameTaken ? (
+              <Button onClick={() => setLinkRequested(true)}>
+                {t("channelLink.linkExisting")}
+              </Button>
+            ) : undefined
+          }
         >
           {problemMessageOf(link.error, t)}
         </Callout>
@@ -192,10 +204,18 @@ function UnlinkedBody({
 export function LinkRecordChannelAction({
   record,
   label,
-}: Readonly<{ record: RecordRef; label: string }>) {
+  requested = false,
+  onRequestHandled,
+}: Readonly<{
+  record: RecordRef;
+  label: string;
+  requested?: boolean;
+  onRequestHandled?: () => void;
+}>) {
   const service = useMessengerService();
   const provider = messengerServiceInUse(service.data);
-  const [open, setOpen] = useState(false);
+  const [chosen, setOpen] = useState(false);
+  const open = chosen || requested;
   const link = useLinkChannel(record);
   const linkable = useLinkableChannels(
     record,
@@ -211,12 +231,11 @@ export function LinkRecordChannelAction({
       <LinkExistingDialog
         key={provider}
         provider={provider}
-        recordType={record.recordType}
-        recordId={record.recordId}
         open={open}
         channels={linkable.data}
         onClose={() => {
           setOpen(false);
+          onRequestHandled?.();
           link.reset();
         }}
         link={link}

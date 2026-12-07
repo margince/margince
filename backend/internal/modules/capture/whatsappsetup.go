@@ -16,8 +16,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -145,20 +143,30 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webh
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
-	_, sealed, err := s.unsealWhatsApp(ctx, id, whatsappEventsRef)
+	_, events, hook, err := s.whatsappHook(ctx, id, webhookURL)
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
-	var events whatsappSecrets
-	if err := json.Unmarshal(sealed, &events); err != nil {
-		return WhatsAppConnection{}, WhatsAppSetup{}, fmt.Errorf("capture: reading a number's sealed webhook secrets: %w", err)
-	}
-	var hook *whatsapp.Webhook
-	if webhookURL != "" {
-		hook = &whatsapp.Webhook{CallbackURL: webhookURL, VerifyToken: events.VerifyToken}
-	}
 	setup, err := s.ensureWhatsAppSetup(ctx, whatsapp.Caller{Token: string(token), AppSecret: events.AppSecret}, conn.WABAID, conn.PhoneNumberID, hook)
 	return conn, setup, err
+}
+
+// whatsappHook reads a live number with its sealed webhook secrets, and the
+// subscription address webhookURL makes with its verify token. An empty
+// webhookURL makes none.
+func (s *ChannelStore) whatsappHook(ctx context.Context, id ids.UUID, webhookURL string) (WhatsAppConnection, whatsappSecrets, *whatsapp.Webhook, error) {
+	conn, sealed, err := s.unsealWhatsApp(ctx, id, whatsappEventsRef)
+	if err != nil {
+		return WhatsAppConnection{}, whatsappSecrets{}, nil, err
+	}
+	var events whatsappSecrets
+	if err := json.Unmarshal(sealed, &events); err != nil {
+		return WhatsAppConnection{}, whatsappSecrets{}, nil, fmt.Errorf("capture: reading a number's sealed webhook secrets: %w", err)
+	}
+	if webhookURL == "" {
+		return conn, events, nil, nil
+	}
+	return conn, events, &whatsapp.Webhook{CallbackURL: webhookURL, VerifyToken: events.VerifyToken}, nil
 }
 
 // refuseBeforeMeta answers the refusals the request and the live rows decide,
@@ -166,21 +174,11 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webh
 // read and the reconnect of a shared seat are refused after the subscription,
 // and Margince stores nothing then.
 func (s *ChannelStore) refuseBeforeMeta(ctx context.Context, req ConnectWhatsAppRequest) error {
-	if err := (chatAccount{ReaderTeam: req.ReaderTeam, Required: req.required()}).validate(); err != nil {
+	account := chatAccount{Provider: whatsapp.Provider, Account: req.PhoneNumberID, ReaderTeam: req.ReaderTeam, Required: req.required(), Noun: "phone number"}
+	if err := account.validate(); err != nil {
 		return err
 	}
-	var live bool
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channel_connection
-			 WHERE archived_at IS NULL AND `+whatsappRow+` AND account_id = $1)`, req.PhoneNumberID).Scan(&live)
-	})
-	if err != nil {
-		return fmt.Errorf("capture: checking whether a whatsapp number is connected: %w", err)
-	}
-	if live {
-		return fmt.Errorf("this phone number is already connected; disconnect it first: %w", apperrors.ErrConflict)
-	}
-	return nil
+	return s.refuseLiveAccount(ctx, account)
 }
 
 func (s *ChannelStore) readyForWhatsAppSetup(ctx context.Context, action principal.Action) error {

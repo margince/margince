@@ -12,7 +12,7 @@
   vertical-align: middle;
   cursor: help;
 }
-.info-tip:hover {
+.info-tip:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--textPrimary);
 }
 .info-tip:focus-visible {

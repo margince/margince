@@ -4,6 +4,7 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import { attachmentAnchor, attachmentTitle } from "../../lib/attachmentlink";
 import { ACCEPTED_ATTACHMENT_ATTR } from "../../lib/attachmentupload";
+import { AttachExistingDocument } from "./contractattachexisting";
 import { paperState, useContractPaper } from "./contractpaper";
 
 /**
@@ -95,6 +96,12 @@ export function SignedFileField({
               carry an amendment beside its original). It also holds when the
               read did not come back, where "drop a file here" would restate the
               absence the panel above declined to claim. */}
+          {contractID && (
+            <AttachExistingDocument
+              companyId={companyId}
+              contractID={contractID}
+            />
+          )}
           <FileDropzoneControl
             control={props}
             file={file}

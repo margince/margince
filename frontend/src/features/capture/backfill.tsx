@@ -5,7 +5,7 @@ import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { formatMoney, formatNumber } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import {
   type ImportWindow,
   isLiveRun,
@@ -299,6 +299,27 @@ function BackfillSetup({
   );
 }
 
+function perThousand(
+  costMinor: number,
+  messages: number,
+  currency: string,
+  locale: Locale,
+  t: ReturnType<typeof useT>,
+): string {
+  const rateMinor = Math.round(
+    // money-scale-exempt: a rate per 1,000 emails, not a currency scale.
+    (costMinor * 1000) / messages,
+  );
+  if (rateMinor < 1) {
+    return t("backfill.estimateRateUnder", {
+      rate: formatMoney(1, currency, locale),
+    });
+  }
+  return t("backfill.estimateRate", {
+    rate: formatMoney(rateMinor, currency, locale),
+  });
+}
+
 // EstimateCard is the consent surface. It shows whatever is known about the
 // scope, and the verb that acts on it.
 //
@@ -368,6 +389,22 @@ export function EstimateCard({
           })}
         </p>
       )}
+      {preview &&
+        costMinor !== undefined &&
+        typeof preview.estimated_messages === "number" &&
+        preview.estimated_messages > 0 && (
+          <p className="t-caption">
+            {/* The server sends whole cents, so a rate under one cent per 1,000
+                emails reads "under" and never a flat zero. */}
+            {perThousand(
+              costMinor,
+              preview.estimated_messages,
+              preview.currency ?? FALLBACK_CURRENCY,
+              locale,
+              t,
+            )}
+          </p>
+        )}
       {preview?.estimate_is_floor && costMinor !== undefined && (
         <p className="t-caption">{t("backfill.costFloorNote")}</p>
       )}

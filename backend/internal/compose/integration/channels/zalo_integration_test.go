@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -33,6 +34,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo/zalotest"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -64,13 +66,15 @@ func setupZalo(t *testing.T) *telegramEnv {
 	if err != nil {
 		t.Fatalf("jobs.NewInserter: %v", err)
 	}
+	grants, checks := zalotest.New(t)
 	e := apptest.SetupAppWithOptions(t,
 		compose.WithChannelSurface(),
+		compose.WithChatProviderAPIsForTest(nil, checks),
 		compose.WithKeyvault(vault),
 		compose.WithZaloOAEdge(inserter),
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Admin")
-	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, zaloAPI: newZaloProfiles(t)}
+	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, zaloAPI: newZaloProfiles(t), zaloGrants: grants}
 	c.resolveActors(t)
 	return c
 }
@@ -166,20 +170,24 @@ func (c *telegramEnv) connectOA(t *testing.T, oaID string) zaloOA {
 func (c *telegramEnv) connectOAFor(t *testing.T, oaID, team string) zaloOA {
 	t.Helper()
 	oa := zaloOA{oaID: oaID, secret: "oa-secret-" + oaID, team: team}
-	var made struct{ ID, MailVisibility, SeatID string }
-	status := c.Call(t, http.MethodPost, "/v1/channel-connections/zalo-oa", zaloConnectBody(oaID, team), nil, &made)
+	var made struct{ ID, MailVisibility, SeatID, OaName string }
+	status := c.Call(t, http.MethodPost, "/v1/channel-connections/zalo-oa", c.zaloConnectBody(oaID, team), nil, &made)
 	if status != http.StatusCreated {
 		t.Fatalf("connecting OA %s → %d, want 201", oaID, status)
 	}
 	if made.MailVisibility != "held" || made.SeatID == "" {
 		t.Fatalf("a new OA is %+v, want a held seat", made)
 	}
+	if made.OaName != "OA "+oaID {
+		t.Errorf("the connect answered oaName %q, want the name Zalo answered for the OA", made.OaName)
+	}
 	oa.id = made.ID
 	return oa
 }
 
-// zaloConnectBody connects the OA read by team.
-func zaloConnectBody(oaID, team string) integration.AnyMap {
+// zaloConnectBody connects the OA read by team, with a pair Zalo accepts once.
+func (c *telegramEnv) zaloConnectBody(oaID, team string) integration.AnyMap {
+	c.zaloGrants.Grant(zalotest.Grant{OAID: oaID, AppID: zaloAppID, AppSecret: "app-secret-" + oaID}, "access-"+oaID, "refresh-"+oaID)
 	return integration.AnyMap{
 		"oaId": oaID, "appId": zaloAppID, "displayName": "Shop " + oaID, "appSecret": "app-secret-" + oaID,
 		"oaSecretKey": "oa-secret-" + oaID, "accessToken": "access-" + oaID, "refreshToken": "refresh-" + oaID, "readerTeamId": team,
@@ -267,6 +275,30 @@ func awaitZalo(t *testing.T, sub <-chan *river.Event) {
 	awaitJobKind(t, sub, compose.ZaloOAIngestArgs{}.Kind())
 }
 
+// Zalo shows an OA's secret key only once its webhook URL is saved. So the
+// list gives that URL before any OA is connected, and the same URL after.
+func TestTheZaloListGivesTheWebhookURLBeforeAnyOAIsConnected(t *testing.T) {
+	c := setupZalo(t)
+	var list struct {
+		Data       []struct{ WebhookURL string }
+		WebhookURL string
+	}
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK {
+		t.Fatalf("listing with no OA → %d, want 200", status)
+	}
+	before := list.WebhookURL
+	if len(list.Data) != 0 || !strings.HasPrefix(before, "https://") || !strings.HasSuffix(before, "/v1/channel-events/zalo-oa") {
+		t.Fatalf("an empty list answered %d accounts and webhookUrl %q, want none and the public Zalo route", len(list.Data), before)
+	}
+	c.connectOA(t, "7101")
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK {
+		t.Fatalf("listing after a connect → %d, want 200", status)
+	}
+	if len(list.Data) != 1 || list.Data[0].WebhookURL != before || list.WebhookURL != before {
+		t.Errorf("after a connect the list answered %+v, want one account and both URLs %q", list, before)
+	}
+}
+
 func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *testing.T) {
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
@@ -301,7 +333,7 @@ func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *te
 	if got := c.contactName(t, in.contact); got != zaloCustomerName {
 		t.Errorf("the customer's contact is named %q, want their Zalo name %q", got, zaloCustomerName)
 	}
-	if tokens := c.zaloAPI.usedTokens(); len(tokens) != 1 || tokens[0] != "access-"+oa.oaID {
+	if tokens := c.zaloAPI.usedTokens(); len(tokens) != 1 || tokens[0] != c.zaloGrants.Issued(oa.oaID) {
 		t.Errorf("profile reads used tokens %q, want one read, for the new contact, with the OA's own access token", tokens)
 	}
 

@@ -163,8 +163,8 @@ type sharedText struct {
 	subject      string
 	body         string
 	sourceSystem string
-	// filed is set only by outboundSource: the activity is filed on the
-	// record of the link it is being posted to.
+	// filed is set only by outboundSource and linkSource: the activity is
+	// filed on the record of the link it is being posted to.
 	filed bool
 }
 

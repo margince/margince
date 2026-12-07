@@ -145,6 +145,25 @@
   color: var(--textOnAccent);
 }
 
+/* The three jobs keep the 20px floor, so mixed jobs share one height. They sit
+   after the tones so a job's edge wins over a tone's. */
+/* A count is a figure: its digits line up, and one digit sits in a disc. */
+.badge-count {
+  justify-content: center;
+  min-inline-size: 20px;
+  padding: 0 var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+/* A status changes how a reader acts on the record, so it is set bold. */
+.badge-status {
+  font: var(--fontHeadingXXSmall);
+}
+/* A category only sorts: a tag's corner and no line keep a strip of them quiet. */
+.badge-category {
+  border-color: transparent;
+  border-radius: var(--r-xs);
+}
+
 /* The LIVE mark: a dot that breathes, for a status true as the page is read
  * rather than one the record remembers. `currentColor`, so it says what the
  * label says, in either variant — and the only moving thing in this

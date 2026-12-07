@@ -76,6 +76,9 @@ type UpdateActivityInput struct {
 	// holder. The writers that hand work from a member to a colleague set it
 	// (Store.passTaskWork); a system writer has nobody to pass a right on from.
 	onAssigneeChanged func(context.Context, pgx.Tx, crmcontracts.Activity) error
+	// handsOverWork marks a handover of a member's work: it passes a reply task
+	// on for its holder (admitReplyTaskReceiver).
+	handsOverWork bool
 	// confirmedDue admits a due date outside the window that a human kept when asked.
 	confirmedDue bool
 }
@@ -95,6 +98,9 @@ func (s *Store) UpdateActivity(ctx context.Context, id ids.ActivityID, in Update
 	var out crmcontracts.Activity
 	err := s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		if err := s.readPatchColumns(ctx, tx, &in); err != nil {
+			return err
+		}
+		if err := in.lockReplyConversation(ctx, tx, id); err != nil {
 			return err
 		}
 		var err error

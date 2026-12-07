@@ -1168,9 +1168,9 @@ public.agent_task_pkey CREATE UNIQUE INDEX agent_task_pkey ON public.agent_task 
 public.ai_call acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.ai_call.agent_run_id uuid gen=- def=-
 public.ai_call.ai_call_cache_write_tokens_js_safe CHECK (((cache_write_tokens >= '-9007199254740991'::bigint) AND (cache_write_tokens <= '9007199254740991'::bigint)))
-public.ai_call.ai_call_cache_write_tokens_not_negative CHECK ((cache_write_tokens >= 0)) NOT VALID
+public.ai_call.ai_call_cache_write_tokens_not_negative CHECK ((cache_write_tokens >= 0))
 public.ai_call.ai_call_cached_tokens_js_safe CHECK (((cached_tokens >= '-9007199254740991'::bigint) AND (cached_tokens <= '9007199254740991'::bigint)))
-public.ai_call.ai_call_cached_tokens_not_negative CHECK ((cached_tokens >= 0)) NOT VALID
+public.ai_call.ai_call_cached_tokens_not_negative CHECK ((cached_tokens >= 0))
 public.ai_call.ai_call_config_fk FOREIGN KEY (config_hash) REFERENCES ai_call_config(hash) ON DELETE RESTRICT
 public.ai_call.ai_call_context_fingerprint_check CHECK (((context_fingerprint = ''::text) OR (context_fingerprint ~ '^[0-9a-f]{64}$'::text)))
 public.ai_call.ai_call_context_scopes_check CHECK ((context_scopes <@ ARRAY['identity'::text, 'positioning'::text, 'sales'::text, 'offer'::text, 'market'::text, 'proof'::text, 'administrative'::text]))
@@ -1181,13 +1181,13 @@ public.ai_call.ai_call_kind_check CHECK ((kind = ANY (ARRAY['completion'::text, 
 public.ai_call.ai_call_latency_ms_js_safe CHECK (((latency_ms >= '-9007199254740991'::bigint) AND (latency_ms <= '9007199254740991'::bigint)))
 public.ai_call.ai_call_pkey PRIMARY KEY (id)
 public.ai_call.ai_call_reasoning_tokens_js_safe CHECK (((reasoning_tokens >= '-9007199254740991'::bigint) AND (reasoning_tokens <= '9007199254740991'::bigint)))
-public.ai_call.ai_call_reasoning_tokens_not_negative CHECK ((reasoning_tokens >= 0)) NOT VALID
+public.ai_call.ai_call_reasoning_tokens_not_negative CHECK ((reasoning_tokens >= 0))
 public.ai_call.ai_call_source_check CHECK ((served_identity_source = ANY (ARRAY['response'::text, 'echo'::text, 'configured'::text])))
 public.ai_call.ai_call_subject_shape CHECK (((subject_type IS NULL) = (subject_id IS NULL)))
 public.ai_call.ai_call_tokens_in_js_safe CHECK (((tokens_in >= '-9007199254740991'::bigint) AND (tokens_in <= '9007199254740991'::bigint)))
-public.ai_call.ai_call_tokens_in_not_negative CHECK ((tokens_in >= 0)) NOT VALID
+public.ai_call.ai_call_tokens_in_not_negative CHECK ((tokens_in >= 0))
 public.ai_call.ai_call_tokens_out_js_safe CHECK (((tokens_out >= '-9007199254740991'::bigint) AND (tokens_out <= '9007199254740991'::bigint)))
-public.ai_call.ai_call_tokens_out_not_negative CHECK ((tokens_out >= 0)) NOT VALID
+public.ai_call.ai_call_tokens_out_not_negative CHECK ((tokens_out >= 0))
 public.ai_call.attempt integer NOT NULL gen=- def=1
 public.ai_call.attempt_reason text NOT NULL gen=- def=''::text
 public.ai_call.cache_hit boolean NOT NULL gen=- def=false
@@ -2805,9 +2805,12 @@ public.capture_sync_state.consecutive_failures integer NOT NULL gen=- def=0
 public.capture_sync_state.failing_since timestamp with time zone gen=- def=-
 public.capture_sync_state.last_delivery_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_error_class text gen=- def=-
+public.capture_sync_state.last_refused_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_success_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_synced_at timestamp with time zone gen=- def=-
 public.capture_sync_state.next_sync_at timestamp with time zone NOT NULL gen=- def=now()
+public.capture_sync_state.refused_deliveries integer NOT NULL gen=- def=0
+public.capture_sync_state.refused_since timestamp with time zone gen=- def=-
 public.capture_sync_state.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_sync_state FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"last_error_class": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"last_error_class":20000}')
 public.capture_sync_state.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_sync_state FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"last_error_class": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"last_error_class":20000}')
 public.capture_sync_state_pkey CREATE UNIQUE INDEX capture_sync_state_pkey ON public.capture_sync_state USING btree (connection_id)
@@ -2916,6 +2919,8 @@ public.channel_connection.credential_ref text NOT NULL gen=- def=-
 public.channel_connection.events_credential_ref text gen=- def=-
 public.channel_connection.home_read_fence_business_connection CREATE TRIGGER home_read_fence_business_connection AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()
 public.channel_connection.id uuid NOT NULL gen=- def=uuidv7()
+public.channel_connection.last_polled_at timestamp with time zone gen=- def=-
+public.channel_connection.last_update_at timestamp with time zone gen=- def=-
 public.channel_connection.owner_user_id uuid gen=- def=-
 public.channel_connection.ownership text NOT NULL gen=- def='workspace'::text
 public.channel_connection.parent_connection_id uuid gen=- def=-
@@ -2925,7 +2930,7 @@ public.channel_connection.seat_id uuid gen=- def=-
 public.channel_connection.status text NOT NULL gen=- def=-
 public.channel_connection.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
 public.channel_connection.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
-public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN (((to_jsonb(old.*) - 'poll_offset'::text) IS DISTINCT FROM (to_jsonb(new.*) - 'poll_offset'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
+public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN (((((to_jsonb(old.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) IS DISTINCT FROM (((to_jsonb(new.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
 public.channel_connection.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.channel_connection.version bigint NOT NULL gen=- def=1
 public.channel_connection_owner_idx CREATE INDEX channel_connection_owner_idx ON public.channel_connection USING btree (owner_user_id) WHERE (owner_user_id IS NOT NULL)
@@ -4289,7 +4294,7 @@ public.company_technical_state.attempts integer NOT NULL gen=- def=0
 public.company_technical_state.company_id uuid NOT NULL gen=- def=-
 public.company_technical_state.company_technical_state_company_id_fkey FOREIGN KEY (company_id) REFERENCES company(id) ON DELETE CASCADE
 public.company_technical_state.company_technical_state_lane_check CHECK ((lane = ANY (ARRAY['dns'::text, 'certlog'::text, 'homepage'::text])))
-public.company_technical_state.company_technical_state_outcome_check CHECK (((last_outcome IS NULL) OR (last_outcome = ANY (ARRAY['applied'::text, 'empty'::text, 'failed'::text, 'refused'::text]))))
+public.company_technical_state.company_technical_state_outcome_check CHECK (((last_outcome IS NULL) OR (last_outcome = ANY (ARRAY['applied'::text, 'empty'::text, 'failed'::text, 'refused'::text, 'not_configured'::text]))))
 public.company_technical_state.company_technical_state_pkey PRIMARY KEY (company_id, lane)
 public.company_technical_state.lane text NOT NULL gen=- def=-
 public.company_technical_state.last_outcome text gen=- def=-
@@ -7428,6 +7433,7 @@ public.idx_field_provenance_company_evidence_scan CREATE INDEX idx_field_provena
 public.idx_field_provenance_company_fact_lookup CREATE INDEX idx_field_provenance_company_fact_lookup ON public.field_provenance USING btree (field_name, value_key) WHERE ((object_type = 'company'::text) AND (value IS NOT NULL))
 public.idx_field_provenance_object CREATE INDEX idx_field_provenance_object ON public.field_provenance USING btree (object_type, object_id, field_name, captured_at DESC)
 public.idx_field_provenance_source_activity CREATE INDEX idx_field_provenance_source_activity ON public.field_provenance USING btree (source_activity_id) WHERE (source_activity_id IS NOT NULL)
+public.idx_finance_external_customer_match_key CREATE INDEX idx_finance_external_customer_match_key ON public.finance_external_customer USING gin (regexp_replace(replace(f_unaccent(lower(NORMALIZE(((display_name || ' '::text) || COALESCE(domain, ''::text)), NFKC))), 'ς'::text, 'σ'::text), '[^[:alnum:]]+'::text, ''::text, 'g'::text) gin_trgm_ops)
 public.idx_forecast_call_period CREATE INDEX idx_forecast_call_period ON public.forecast_call USING btree (period_start, period_end, scope_kind, scope_id)
 public.idx_forecast_contribution_deal CREATE INDEX idx_forecast_contribution_deal ON public.forecast_contribution USING btree (deal_id, created_at DESC)
 public.idx_forecast_snapshot_call CREATE INDEX idx_forecast_snapshot_call ON public.forecast_snapshot USING btree (call_id) WHERE (call_id IS NOT NULL)
@@ -11232,7 +11238,7 @@ public.site_read.seed_url text NOT NULL gen=- def=-
 public.site_read.site_read_attempt_check CHECK ((attempt >= 1))
 public.site_read.site_read_company_fkey FOREIGN KEY (company_id) REFERENCES company(id) ON DELETE CASCADE
 public.site_read.site_read_draft_version_check CHECK ((draft_version > 0))
-public.site_read.site_read_outcome_shape CHECK ((((status = 'deferred'::text) AND (status_code = 'budget_deferred'::text) AND (status_detail IS NOT NULL) AND (next_attempt_at IS NOT NULL)) OR ((status = 'failed'::text) AND (status_code IS NOT NULL) AND (status_code = ANY (ARRAY['bot_blocked'::text, 'http_client_error'::text, 'http_server_error'::text, 'timeout'::text, 'dns'::text, 'tls'::text, 'robots_disallowed'::text, 'unreadable'::text, 'internal'::text, 'stale_reclaim'::text])) AND (status_detail IS NOT NULL)) OR ((status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'partial'::text, 'cancelled'::text])) AND (status_code IS NULL) AND (status_detail IS NULL) AND (next_attempt_at IS NULL))))
+public.site_read.site_read_outcome_shape CHECK ((((status = 'deferred'::text) AND (status_code = 'budget_deferred'::text) AND (status_detail IS NOT NULL) AND (next_attempt_at IS NOT NULL)) OR ((status = 'failed'::text) AND (status_code IS NOT NULL) AND (status_code = ANY (ARRAY['bot_blocked'::text, 'http_client_error'::text, 'http_server_error'::text, 'timeout'::text, 'dns'::text, 'tls'::text, 'robots_disallowed'::text, 'unreadable'::text, 'internal'::text, 'stale_reclaim'::text, 'ai_not_configured'::text])) AND (status_detail IS NOT NULL)) OR ((status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'partial'::text, 'cancelled'::text])) AND (status_code IS NULL) AND (status_detail IS NULL) AND (next_attempt_at IS NULL))))
 public.site_read.site_read_phase_check CHECK ((phase = ANY (ARRAY['crawling'::text, 'extracting'::text])))
 public.site_read.site_read_pkey PRIMARY KEY (id)
 public.site_read.site_read_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'deferred'::text, 'running'::text, 'done'::text, 'partial'::text, 'failed'::text, 'cancelled'::text])))

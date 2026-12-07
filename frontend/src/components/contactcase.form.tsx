@@ -11,7 +11,7 @@ import { Select } from "../design-system/select";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { problemCodeOf, problemStatus } from "../lib/problem";
+import { isAccessRefusal, problemCodeOf, problemStatus } from "../lib/problem";
 import { CaseEvidence, CasePreview } from "./contactcase.evidence";
 import { CasePreferences } from "./contactcase.prefer";
 import {
@@ -169,8 +169,7 @@ export function CaseForm({
   const failure = merge.error ?? preview.error;
   const refused =
     failure !== null &&
-    (problemStatus(failure) === 403 ||
-      problemCodeOf(failure) === "permission_denied");
+    (problemStatus(failure) === 403 || isAccessRefusal(failure));
   const notAllowed = notAllowedKey(contactCase);
 
   return (

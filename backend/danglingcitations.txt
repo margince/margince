@@ -122,7 +122,6 @@ backend/internal/modules/contacts/geocode.go migration 0217
 backend/internal/modules/contacts/merge_company.go migration 1787320003
 backend/internal/modules/contacts/relationshiperrors.go migration 0007
 backend/internal/modules/contacts/relationshiperrors.go migration 1787111736
-backend/internal/modules/contacts/sitereadfinish.go migration 0221
 backend/internal/modules/customfields/candidates_integration_test.go core 0009
 backend/internal/modules/customfields/engine.go core 0171
 backend/internal/modules/customfields/fieldobjects_test.go core 0171
@@ -183,8 +182,6 @@ backend/tools/extmigrategate/role.go core 0213
 backend/tools/extmigrategate/role.go migration 0206
 backend/tools/gen-composition/extmigrations.go core 0213
 backend/tools/gen-composition/scan_test.go migration 0002
-docs/evidence/extension-tier/DESIGN.md migration 0014
-docs/evidence/extension-tier/DESIGN.md migration 0213
 docs/explanation/ai-runtime.md migration 0088
 docs/explanation/ai-runtime.md migration 0100
 docs/explanation/ai-runtime.md migration 0102

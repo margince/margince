@@ -252,7 +252,7 @@ describe("describeHit", () => {
           now: new Date("2026-12-04T00:30:00Z"),
         }),
       ).toEqual({
-        subtitle: "Task · Due 4 Dec",
+        subtitle: "Task · Due 3 Dec",
         status: { kind: "failure", label: "1 day late" },
       });
     });

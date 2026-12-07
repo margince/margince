@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useId, useState } from "react";
 import type { components } from "../../api/schema";
-import { useActivityGate } from "../../components/activitygate";
+import { contactOnSight, useActivityGate } from "../../components/activitygate";
 import { MergedIntoSentence } from "../../components/historymergedref";
 import {
   LatestInboundLine,
@@ -100,7 +100,10 @@ export function ContactPageV2({
   const view = useContact360(id, !record.data?.archived_at);
 
   const guard = useConsentGuard(id, live);
-  const activity = useActivityGate("contact", record.data ?? null);
+  const activity = useActivityGate(
+    "contact",
+    contactOnSight(record.data ?? null),
+  );
   const latest = useLatestInbound("contact", id);
   const writeRefusalId = useId();
 
@@ -135,9 +138,10 @@ export function ContactPageV2({
     intent: string,
     drafts = false,
     activityId?: string,
+    address?: string,
   ) => {
     if (drawer !== "composer") {
-      setComposerAsk({ intent, drafts, activityId });
+      setComposerAsk({ intent, drafts, activityId, address });
     }
     setDrawer("composer");
   };
@@ -230,8 +234,13 @@ export function ContactPageV2({
           address with this page's own composer. */}
       <ContactWriteTo
         contactId={id}
-        onWrite={(draftIntent) =>
-          openComposer(draftIntent ?? "", draftIntent !== undefined)
+        onWrite={({ draftIntent, address }) =>
+          openComposer(
+            draftIntent ?? "",
+            draftIntent !== undefined,
+            undefined,
+            address,
+          )
         }
       >
         <ContactCallStart
@@ -343,7 +352,9 @@ export function ContactPageV2({
             <ContactMailDrawer
               contactId={id}
               view={view.data}
-              recordAddress={contact.primary_email ?? undefined}
+              recordAddress={
+                composer.address ?? contact.primary_email ?? undefined
+              }
               open={composer.open}
               intent={composer.intent}
               threadId={composer.threadId}

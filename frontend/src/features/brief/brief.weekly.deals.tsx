@@ -5,6 +5,8 @@ import { ArrowRight } from "lucide-react";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { PanelBody, PanelRow } from "../../design-system/panel";
+import { StatusBadge } from "../../design-system/statusbadge";
+import { dealOutcomeKind } from "../../format/dealstatus";
 import { formatDate, formatMoney, formatNumber } from "../../format/format";
 import { addMinor } from "../../format/minorsum";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -99,11 +101,14 @@ export function ClosedDeals({
               </time>
             </span>
             <span className="brief-report-keep">
-              <Badge tone={deal.outcome === "won" ? "success" : "warning"} dot>
-                {deal.outcome === "won"
-                  ? t("brief.weekly.outcome.won")
-                  : t("brief.weekly.outcome.lost")}
-              </Badge>
+              <StatusBadge
+                kind={dealOutcomeKind(deal.outcome)}
+                label={
+                  deal.outcome === "won"
+                    ? t("brief.weekly.outcome.won")
+                    : t("brief.weekly.outcome.lost")
+                }
+              />
             </span>
             <span
               className="brief-report-deal-amount t-num"

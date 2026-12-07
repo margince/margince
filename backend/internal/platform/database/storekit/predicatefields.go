@@ -126,6 +126,10 @@ type Field struct {
 	// statement because the bound binds the caller's own values. Nil means the
 	// link row carries no read rule beyond the record it hangs off.
 	LinkScope func(arg func(any) int) (string, error)
+	// HiddenLinkRefutes makes a negated leaf (`neq`, `exists: false`) refuse the
+	// records whose linked row LinkScope hides. Without it a hidden row reads as
+	// no match, so the record would answer the complement of a value it hides.
+	HiddenLinkRefutes bool
 }
 
 // Reference is a record type an id field's values point at. Named rather than a

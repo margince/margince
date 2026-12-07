@@ -29,8 +29,8 @@ import {
   DSR_STATUS_LABEL,
   type DsrClosing,
   type DsrStatusFacet,
-  isIllegalTransition,
   isLegalHold,
+  isMovedOn,
 } from "../../lib/privacy.logic";
 import { useLinkedCase } from "../../lib/privacycaselink";
 import { ProblemError, problemMessageOf, unwrap } from "../../lib/problem";
@@ -80,7 +80,10 @@ function FulfilErasureModal({
       return unwrap(
         await api.PATCH("/data-subject-requests/{id}", {
           params: { path: { id: fulfilment.request.id } },
-          body: closingBody("fulfilled", fulfilment.closing, "erasure"),
+          body: {
+            ...closingBody("fulfilled", fulfilment.closing, "erasure"),
+            expected_updated_at: fulfilment.request.updated_at,
+          },
         }),
       );
     },
@@ -91,7 +94,7 @@ function FulfilErasureModal({
       onClose();
     },
     onError: (error) => {
-      if (error instanceof ProblemError && isIllegalTransition(error.problem)) {
+      if (error instanceof ProblemError && isMovedOn(error.problem)) {
         void queryClient.invalidateQueries({ queryKey: dsrsKey });
       }
     },
@@ -106,7 +109,7 @@ function FulfilErasureModal({
   const problem =
     patch.error instanceof ProblemError ? patch.error.problem : null;
   const held = problem !== null && isLegalHold(problem);
-  const movedOn = problem !== null && isIllegalTransition(problem);
+  const movedOn = problem !== null && isMovedOn(problem);
   // Neither a hold nor a race is a mistake a retry fixes. Both keep their own
   // sentence and leave the generic slot to everything else.
   const errorMessage =

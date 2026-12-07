@@ -70,14 +70,16 @@ func TestStoredMailLosesItsQuotedTextFromSearchAcrossPagingRollbackAndReplay(t *
 		t.Fatalf("bounded estimate = %d, %t, %v", count, capped, err)
 	}
 	rebuild := task.Steps[0].Batch
+	interrupted := false
 	task.Steps[0].Batch = func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
 		out, err := rebuild(ctx, tx, in)
 		if err != nil {
 			return out, err
 		}
+		interrupted = true
 		return out, errors.New("interrupt after the domain write")
 	}
-	e.RunDataTask(ctx, t, task)
+	e.RunDataTaskUntil(ctx, t, task, func() bool { return interrupted })
 	if got := e.WsCount(t, outOfStep); got != len(stored) {
 		t.Fatalf("a rolled-back batch left %d rows with the former value, want %d", got, len(stored))
 	}

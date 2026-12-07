@@ -73,7 +73,8 @@ var createRecordCopy = toolCopy{
 		"and then commit_import, never one create_record each: the preview checks every row, " +
 		"duplicates included, and its counts are what the user weighs.",
 	Limits: "Creating a deal requires a pipeline_id and a stage_id, and " + pipelinesSource + " is " +
-		"what yields them for a deal that does not exist yet. Only the fields the chosen record_type " +
+		"what yields them for a deal that does not exist yet. A deal_room needs a non-blank title, " +
+		"or a source_room_id to copy one from. Only the fields the chosen record_type " +
 		"actually stores are accepted, and a field belonging to a neighboring type is refused " +
 		"rather than dropped. A CONTACT created here is visible to everyone in your company, " +
 		"the same as one a human types in." + pastDayNeedsATime + meetingStatusRule,

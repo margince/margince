@@ -17,4 +17,5 @@ export const MODEL_SETUP_TITLES = {
   gemma4_local_ollama: "firstRun.ai.setupTitle.gemma4_local_ollama",
   openrouter_mistral_eu: "firstRun.ai.setupTitle.openrouter_mistral_eu",
   openrouter_openai: "firstRun.ai.setupTitle.openrouter_openai",
+  openrouter_deepseek: "firstRun.ai.setupTitle.openrouter_deepseek",
 } as const satisfies Record<ModelSetupId, MessageKey>;

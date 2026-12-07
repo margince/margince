@@ -79,6 +79,7 @@ export function Panel({
               key={action.id}
               variant={action.primary ? "primary" : "ghost"}
               disabled={action.disabled}
+              waiting={action.waiting}
               onClick={() => onAction?.(node.id, action.id)}
             >
               {action.label}

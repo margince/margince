@@ -13,7 +13,9 @@ import {
   type StandingDim,
   StandingDims,
 } from "../../../design-system/standingdims";
+import type { StatusKind } from "../../../design-system/statusbadge";
 import { activityDay } from "../../../format/activitywhen";
+import { dealOutcomeKind } from "../../../format/dealstatus";
 import {
   formatDayMonth,
   formatDayMonthNearYear,
@@ -172,7 +174,7 @@ export function closedVerdict(
     word: t(deal.status === "won" ? "deals.statusWon" : "deals.statusLost"),
     sentence: lines.length > 0 ? lines.join(" · ") : undefined,
     ...(why.note ? { note: why.note } : {}),
-    tone: deal.status === "won" ? "success" : "neutral",
+    tone: outcomeTone(deal.status),
   };
 }
 
@@ -188,13 +190,24 @@ function closeReason(
   return { label, note: detail };
 }
 
-// A won deal stands on a green rung and a lost one on a grey one, whatever
-// the last reading said. An open deal stands in the verdict's colour.
+// A closed deal's outcome in the reading words, so the verdict and the ladder
+// colour it as its status badge does.
+const OUTCOME_TONE: Readonly<Record<StatusKind, ReadingTone>> = {
+  done: "success",
+  neutral: "neutral",
+  attention: "warning",
+  failure: "danger",
+};
+
+function outcomeTone(status: string): ReadingTone {
+  return OUTCOME_TONE[dealOutcomeKind(status)];
+}
+
+// A closed deal stands in its outcome's colour, whatever the last reading
+// said. An open deal stands in the verdict's colour.
 function ladderTone(deal: Deal, verdictTone: ReadingTone): ReadingTone {
-  if (deal.status === "won") {
-    return "success";
-  }
-  return deal.status === "lost" ? "neutral" : verdictTone;
+  const closed = deal.status === "won" || deal.status === "lost";
+  return closed ? outcomeTone(deal.status) : verdictTone;
 }
 
 // The line under each rung: how many days the deal spent there. The history

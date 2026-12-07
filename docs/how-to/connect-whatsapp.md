@@ -9,20 +9,30 @@ and `/channel-events/whatsapp`).
 
 ## What you need
 
-- A Meta app with the WhatsApp product, and a WhatsApp Business Account that holds the number.
-- The WhatsApp Business Account id, the phone number id, and the number in display form.
-- A system-user access token for the account, and the app secret from the app's settings. The token
+- A Meta app with the WhatsApp product, and a WhatsApp Business Account that holds the number. Meta's
+  [get-started guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started) sets
+  them up.
+- The WhatsApp Business Account id, the phone number id, and the number in display form. In the app, **Use cases**,
+  **Customize**, **Step 1. Try it out** shows the account id, as **Messaging account ID**. In the older layout,
+  the WhatsApp **API Setup** page shows the account id and the numbers.
+- A system-user access token for the account, and the app secret from **App settings → Basic**. The token
   needs the provider permissions for the account operations, media reads and colleague questions. Check
-  `whatsapp_business_management` and `whatsapp_business_messaging` for those operations.
+  `whatsapp_business_management` and `whatsapp_business_messaging` for those operations. Meta's
+  [access token guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens/)
+  makes one in Business settings under **System users**. The token on **Step 1. Try it out**, or on **API Setup** in the older layout,
+  expires within a day.
 - A team that reads the number's messages.
 - A credential store on this installation, because both secrets are sealed in it.
-- `--public-base-url` set, so Meta can reach `<public_base_url>/v1/channel-events/whatsapp`.
+- `--api-base-url` or `--public-base-url` set, so Meta can reach `<api_base_url>/v1/channel-events/whatsapp`. Here
+  `<api_base_url>` is `--api-base-url`, or `--public-base-url` when that is unset.
 - A worker running. The API stores each item and queues its job; the worker files it.
 
 ## Connect the number
 
-In **Settings → Integrations → Messaging accounts → WhatsApp Business**, an admin chooses **Connect**, enters the
-WhatsApp Business Account id, the access token and the app secret, and chooses **Find numbers**. The server reads
+In **Settings → Integrations → Messaging accounts → WhatsApp Business**, an admin chooses **Connect account**. Its
+first step lists where in Meta each value is, with a link to the page and to Meta's guide. When **Connect with Meta**
+is on offer, that list is folded under **Where to find each detail in Meta**, which the admin opens first. The admin then chooses
+**Enter details**, enters the WhatsApp Business Account id, the access token and the app secret, and chooses **Find numbers**. The server reads
 `GET /{waba-id}/phone_numbers` from Meta, page by page, with that token (`POST /v1/channel-connections/whatsapp/phone-numbers`).
 Nothing is stored by the lookup. The admin picks a number and a reader team, then chooses **Verify and connect**.
 
@@ -40,7 +50,7 @@ A refusal answers `422`, or `502` when Meta could not be reached, with a `code` 
 
 | Code | What to do |
 |---|---|
-| `whatsapp_token_rejected` | The token expired or was revoked. Create a new system-user token. |
+| `whatsapp_token_rejected` | Meta refused the token: it is wrong, expired or revoked. Create a new system-user token. |
 | `whatsapp_app_secret_mismatch` | The app secret is not the secret of the token's app. Copy it from that app. |
 | `whatsapp_permission_missing` | Grant `whatsapp_business_management` and `whatsapp_business_messaging` for the account. |
 | `whatsapp_account_not_readable` | The token cannot read that account id. It may belong to another business. |
@@ -107,7 +117,7 @@ The flow:
 4. `POST /v1/channel-connections/whatsapp/signup/connect` connects the picked number. It refuses an account the token
    does not manage and a number not in the account. It writes the connection like a hand connect, with the token and
    the app secret sealed. For a number to register, it also seals a random six-digit registration PIN. Then it
-   subscribes the app with `override_callback_uri` set to `<public_base_url>/v1/channel-events/whatsapp` and the
+   subscribes the app with `override_callback_uri` set to `<api_base_url>/v1/channel-events/whatsapp` and the
    number's verify token; Meta checks that address before it answers. It confirms the subscription, and registers the
    number with the PIN (`POST /{phone-id}/register`). It registers no number when the signup was for Coexistence, or
    when Meta already lists the number's `platform_type` as `CLOUD_API`. When a step on Meta's side fails, the
@@ -149,9 +159,11 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
 
 ## Subscribe the webhook in Meta
 
-1. In Margince, use the guide shown after **Connect account** or reopen **Setup guide** from the account menu.
+1. In Margince, use the webhook step that follows **Verify and connect**, or reopen **Setup guide** from the account menu.
    Open the [Meta App Dashboard](https://developers.facebook.com/apps/), select the app for this number and open
-   **WhatsApp → Configuration → Webhook**. In the use-case layout, open **Connect on WhatsApp → Configuration**.
+   **Use cases → Customize → Step 2. Production setup → Configure Webhooks**. In the older layout, open
+   **WhatsApp → Configuration → Webhook**. While the app is unpublished, Meta delivers only the test webhooks that its
+   dashboard sends, and no customer message, so publish the app to capture real ones.
 2. Copy **Callback URL** and **Verify token** into the corresponding Meta fields, then choose **Verify and save**
    in Meta. For a saved account, select **Show verification token** in the guide. If the callback URL is missing,
    configure the public HTTPS address first. Meta calls the callback with `hub.challenge` and receives the challenge
@@ -172,8 +184,14 @@ Subscribing to them changes nothing.
 
 ## What the webhook does with a delivery
 
-- It checks `X-Hub-Signature-256` against the app secret of every connected number before it decodes anything. A
-  body that no secret signs answers `403` and stores nothing.
+- It checks `X-Hub-Signature-256` against the app secret of every connected number before it trusts anything in
+  the body. A body that no secret signs answers `403` and stores nothing of itself. It is decoded only to find the
+  live numbers it names, under the business account each was connected with. Each of those counts one refused
+  delivery. So does a number whose saved secret cannot be read, and a number named in a signed body that its own
+  secret did not sign. The count is `refusedDeliveries` on the connection, with `refusedSince` and `lastRefusedAt`.
+  It sits on the one `capture_sync_state` row of the number's seat, so repeated refusals cannot grow a table. A
+  stored message sets the count back to `0` and clears `refusedSince`; `lastRefusedAt` stays. Anyone can name a
+  number, so a count only shows that deliveries naming it fail.
 - A secret covers only its own numbers. Items for a number that the verified secrets do not cover are skipped, so
   two numbers under two Meta apps cannot file under each other.
 - Each message, echo, edit and revoke that passes is one `raw_capture` row (`source_system = whatsapp`) and one
@@ -217,9 +235,14 @@ builds a chat record, writes its activity row or calls a provider's send API.
 
 The API status `connected` means configured and admitted for capture. The screen shows **Awaiting first event**
 until an authenticated event arrives. It shows event arrival and processing separately. Neither proves complete
-coverage. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
+coverage. Unless a fault of the connection comes first, it shows **Deliveries refused** while `refusedDeliveries` is
+above `0`. A count alone does not prove the secret is wrong: choose **Replace credentials** only if the app secret
+changed at Meta, then send a test message. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
 
 `PATCH /v1/channel-connections/whatsapp/{id}/credentials` replaces `accessToken` and `appSecret` in place.
+It first runs the checks of a verified connect: the token reads the number's account, the app secret belongs to
+the token's app, and the app is subscribed to the account. A missing subscription is made. A refusal keeps the
+number on the credentials it had, though Meta keeps a subscription it accepted before the refusal.
 It keeps the verification token and seat. Update a changed signing secret in Meta too. Retry retained failed
 events after fixing the cause. No old-chat import consumes the ignored `history` field.
 

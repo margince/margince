@@ -102,9 +102,15 @@ afterEach(() => {
 describe("connecting WhatsApp with Meta", () => {
   it("offers Connect with Meta only once the Meta app names its configuration", async () => {
     mount();
-    expect(
+    const user = userEvent.setup({ delay: null });
+    await user.click(
       await screen.findByRole("button", {
         name: en["connectors.business.connect"],
+      }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: en["addChannel.whatsapp.manual"],
       }),
     ).toBeVisible();
     expect(
@@ -118,6 +124,11 @@ describe("connecting WhatsApp with Meta", () => {
       .mockImplementation(() => undefined);
     const writes = mount({ configId: "cfg" });
     const user = userEvent.setup({ delay: null });
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["connectors.business.connect"],
+      }),
+    );
     await user.click(
       await screen.findByRole("button", {
         name: en["connectors.whatsapp.signup"],
@@ -205,5 +216,19 @@ describe("connecting WhatsApp with Meta", () => {
       await screen.findByText(en["connectors.whatsapp.signupDenied"]),
     ).toBeVisible();
     expect(writes).toHaveLength(0);
+    // Nothing is left to cancel: Close is the one verb besides the corner ×.
+    expect(
+      screen.queryByRole("button", { name: en["create.cancel"] }),
+    ).toBeNull();
+    const [footerClose, ...others] = screen
+      .getAllByRole("button", { name: en["common.close"] })
+      .filter((button) => !button.closest("[data-dialog-close]"));
+    expect(others).toHaveLength(0);
+    await userEvent.setup().click(footerClose);
+    await waitFor(() => {
+      expect(
+        screen.queryByText(en["connectors.whatsapp.signupDenied"]),
+      ).toBeNull();
+    });
   });
 });

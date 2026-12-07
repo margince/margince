@@ -18,14 +18,27 @@ import (
 
 func fakeChatClient(t *testing.T) *dispact.Client {
 	t.Helper()
-	srv := httptest.NewServer(dispacttest.New("team"))
-	t.Cleanup(srv.Close)
-	return dispact.New(srv.Client(), srv.URL, "gwapp_test")
+	chat, _ := dispactFake(t)
+	return chat
 }
+
+func dispactFake(t *testing.T) (*dispact.Client, *dispacttest.Server) {
+	t.Helper()
+	fake := dispacttest.New("team")
+	srv := httptest.NewServer(fake)
+	t.Cleanup(srv.Close)
+	return dispact.New(srv.Client(), srv.URL, "gwapp_test"), fake
+}
+
+// linkedByMargince answers that Margince linked every name asked about.
+func linkedByMargince(context.Context, string) (bool, error) { return true, nil }
+
+// heldByTheTeam answers that no Margince link holds the name.
+func heldByTheTeam(context.Context, string) (bool, error) { return false, nil }
 
 func createFor(t *testing.T, chat Chat, id ids.UUID, name string) (dispact.Channel, error) {
 	t.Helper()
-	return resolveChannel(context.Background(), chat, RecordDeal, id, name, LinkRequest{Mode: ModeCreate})
+	return resolveChannel(context.Background(), chat, linkedByMargince, RecordDeal, id, name, LinkRequest{Mode: ModeCreate})
 }
 
 func TestASecondDealWithTheSameNameGetsItsOwnChannel(t *testing.T) {
@@ -96,5 +109,33 @@ func TestABlankNameIsDerivedFromTheRecord(t *testing.T) {
 	}
 	if got := fallbackName(RecordDeal, id, "", &dispact.CodeError{Code: dispact.CodeNameTaken}); got != "deal-"+idSuffix(id) {
 		t.Errorf("a taken blank name falls back to %q, want deal-%s", got, idSuffix(id))
+	}
+}
+
+func TestANameATeamChannelHoldsIsRefusedNotCopied(t *testing.T) {
+	chat, fake := dispactFake(t)
+	fake.AddChannelNamed("brandt-by-hand", "Brandt renewal")
+	_, err := resolveChannel(context.Background(), chat, heldByTheTeam, RecordDeal, ids.NewV7(), "brandt RENEWAL", LinkRequest{Mode: ModeCreate})
+	if !errors.Is(err, ErrChannelNameTaken) || errors.Is(err, ErrChannelNameRefused) {
+		t.Fatalf("a name a team channel holds = %v, want ErrChannelNameTaken only", err)
+	}
+	channels, listErr := chat.Channels(context.Background())
+	if listErr != nil || len(channels) != 1 {
+		t.Errorf("the chat has %d channels, %v; want only the team's own", len(channels), listErr)
+	}
+	rec := httptest.NewRecorder()
+	writeErr(rec, httptest.NewRequest(http.MethodPost, "/", nil), err)
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "channel_name_taken") ||
+		!strings.Contains(rec.Body.String(), "Link an existing channel") {
+		t.Errorf("answer = %d %s, want 409 channel_name_taken", rec.Code, rec.Body.String())
+	}
+}
+
+func TestANameRefusedForItsRulesIsDerivedEvenWhenNoLinkHoldsIt(t *testing.T) {
+	chat, _ := dispactFake(t)
+	id := ids.NewV7()
+	ch, err := resolveChannel(context.Background(), chat, heldByTheTeam, RecordDeal, id, "dm: Brandt", LinkRequest{Mode: ModeCreate})
+	if want := "deal-" + idSuffix(id); err != nil || ch.Name != want {
+		t.Fatalf("a rule-refused name = %q, %v; want %s", ch.Name, err, want)
 	}
 }

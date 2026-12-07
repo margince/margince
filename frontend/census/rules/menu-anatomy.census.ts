@@ -66,9 +66,16 @@ export const SURFACES: readonly Surface[] = [
     sheet: "design-system/select.css",
     rows: [".select-option"],
     floor:
-      "the trigger's width is the list's floor, handed in as an inline style by select.tsx",
+      "a trigger wider than the floor sets the width, so the list and its trigger share their edges",
     ceiling:
-      "the ceiling is --popupRoom, the space anchoredpopup.ts measured to the viewport's margin",
+      "the ceiling is the room on the side it opened toward, measured inline by anchoredpopup.ts",
+    instead: [
+      {
+        selector: ".select-popup",
+        property: "inline-size",
+        value: `min(${FLOOR}, var(--popupRoom, 100vw))`,
+      },
+    ],
   },
   {
     selector: ".suggest-popup",

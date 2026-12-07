@@ -621,6 +621,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "audit.unknownBuyer",
     "history.subject.buyer",
     "history.verb.invite",
+    // "Người mua" names the buyers of a room, not a contact record.
+    "room.create.copyHint",
     "history.subject.unrecordedAuthority",
     "blockedDomains.reasonHint",
     "cf.col.addedBy",

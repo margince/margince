@@ -196,8 +196,8 @@ export function SuggestRoles({
     <Button
       variant="ai"
       onClick={() => dealId && writes.suggest.mutate(dealId)}
-      disabled={settling}
       reason={dealId ? undefined : t("co.contacts.board.suggestNoDeal")}
+      waiting={settling}
       pending={writes.suggest.isPending}
       busyLabel={t("co.contacts.board.suggesting")}
     >

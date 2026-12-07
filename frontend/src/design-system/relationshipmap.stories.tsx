@@ -12,7 +12,7 @@ import type { RelationshipMapModel } from "./relationshipmap.layout";
 // readings that matter most — a hole in the buying team, a capped picture, an
 // account with nothing recorded — are only visible here.
 
-const LABELS: RelationshipMapLabels = {
+export const LABELS: RelationshipMapLabels = {
   region: "Contact map for this company",
   band: { strong: "strong", developing: "developing", cold: "cold" },
   bestRoute: "Best route",
@@ -26,7 +26,7 @@ const LABELS: RelationshipMapLabels = {
   nothingSelected: "Select a contact to see the best route to them.",
 };
 
-const FULL: RelationshipMapModel = {
+export const FULL: RelationshipMapModel = {
   nodes: [
     {
       id: "u-1",
@@ -155,6 +155,7 @@ const meta = {
   title: "Components/Text and data display/Relationship map",
   component: RelationshipMap,
   parameters: { layout: "padded" },
+  excludeStories: ["LABELS", "FULL"],
   args: {
     model: FULL,
     focusId: null,

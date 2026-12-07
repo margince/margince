@@ -68,7 +68,7 @@ type ConnectWhatsAppRequest struct {
 func (req ConnectWhatsAppRequest) required() map[string]string {
 	return map[string]string{
 		"the WhatsApp Business Account id": req.WABAID, "the phone number id": req.PhoneNumberID,
-		"the display phone number": req.DisplayPhone, "the access token": req.AccessToken, "the app secret": req.AppSecret,
+		"the display phone number": req.DisplayPhone, filledAccessToken: req.AccessToken, filledAppSecret: req.AppSecret,
 	}
 }
 
@@ -84,7 +84,7 @@ type whatsappSecrets struct {
 
 func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
 	var c WhatsAppConnection
-	err := r.Scan(&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility, &c.CaptureEnabled, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
+	err := r.Scan(append([]any{&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, c.scanTargets()...)...)
 	return c, err
 }
 

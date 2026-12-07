@@ -25,7 +25,7 @@ func TestFixedMoveCopyUsesTheReaderWhileTheStoredCardStaysCanonical(t *testing.T
 	if english.Next.Reason != "Complete the existing task: Send pricing" {
 		t.Fatalf("English=%q", english.Next.Reason)
 	}
-	if vietnamese.Next.Reason != "Hoàn thành nhiệm vụ hiện có: Send pricing" {
+	if vietnamese.Next.Reason != "Hoàn thành việc cần làm hiện có: Send pricing" {
 		t.Fatalf("Vietnamese=%q", vietnamese.Next.Reason)
 	}
 	if card.Next.Reason != english.Next.Reason {

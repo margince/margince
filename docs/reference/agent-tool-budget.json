@@ -31,9 +31,9 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54254,
-    "median_tool_tokens": 807,
-    "mean_tool_tokens": 1129
+    "tokens": 54322,
+    "median_tool_tokens": 808,
+    "mean_tool_tokens": 1131
   },
   "agents": [
     {
@@ -80,7 +80,7 @@
   "tool_cost": [
     {
       "name": "read_details",
-      "tokens": 4605
+      "tokens": 4598
     },
     {
       "name": "read_reports",
@@ -88,15 +88,15 @@
     },
     {
       "name": "change_settings",
-      "tokens": 3290
+      "tokens": 3289
+    },
+    {
+      "name": "change_activities",
+      "tokens": 3069
     },
     {
       "name": "read_workspace",
       "tokens": 3011
-    },
-    {
-      "name": "change_activities",
-      "tokens": 3000
     },
     {
       "name": "change_state",
@@ -112,7 +112,7 @@
     },
     {
       "name": "change_capture",
-      "tokens": 1987
+      "tokens": 1985
     },
     {
       "name": "read_view",
@@ -120,7 +120,7 @@
     },
     {
       "name": "change_attention",
-      "tokens": 1832
+      "tokens": 1825
     },
     {
       "name": "send_outbound",
@@ -128,7 +128,7 @@
     },
     {
       "name": "run_research",
-      "tokens": 1482
+      "tokens": 1481
     },
     {
       "name": "read_analytics",
@@ -136,7 +136,7 @@
     },
     {
       "name": "change_compliance",
-      "tokens": 1289
+      "tokens": 1287
     },
     {
       "name": "change_access",
@@ -144,7 +144,7 @@
     },
     {
       "name": "change_offers",
-      "tokens": 1068
+      "tokens": 1066
     },
     {
       "name": "change_record_parts",
@@ -159,12 +159,12 @@
       "tokens": 978
     },
     {
-      "name": "bulk_update_records",
-      "tokens": 893
+      "name": "create_record",
+      "tokens": 911
     },
     {
-      "name": "create_record",
-      "tokens": 892
+      "name": "bulk_update_records",
+      "tokens": 893
     },
     {
       "name": "change_my_settings",
@@ -172,7 +172,7 @@
     },
     {
       "name": "change_relationships",
-      "tokens": 818
+      "tokens": 820
     },
     {
       "name": "read_lists",

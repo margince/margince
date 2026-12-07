@@ -183,11 +183,20 @@
   border-color: transparent;
   border-inline-width: 0;
   box-shadow: none;
-  background: var(--ground);
+  --btnFill: var(--ground);
+  --btnInk: var(--textSecondary);
   font: var(--fontBodySmall);
   text-align: center;
   white-space: nowrap;
-  color: var(--textSecondary);
+}
+/* The tile's paint skips a waiting tile, whose fade in base.css ties this
+   specificity and would otherwise win or lose on sheet order. */
+.record-split-verbs
+  .btn:not(.btn-primary):where(
+    :not([aria-disabled="true"]:not([aria-busy="true"]))
+  ) {
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
 /* A hairline between neighbouring tiles carries the grouping, so the tiles
    themselves stay flat. */
@@ -205,7 +214,8 @@
   inline-size: 1px;
   background: var(--borderSubtle);
 }
-.record-split-verbs .btn:not(.btn-primary):hover {
+.record-split-verbs
+  .btn:not(.btn-primary):hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }

@@ -156,6 +156,30 @@ describe("a name or membership clash", () => {
   });
 });
 
+describe("a refused conversation choice on a team chat link", () => {
+  it.each([
+    [
+      409,
+      "channel_conversation_already_chosen",
+      "channelLink.refused.conversationAlreadyChosen",
+    ],
+    [
+      422,
+      "channel_conversations_unsupported",
+      "channelLink.refused.conversationsUnsupported",
+    ],
+  ] as const)("words a %i %s in each language", (status, code, key) => {
+    for (const catalog of [en, de, vi]) {
+      expect(
+        problemMessage(
+          { status, code, detail: "an English API sentence" },
+          (k: MessageKey) => catalog[k],
+        ),
+      ).toBe(catalog[key]);
+    }
+  });
+});
+
 describe("a refused reporting interval", () => {
   const refused = (details?: Record<string, unknown>) => ({
     status: 400,
@@ -205,15 +229,32 @@ it.each([en, de, vi])(
   },
 );
 
-it.each([en, de, vi])("words the refusal of an archived report", (catalog) => {
-  expect(
-    problemMessage(
-      {
-        status: 409,
-        code: "report_archived",
-        detail: "an English API sentence",
-      },
-      (key) => catalog[key],
-    ),
-  ).toBe(catalog["reporting.archivedRefused"]);
-});
+it.each([en, de, vi])(
+  "words an archived record's refusal by whether its kind has a restore",
+  (catalog) => {
+    const refusal = (restorable: boolean) =>
+      problemMessage(
+        {
+          status: 409,
+          code: "record_archived",
+          detail: "an English API sentence",
+          details: { restorable },
+        },
+        (key) => catalog[key],
+      );
+    expect(refusal(true)).toBe(catalog["common.recordArchived.restorable"]);
+    expect(refusal(false)).toBe(catalog["common.recordArchived"]);
+  },
+);
+
+it.each([en, de, vi])(
+  "words an attach refusal in the catalog's language",
+  (catalog) => {
+    expect(
+      problemMessage(
+        { code: "attach_authority", detail: "You can see this deal" },
+        (key: MessageKey) => catalog[key],
+      ),
+    ).toBe(catalog["common.attachAuthority"]);
+  },
+);

@@ -16,7 +16,12 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
+
+func TestEveryIntentPhraseIsWrittenInEveryShippedLanguage(t *testing.T) {
+	langcopytest.Census(t, intentWords)
+}
 
 const (
 	messageID = "0198f000-0000-7000-8000-000000000006"

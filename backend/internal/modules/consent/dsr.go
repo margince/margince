@@ -66,18 +66,22 @@ func illegalTransition(from, to string) *ValidationError {
 	}
 }
 
-const dsrColumns = `id, kind, status, subject_ref, assignee_id, due_at, resolution, created_at, contact_id, due_rule, due_overridden, dispute_open, channel, (SELECT to_jsonb(proof) - 'id' - 'request_id' FROM privacy_request_proof proof WHERE proof.request_id = data_subject_request.id) AS proof`
+const dsrColumns = `id, kind, status, subject_ref, assignee_id, due_at, resolution, created_at, contact_id, due_rule, due_overridden, dispute_open, channel, updated_at, (SELECT to_jsonb(proof) - 'id' - 'request_id' FROM privacy_request_proof proof WHERE proof.request_id = data_subject_request.id) AS proof`
 
 // dsrSelectByID is the single-row fetch GetDSR and lockDSR share, so their
 // projected columns cannot drift.
 const dsrSelectByID = "SELECT " + dsrColumns + " FROM data_subject_request WHERE id = $1"
 
-// lockDSR reads a request FOR UPDATE for both update writers, so the row they
-// validate cannot change before they write over it.
-func lockDSR(ctx context.Context, tx pgx.Tx, id ids.UUID) (dsrRow, error) {
+// lockDSR reads a request FOR UPDATE for every update writer, so the row they
+// validate cannot change before they write over it. A caller that names the
+// updated_at it read is refused once the row has moved past it.
+func lockDSR(ctx context.Context, tx pgx.Tx, id ids.UUID, read *time.Time) (dsrRow, error) {
 	current, err := scanDSR(tx.QueryRow(ctx, dsrSelectByID+" FOR UPDATE", id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return dsrRow{}, apperrors.ErrNotFound
+	}
+	if err == nil && read != nil && !current.UpdatedAt.Equal(*read) {
+		return dsrRow{}, apperrors.ErrVersionSkew
 	}
 	return current, err
 }
@@ -105,13 +109,14 @@ type dsrRow struct {
 	// DisputeOpen holds the request's proof past its retention date.
 	DisputeOpen bool
 	Channel     *string
+	UpdatedAt   time.Time
 	Proof       *crmcontracts.DataSubjectRequestProof
 }
 
 func scanDSR(r pgx.Row) (dsrRow, error) {
 	var d dsrRow
 	err := r.Scan(&d.ID, &d.Kind, &d.Status, &d.SubjectRef, &d.AssigneeID, &d.DueAt, &d.Resolution,
-		&d.CreatedAt, &d.ContactID, &d.DueRule, &d.DueOverridden, &d.DisputeOpen, &d.Channel, &d.Proof)
+		&d.CreatedAt, &d.ContactID, &d.DueRule, &d.DueOverridden, &d.DisputeOpen, &d.Channel, &d.UpdatedAt, &d.Proof)
 	return d, err
 }
 
@@ -366,6 +371,7 @@ func wireDSR(d dsrRow, subjects map[ids.UUID]dsrSubject) crmcontracts.DataSubjec
 		DueAt:      d.DueAt,
 		Resolution: d.Resolution,
 		CreatedAt:  d.CreatedAt,
+		UpdatedAt:  d.UpdatedAt,
 		// Null on a request filed before deadlines were computed, which the
 		// screen reads as "set by hand, rule unknown".
 		DueRule:          d.DueRule,

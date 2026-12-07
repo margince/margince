@@ -12,6 +12,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -46,6 +47,14 @@ func Mark(ctx context.Context, tx pgx.Tx, frame *crmcontracts.ReportingContext) 
 		frame.OnlyLivePipeline = &live[0]
 	}
 	return nil
+}
+
+// Names answers whether pipeline is the installation's only live pipeline, by
+// the rule Mark sets on a report's frame.
+func Names(ctx context.Context, tx pgx.Tx, pipeline *openapi_types.UUID) (bool, error) {
+	frame := crmcontracts.ReportingContext{PipelineId: pipeline}
+	err := Mark(ctx, tx, &frame)
+	return reporting.NamesOnlyLivePipeline(frame), err
 }
 
 // holdsStrandedDeals asks whether an archived pipeline still holds deals.

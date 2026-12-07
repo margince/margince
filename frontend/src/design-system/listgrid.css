@@ -1,0 +1,11 @@
+.lt-table tbody tr:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+/* The frozen name cell paints over the row's outline, so it draws its own part
+ * of the ring, open on the side where the row's ring carries on. */
+.lt-table:not(.lt-phonerows) tbody tr:focus-visible > td.lt-identity {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+  clip-path: inset(0 2px 0 0);
+}

@@ -11,7 +11,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// UpdateWhatsAppConnectionCredentials keeps the account and audience while replacing vault secrets.
+// UpdateWhatsAppConnectionCredentials replaces a number's secrets once Meta accepts them; the account and its readers stay.
 func (h ChannelHandlers) UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
 	if !h.composed(w, r) {
 		return
@@ -20,7 +20,7 @@ func (h ChannelHandlers) UpdateWhatsAppConnectionCredentials(w http.ResponseWrit
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	out, err := h.store.replaceWhatsAppCredentials(r.Context(), ids.UUID(id), req.AccessToken, req.AppSecret)
+	out, err := h.store.ReplaceWhatsAppCredentials(r.Context(), ids.UUID(id), req.AccessToken, req.AppSecret, deref(h.webhookURL(whatsappWebhookPath)))
 	if err != nil {
 		writeChannelErr(w, r, err)
 		return
@@ -28,7 +28,7 @@ func (h ChannelHandlers) UpdateWhatsAppConnectionCredentials(w http.ResponseWrit
 	httperr.WriteJSON(w, http.StatusOK, h.wireWhatsAppConnection(out))
 }
 
-// UpdateZaloOAConnectionCredentials keeps the account and audience while replacing vault secrets.
+// UpdateZaloOAConnectionCredentials replaces an OA's secrets once Zalo accepts them; the account and its readers stay.
 func (h ChannelHandlers) UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
 	if !h.composed(w, r) {
 		return
@@ -37,9 +37,9 @@ func (h ChannelHandlers) UpdateZaloOAConnectionCredentials(w http.ResponseWriter
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	out, err := h.store.replaceZaloCredentials(r.Context(), ids.UUID(id),
-		zaloTokens{AccessToken: req.AccessToken, RefreshToken: req.RefreshToken},
-		zaloSecrets{AppSecret: req.AppSecret, OASecretKey: req.OaSecretKey})
+	out, err := h.store.ReplaceZaloCredentials(r.Context(), ids.UUID(id), ZaloReplacement{
+		AccessToken: req.AccessToken, RefreshToken: req.RefreshToken, AppSecret: req.AppSecret, OASecretKey: req.OaSecretKey,
+	})
 	if err != nil {
 		writeChannelErr(w, r, err)
 		return

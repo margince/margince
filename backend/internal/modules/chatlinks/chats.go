@@ -67,6 +67,9 @@ var (
 	// ErrChannelNameRefused means the chat will not make a channel under the
 	// record's name, even in the form derived from the record.
 	ErrChannelNameRefused = errors.New("chatlinks: the chat refused the channel name")
+	// ErrChannelNameTaken means a channel the team made holds the record's name,
+	// so the member links that one instead of getting a near-copy.
+	ErrChannelNameTaken = errors.New("chatlinks: a channel holds this name")
 	// ErrChannelNotPrivate means only a private channel may carry a record.
 	ErrChannelNotPrivate = errors.New("chatlinks: the channel is public")
 	// ErrBotNotMember means the bot must be in the channel before it is linked.
@@ -75,6 +78,12 @@ var (
 	ErrChannelAlreadyLinked = errors.New("chatlinks: the channel is linked to another record")
 	// ErrRecordAlreadyLinked means the record has a channel already.
 	ErrRecordAlreadyLinked = errors.New("chatlinks: the record already has a channel")
+	// ErrConversationAlreadyChosen means the link follows one conversation
+	// already, and a link narrows once.
+	ErrConversationAlreadyChosen = errors.New("chatlinks: the link already follows one conversation")
+	// ErrConversationsUnsupported means the chat cannot read one conversation
+	// of a channel apart from the rest.
+	ErrConversationsUnsupported = errors.New("chatlinks: the chat cannot follow a single conversation")
 	// ErrLinkNotFound means the record has no channel.
 	ErrLinkNotFound = errors.New("chatlinks: the record has no channel")
 	// ErrMessageNotFound means the named message is not in the record's channel.
