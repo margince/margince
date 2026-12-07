@@ -43,7 +43,7 @@ type StubOpts = {
   retry?: { retried: number; asked: string[] };
   /** What GET /legal-entities answers. */
   entities?: components["schemas"]["LegalEntity"][];
-  /** The bodies PUT /channel-connections/{id}/legal-entity was sent. */
+  /** The path and body of each PUT /channel-connections/{id}/legal-entity. */
   chosenEntities?: unknown[];
 };
 
@@ -76,7 +76,7 @@ function stubApi(opts: StubOpts) {
       }
       if (path.endsWith("/legal-entity") && request.method === "PUT") {
         const body = await request.json();
-        opts.chosenEntities?.push(body);
+        opts.chosenEntities?.push({ path, ...body });
         return jsonResponse({
           ...opts.channels?.[0],
           legalEntityId: body.legalEntityId,
@@ -737,7 +737,12 @@ describe("the Telegram bot's legal entity", () => {
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() =>
-      expect(chosenEntities).toEqual([{ legalEntityId: wien.id }]),
+      expect(chosenEntities).toEqual([
+        {
+          path: `/v1/channel-connections/${bot.id}/legal-entity`,
+          legalEntityId: wien.id,
+        },
+      ]),
     );
   });
 
