@@ -1922,15 +1922,15 @@ type Activity struct {
 	// AttendeeResponses Meeting only: the answers the colleagues and the linked contacts you see gave the invitation, for those a calendar stated one for. A guest in `guests` carries their own `response`. Filled and withheld like `guests`.
 	AttendeeResponses *[]MeetingAttendeeResponse `json:"attendee_responses,omitempty"`
 
-	// Audience Who may read this activity's CONTENT once the row is discoverable at all. `workspace` — everyone who can discover it (the default); `participants` — the humans on it (the capturing mailbox owner, anyone stamped as a participant by seat); `selected` — the participants plus the users and teams named through PATCH /activities/{id}/audience. Set only through that endpoint, by a human with write authority over the activity. The colleague who sent a mail that only another member's mailbox captured may read that one copy, when their login address is at one of your company's own domains.
+	// Audience Who may read this activity's CONTENT once the row is discoverable at all. `workspace`: everyone who can discover it (the default); `participants`: the humans on it (the capturing mailbox owner, anyone stamped as a participant by seat); `selected`: the participants plus the users and teams named through PATCH /activities/{id}/audience. Set only through that endpoint, by a human with write authority over the activity. The colleague who sent a mail that only another member's mailbox captured may read that one copy, when their login address is at one of your company's own domains.
 	Audience *ActivityAudience `json:"audience,omitempty"`
 
-	// AudienceReason Why `audience` is what it is, for a captured message whose audience the system derived rather than a human set: `posture` (a mailbox asked for it), `workspace_floor` (the company turned mail sharing off), `no_record` (the message is filed under no record), `no_counterparty` (the message named nobody a record could be filed under), `pending_verdict` (nothing has judged the message yet), `verdict` (a classifier held the thread), `counterparty` (the importing seat holds mail with one of its parties), `explicitly_confidential` (the subject marks it confidential), `members_only` (every party is a member of your company; no result opens it, the mailbox owner sharing the thread does), `manual` (a human said so). A classifier's own kind, such as `legal`, may stand in for `verdict`. Null on a row nothing derived. WITHHELD with the content — the reason describes what the message is about, so a colleague who may not read a held message does not learn why it is held either; it is absent whenever `content_state` is `withheld`.
+	// AudienceReason Why `audience` is what it is, for a captured message whose audience the system derived rather than a human set: `posture` (a mailbox asked for it), `workspace_floor` (the company turned mail sharing off), `no_record` (the message is filed under no record), `no_counterparty` (the message named nobody a record could be filed under), `pending_verdict` (nothing has judged the message yet), `verdict` (a classifier held the thread), `counterparty` (the importing seat holds mail with one of its parties), `explicitly_confidential` (the subject marks it confidential), `members_only` (every party is a member of your company; no result opens it, the mailbox owner sharing the thread does), `manual` (a human said so). A classifier's own kind, such as `legal`, may stand in for `verdict`. Null on a row nothing derived. WITHHELD with the content: the reason describes what the message is about, so a colleague who may not read a held message does not learn why it is held either; it is absent whenever `content_state` is `withheld`.
 	AudienceReason *string `json:"audience_reason,omitempty"`
 
 	// Author Who wrote this where it came FROM, present only on a record imported from another system whose importer named the author. Null on everything else, which is most rows: a message captured from a mailbox or typed here has no author but the one `captured_by` already names.
-	// WITHHELD WITH THE CONTENT. It is absent whenever `content_state` is `withheld`, alongside the subject and the body — a free-text name that arrived with imported text is content about a human, which is why the Art. 17 redaction clears it with the words rather than keeping it as a marker. A reader who may not read a held message does not learn who wrote it either.
-	// It does not replace `captured_by`, and a reader needs both. `captured_by` is who recorded the row in THIS installation — the authenticated principal, server-stamped, the value every trust decision reads. `author` is who wrote it years earlier in the system it was migrated out of. On an imported row those are different colleagues, and showing only the first is how a migration comes to claim one colleague wrote a decade of everybody else's correspondence.
+	// WITHHELD WITH THE CONTENT. It is absent whenever `content_state` is `withheld`, alongside the subject and the body: a free-text name that arrived with imported text is content about a human, which is why the Art. 17 redaction clears it with the words rather than keeping it as a marker. A reader who may not read a held message does not learn who wrote it either.
+	// It does not replace `captured_by`, and a reader needs both. `captured_by` is who recorded the row in THIS installation: the authenticated principal, server-stamped, the value every trust decision reads. `author` is who wrote it years earlier in the system it was migrated out of. On an imported row those are different colleagues, and showing only the first is how a migration comes to claim one colleague wrote a decade of everybody else's correspondence.
 	Author *SourceAuthor `json:"author,omitempty"`
 
 	// AutomaticKind What sent this activity when no human wrote it, or null when a human did. `product` is mail or work the product wrote itself, `calendar` a mail carrying an invitation, a response or a cancellation, `sending_system` mail from a sending system such as a file-share notice, a notification or a delivery report, and `bulk` mail that carried a List-Unsubscribe header, such as a newsletter or a campaign. Such a row is never counted as an exchange, a last contact or a direction of the relationship.
@@ -1966,7 +1966,7 @@ type Activity struct {
 	// are separate axes, and reading one off the other is what ADR-0107 retired.
 	ChannelProvider *ProviderRef `json:"channel_provider,omitempty"`
 
-	// ChatEpisode On a note summarising chat talk (`source_system` `dispact`), what talk it summarises. The note's subject and body are an AI summary. Absent on every other row. Withheld with the content, like `body`.
+	// ChatEpisode On a note summarizing chat talk (`source_system` `dispact`), what talk it summarizes. The note's subject and body are an AI summary. Absent on every other row. Withheld with the content, like `body`.
 	ChatEpisode *ChatEpisode `json:"chat_episode,omitempty"`
 
 	// ColleagueIds The colleagues recorded as taking part: the one who logged a call or meeting, the ones named as attending, and the seats capture stamped on a captured one, never a blind copy. Filled wherever one activity is answered whole (its read, its update); a list leaves it out. Withheld with the content, so it is absent whenever `content_state` is `withheld`.
@@ -1975,7 +1975,7 @@ type Activity struct {
 	// CommitmentAdmissions Decisions about commitments read from this source, included on list and detail reads when its content is visible.
 	CommitmentAdmissions *[]CommitmentAdmission `json:"commitment_admissions,omitempty"`
 
-	// ContentState Whether this response carries the activity's content. `withheld` means the caller may discover the row (a linked record is theirs to read) but is not in its audience: only the safe markers are filled — id, kind, channel_provider, occurred_at, direction, audience, links, is_done/due_at for a task, call_outcome for a call, provenance and timestamps — and subject, body, thread_key, capture_label, source_id and raw are null. An `available` row is complete.
+	// ContentState Whether this response carries the activity's content. `withheld` means the caller may discover the row (a linked record is theirs to read) but is not in its audience: only the safe markers are filled (id, kind, channel_provider, occurred_at, direction, audience, links, is_done/due_at for a task, call_outcome for a call, provenance and timestamps) and subject, body, thread_key, capture_label, source_id and raw are null. An `available` row is complete.
 	ContentState *ActivityContentState `json:"content_state,omitempty"`
 
 	// ControllerSend Present only on a mail sent through the installation's own relay. Absent on every other row.
@@ -2024,7 +2024,7 @@ type Activity struct {
 	// GuestsLeftOut Meeting only: how many outside guests of a meeting past the party cap are not listed, because a crowded meeting keeps at most 200 by address. Filled and withheld like `guests`.
 	GuestsLeftOut *int `json:"guests_left_out,omitempty" minimum:"0"`
 
-	// HostUserId Meeting only: the member of this company who held it. It is the one place an activity names OUR side of an exchange — a mail says only which contact it was with, and the mailbox behind it is not on the row. Null on every other kind, and on a meeting nobody was recorded as hosting.
+	// HostUserId Meeting only: the member of this company who held it. It is the one place an activity names your company's side of an exchange: a mail says only which contact it was with, and the mailbox behind it is not on the row. Null on every other kind, and on a meeting nobody was recorded as hosting.
 	HostUserId *string `json:"host_user_id,omitempty"`
 	Id         string  `json:"id"`
 
@@ -2041,7 +2041,7 @@ type Activity struct {
 	IsDone *bool        `json:"is_done,omitempty"`
 	Kind   ActivityKind `json:"kind"`
 
-	// Language What language this message is written in, read from its own text when it was captured, or when a note, meeting or call was logged or its text edited. Null on a message whose text was too short to tell, on a hand-logged email or task, and on every row written before this was recorded — all of which mean "not known", never "not any of these".
+	// Language What language this message is written in, read from its own text when it was captured, or when a note, meeting or call was logged or its text edited. Null on a message whose text was too short to tell, on a hand-logged email or task, and on every row written before this was recorded, all of which mean "not known", never "not any of these".
 	// A detector's observation, not a declaration by its author, and it describes the message rather than the contact: the same contact writes in two languages and each message says which it is. A drafted reply follows it, so that a reply to an English thread is written in English whatever language its sender's own writing samples happen to be in.
 	// Withheld with the rest of the content: it is derived from the body, so a caller who may discover the row without reading it is not told this either.
 	Language *ActivityLanguage `json:"language,omitempty"`
@@ -2066,9 +2066,9 @@ type Activity struct {
 
 	// MessageMove Present exactly when `kind=message` and the reader may read it. Whose move the chat
 	// message is, by the rules `email_summary.move` follows for mail: `needs_reply` on one
-	// still owed our answer, `waiting_for_them` on one a seat sent that is still the last
+	// still owed a reply, `waiting_for_them` on one a seat sent that is still the last
 	// word with them, `none` otherwise. Past the waiting horizon, unless someone kept it,
-	// a message owed our answer is `none`, as for mail.
+	// a message owed a reply is `none`, as for mail.
 	MessageMove *ActivityMessageMove `json:"message_move,omitempty"`
 	OccurredAt  time.Time            `json:"occurred_at"`
 
@@ -2111,7 +2111,7 @@ type Activity struct {
 	// ThreadAudienceYours Whether the thread audience write acts on this row for the caller.
 	ThreadAudienceYours *bool `json:"thread_audience_yours,omitempty"`
 
-	// ThreadKey The provider's own conversation id (Gmail threadId, Graph conversationId, the RFC822 References root), stamped by capture. It is what makes a thread a thread: grouping by subject would merge two unrelated "Re: Update" exchanges and split one that was renamed mid-conversation. Null on anything capture did not thread — a note, a task, a message whose provider offered none.
+	// ThreadKey The provider's own conversation id (Gmail threadId, Graph conversationId, the RFC822 References root), stamped by capture. It is what makes a thread a thread: grouping by subject would merge two unrelated "Re: Update" exchanges and split one that was renamed mid-conversation. Null on anything capture did not thread: a note, a task, a message whose provider offered none.
 	ThreadKey *string   `json:"thread_key,omitempty"`
 	UpdatedAt time.Time `json:"updated_at"`
 
@@ -2127,7 +2127,7 @@ type Activity struct {
 	// WebForm What a website form sent, field by field, on the note it wrote (`source_system` `web_form`). `body` carries the same facts as text for search and for readers that draw text only; a surface that draws fields reads them here. Null on every other row, and on a form note written before the fields were kept. Withheld with the content, like `body`.
 	WebForm *WebFormSubmission `json:"web_form,omitempty"`
 
-	// Writable Whether THIS caller may change THIS activity: the same question the server's write gate answers on a mutation — an `activity:update` grant, plus authorship, assignment or a linked record the caller may change, or an unbounded seat. Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
+	// Writable Whether THIS caller may change THIS activity: the same question the server's write gate answers on a mutation (an `activity:update` grant, plus authorship, assignment or a linked record the caller may change, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
 	Writable             *bool                  `json:"writable,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
@@ -2141,7 +2141,7 @@ type ActivityCallOutcome string
 // ActivityCaptureLabel What this message turned out to be, from the batched capture classification. Null means unclassified, which is a backlog state and not a result of "ordinary". Other means neither a commitment nor a meeting; it says nothing about importance.
 type ActivityCaptureLabel string
 
-// ActivityContentState Whether this response carries the activity's content. `withheld` means the caller may discover the row (a linked record is theirs to read) but is not in its audience: only the safe markers are filled — id, kind, channel_provider, occurred_at, direction, audience, links, is_done/due_at for a task, call_outcome for a call, provenance and timestamps — and subject, body, thread_key, capture_label, source_id and raw are null. An `available` row is complete.
+// ActivityContentState Whether this response carries the activity's content. `withheld` means the caller may discover the row (a linked record is theirs to read) but is not in its audience: only the safe markers are filled (id, kind, channel_provider, occurred_at, direction, audience, links, is_done/due_at for a task, call_outcome for a call, provenance and timestamps) and subject, body, thread_key, capture_label, source_id and raw are null. An `available` row is complete.
 type ActivityContentState string
 
 // ActivityDirection inbound/outbound for email/call; null for note/task.
@@ -2153,7 +2153,7 @@ type ActivityInvitationStatus string
 // ActivityKind defines model for Activity.Kind.
 type ActivityKind string
 
-// ActivityLanguage What language this message is written in, read from its own text when it was captured, or when a note, meeting or call was logged or its text edited. Null on a message whose text was too short to tell, on a hand-logged email or task, and on every row written before this was recorded — all of which mean "not known", never "not any of these".
+// ActivityLanguage What language this message is written in, read from its own text when it was captured, or when a note, meeting or call was logged or its text edited. Null on a message whose text was too short to tell, on a hand-logged email or task, and on every row written before this was recorded, all of which mean "not known", never "not any of these".
 // A detector's observation, not a declaration by its author, and it describes the message rather than the contact: the same contact writes in two languages and each message says which it is. A drafted reply follows it, so that a reply to an English thread is written in English whatever language its sender's own writing samples happen to be in.
 // Withheld with the rest of the content: it is derived from the body, so a caller who may discover the row without reading it is not told this either.
 type ActivityLanguage string
@@ -2166,15 +2166,15 @@ type ActivityMeetingStatus string
 
 // ActivityMessageMove Present exactly when `kind=message` and the reader may read it. Whose move the chat
 // message is, by the rules `email_summary.move` follows for mail: `needs_reply` on one
-// still owed our answer, `waiting_for_them` on one a seat sent that is still the last
+// still owed a reply, `waiting_for_them` on one a seat sent that is still the last
 // word with them, `none` otherwise. Past the waiting horizon, unless someone kept it,
-// a message owed our answer is `none`, as for mail.
+// a message owed a reply is `none`, as for mail.
 type ActivityMessageMove string
 
 // ActivityReplyChannel Task only. For a `reply` or `reach_out` task, the kind of the activity it follows (`source_activity_id`), so the answer goes back the way the conversation went: a commitment made in a mail is kept by mail. Null for every other type, and for a task with no source of one of these kinds.
 type ActivityReplyChannel string
 
-// ActivityAudience Who may read an activity's content — see Activity.audience.
+// ActivityAudience Who may read an activity's content (see Activity.audience).
 type ActivityAudience string
 
 // ActivityAuthor One author, named by the record that identifies them.
@@ -2266,12 +2266,12 @@ type ActivityLinkEntityType string
 type ActivityLinkRelevanceSource string
 
 // ActivityReference One activity a derived number was computed from, named well enough to be
-// recognised and opened.
+// recognized and opened.
 //
 // A count of receipts is not a receipt. "12 activities" is a claim a reader
 // cannot check: they cannot tell whether it counts the exchange they
 // remember, and they cannot open any of it. This is the same list with
-// each row named — a subject, a date, and the canonical email row where
+// each row named: a subject, a date, and the canonical email row where
 // the activity is an email this reader may receive a summary of.
 //
 // A row this reader may know exists but not read carries
@@ -2295,7 +2295,7 @@ type ActivityReference struct {
 	// OccurredPrecision How to read `occurred_at`. `day` means only its date is known, its UTC date, so a client draws no time.
 	OccurredPrecision OccurredPrecision `json:"occurred_precision"`
 
-	// Subject The activity's own subject line. Null when it has none, and when the content is not this reader's — the two are told apart by `content_state`, never by this field being empty.
+	// Subject The activity's own subject line. Null when it has none, and when the content is not this reader's; the two are told apart by `content_state`, never by this field being empty.
 	Subject *string `json:"subject,omitempty"`
 }
 
@@ -2424,7 +2424,7 @@ type Company struct {
 	AssessAgainstEntityId *string `json:"assess_against_entity_id,omitempty"`
 
 	// Author Who created this company in the system it came FROM, present only on a record imported from another system whose importer named the author. Null on everything else, which is most rows: a company somebody entered here has no author but the one `captured_by` already names.
-	// It does not replace `captured_by`, and a reader needs both. `captured_by` is who recorded the row in THIS installation — the authenticated principal, server-stamped, the value every trust decision reads. `author` is who created it in the system it was migrated out of. On an imported row those are different colleagues, and showing only the first is how a migration comes to claim one colleague entered a decade of everybody else's records.
+	// It does not replace `captured_by`, and a reader needs both. `captured_by` is who recorded the row in THIS installation: the authenticated principal, server-stamped, the value every trust decision reads. `author` is who created it in the system it was migrated out of. On an imported row those are different colleagues, and showing only the first is how a migration comes to claim one colleague entered a decade of everybody else's records.
 	Author *SourceAuthor `json:"author,omitempty"`
 
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
@@ -2435,7 +2435,7 @@ type Company struct {
 	// viewer's role lacks computed_field:read visibility (STATE-4).
 	ComputedFields *[]ComputedField `json:"computed_fields,omitempty"`
 
-	// ContactCount How many distinct live contacts THE CALLER MAY SEE hold a current job at this account (PO-EXT-10; AC-companies-2/3's Contacts column). Counted under the caller's contact row scope, exactly as the contact list is: a count is a read, and a number that moved when a colleague captured a private contact would disclose that contact. Present, zero included, on `listCompanies` and `getCompany` — the reads that render the column, and ABSENT entirely for a role without `contact:read` OR without `relationship:read` (the object grants come first, as on the contact list) — the number is a fact about the employment PAIRS, so the edge grant governs it exactly as it governs the employment list; write responses (create, update, archive, merge) omit it. Never client-supplied.
+	// ContactCount How many distinct live contacts THE CALLER MAY SEE hold a current job at this account (PO-EXT-10; AC-companies-2/3's Contacts column). Counted under the caller's contact row scope, exactly as the contact list is: a count is a read, and a number that moved when a colleague captured a private contact would disclose that contact. Present, zero included, on `listCompanies` and `getCompany` (the reads that render the column), and ABSENT entirely for a role without `contact:read` OR without `relationship:read` (the object grants come first, as on the contact list): the number is a fact about the employment PAIRS, so the edge grant governs it exactly as it governs the employment list; write responses (create, update, archive, merge) omit it. Never client-supplied.
 	// A count of 0 means "no contacts YOU can see", never "no contacts": read it with `hidden_contact_holders`. Say "no contacts you can see" and name those colleagues when the list is not empty.
 	ContactCount *int      `json:"contact_count,omitempty" minimum:"0"`
 	CreatedAt    time.Time `json:"created_at"`
@@ -2459,7 +2459,7 @@ type Company struct {
 	// ExtensionRelationshipTypes The types an installed extension adds, as `ext:<unit>:<type>`. Kept apart from `relationship_types`, whose list stays the closed set above. Each value is declared by the extension it names; a value no extension declares is refused (422, `invalid_enum`).
 	ExtensionRelationshipTypes *[]string `json:"extension_relationship_types,omitempty"`
 
-	// HiddenContactHolders The live colleagues who own at least one current contact at this account that the caller may not see, each once, so the reader knows whom to ask for an introduction ("Dana and Minh have contacts here you can't see"). It names who to ask and nothing else: no contact's name, role or id, and no count per colleague or in total. Empty when nothing is hidden, and a colleague who left or an agent seat is never listed. It reads the same employment set as `contact_count` with the contact scope turned around, so the two never describe different populations. Present exactly when `contact_count` is, and absent entirely on a write response. Never client-supplied.
+	// HiddenContactHolders The live colleagues who own at least one current contact at this account that the caller may not see, each once, so the reader knows whom to ask for an introduction ("Dana and Minh have contacts here you cannot see"). It names who to ask and nothing else: no contact's name, role or id, and no count per colleague or in total. Empty when nothing is hidden, and a colleague who left or an agent seat is never listed. It reads the same employment set as `contact_count` with the contact scope turned around, so the two never describe different populations. Present exactly when `contact_count` is, and absent entirely on a write response. Never client-supplied.
 	HiddenContactHolders *[]HiddenRecordHolder `json:"hidden_contact_holders,omitempty"`
 	Id                   string                `json:"id"`
 
@@ -2471,7 +2471,7 @@ type Company struct {
 
 	// IsAnchor True only for this installation's own company.
 	// It is one ordinary company, reachable by id everywhere, but the surfaces that answer
-	// *which companies are we selling to* exclude it unless `include_anchor` is set, and it
+	// *which companies is your company selling to* exclude it unless `include_anchor` is set, and it
 	// cannot be archived or merged. A caller that offers company actions should tell it apart.
 	IsAnchor *bool `json:"is_anchor,omitempty"`
 
@@ -2486,10 +2486,10 @@ type Company struct {
 	LegalHold *bool   `json:"legal_hold,omitempty"`
 	LegalName *string `json:"legal_name,omitempty"`
 
-	// LinkedinUrl Canonical LinkedIn company URL. A validated column rather than a governed custom field, because it bears identity semantics — matching, dedupe, enrichment — a custom field cannot express. Unique among live rows.
+	// LinkedinUrl Canonical LinkedIn company URL. A validated column rather than a governed custom field, because it bears identity semantics (matching, dedupe, enrichment) a custom field cannot express. Unique among live rows.
 	LinkedinUrl *string `json:"linkedin_url,omitempty"`
 
-	// LogoUrl Where to fetch the company's logo image — the `getCompanyLogo`
+	// LogoUrl Where to fetch the company's logo image: the `getCompanyLogo`
 	// path for this record, cookie-authenticated and same-origin. A revision query changes
 	// with the stored image so a replacement cannot remain hidden behind an older cached
 	// response. The key is ABSENT entirely (not null) when no logo is stored, which is the
@@ -2500,7 +2500,7 @@ type Company struct {
 	LogoUrl      *string `json:"logo_url,omitempty"`
 	MergedIntoId *string `json:"merged_into_id,omitempty"`
 
-	// OpenDealCount How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company — the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it.
+	// OpenDealCount How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company: the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it.
 	OpenDealCount *int    `json:"open_deal_count,omitempty" minimum:"0"`
 	OwnerId       *string `json:"owner_id,omitempty"`
 
@@ -2508,7 +2508,7 @@ type Company struct {
 	ParentCompanyId *string `json:"parent_company_id,omitempty"`
 
 	// Partner First-class partner state as a 1:1 extension of a company (a company IS a partner iff it
-	// has a `partner` row AND carries `partner` in its `relationship_types` — ADR-0079 split that
+	// has a `partner` row AND carries `partner` in its `relationship_types`; ADR-0079 split that
 	// second half out of the retired `classification`). Company identity is never duplicated.
 	// ADR-0053 adds the relationship-in-flight layer: lifecycle stage, relationship health,
 	// partner fit, next step, and served segments. Behavior is Fast-follow, but the V1 schema is
@@ -2522,7 +2522,7 @@ type Company struct {
 	Phone *string                 `json:"phone,omitempty"`
 	Raw   *map[string]interface{} `json:"raw,omitempty"`
 
-	// RelationshipTypes WHAT THE COMPANY IS to us (PO-DDL-4b, ADR-0079). Multi-valued, because a company is legitimately several things at once — the partner program is built on companies that are simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND has a `partner` row; removing the type while that row lives is refused (422).
+	// RelationshipTypes WHAT THE COMPANY IS to your company (PO-DDL-4b, ADR-0079). Multi-valued, because a company is legitimately several things at once: the partner program is built on companies that are simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND has a `partner` row; removing the type while that row lives is refused (422).
 	RelationshipTypes *[]CompanyRelationshipTypes `json:"relationship_types,omitempty"`
 	SizeBand          *CompanySizeBand            `json:"size_band,omitempty"`
 
@@ -2532,7 +2532,7 @@ type Company struct {
 	// SourceSystem The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.
 	SourceSystem *string `json:"source_system,omitempty"`
 
-	// Status Where the account stands with us. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it — the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
+	// Status Where the account stands with your company. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it: the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
 	Status *CompanyStatus `json:"status,omitempty"`
 
 	// Strength Deterministic company-level relationship-strength roll-up (features/07 §4). Read-only derived view; NULL until capture has interactions.
@@ -2546,13 +2546,13 @@ type Company struct {
 	// (ErrVersionSkew) so the client re-reads before retrying.
 	Version *RowVersion `json:"version,omitempty" minimum:"1"`
 
-	// Visibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does — not to their team, their manager, or an admin. You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a sender result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
+	// Visibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does (not to their team, their manager, or an admin). You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a sender result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
 	Visibility *CompanyVisibility `json:"visibility,omitempty"`
 
-	// WebsiteUrl The company's readable website, DERIVED from its primary domain row. There is deliberately no website column — a second store for a fact company_domain already owns is the duplication ADR-0085 closes. Not accepted on write.
+	// WebsiteUrl The company's readable website, DERIVED from its primary domain row. There is deliberately no website column: a second store for a fact company_domain already owns is the duplication ADR-0085 closes. Not accepted on write.
 	WebsiteUrl *string `json:"website_url,omitempty"`
 
-	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation — the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat. Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
+	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
 	Writable             *bool                  `json:"writable,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
@@ -2566,10 +2566,10 @@ type CompanyRelationshipTypes string
 // CompanySizeBand defines model for Company.SizeBand.
 type CompanySizeBand string
 
-// CompanyStatus Where the account stands with us. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it — the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
+// CompanyStatus Where the account stands with your company. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it: the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
 type CompanyStatus string
 
-// CompanyVisibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does — not to their team, their manager, or an admin. You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a sender result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
+// CompanyVisibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does (not to their team, their manager, or an admin). You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a sender result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
 type CompanyVisibility string
 
 // CompanyDomain defines model for CompanyDomain.
@@ -2589,9 +2589,9 @@ type CompanyDomain struct {
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 }
 
-// ComputedField S-E15.8c formula-field display row (RD-AC-6/RD-AC-7/RD-AC-N-1) — a read-only,
+// ComputedField A formula-field display row: a read-only,
 // database-computed value, never a runtime-authored expression. `computable: false` +
-// `reason` is the honest floor for a field with no backend data model yet — the row is
+// `reason` is the honest floor for a field with no backend data model yet; the row is
 // still returned, never omitted or fabricated.
 type ComputedField struct {
 	Computable bool `json:"computable"`
@@ -2659,11 +2659,11 @@ type CreateActivityRequest struct {
 	DurationSeconds *int                  `json:"duration_seconds,omitempty" minimum:"0"`
 	FollowUpTask    *ActivityFollowUpTask `json:"follow_up_task,omitempty"`
 
-	// HostUserId Meeting only: the member of this company who HELD it, which is not the same question as who typed it up. Omit it for a meeting you held yourself and the server fills in the caller; name a colleague when you are minuting theirs, so it counts into their week rather than yours. A label and never an authority — what a caller may read is decided before this field is filled in.
+	// HostUserId Meeting only: the member of this company who HELD it, which is not the same question as who typed it up. Omit it for a meeting you held yourself and the server fills in the caller; name a colleague when you are minuting theirs, so it counts into their week rather than yours. A label and never an authority: what a caller may read is decided before this field is filled in.
 	// Not nullable: omitting it is how you say nothing, and the server answers that with the caller. A meeting nobody here hosted is a state imports reach, not one a human logging their own day can assert.
 	HostUserId *string `json:"host_user_id,omitempty"`
 
-	// IcalInstance Which occurrence of `ical_uid` this is — the occurrence's own original start, as the calendar states it. Meeting only. Required whenever `ical_uid` is given, because a series without an occurrence names every meeting in it at once.
+	// IcalInstance Which occurrence of `ical_uid` this is: the occurrence's own original start, as the calendar states it. Meeting only. Required whenever `ical_uid` is given, because a series without an occurrence names every meeting in it at once.
 	IcalInstance *string `json:"ical_instance,omitempty"`
 
 	// IcalUid The calendar event's iCal UID. Meeting only. A recurring series shares one UID across every occurrence, so this identifies the series and `ical_instance` identifies the occurrence within it; neither alone identifies a meeting.
@@ -2687,14 +2687,14 @@ type CreateActivityRequest struct {
 	// OccurredPrecision `day` when only the date is known: the date `occurred_at` names in its own offset is stored at noon UTC of that date, and its date is the UTC date. Omitted means `instant`. `day` without `occurred_at` is refused with 422.
 	OccurredPrecision *OccurredPrecision `json:"occurred_precision,omitempty"`
 
-	// Participants The message's own address headers, for mail this installation never captured. Email only — any other kind returns `422 code: field_not_valid_for_kind` — and `direction` is required alongside it, because the counterparty is derived from the two together: an inbound message is with its sender, an outbound one with the first recipient who is not the sending mailbox. An inbound message whose `from` is the mail system itself (postmaster, mailer-daemon, a bounce address) is a delivery report and returns `422` on `participants.from`.
+	// Participants The message's own address headers, for mail this installation never captured. Email only (any other kind returns `422 code: field_not_valid_for_kind`), and `direction` is required alongside it, because the counterparty is derived from the two together: an inbound message is with its sender, an outbound one with the first recipient who is not the sending mailbox. An inbound message whose `from` is the mail system itself (postmaster, mailer-daemon, a bounce address) is a delivery report and returns `422` on `participants.from`.
 	Participants *struct {
 		Cc   *[]string `json:"cc,omitempty"`
 		From *string   `json:"from,omitempty"`
 		To   *[]string `json:"to,omitempty"`
 	} `json:"participants,omitempty"`
 
-	// Raw Provenance an importer keeps with the record — the source system's own representation of this activity. Stored verbatim and returned by `getActivity`. It is content: a reader who may not read this activity's subject and body does not receive it either, and the retention and noise-redaction paths destroy it with the rest of the text.
+	// Raw Provenance an importer keeps with the record: the source system's own representation of this activity. Stored verbatim and returned by `getActivity`. It is content: a reader who may not read this activity's subject and body does not receive it either, and the retention and noise-redaction paths destroy it with the rest of the text.
 	Raw *map[string]interface{} `json:"raw,omitempty"`
 
 	// Recommendation The rule and current facts behind a suggested action. The server checks these facts again when accepting the suggestion; the receipt grants no authority. Replaying the same accepted observation returns its original task.
@@ -2712,10 +2712,10 @@ type CreateActivityRequest struct {
 	// RequestActivityId Accept this inbound request for the authenticated human, with activity read and create authority. Task only; agents cannot accept and assignee_id must name the caller when provided. The server verifies source access and copies its links instead of caller-supplied links. Subject and body are honored on creation. Retries return the same personal reminder without changing it. Explicit acceptance can restore an archived unfinished reminder with update authority. Completion settles the source request; automatic reconciliation never restores a reminder.
 	RequestActivityId *string `json:"request_activity_id,omitempty"`
 
-	// RfcMessageId This message's RFC 5322 Message-ID, angle brackets optional. Email only. It is the identity a later capture of the same message resolves against, so an import that supplies it is recognised rather than duplicated.
+	// RfcMessageId This message's RFC 5322 Message-ID, angle brackets optional. Email only. It is the identity a later capture of the same message resolves against, so an import that supplies it is recognized rather than duplicated.
 	RfcMessageId *string `json:"rfc_message_id,omitempty"`
 
-	// SenderContactId Inbound message, call, meeting or email only: the linked contact who wrote or said it. Set it whenever one contact sent the message, for example the one member of a group chat who asked for a follow-up. Only that contact counts as its author, so only they asked to hear from us. Without it, an inbound activity linked to one contact names that contact as the sender. One linked to two or more contacts names no sender, and each contact is kept as copied. The stated `participants` of an email win over this field. A contact that is not in `links` returns `422 code: sender_not_linked`. Any other kind, or a direction other than `inbound`, returns `422 code: field_not_valid_for_kind`.
+	// SenderContactId Inbound message, call, meeting or email only: the linked contact who wrote or said it. Set it whenever one contact sent the message, for example the one member of a group chat who asked for a follow-up. Only that contact counts as its author, so only they asked to hear from your company. Without it, an inbound activity linked to one contact names that contact as the sender. One linked to two or more contacts names no sender, and each contact is kept as copied. The stated `participants` of an email win over this field. A contact that is not in `links` returns `422 code: sender_not_linked`. Any other kind, or a direction other than `inbound`, returns `422 code: field_not_valid_for_kind`.
 	SenderContactId *string `json:"sender_contact_id,omitempty"`
 
 	// Source The channel this activity arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. The other system and the activity's id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`.
@@ -2736,7 +2736,7 @@ type CreateActivityRequest struct {
 	// TaskType Task only: the kind of work, which decides its one button.
 	TaskType *TaskType `json:"task_type,omitempty"`
 
-	// ThreadKey The conversation this message belongs to. Email only. Defaults to `rfc_message_id` when absent, which files a message under itself — the same root a captured message takes when it starts a thread. A mail logged by hand with neither starts a conversation of its own.
+	// ThreadKey The conversation this message belongs to. Email only. Defaults to `rfc_message_id` when absent, which files a message under itself: the same root a captured message takes when it starts a thread. A mail logged by hand with neither starts a conversation of its own.
 	ThreadKey            *string                `json:"thread_key,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
@@ -2773,7 +2773,7 @@ type Deal struct {
 	ArrSourceOfferId *string `json:"arr_source_offer_id,omitempty"`
 
 	// Author Who created this deal in the system it came FROM, present only on a record imported from another system whose importer named the author. Null on everything else, which is most rows: a deal somebody entered here has no author but the one `captured_by` already names.
-	// It does not replace `captured_by`, and a reader needs both. `captured_by` is who recorded the row in THIS installation — the authenticated principal, server-stamped, the value every trust decision reads. `author` is who created it in the system it was migrated out of. On an imported row those are different colleagues, and showing only the first is how a migration comes to claim one colleague entered a decade of everybody else's records.
+	// It does not replace `captured_by`, and a reader needs both. `captured_by` is who recorded the row in THIS installation: the authenticated principal, server-stamped, the value every trust decision reads. `author` is who created it in the system it was migrated out of. On an imported row those are different colleagues, and showing only the first is how a migration comes to claim one colleague entered a decade of everybody else's records.
 	Author *SourceAuthor `json:"author,omitempty"`
 
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
@@ -2783,10 +2783,10 @@ type Deal struct {
 	CloseDateProvisional *bool      `json:"close_date_provisional,omitempty"`
 	ClosedAt             *time.Time `json:"closed_at,omitempty"`
 
-	// ClosingOccurrenceId Which CLOSING this deal is currently on, as the id of the stage-history row that made it. Null while the deal is open, and null on a closed deal whose history does not record the move that closed it — an imported row, typically, where manufacturing an occurrence would invite a review of a closing nobody can point at. Reopening and re-closing yields a new one: the old closing stays in history and stays readable, it simply stops being the one this deal is on.
+	// ClosingOccurrenceId Which CLOSING this deal is currently on, as the id of the stage-history row that made it. Null while the deal is open, and null on a closed deal whose history does not record the move that closed it: an imported row, typically, where manufacturing an occurrence would invite a review of a closing nobody can point at. Reopening and re-closing yields a new one: the old closing stays in history and stays readable, it simply stops being the one this deal is on.
 	ClosingOccurrenceId *string `json:"closing_occurrence_id,omitempty"`
 
-	// CommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose — one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
+	// CommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose: one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
 	CommercialMotion *DealCommercialMotion `json:"commercial_motion,omitempty"`
 
 	// CompanyId Primary company; never a raw lead. Null when the caller may not read that company, in which case `masked_fields` names it.
@@ -2825,7 +2825,7 @@ type Deal struct {
 	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its quiet days from its own date. Absent when that is null.
 	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
 
-	// LastEmail The newest email on this deal that the whole company may see — what a board card states as "last mail, N days ago" beside the deal, so a rep reads the silence without opening every card. Null on a deal nobody has mailed about. Counts what `last_activity_at` counts, narrowed to mail: company-audience rows only, and never the product's own system writing — a message limited to its participants must not move a date every colleague reads, and a mail the installation sent itself is not the buyer engaging. The rows a reader may discover through `GET /activities` can therefore be newer than this instant.
+	// LastEmail The newest email on this deal that the whole company may see: what a board card states as "last mail, N days ago" beside the deal, so a rep reads the silence without opening every card. Null on a deal nobody has mailed about. Counts what `last_activity_at` counts, narrowed to mail: company-audience rows only, and never the product's own system writing: a message limited to its participants must not move a date every colleague reads, and a mail the installation sent itself is not the buyer engaging. The rows a reader may discover through `GET /activities` can therefore be newer than this instant.
 	LastEmail *DealLastEmail `json:"last_email,omitempty"`
 
 	// LegalHold True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit.
@@ -2840,7 +2840,7 @@ type Deal struct {
 	// LostReasonCode The key from `/loss-reasons` this loss counts under. Set at the close, or later by an administrator's reviewed mapping of the note. Null on a deal that is not lost, and on a lost deal with only a note nobody has mapped yet.
 	LostReasonCode *string `json:"lost_reason_code,omitempty"`
 
-	// MaskedFields The fields of THIS row withheld from the caller (a field mask — e.g. `amount_minor` for a rep on a deal they may read but not change), or pointing at a record they may not open. A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. Every withheld field is named, including one withheld only because another was: masking either money figure withholds both and the currency with them, and a withheld partner takes its attribution along. Sorting or filtering the list by any of them is refused (422).
+	// MaskedFields The fields of THIS row withheld from the caller (a field mask, for example `amount_minor` for a rep on a deal they may read but not change), or pointing at a record they may not open. A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. Every withheld field is named, including one withheld only because another was: masking either money figure withholds both and the currency with them, and a withheld partner takes its attribution along. Sorting or filtering the list by any of them is refused (422).
 	MaskedFields *[]string `json:"masked_fields,omitempty"`
 
 	// MergedIntoId Set when this deal was merged away into another, and null otherwise. It separates a merged-away deal from one that was only archived: both are hidden from lists, but a merged one cannot be restored, and its id names the surviving deal to read instead. `contact`, `company` and `lead` carry the same field for the same reason.
@@ -2848,19 +2848,19 @@ type Deal struct {
 	Name         string  `json:"name"`
 	OwnerId      *string `json:"owner_id,omitempty"`
 
-	// PartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one we had). Travels with the partner — naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
+	// PartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your company had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
 	PartnerAttribution *DealPartnerAttribution `json:"partner_attribution,omitempty"`
 
-	// PartnerCompanyId Deal registration/attribution to a partner company. The company must have a live `partner` row — naming one that does not is refused 422 (`not_a_partner`), because commission prices from the margin tier on that row, and an attribution without one could never earn anything. Null when the caller may not read that company, in which case `masked_fields` names it.
+	// PartnerCompanyId Deal registration/attribution to a partner company. The company must have a live `partner` row; naming one that does not is refused 422 (`not_a_partner`), because commission prices from the margin tier on that row, and an attribution without one could never earn anything. Null when the caller may not read that company, in which case `masked_fields` names it.
 	PartnerCompanyId *string `json:"partner_company_id,omitempty"`
 
 	// PipelineId The deal's pipeline. A zero/placeholder UUID here is forbidden (dangling FK).
 	PipelineId *string `json:"pipeline_id"`
 
-	// Priority Human importance, set by a colleague and never derived. Deliberately independent of amount, score, stage and the computed urgency a worklist reads: those already exist, and a field that merely restates them would be a second answer to a question the product answers. Null is "nobody has said", not "medium" — new deals are born null and closing one preserves what it held.
+	// Priority Human importance, set by a colleague and never derived. Deliberately independent of amount, score, stage and the computed urgency a worklist reads: those already exist, and a field that merely restates them would be a second answer to a question the product answers. Null is "nobody has said", not "medium"; new deals are born null and closing one preserves what it held.
 	Priority *DealPriority `json:"priority,omitempty"`
 
-	// ProjectId The body of work this deal belongs to. A deal has at most one project; a project carries several deals over time. The deal and the project must name the same company — a cross-company pointer is refused 422. Null when the caller may not read that project, in which case `masked_fields` names it.
+	// ProjectId The body of work this deal belongs to. A deal has at most one project; a project carries several deals over time. The deal and the project must name the same company: a cross-company pointer is refused 422. Null when the caller may not read that project, in which case `masked_fields` names it.
 	ProjectId *string                 `json:"project_id,omitempty"`
 	Raw       *map[string]interface{} `json:"raw,omitempty"`
 
@@ -2873,7 +2873,7 @@ type Deal struct {
 	// StageWinProbability The probability of the deal's current stage, so a client can show it beside a probability set on the deal.
 	StageWinProbability *int `json:"stage_win_probability,omitempty" maximum:"100" minimum:"0"`
 
-	// Stalled Derived — no activity past the threshold (absolute duration). A booked company-audience meeting ahead keeps the deal off stalled until it starts or is called off.
+	// Stalled Derived: no activity past the threshold (absolute duration). A booked company-audience meeting ahead keeps the deal off stalled until it starts or is called off.
 	Stalled   *bool      `json:"stalled,omitempty"`
 	Status    DealStatus `json:"status"`
 	Tags      *[]RowTag  `json:"tags,omitempty"`
@@ -2888,7 +2888,7 @@ type Deal struct {
 	// WaitEndsAt The instant the pause ends: the start of the `wait_until` day in the deal owner's own time zone, the installation's when the owner has none. Clients judge a pause against this, never against the date.
 	WaitEndsAt *time.Time `json:"wait_ends_at,omitempty"`
 
-	// WaitUntil 'Customer asked us to wait until' date; suppresses the stalled flag but not the overdue close-date flag.
+	// WaitUntil 'Customer asked your company to wait until' date; suppresses the stalled flag but not the overdue close-date flag.
 	WaitUntil *string `json:"wait_until,omitempty"`
 
 	// WinChance How `win_probability` of an open deal was made, from the one function every screen, report and tool reads. Absent on a won or lost deal.
@@ -2909,24 +2909,24 @@ type Deal struct {
 	// WonWithoutContractDetail Required when the reason is `other`, which explains nothing on its own.
 	WonWithoutContractDetail *string `json:"won_without_contract_detail,omitempty"`
 
-	// WonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one — the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
+	// WonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one; the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
 	WonWithoutContractReason *DealWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
 
-	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation — the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat. Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
+	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
 	Writable             *bool                  `json:"writable,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
-// DealCommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose — one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
+// DealCommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose: one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
 type DealCommercialMotion string
 
 // DealLostReasonBasis How the code was set: `recorded` when the closer chose it, `mapped` when an administrator mapped the deal's legacy note to it. Null when there is no code.
 type DealLostReasonBasis string
 
-// DealPartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one we had). Travels with the partner — naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
+// DealPartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your company had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
 type DealPartnerAttribution string
 
-// DealPriority Human importance, set by a colleague and never derived. Deliberately independent of amount, score, stage and the computed urgency a worklist reads: those already exist, and a field that merely restates them would be a second answer to a question the product answers. Null is "nobody has said", not "medium" — new deals are born null and closing one preserves what it held.
+// DealPriority Human importance, set by a colleague and never derived. Deliberately independent of amount, score, stage and the computed urgency a worklist reads: those already exist, and a field that merely restates them would be a second answer to a question the product answers. Null is "nobody has said", not "medium"; new deals are born null and closing one preserves what it held.
 type DealPriority string
 
 // DealStatus defines model for Deal.Status.
@@ -2935,7 +2935,7 @@ type DealStatus string
 // DealWinProbabilitySource Where `win_probability` comes from: `stage` while the deal follows its stage, `human` when a colleague set it, `margince` when Margince set it on a deal.
 type DealWinProbabilitySource string
 
-// DealWonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one — the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
+// DealWonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one; the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
 type DealWonWithoutContractReason string
 
 // DealLastEmail The newest company-visible email on a deal, as `Deal.last_email` carries it.
@@ -2990,8 +2990,8 @@ type DealWinChanceEffectSignal string
 // EmailAccessStatus What a reader is allowed to know about who else reads this message, in one word the
 // badge can print.
 //
-// `workspace` means what it says: a seat with no standing of any kind — no team, no
-// ownership, nothing shared with it — can still find this message, so everyone who reads
+// `workspace` means what it says: a seat with no standing of any kind (no team, no
+// ownership, nothing shared with it) can still find this message, so everyone who reads
 // mail here reads this one. `team` is the narrower answer, where the linked record's own
 // scope decides who may discover the row at all. The two used to be one word, and the
 // badge printed `team` over a sentence saying everyone in the company could read it.
@@ -2999,8 +2999,8 @@ type DealWinChanceEffectSignal string
 // `withheld` is the only value that says the content is not this caller's, and it never
 // travels with a reason: why a message is private describes what it is about.
 //
-// The captured-mail states a mailbox owner sees — held until classified, private by you,
-// shared but still held by another seat — are not here yet. They arrive with the thread
+// The captured-mail states a mailbox owner sees (held until classified, private by you,
+// shared but still held by another seat) are not here yet. They arrive with the thread
 // contribution editor that can act on them; a value no server can emit is one a client
 // would branch on and never reach.
 type EmailAccessStatus string
@@ -3108,12 +3108,12 @@ type EmailDelivery struct {
 	// out with a message that already left.
 	Files *[]EmailDeliveryFile `json:"files,omitempty"`
 
-	// Reason Why it did not arrive, in the words it was recorded with — written for a human
+	// Reason Why it did not arrive, in the words it was recorded with, written for a human
 	// because a rep is the one who has to act on it. Null unless the state is `parked`
 	// or `bounced`.
 	Reason *string `json:"reason,omitempty"`
 
-	// State What became of the message. `pending` is staged and not yet attempted — a real
+	// State What became of the message. `pending` is staged and not yet attempted: a real
 	// state a reader may see, and not the same as parked.
 	//
 	// `bounced` is the one state the delivery row does not spell as a status: a bounce
@@ -3123,7 +3123,7 @@ type EmailDelivery struct {
 	State EmailDeliveryState `json:"state"`
 }
 
-// EmailDeliveryState What became of the message. `pending` is staged and not yet attempted — a real
+// EmailDeliveryState What became of the message. `pending` is staged and not yet attempted: a real
 // state a reader may see, and not the same as parked.
 //
 // `bounced` is the one state the delivery row does not spell as a status: a bounce
@@ -3143,10 +3143,10 @@ type EmailDeliveryFile struct {
 // activity only when `kind=email`; every other kind carries none, and a reader that
 // branches on this field is asking the one question that decides the canonical row.
 //
-// The preview is normalised by the server with the same splitter the detail uses, so a
+// The preview is normalized by the server with the same splitter the detail uses, so a
 // row and the message it opens never disagree about where the sender's own words end.
 // A withheld email carries a summary whose `subject` and `preview` are null and whose
-// `display_status` says so — the row stays, the words do not.
+// `display_status` says so: the row stays, the words do not.
 type EmailSummary struct {
 	ActivityId string `json:"activity_id"`
 
@@ -3154,7 +3154,7 @@ type EmailSummary struct {
 	AttachmentCount int `json:"attachment_count"`
 
 	// CalendarChange Present when this message tells the reader something about a meeting rather than asking
-	// for words: the organizer changed or cancelled it, or a guest proposed another time or
+	// for words: the organizer changed or canceled it, or a guest proposed another time or
 	// answered. It came into the reader's own mailbox. A client draws it as the meeting,
 	// saying what changed. Absent on a first invitation, on every other message, and on a
 	// withheld one.
@@ -3168,21 +3168,21 @@ type EmailSummary struct {
 
 	// Counterparty Who the message was with, named for the row: "Ana Sommer", or "Ana Sommer +2" when
 	// the exchange had more. Null when no participant resolves to a name this caller may
-	// see — the row then says the direction alone rather than inventing a stranger.
+	// see; the row then says the direction alone rather than inventing a stranger.
 	Counterparty *string `json:"counterparty,omitempty"`
 
 	// CounterpartyContactId The contact `counterparty` names, when the party it was taken from resolved to one
 	// this caller may see. Present so a client can key a face on the RECORD rather than on
 	// the phrase: the phrase cannot be turned back into a contact, and matching it by name
-	// is wrong in both directions — a contact renamed since capture stops matching and
-	// draws a second colour, and two contacts sharing a name cannot be told apart. Absent
+	// is wrong in both directions: a contact renamed since capture stops matching and
+	// draws a second color, and two contacts sharing a name cannot be told apart. Absent
 	// when the far side resolved to no contact, which is a face the client has nothing
 	// better to key than the words.
 	CounterpartyContactId *string `json:"counterparty_contact_id,omitempty"`
 
 	// Delivery What happened to an outbound message, when this row is one and a delivery was
 	// staged for it. Absent on an inbound message, and on an outbound one logged
-	// rather than sent — neither has a delivery to report, which is a different
+	// rather than sent: neither has a delivery to report, which is a different
 	// thing from one that has not left yet.
 	Delivery  *EmailDelivery         `json:"delivery,omitempty"`
 	Direction *EmailSummaryDirection `json:"direction,omitempty"`
@@ -3190,8 +3190,8 @@ type EmailSummary struct {
 	// DisplayStatus What a reader is allowed to know about who else reads this message, in one word the
 	// badge can print.
 	//
-	// `workspace` means what it says: a seat with no standing of any kind — no team, no
-	// ownership, nothing shared with it — can still find this message, so everyone who reads
+	// `workspace` means what it says: a seat with no standing of any kind (no team, no
+	// ownership, nothing shared with it) can still find this message, so everyone who reads
 	// mail here reads this one. `team` is the narrower answer, where the linked record's own
 	// scope decides who may discover the row at all. The two used to be one word, and the
 	// badge printed `team` over a sentence saying everyone in the company could read it.
@@ -3199,18 +3199,18 @@ type EmailSummary struct {
 	// `withheld` is the only value that says the content is not this caller's, and it never
 	// travels with a reason: why a message is private describes what it is about.
 	//
-	// The captured-mail states a mailbox owner sees — held until classified, private by you,
-	// shared but still held by another seat — are not here yet. They arrive with the thread
+	// The captured-mail states a mailbox owner sees (held until classified, private by you,
+	// shared but still held by another seat) are not here yet. They arrive with the thread
 	// contribution editor that can act on them; a value no server can emit is one a client
 	// would branch on and never reach.
 	DisplayStatus EmailAccessStatus `json:"display_status"`
 
 	// Move Whose move it is, derived from what this reader can see of the thread.
-	// `needs_reply` on a message still owed our answer, `waiting_for_them` on one we sent
+	// `needs_reply` on a message still owed an answer, `waiting_for_them` on one your company sent
 	// that is still the last word with them. A calendar invitation, update, cancellation
-	// or answer is `none` unless someone confirmed it asks us something, and an invitation
+	// or answer is `none` unless someone confirmed it asks your company something, and an invitation
 	// the reader may still answer is `none` too: `calendar_invitation` carries what it asks. `none` also when
-	// the question cannot be answered honestly — an unanswerable move is not a claim.
+	// the question cannot be answered honestly: an unanswerable move is not a claim.
 	// A message older than the waiting horizon that nobody kept is `none` too: it is
 	// no longer current work, the same bound the waiting queue and `waiting_reply` apply.
 	// The message stays on the timeline; `none` does not mean it was answered.
@@ -3220,7 +3220,7 @@ type EmailSummary struct {
 	// OccurredPrecision How to read `occurred_at`. `day` means only its date is known, its UTC date, so a client draws no time.
 	OccurredPrecision OccurredPrecision `json:"occurred_precision"`
 
-	// OurReply Present on an open request with an unfinished reminder when our reply on its thread
+	// OurReply Present on an open request with an unfinished reminder when your company's reply on its thread
 	// is newer than it and is still the newest message there. The request stays open: a
 	// reply settles nothing by itself. Absent when the source is withheld.
 	OurReply *RequestReply `json:"our_reply,omitempty"`
@@ -3244,11 +3244,11 @@ type EmailSummary struct {
 type EmailSummaryDirection string
 
 // EmailSummaryMove Whose move it is, derived from what this reader can see of the thread.
-// `needs_reply` on a message still owed our answer, `waiting_for_them` on one we sent
+// `needs_reply` on a message still owed an answer, `waiting_for_them` on one your company sent
 // that is still the last word with them. A calendar invitation, update, cancellation
-// or answer is `none` unless someone confirmed it asks us something, and an invitation
+// or answer is `none` unless someone confirmed it asks your company something, and an invitation
 // the reader may still answer is `none` too: `calendar_invitation` carries what it asks. `none` also when
-// the question cannot be answered honestly — an unanswerable move is not a claim.
+// the question cannot be answered honestly: an unanswerable move is not a claim.
 // A message older than the waiting horizon that nobody kept is `none` too: it is
 // no longer current work, the same bound the waiting queue and `waiting_reply` apply.
 // The message stays on the timeline; `none` does not mean it was answered.
@@ -3330,7 +3330,7 @@ type MessengerProvider string
 type OccurredPrecision string
 
 // Partner First-class partner state as a 1:1 extension of a company (a company IS a partner iff it
-// has a `partner` row AND carries `partner` in its `relationship_types` — ADR-0079 split that
+// has a `partner` row AND carries `partner` in its `relationship_types`; ADR-0079 split that
 // second half out of the retired `classification`). Company identity is never duplicated.
 // ADR-0053 adds the relationship-in-flight layer: lifecycle stage, relationship health,
 // partner fit, next step, and served segments. Behavior is Fast-follow, but the V1 schema is
@@ -3367,7 +3367,7 @@ type Partner struct {
 	// MarginTier The partner's margin tier; the allowed values are in the table's CHECK constraint.
 	MarginTier *PartnerMarginTier `json:"margin_tier,omitempty"`
 
-	// MaskedFields The fields of THIS row the caller's role withholds (a field mask — e.g. `margin_tier` for a seat that reads partners but not their commercial terms). A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld.
+	// MaskedFields The fields of THIS row the caller's role withholds (a field mask: e.g. `margin_tier` for a seat that reads partners but not their commercial terms). A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld.
 	MaskedFields *[]string `json:"masked_fields,omitempty"`
 
 	// NextStep Deprecated as stored text: a value sent here is written as a task on the partner's company, held by the caller (or the human an agent acts for), and is not stored on the partner. Text stored before stays readable.
@@ -3378,7 +3378,7 @@ type Partner struct {
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	NextStepDueAt *string `json:"next_step_due_at,omitempty"`
 
-	// PartnerKinds What the partner does with us, one or more kinds, sorted and without repeats. Empty only on a partner recorded before kinds existed with no role.
+	// PartnerKinds What the partner does with your company, one or more kinds, sorted and without repeats. Empty only on a partner recorded before kinds existed with no role.
 	PartnerKinds *[]PartnerKind `json:"partner_kinds,omitempty"`
 
 	// PartnerRole Deprecated: read `partner_kinds`. The first of hosting, consulting and strategic the partner holds; absent when it holds none of them.
@@ -3401,7 +3401,7 @@ type Partner struct {
 
 	// StageMeaning The built-in meaning a partner stage carries. Code and filters read the meaning, never the
 	// stage's key or label. `candidate`: no contract yet. `signed`: the contract is signed.
-	// `ready`: enabled to work with us. `active`: activated and working with us. `dormant`: was
+	// `ready`: enabled to work with your company. `active`: activated and working with your company. `dormant`: was
 	// active and went quiet. `ended`: the partnership is over or never fit.
 	StageMeaning *PartnerStageMeaning `json:"stage_meaning,omitempty"`
 	UpdatedAt    time.Time            `json:"updated_at"`
@@ -3434,12 +3434,12 @@ type PartnerGateMetrics struct {
 	RetentionRate *int32 `json:"retention_rate,omitempty" maximum:"100" minimum:"0"`
 }
 
-// PartnerKind What a partner does with us. Implementation and development work is never a partner kind.
+// PartnerKind What a partner does with your company. Implementation and development work is never a partner kind.
 type PartnerKind string
 
 // PartnerStageMeaning The built-in meaning a partner stage carries. Code and filters read the meaning, never the
 // stage's key or label. `candidate`: no contract yet. `signed`: the contract is signed.
-// `ready`: enabled to work with us. `active`: activated and working with us. `dormant`: was
+// `ready`: enabled to work with your company. `active`: activated and working with your company. `dormant`: was
 // active and went quiet. `ended`: the partnership is over or never fit.
 type PartnerStageMeaning string
 
@@ -3453,8 +3453,8 @@ type PrincipalAttribution struct {
 	ActorName *string                       `json:"actor_name,omitempty"`
 	ActorType PrincipalAttributionActorType `json:"actor_type"`
 
-	// AgentClient The NAME of the tool a delegated change was typed through — "Claude",
-	// "Cursor" — resolved from the OAuth client behind the row's passport.
+	// AgentClient The NAME of the tool a delegated change was typed through ("Claude",
+	// "Cursor"), resolved from the OAuth client behind the row's passport.
 	// Null when the passport was minted by hand in Settings, when the client
 	// row is gone, and for every write that was not delegated.
 	AgentClient *string `json:"agent_client,omitempty"`
@@ -3474,8 +3474,8 @@ type PrincipalAttributionActorType string
 
 // ProviderRef A reference to a messaging transport registered in THIS installation
 // (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
-// which providers exist is a deployment fact — what this binary composed, including
-// any extension unit present under `extensions/` — so an enum here would assert that
+// which providers exist is a deployment fact (what this binary composed, including
+// any extension unit present under `extensions/`), so an enum here would assert that
 // the legal set is identical in every installation, which is false. The contract
 // states the invariant; `GET /v1/channel-providers` resolves the live set.
 type ProviderRef = string
@@ -3491,18 +3491,18 @@ type RecommendationReceipt struct {
 	Rule          string    `json:"rule"`
 }
 
-// RelationshipStrength Deterministic relationship-strength (features/07 §4) — a transparent function over captured
+// RelationshipStrength Deterministic relationship-strength: a transparent function over captured
 // interaction features (recency, frequency, direction, reciprocity), NOT a trained model. A fixed
 // interaction set + fixed clock yields a stable value (P6/P12). The `factors` decompose the score and
-// `contributing_activity_ids` are the receipts, so the UI can show its inputs — no mystery number.
+// `contributing_activity_ids` are the receipts, so the UI can show its inputs: no mystery number.
 type RelationshipStrength struct {
-	// Bucket Coarse band derived from score for display — the same vocabulary every strength band on the wire uses.
+	// Bucket Coarse band derived from score for display: the same vocabulary every strength band on the wire uses.
 	Bucket RelationshipStrengthBucket `json:"bucket"`
 
 	// ComputedAt When this value was last recomputed (fixed-clock reproducible).
 	ComputedAt *time.Time `json:"computed_at,omitempty"`
 
-	// ContributingActivities The same receipts, named. In the order they were counted, and omitting an id this reader cannot discover at all — so the list can be SHORTER than `contributing_activity_ids`, which stays the count. A number that shrank to what one reader may open would tell two readers different things about one score.
+	// ContributingActivities The same receipts, named. In the order they were counted, and omitting an id this reader cannot discover at all, so the list can be SHORTER than `contributing_activity_ids`, which stays the count. A number that shrank to what one reader may open would tell two readers different things about one score.
 	ContributingActivities *[]ActivityReference `json:"contributing_activities,omitempty"`
 
 	// ContributingActivityIds The activities the score was computed from (the receipts behind the number).
@@ -3519,7 +3519,7 @@ type RelationshipStrength struct {
 	// Inbound90d Count of qualifying inbound interactions in the trailing 90-day window.
 	Inbound90d *int `json:"inbound_90d,omitempty" minimum:"0"`
 
-	// LastEngaged The newest interaction the contact took part in: a message they sent, or a meeting or call that took place. Recency counts from it, so our own unanswered send does not move it. Null when the contact never took part.
+	// LastEngaged The newest interaction the contact took part in: a message they sent, or a meeting or call that took place. Recency counts from it, so your company's own unanswered send does not move it. Null when the contact never took part.
 	LastEngaged *time.Time `json:"last_engaged,omitempty"`
 
 	// LastInteraction Timestamp of the most recent qualifying interaction; null when there are none.
@@ -3532,7 +3532,7 @@ type RelationshipStrength struct {
 	Score int `json:"score" maximum:"100" minimum:"0"`
 }
 
-// RelationshipStrengthBucket Coarse band derived from score for display — the same vocabulary every strength band on the wire uses.
+// RelationshipStrengthBucket Coarse band derived from score for display: the same vocabulary every strength band on the wire uses.
 type RelationshipStrengthBucket string
 
 // ReportRowCoverage What a row's partial sums leave out. A sum over a converted amount adds the deals that convert, so without this a short sum reads as a whole one.
@@ -3553,7 +3553,7 @@ type ReportRowCoverage struct {
 	Partial bool `json:"partial"`
 }
 
-// RequestReply We replied after a request, and our reply is still the newest message on its thread.
+// RequestReply Your company replied after a request, and that reply is still the newest message on its thread.
 // One rule decides it, so the deal card, its risk line and its next move agree on whose
 // move it is. The request itself stays open until its reminder is done or a settlement
 // result records it settled.
@@ -3570,21 +3570,21 @@ type RequestReply struct {
 	// (ErrVersionSkew) so the client re-reads before retrying.
 	ReminderVersion *RowVersion `json:"reminder_version,omitempty" minimum:"1"`
 
-	// RepliedAt When our newest reply on the thread happened.
+	// RepliedAt When your company's newest reply on the thread happened.
 	RepliedAt time.Time `json:"replied_at"`
 
 	// RepliedPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
 	RepliedPrecision OccurredPrecision `json:"replied_precision"`
 
-	// RequestActivityId The request we replied to.
+	// RequestActivityId The request your company replied to.
 	RequestActivityId string `json:"request_activity_id"`
 
 	// StillAsked What the settlement pass found still asked, quoted from the request. Absent when no still_owed result quoted one.
 	StillAsked *string `json:"still_asked,omitempty"`
 }
 
-// RowTag A tag as a list ROW carries it: the word and its colour, nothing else. The full
-// assignment — who applied it, when — comes from the record's own tags read, because a
+// RowTag A tag as a list ROW carries it: the word and its color, nothing else. The full
+// assignment (who applied it, when) comes from the record's own tags read, because a
 // page of fifty rows does not need fifty assignments to draw a chip.
 type RowTag struct {
 	Color *RowTagColor `json:"color,omitempty"`
@@ -3605,7 +3605,7 @@ type RowVersion = int64
 type ShippedLabelKey = string
 
 // Signal A surfaced "something changed / worth attention" item. Mirrors the `signal` table:
-// company-level and consent-gated by construction — the only mandatory attribution is
+// company-level and consent-gated by construction; the only mandatory attribution is
 // to a company (`resolved_company_id` after resolution); `resolved_contact_id` is optional
 // and set only under a recorded consent grant (P12). Unattributable signals are
 // `dropped`, never retained as a contact-level dossier.
@@ -3635,9 +3635,9 @@ type Signal struct {
 	// Among core's, the first six are what a human files by hand. The rest are what the producers
 	// raise (SIG-F-3): `contract_ended`, `new_opportunity` and `commitment_made` are read
 	// out of a settled conversation by the `signal_extract` site, each citing the message
-	// it is stated in; `ghosted_thread` is a comparison rather than a judgment — the newest
-	// interaction is ours, nobody answered it, and the account is one worth chasing;
-	// `project_gone_quiet` is the same kind of comparison on a project — it is being
+	// it is stated in; `ghosted_thread` is a comparison rather than a judgment (the newest
+	// interaction is from your company, nobody answered it, and the account is one worth chasing).
+	// `project_gone_quiet` is the same kind of comparison on a project: it is being
 	// pursued or delivered and nothing has been filed against it for 30 days (the
 	// `projects-gone-quiet` report's own rule). Its subject is the project
 	// (`entity_type: project`), attributed to the project's company.
@@ -3647,7 +3647,7 @@ type Signal struct {
 	RawRef *string `json:"raw_ref,omitempty"`
 
 	// Resolution How a human resolved this signal, and who. Null while `status` is
-	// `open` or `acknowledged` — only a human outcome appends one.
+	// `open` or `acknowledged`: only a human outcome appends one.
 	//
 	// The latest, not the history: a signal reopened and resolved again
 	// says how it stands now. Every append is kept, and an audit reader
@@ -3777,14 +3777,14 @@ type SignalResolutionOutcome string
 // TWO WAYS TO NAME ONE AUTHOR, and a reader must handle both. An author who
 // holds a seat in this installation is named by `user_id`, so the display
 // name follows them when they change it and still resolves after they
-// leave — the read joins the member directory without a liveness filter,
+// leave: the read joins the member directory without a liveness filter,
 // because who wrote something in August is a fact about August. An author
 // who never worked here has no seat to point at, so the source system's own
 // spelling of their name is all there is, and `user_id` is null.
 //
 // `display_name` is therefore always present and is what a surface renders;
-// `user_id` is the extra fact that makes them clickable when they are one
-// of us.
+// `user_id` is the extra fact that makes them clickable when they are you or
+// a colleague.
 type SourceAuthor struct {
 	// DisplayName What to show. The member's current display name when `user_id` is set, else the name the source system carried.
 	DisplayName string `json:"display_name"`

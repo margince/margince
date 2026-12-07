@@ -10,7 +10,11 @@ import (
 )
 
 func TestEveryReportingLabelIsWrittenInEveryLanguage(t *testing.T) {
-	for _, table := range []any{Labels, BreakdownLabels, LeadStatusLabels, Coverage, ComponentKindLabels, ForecastWords, ForecastCaveats, CohortWords} {
+	for _, table := range []any{
+		Labels, BreakdownLabels, LeadStatusLabels, Coverage, ComponentKindLabels, ForecastWords, ForecastCaveats, CohortWords,
+		FigureWords, ForecastLabels, CohortOutcomes, CohortEntries, EntryCohortWords, InitiativeOriginLabels, Overview, ForecastRemedies,
+		AssessmentLabels, AssessmentBasis, AssessmentTargetStatus, AssessmentWork,
+	} {
 		langcopytest.Census(t, table)
 	}
 }

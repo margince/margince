@@ -39,7 +39,7 @@ const examples: Record<
           "metric:open_pipeline",
         ),
         sentence(
-          "The modelled quarter finish ranges from 610000 EUR to 980000 EUR, with the 800000 EUR target inside that range.",
+          "The modeled quarter finish ranges from 610000 EUR to 980000 EUR, with the 800000 EUR target inside that range.",
           "forecast:range_low",
           "forecast:range_high",
           "forecast:target",
@@ -74,12 +74,12 @@ const examples: Record<
       },
       {
         id: "forecast:range_low",
-        label: "Modelled range, lower bound",
+        label: "Modeled range, lower bound",
         value: "610000 EUR",
       },
       {
         id: "forecast:range_high",
-        label: "Modelled range, upper bound",
+        label: "Modeled range, upper bound",
         value: "980000 EUR",
       },
     ],

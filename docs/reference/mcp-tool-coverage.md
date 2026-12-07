@@ -192,7 +192,7 @@ Everything below is the detail behind the two tables above: which tools each job
 | … some case requires as one of a set | 0 |
 | … **no case requires** | 6 |
 | … of those, permitted somewhere but never required | 1 |
-| Prompt tokens spent on tools no case requires | 3708 |
+| Prompt tokens spent on tools no case requires | 3710 |
 | Use cases | 88 |
 | Acceptance criteria the cases declare, each with a statement | 138 |
 
@@ -809,7 +809,7 @@ A tool in the `Permitted in` column is worse than one with nothing: a case is al
 | Tool | Tokens | Graded by | Near miss in | Permitted in | Attached to |
 |---|---:|---|---|---|---|
 | `change_record_parts` | 1017 | - | - | - | - |
-| `change_relationships` | 818 | - | - | - | - |
+| `change_relationships` | 820 | - | - | - | - |
 | `schedule_meeting` | 526 | - | - | - | - |
 | `decide_approvals` | 486 | - | - | `case126_file_it_i_approve` | - |
 | `enrich` | 445 | - | - | - | - |
