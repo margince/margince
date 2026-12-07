@@ -282,7 +282,8 @@ const (
 	// Raised by 2 for develop's two root tests that now run in parallel too.
 	// Raised by 28 test lines for the original store's request binding case,
 	// which drives the unexported middleware.
-	composeRootTestLines = 369_613
+	// Raised by 1 for that case's own t.Parallel() line.
+	composeRootTestLines = 369_614
 )
 
 // A read under these floors stopped early or read the wrong place, and would
