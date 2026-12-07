@@ -108,7 +108,7 @@ one certification run can cover:
    - `no_payload: true`: content from this task must never reach `ai_call_payload`, for any capture rule the
      install sets. It is a field the build reads, so that the build holds this privacy rule.
    - `cost_unit`: only for a task that `internal/compose/costestimate` prices, and only a name that
-     it builds (today `per_message`, `per_contact`). A name with no rule behind it,
+     it builds (today `per_message`, `per_contact`, `per_sender`, `per_thread`). A name with no rule behind it,
      or a rule that no name points at, fails the build. Leave it out for a task with no price.
 
 2. **Run the generator** with `make gen`.

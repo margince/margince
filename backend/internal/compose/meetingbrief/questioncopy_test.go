@@ -15,7 +15,7 @@ import (
 )
 
 func TestQuestionLanguageKeepsGapsAndEvidence(t *testing.T) {
-	asked, notes := questionCopyByVoice(t)
+	asked, notes := questionCopyByVoice(t, reflect.ValueOf(questionWords))
 	langcopytest.Census(t, asked,
 		langcopytest.OwnVoice("a question is what the rep asks the buyer aloud, so I and our side are the rep's"))
 	langcopytest.Census(t, notes)
@@ -48,7 +48,7 @@ func TestQuestionLanguageKeepsGapsAndEvidence(t *testing.T) {
 }
 
 // A questionWords field in neither list would escape both censuses, so it fails here.
-func questionCopyByVoice(t *testing.T) (asked, notes map[string]langcopy.Phrase) {
+func questionCopyByVoice(t *testing.T, table reflect.Value) (asked, notes map[string]langcopy.Phrase) {
 	t.Helper()
 	askedFields := []string{"Intent", "Funding", "Approvers", "Changed", "ChangedNoted"}
 	noteFields := []string{
@@ -67,7 +67,6 @@ func questionCopyByVoice(t *testing.T) (asked, notes map[string]langcopy.Phrase)
 		}
 		voiceOf[name] = notes
 	}
-	table := reflect.ValueOf(questionWords)
 	for i := range table.NumField() {
 		name := table.Type().Field(i).Name
 		voice, listed := voiceOf[name]

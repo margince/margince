@@ -1112,7 +1112,7 @@ fe-uat:
 		pnpm exec playwright install chromium >/dev/null 2>&1 && \
 		node scripts/fe-uat.mjs $(ARGS)
 
-## fe-plays — the advisory pull request job's run of fe-uat: the stories the diff
+## fe-plays — the `story-plays` CI job's run of fe-uat: the stories the diff
 ## reaches, each with its play. Beside them it builds every MCP App document,
 ## which some stories read, and not the SPA bundle: fe-quality and fe-bundle
 ## hold the type check and the bundle.

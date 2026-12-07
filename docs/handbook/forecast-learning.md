@@ -106,14 +106,14 @@ its CSV file, in the columns `contributions_limited` and
 `contributions_limited_reason`. If you own none of its deals, the file holds one
 row that says only that.
 
-## The modelled finish beside the landing
+## The modeled finish beside the landing
 
 The **Landing** card on the forecast names what it counts, such as
 **Won + Likely deals**, and then the won and still-to-come amounts. A
 manager's call that the landing does not use shows on the same card as a
-figure that is not added. Next to it, **Modelled quarter finish** shows a span
-such as "€610k to €880k". **Modelled finish** in **Sales review** and
-**Modelled quarter finish** beside it work the same way.
+figure that is not added. Next to it, **Modeled quarter finish** shows a span
+such as "€610k to €880k". **Modeled finish** in **Sales review** and
+**Modeled quarter finish** beside it work the same way.
 
 To find the two amounts, the forecast runs the period many times. Each
 time, every priced open deal is won or lost at the probability the forecast uses for
@@ -130,7 +130,7 @@ forecast is not so sure of. That makes the range wider.
 The card says which deals the range leaves out: a deal with no amount, or one
 with no exchange rate. When there is no range, it says **No range**.
 **Evidence** on the card says what the range rests on. On the forecast,
-**Open** on **Modelled quarter finish** goes to **Deals behind the weighted
+**Open** on **Modeled quarter finish** goes to **Deals behind the weighted
 figure**. That list holds the deals the range was built from, each with its
 probability. A frozen forecast keeps the range it showed that day.
 

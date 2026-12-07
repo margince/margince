@@ -245,11 +245,15 @@ func TestEstimatorPricesObservedHistory(t *testing.T) {
 	e.insertCall(t, callRow{task: ai.TaskCaptureClassify, tier: ai.TierCheapCloud, provider: ai.ProviderFake, model: "cloud-model", tokensIn: 2_000_000, tokensOut: 200_000})
 	e.insertCall(t, callRow{task: ai.TaskEnrich, tier: ai.TierLocalSmall, provider: ai.ProviderFake, model: "local-model", tokensIn: 500_000, tokensOut: 50_000})
 	e.insertCall(t, callRow{task: ai.TaskEmbeddings, tier: ai.TierEmbedLane, provider: ai.ProviderFake, model: "embed-model", tokensIn: 1_000_000})
+	// The verdict tasks need history too, or the estimate falls to their floors.
+	for _, task := range []ai.Task{ai.TaskCaptureCounterpartyVerdict, ai.TaskCaptureConfidentialityVerdict} {
+		e.insertCall(t, callRow{task: task, tier: ai.TierLocalSmall, provider: ai.ProviderFake, model: "local-model", tokensIn: 1_000})
+	}
 	for range 4 {
 		e.insertLabeledActivity(t, ws)
 	}
 
-	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 100)
+	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 180)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
@@ -298,7 +302,7 @@ func TestEstimatorClassifyDividesByEverySettledMessage(t *testing.T) {
 		e.insertDeclinedActivity(t)
 	}
 
-	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 100)
+	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 180)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
@@ -333,7 +337,7 @@ func TestEstimatorEnrichFloorsWhenContactsCreatedZero(t *testing.T) {
 		e.insertLabeledActivity(t, ws)
 	}
 
-	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 100)
+	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 180)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
@@ -372,7 +376,7 @@ func TestEstimatorExcludesRatelessModelAndFlagsHeuristic(t *testing.T) {
 		e.insertLabeledActivity(t, ws)
 	}
 
-	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 100)
+	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 200)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
@@ -388,6 +392,10 @@ func TestEstimatorExcludesRatelessModelAndFlagsHeuristic(t *testing.T) {
 	// denom = labeled = 2; pricedDenom = 2; the unpriced cloud share falls to $0.
 	wantMicro := ai.PriceCall(ai.Usage{TokensIn: 1_000_000},
 		ai.ModelRate{InputPerMTokMicroUSD: 1_000_000}) * 100 / 2
+	// The verdict tasks have no history, so they price at the local head's floor.
+	// That is one thread per captured message and senders at the cold density.
+	wantMicro += int64(workShapeFloor(ai.TaskCaptureConfidentialityVerdict).TokensIn) * 100
+	wantMicro += int64(workShapeFloor(ai.TaskCaptureCounterpartyVerdict).TokensIn) * 10
 	if got.CostMinor != wantMicro/microsPerMinor {
 		t.Fatalf("CostMinor = %d, want %d (only the priced local slice)", got.CostMinor, wantMicro/microsPerMinor)
 	}
@@ -412,7 +420,7 @@ func TestEstimatorCountsMeteringFailedRows(t *testing.T) {
 	e.insertCall(t, callRow{task: ai.TaskCaptureClassify, tier: ai.TierCheapCloud, provider: ai.ProviderFake, model: "cloud-model", tokensIn: 2_000_000, tokensOut: 0, errorSentinel: "metering_failed"})
 	e.insertLabeledActivity(t, ws)
 
-	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 100)
+	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 200)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
@@ -453,7 +461,7 @@ func TestEstimatorEnrichMeteringFailedRetryDoesNotInflateDenominator(t *testing.
 	e.insertCall(t, callRow{task: ai.TaskEnrich, tier: ai.TierCheapCloud, provider: ai.ProviderFake, model: "cloud-model", tokensIn: 500_000, tokensOut: 0})
 	e.insertCall(t, callRow{task: ai.TaskEnrich, tier: ai.TierCheapCloud, provider: ai.ProviderFake, model: "cloud-model", tokensIn: 500_000, tokensOut: 0, errorSentinel: "metering_failed"})
 
-	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 100)
+	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 200)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
@@ -487,7 +495,7 @@ func TestEstimatorRepricesSinceUnboundSlice(t *testing.T) {
 	e.insertCall(t, callRow{task: ai.TaskCaptureClassify, tier: ai.TierCheapCloud, provider: ai.ProviderFake, model: "old-cloud-model", tokensIn: 2_000_000, tokensOut: 0})
 	e.insertLabeledActivity(t, ws)
 
-	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 100)
+	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 200)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
@@ -512,7 +520,7 @@ func TestEstimatorNoHistoryUsesFloor(t *testing.T) {
 	// Rate the floor's classify head (local-model) so the floor prices honestly.
 	e.insertRate(t, "local-model", 1_000_000, 0)
 
-	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 100)
+	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 200)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
