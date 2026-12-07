@@ -7,6 +7,7 @@ import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import {
   StandingTimeline,
+  StandingTimelinePanel,
   type TimelineEvent,
   type TimelineMark,
 } from "./standingtimeline";
@@ -371,5 +372,25 @@ export const Lost: Story = {
     label: "Fleet retrofit over time",
     asOf: "2026-08-13T09:00:00Z",
     events: decided("lost", "Lost"),
+  },
+};
+
+/** At the head of a record's History tab: one titled pane over the line. */
+export const AsHistoryPanel: Story = {
+  args: Months.args,
+  render: (args) => <StandingTimelinePanel {...args} />,
+  play: async ({ canvasElement }) => {
+    // jsdom: the pane is titled and holds the line
+    expect(canvasElement.textContent).toContain("Over time");
+  },
+};
+
+/** Nothing dated on the record: the History tab draws no empty pane. */
+export const AsHistoryPanelEmpty: Story = {
+  args: { ...Months.args, events: [], marks: [], gap: undefined },
+  render: (args) => <StandingTimelinePanel {...args} />,
+  play: async ({ canvasElement }) => {
+    // jsdom: no pane and no empty line
+    expect(canvasElement.textContent).toBe("");
   },
 };

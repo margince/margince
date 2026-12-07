@@ -34,13 +34,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// The Focus card at the top of the Overview, once the 360 has drawn it.
+function focusCard(): Promise<HTMLElement> {
+  return waitFor(() => {
+    const card = document.querySelector(".focus-card");
+    if (!(card instanceof HTMLElement)) throw new Error("no Focus card yet");
+    return card;
+  });
+}
+
 describe("a contact with little context", () => {
   it("leads with recorded facts without fabricated work or sources", async () => {
     mount("overview", sparse);
-    expect(
-      await screen.findByRole("heading", { name: /^How it stands/ }),
-    ).toBeTruthy();
-    // The Next bar answers where the question is asked. On a thin
+    expect(await focusCard()).toBeTruthy();
+    // The Focus card's step answers where the question is asked. On a thin
     // relationship the answer is what the server found and how far the
     // reading reached. It never says "nothing is due", a claim about a
     // record nobody has written anything about. It never shows a move read
@@ -289,7 +296,7 @@ describe("the contact overview states no mail coverage", () => {
             },
           }),
     });
-    await screen.findByRole("heading", { name: /^How it stands/ });
+    await focusCard();
     expect(
       document.querySelector('a[href="#/settings/connections"]'),
     ).toBeNull();

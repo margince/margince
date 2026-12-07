@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import type { Locale } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
+import {
+  installFetchStub,
+  jsonResponse,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
+import { LeadFocusCard } from "./leadfocus";
+import type { Lead } from "./leads";
+import { useLeadPatch } from "./leads.patch";
+import { lead } from "./leads.testkit";
+import { timeline } from "./leadtimeline.testkit";
+
+afterEach(cleanup);
+
+const AS_OF = "2026-06-06T15:00:00Z";
+
+function Card({ record }: Readonly<{ record: Lead }>) {
+  const writer = useLeadPatch(record, record.id, () => undefined);
+  return (
+    <LeadFocusCard
+      lead={record}
+      writer={writer}
+      thread={timeline([])}
+      asOf={AS_OF}
+      onQualify={() => undefined}
+      onEmail={() => undefined}
+    />
+  );
+}
+
+function focus(
+  record: Lead,
+  locale: Locale = "en",
+  grants = ["read", "update"],
+) {
+  installFetchStub({
+    "GET /me": meRoute({ lead: grants, activity: ["read", "create"] }),
+    "GET /lead-disqualify-reasons": () =>
+      jsonResponse({
+        data: [
+          {
+            id: "r-budget",
+            label: "No budget",
+            label_key: "leadReasons.builtin.no_budget",
+            sort_order: 30,
+            active: true,
+            system: true,
+            lead_count: 1,
+            version: 1,
+            created_at: "2026-01-01T00:00:00Z",
+            updated_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+      }),
+  });
+  render(
+    <StoryProviders locale={locale}>
+      <Card record={record} />
+    </StoryProviders>,
+  );
+}
+
+it("heads an untouched lead with its wait and offers the touch with verbs", async () => {
+  focus({ ...lead, status: "new" });
+  expect(
+    await screen.findByRole("heading", { name: /No first touch/ }),
+  ).toHaveTextContent("Added 5 days ago");
+  expect(screen.getByText(englishCopy["lead.focus.firstTouch"])).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: englishCopy["lead.focus.logCall"] }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: englishCopy["record.verb.email"] }),
+  ).toBeVisible();
+});
+
+it("gives a reader who may not change the lead a statement, not a verb", async () => {
+  focus({ ...lead, status: "new", writable: false }, "en", ["read"]);
+  await screen.findByRole("heading", { name: /No first touch/ });
+  expect(
+    screen.queryByRole("button", { name: englishCopy["lead.focus.logCall"] }),
+  ).toBeNull();
+});
+
+it("never repeats the status word the header chip shows", async () => {
+  focus({ ...lead, status: "contacted", first_response_at: null });
+  const heading = await screen.findByRole("heading", {
+    name: /No first touch/,
+  });
+  expect(heading).not.toHaveTextContent(englishCopy["lead.status.contacted"]);
+});
+
+it("reads a built-in closing reason in the reader's language", async () => {
+  focus(
+    {
+      ...lead,
+      status: "disqualified",
+      archived_at: "2026-06-05T09:00:00Z",
+      disqualify_reason_id: "r-budget",
+      disqualify_reason: "No budget",
+    },
+    "de",
+  );
+  expect(
+    await screen.findByText(/Geschlossen: Kein Budget./),
+  ).toBeInTheDocument();
+});

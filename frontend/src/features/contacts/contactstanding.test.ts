@@ -6,7 +6,6 @@ import { bucketLabel } from "../../lib/bucketlabel";
 import { directionSentence } from "./contactrail";
 import { contactDims, contactVerdict } from "./contactstanding";
 import {
-  contactFigures,
   contactGap,
   contactTimelineEvents,
   type StandingWords,
@@ -88,7 +87,7 @@ describe("contactVerdict", () => {
     ["re_engaged", "success"],
     ["thin_relationship", "neutral"],
   ])(
-    "reads the %s rung in %s, without repeating the Next bar's reason",
+    "reads the %s rung in %s, without repeating the step's reason",
     (rule, tone) => {
       const verdict = contactVerdict(
         { ...VIEW, moment: moment(rule), strength: strength("strong", 80) },
@@ -589,73 +588,6 @@ describe("contactDims", () => {
         "en",
       ),
     ).toEqual([]);
-  });
-});
-
-describe("contactFigures", () => {
-  it("reads the four cells from the 360, never an empty value", () => {
-    const figures = contactFigures(
-      {
-        ...VIEW,
-        last_inbound_at: "2026-08-01T09:00:00Z",
-        last_outbound_at: "2026-07-20T09:00:00Z",
-        activities: {
-          data: [
-            {
-              occurred_precision: "instant",
-              offers_email: false,
-              id: "a-1",
-              kind: "email",
-              subject: "Re: retrofit timeline",
-              occurred_at: "2026-08-01T09:00:00Z",
-              is_done: true,
-              source: "gmail",
-              captured_by: "connector:gmail",
-              created_at: "2026-08-01T09:00:00Z",
-              updated_at: "2026-08-01T09:00:00Z",
-              email_summary: {
-                activity_id: "a-1",
-                occurred_at: "2026-08-01T09:00:00Z",
-                occurred_precision: "instant",
-                version: 1,
-                direction: "inbound",
-                display_status: "team",
-                move: "needs_reply",
-                attachment_count: 0,
-              },
-            },
-          ],
-          page: { has_more: false },
-        },
-        commercial: { committee: [] },
-      },
-      words,
-    );
-    expect(figures.map((cell) => [cell.key, cell.value, cell.tone])).toEqual([
-      ["lastReply", "1 Aug", "neutral"],
-      ["unanswered", "1 email", "warning"],
-      ["openDeal", "None", "neutral"],
-      ["nextMeeting", "None scheduled", "neutral"],
-    ]);
-    expect(figures[0]?.detail).toBe("12 days ago");
-  });
-
-  it("says a withheld section is not shown rather than none", () => {
-    const figures = contactFigures(
-      {
-        ...VIEW,
-        sections_omitted: [
-          "last_touch",
-          "activities",
-          "commercial",
-          "next_meeting",
-        ],
-      },
-      words,
-    );
-    expect(new Set(figures.map((cell) => cell.value))).toEqual(
-      new Set([t("record.notShown")]),
-    );
   });
 });
 

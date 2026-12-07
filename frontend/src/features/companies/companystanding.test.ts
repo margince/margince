@@ -15,8 +15,6 @@ const dims = (
   { key: "payment", rating: payment, reason: "4 of 4 paid on time" },
 ];
 
-const owed = { rule: "overdue_promise" as const, why_now: "Due 25 Jul" };
-const quiet = { rule: "nothing_needed" as const, why_now: "All caught up" };
 const activity = {
   word: "co.verdict.active",
   tone: "success",
@@ -42,6 +40,7 @@ describe("companyVerdict", () => {
         word: "co.health.rating.atRisk",
         tone: "danger",
         sentence: "1 of 2 deals stalled",
+        dimension: "commercial",
       },
     },
     {
@@ -51,25 +50,13 @@ describe("companyVerdict", () => {
         word: "co.health.rating.good",
         tone: "warning",
         sentence: "4 of 4 paid on time",
+        dimension: "payment",
       },
     },
     {
       name: "one rated dimension is no call for the account",
       input: { dimensions: dims(undefined, "strong"), withheld: false },
       want: { word: "standing.notAssessed", tone: "neutral" },
-    },
-    {
-      name: "one rated dimension leaves what is owed as the sentence",
-      input: {
-        dimensions: dims(undefined, "strong"),
-        withheld: false,
-        moment: owed,
-      },
-      want: {
-        word: "standing.notAssessed",
-        tone: "neutral",
-        sentence: "Due 25 Jul",
-      },
     },
     {
       name: "one rated dimension yields to the account's activity",
@@ -81,38 +68,16 @@ describe("companyVerdict", () => {
       want: activity,
     },
     {
-      name: "what is owed stays in the Next bar, and the reason is the sentence",
+      name: "all three rated name the dimension the word is read from",
       input: {
         dimensions: dims("strong", "strong", "strong"),
         withheld: false,
-        moment: owed,
       },
       want: {
         word: "co.health.rating.strong",
         tone: "success",
         sentence: "Last met 12 days ago",
-      },
-    },
-    {
-      name: "with nothing rated, what is owed is the sentence",
-      input: { dimensions: dims(), withheld: false, moment: owed },
-      want: {
-        word: "standing.notAssessed",
-        tone: "neutral",
-        sentence: "Due 25 Jul",
-      },
-    },
-    {
-      name: "the quiet rung leaves the reason as the sentence",
-      input: {
-        dimensions: dims("strong", "strong"),
-        withheld: false,
-        moment: quiet,
-      },
-      want: {
-        word: "co.health.rating.strong",
-        tone: "success",
-        sentence: "Last met 12 days ago",
+        dimension: "relationship",
       },
     },
   ])("$name", ({ input, want }) => {

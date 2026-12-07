@@ -151,10 +151,10 @@ describe("LeadScreen — edit with If-Match (P-1)", () => {
     expect(await screen.findByTestId("lead-qualify")).toHaveTextContent(
       "Qualify",
     );
-    // The score is the ring in How it stands.
+    // The score is a signal on the Focus card.
     expect(
       (await screen.findAllByText("72")).some((el) =>
-        el.classList.contains("standing-ring-score"),
+        el.classList.contains("stat-card-value"),
       ),
     ).toBe(true);
     // The status word is the ladder's own, never the raw enum: a German
@@ -162,7 +162,7 @@ describe("LeadScreen — edit with If-Match (P-1)", () => {
     expect(
       screen
         .getAllByText("Contacted")
-        .some((el) => el.classList.contains("stage-ladder-name")),
+        .some((el) => el.closest(".stage-chip") !== null),
     ).toBe(true);
     expect(
       screen
@@ -347,6 +347,10 @@ describe("LeadScreen — status control (P-12)", () => {
     });
     render(<LeadScreen id="l-1" />);
 
+    // The ladder opens from the status chip in the head.
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Lead status: / }),
+    );
     // The fixture lead is already contacted; the next rung up is the click.
     await waitFor(() =>
       expect(screen.getByTestId("lead-step-engaged")).toBeEnabled(),
@@ -374,6 +378,9 @@ describe("LeadScreen — status control (P-12)", () => {
     );
     render(<LeadScreen id="l-1" />);
 
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Lead status: / }),
+    );
     await screen.findByTestId("lead-step-new");
     for (const step of ["new", "contacted", "engaged", "disqualified"]) {
       const control = screen.getByTestId(

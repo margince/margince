@@ -11,9 +11,9 @@ import {
   jsonResponse,
   meRoute,
 } from "../../testing/story-utils";
-import { ContactToday } from "./contacttoday";
+import { ContactFocusCard } from "./contactfocus";
 
-// The Next bar gives one answer, and gives it once. It answers "what is next"
+// The Focus card's step gives one answer, and gives it once. It answers "what is next"
 // on every contact. So the quiet rung and the thin relationship are answers
 // inside it, not a reason to draw nothing. The one thing the move is about is
 // named once, not again in the "+N tasks" count.
@@ -130,9 +130,9 @@ function show(view: Contact360, moment?: ContactMoment) {
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <ContactToday
-          view={view}
-          moment={moment}
+        <ContactFocusCard
+          view={{ ...view, moment }}
+          onOpenTab={() => {}}
           onAction={() => {}}
           onOpenTasks={() => {}}
         />
@@ -630,7 +630,11 @@ it("shows a privacy duty in place of the quiet answer and opens its review actio
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider>
-        <ContactToday view={VIEW} moment={privacy} onAction={action} />
+        <ContactFocusCard
+          view={{ ...VIEW, moment: privacy }}
+          onOpenTab={() => {}}
+          onAction={action}
+        />
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -657,9 +661,9 @@ it("offers a follow-up task on a quiet record to a reader who may log one", asyn
       }
     >
       <LocaleProvider initial="en">
-        <ContactToday
-          view={VIEW}
-          moment={QUIET}
+        <ContactFocusCard
+          view={{ ...VIEW, moment: QUIET }}
+          onOpenTab={() => {}}
           onAction={() => {}}
           onAddTask={onAddTask}
         />
@@ -679,7 +683,7 @@ it("keeps a quiet relationship readable when compliance work is outside the read
 });
 
 it.each([false, undefined])(
-  "blocks the Next bar action without an attach right even when an older server offers it: %s",
+  "blocks the step's action without an attach right even when an older server offers it: %s",
   async (attachable) => {
     show({ ...VIEW, contact: { ...VIEW.contact, attachable } }, THIN);
     expect(await screen.findByText(en["contact.attachRefused"])).toBeTruthy();

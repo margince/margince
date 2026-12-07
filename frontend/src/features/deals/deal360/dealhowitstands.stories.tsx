@@ -32,7 +32,7 @@ export const Drifting: Story = {
     });
     return (
       <StoryProviders>
-        <DealDetails tone="warning" inputs={drifting} />
+        <DealDetails inputs={drifting} />
       </StoryProviders>
     );
   },
@@ -40,7 +40,7 @@ export const Drifting: Story = {
 
 export const DriftingDark: Story = { ...Drifting, globals: { theme: "dark" } };
 
-/** A won deal stands on a green rung, whatever the last reading said. */
+/** A won deal keeps only who sat on it among its readings. */
 export const Won: Story = {
   render: () => {
     installFetchStub({
@@ -50,7 +50,6 @@ export const Won: Story = {
     return (
       <StoryProviders>
         <DealDetails
-          tone="warning"
           inputs={{
             ...drifting,
             deal: { ...DEAL, status: "won", closed_at: "2026-08-12T12:00:00Z" },
@@ -72,7 +71,6 @@ export const NotAssessed: Story = {
     return (
       <StoryProviders>
         <DealDetails
-          tone="neutral"
           inputs={{
             ...drifting,
             deal: {

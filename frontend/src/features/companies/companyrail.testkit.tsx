@@ -109,7 +109,7 @@ export function renderRail(overrides: Partial<RailProps> = {}): RenderResult {
   );
 }
 
-// The Overview's four cards, read off the same 360.
+// The Overview's cards under the Focus card, read off the same 360.
 export function renderCards({
   view: drawn = view(),
   onTab = () => {},
@@ -122,7 +122,6 @@ export function renderCards({
       view={drawn}
       onOpenTab={onTab}
       onOpenTask={() => {}}
-      onOpenEmail={() => {}}
     />,
   );
 }

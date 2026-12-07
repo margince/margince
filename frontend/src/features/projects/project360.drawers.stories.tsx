@@ -76,6 +76,15 @@ export const AllTasks: Story = {
   },
 };
 
+/** The full history opens on the project's dated line, then the list. */
+export const History: Story = {
+  render: drawer("history"),
+  play: async () => {
+    // state: the drawer draws its rows only after its reads answer.
+    await screen.findByRole("dialog", { name: "Full history" });
+  },
+};
+
 export const CompaniesAndContacts: Story = {
   render: drawer("contacts"),
   play: async () => {

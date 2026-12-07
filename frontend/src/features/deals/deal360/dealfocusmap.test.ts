@@ -10,6 +10,8 @@ import { translate } from "../../../i18n";
 import { deal, stages } from "../deals.testkit";
 import {
   closedDealSignals,
+  driverSignal,
+  driverWords,
   moveWords,
   openDealSignals,
   openDealStatus,
@@ -19,8 +21,8 @@ import type { DealStandingInputs } from "./dealstanding";
 
 type Activity = components["schemas"]["Activity"];
 
-// The deal's Focus card says only what its served fields support: no On track
-// beside an open finding, no tile with nothing to say.
+// The deal's Focus card says only what its served fields support: the
+// server's driver beside its call, no tile with nothing to say.
 
 const AS_OF = "2026-05-30T09:00:00Z";
 const t = (
@@ -72,47 +74,104 @@ describe("the move's words", () => {
   });
 });
 
+type Driver = components["schemas"]["DealVerdictDriver"];
+
+// The card's call, as the server serves it with the fact it rests on.
+function called(
+  standing: string,
+  driver?: Driver,
+): Partial<DealStandingInputs> {
+  return {
+    card: {
+      deal_id: "d1",
+      story: { sentences: [] },
+      generated_at: AS_OF,
+      generated_by: "deterministic",
+      verdict: { standing, because: { sentences: [] }, driver },
+    },
+  };
+}
+
+const slipping: DealStandingHead = {
+  verdict: { word: "Slipping", tone: "warning" },
+  standing: "drifting",
+  sources: { by: "records" },
+  readAt: AS_OF,
+};
+
 describe("an open deal's status line", () => {
-  it("reads Active, not On track, while a finding is open, and names it", () => {
+  it("prints the server's driver beside the word and lights its signal", () => {
     const focus = openDealStatus(
-      live,
-      live.verdict,
-      [{ key: "single_threaded-0", title: "Single-threaded" }],
-      inputs(),
+      slipping,
+      slipping.verdict,
+      inputs(called("drifting", { kind: "no_next_step", days: 19 })),
       words,
     );
-    expect(focus.status.word).toBe(t("deal.verdict.active"));
-    expect(focus.status.tone).toBe("warning");
-    expect(focus.status.driver).toBe("Single-threaded");
-    expect(focus.driving).toBe("people");
+    expect(focus.status.word).toBe("Slipping");
+    expect(focus.status.driver).toBe(
+      "Nothing agreed, last exchange 19 days ago",
+    );
+    expect(focus.driving).toBe("meeting");
   });
 
-  it("keeps On track with no finding, dated by the last activity", () => {
-    const focus = openDealStatus(live, live.verdict, [], inputs(), words);
+  it.each<[Driver, string, string | undefined]>([
+    [{ kind: "no_activity" }, "Nothing filed yet", "stage"],
+    [
+      { kind: "close_passed", days: 5 },
+      "Close date passed 5 days ago",
+      "value",
+    ],
+    [{ kind: "coverage_gap" }, "No engaged champion", "people"],
+    [{ kind: "overdue_task", count: 2 }, "2 tasks overdue", undefined],
+    [{ kind: "meeting_booked", days: 3 }, "Meeting in 3 days", "meeting"],
+    [{ kind: "no_next_step" }, "Nothing agreed yet", "meeting"],
+  ])("words %o and names its tile", (driver, line, tile) => {
+    const focus = openDealStatus(
+      slipping,
+      slipping.verdict,
+      inputs(called("drifting", driver)),
+      words,
+    );
+    expect(focus.status.driver).toBe(line);
+    expect(focus.driving).toBe(tile);
+  });
+
+  it("has no words for a kind this build does not know", () => {
+    expect(driverWords({ kind: "budget_frozen" }, words)).toBeUndefined();
+    expect(driverSignal("budget_frozen")).toBeUndefined();
+  });
+
+  it("keeps a model's sentence, which its receipts cite", () => {
+    const head: DealStandingHead = {
+      ...slipping,
+      verdict: { ...slipping.verdict, sentence: "Dana stopped answering." },
+      sources: { by: "model", count: 3 },
+    };
+    const focus = openDealStatus(
+      head,
+      head.verdict,
+      inputs(called("drifting", { kind: "going_cold", days: 30 })),
+      words,
+    );
+    expect(focus.status.driver).toBe("Dana stopped answering.");
+    expect(focus.driving).toBe("meeting");
+  });
+
+  it("dates the last activity when no driver is served", () => {
+    const focus = openDealStatus(live, live.verdict, inputs(), words);
     expect(focus.status.word).toBe("On track");
     expect(focus.status.driver).toBe(
       t("deal.standing.momentum.activeSub", { date: "28 May" }),
     );
   });
 
-  it("lights the value tile for a passed close", () => {
-    const focus = openDealStatus(
-      live,
-      live.verdict,
-      [{ key: "close", title: "Close date passed" }],
-      inputs(),
-      words,
-    );
-    expect(focus.driving).toBe("value");
-  });
-
   it("dates a reading a day old or more, and not a fresh one", () => {
     const old = { ...live, readAt: "2026-05-26T09:00:00Z" };
     expect(
-      openDealStatus(old, old.verdict, [], inputs(), words).status.updated,
+      openDealStatus(old, old.verdict, inputs(), words).status.updated,
     ).toBe(t("focus.updated", { date: "26 May" }));
     expect(
-      openDealStatus(live, live.verdict, [], inputs(), words).status.updated,
+      openDealStatus(live, live.verdict, inputs(), words).status.updated,
     ).toBeUndefined();
   });
 
@@ -121,12 +180,17 @@ describe("an open deal's status line", () => {
     const focus = openDealStatus(
       { ...live, readAt: "2026-05-01T09:00:00Z" },
       fact,
-      [],
-      inputs({ deal: deal({ stage_id: "s2", stalled: true }) }),
+      inputs({
+        deal: deal({ stage_id: "s2", stalled: true }),
+        ...called("drifting", { kind: "no_next_step", days: 4 }),
+      }),
       words,
     );
     expect(focus.fromRecords).toBe(true);
     expect(focus.status.updated).toBeUndefined();
+    expect(focus.status.driver).not.toBe(
+      "Nothing agreed, last exchange 4 days ago",
+    );
     expect(focus.driving).toBe("stage");
   });
 });

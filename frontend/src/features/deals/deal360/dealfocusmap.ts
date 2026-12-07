@@ -7,6 +7,7 @@
 // and nothing in the card.
 
 import type { ReactNode } from "react";
+import type { components } from "../../../api/schema";
 import type {
   FocusSignal,
   FocusStatus,
@@ -20,7 +21,13 @@ import {
   formatNumber,
 } from "../../../format/format";
 import { formatDayMonthNearYear } from "../../../format/format.dates";
-import { type Locale, type Translator, translatePlural } from "../../../i18n";
+import {
+  type Locale,
+  type PluralBase,
+  type Translator,
+  translatePlural,
+} from "../../../i18n";
+import type { MessageKey } from "../../../i18n/en";
 import { probabilityWords } from "../dealprobability";
 import { committeeContacts } from "./dealcommittee";
 import { closeWords } from "./dealheaderfacts";
@@ -78,38 +85,28 @@ export type DealFocusStatus = Readonly<{
   fromRecords: boolean;
 }>;
 
-/** One finding the Risk reading counts: its key and its words. */
-export type DealRisk = Readonly<{ key: string; title: string }>;
+type VerdictDriver = components["schemas"]["DealVerdictDriver"];
 
 /**
  * The status line of an open deal. `open` is the verdict `openDealVerdict`
- * reached; `risks` are the findings the Risk reading counts. A deal the card
- * calls live while a finding is open reads Active, never On track, and names
- * the finding as its driver.
+ * reached. Where it is the card's own call, the server's driver is the fact
+ * beside the word and names the signal it rests on. A model's sentence keeps
+ * its place, since the receipts under the line cite it.
  */
 export function openDealStatus(
   head: DealStandingHead,
   open: StandingVerdict,
-  risks: readonly DealRisk[],
-  { deal, asOf }: Pick<DealStandingInputs, "deal" | "asOf">,
+  { deal, asOf, card }: Pick<DealStandingInputs, "deal" | "asOf" | "card">,
   { t, locale, zone }: DealFocusWords,
 ): DealFocusStatus {
   const fromRecords = open !== head.verdict;
-  if (!fromRecords && head.standing === "live" && risks.length > 0) {
-    return {
-      status: {
-        word: t("deal.verdict.active"),
-        tone: "warning",
-        driver: risks
-          .slice(0, 2)
-          .map((risk) => risk.title)
-          .join(" · "),
-      },
-      driving: riskSignal(risks[0]),
-      fromRecords,
-    };
-  }
+  const served = fromRecords ? undefined : card?.verdict?.driver;
+  const servedWords =
+    served && head.sources.by !== "model"
+      ? driverWords(served, { t, locale })
+      : undefined;
   const driver: ReactNode =
+    servedWords ??
     open.sentence ??
     (deal.last_activity_at
       ? t("deal.standing.momentum.activeSub", {
@@ -133,22 +130,91 @@ export function openDealStatus(
     },
     driving: fromRecords
       ? recordedSignal(deal, { t, locale, zone })
-      : riskSignal(risks[0]),
+      : served && driverSignal(served.kind),
     fromRecords,
   };
 }
 
-// Where a finding shows among the signals: a passed close on the value tile,
-// a silence on the next meeting, anything about who sits on the deal on the
-// people tile. A reply owed has no tile; the step says it.
-function riskSignal(risk: DealRisk | undefined): DealSignalKey | undefined {
-  if (!risk || risk.key === "reply") {
-    return undefined;
+// The coverage kinds are the coverage reading's own findings, so they keep
+// its words.
+const COVERAGE_DRIVERS: Readonly<Partial<Record<string, MessageKey>>> = {
+  champion_left: "coverage.risk.champion_left",
+  coverage_gap: "coverage.risk.coverage_gap",
+  single_threaded_theirs: "coverage.risk.single_threaded_theirs",
+  single_threaded_ours: "coverage.risk.single_threaded_ours",
+  stakeholder_left: "coverage.risk.stakeholder_left",
+  going_cold: "coverage.risk.going_cold",
+};
+
+/**
+ * The server's driver in words. A kind this build does not know yet has
+ * none, so the line falls back on the call's own sentence.
+ */
+export function driverWords(
+  driver: Omit<VerdictDriver, "kind"> & Readonly<{ kind: string }>,
+  { t, locale }: Pick<DealFocusWords, "t" | "locale">,
+): string | undefined {
+  const { kind, days, count } = driver;
+  const counted = (key: PluralBase, n: number) =>
+    translatePlural(locale, key, n, { count: formatNumber(n, locale) });
+  const coverage = COVERAGE_DRIVERS[kind];
+  if (coverage) {
+    return t(coverage);
   }
-  if (risk.key === "close") {
-    return "value";
+  switch (kind) {
+    case "reply_owed":
+      return days
+        ? counted("deal.focus.driver.replyOwedDays", days)
+        : t("deal.focus.driver.replyOwed");
+    case "overdue_task":
+      return count
+        ? counted("deal.focus.driver.overdueTasks", count)
+        : t("deal.focus.driver.overdueTask");
+    case "no_activity":
+      return t("deal.focus.driver.noActivity");
+    case "stalled":
+      return days
+        ? counted("deal.focus.driver.stalledDays", days)
+        : t("deal.focus.driver.stalled");
+    case "close_passed":
+      return days
+        ? counted("deal.focus.driver.closePassedDays", days)
+        : t("deal.focus.driver.closePassed");
+    case "no_next_step":
+      return days
+        ? counted("deal.focus.driver.noNextStepDays", days)
+        : t("deal.focus.driver.noNextStep");
+    case "health":
+      return t("deal.focus.driver.health");
+    case "meeting_booked":
+      return days
+        ? counted("deal.focus.driver.meetingInDays", days)
+        : t("deal.focus.driver.meetingToday");
+    case "next_step_open":
+      return t("deal.focus.driver.nextStepOpen");
+    default:
+      return undefined;
   }
-  return risk.key.startsWith("going_cold") ? "meeting" : "people";
+}
+
+// Where the driver shows among the signals: what is or is not booked on the
+// meeting tile, a passed close on the value tile, a silence on the stage tile,
+// anything about who sits on the deal on the people tile. A reply owed or an
+// overdue task has no tile; the step says it.
+export function driverSignal(kind: string): DealSignalKey | undefined {
+  switch (kind) {
+    case "meeting_booked":
+    case "no_next_step":
+    case "going_cold":
+      return "meeting";
+    case "close_passed":
+      return "value";
+    case "stalled":
+    case "no_activity":
+      return "stage";
+    default:
+      return COVERAGE_DRIVERS[kind] ? "people" : undefined;
+  }
 }
 
 // A reading a day old or more says when it was made; a fresh one does not.

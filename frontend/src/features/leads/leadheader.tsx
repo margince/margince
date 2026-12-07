@@ -107,8 +107,12 @@ function LeadSharePill({ lead }: Readonly<{ lead: Lead }>): ReactNode {
 }
 
 // The pills under the name: that this is a lead, where it stands on the
-// ladder, and who else may open it.
-export function LeadPulse({ lead }: Readonly<{ lead: Lead }>): ReactNode {
+// ladder, and who else may open it. `stage` is the status as a chip that
+// opens the ladder, where the page offers it.
+export function LeadPulse({
+  lead,
+  stage,
+}: Readonly<{ lead: Lead; stage?: ReactNode }>): ReactNode {
   const t = useT();
   const label = leadStatusLabel(lead.status);
   // Bare pills, as the contact's marks are: the head's pill row spaces them.
@@ -117,9 +121,11 @@ export function LeadPulse({ lead }: Readonly<{ lead: Lead }>): ReactNode {
       {/* Plain, not a state colour: that this is a lead is a kind, not a
           reading. */}
       <Badge>{t("lead.marker")}</Badge>
-      <Badge tone={statusPillTone(lead.status)}>
-        {label ? t(label) : lead.status}
-      </Badge>
+      {stage ?? (
+        <Badge tone={statusPillTone(lead.status)}>
+          {label ? t(label) : lead.status}
+        </Badge>
+      )}
       <LeadSharePill lead={lead} />
     </>
   );

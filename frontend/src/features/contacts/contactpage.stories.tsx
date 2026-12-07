@@ -11,7 +11,7 @@ import { ContactMeetingsTab } from "./contactmeetings";
 import { ContactPageV2 } from "./contactpage";
 import { providerCompletedProfile } from "./contactprovider.fixtures";
 import { ContactTimelineTab } from "./contacttabs";
-import { ContactToday } from "./contacttoday";
+import { ContactFocusCard } from "./contactfocus";
 import "./contact360.css";
 import {
   callMessengersRoute,
@@ -94,7 +94,7 @@ const goneQuietMoment: components["schemas"]["ContactMoment"] = {
 };
 
 // The seven rungs of the ladder LeadMoment/LeadMomentWarning above never
-// reach: ContactToday renders one ContactMomentRule per fixture, and a gallery
+// reach: ContactFocusCard renders one ContactMomentRule per fixture, and a gallery
 // with only meeting_prep and gone_quiet on screen hides the other seven the
 // component can render. Spread across them: two evidence items (the
 // "sources" plural), a `will_confirm` action, a `blocked` one with its
@@ -546,15 +546,15 @@ export const PageConsentRefused: Story = {
   render: () => <Page guardEntries={guardRefusesMail} />,
 };
 
-// --- Lead moment: ContactToday in both tints ---------------------------------
+// --- Lead moment: the Focus card's step in both tints ---------------------------------
 
 export const LeadMoment: Story = {
   render: () => (
     <StoryProviders>
       <div style={{ maxWidth: 720 }}>
-        <ContactToday
-          view={populated}
-          moment={meetingPrepMoment}
+        <ContactFocusCard
+          view={{ ...populated, moment: meetingPrepMoment }}
+          onOpenTab={() => {}}
           onAction={() => {}}
         />
       </div>
@@ -566,9 +566,9 @@ export const LeadMomentWarning: Story = {
   render: () => (
     <StoryProviders>
       <div style={{ maxWidth: 720 }}>
-        <ContactToday
-          view={populated}
-          moment={goneQuietMoment}
+        <ContactFocusCard
+          view={{ ...populated, moment: goneQuietMoment }}
+          onOpenTab={() => {}}
           onAction={() => {}}
         />
       </div>
@@ -603,10 +603,10 @@ export const LeadMomentLadder: Story = {
         }}
       >
         {REMAINING_MOMENTS.map((moment) => (
-          <ContactToday
-            view={populated}
+          <ContactFocusCard
+            view={{ ...populated, moment }}
+            onOpenTab={() => {}}
             key={moment.claim_key}
-            moment={moment}
             onAction={() => {}}
           />
         ))}
@@ -687,9 +687,9 @@ export const LeadMomentPromised: Story = {
     return (
       <StoryProviders>
         <div style={{ maxWidth: 720 }}>
-          <ContactToday
-            view={promised}
-            moment={openPromiseMoment}
+          <ContactFocusCard
+            view={{ ...promised, moment: openPromiseMoment }}
+            onOpenTab={() => {}}
             onAction={() => {}}
           />
         </div>
@@ -735,9 +735,9 @@ export const LeadNextTaskFromCall: Story = {
     return (
       <StoryProviders>
         <div style={{ maxWidth: 720 }}>
-          <ContactToday
-            view={calledBack}
-            moment={nothingNeededMoment}
+          <ContactFocusCard
+            view={{ ...calledBack, moment: nothingNeededMoment }}
+            onOpenTab={() => {}}
             onAction={() => {}}
           />
         </div>
@@ -783,9 +783,9 @@ export const LeadMomentFromCall: Story = {
     return (
       <StoryProviders>
         <div style={{ maxWidth: 720 }}>
-          <ContactToday
-            view={calledBack}
-            moment={owedCallMoment}
+          <ContactFocusCard
+            view={{ ...calledBack, moment: owedCallMoment }}
+            onOpenTab={() => {}}
             onAction={() => {}}
           />
         </div>

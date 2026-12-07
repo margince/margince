@@ -134,7 +134,7 @@ export function HowItStands({
               <p className="standing-sheet-sentence">{verdict.sentence}</p>
             ) : null}
             {verdict.sentence && citations && citations.length > 0 ? (
-              <Citations citations={citations} />
+              <StandingCitations citations={citations} />
             ) : null}
             {verdict.note ? (
               <ClampedText
@@ -159,7 +159,8 @@ export function HowItStands({
   );
 }
 
-function Citations({
+/** "From" and the records a model's sentence cites, each opening its row. */
+export function StandingCitations({
   citations,
 }: Readonly<{ citations: readonly StandingCitation[] }>) {
   const t = useT();

@@ -24,7 +24,7 @@ import {
 } from "./projectstanding";
 import { type ProjectMoment, projectMoments } from "./projectstanding.timeline";
 
-// The words How it stands draws for a project, from the readings in
+// The words the Focus card draws for a project, from the readings in
 // projectstanding.ts. Dates are drawn in the record's zone.
 
 type Ctx = Words & Readonly<{ zone: string; companyZone?: string }>;
@@ -112,7 +112,7 @@ function overdueSentence(
  * with no dates, or whose tasks this reader may not see, gets none: being on
  * schedule is a claim about both.
  */
-function deliveryVerdict(
+export function deliveryVerdict(
   view: Project360,
   ctx: Ctx,
 ): StandingVerdict | undefined {

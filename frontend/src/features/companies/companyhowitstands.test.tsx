@@ -15,7 +15,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { CompanyHowItStands } from "./companyhowitstands";
+import { CompanyFocusCard } from "./companyfocus";
 
 type Company360 = components["schemas"]["Company360"];
 type Activity = components["schemas"]["Activity"];
@@ -80,12 +80,10 @@ function show(read: Company360, finance: Record<string, unknown> = paying) {
   });
   render(
     <StoryProviders>
-      <CompanyHowItStands
-        companyId={company.id}
+      <CompanyFocusCard
         view={read}
-        loading={false}
-        failed={false}
         onOpenTab={() => undefined}
+        onOpenTasks={() => undefined}
       />
     </StoryProviders>,
   );

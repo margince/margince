@@ -50,11 +50,14 @@ import {
 } from "./deal360/confirmadvance";
 import { DealActions } from "./deal360/dealactions";
 import { dealBand } from "./deal360/dealband";
+import { DealTimeline } from "./deal360/dealfigures";
 import { DealSubtitle } from "./deal360/dealheaderfacts";
 import { DealHistoryTab, DealLatestInbound } from "./deal360/dealhistorytab";
 import { DealLegalTab } from "./deal360/deallegaltab";
 import { marginceLineOf } from "./deal360/dealmarginceline";
 import { DealRoomTab } from "./deal360/dealroomtab";
+import { DealStageChip } from "./deal360/dealstagechip";
+import type { DealStandingInputs } from "./deal360/dealstanding";
 import { useDealTabCounts } from "./deal360/dealtabcounts";
 import { currentReplyTarget } from "./deal360/dealwaiting";
 import { useDealCoverage } from "./deal360/usedealcoverage";
@@ -175,7 +178,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
   // Only this deal's pending approvals, filtered by the server.
   const approvalsQuery = useTargetApprovals("deal", id);
   // Read here and shared through the cache. The head's "Your move" pill and
-  // How it stands read the status card. The Committee reading and the
+  // the Focus card read the status card. The Committee reading and the
   // committee card read coverage. None of them asks a second time.
   //
   // The server answers neither the deal's status nor its coverage once it is
@@ -185,7 +188,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
   const latest = useLatestInbound("deal", id);
   const lastInbound = useLatestInboundRead("deal", id).data?.last_inbound;
   const coverageRead = useDealCoverage(id, live);
-  // How it stands reads the whole history, not what the History tab's own
+  // The Focus card reads the whole history, not what the History tab's own
   // filter has narrowed. A "no reply" read off a filtered view would be false.
   const threadQuery = useRecordTimeline("deal", id);
   const [openEmail, setOpenEmail] = useOpenEmail();
@@ -280,6 +283,30 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
               setPending(input);
             }
           };
+          // What the Overview's Focus card, the stage chip and the History
+          // tab's dated line all read the deal from.
+          const standing: DealStandingInputs = {
+            deal,
+            stages,
+            asOf,
+            activities: threadQuery.activities,
+            lastInbound,
+            history: threadQuery,
+            offers: offersQuery.data?.data,
+            coverage: coverageRead,
+            card: statusQuery.data,
+            ladder: {
+              advancing: advance.isPending,
+              // A deal that takes no changes is not moved through
+              // the pipeline. A closed one is reopened by its own
+              // action, whose dialog says what reopening clears.
+              advanceRefused:
+                readOnly || deal.status !== "open" || pipelineRetired,
+              pipelineRetired,
+              refusedReasonId,
+              onAdvance,
+            },
+          };
           const shownTab = tabsOf(deal, legalReview).includes(tab)
             ? tab
             : "overview";
@@ -300,6 +327,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
               zone={readerZone}
               pulse={
                 <>
+                  <DealStageChip inputs={standing} />
                   <DealPulsePills
                     status={deal.status}
                     archived={Boolean(deal.archived_at)}
@@ -362,28 +390,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
                   onOpenEmail={setOpenEmail}
                 >
                   <DealOverviewPane
-                    inputs={{
-                      deal,
-                      stages,
-                      asOf,
-                      activities: threadQuery.activities,
-                      lastInbound,
-                      history: threadQuery,
-                      offers: offersQuery.data?.data,
-                      coverage: coverageRead,
-                      card: statusQuery.data,
-                      ladder: {
-                        advancing: advance.isPending,
-                        // A deal that takes no changes is not moved through
-                        // the pipeline. A closed one is reopened by its own
-                        // action, whose dialog says what reopening clears.
-                        advanceRefused:
-                          readOnly || deal.status !== "open" || pipelineRetired,
-                        pipelineRetired,
-                        refusedReasonId,
-                        onAdvance,
-                      },
-                    }}
+                    inputs={standing}
                     onOpenEmail={setOpenEmail}
                     onOpenTab={openTab}
                     threadComplete={
@@ -420,7 +427,10 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
               )}
               {shownTab === "legal" && <DealLegalTab deal={deal} />}
               {shownTab === "history" && (
-                <DealHistoryTab deal={deal} onOpenEmail={setOpenEmail} />
+                <>
+                  <DealTimeline inputs={standing} />
+                  <DealHistoryTab deal={deal} onOpenEmail={setOpenEmail} />
+                </>
               )}
               {/* One drawer over the deal. Both the overview's citations and
                 the history tab's own rows open it, so a message found from

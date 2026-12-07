@@ -130,7 +130,7 @@
   gap: var(--space-3);
 }
 
-/* The overview's cards under How it stands: two stacks side by side, the
+/* The overview's cards under the Focus card: two stacks side by side, the
    score and what you know on the left, what they asked and the qualify
    preview on the right. One stack once the feed is too narrow for two. */
 .lead-cards {

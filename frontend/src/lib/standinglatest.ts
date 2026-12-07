@@ -3,6 +3,7 @@
 
 import type { components } from "../api/schema";
 import { writtenAsMarkdown } from "../design-system/activitytimeline";
+import type { FocusEvidence } from "../design-system/focuscard";
 import type { StandingLatest } from "../design-system/howitstands";
 import { markdownLines } from "../design-system/markdown-text";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
@@ -71,6 +72,61 @@ export function latestWord(
     text,
     onOpen: words.onOpen,
   };
+}
+
+/** The newest word as a Focus card's evidence: what said it and when, then
+ *  its words. */
+export function latestEvidence(
+  latest: StandingLatest | undefined,
+): FocusEvidence | undefined {
+  if (!latest) {
+    return undefined;
+  }
+  return {
+    head: [latest.kind, latest.detail, latest.when].filter(Boolean).join(" · "),
+    quote: latest.text,
+    byMargince: latest.byMargince,
+    onOpen: latest.onOpen,
+  };
+}
+
+/**
+ * The rows a record's evidence may quote. A message from them the server did
+ * not count as theirs (no sender on file) is left out, so the quote never
+ * dates a reply later than the served `last_inbound_at` beside it.
+ */
+export function heardRows(
+  rows: readonly Activity[] | undefined,
+  lastInboundAt: string | null | undefined,
+): Activity[] {
+  const heard = lastInboundAt
+    ? Date.parse(lastInboundAt)
+    : Number.NEGATIVE_INFINITY;
+  return (rows ?? []).filter(
+    (row) =>
+      (row.email_summary?.direction ?? row.direction) !== "inbound" ||
+      Date.parse(row.occurred_at) <= heard,
+  );
+}
+
+/**
+ * The newest thing said on a contact or company, as its Focus card's
+ * evidence. A message no sender is on file for is left out (`heardRows`).
+ */
+export function saidEvidence(
+  rows: readonly Activity[] | undefined,
+  record: Readonly<{ as_of: string; last_inbound_at?: string | null }>,
+  words: Readonly<{ t: Translator; locale: Locale; zone: string }>,
+  onOpen?: () => void,
+): FocusEvidence | undefined {
+  return latestEvidence(
+    latestWord(heardRows(rows, record.last_inbound_at), {
+      ...words,
+      record: words.zone,
+      asOf: record.as_of,
+      onOpen,
+    }),
+  );
 }
 
 // The words a row says about the record, or undefined when it says none.

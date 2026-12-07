@@ -55,10 +55,7 @@
   column-gap: var(--gapPanes);
   align-items: start;
 }
-.co-overview-column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gapCards);
+.co-overview-grid > * {
   min-inline-size: 0;
 }
 

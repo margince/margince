@@ -21,16 +21,15 @@ const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 const MESSAGE_KINDS = new Set<Activity["kind"]>(["email", "message", "call"]);
 
 /**
- * What the contact page's readings count, as the cards they open. They are the open
- * commitments, the messages of the last 90 days, the colleagues in touch and
- * the emails waiting on a reply. `open` is where a row leads (the History
- * tab); a card is only as long as the rows the page already holds.
+ * What the contact's readings count, as the cards they open: the open
+ * commitments, the messages of the last 90 days and the colleagues in touch.
+ * `open` is where a row leads (the History tab); a card is only as long as
+ * the rows the page already holds.
  */
 export type ContactPeeks = Readonly<{
   promises?: StandingPeek;
   exchange?: StandingPeek;
   reach?: StandingPeek;
-  unanswered?: StandingPeek;
 }>;
 
 export function contactPeeks(
@@ -42,7 +41,6 @@ export function contactPeeks(
     promises: promisesPeek(view, words, open),
     exchange: exchangePeek(view, words, open),
     reach: reachPeek(view, words),
-    unanswered: unansweredPeek(view, words, open),
   };
 }
 
@@ -170,37 +168,5 @@ function reachPeek(
     }));
   return items.length > 0
     ? { head: t("contact.standing.peek.reach"), items }
-    : undefined;
-}
-
-function unansweredPeek(
-  view: Contact360,
-  { t, locale, zone }: PeekWords,
-  open: () => void,
-): StandingPeek | undefined {
-  if (omitted(view, "activities")) {
-    return undefined;
-  }
-  const items = (view.activities?.data ?? [])
-    .filter((row) => row.email_summary?.move === "needs_reply")
-    .map((row) => ({
-      key: row.id,
-      title: row.subject?.trim() || t("timeline.kind.email"),
-      sub: [
-        messageDetail(row, t),
-        activityDay(
-          row.occurred_at,
-          row.occurred_precision,
-          locale,
-          zone,
-          formatDayMonth,
-        ),
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      onOpen: open,
-    }));
-  return items.length > 0
-    ? { head: t("contact.standing.peek.unanswered"), items }
     : undefined;
 }

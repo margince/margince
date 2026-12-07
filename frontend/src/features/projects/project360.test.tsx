@@ -5,6 +5,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
+  fireEvent,
   render as rtlRender,
   screen,
   waitFor,
@@ -88,12 +89,15 @@ describe("ProjectScreen", () => {
     // The account, once in the head's lines and once under About.
     expect(await screen.findAllByText("Brandt Automotive")).toHaveLength(2);
 
-    // Nobody has judged the project, so it reads as not assessed, never as on
-    // track; nothing is due, so the next bar says so.
-    expect(screen.getByText(en["standing.notAssessed"])).toBeTruthy();
-    expect(screen.getByText(en["standing.next.none"])).toBeTruthy();
+    // Nobody has judged the project: the Focus card never heads with "Not
+    // assessed", and asks for the rating as its step.
+    expect(screen.queryByText(en["standing.notAssessed"])).toBeNull();
+    expect(screen.getByText(en["project.focus.rate"])).toBeTruthy();
 
-    // The ladder: the current phase is a marker, the others are moves.
+    // The ladder opens from the phase chip: the current phase is a marker,
+    // the others are moves.
+    const phaseChip = screen.getByRole("button", { name: "Phase: Initiative" });
+    fireEvent.click(phaseChip);
     const stepper = screen.getByRole("group", { name: "Phase" });
     expect(
       stepper.querySelector('[aria-current="step"]')?.textContent,
@@ -107,8 +111,11 @@ describe("ProjectScreen", () => {
       screen.getByRole("button", { name: en["project.advance.close"] }),
     ).toBe(screen.getByTestId("project-step-closed"));
     expect(screen.queryByText("Closed")).toBeNull();
+    fireEvent.click(phaseChip);
 
-    // The figures: the phase's days, the open tasks, no file attached.
+    // The figures, behind the card's Details: the phase's days, the open
+    // tasks, no file attached.
+    fireEvent.click(screen.getByText(en["focus.details"]));
     const figures = screen.getByTestId("project-figures");
     expect(within(figures).getByText("31 days")).toBeTruthy();
     expect(within(figures).getByText("4 open")).toBeTruthy();
@@ -453,6 +460,7 @@ describe("ProjectScreen", () => {
     ).toBeTruthy();
 
     // The stepper moves the project in a single click, so it offers no step.
+    fireEvent.click(screen.getByRole("button", { name: /^Phase: / }));
     expect(screen.queryByTestId("project-step-pursuing")).toBeNull();
     expect(screen.queryByTestId("project-step-closed")).toBeNull();
   });

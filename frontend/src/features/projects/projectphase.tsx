@@ -31,7 +31,7 @@ import {
  * PhaseStepper draws the four phases in order on the design system's
  * `StageLadder`. The current one is a fact and stays a marker; every other one
  * is the move to it. Closed is a way out rather than one more rung. `bars` is
- * the shape inside How it stands, where each phase carries its time.
+ * the shape in the phase chip's panel, where each phase carries its time.
  */
 export function PhaseStepper({
   phase,

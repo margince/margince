@@ -39,7 +39,9 @@ A lead has five statuses. The first three are open, the last two are final.
 
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which.
 
-You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Margince itself only ever moves it forward.
+You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
+
+A lead's **Overview** opens on one card. Its first line says how long the lead has waited for a first touch, or what engaged it: the reply or the meeting. A lead marked **Engaged** with no reply or meeting on record reads **Not confirmed**. Under that line is the next step with its buttons: **Ready to qualify** with **Qualify**, or the next open task, or **Make the first touch** with **Log call** and **Email**. If you may only read the lead, the card says why in place of the buttons. Its figures are **First touch**, **Score** with the factor that adds the most, **Source**, and **Company** while no company is linked. **Details** holds the score's **Fit** and **Engagement** and the full figures. The dated timeline opens the **History** tab.
 
 On the leads board, the **Qualified** and **Disqualified** columns follow the board's filters, both their counts and their cards. When a filter cannot be counted, such as a search or tags, the count is withheld and the column says why. An open column lists a page of matching leads, and **Load more** at its foot adds the next page. If the owner filter names someone whose figures you may not see, it says "No count for this owner’s leads. Only an administrator can let you measure them." If the counts or the leads fail to load, the board offers **Retry**.
 
@@ -207,7 +209,7 @@ Also called: change the amount, update deal size, switch to dollars.
 To change when a deal is expected to close, open the deal and press **Edit** in the **About** section of its **Details** panel. Pick the date under **Expected close** and press **Save**. On a closed deal, use **More actions** → **Edit details** and press **Expected close**. On the **Board** view, an open deal's card has **Change close date** in its **…** menu.
 
 An open deal cannot get a date in the past: "an open deal cannot claim a close date in the past; pick today or later". A closed deal keeps its dates open to edits, past ones included.
-To hold a deal until a date without moving its close date, set **Wait until** instead. **How it stands** reads **On hold** until that day, and **Follow-up overdue** from that day on.
+To hold a deal until a date without moving its close date, set **Wait until** instead. The card at the top of the deal's **Overview** reads **On hold** until that day, and **Follow-up overdue** from that day on.
 Also called: push the close date, change closing date, slip a deal.
 
 ### How do I change a deal's company or project?
@@ -282,7 +284,9 @@ Also called: add a project to a client.
 ### What is on a project page?
 A project page in Margince brings together everything filed under the work. Its phase and key are beside the name, with **Log** and **More actions** in the header. **More actions** holds **Add task**, **Edit project**, **Share**, **Assign to a colleague**, **Companies and contacts**, **Record reading**, **Full history** and **Archive project**. **Correct reading** joins them once a reading stands.
 
-The page opens with the next step, then **How it stands**. That card holds a sentence on how the work is going, the **Phase** bar, the readings **Open tasks**, **Time used** and **Deals**, and the timeline. Its figures are **Phase time**, **Open deal value**, **Won deal value**, **Open tasks** and **Documents**.
+Press the phase under the name to open the **Phase** ladder, with the days spent in each phase and the move to another.
+
+The page opens on one card. Its first line is the delivery rating a colleague or the project health check recorded, or else the schedule the dates and tasks support. With neither, it names the phase and how long the project has been in it. Under that line is the next step: the soonest open task with its own buttons and **Snooze**, or **Rate delivery** while nobody has rated it. The figures are **Planned end**, **Overdue tasks**, **Last from the customer** and **Won deal value**, each shown only when there is something to show. **Details** holds the readings **Open tasks**, **Time used** and **Deals**, the figures **Phase time**, **Open deal value**, **Won deal value**, **Open tasks** and **Documents**, and **Undo the AI reading** when the health check wrote the rating. The dated timeline opens at the top of **More actions** → **Full history**.
 
 Under it come the **Deals** card with **New deal**, and **Open tasks**. **Open tasks** lists the open tasks filed under the project, soonest due first, late ones marked **Overdue**. With none open, the card is not shown, unless you may not see the tasks. Beside them are **Contracts**, **Team chat** when chats are linked, and **Phase history**. The **Details** panel holds **About** and **Ownership**.
 

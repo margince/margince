@@ -2,15 +2,24 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { StoryProviders } from "../../testing/story-utils";
-import { ContactHowItStands } from "./contacthowitstands";
+import { en } from "../../i18n/en";
+import { ContactFocusCard } from "./contactfocus";
 import { meetingPrepMoment, populated } from "./contactpage.fixtures";
 import "./contact360.css";
 
+// What waits behind the contact's Focus card's Details: the strength ring with
+// the three readings, then the dated timeline. Each story opens Details.
 const meta = {
-  title: "Records/Contact 360/How it stands",
+  title: "Records/Contact 360/Focus details",
   parameters: { layout: "padded" },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByText(en["focus.details"]),
+    );
+  },
 } satisfies Meta;
 export default meta;
 
@@ -20,7 +29,11 @@ type Contact360 = components["schemas"]["Contact360"];
 function render(view: Contact360) {
   return () => (
     <StoryProviders>
-      <ContactHowItStands view={view} onOpenTab={() => undefined} />
+      <ContactFocusCard
+        view={view}
+        onAction={() => undefined}
+        onOpenTab={() => undefined}
+      />
     </StoryProviders>
   );
 }

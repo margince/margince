@@ -167,7 +167,7 @@ describe("logging an activity", () => {
     });
   });
 
-  // A quiet rung already says so in How it stands, so the moment's own
+  // A quiet rung already says so in the Focus card's status, so the moment's own
   // sentence under it would be the same news twice. Neither an agent byline nor a
   // verb a reader can press belongs on a record where nothing is asked.
   it("prints no suggestion card, byline, readiness word, or coverage sentence for a quiet record", async () => {
@@ -183,16 +183,16 @@ describe("logging an activity", () => {
   });
 
   // This contrast shows the rule above is not a blanket deletion: a rung
-  // that asks for something draws its verb in the Next bar. The
-  // ladder is a rule, so the bar wears no agent byline.
-  it("puts the verb of a rung that does ask for something in the Next bar", async () => {
+  // that asks for something draws its verb in the Focus card's step. The
+  // ladder is a rule, so the step wears no agent byline.
+  it("puts the verb of a rung that does ask for something in the Focus card's step", async () => {
     mount("overview", { ...view, moment: quietMoment });
 
     const move = (await screen.findByText("Dana has gone quiet")).closest(
-      ".next-bar-row",
+      ".focus-card-move-body",
     );
     if (!(move instanceof HTMLElement)) {
-      throw new Error("the moment is not drawn as the Next bar");
+      throw new Error("the moment is not drawn as the Focus card's step");
     }
     expect(
       within(move).getByRole("button", { name: /Draft a follow-up/ }),

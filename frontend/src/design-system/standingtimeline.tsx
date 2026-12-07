@@ -18,6 +18,7 @@ import {
 } from "../format/format.dates";
 import { UTC_ZONE } from "../format/timezone";
 import { type Locale, useLocale, usePlural, useT } from "../i18n";
+import { Panel } from "./panel";
 import { useScrollRegion } from "./scrollregion";
 import {
   axisOf,
@@ -118,6 +119,24 @@ type Pos = CSSProperties & Record<`--${string}`, string>;
  * wide enough for every event.
  * A screen reader gets the same events as a list.
  */
+/**
+ * The dated line as the head of a record's History: one titled pane over the
+ * chronology. A record with nothing dated on it draws no pane at all.
+ */
+export function StandingTimelinePanel(
+  props: Parameters<typeof StandingTimeline>[0],
+) {
+  const t = useT();
+  if (props.events.length === 0 && (props.marks ?? []).length === 0) {
+    return null;
+  }
+  return (
+    <Panel title={t("standing.timeline.title")}>
+      <StandingTimeline {...props} />
+    </Panel>
+  );
+}
+
 export function StandingTimeline({
   events,
   asOf,

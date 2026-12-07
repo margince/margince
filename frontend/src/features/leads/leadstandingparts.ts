@@ -1,5 +1,5 @@
-// The readings of a lead's How it stands card, as plain data. They are the date under
-// each rung, the score and its two rows, the figures strip and the next move.
+// The readings of a lead's Focus card and status ladder, as plain data: the
+// date under each rung, the score and its two rows, the figures and the move.
 // Every reading takes the page's one `asOf`, so a card read at one instant
 // says one thing, and a test can fix that instant.
 

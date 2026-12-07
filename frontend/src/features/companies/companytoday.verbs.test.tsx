@@ -13,7 +13,7 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
-import { CompanyNextBar } from "./companynextbar";
+import { CompanyFocusCard } from "./companyfocus";
 
 // The Next bar's own promise: whenever it names something the reader owes, it
 // also offers the verb that answers it. That holds even where the moment's own
@@ -71,7 +71,8 @@ function show(
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <CompanyNextBar
+        <CompanyFocusCard
+          onOpenTab={() => {}}
           view={view}
           onOpenTasks={() => {}}
           onOpenTask={opts.onOpenTask}
@@ -83,11 +84,13 @@ function show(
   );
 }
 
-// Scoped to the bar's own row, found by the headline it leads with.
+// Scoped to the step's own row, found by the headline it leads with.
 function leadingCard(headline: string) {
-  const card = screen.getByText(headline).closest(".next-bar-row");
+  const card = screen
+    .getByText(headline)
+    .closest(".focus-card-move-body, .focus-card-row");
   if (!(card instanceof HTMLElement)) {
-    throw new Error("the Next bar did not render");
+    throw new Error("the Focus card's step did not render");
   }
   return within(card);
 }

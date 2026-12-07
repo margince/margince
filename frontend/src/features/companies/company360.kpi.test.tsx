@@ -193,7 +193,7 @@ describe("company view — the KPI row never invents a figure", () => {
     stub(view({ state_strip: commercial({}) }));
     renderCompany();
     const strip = await screen.findByRole("region", {
-      name: englishCopy["co.strip.title"],
+      name: englishCopy["focus.signals"],
     });
 
     // A zero here would claim a priced pipeline worth nothing. The truth is
@@ -211,7 +211,7 @@ describe("company view — the KPI row never invents a figure", () => {
     stub(view({ state_strip: commercial({ open_count: 0 }) }));
     renderCompany();
     const strip = await screen.findByRole("region", {
-      name: englishCopy["co.strip.title"],
+      name: englishCopy["focus.signals"],
     });
 
     // "No amount" on an account with nothing open reports a data problem
@@ -236,7 +236,7 @@ describe("company view — the KPI row never invents a figure", () => {
     );
     renderCompany();
     const strip = await screen.findByRole("region", {
-      name: englishCopy["co.strip.title"],
+      name: englishCopy["focus.signals"],
     });
 
     // The KPI rules bar a cross-currency sum with no conversion source and
@@ -253,7 +253,7 @@ describe("company view — the KPI row never invents a figure", () => {
     stub(view({ state_strip: commercial({ stalled_count: 1 }) }));
     renderCompany();
     const strip = await screen.findByRole("region", {
-      name: englishCopy["co.strip.title"],
+      name: englishCopy["focus.signals"],
     });
 
     // A reader told only "1 stalled" has no way to know the deals carry no
@@ -274,7 +274,7 @@ describe("company view — the KPI row never invents a figure", () => {
     );
     renderCompany();
     const strip = await screen.findByRole("region", {
-      name: englishCopy["co.strip.title"],
+      name: englishCopy["focus.signals"],
     });
 
     // A sum covering one of two deals, shown bare, reads as the whole of the
@@ -295,7 +295,7 @@ describe("company view — the KPI row never invents a figure", () => {
     );
     renderCompany();
     const strip = await screen.findByRole("region", {
-      name: englishCopy["co.strip.title"],
+      name: englishCopy["focus.signals"],
     });
 
     // Scoped to the card that holds the sum: the money slot beside it is a
@@ -327,7 +327,7 @@ describe("company view — the KPI row never invents a figure", () => {
     );
     renderCompany();
     let strip = await screen.findByRole("region", {
-      name: englishCopy["co.strip.title"],
+      name: englishCopy["focus.signals"],
     });
     expect(
       within(strip).getByText(englishCopy["co.strip.fin.neverInvoiced"]),
@@ -360,7 +360,7 @@ describe("company view — the KPI row never invents a figure", () => {
     );
     renderCompany();
     strip = await screen.findByRole("region", {
-      name: englishCopy["co.strip.title"],
+      name: englishCopy["focus.signals"],
     });
     expect(
       screen.getAllByText(englishCopy["co.health.dim.relationship"]).length,
@@ -402,9 +402,9 @@ describe("company view — the state strip", () => {
       }),
     );
     renderCompany();
-    await screen.findByRole("region", { name: englishCopy["co.strip.title"] });
+    await screen.findByRole("region", { name: englishCopy["focus.signals"] });
     const strip = screen.getByRole("region", {
-      name: englishCopy["co.strip.title"],
+      name: englishCopy["focus.signals"],
     });
     expect(within(strip).getByText("2")).toBeTruthy();
     expect(strip.textContent).toContain("1 stalled");
@@ -432,7 +432,7 @@ describe("company view — the state strip", () => {
     );
     renderCompany();
     const strip = await screen.findByRole("region", {
-      name: englishCopy["co.strip.title"],
+      name: englishCopy["focus.signals"],
     });
     // The risk reads the same `state_strip.signal` field, shown in the daily
     // brief (companytoday.test.tsx carries the wording coverage).
@@ -546,7 +546,7 @@ describe("a customer's KPI row reports what the account is worth", () => {
     ...extra,
   });
   const strip = async () =>
-    await screen.findByRole("region", { name: englishCopy["co.strip.title"] });
+    await screen.findByRole("region", { name: englishCopy["focus.signals"] });
 
   // The window the slot names is the window the figure covers. Both figures are
   // on the wire and the lifetime one is larger. A slot that read the wrong
@@ -582,7 +582,7 @@ describe("a customer's KPI row reports what the account is worth", () => {
   // The year's revenue reads off the same finance summary the Finance tab
   // reads, so the two cannot drift. The lifetime total rides in the revenue
   // cell's detail line; what is overdue is the Finance tab's.
-  it("reads the year's revenue and leaves what is overdue to the Finance tab", async () => {
+  it("reads the year's revenue with what is overdue under it, and no open balance", async () => {
     stub(
       view({ state_strip: customer }),
       200,
@@ -600,8 +600,7 @@ describe("a customer's KPI row reports what the account is worth", () => {
 
     expect(within(region).queryByText("Net invoiced · lifetime")).toBeNull();
     expect(within(region).getByText(/186(\.4)?K/i)).toBeTruthy();
-    expect(within(region).queryByText("Overdue")).toBeNull();
-    expect(within(region).queryByText(/12(\.4)?K/i)).toBeNull();
+    expect(within(region).getByText(/12(\.4)?K overdue/i)).toBeTruthy();
     expect(within(region).queryByText(/Open .*34(\.\d)?K/i)).toBeNull();
   });
 });
@@ -614,7 +613,7 @@ describe("the money slot says WHY it has no figure", () => {
     account: { status: "customer" as const, relationship_types: [] },
   };
   const strip = async () =>
-    await screen.findByRole("region", { name: englishCopy["co.strip.title"] });
+    await screen.findByRole("region", { name: englishCopy["focus.signals"] });
 
   it("names the setup step only when there is no source", async () => {
     stub(view({ state_strip: customer }), 200, company, {
@@ -678,10 +677,33 @@ describe("the money slot says WHY it has no figure", () => {
     const region = await strip();
     // The refusal stands as the reading, with no reason under it. The reader
     // can do nothing here, and setup advice would be wrong advice.
-    expect((await screen.findAllByText("Restricted")).length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      (await screen.findAllByText(englishCopy["record.notShown"])).length,
+    ).toBeGreaterThan(0);
     expect(region.textContent).not.toMatch(/Accounting not connected/);
+  });
+
+  // The account was read, so a not-found on its money is this reader's row
+  // scope, which the server answers as a 404 so nobody learns what is past it.
+  it("reads a row-scope refusal as not shown, never as a failed load", async () => {
+    stub(
+      view({ state_strip: customer }),
+      200,
+      company,
+      {
+        type: "about:blank",
+        title: "Not Found",
+        status: 404,
+        code: "not_found",
+      },
+      404,
+    );
+    renderCompany();
+    const region = await strip();
+    expect(
+      (await screen.findAllByText(englishCopy["record.notShown"])).length,
+    ).toBeGreaterThan(0);
+    expect(region.textContent).not.toMatch(/Load failed/);
   });
 
   it("says the read failed rather than that nothing is connected", async () => {
@@ -781,7 +803,7 @@ describe("the money slot says its reason once and borrows no figure", () => {
     account: { status: "customer" as const, relationship_types: [] },
   };
   const strip = async () =>
-    await screen.findByRole("region", { name: englishCopy["co.strip.title"] });
+    await screen.findByRole("region", { name: englishCopy["focus.signals"] });
 
   it("says why there is no figure once, not once per money window", async () => {
     stub(view({ state_strip: customer }), 200, company, {

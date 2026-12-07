@@ -7,7 +7,6 @@ import type {
   StandingSources,
   StandingVerdict,
 } from "../../../design-system/howitstands";
-import type { ReadingTone } from "../../../design-system/readingtone";
 import {
   type StandingDim,
   StandingDims,
@@ -32,12 +31,10 @@ import {
 import { dealRoleLabel } from "../../../lib/recordlabels";
 import { routeHash } from "../../../lib/router";
 import { useViewerZone } from "../../../lib/viewerzone";
-import { DealStageLadder } from "../deals.stepper";
 import { wonReasonParts } from "../dealwinreason";
-import { DealFigures, DealTimeline } from "./dealfigures";
+import { DealFigures } from "./dealfigures";
 import { closeWords } from "./dealheaderfacts";
 import { committeeRows } from "./dealoverviewrows";
-import { useStageTimes } from "./dealstagehistory";
 import {
   type Committee,
   closeTone,
@@ -63,43 +60,22 @@ export type DealStandingHead = Readonly<{
 }>;
 
 /**
- * What the deal's Focus card keeps behind Details: the stage ladder with its
- * write path, the three readings, the dated story and the figures. The ladder
- * stands in the status's tone while the deal is open.
+ * What the deal's Focus card keeps behind Details: the three readings and the
+ * figures. The stage ladder opens from the stage chip in the head, and the
+ * dated story heads the History tab.
  */
 export function DealDetails({
-  tone,
   inputs,
-  onOpenHistory,
-}: Readonly<{
-  tone: ReadingTone;
-  inputs: DealStandingInputs;
-  onOpenHistory?: () => void;
-}>) {
+}: Readonly<{ inputs: DealStandingInputs }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const { deal, stages, ladder } = inputs;
-  const subs = useStageSubs(inputs);
   return (
     <>
-      <DealStageLadder
-        deal={deal}
-        stages={stages}
-        variant="bars"
-        tone={ladderTone(deal, tone)}
-        subs={subs}
-        advancing={ladder.advancing}
-        advanceRefused={ladder.advanceRefused}
-        pipelineRetired={ladder.pipelineRetired}
-        refusedReasonId={ladder.refusedReasonId}
-        onAdvance={ladder.onAdvance}
-      />
       <StandingDims
         label={t("deal.standing.dims")}
         dims={dealDims(inputs, { t, locale, zone })}
       />
-      <DealTimeline inputs={inputs} onOpenHistory={onOpenHistory} />
       <DealFigures inputs={inputs} />
     </>
   );
@@ -163,33 +139,6 @@ function closeReason(
 
 // A won deal stands on a green rung and a lost one on a grey one, whatever
 // the last reading said. An open deal stands in the verdict's colour.
-function ladderTone(deal: Deal, verdictTone: ReadingTone): ReadingTone {
-  if (deal.status === "won") {
-    return "success";
-  }
-  return deal.status === "lost" ? "neutral" : verdictTone;
-}
-
-// The line under each rung: how many days the deal spent there. The history
-// is a human's read only, so for any other reader no rung has a line.
-function useStageSubs(
-  inputs: DealStandingInputs,
-): ReadonlyMap<string, ReactNode> {
-  const { locale } = useLocale();
-  const times = useStageTimes(inputs);
-  return new Map(
-    [...(times ?? [])].map(([id, time]) => [
-      id,
-      translatePlural(
-        locale,
-        time.current ? "standing.daysNow" : "standing.days",
-        time.days,
-        { count: formatNumber(time.days, locale) },
-      ),
-    ]),
-  );
-}
-
 type Words = Readonly<{ t: Translator; locale: Locale; zone: string }>;
 
 // Momentum and risk read a deal still to be decided. Once it is won or lost

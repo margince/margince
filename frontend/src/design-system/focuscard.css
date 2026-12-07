@@ -225,3 +225,23 @@
   gap: var(--space-5);
   padding-block-start: var(--space-3);
 }
+/* A ring beside its readings behind Details; the rows go under the ring once
+   the card is too narrow for both. */
+.focus-card-readings {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+.focus-card-readings > :only-child {
+  grid-column: 1 / -1;
+}
+@container (max-width: 520px) {
+  .focus-card-readings {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .focus-card-readings > :not(:first-child) {
+    justify-self: stretch;
+  }
+}

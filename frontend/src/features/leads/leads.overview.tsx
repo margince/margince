@@ -4,8 +4,7 @@ import {
   LeadKnowCard,
   LeadQualifyPreviewCard,
 } from "./leadcards";
-import { LeadHowItStands } from "./leadhowitstands";
-import { LeadNextBar } from "./leadnext";
+import { LeadFocusCard } from "./leadfocus";
 import type { Lead, LeadWriter } from "./leads";
 import type { PromotionRecord } from "./leads.promotion";
 import { LeadScoreCard } from "./leads.score";
@@ -20,7 +19,8 @@ export function LeadOverviewPane({
   asOf,
   onOpenEmail,
   onQualify,
-  onDisqualify,
+  onEmail,
+  onLogged,
 }: Readonly<{
   lead: Lead;
   id: string;
@@ -34,27 +34,21 @@ export function LeadOverviewPane({
   asOf: string;
   onOpenEmail: (activityId: string) => void;
   onQualify: () => void;
-  onDisqualify: () => void;
+  // Opens the header's composer, the one mail the page writes.
+  onEmail?: () => void;
+  onLogged?: () => void;
 }>) {
   return (
     <>
-      {!lead.archived_at && (
-        <LeadNextBar
-          lead={lead}
-          activities={thread.activities}
-          asOf={asOf}
-          refusedReasonId={writer.readOnly ? terminalReasonId : undefined}
-          onQualify={onQualify}
-        />
-      )}
-      <LeadHowItStands
+      <LeadFocusCard
         lead={lead}
         writer={writer}
-        terminalReasonId={terminalReasonId}
         thread={thread}
         asOf={asOf}
         onQualify={onQualify}
-        onDisqualify={onDisqualify}
+        onEmail={onEmail}
+        onLogged={onLogged}
+        onOpenEmail={onOpenEmail}
       />
       <div className="lead-cards">
         <div className="lead-cards-stack">

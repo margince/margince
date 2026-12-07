@@ -33,7 +33,6 @@ import {
   closedVerdict,
   DealDetails,
   type DealStandingHead,
-  dealRisks,
 } from "./dealhowitstands";
 import { useStageTimes } from "./dealstagehistory";
 import type { DealStandingInputs } from "./dealstanding";
@@ -120,13 +119,7 @@ export function DealFocusCard({
             )
       }
       driving={focus.driving}
-      details={
-        <DealDetails
-          tone={focus.status.tone}
-          inputs={inputs}
-          onOpenHistory={onOpenHistory}
-        />
-      }
+      details={<DealDetails inputs={inputs} />}
     />
   );
 }
@@ -139,7 +132,7 @@ function openStatus(
   words: DealFocusWords,
 ): Status {
   const open = openDealVerdict(head.verdict, head.standing, inputs, words);
-  return openDealStatus(head, open, dealRisks(inputs, words), inputs, words);
+  return openDealStatus(head, open, inputs, words);
 }
 
 // Won and lost are final: the outcome and its day head the card, and what the

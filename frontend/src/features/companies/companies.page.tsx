@@ -186,9 +186,7 @@ export function CompanyPage({
       identity={company.id}
       avatarSrc={company.logo_url}
       // The best way in.
-      nameBadge={
-        <CompanyHeadLines view={view} loading={loading} />
-      }
+      nameBadge={<CompanyHeadLines view={view} loading={loading} />}
       // Where it stands, what it is to us and who may read it.
       pulse={
         <>
@@ -243,8 +241,12 @@ export function CompanyPage({
       aside={rail}
       tabs={tabs}
       // Overdue invoices stand over every tab, so no one working the account
-      // misses them, whichever deal they came for.
-      band={overdue && <OverdueWarning reading={overdue} />}
+      // misses them, whichever deal they came for. On the Overview the Focus
+      // card holds them as a step, once the account's read has landed.
+      band={
+        overdue &&
+        (tab !== "overview" || failed) && <OverdueWarning reading={overdue} />
+      }
       // The chronology is the account's story and belongs to the overview.
       // The Partner tab is a form, so it does not repeat it under itself.
       {...slots}

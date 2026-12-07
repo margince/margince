@@ -41,6 +41,15 @@ function renderNextSteps(
   render(<CompanyTaskTable view={three60} onOpenTask={onOpenTask} />);
 }
 
+// The Focus card at the top of the Overview, once the 360 has drawn it.
+function focusCard(): Promise<HTMLElement> {
+  return waitFor(() => {
+    const card = document.querySelector(".focus-card");
+    if (!(card instanceof HTMLElement)) throw new Error("no Focus card yet");
+    return card;
+  });
+}
+
 describe("company view — withheld sections", () => {
   it("says a section is hidden rather than drawing it empty", async () => {
     // Deals moved to their own tab: the card is no longer inside the
@@ -108,18 +117,24 @@ describe("company view — withheld sections", () => {
     expect(screen.queryByText(/Nobody here is your/)).toBeNull();
   });
 
-  it("says the KPI row is hidden rather than dropping it silently", async () => {
-    // The strip used to return null on ANY absent state_strip, which read the
-    // same on a caller with no grant on it as on a page still loading. A
-    // reader whose role withholds the row is told so instead of the row
-    // simply never appearing.
+  it("says the open pipeline is not shown when the strip is withheld", async () => {
+    // A caller with no grant on the strip reads that it is not shown, never
+    // an account with nothing open.
     stub(view({ sections_omitted: ["state_strip"] }));
     renderCompany();
 
-    const strip = await screen.findByRole("region", {
-      name: englishCopy["co.strip.title"],
+    const signals = await screen.findByRole("region", {
+      name: englishCopy["focus.signals"],
     });
-    expect(within(strip).getByText(englishCopy["state.withheld"])).toBeTruthy();
+    const pipeline = within(signals)
+      .getByText(englishCopy["co.strip.pipeline"])
+      .closest(".stat-card");
+    if (!(pipeline instanceof HTMLElement)) {
+      throw new Error("the open pipeline has no signal");
+    }
+    expect(
+      within(pipeline).getByText(englishCopy["record.notShown"]),
+    ).toBeTruthy();
   });
 
   it("says the health verdict is hidden rather than drawing no card", async () => {
@@ -138,13 +153,9 @@ describe("company view — withheld sections", () => {
     );
     renderCompany();
 
-    // Withheld reads as withheld in How it stands, on the word and on each
-    // dimension.
-    const call = await screen.findByRole("heading", { name: /How it stands/ });
-    const pane = call.closest(".standing-sheet");
-    if (!(pane instanceof HTMLElement)) {
-      throw new Error("How it stands has no card");
-    }
+    // Withheld reads as withheld on the Focus card, on the word and on each
+    // dimension behind Details.
+    const pane = await focusCard();
     expect(within(pane).getAllByText("Not shown").length).toBeGreaterThan(0);
     expect(
       within(pane).queryByText(englishCopy["standing.notAssessed"]),
@@ -165,11 +176,7 @@ describe("company view — withheld sections", () => {
     );
     renderCompany();
 
-    const call = await screen.findByRole("heading", { name: /How it stands/ });
-    const pane = call.closest(".standing-sheet");
-    if (!(pane instanceof HTMLElement)) {
-      throw new Error("How it stands has no card");
-    }
+    const pane = await focusCard();
     expect(
       within(pane).getAllByText(englishCopy["standing.notAssessed"]).length,
     ).toBeGreaterThan(0);
@@ -357,12 +364,7 @@ describe("company view — a section still loading is not one that failed", () =
     resolve360?.();
     // The settled read on a quiet account: the card states how it stands,
     // and the needs list stays away rather than saying nothing is owed.
-    const heading = await screen.findByRole("heading", {
-      name: /^How it stands/,
-    });
-    expect(heading.closest(".standing-sheet")?.textContent).not.toMatch(
-      /did not load/,
-    );
+    expect((await focusCard()).textContent).not.toMatch(/did not load/);
     expect(screen.queryByText(englishCopy["today.quiet"])).toBeNull();
   });
 });
@@ -375,7 +377,7 @@ describe("company view — a failed read is not an empty account", () => {
     await waitFor(() =>
       expect(screen.getByText(/this page may be incomplete/)).toBeTruthy(),
     );
-    // How it stands says it could not be read. No card claims the account has
+    // The Focus card says it could not be read. No card claims the account has
     // no contacts and no deals, which is the one thing this page does not know.
     expect(screen.getAllByText(/did not load/).length).toBeGreaterThan(0);
     expect(screen.queryByText(englishCopy["co.deals.empty"])).toBeNull();

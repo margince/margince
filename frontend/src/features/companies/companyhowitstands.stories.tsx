@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { company, company360 } from "../../testing/company.fixtures";
 import {
@@ -10,11 +11,19 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { CompanyHowItStands } from "./companyhowitstands";
+import { en } from "../../i18n/en";
+import { CompanyFocusCard } from "./companyfocus";
 
+// What waits behind the account's Focus card's Details: the three ratings as
+// a ring with their rows, then the account's time. Each story opens Details.
 const meta = {
-  title: "Records/Company 360/How it stands",
+  title: "Records/Company 360/Focus details",
   parameters: { layout: "padded" },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByText(en["focus.details"]),
+    );
+  },
 } satisfies Meta;
 export default meta;
 
@@ -78,12 +87,10 @@ function render(read: Company360, finance: Record<string, unknown> = paying) {
     });
     return (
       <StoryProviders>
-        <CompanyHowItStands
-          companyId={company.id}
+        <CompanyFocusCard
           view={read}
-          loading={false}
-          failed={false}
           onOpenTab={() => undefined}
+          onOpenTasks={() => undefined}
         />
       </StoryProviders>
     );
@@ -124,7 +131,7 @@ export const DayOnlyVisit: Story = {
 };
 
 // A new company with one open deal: one rating is that dimension's word, so
-// the headline stays unassessed and the row still shows the rating.
+// the status reads the account's activity and the row still shows the rating.
 export const OneRated: Story = {
   render: render(
     {

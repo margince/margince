@@ -22,7 +22,7 @@ The tab reads in up to three parts, each with a one-line answer: **Way in**, **W
 When you write with the contact yourself, the tab names you **You**: in the top card, on the map and in the card under it. Your own place on the map offers **Write email**, not **Use this route**, because you need no introduction to a contact you already write with. The top card's badge gives the best route's own strength, such as "Barely in contact", in the same words as the map.
 
 ### What does Reach on the Overview count?
-**Reach** on a contact's **How it stands** card counts the colleagues in touch with them. In touch means both sides wrote in the last 90 days, and the line under it names them.
+**Reach**, under **Details** on the card at the top of a contact's **Overview**, counts the colleagues in touch with them. In touch means both sides wrote in the last 90 days, and the line under it names them.
 
 A colleague who sent the contact a message with no reply follows, after "also wrote". With no colleague in touch, **Reach** reads "No two-way contact" and names who wrote. A colleague who was only copied on a mail is not named. **Your commitments** on the same card counts open tasks filed for the contact, and promises from conversations that no task holds yet. A promise counts once while its task is open and not at all once it is done, and a reminder Margince set itself never counts. When colleagues filed more tasks than the page shows, the count reads as at least that many, as in "25+ open".
 

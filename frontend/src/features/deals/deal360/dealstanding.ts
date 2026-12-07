@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The readings How it stands draws for a deal, worked out from rows the deal
+// The readings the Focus card draws for a deal, worked out from rows the deal
 // page already holds. Nothing here formats a word: each reading says what it
 // found, and dealhowitstands.tsx says it in the reader's language.
 

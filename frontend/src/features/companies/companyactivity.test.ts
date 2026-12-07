@@ -127,6 +127,21 @@ describe("an unrated account's verdict", () => {
     });
   });
 
+  // An account added days ago with nothing on it has not had time to go
+  // quiet: it reads new, never inactive.
+  it("reads an untouched new account as new, not inactive", () => {
+    expect(
+      companyActivityVerdict(
+        reading({ rung: "new", no_activity: true }),
+        words,
+      ),
+    ).toEqual({
+      word: "co.verdict.new",
+      sentence: t("co.verdict.newSince", { date: "5 Jan" }),
+      tone: "neutral",
+    });
+  });
+
   it("makes no call when the page carries no reading", () => {
     expect(companyActivityVerdict(view(), words)).toBeUndefined();
   });

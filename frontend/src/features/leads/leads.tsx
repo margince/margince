@@ -26,6 +26,8 @@ import { useLeadRenameSave } from "./leadedit";
 import { LeadPulse, LeadSubtitle } from "./leadheader";
 import { LeadHistoryTab, LeadLatestInbound } from "./leadhistory";
 import { LeadDealsTab } from "./leadraillinks";
+import { LeadStageChip } from "./leadstagechip";
+import { LeadHistoryTimeline } from "./leadtimeline";
 import "./leads.css";
 
 import { LeadActions, LeadDialogs } from "./leads.actions";
@@ -184,7 +186,19 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
       // read anything else about them.
       pulse={
         <>
-          <LeadPulse lead={lead} />
+          <LeadPulse
+            lead={lead}
+            stage={
+              <LeadStageChip
+                lead={lead}
+                writer={writer}
+                terminalReasonId={terminalReasonId}
+                asOf={asOf}
+                onQualify={() => setPressed("qualify")}
+                onDisqualify={() => setPressed("disqualify")}
+              />
+            }
+          />
           <ViewOnly
             kind="lead"
             record={lead}
@@ -256,7 +270,8 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
             asOf={asOf}
             onOpenEmail={setOpenEmail}
             onQualify={() => setPressed("qualify")}
-            onDisqualify={() => setPressed("disqualify")}
+            onEmail={() => setComposing(true)}
+            onLogged={refreshAfterTouch}
           />
         </LeadLatestInbound>
       )}
@@ -278,7 +293,10 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
         }}
       />
       {tab === "history" && (
-        <LeadHistoryTab lead={lead} onOpenEmail={setOpenEmail} />
+        <>
+          <LeadHistoryTimeline lead={lead} thread={threadQuery} asOf={asOf} />
+          <LeadHistoryTab lead={lead} onOpenEmail={setOpenEmail} />
+        </>
       )}
       {/* One drawer over the lead, whichever tab is open: the Overview
           call's own thread and the History tab's rows both open into it. */}

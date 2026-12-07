@@ -11,7 +11,7 @@ export type View = components["schemas"]["Contact360"];
 export const page = { has_more: false, next_cursor: null };
 
 // The lead moment on the meeting-prep rung: a booked meeting close enough to
-// need a brief. Typed on its own so the story rendering ContactToday directly
+// need a brief. Typed on its own so the story rendering ContactFocusCard directly
 // never has to narrow an optional field back out of the 360.
 export const meetingPrepMoment: components["schemas"]["ContactMoment"] = {
   claim_key: "meeting_prep:p-1:a-2",

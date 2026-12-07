@@ -5,7 +5,7 @@ import { stable } from "../../format/collate";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { lastUpdate } from "./projectstanding";
 
-// The project's dated moments for the How it stands axis, as data the page
+// The project's dated moments for the history's dated line, as data the page
 // words. Only what the payload dates: the start, signed contracts, won deals,
 // the next open task, the newest update and the target end. Phase moves stay
 // on the ladder and in Phase history.

@@ -13,18 +13,8 @@ import { ArchiveAction } from "../../components/archive";
 import { RecordMessenger } from "../../components/messenger/recordmessenger";
 import { useRailRename } from "../../components/railfield";
 import { useFieldsDialog } from "../../components/sectionedit";
-import {
-  snoozedDueAt,
-  TaskCompleteCheck,
-  TaskQuickActions,
-  useTaskUpdate,
-} from "../../components/taskactions";
-import {
-  currentDueFields,
-  useMoveTask,
-} from "../../components/taskduedatepick";
-import { TaskWriteFailure } from "../../components/taskwritefailure";
-import { Badge, Button } from "../../design-system/atoms";
+import { TaskCompleteCheck, useTaskUpdate } from "../../components/taskactions";
+import { Button } from "../../design-system/atoms";
 import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { QueryGate } from "../../design-system/querystates";
 import { RecordView } from "../../design-system/recordview";
@@ -33,7 +23,6 @@ import { taskWriteKeys } from "../../lib/activitykeys";
 import { useCan, useGrantRefused } from "../../lib/capability";
 import { archivedContactRow } from "../../lib/contact.queries";
 import { catalogOfRecord } from "../../lib/customfields.logic";
-import { labelFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
 import { useShortcut } from "../../lib/shortcuts";
 import { CopyRecordLink } from "../records/copyrecordlink";
@@ -56,14 +45,12 @@ import type { ProjectHealthAssessment } from "./projecthealth.queries";
 import { ProjectHealthModal } from "./projecthealthmodal";
 import { type LogDrawer, ProjectLogVerbs } from "./projectlogverbs";
 import { ProjectNewDeal } from "./projectnewdeal";
-import { ProjectNext } from "./projectnext";
 import { AssignProjectOwnerAction } from "./projectowner";
 import { AdvanceProjectModal } from "./projectphase";
 import { ProjectKeyChip } from "./projects";
-import { PHASE_LABEL, type Project, type ProjectPhase } from "./projects.form";
+import type { Project, ProjectPhase } from "./projects.form";
 import type { Commitment, Project360 } from "./projectsections";
-import { nextCommitment } from "./projectstanding";
-import { ProjectStanding } from "./projectstandingcard";
+import { ProjectStageChip } from "./projectstagechip";
 import { ProjectTabs } from "./projecttabs";
 import "./projects.css";
 import { RecordGone } from "../../components/recordgone";
@@ -73,10 +60,11 @@ import { ProjectLatestInbound } from "./project360.chronology";
 import { type ProjectDrawerKind, ProjectDrawers } from "./project360.drawers";
 import { ProjectCards } from "./projectcards";
 import { useProjectEdit } from "./projectedit";
+import { ProjectAddTask, ProjectFocusCard } from "./projectfocus";
 
 // The project page: one composite read (GET /projects/{id}/360) drawn as two
-// cards. On the left, what the project is; on the right, the next task, how it
-// stands, and the cards it rests on. What the design leaves off the page (the
+// cards. On the left, what the project is; on the right, its Focus card and the
+// cards it rests on. What the design leaves off the page (the
 // full history, the files, the companies and contacts on it) opens in a drawer.
 // `sections_omitted` marks what a card cannot show: a section the reader's role
 // cannot read says so instead of drawing an empty list.
@@ -139,7 +127,6 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
   // /activities/{id}, which asks activity:update and the activity's own row
   // authority, whatever the reader may do to the project.
   const canUpdateTask = useCan("activity", "update");
-  const nextVerbs = useNextTaskVerbs(view, taskUpdate, canUpdateTask);
   // Log in the strip and Add task in the menu open one drawer. The page holds
   // that drawer and the gate both verbs read.
   const activity = useActivityGate("project", writableTarget(project));
@@ -166,9 +153,11 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
       nameBadge={<ProjectSubtitle view={view} />}
       pulse={
         <>
-          {/* Neutral here: the phase is a fact about the project, and How
-              it stands carries the reading of how it is going. */}
-          <Badge>{t(labelFor(PHASE_LABEL, project.phase))}</Badge>
+          <ProjectStageChip
+            view={view}
+            refusedReasonId={archivedReasonId}
+            onMove={mayChange ? setMoveTo : undefined}
+          />
           {project.key && <ProjectKeyChip projectKey={project.key} dense />}
           <ProjectSharedPill projectId={project.id} />
           <ViewOnly
@@ -221,16 +210,27 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
       }
     >
       <ProjectLatestInbound projectId={project.id}>
-        <ProjectNext view={view} onOpenTask={setOpenTask} {...nextVerbs} />
+        <ProjectFocusCard
+          view={view}
+          mayChange={mayChange}
+          statement={readOnly && !canUpdateTask ? readOnlyReason : undefined}
+          refusedReasonId={archivedReasonId}
+          taskUpdate={taskUpdate}
+          canUpdateTask={canUpdateTask}
+          onOpenTask={setOpenTask}
+          onRate={() => setHealthEdit("new")}
+          add={
+            mayLog && (
+              <ProjectAddTask
+                refusedReasonId={archivedReasonId}
+                onAddTask={() => setLogDrawer("task")}
+              />
+            )
+          }
+          onOpenDocuments={() => setDrawer("documents")}
+          onOpenHistory={() => setDrawer("history")}
+        />
       </ProjectLatestInbound>
-      <ProjectStanding
-        view={view}
-        readOnly={!mayChange}
-        refusedReasonId={archivedReasonId}
-        onMove={setMoveTo}
-        onOpenDocuments={() => setDrawer("documents")}
-        onOpenHistory={() => setDrawer("history")}
-      />
       <ProjectCards
         view={view}
         canEdit={!readOnly}
@@ -282,60 +282,6 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
       )}
     </RecordView>
   );
-}
-
-// The verbs write the task at the version the commitment row carries.
-function useNextTaskVerbs(
-  view: Project360,
-  update: ReturnType<typeof useTaskUpdate>,
-  enabled: boolean,
-) {
-  const zone = useViewerZone();
-  const move = useMoveTask(update);
-  const next = nextCommitment(view);
-  if (!next || !enabled) {
-    return {};
-  }
-  return {
-    // No due date here: the bar draws its own Snooze beside Done.
-    action: (
-      <>
-        <TaskQuickActions
-          activityId={next.activityId}
-          version={next.version}
-          dueAt={null}
-          update={update}
-        />
-        <TaskWriteFailure taskId={next.activityId} update={update} />
-      </>
-    ),
-    snooze: next.dueAt
-      ? {
-          onSnooze: () => {
-            const nextDue = snoozedDueAt(
-              next.dueAt,
-              next.dueHasTime,
-              zone,
-              new Date(),
-              next.dueIntent,
-            );
-            if (nextDue)
-              void move({
-                id: next.activityId,
-                version: next.version,
-                to: nextDue,
-                back: currentDueFields(
-                  next.dueAt,
-                  next.dueHasTime,
-                  zone,
-                  next.dueIntent,
-                ),
-              });
-          },
-          pending: update.isPending,
-        }
-      : undefined,
-  };
 }
 
 function CommitmentTick({

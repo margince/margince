@@ -72,6 +72,23 @@ export const Disqualified: Story = {
   render: () => head({ status: "disqualified" }),
 };
 
+/** On the record page the status is a chip that opens the ladder. */
+export const WithStageChip: Story = {
+  render: () => {
+    installFetchStub({ "GET /me": meRoute({ lead: ["read"] }) });
+    return (
+      <StoryProviders>
+        <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <LeadPulse
+            lead={lead()}
+            stage={<span className="chip chip-dense">Contacted ▾</span>}
+          />
+        </div>
+      </StoryProviders>
+    );
+  },
+};
+
 /** A lead with neither a title nor a company draws no subtitle at all. */
 export const NoSubtitle: Story = {
   render: () => head({ title: null, company_name: null }),

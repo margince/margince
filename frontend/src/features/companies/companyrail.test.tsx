@@ -194,58 +194,6 @@ describe("the Overview's Contacts card", () => {
   });
 });
 
-describe("the Overview's Deals and projects card", () => {
-  it("lists open deals, then projects, with the amount in whole units", () => {
-    stub();
-    renderCards({
-      view: view({
-        deals: deals([
-          deal("d-1", "Fleet retrofit"),
-          deal("d-2", "Phase one licence", { status: "won" }),
-        ]),
-        projects: [
-          {
-            project_id: "pr-1",
-            name: "Depot rollout",
-            phase: "delivering",
-            target_end_date: "2026-11-30",
-            quiet: false,
-          },
-        ],
-      }),
-    });
-    const work = within(card("Deals and projects"));
-    const rows = work.getAllByRole("listitem");
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("Fleet retrofit");
-    expect(rows[0]).toHaveTextContent("€48,000");
-    expect(rows[0]).toHaveTextContent("Proposal · close 30 Sep");
-    expect(rows[1]).toHaveTextContent("Depot rollout");
-    expect(rows[1]).toHaveTextContent("Project · Delivering · ends 30 Nov");
-    expect(work.queryByText("Phase one licence")).toBeNull();
-  });
-
-  it("says nothing is open on an account with no live work", () => {
-    stub();
-    renderCards();
-    expect(
-      within(card(en["tab.dealsProjects"])).getByText(en["co.overview.noWork"]),
-    ).toBeInTheDocument();
-  });
-
-  it("opens the Deals and projects tab from its link", async () => {
-    stub();
-    const onTab = vi.fn();
-    renderCards({ onTab });
-    await userEvent.click(
-      within(card(en["tab.dealsProjects"])).getByRole("button", {
-        name: "All deals",
-      }),
-    );
-    expect(onTab).toHaveBeenCalledWith("deals");
-  });
-});
-
 describe("the Overview's Other open tasks card", () => {
   const step = (id: string, over: Record<string, unknown> = {}) => ({
     activity_id: id,

@@ -1,23 +1,20 @@
 import type { components } from "../../api/schema";
 import {
   HEALTH_DIMENSION_LABEL,
-  useHealthReason,
-  usePaymentHealth,
+  type useHealthReason,
 } from "../../components/companylookups";
-import { EmptyState, Skeleton } from "../../design-system/atoms";
-import { HowItStands } from "../../design-system/howitstands";
-import { Panel, PanelBody } from "../../design-system/panel";
-import type { HealthRating } from "../../design-system/readingtone";
-import { useRecordTimeline } from "../../design-system/recordtimeline";
+import type {
+  HealthRating,
+  ReadingTone,
+} from "../../design-system/readingtone";
+import type { RecordTimeline } from "../../design-system/recordtimeline";
 import {
   StandingDims,
   type StandingPeek,
 } from "../../design-system/standingdims";
 import { HealthRing } from "../../design-system/standingring";
 import { StandingTimeline } from "../../design-system/standingtimeline";
-import { omitted } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
-import { formatDayMonth } from "../../format/format.dates";
 import {
   type Locale,
   type PluralTranslator,
@@ -27,44 +24,36 @@ import {
 } from "../../i18n";
 import type { CompanyTab } from "../../lib/companytab";
 import { useCompanyZone } from "../../lib/companyzone";
-import { useSourceOpener } from "../../lib/opensource";
-import { latestWord } from "../../lib/standinglatest";
-import { withStandingLine } from "../../lib/standingline";
 import { activityMarks } from "../../lib/standingmarks";
 import { useViewerZone } from "../../lib/viewerzone";
-import { companyActivityVerdict } from "./companyactivity";
-import { nextBarLateness } from "./companynextbar";
-import {
-  companyDimRows,
-  companyVerdict,
-  type RatedDimension,
-} from "./companystanding";
+import { companyDimRows, type RatedDimension } from "./companystanding";
 import { companyTimeline } from "./companystanding.events";
-import { StandingFigures } from "./companystanding.figures";
 import { contactsInTouch, openDeals } from "./companystanding.peeks";
 
 type Company360 = components["schemas"]["Company360"];
 
 /**
- * How the account stands: the worst rated dimension as the word, what is owed
- * as the sentence. Then the three ratings as a ring and rows, the account's
- * time, and its four figures. Every part is read from the CRM's own rows. So
- * the sources pill never claims a model.
- *
- * While the 360 is in flight the card holds its place and no word. A neutral
- * "Not assessed" before the read lands would be a call nobody made.
+ * What sits behind the account's Focus card's Details: the three ratings as a
+ * ring with their rows, then the account's time. Every part is read from the
+ * CRM's own rows.
  */
-export function CompanyHowItStands({
-  companyId,
+export function CompanyStandingDetails({
   view,
-  loading,
-  failed,
+  dimensions,
+  withheld,
+  word,
+  tone,
+  history,
   onOpenTab,
 }: Readonly<{
-  companyId: string;
-  view?: Company360;
-  loading: boolean;
-  failed: boolean;
+  view: Company360;
+  dimensions: readonly RatedDimension[];
+  // The health section was not shown to this reader.
+  withheld: boolean;
+  // The status word and tone, which the ring's centre repeats.
+  word: string;
+  tone: ReadingTone;
+  history: RecordTimeline;
   onOpenTab?: (tab: CompanyTab) => void;
 }>) {
   const t = useT();
@@ -72,81 +61,16 @@ export function CompanyHowItStands({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const companyZone = useCompanyZone();
-  const payment = usePaymentHealth(companyId);
-  const healthReason = useHealthReason();
-  // The 360's page seeds the line; a wider zoom pages older rows from the list.
-  const openSource = useSourceOpener();
-  const history = useRecordTimeline("company", companyId, {
-    firstPage: view?.activities,
-    enabled: Boolean(view?.activities),
-  });
-  if (loading) {
-    return (
-      <Panel>
-        <PanelBody>
-          <Skeleton width="100%" height={240} />
-        </PanelBody>
-      </Panel>
-    );
-  }
-  if (failed || !view) {
-    return (
-      <Panel>
-        <PanelBody>
-          <EmptyState>{t("co.section.unavailable")}</EmptyState>
-        </PanelBody>
-      </Panel>
-    );
-  }
-  const dimensions = ratedDimensions({
-    view,
-    payment,
-    healthReason,
-    plural,
-    locale,
-  });
-  const withheld = omitted(view, "health");
-  const late = nextBarLateness(view, zone, { t, plural, locale }, companyZone);
-  const verdict = companyVerdict({
-    dimensions,
-    withheld,
-    moment: view.moment && {
-      rule: view.moment.rule,
-      why_now: late?.sentence ?? view.moment.why_now,
-    },
-    unrated: companyActivityVerdict(view, { t, locale, zone }),
-  });
-  const word = t(verdict.word);
-  const reading = withStandingLine(
-    { word, sentence: verdict.sentence, tone: verdict.tone },
-    view.standing_line,
-    { rows: history.activities, t, locale, zone, open: openSource },
-  );
   const words = { t, plural, locale, zone, companyZone };
   const { events, gap } = companyTimeline(view, words);
   const peeks: Partial<Record<RatedDimension["key"], StandingPeek>> = {
     relationship: contactsInTouch(view, words),
     commercial: openDeals(view, words),
   };
+  const openHistory = onOpenTab && (() => onOpenTab("timeline"));
   return (
-    <HowItStands
-      // Intl throws on an unparseable date, and a server one release out of
-      // step answers without `as_of`.
-      date={
-        Number.isNaN(Date.parse(view.as_of))
-          ? t("co.spine.today")
-          : formatDayMonth(view.as_of, locale, zone)
-      }
-      sources={reading.sources}
-      verdict={reading.verdict}
-      citations={reading.citations}
-      latest={latestWord(history.activities, {
-        ...words,
-        record: zone,
-        asOf: view.as_of,
-        onOpen: onOpenTab && (() => onOpenTab("timeline")),
-      })}
-      hero={
+    <>
+      <div className="focus-card-readings">
         <HealthRing
           arcs={dimensions.map((dimension) => ({
             key: dimension.key,
@@ -154,10 +78,8 @@ export function CompanyHowItStands({
             rating: dimension.rating,
           }))}
           word={word}
-          tone={verdict.tone}
+          tone={tone}
         />
-      }
-      dims={
         <StandingDims
           dims={companyDimRows(dimensions, withheld).map((row) => ({
             key: row.key,
@@ -168,38 +90,30 @@ export function CompanyHowItStands({
             peek: peeks[row.key],
           }))}
         />
-      }
-      timeline={
-        <StandingTimeline
-          label={view.company.display_name}
-          asOf={view.as_of}
-          record={zone}
-          gap={gap}
-          events={events}
-          history={history}
-          marks={activityMarks(history.activities, {
-            t,
-            locale,
-            zone,
-            record: zone,
-            asOf: view.as_of,
-            onOpen: onOpenTab && (() => onOpenTab("timeline")),
-          })}
-        />
-      }
-      figures={
-        <StandingFigures
-          companyId={companyId}
-          view={view}
-          onOpenTab={onOpenTab}
-          openDeals={peeks.commercial}
-        />
-      }
-    />
+      </div>
+      <StandingTimeline
+        label={view.company.display_name}
+        asOf={view.as_of}
+        record={zone}
+        gap={gap}
+        events={events}
+        history={history}
+        marks={activityMarks(history.activities, {
+          t,
+          locale,
+          zone,
+          record: zone,
+          asOf: view.as_of,
+          onOpen: openHistory,
+        })}
+      />
+    </>
   );
 }
 
-function ratedDimensions({
+/** The three dimensions as this page rates them: relationship and commercial
+ *  from the 360, payment from the finance summary. */
+export function ratedDimensions({
   view,
   payment,
   healthReason,

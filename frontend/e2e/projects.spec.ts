@@ -69,11 +69,10 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   await expect(
     page.getByRole("heading", { level: 1, name: "Brandt ERP" }),
   ).toBeVisible();
+  // The head's phase chip names the current phase and opens the ladder.
+  const phaseChip = page.locator(".stage-chip");
   const phase = page.getByRole("group", { name: "Phase" });
-  // The current phase is the one step rendered as text, not as a button; it
-  // also carries the days spent in it.
-  const current = phase.locator('[aria-current="step"]');
-  await expect(current).toContainText("Initiative");
+  await expect(phaseChip).toContainText("Initiative");
   // The phase history is a card on the overview. The birth row (the first
   // phase, filed by whoever created the project) is on screen without a press.
   await expect(page.getByText("Phasenverlauf")).toBeVisible();
@@ -82,9 +81,10 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
       .getByRole("region", { name: "Phasenverlauf" })
       .getByText(/Lars Brandt hat das Projekt erstellt/),
   ).toBeVisible();
-  // A new project has filed no documents, and its standing says so.
+  // A new project has filed no documents, and its Focus card's Details say so.
+  await page.locator(".focus-card-details summary").click();
   await expect(
-    page.locator(".standing-sheet").getByText("Keine angehängt"),
+    page.locator(".focus-card").getByText("Keine angehängt"),
   ).toBeVisible();
 
   // 2. Attach through the company/project group in the deal's Details drawer,
@@ -175,6 +175,7 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
     }).toPass();
   };
 
+  await page.locator(".stage-chip").click();
   await page
     .getByRole("group", { name: "Phase" })
     .getByRole("button", { name: "Won" })
@@ -204,7 +205,7 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   // 4. The win moved the project into delivery — nobody pressed a phase.
   await page.getByTestId("deal-project").click();
   await expect(page).toHaveURL(/#\/projects\/pr-new-1$/);
-  await expect(current).toContainText("In Umsetzung");
+  await expect(phaseChip).toContainText("In Umsetzung");
   await expect(visit(page, "In Umsetzung")).toBeVisible();
   // Its history row names the win that moved it, linking to the deal.
   await expect(
@@ -249,14 +250,18 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   // question, and project360.test.tsx now asserts its absence twice. An e2e
   // assertion on copy the product deliberately dropped tests nothing about the
   // relink and fails for a reason that has nothing to do with it.
+  await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+  await page.getByRole("button", { name: "Vollständiger Verlauf" }).click();
   await expect(
     page.locator(".standing-timeline-title", {
       hasText: "Kickoff mit Brandt IT",
     }),
   ).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // 6. Advance by hand: a non-closing move takes an optional reason and
   // lands in the history with it.
+  await phaseChip.click();
   await phase.getByRole("button", { name: "Im Vertrieb" }).click();
   await expect(
     page.getByRole("heading", { name: "Wechsel zu Im Vertrieb" }),
@@ -265,7 +270,7 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
     .getByTestId("project-advance-reason")
     .fill("Erweiterung wird neu verhandelt.");
   await page.getByRole("button", { name: "Wechseln" }).click();
-  await expect(current).toContainText("Im Vertrieb");
+  await expect(phaseChip).toContainText("Im Vertrieb");
   await expect(visit(page, "Im Vertrieb")).toBeVisible();
   await expect(
     page.getByText("Erweiterung wird neu verhandelt.", { exact: false }),
@@ -274,6 +279,7 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   // 7. Close with a reason. A close with no reason is refused on the reason
   // field, and the reason is what the history shows afterwards.
   // The way out reads as the verb it is, as the dialog's heading does.
+  await phaseChip.click();
   await phase.getByRole("button", { name: "Projekt abschließen" }).click();
   await expect(
     page.getByRole("heading", { name: "Projekt abschließen" }),
@@ -303,7 +309,7 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   expect(body.reason).toBe(
     "Go-live abgenommen, Hypercare an den Support übergeben.",
   );
-  await expect(current).toContainText("Abgeschlossen");
+  await expect(phaseChip).toContainText("Abgeschlossen");
   await expect(visit(page, "Abgeschlossen")).toBeVisible();
   await expect(
     visit(page, "Abgeschlossen").getByText(

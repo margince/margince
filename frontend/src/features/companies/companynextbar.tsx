@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
-import { RecordNextBar } from "../../components/latestinbound";
+import type { FocusMore, FocusStep } from "../../design-system/focuscard";
 import { taskLine, useTaskHolder } from "../../components/taskassignee";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatDueCompact } from "../../format/format.dates";
@@ -40,7 +40,7 @@ export function promisedTask(view: Company360): NextStep | undefined {
   return view.next_steps?.data.find((step) => cited.has(step.activity_id));
 }
 
-/** The task the bar draws: the moment's own when it names something owed,
+/** The task the step names: the moment's own when it names something owed,
  *  else the first open one. */
 export function nextBarTask(view: Company360): NextStep | undefined {
   return view.moment && view.moment.rule !== "nothing_needed"
@@ -49,8 +49,8 @@ export function nextBarTask(view: Company360): NextStep | undefined {
 }
 
 /**
- * How late the bar's task is, or nothing when it is on time. "How it stands"
- * reads it too, so the card's sentence and the bar's badge give one count.
+ * How late the step's task is, or nothing when it is on time. The badge and
+ * the sentence under it give one count.
  */
 export function nextBarLateness(
   view: Company360,
@@ -71,7 +71,7 @@ export function nextBarLateness(
 }
 
 /**
- * How many other open tasks stand behind the bar. Only a whole page can be
+ * How many other open tasks stand behind the step. Only a whole page can be
  * counted; a cut one would understate the list.
  */
 export function otherTasks(
@@ -85,13 +85,21 @@ export function otherTasks(
   return steps.data.length - (shown ? 1 : 0);
 }
 
+/** The account's candidate for the Focus card's step slot, and the tasks
+ *  behind it. `about` is what the moment cites. */
+export type CompanyNext = Readonly<{
+  steps: FocusStep[];
+  about: readonly string[];
+  more?: FocusMore;
+}>;
+
 /**
  * The one thing to do next on the account: the server's moment when it names
  * something owed, else the first open task. The verbs are the ones the moment
- * card always had. The bar opens what the server named or, failing that, a
+ * card always had. The step opens what the server named or, failing that, a
  * surface the page owns.
  */
-export function CompanyNextBar({
+export function useCompanyNext({
   view,
   onOpenRecord,
   onOpenTask,
@@ -105,7 +113,7 @@ export function CompanyNextBar({
   onOpenTasks: () => void;
   onDraftTo?: (contactId: string) => void;
   onLogActivity?: () => void;
-}>) {
+}>): CompanyNext {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -125,82 +133,134 @@ export function CompanyNextBar({
       : undefined;
   const task = nextBarTask(view);
   const said = nextBarLateness(view, zone, { t, plural, locale }, companyZone);
-  const lateTag = said && { label: said.badge, tone: "danger" as const };
-  // The bar's task is the account's, not the reader's: its line names who holds it.
+  // The step's task is the account's, not the reader's: its line names who holds it.
   const holder = useTaskHolder(task?.assignee_id, task?.assignee_name);
-  const heldBy = (rest: ReactNode) => (task ? taskLine([holder, rest]) : rest);
-  const count = otherTasks(view, task);
-  const others = (view.next_steps?.data ?? []).filter(
-    (step) => step.activity_id !== task?.activity_id,
+  const parts: StepParts = {
+    late: said && { label: said.badge, tone: "danger" },
+    heldBy: (rest) => (task ? taskLine([holder, rest]) : rest),
+  };
+  const more = moreTasks(
+    view,
+    task,
+    { t, plural, locale, zone, companyZone },
+    { onOpenTasks, onOpenTask },
   );
-  const more =
-    count === undefined
-      ? undefined
-      : {
-          count,
-          onOpen: onOpenTasks,
-          peek: tasksPeek(
-            others.map((step) => ({
-              id: step.activity_id,
-              subject: step.subject,
-              dueAt: step.due_at,
-              dueHasTime: step.due_has_time,
-              dueIntent: step.due_intent,
-              overdue: step.overdue,
-            })),
-            { t, plural, locale, zone, companyZone },
-            count,
-            onOpenTask,
-          ),
-        };
   if (moment) {
     const defer = momentDefer(moment, deferOf);
-    return (
-      <RecordNextBar
-        // A company moment is an owed promise, which outranks a new mail.
-        urgent
-        about={moment.evidence.map((item) => item.id)}
-        // The task the moment cites is the thing to do; the headline is the
-        // server's sentence about it, kept for a moment that cites none.
-        title={task?.subject ?? moment.headline}
-        late={lateTag}
-        detail={task && taskDetail(task)}
-        sub={heldBy(said?.sentence ?? moment.why_now)}
-        insight={momentBasis(moment)}
-        action={
-          moment.may_be_done ? (
-            <MayBeDoneVerb moment={moment} companyId={view.company.id} />
-          ) : (
-            momentVerb({ moment, onOpenRecord, fallback })
-          )
-        }
-        snooze={defer && { onSnooze: defer.onDefer, pending: defer.pending }}
-        more={more}
-      />
-    );
+    const step = momentStep(moment, task, parts, {
+      sentence: said?.sentence,
+      action: moment.may_be_done ? (
+        <MayBeDoneVerb moment={moment} companyId={view.company.id} />
+      ) : (
+        momentVerb({ moment, onOpenRecord, fallback })
+      ),
+    });
+    return {
+      steps: [
+        {
+          ...step,
+          snooze: defer && { onSnooze: defer.onDefer, pending: defer.pending },
+        },
+      ],
+      about: moment.evidence.flatMap((item) => (item.id ? [item.id] : [])),
+      more,
+    };
   }
-  return (
-    <RecordNextBar
-      // The Overview's "Last contact" tile already shows the last exchange.
-      lastExchange={false}
-      title={task?.subject}
-      late={lateTag}
-      detail={task && taskDetail(task)}
-      sub={heldBy(
-        task?.due_at
-          ? t("co.next.due", {
-              when: formatDueCompact(
-                task.due_at,
-                task.due_has_time,
-                locale,
-                zone,
-                task.due_intent,
-              ),
-            })
-          : undefined,
-      )}
-      action={task ? fallback : undefined}
-      more={more}
-    />
+  if (!task) {
+    return { steps: [], about: [], more };
+  }
+  const due =
+    task.due_at &&
+    t("co.next.due", {
+      when: formatDueCompact(
+        task.due_at,
+        task.due_has_time,
+        locale,
+        zone,
+        task.due_intent,
+      ),
+    });
+  return {
+    steps: [
+      {
+        key: `task-${task.activity_id}`,
+        kind: parts.late ? "urgent" : "task",
+        title: task.subject,
+        late: parts.late,
+        detail: taskDetail(task),
+        sub: parts.heldBy(due || undefined),
+        action: fallback,
+      },
+    ],
+    about: [],
+    more,
+  };
+}
+
+// What every candidate the account's step draws shares: how late its task is,
+// and the line naming who holds it.
+type StepParts = Readonly<{
+  late?: FocusStep["late"];
+  heldBy: (rest: ReactNode) => ReactNode;
+}>;
+
+// The moment as a step. The task it cites is the thing to do; the headline is
+// the server's sentence about it, kept for a moment that cites none.
+function momentStep(
+  moment: NonNullable<Company360["moment"]>,
+  task: NextStep | undefined,
+  { late, heldBy }: StepParts,
+  { sentence, action }: Readonly<{ sentence?: string; action: ReactNode }>,
+): FocusStep {
+  return {
+    key: `moment-${moment.rule}`,
+    // A company moment is an owed promise, which outranks a new mail.
+    kind: "urgent",
+    title: task?.subject ?? moment.headline,
+    late,
+    detail: task && taskDetail(task),
+    sub: heldBy(sentence ?? moment.why_now),
+    insight: momentBasis(moment),
+    action,
+  };
+}
+
+// The open tasks behind the step: how many, and which, naming each on hover.
+// Only a whole page can be counted, so a cut one draws no count.
+function moreTasks(
+  view: Company360,
+  shown: NextStep | undefined,
+  words: Parameters<typeof tasksPeek>[1],
+  {
+    onOpenTasks,
+    onOpenTask,
+  }: Readonly<{
+    onOpenTasks: () => void;
+    onOpenTask?: (activityId: string) => void;
+  }>,
+): FocusMore | undefined {
+  const count = otherTasks(view, shown);
+  if (count === undefined) {
+    return undefined;
+  }
+  const others = (view.next_steps?.data ?? []).filter(
+    (step) => step.activity_id !== shown?.activity_id,
   );
+  return {
+    count,
+    onOpen: onOpenTasks,
+    peek: tasksPeek(
+      others.map((step) => ({
+        id: step.activity_id,
+        subject: step.subject,
+        dueAt: step.due_at,
+        dueHasTime: step.due_has_time,
+        dueIntent: step.due_intent,
+        overdue: step.overdue,
+      })),
+      words,
+      count,
+      onOpenTask,
+    ),
+  };
 }

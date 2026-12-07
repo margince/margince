@@ -39,19 +39,6 @@ function renderSuggestionsFor(three60: unknown) {
   renderSuggestions(three60 as never);
 }
 
-// The Latest card's section and its rows, once the 360 has landed.
-function latestCard(): HTMLElement | null {
-  return (
-    screen.queryByRole("heading", { name: "Latest" })?.closest("section") ??
-    null
-  );
-}
-
-async function latestRows(): Promise<HTMLElement[]> {
-  await waitFor(() => expect(latestCard()?.querySelector("li")).toBeTruthy());
-  return Array.from(latestCard()?.querySelectorAll("li") ?? []);
-}
-
 // The page's own Tasks tab, where the advice reads.
 async function openTasks() {
   await userEvent.click(await screen.findByRole("button", { name: /^Tasks/ }));
@@ -173,7 +160,7 @@ describe("CompanyScreen — next-step suggestions", () => {
     expect(screen.queryByText(/more not shown/)).toBeNull();
   });
 
-  // An empty list would read "nothing needs you" beside a move the Next bar
+  // An empty list would read "nothing needs you" beside a move the Focus card
   // still asks for, so the Tasks tab leaves the list out.
   it("offers no advice row when the account needs nothing", async () => {
     stubFetch(companyBackstop);
@@ -349,8 +336,8 @@ describe("CompanyScreen — Ask Margince", () => {
   });
 });
 
-// The Overview is the design's inventory and nothing else: the Next bar, How
-// it stands, then its cards. Every other reading lives on the tab the design
+// The Overview is the design's inventory and nothing else: the Focus card,
+// then its cards. Every other reading lives on the tab the design
 // gives it, so a layout change is never an availability change.
 describe("CompanyScreen — the Overview and the details beside it", () => {
   it("puts the account's details beside the work, as flat groups", async () => {
@@ -368,7 +355,7 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
     expect(pane?.textContent).toContain(en["record.registration"]);
   });
 
-  it("draws the cards under How it stands, with no tasks card while none is open", async () => {
+  it("draws the cards under the Focus card, with no tasks card while none is open", async () => {
     stubFetch(companyBackstop, { company360 });
     const { container } = render(<CompanyScreen id="o-1" />);
     await screen.findByRole("heading", { name: company.display_name });
@@ -382,7 +369,7 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
         ".co-overview-grid .panel-head-flat .panel-title",
       ) ?? [],
     ).map((title) => title.textContent);
-    expect(cards).toEqual([en["tab.dealsProjects"], "Latest", "Contacts"]);
+    expect(cards).toEqual(["Contacts"]);
     for (const gone of [
       "Growth fit",
       "Signals",
@@ -432,7 +419,7 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
     expect(await screen.findByText("Runs fleet depots.")).toBeTruthy();
   });
 
-  it("titles the Next bar with the task the moment cites, not its headline", async () => {
+  it("titles the Focus card's step with the task the moment cites, not its headline", async () => {
     stubFetch(companyBackstop, {
       company360: {
         ...company360,
@@ -497,69 +484,6 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
 
   // A call or a note often carries no subject. Dropping the unsubjected rows
   // would draw "nothing logged" on an account called five times.
-  it("lists a logged call in Latest, even with no subject", async () => {
-    stubFetch(companyBackstop, {
-      company360: {
-        ...company360,
-        activities: {
-          data: [
-            {
-              id: "a-1",
-              kind: "call",
-              occurred_at: "2026-06-01T08:30:00Z",
-              direction: "inbound",
-            },
-          ],
-          page: { has_more: false, next_cursor: null },
-        },
-      },
-    });
-    render(<CompanyScreen id="o-1" />);
-    await screen.findByRole("heading", { name: company.display_name });
-
-    const rows = await latestRows();
-    expect(rows[0]?.textContent).toContain("Call");
-    expect(latestCard()?.textContent).not.toContain(en["co.recent.empty"]);
-  });
-
-  // The newest exchange is the one a reader came back for, so it leads.
-  it("lists the newest exchange first in Latest", async () => {
-    stubFetch(companyBackstop, {
-      company360: {
-        ...company360,
-        // Latest lists what already happened, so the read is dated after both.
-        as_of: "2026-06-03T09:00:00Z",
-        activities: {
-          data: [
-            {
-              id: "a-new",
-              kind: "email",
-              subject: "Rate sheet sent",
-              occurred_at: "2026-06-02T09:00:00Z",
-              direction: "outbound",
-            },
-            {
-              id: "a-old",
-              kind: "call",
-              subject: "Quarterly review",
-              occurred_at: "2026-06-01T08:30:00Z",
-              direction: "inbound",
-            },
-          ],
-          page: { has_more: false, next_cursor: null },
-        },
-      },
-    });
-    render(<CompanyScreen id="o-1" />);
-    await screen.findByRole("heading", { name: company.display_name });
-
-    const rows = await latestRows();
-    expect(rows[0]?.textContent).toContain("Rate sheet sent");
-    expect(rows[1]?.textContent).toContain("Quarterly review");
-  });
-
-  // A name and a link say somebody exists. To pick which contact to call, a
-  // reader would open all three to find the buyer. The list carries that.
   it("carries what a listed contact does and how to write to them", async () => {
     stubFetch(companyBackstop, {
       // The reader has a mailbox to send from, so the address is the

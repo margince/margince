@@ -8,8 +8,8 @@ back in touch with one that has gone quiet. Who here knows a contact, and how wa
 
 ### How cold has a company gone?
 
-The **How it stands** card on a company says how long it has been since anything happened with
-the company, until someone rates it. It counts calendar days since the company's last activity:
+The card at the top of a company's **Overview** says how long it has been since anything happened
+with the company, until someone rates it. It counts calendar days since the company's last activity:
 
 - **New**: no activity recorded yet, and the company was added under 30 days ago.
 - **Active**: under 30 days.

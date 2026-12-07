@@ -3,7 +3,7 @@
 
 import type { components } from "../../../api/schema";
 import {
-  StandingTimeline,
+  StandingTimelinePanel,
   type TimelineEvent,
   type TimelineGap,
 } from "../../../design-system/standingtimeline";
@@ -261,7 +261,7 @@ export function DealTimeline({
 }>) {
   const words = useWords();
   return (
-    <StandingTimeline
+    <StandingTimelinePanel
       label={words.t("standing.timeline.label", {
         name: inputs.deal.name,
       })}

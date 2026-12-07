@@ -160,13 +160,16 @@ export function ContactPageV2({
   const refusedReasonId = readOnlyReason ? readOnlyReasonId : undefined;
   // A live contact states its read-only sentence in the head's View only
   // pill; the archived page states it in its band.
-  const band = useWaitingDraftBand({
+  const { band, draft } = useWaitingDraftBand({
     anchor: { type: "contact", id },
     composerOpen: drawer === "composer",
     onOpen: () => openComposer(""),
     readOnlyReason: record.data?.archived_at ? readOnlyReason : undefined,
     readOnlyReasonId,
     readOnlyMore: mergedInto(record.data),
+    // A live contact's Overview holds the draft in its Focus card's step slot.
+    cardShown: tab === "overview",
+    live,
   });
 
   const archived = archivedContactRow(record);
@@ -311,6 +314,8 @@ export function ContactPageV2({
                     onAction={runAction}
                     onOpenEmail={setOpenEmail}
                     onOpenTab={openTab}
+                    draft={draft}
+                    readOnlyReason={readOnlyReason}
                     onAddTask={
                       !activity.pending && activity.refusedId === undefined
                         ? () => setDrawer("activity_task")

@@ -10,7 +10,7 @@ import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import { StoryProviders } from "../../testing/story-utils";
-import { ContactHowItStands } from "./contacthowitstands";
+import { ContactFocusCard } from "./contactfocus";
 import { meetingPrepMoment, populated } from "./contactpage.fixtures";
 
 type Contact360 = components["schemas"]["Contact360"];
@@ -23,7 +23,11 @@ afterEach(() => {
 function show(view: Contact360) {
   render(
     <StoryProviders>
-      <ContactHowItStands view={view} onOpenTab={() => undefined} />
+      <ContactFocusCard
+        view={view}
+        onAction={() => undefined}
+        onOpenTab={() => undefined}
+      />
     </StoryProviders>,
   );
 }

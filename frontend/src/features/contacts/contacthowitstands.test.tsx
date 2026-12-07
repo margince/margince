@@ -6,7 +6,7 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { OpenSourceProvider } from "../../lib/opensource";
-import { ContactHowItStands } from "./contacthowitstands";
+import { ContactFocusCard } from "./contactfocus";
 
 type Contact360 = components["schemas"]["Contact360"];
 
@@ -55,19 +55,23 @@ function standingText(view: Contact360): string {
   const { container } = render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
-        <ContactHowItStands view={view} onOpenTab={() => undefined} />
+        <ContactFocusCard
+          view={view}
+          onAction={() => undefined}
+          onOpenTab={() => undefined}
+        />
       </LocaleProvider>
     </QueryClientProvider>,
   );
   const parts = container.querySelectorAll(
-    ".standing-sheet-sentence, .pe-standing-caption",
+    ".focus-card-driver, .pe-standing-caption",
   );
   return Array.from(parts, (part) => part.textContent ?? "").join("\n");
 }
 
 afterEach(cleanup);
 
-describe("ContactHowItStands", () => {
+describe("the contact's Focus card", () => {
   it.each<[string, Contact360["relationship_changes"], string, string]>([
     [
       "the reply is newest",
@@ -107,28 +111,14 @@ describe("ContactHowItStands", () => {
   );
 });
 
-it("opens a figure's tab through the page's own tab move", () => {
-  const onOpenTab = vi.fn();
-  const { container } = render(
-    <QueryClientProvider client={new QueryClient()}>
-      <LocaleProvider initial="en">
-        <ContactHowItStands view={VIEW} onOpenTab={onOpenTab} />
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
-  const lastReply = container.querySelector(".stat-card-open");
-  if (!lastReply) throw new Error("the last-reply figure has no way in");
-  fireEvent.click(lastReply);
-  expect(onOpenTab).toHaveBeenCalledWith("timeline");
-});
-
 it("says what the newest mail said once a status line is written", () => {
   const line =
     "Dana Buyer accepted the revised offer and asked for the contract draft by Friday.";
   const { container } = render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
-        <ContactHowItStands
+        <ContactFocusCard
+          onAction={() => undefined}
           view={{
             ...VIEW,
             relationship_direction: "two_way",
@@ -143,7 +133,7 @@ it("says what the newest mail said once a status line is written", () => {
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  const sentence = container.querySelector(".standing-sheet-sentence");
+  const sentence = container.querySelector(".focus-card-driver");
   expect(sentence?.textContent).toBe(line);
   expect(container.textContent).not.toContain(
     en["contact.standing.direction.twoWay"],
@@ -170,7 +160,8 @@ it("opens the mail a status line was read from", () => {
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
         <OpenSourceProvider openSource={openSource}>
-          <ContactHowItStands
+          <ContactFocusCard
+            onAction={() => undefined}
             view={{
               ...VIEW,
               activities: {

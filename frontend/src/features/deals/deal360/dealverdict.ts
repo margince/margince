@@ -95,13 +95,6 @@ function recordedVerdict(
       tone: "warning",
     };
   }
-  if (!deal.last_activity_at) {
-    return {
-      word: t("deal.verdict.notStarted"),
-      sentence: t("deal.verdict.nothingFiled"),
-      tone: "neutral",
-    };
-  }
   return undefined;
 }
 
