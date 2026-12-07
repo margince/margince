@@ -214,7 +214,9 @@ func (s *Store) SetSyncOptions(ctx context.Context, kind string, id ids.UUID, op
 }
 
 // Unlink stops syncing the record with its channel. The channel and the notes
-// already filed stay; the link is archived so its history stays auditable.
+// already filed stay; the link is archived so its history stays auditable. A
+// record whose link is archived already answers as the first unlink did and
+// writes nothing.
 func (s *Store) Unlink(ctx context.Context, kind string, id ids.UUID) error {
 	if err := requireRecordUpdate(ctx, kind); err != nil {
 		return err
@@ -224,6 +226,9 @@ func (s *Store) Unlink(ctx context.Context, kind string, id ids.UUID) error {
 			return err
 		}
 		before, err := heldLiveLinkOf(ctx, tx, kind, id)
+		if errors.Is(err, ErrLinkNotFound) {
+			return unlinkedAlready(ctx, tx, kind, id)
+		}
 		if err != nil {
 			return err
 		}

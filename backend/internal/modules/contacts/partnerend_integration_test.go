@@ -56,8 +56,8 @@ func TestEndingAPartnerProgramKeepsTheCompanyAndStoredTerms(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertPartnershipPaired(ctx, t, e, "ending the program")
-	if err := e.store.EndPartnerProgram(ctx, id, partner.Version); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("second end: %v", err)
+	if err := e.store.EndPartnerProgram(ctx, id, partner.Version); err != nil {
+		t.Fatalf("second end = %v, want the no-op the first end leaves behind", err)
 	}
 	if _, err := e.store.GetPartner(ctx, id); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("live partner: %v", err)

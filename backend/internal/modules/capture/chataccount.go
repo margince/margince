@@ -226,6 +226,7 @@ func (s *ChannelStore) disconnectChatAccount(ctx context.Context, provider strin
 	}
 	ws := company.UUID
 	var refs connectionRefs
+	repeat := false
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var seat *ids.UUID
 		var tokenRef, eventsRef string
@@ -234,7 +235,8 @@ func (s *ChannelStore) disconnectChatAccount(ctx context.Context, provider strin
 			 WHERE id = $2 AND archived_at IS NULL AND `+chatAccountRow+` FOR UPDATE`, provider, id).
 			Scan(&seat, &tokenRef, &eventsRef)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return apperrors.ErrNotFound
+			repeat = true
+			return refuseUnlessDisconnected(ctx, tx, "id = $2 AND "+chatAccountRow, provider, id)
 		}
 		if err != nil {
 			return err
@@ -264,7 +266,24 @@ func (s *ChannelStore) disconnectChatAccount(ctx context.Context, provider strin
 	if err != nil {
 		return fmt.Errorf("capture: disconnecting a %s connection: %w", provider, err)
 	}
-	s.destroyDetached(ctx, ws, provider+"-disconnected", refs.token, refs.events)
+	if !repeat {
+		s.destroyDetached(ctx, ws, provider+"-disconnected", refs.token, refs.events)
+	}
+	return nil
+}
+
+// refuseUnlessDisconnected answers a disconnect that found no live connection.
+// A connection disconnected before makes it a no-op that writes nothing, and a
+// connection that never existed stays ErrNotFound. where selects the connection.
+func refuseUnlessDisconnected(ctx context.Context, tx pgx.Tx, where string, args ...any) error {
+	var disconnected bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channel_connection WHERE archived_at IS NOT NULL AND `+where+`)`,
+		args...).Scan(&disconnected); err != nil {
+		return err
+	}
+	if !disconnected {
+		return apperrors.ErrNotFound
+	}
 	return nil
 }
 
@@ -289,6 +308,7 @@ func (s *ChannelStore) changeChatAccountVisibility(ctx context.Context, provider
 		if err := tx.QueryRow(ctx, `SELECT seat_id FROM channel_connection
 			 WHERE id = $2 AND archived_at IS NULL AND `+chatAccountRow+` FOR UPDATE`, provider, id).Scan(&seat); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
+				// Not record_archived: no endpoint reads a disconnected account.
 				return apperrors.ErrNotFound
 			}
 			return err

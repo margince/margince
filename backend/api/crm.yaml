@@ -82,6 +82,12 @@ openapi: 3.1.0
 #     at its next poll of the feed, and `backend/gates/modelroutes_test.go` holds the SPA's copy
 #     to this one in both directions. It is a claim about the handler: read the handler before
 #     you add or remove one.
+#   - `x-archives: true | false` on EVERY delete — whether the handler sets `archived_at` on the
+#     row its path names, so the row stays. An archiving delete follows the archived-record rule:
+#     a repeat answers the first 2xx and writes nothing, and an archived parent in its path answers
+#     `409 record_archived`. TestEveryArchiveOperationHasAFixture fails a delete without the mark,
+#     and TestEveryArchivedRecordAnswersTheSameWay proves the rule for every `true`. It is a claim
+#     about the store: read the write before you set it.
 #
 # Deferred areas (NOT specified here — see data-model.md §12): sequences/cadences,
 # telephony/click-to-call, the dedicated embedding store, workflow-run records.
@@ -1284,6 +1290,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: revokePassport
+      x-archives: false
       security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport (x-agent-access: human-only)
       x-agent-access: human-only
       x-human-only-reason: security
@@ -1305,6 +1312,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: releasePassportAppBinding
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -1994,6 +2002,7 @@ paths:
     delete:
       tags: [Contacts]
       operationId: archiveContact
+      x-archives: true
       summary: Archive (soft-delete) a contact.
       description: |
         Sets `archived_at`, removes from default lists, retains in audit; the row is
@@ -2286,6 +2295,7 @@ paths:
     delete:
       tags: [Contacts]
       operationId: restoreRelationshipNudge
+      x-archives: false
       x-mcp-tool: { verb: restore_relationship_nudge, router: change_attention, action: restore_nudge, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Put a set-aside contact back on the lane (the undo behind the dismiss verb).
@@ -2758,6 +2768,7 @@ paths:
     delete:
       tags: [Contacts]
       operationId: restoreContactMoment
+      x-archives: false
       x-mcp-tool: { verb: restore_contact_moment, router: change_attention, action: restore_contact_moment, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Show a dismissed moment again, the undo behind "Not now".
@@ -3523,6 +3534,7 @@ paths:
     delete:
       tags: [Integrations]
       operationId: disconnectProvider
+      x-archives: false
       x-mcp-tool: { verb: disconnect_provider, router: change_settings, action: disconnect_provider, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Disconnect a provider and destroy its sealed credential.
@@ -3543,6 +3555,7 @@ paths:
     delete:
       tags: [Integrations]
       operationId: deleteProviderData
+      x-archives: false
       x-agent-access: human-only
       x-human-only-reason: security   # removes data for good
       security: [{ cookieAuth: [] }]
@@ -3916,6 +3929,7 @@ paths:
     delete:
       tags: [Companies]
       operationId: archiveCompany
+      x-archives: true
       summary: Archive (soft-delete) a company.
       x-mcp-tool: { verb: archive_record, record_type: company, tier: auto_execute, scope: write }
       parameters:
@@ -5079,6 +5093,7 @@ paths:
     delete:
       tags: [Companies]
       operationId: restoreCompanySuggestion
+      x-archives: false
       x-mcp-tool: { verb: restore_company_suggestion, router: change_attention, action: restore_company_suggestion, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Show a dismissed suggestion or moment again, the undo behind "Not now".
@@ -5329,10 +5344,11 @@ paths:
     delete:
       tags: [Companies, Partners]
       operationId: endPartnerProgram
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: end_partner_program, router: change_settings, action: end_partner_program, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: End the partner program while keeping the company and commission history.
-      description: Retires the partner extension. Company update authority is required. Existing terms and commission entries stay on record. The partner relationship type is removed in the same transaction; other relationship types stay.
+      description: Retires the partner extension. Company update authority is required. Existing terms and commission entries stay on record. The partner relationship type is removed in the same transaction; other relationship types stay. An archived company answers `409 record_archived`. Ending a program that has already ended answers `204` again, writes nothing and skips `If-Match`; a company that never had a program answers `404`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -5892,6 +5908,7 @@ paths:
     delete:
       tags: [Finance]
       operationId: disconnectFinanceSource
+      x-archives: false
       x-mcp-tool: { verb: disconnect_finance_source, router: change_settings, action: disconnect_finance_source, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Disconnect the accounting source (admin/ops).
@@ -5980,6 +5997,7 @@ paths:
     delete:
       tags: [Finance]
       operationId: unlinkFinanceSourceCustomer
+      x-archives: true
       x-mcp-tool: { verb: unlink_finance_customer, router: change_settings, action: unlink_finance_customer, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Remove a customer's link (admin/ops).
@@ -6318,6 +6336,7 @@ paths:
     delete:
       tags: [Partners]
       operationId: deletePartnerStage
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security   # removes a stage for good, with no archive to undo it
@@ -7197,6 +7216,7 @@ paths:
     delete:
       tags: [Deals]
       operationId: archiveDeal
+      x-archives: true
       summary: Archive (soft-delete) a deal.
       x-mcp-tool: { verb: archive_record, record_type: deal, tier: auto_execute, scope: write }
       parameters:
@@ -7466,8 +7486,9 @@ paths:
         refused with `409` when the
         deals name different companies (merge the companies first), when both hold a live
         commission, an open legal review, a live chat link or an open Deal Room, or when A is
-        already merged away (the answer names where it went). It answers `422` for a merge into
-        itself or into a deal that is archived.
+        already merged away (the answer names where it went). A or B archived without being
+        merged away answers `409 record_archived`. It answers `422` for a merge into itself (`merge_self`) or into a
+        deal that was merged away (`merged_target`).
 
         **Not reversible.** A merged-away deal cannot be restored: its offers and contracts now
         belong to the survivor.
@@ -7642,6 +7663,7 @@ paths:
     delete:
       tags: [Deals]
       operationId: removeDealLine
+      x-archives: false
       x-mcp-tool: { verb: remove_deal_line, router: change_offers, action: remove_deal_line, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Remove one line of a deal. The last line removed leaves the deal unpriced, in `lines` mode.
@@ -8452,6 +8474,7 @@ paths:
     delete:
       tags: [Projects]
       operationId: archiveProject
+      x-archives: true
       summary: Archive a project (soft delete; archive is the delete).
       description: |
         Archives the project and its phase history, and frees its key for reuse. It does NOT
@@ -8747,7 +8770,11 @@ paths:
     delete:
       tags: [Projects]
       operationId: removeProjectStakeholder
+      x-archives: true
       summary: Detach a contact from a project (archives the edge).
+      description: |
+        A contact detached already answers `204` again and writes nothing; a contact that was
+        never on the project answers `404`. An archived project answers `409 record_archived`.
       x-mcp-tool: { verb: change_record_parts, tier: auto_execute, scope: write }
       parameters:
         - $ref: '#/components/parameters/ApprovalToken'
@@ -8756,6 +8783,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /projects/{id}/companies:
@@ -8796,11 +8824,14 @@ paths:
     delete:
       tags: [Projects]
       operationId: removeProjectCompany
+      x-archives: true
       summary: Take a company off a project (archives the edge).
       description: |
         The company keeps every record it owns; only its place on this project ends. Taking the
         LAST company off a project is refused: a project no company is on is work nobody is doing,
         and it would vanish from every company page that could lead a reader back to it.
+        A company taken off already answers `204` again and writes nothing; a company that was
+        never on the project answers `404`. An archived project answers `409 record_archived`.
       x-mcp-tool: { verb: change_record_parts, tier: auto_execute, scope: write }
       parameters:
         - $ref: '#/components/parameters/ApprovalToken'
@@ -8809,6 +8840,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   # ---------------------------- /pipelines ----------------------------------
@@ -8901,6 +8933,7 @@ paths:
     delete:
       tags: [Pipelines]
       operationId: archivePipeline
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: archive_pipeline, router: change_settings, action: archive_pipeline, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Retire a pipeline (soft delete; archive is the delete).
@@ -9152,6 +9185,7 @@ paths:
     delete:
       tags: [Pipelines]
       operationId: archiveStage
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: archive_stage, router: change_settings, action: archive_stage, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Remove a stage from its pipeline (soft delete; archive is the delete).
@@ -9427,6 +9461,7 @@ paths:
         the wrong shape. `criterion_key_taken` when a key you sent matches a LIVE
         criterion of the stage; archiving one frees its key for reuse, and both
         rows survive so the older evidence stays legible.
+        An archived stage answers `409 record_archived`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -9443,7 +9478,19 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/IdempotencyKeyRefused' }
+        '409':
+          description: |
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the stage is archived.
+          headers:
+            Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '503': { $ref: '#/components/responses/RetryLater' }
 
@@ -9465,6 +9512,7 @@ paths:
         criterion by key across an edit, so changing it would silently orphan every
         claim already recorded against it. Archive the criterion and add a new one
         under the new key instead.
+        An archived stage answers `409 record_archived`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -9486,6 +9534,7 @@ paths:
     delete:
       tags: [Pipelines]
       operationId: archiveStageExitCriterion
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: archive_exit_criterion, router: change_settings, action: archive_exit_criterion, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Remove a criterion from its stage (soft delete; archive is the delete).
@@ -9493,6 +9542,7 @@ paths:
         Requires `pipeline:update`. Archiving rather than deleting is what keeps
         recorded evidence readable: a claim references the criterion it settled.
         The surviving criteria shift down so `position` stays contiguous.
+        An archived stage answers `409 record_archived`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -10049,6 +10099,7 @@ paths:
     delete:
       tags: [Activities]
       operationId: archiveActivity
+      x-archives: true
       x-mcp-tool: { verb: archive_record, record_type: activity, tier: auto_execute, scope: write }
       summary: Archive (soft-delete) an activity.
       parameters:
@@ -10242,7 +10293,8 @@ paths:
         The write is pinned with `If-Match`. A task someone took first, a task that is done, a
         task that is not a task and a website-inquiry task (which has its own take through
         `POST /activities/{id}/inquiry-assignment`) answer `409`. A caller who may not change
-        tasks answers `403`, and a task the caller cannot see `404`.
+        tasks answers `403`, a task the caller cannot see `404`, and an archived task the caller
+        can see `409 record_archived`. A stale `If-Match` answers `409 version_skew`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -10253,7 +10305,7 @@ paths:
               schema: { $ref: '#/components/schemas/Activity' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/VersionConflict' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '423': { $ref: '#/components/responses/RetentionHeld' }
 
@@ -10307,6 +10359,7 @@ paths:
     delete:
       tags: [Activities]
       operationId: clearActivityDisposition
+      x-archives: false
       x-mcp-tool: { verb: clear_activity_disposition, router: change_activities, action: bring_back, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Pick the message back up (the undo behind every set-aside verb).
@@ -10803,6 +10856,7 @@ paths:
     delete:
       tags: [Links]
       operationId: deleteRecordLink
+      x-archives: false
       x-agent-access: human-only
       x-human-only-reason: security   # a reader decides which records are linked
       security: [{ cookieAuth: [] }]
@@ -11844,6 +11898,7 @@ paths:
     delete:
       tags: [Activities]
       operationId: discardMailDraft
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Discard one of the caller's unsent messages.
       x-mcp-tool: { verb: discard_mail_draft, router: change_activities, action: discard_draft, tier: auto_execute, scope: write, served_by: route }
@@ -12487,6 +12542,7 @@ paths:
     delete:
       tags: [Activities]
       operationId: deleteSchedulingTeamLink
+      x-archives: false
       security: [ { cookieAuth: [] } ]   # human session only: a team link publishes colleagues' joint free time
       x-agent-access: human-only
       x-human-only-reason: security
@@ -13751,7 +13807,7 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: update_automation, router: change_settings, action: update_automation, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Update params or flip status (enable / pause).
-      description: Re-parameterize, rename, or flip `status` between `enabled` and `paused`. This is how the editor's toggle maps to the contract (no separate enable/pause verbs).
+      description: Re-parameterize, rename, or flip `status` between `enabled` and `paused`. This is how the editor's toggle maps to the contract (no separate enable/pause verbs). A deleted automation answers `409 record_archived`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -13766,15 +13822,18 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Automation' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '503': { $ref: '#/components/responses/WebsiteFormBusy' }
 
     delete:
       tags: [Automations]
       operationId: deleteAutomation
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: archive_automation, router: change_settings, action: archive_automation, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Delete an automation instance.
+      description: Archives the instance, so it stops firing and its runs keep their referent. Deleting an automation that is already deleted answers `204` again and writes nothing.
       responses:
         '204': { description: Deleted. }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -14313,7 +14372,8 @@ paths:
       summary: Update a lead (partial).
       description: |
         A `project_id` that names a project the caller cannot read answers 422 naming `project_id`,
-        the same for a missing record and for one hidden by row scope.
+        the same for a missing record and for one hidden by row scope. An archived lead answers
+        `409 record_archived`.
       x-mcp-tool: { verb: update_record, record_type: lead, tier: auto_execute, scope: write }
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -14335,6 +14395,7 @@ paths:
             A live contact holds the new email or LinkedIn profile (`contact_holds_email`).
             `existing_id` names the contact and `field` the key that matched, only when the caller
             can read the contact.
+            An archived lead answers `record_archived`.
           headers:
             Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
           content:
@@ -14345,8 +14406,9 @@ paths:
     delete:
       tags: [Leads]
       operationId: disqualifyLead
+      x-archives: true
       summary: Disqualify (soft-archive) a lead, with a reason.
-      description: Sets `archived_at` + `status=disqualified` and records the reason and note; still fetchable by id.
+      description: Sets `archived_at` + `status=disqualified` and records the reason and note; still fetchable by id. A lead that is already archived answers `200` with the lead and writes nothing.
       x-mcp-tool: { verb: disqualify_lead, record_type: lead, tier: auto_execute, scope: write }
       requestBody:
         required: false
@@ -14889,6 +14951,7 @@ paths:
     delete:
       tags: [Leads]
       operationId: clearLeadManualSignal
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: clear_lead_manual_signal, router: change_state, action: clear_lead_signal, tier: auto_execute, scope: write, served_by: route }
       summary: Withdraw a manual scoring factor.
@@ -14987,6 +15050,7 @@ paths:
     delete:
       tags: [Leads]
       operationId: deleteLeadOrigin
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: delete_lead_origin, router: change_settings, action: delete_lead_origin, tier: auto_execute, scope: write, served_by: route }
       summary: Remove a lead origin nothing uses.
@@ -15408,6 +15472,7 @@ paths:
     delete:
       tags: [Assignments]
       operationId: archiveRecordAssignment
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: archive_record_assignment, router: change_access, action: end_assignment, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: End a responsibility, keeping it in history.
@@ -15488,6 +15553,7 @@ paths:
     delete:
       tags: [Leads]
       operationId: deleteLeadDisqualifyReason
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: delete_lead_disqualify_reason, router: change_settings, action: delete_disqualify_reason, tier: auto_execute, scope: write, served_by: route }
       summary: Remove a disqualification reason no lead carries.
@@ -15618,6 +15684,7 @@ paths:
     delete:
       tags: [Relationships]
       operationId: archiveRelationship
+      x-archives: true
       x-mcp-tool: { verb: archive_record, record_type: relationship, tier: auto_execute, scope: write }
       summary: Archive (soft-delete) a relationship.
       parameters:
@@ -15750,6 +15817,7 @@ paths:
     delete:
       tags: [Lists]
       operationId: archiveList
+      x-archives: true
       x-mcp-tool: { verb: change_lists, record_type: list, tier: auto_execute, scope: write }
       summary: Archive a list. Its members and history stay, read-only.
       responses:
@@ -16771,6 +16839,7 @@ paths:
       tags:
       - Reports
       operationId: archiveReportingReport
+      x-archives: true
       summary: Archive reporting report
       responses:
         '200':
@@ -16858,6 +16927,7 @@ paths:
       tags:
       - Reports
       operationId: discardReportingReportDraft
+      x-archives: false
       summary: Discard a reporting report draft
       description: Removes the draft. The published revision is unchanged.
       responses:
@@ -17472,6 +17542,7 @@ paths:
     delete:
       tags: [Reports]
       operationId: discardSalesGoalDraft
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       summary: Discard the shared draft and keep the published goals.
       x-agent-access: human-only
@@ -18056,6 +18127,7 @@ paths:
     delete:
       tags: [Views]
       operationId: archiveSavedView
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: archive_saved_view, router: change_settings, action: archive_saved_view, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Archive a saved view.
@@ -18378,6 +18450,7 @@ paths:
     delete:
       tags: [Connectors]
       operationId: disconnectChannel
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: disconnect_channel, router: change_capture, action: disconnect_channel, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Disconnect a messaging channel (archives the binding and destroys the credential).
@@ -18385,6 +18458,7 @@ paths:
         Archives the connection as `disconnected` (which is what stops ingress, since only a
         live `connected` binding is polled) and destroys the sealed bot token and events secret. Already-captured
         activities are retained: disconnecting stops capture, it does not erase history.
+        A second disconnect answers `204` again and writes nothing.
       responses:
         '204': { description: Disconnected. }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -18432,6 +18506,7 @@ paths:
     delete:
       tags: [Connectors]
       operationId: disconnectTelegramBusinessConnection
+      x-archives: true
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -18439,7 +18514,7 @@ paths:
       description: |
         Archives the link. It holds no credential, so nothing is destroyed, and what the
         account's chats already filed stays. If the owner links the bot again, the new link
-        waits for approval.
+        waits for approval. A second disconnect answers `204` again and writes nothing.
       responses:
         '204': { description: Disconnected. }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -18948,13 +19023,15 @@ paths:
     delete:
       tags: [Connectors]
       operationId: disconnectWhatsAppConnection
+      x-archives: true
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
       summary: Disconnect a WhatsApp Business number from your company.
       description: |
         Archives the connection and destroys the sealed secrets. From then on the webhook route
-        stores nothing for the number. What its chats already filed stays.
+        stores nothing for the number. What its chats already filed stays. A second disconnect
+        answers `204` again and writes nothing.
       responses:
         '204': { description: Disconnected. }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -19143,13 +19220,15 @@ paths:
     delete:
       tags: [Connectors]
       operationId: disconnectZaloOAConnection
+      x-archives: true
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
       summary: Disconnect a Zalo Official Account from your company.
       description: |
         Archives the connection and destroys the sealed secrets. From then on the webhook route
-        stores nothing for the Official Account. What its chats already filed stays.
+        stores nothing for the Official Account. What its chats already filed stays. A second
+        disconnect answers `204` again and writes nothing.
       responses:
         '204': { description: Disconnected. }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -19492,6 +19571,7 @@ paths:
     delete:
       tags: [Connectors]
       operationId: disconnectMessengerService
+      x-archives: false
       x-agent-access: human-only
       x-human-only-reason: covered
       security: [{ cookieAuth: [] }]
@@ -19655,6 +19735,7 @@ paths:
       tags:
         - "Connectors"
       operationId: "disconnectMessengerIdentity"
+      x-archives: false
       x-agent-access: "human-only"
       x-human-only-reason: "covered"
       security:
@@ -20014,6 +20095,7 @@ paths:
         -
           cookieAuth: []
       summary: "Send once under the participant’s reviewed audience."
+      description: "An archived record the caller can see answers `409 record_archived`, and nothing is sent."
       requestBody:
         required: true
         content:
@@ -20252,6 +20334,7 @@ paths:
     delete:
       tags: [Connectors]
       operationId: unlinkChannel
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: unlink_channel, router: change_capture, action: unlink_channel, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Stop syncing a record with its chat channel.
@@ -20259,6 +20342,8 @@ paths:
         Margince stops posting and reading. The channel and its messages stay in the chat, and the
         notes already filed stay on the record. Linking the same channel again later files no
         summary twice.
+        A record whose link is gone already answers `204` again and writes nothing; a record that
+        never had a link answers `404`.
       responses:
         '204': { description: Unlinked. }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -20804,6 +20889,7 @@ paths:
     delete:
       tags: [WebForms]
       operationId: archiveWebForm
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: archive_web_form, router: change_settings, action: archive_web_form, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Archive a website form; its address stops taking submissions.
@@ -21066,6 +21152,7 @@ paths:
     delete:
       tags: [Webhooks]
       operationId: archiveWebhookSubscription
+      x-archives: true
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -21358,6 +21445,7 @@ paths:
     delete:
       tags: [Tags]
       operationId: archiveTag
+      x-archives: true
       x-mcp-tool: { verb: archive_tag, record_type: tag, tier: auto_execute, scope: write }
       summary: Archive a tag.
       description: |
@@ -21513,6 +21601,7 @@ paths:
     delete:
       tags: [Tags]
       operationId: removeTag
+      x-archives: false
       x-mcp-tool: { verb: remove_tag, tier: auto_execute, scope: write }
       summary: Take one tag off one entity, leaving the tag itself in place.
       description: |
@@ -22671,6 +22760,7 @@ paths:
     delete:
       tags: [Companies]
       operationId: deleteAnchorCompanyLogo
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: delete_anchor_company_logo, router: change_settings, action: remove_own_logo, tier: auto_execute, scope: write, served_by: route }
       summary: Take the installation's own company logo off the record.
@@ -22763,6 +22853,7 @@ paths:
     delete:
       tags: [Companies]
       operationId: deleteAnchorCompanyLogoIcon
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: delete_anchor_company_logo_icon, router: change_settings, action: remove_own_logo_icon, tier: auto_execute, scope: write, served_by: route }
       summary: Take the installation's own square logo icon off the record.
@@ -23017,6 +23108,7 @@ paths:
     delete:
       tags: [Companies]
       operationId: deleteLegalEntityLogo
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: delete_legal_entity_logo, router: change_settings, action: remove_legal_entity_logo, tier: auto_execute, scope: write, served_by: route }
       summary: Take a legal entity's logo off.
@@ -23537,6 +23629,7 @@ paths:
     delete:
       tags: [Capture]
       operationId: deleteCaptureExclusion
+      x-archives: false
       summary: Lift an exclusion.
       description: |
         A company rule by admin or ops; a user rule by the user it names. Mail from the address or
@@ -23851,6 +23944,7 @@ paths:
     delete:
       tags: [Capture]
       operationId: deleteCaptureSenderDecision
+      x-archives: false
       summary: Withdraw your decision and hand the sender back to the classifier.
       x-mcp-tool: { verb: withdraw_capture_sender_decision, router: change_capture, action: withdraw_sender_decision, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
@@ -23955,6 +24049,7 @@ paths:
     delete:
       tags: [Capture]
       operationId: deleteCaptureCounterpartyHold
+      x-archives: false
       summary: Lift a counterparty hold.
       description: |
         The caller's own hold; another seat's answers 404, so the existence of one stays hidden.
@@ -24034,6 +24129,7 @@ paths:
     delete:
       tags: [Capture]
       operationId: deleteCaptureOwnerIdentity
+      x-archives: false
       summary: Withdraw one of your own addresses.
       description: |
         Yours alone to withdraw. Mail naming the address is judged like any other sender from the
@@ -24147,6 +24243,7 @@ paths:
     delete:
       tags: [Capture]
       operationId: restoreUnroutedAddress
+      x-archives: false
       summary: Take back "not mine" for an address.
       description: The address is counted again when mail to it is still unjudged. Idempotent.
       x-agent-access: human-only
@@ -24168,6 +24265,7 @@ paths:
     delete:
       tags: [Capture]
       operationId: deleteWorkspaceEmailDomain
+      x-archives: false
       summary: Stop treating a domain as your company's own.
       description: |
         Removes the domain. Mail among its addresses is captured again from the next message on;
@@ -24928,6 +25026,7 @@ paths:
     delete:
       tags: [Capture]
       operationId: cancelConnectorBackfill
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: cancel_connector_backfill, router: change_capture, action: cancel_backfill, tier: auto_execute, scope: write, served_by: route }
       summary: Cancel a running backfill (captured rows are retained).
@@ -25482,6 +25581,7 @@ paths:
     delete:
       tags: [Brief]
       operationId: unpinWorklistRow
+      x-archives: false
       x-mcp-tool: { verb: unpin_worklist_row, router: change_attention, action: unpin_row, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Let the ranking have the row back (the undo behind the pin).
@@ -26091,6 +26191,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: deleteGoogleDirectory
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -26355,6 +26456,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: deleteAgentClient
+      x-archives: false
       security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport
       x-agent-access: human-only
       x-human-only-reason: security
@@ -26554,6 +26656,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: deleteOauthApp
+      x-archives: false
       security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport
       x-agent-access: human-only
       x-human-only-reason: security
@@ -27060,6 +27163,7 @@ paths:
     delete:
       tags: [Capture]
       operationId: removeConsumerMailDomain
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: remove_consumer_mail_domain, router: change_capture, action: remove_consumer_mail_domain, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Withdraw a consumer-mail list entry (admin/ops).
@@ -28134,6 +28238,7 @@ paths:
     delete:
       tags: [AI]
       operationId: deleteAiProviderKey
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -30771,6 +30876,7 @@ paths:
     delete:
       tags: [Compliance]
       operationId: archiveConsentPurpose
+      x-archives: true
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -31349,6 +31455,7 @@ paths:
     delete:
       tags: [Compliance]
       operationId: deleteRetentionPolicy
+      x-archives: false
       security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport
       x-agent-access: human-only
       x-human-only-reason: security
@@ -32416,6 +32523,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: withdrawOwnershipRequest
+      x-archives: false
       x-mcp-tool: { verb: withdraw_ownership_request, router: change_access, action: withdraw_ownership_request, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Withdraw the caller's open request to be handed this record.
@@ -32494,6 +32602,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: withdrawEditAccessRequest
+      x-archives: false
       x-mcp-tool: { verb: withdraw_edit_access_request, router: change_access, action: withdraw_edit_access_request, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Withdraw the caller's open request for edit access to this record.
@@ -32580,6 +32689,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: withdrawOwnershipOffer
+      x-archives: false
       x-mcp-tool: { verb: withdraw_ownership_offer, router: change_access, action: withdraw_ownership_offer, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Withdraw the caller's open offer of this record.
@@ -32711,6 +32821,7 @@ paths:
     delete:
       tags: [Access]
       operationId: revokeRecordGrant
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Revoke a manual record grant.
       description: |
@@ -33654,6 +33765,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: revokeUserSession
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -33677,6 +33789,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: removeUserMfa
+      x-archives: false
       security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport (x-agent-access: human-only)
       x-agent-access: human-only
       x-human-only-reason: security
@@ -34432,6 +34545,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: removeTeamMember
+      x-archives: false
       x-mcp-tool: { verb: remove_team_member, router: change_access, action: remove_team_member, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Take a member off a team. Admin only; idempotent.
@@ -34536,6 +34650,7 @@ paths:
     delete:
       tags: [Voice]
       operationId: deleteVoiceProfile
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: archive_voice_profile, router: change_my_settings, action: archive_voice_profile, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Archive the calling user's Voice DNA and stop its use in drafts.
@@ -34591,6 +34706,7 @@ paths:
         Idempotent on `source_ref`. Transcript inputs are speaker-filtered to the supplied owner label;
         other speakers contribute zero words. V1 accepts text/transcript formats only, never binary
         documents. Ingest updates the meter and marks a built profile stale but makes no model call.
+        An archived profile answers `409 record_archived`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -34611,7 +34727,19 @@ paths:
                   summary: { $ref: '#/components/schemas/VoiceCorpusSummary' }
                   ingest_stats: { $ref: '#/components/schemas/VoiceIngestStats' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/IdempotencyKeyRefused' }
+        '409':
+          description: |
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the profile is archived.
+          headers:
+            Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '422':
           description: |
             Unusable input. details.errors[].code is stable and voiceable:
@@ -34682,6 +34810,7 @@ paths:
 
         Human-only for security: reading a mailbox into a voice profile is the owner's own
         decision, made by pressing the button.
+        An archived profile answers `409 record_archived`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       responses:
@@ -34692,7 +34821,19 @@ paths:
               schema: { $ref: '#/components/schemas/VoiceSentMailLearned' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/IdempotencyKeyRefused' }
+        '409':
+          description: |
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the profile is archived.
+          headers:
+            Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '503': { $ref: '#/components/responses/RetryLater' }
 
@@ -34709,6 +34850,7 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: update_voice_source, router: change_my_settings, action: update_voice_source, tier: auto_execute, scope: write, served_by: route }
       summary: Exclude/re-include a source or change its weight without rebuilding inline.
+      description: A removed source, and any source of an archived profile, answers `409 record_archived`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -34728,14 +34870,20 @@ paths:
                   source: { $ref: '#/components/schemas/VoiceCorpusSource' }
                   summary: { $ref: '#/components/schemas/VoiceCorpusSummary' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
     delete:
       tags: [Voice]
       operationId: deleteVoiceCorpusSource
+      x-archives: true
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security   # removes data for good
       summary: Permanently remove one retained source and mark any active artifact stale.
+      description: |
+        Removing a source that is already removed answers `200` with the removed source, writes nothing
+        and skips `If-Match`. Any source of an archived profile answers `409 record_archived`, a removed
+        one too.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -35098,6 +35246,7 @@ paths:
     delete:
       tags: [Offers]
       operationId: archiveProduct
+      x-archives: true
       summary: Archive (soft-delete) a product. Lines referencing it survive with their snapshot.
       x-mcp-tool: { verb: archive_record, record_type: product, tier: auto_execute, scope: write }
       parameters:
@@ -35170,6 +35319,7 @@ paths:
     delete:
       tags: [Offers]
       operationId: deleteProductTranslation
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security   # removes a language's text for good, with no archive to undo it
@@ -35329,6 +35479,7 @@ paths:
     delete:
       tags: [Deals]
       operationId: archiveDealRoom
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Archive a Deal Room, ending buyer access.
       description: |
@@ -35744,6 +35895,7 @@ paths:
         room's `deal_id`); any other id is 404. The attachment row is the exact
         version the buyer will be shown. The buyer sees it at once, so an agent spends
         `send` on it. Refused once the room can no longer reach a buyer.
+        An archived room answers `409 record_archived`.
       x-mcp-tool: { verb: add_deal_room_document, router: send_outbound, action: add_room_document, tier: auto_execute, scope: send, served_by: route, ask_user_first: true }
       requestBody:
         required: true
@@ -35774,7 +35926,7 @@ paths:
       operationId: updateDealRoomDocument
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Rename, regroup or reorder a room document.
-      description: The buyer reads the change at once, like adding one, so an agent spends `send` on it.
+      description: The buyer reads the change at once, like adding one, so an agent spends `send` on it. The answers come in this order. First the deal's write authority (`403`), then an archived deal or room (`409 record_archived`), then a closed or expired room (`409 deal_room_content_not_editable`), and last a removed document (`409 record_archived`).
       x-mcp-tool: { verb: update_deal_room_document, router: send_outbound, action: update_room_document, tier: auto_execute, scope: send, served_by: route, ask_user_first: true }
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -35797,11 +35949,15 @@ paths:
     delete:
       tags: [Deals]
       operationId: removeDealRoomDocument
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Take a document out of the room.
       description: |
         Marks the entry removed; the attachment itself is untouched. The buyer stops
         seeing it at once, so an agent spends `send` on it.
+        A document removed already answers `200` with the removed document, writes nothing and
+        skips `If-Match`. Any document of an archived room answers `409 record_archived`, a removed
+        one too.
       x-mcp-tool: { verb: remove_deal_room_document, router: send_outbound, action: remove_room_document, tier: auto_execute, scope: send, served_by: route, ask_user_first: true }
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -35848,8 +36004,9 @@ paths:
       description: |
         The first comment is the body. The buyer reads it at once, so an agent spends
         `send` on it. Refused once the room can no longer reach a
-        buyer (closed, expired, archived): `409 deal_room_content_not_editable`. A
+        buyer (closed, expired): `409 deal_room_content_not_editable`. A
         document thread is pinned to the document's current version.
+        An archived room answers `409 record_archived`.
       x-mcp-tool: { verb: open_deal_room_thread, router: send_outbound, action: open_room_thread, tier: auto_execute, scope: send, served_by: route, ask_user_first: true }
       requestBody:
         required: true
@@ -35883,6 +36040,7 @@ paths:
         The buyer reads it at once, so an agent spends `send` on it. Refused on a resolved
         thread (`409 deal_room_thread_resolved`: open a new thread instead) and in a room that can no longer reach a buyer
         (`409 deal_room_content_not_editable`).
+        An archived room answers `409 record_archived`.
       x-mcp-tool: { verb: reply_deal_room_thread, router: send_outbound, action: reply_room_thread, tier: auto_execute, scope: send, served_by: route, ask_user_first: true }
       requestBody:
         required: true
@@ -35917,6 +36075,7 @@ paths:
         Resolving a required-change thread is the seller answering the buyer's objection.
         Resolving an already
         resolved thread answers 200 with the thread unchanged.
+        An archived room answers `409 record_archived`.
       x-mcp-tool: { verb: resolve_deal_room_thread, router: change_offers, action: resolve_room_thread, tier: auto_execute, scope: write, served_by: route }
       responses:
         '200':
@@ -36068,6 +36227,7 @@ paths:
     delete:
       tags: [Offers]
       operationId: archiveOfferTemplate
+      x-archives: true
       summary: Archive (soft-delete) an offer template.
       description: Sets archived_at (soft-archive); hidden from the default list but still fetchable by id. Offers already carrying this template_id are unaffected; a template is never deleted out from under an existing offer.
       x-mcp-tool: { verb: archive_record, record_type: offer_template, tier: auto_execute, scope: write }
@@ -36320,6 +36480,7 @@ paths:
     delete:
       tags: [Offers]
       operationId: archiveOffer
+      x-archives: true
       summary: Archive (soft-delete) an offer.
       description: An accepted offer prices its deal and is refused 409 `offer_accepted`; archive any other status.
       x-mcp-tool: { verb: archive_record, record_type: offer, tier: auto_execute, scope: write }
@@ -36385,6 +36546,7 @@ paths:
     delete:
       tags: [Offers]
       operationId: removeOfferLineItem
+      x-archives: false
       summary: Remove a line item from a draft offer (totals recomputed).
       x-mcp-tool: { verb: change_record_parts, tier: auto_execute, scope: write }
       responses:
@@ -36783,6 +36945,7 @@ paths:
     delete:
       tags: [Signals]
       operationId: archiveSignal
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Archive (soft-delete) a signal.
       x-mcp-tool: { verb: archive_signal, router: change_attention, action: archive_signal, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
@@ -37792,6 +37955,7 @@ paths:
     delete:
       tags: [Reports]
       operationId: revokeForecastShare
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Close a share link before it expires.
       description: |
@@ -39393,6 +39557,7 @@ paths:
     delete:
       tags: [Attachments]
       operationId: unhideDealDocument
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: unhide_deal_document, router: change_activities, action: show_document, tier: auto_execute, scope: write, served_by: route }
       summary: List the file on this deal again.
@@ -39508,6 +39673,7 @@ paths:
     delete:
       tags: [Deals]
       operationId: restoreDealMove
+      x-archives: false
       x-mcp-tool: { verb: restore_deal_move, router: change_attention, action: restore_deal_move, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Put a set-aside move back on the deal card, the undo behind "Not now".
@@ -39554,6 +39720,7 @@ paths:
     delete:
       tags: [Deals]
       operationId: clearDealManagerRequest
+      x-archives: false
       x-mcp-tool: { verb: clear_deal_manager_request, router: change_attention, action: clear_deal_manager_request, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Mark the manager request on this deal as handled.
@@ -40175,6 +40342,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: revokeMySession
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -40214,6 +40382,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: disableMyMfa
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -40567,6 +40736,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: deleteMyAvatar
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -40640,6 +40810,7 @@ paths:
     delete:
       tags: [Identity]
       operationId: removeMyChatIdentity
+      x-archives: false
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
@@ -40848,6 +41019,7 @@ paths:
     delete:
       tags: [Contracts]
       operationId: archiveContract
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: archive_contract, router: change_offers, action: archive_contract, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Archive an agreement.
@@ -41100,6 +41272,7 @@ paths:
     delete:
       tags: [Attachments]
       operationId: detachAttachmentFromContract
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: detach_document_from_contract, router: change_activities, action: detach_document_from_contract, tier: auto_execute, scope: write, served_by: route }
       summary: Take a document off its contract.
@@ -41141,6 +41314,7 @@ paths:
     delete:
       tags: [Attachments]
       operationId: deleteAttachment
+      x-archives: true
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: delete_attachment, router: change_activities, action: archive_document, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Archive an attachment (soft delete).
@@ -42159,6 +42333,7 @@ paths:
     delete:
       tags: [Rates]
       operationId: deleteAiModelRate
+      x-archives: false
       summary: Remove a model's entry from the price sheet, every effective date of it.
       description: |
         Admin/ops-only. Removes a model's whole entry from the sheet, every effective date of
@@ -42219,6 +42394,7 @@ paths:
     delete:
       tags: [Rates]
       operationId: removeFxRate
+      x-archives: false
       summary: Remove a currency from the FX rate sheet.
       description: |
         Admin/ops-only. The currency no longer appears on the sheet and converts
@@ -42493,6 +42669,7 @@ paths:
     delete:
       tags: [Companies]
       operationId: deleteCompanyFact
+      x-archives: false
       summary: Remove a fact this company does not state.
       description: |
         A crawl reads what a page says, and a page says wrong things: a phone number filed as a
@@ -42657,6 +42834,7 @@ paths:
     delete:
       tags: [Knowledge]
       operationId: archiveCorpus
+      x-archives: true
       x-mcp-tool: { verb: archive_corpus, router: change_capture, action: archive_corpus, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Archive a corpus and everything filed in it.
@@ -42810,6 +42988,7 @@ paths:
     delete:
       tags: [Knowledge]
       operationId: deleteCorpusDocument
+      x-archives: false
       x-agent-access: human-only
       x-human-only-reason: security
       security: [{ cookieAuth: [] }]
