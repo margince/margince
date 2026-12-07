@@ -15,10 +15,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// chatThrough names the channel_connection a chat message came through: the
-// row itself, or the workspace bot whose own binding names no row, by its
-// provider and bot id. The zero value is a message that came through no
-// connection.
+// chatThrough names the channel_connection a chat message came through. That
+// is the row itself, or the workspace bot by its provider and bot id, since
+// the bot's binding names no row. The zero value names no connection.
 type chatThrough struct {
 	connection ids.UUID
 	provider   string
