@@ -49,6 +49,38 @@ want="FAIL: TestSteady on attempt 2 of 20
 FAIL: TestFlaky on attempt 2 of 20"
 [[ "$named" == "$want" ]] || fail "the log reader named '$named', want '$want'"
 
+# A -timeout panic names the tests it found running, and the attempt each was on.
+printf '%b\n' '=== RUN   TestSeed' '--- PASS: TestSeed (1.00s)' '=== RUN   TestSeed' '=== RUN   TestSeed/case' \
+  'panic: test timed out after 5m0s' '\trunning tests:' '\t\tTestSeed (4m59s)' '\t\tTestSeed/case (4m58s)' '' \
+  'goroutine 1 [running]:' '\t\tTestNotRunning (0s)' >"$TMP/timeout.log"
+named="$(bash "$SCRIPT" attempts 3 "$TMP/timeout.log")"
+want="FAIL: TestSeed on attempt 2 of 3 ran past the 5m0s timeout"
+[[ "$named" == "$want" ]] || fail "the log reader named '$named' for a timeout, want '$want'"
+
+# Each integration package's -timeout is three times its planned rounds, at
+# least the floor, and never past the lane's deadline.
+mkdir -p "$TMP/fakemake"
+# The fake make passes the plan's count of 2 and prints the timeout it got.
+cat >"$TMP/fakemake/make" <<'EOF'
+#!/bin/sh
+echo "timeout=$INTEGRATION_TIMEOUT"
+echo "--- PASS: TestThing (0.00s)"
+echo "--- PASS: TestThing (0.00s)"
+EOF
+chmod +x "$TMP/fakemake/make"
+printf 'go-integration\t2\tbackend/internal/%s\t^(TestThing)$\t%s\n' quick 10 priced 100 slow 200 >"$TMP/it.tsv"
+PATH="$TMP/fakemake:$PATH" COMPOSITION_FLAGS="" REPEAT_LOGS="$TMP/logs" REPEAT_IT_SECONDS=1000 INTEGRATION_TIMEOUT="" \
+  bash "$SCRIPT" run "$TMP/it.tsv" origin/main >/dev/null || fail "the integration lane with a fake make failed"
+grep -qx 'timeout=300s' "$TMP/logs/backend_internal_quick.go-integration.log" ||
+  fail "a quick package did not get the floor: $(cat "$TMP/logs/backend_internal_quick.go-integration.log")"
+grep -qx 'timeout=600s' "$TMP/logs/backend_internal_priced.go-integration.log" ||
+  fail "a package did not get three times its priced rounds: $(cat "$TMP/logs/backend_internal_priced.go-integration.log")"
+grep -qxE 'timeout=(99[0-9]|1000)s' "$TMP/logs/backend_internal_slow.go-integration.log" ||
+  fail "a slow package ran past the lane's deadline: $(cat "$TMP/logs/backend_internal_slow.go-integration.log")"
+late="$(PATH="$TMP/fakemake:$PATH" COMPOSITION_FLAGS="" REPEAT_IT_SECONDS=30 INTEGRATION_TIMEOUT="" \
+  bash "$SCRIPT" run "$TMP/it.tsv" origin/main 2>&1)" && fail "a lane with no time left passed"
+[[ "$late" == *"backend/internal/quick did not run"* ]] || fail "a lane with no time left ran a package: $late"
+
 # The template holds the examples' ledgers; a composition without them makes
 # every clone refuse its test, so the run stops before it composes.
 printf 'go-unit\t3\tbackend/internal/thing\t^(TestThing)$\n' >"$TMP/plan.tsv"

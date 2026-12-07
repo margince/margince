@@ -92,7 +92,7 @@ func TestCallsAModel(t *testing.T) {
 
 func plannedTests(t *testing.T, root, diff string) []goTest {
 	t.Helper()
-	changes, err := parseDiff(strings.NewReader(diff))
+	changes, _, err := parseDiff(strings.NewReader(diff))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestVitestTakesChangedTestFilesOfTheDefaultLaneOnly(t *testing.T) {
 		hunk("frontend/census/c.test.ts", 1, 1) + hunk("frontend/e2e/d.test.ts", 1, 1) +
 		hunk("frontend/src/component.tsx", 1, 1) + hunk("frontend/src/gone.test.tsx", 1, 1) +
 		hunk("extensions/unit/frontend/e.test.tsx", 1, 1)
-	changes, err := parseDiff(strings.NewReader(diff))
+	changes, _, err := parseDiff(strings.NewReader(diff))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func TestThePlanHasOneLinePerPackageAndLaneWithAnAnchoredPattern(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "go-unit\t20\tbackend/thing\t^(TestStandsAlone|TestUsesTheHelper)$\n" +
-		"go-integration\t10\tbackend/thing\t^(TestNeedsTheDatabase)$\n"
+		"go-integration\t10\tbackend/thing\t^(TestNeedsTheDatabase)$\t3\n"
 	if out.String() != want {
 		t.Errorf("plan:\n%s\nwant:\n%s", out.String(), want)
 	}
@@ -281,7 +281,68 @@ func TestThePlanHasOneLinePerPackageAndLaneWithAnAnchoredPattern(t *testing.T) {
 }
 
 func TestAHunkHeaderWithoutANewSideIsAnError(t *testing.T) {
-	if _, err := parseDiff(strings.NewReader("+++ b/backend/x_test.go\n@@ -1 @@\n")); err == nil {
+	if _, _, err := parseDiff(strings.NewReader(hunk("backend/x_test.go", 1, 1) + "@@ -1 @@\n")); err == nil {
 		t.Error("a hunk header with no new side was read without an error")
+	}
+}
+
+// addedIntegrationFile is a new integration test file of dir holding the named
+// tests, and the diff that adds it.
+func addedIntegrationFile(dir string, tests ...string) (file, body, diff string) {
+	file = dir + "/merged_test.go"
+	body = "//go:build integration\n\npackage thing\n\nimport \"testing\"\n"
+	for _, name := range tests {
+		body += "\nfunc " + name + "(t *testing.T) {}\n"
+	}
+	lines := strings.Split(strings.TrimSuffix(body, "\n"), "\n")
+	diff = fmt.Sprintf("diff --git a/%[1]s b/%[1]s\nnew file mode 100644\n--- /dev/null\n+++ b/%[1]s\n@@ -0,0 +1,%[2]d @@\n+%[3]s\n",
+		file, len(lines), strings.Join(lines, "\n+"))
+	return file, body, diff
+}
+
+// deletedTestFile is the diff that deletes a test file of dir holding the named
+// tests.
+func deletedTestFile(dir string, tests ...string) string {
+	file := dir + "/old_test.go"
+	diff := fmt.Sprintf("diff --git a/%[1]s b/%[1]s\ndeleted file mode 100644\n--- a/%[1]s\n+++ /dev/null\n@@ -1,%[2]d +0,0 @@\n",
+		file, 2*len(tests))
+	for _, name := range tests {
+		diff += "-func " + name + "(t *testing.T) {\n--- a SQL comment line, not a file header\n"
+	}
+	return diff
+}
+
+func TestANewIntegrationTestCostsTheListedTestsItsDiffDeletesInItsPackage(t *testing.T) {
+	timing := filepath.Join(t.TempDir(), "timing.txt")
+	body := "backend|./thing|TestSeedOnce|221\nbackend|./thing|TestSeedTwice|264\nbackend|./thing|TestSeedThrice|150\n" +
+		"backend|./other|TestElsewhere|300\n"
+	if err := os.WriteFile(timing, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		why     string
+		added   []string
+		deleted string
+		want    string
+	}{
+		{"a merge takes the deleted total", []string{"TestMerged"},
+			deletedTestFile("backend/thing", "TestSeedOnce", "TestSeedTwice", "TestSeedThrice"), "^(TestMerged)$\t635"},
+		{"a rename takes the old test's time", []string{"TestRenamed"},
+			deletedTestFile("backend/thing", "TestSeedTwice"), "^(TestRenamed)$\t264"},
+		{"a split shares the deleted total", []string{"TestHalf", "TestOtherHalf"},
+			deletedTestFile("backend/thing", "TestSeedOnce"), "^(TestHalf|TestOtherHalf)$\t221"},
+		{"a deletion in another package moves nothing", []string{"TestMerged"},
+			deletedTestFile("backend/other", "TestElsewhere"), "^(TestMerged)$\t3"},
+		{"no deletion leaves the guess", []string{"TestMerged"}, "", "^(TestMerged)$\t3"},
+	} {
+		file, body, added := addedIntegrationFile("backend/thing", c.added...)
+		root := plantedTree(t, map[string]string{file: body})
+		var out, notes bytes.Buffer
+		if err := run(strings.NewReader(c.deleted+added), &out, &notes, root, timing); err != nil {
+			t.Fatal(err)
+		}
+		if want := "\tbackend/thing\t" + c.want + "\n"; !strings.HasSuffix(out.String(), want) {
+			t.Errorf("%s: plan %q, want a line ending %q", c.why, out.String(), want)
+		}
 	}
 }

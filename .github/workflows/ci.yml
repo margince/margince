@@ -1470,7 +1470,7 @@ jobs:
       - name: Choose the tests and how often each runs
         id: plan
         if: steps.scope.outputs.run == 'true'
-        run: scripts/repeat-changed-tests.sh plan "$BASE_REF" "$RUNNER_TEMP/repeat-plan.tsv"
+        run: scripts/repeat-changed-tests.sh plan "$BASE_REF" "$RUNNER_TEMP/repeat-changed-tests/plan.tsv"
       - name: Start the dev infra stack (compose + app role)
         if: steps.plan.outputs.integration == 'true'
         run: make db-up
@@ -1494,7 +1494,19 @@ jobs:
       - name: Run each changed test many times
         if: steps.plan.outputs.go == 'true' || steps.plan.outputs.integration == 'true' || steps.plan.outputs.vitest == 'true'
         # Through make: its composition profile is the one `make test-db-up` used.
+        env:
+          REPEAT_LOGS: ${{ runner.temp }}/repeat-changed-tests
         run: make repeat-changed-tests REPEAT_BASE="$BASE_REF"
+      # The plan and each lane's log, so a run that failed or ran out of time
+      # can still be read after GitHub stops serving the job log.
+      - name: Keep the plan and each lane's log
+        if: always() && steps.plan.outcome != 'skipped'
+        uses: ./.github/actions/upload-artifact-retried
+        with:
+          name: repeat-changed-tests
+          path: ${{ runner.temp }}/repeat-changed-tests
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The plays of the stories a pull request's diff reaches: the fan-out of
   # fe-uat (make fe-plays). Every reached story renders, so a `// state:` play

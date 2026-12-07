@@ -7,6 +7,8 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"path"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -36,28 +38,64 @@ func (c *fileChange) touches(first, last int) bool {
 	return false
 }
 
+// testLines are the test functions of one directory whose `func Test…(` line
+// the diff removes or adds. A name in both moved inside the package.
+type testLines struct {
+	removed, added map[string]bool
+}
+
+// testFunc is a removed or added line that declares a test function.
+var testFunc = regexp.MustCompile(`^([-+])func (Test\w*)\(`)
+
 // parseDiff reads `git diff -U0` output into the changes of each file the new
-// side still has, keyed by its repository path.
-func parseDiff(r io.Reader) (map[string]*fileChange, error) {
+// side still has, keyed by its repository path, and the test functions each
+// directory loses or gains. A removed line counts in the directory of the old
+// path, so a deleted file's tests count too.
+func parseDiff(r io.Reader) (map[string]*fileChange, map[string]*testLines, error) {
 	files := map[string]*fileChange{}
+	tests := map[string]*testLines{}
 	var current *fileChange
+	var oldDir, newDir string
+	// A content line can start with `---` or `+++` too (a removed SQL comment),
+	// so the file headers count only between `diff --git` and the first hunk.
+	inHeader := false
 	scanner := bufio.NewScanner(r)
 	scanner.Buffer(make([]byte, 1024*1024), 64*1024*1024)
 	for scanner.Scan() {
 		line := scanner.Text()
 		switch {
-		case strings.HasPrefix(line, "+++ "):
-			current = nil
-			if path, ok := strings.CutPrefix(line, "+++ b/"); ok {
-				if files[path] == nil {
-					files[path] = &fileChange{changed: map[int]bool{}}
-				}
-				current = files[path]
+		case strings.HasPrefix(line, "diff --git "):
+			inHeader = true
+		case inHeader && strings.HasPrefix(line, "--- "):
+			oldDir = ""
+			if file, ok := strings.CutPrefix(line, "--- a/"); ok {
+				oldDir = path.Dir(file)
 			}
-		case strings.HasPrefix(line, "@@ ") && current != nil:
+		case inHeader && strings.HasPrefix(line, "+++ "):
+			current, newDir = nil, ""
+			if file, ok := strings.CutPrefix(line, "+++ b/"); ok {
+				if files[file] == nil {
+					files[file] = &fileChange{changed: map[int]bool{}}
+				}
+				current, newDir = files[file], path.Dir(file)
+			}
+		case testFunc.MatchString(line):
+			match := testFunc.FindStringSubmatch(line)
+			dir := oldDir
+			if match[1] == "+" {
+				dir = newDir
+			}
+			if dir != "" {
+				recordTestLine(tests, dir, match[2], match[1] == "+")
+			}
+		case strings.HasPrefix(line, "@@ "):
+			inHeader = false
+			if current == nil {
+				break
+			}
 			start, length, err := newSide(line)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if length == 0 {
 				current.deletedAfter = append(current.deletedAfter, start)
@@ -67,7 +105,18 @@ func parseDiff(r io.Reader) (map[string]*fileChange, error) {
 			}
 		}
 	}
-	return files, scanner.Err()
+	return files, tests, scanner.Err()
+}
+
+func recordTestLine(tests map[string]*testLines, dir, name string, added bool) {
+	if tests[dir] == nil {
+		tests[dir] = &testLines{removed: map[string]bool{}, added: map[string]bool{}}
+	}
+	if added {
+		tests[dir].added[name] = true
+	} else {
+		tests[dir].removed[name] = true
+	}
 }
 
 // newSide reads the `+start,length` half of a hunk header. A missing length
