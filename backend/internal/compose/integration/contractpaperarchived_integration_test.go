@@ -14,10 +14,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/contracts"
-	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -33,41 +31,23 @@ type paperOnTheWire struct {
 
 func paperThroughTheAPI(t *testing.T) paperOnTheWire {
 	t.Helper()
-	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(blobstore.NewMemory()))
-	e.BootstrapWorkspace(t)
-	company := made(t, e, "/v1/companies", AnyMap{"display_name": "Paper GmbH", "source": "manual"})
+	e := archivingApp(t)
+	company := madeCompany(t, e)
 	contract := made(t, e, "/v1/contracts", AnyMap{"company_id": company.ID, "title": "Master agreement", "value_basis": "total"})
-	status, raw := apptest.UploadAs(t, e, nil, "company", company.ID, []byte("%PDF-1.4 signed"))
+	return paperOnTheWire{e: e, company: company.ID, contract: contract.ID, doc: uploadedOn(t, e, company.ID)}
+}
+
+func uploadedOn(t *testing.T, e *apptest.AppEnv, company string) string {
+	t.Helper()
+	status, raw := apptest.UploadAs(t, e, nil, "company", company, []byte("%PDF-1.4 signed "+ids.NewV7().String()))
 	if status != http.StatusCreated {
 		t.Fatalf("uploading the document → %d: %s", status, raw)
 	}
-	return paperOnTheWire{e: e, company: company.ID, contract: contract.ID, doc: apptest.AttachmentIDOf(t, raw)}
+	return apptest.AttachmentIDOf(t, raw)
 }
 
-func (p paperOnTheWire) file(t *testing.T, doc string) (int, string) {
-	t.Helper()
-	return p.answer(t, http.MethodPut, "/v1/attachments/"+doc+"/contract", AnyMap{"contract_id": p.contract})
-}
-
-func (p paperOnTheWire) detach(t *testing.T, doc string) (int, string) {
-	t.Helper()
-	return p.answer(t, http.MethodDelete, "/v1/attachments/"+doc+"/contract", nil)
-}
-
-func (p paperOnTheWire) archive(t *testing.T, path string) {
-	t.Helper()
-	if status := p.e.Call(t, http.MethodDelete, path, nil, nil, nil); status != http.StatusNoContent {
-		t.Fatalf("DELETE %s → %d, want 204", path, status)
-	}
-}
-
-func (p paperOnTheWire) answer(t *testing.T, method, path string, body AnyMap) (int, string) {
-	t.Helper()
-	var problem struct {
-		Code string `json:"code"`
-	}
-	status := p.e.Call(t, method, path, body, nil, &problem)
-	return status, problem.Code
+func (p paperOnTheWire) filing(doc string) (string, string, AnyMap) {
+	return http.MethodPut, "/v1/attachments/" + doc + "/contract", AnyMap{"contract_id": p.contract}
 }
 
 func (p paperOnTheWire) filedOn(t *testing.T, doc string) string {
@@ -80,34 +60,21 @@ func (p paperOnTheWire) filedOn(t *testing.T, doc string) string {
 	return on
 }
 
-func wantArchived(t *testing.T, what string, status int, code string) {
-	t.Helper()
-	if status != http.StatusConflict || code != "record_archived" {
-		t.Errorf("%s → %d %q, want 409 record_archived", what, status, code)
-	}
-}
-
 func TestPaperOnAnArchivedContractAnswersArchived(t *testing.T) {
 	t.Parallel()
 	p := paperThroughTheAPI(t)
-	if status, code := p.file(t, p.doc); status != http.StatusOK {
-		t.Fatalf("filing on the live contract → %d %q, want 200", status, code)
-	}
-	status, raw := apptest.UploadAs(t, p.e, nil, "company", p.company, []byte("%PDF-1.4 second"))
-	if status != http.StatusCreated {
-		t.Fatalf("uploading the second document → %d: %s", status, raw)
-	}
-	second := apptest.AttachmentIDOf(t, raw)
-	p.archive(t, "/v1/contracts/"+p.contract)
+	method, path, body := p.filing(p.doc)
+	mustCall(t, p.e, method, path, body, http.StatusOK, nil)
+	second := uploadedOn(t, p.e, p.company)
+	archived(t, p.e, "/v1/contracts/"+p.contract)
 
-	status, code := p.file(t, second)
-	wantArchived(t, "filing on the archived contract", status, code)
-	status, code = p.detach(t, p.doc)
-	wantArchived(t, "detaching from the archived contract", status, code)
-	status, code = p.answer(t, http.MethodPost, "/v1/attachments/links", AnyMap{
+	method, path, body = p.filing(second)
+	assertArchivedAnswer(t, p.e, "filing on the archived contract", method, path, body, nil)
+	assertArchivedAnswer(t, p.e, "detaching from the archived contract",
+		http.MethodDelete, "/v1/attachments/"+p.doc+"/contract", nil, nil)
+	assertArchivedAnswer(t, p.e, "a link naming the archived contract", http.MethodPost, "/v1/attachments/links", AnyMap{
 		"entity_type": "company", "entity_id": p.company, "url": "https://example.com/signed", "contract_id": p.contract,
-	})
-	wantArchived(t, "a link naming the archived contract", status, code)
+	}, nil)
 
 	if on := p.filedOn(t, p.doc); on != p.contract {
 		t.Errorf("the refused detach left the document on %q, want %s", on, p.contract)
@@ -120,17 +87,14 @@ func TestPaperOnAnArchivedContractAnswersArchived(t *testing.T) {
 func TestAnArchivedDocumentAnswersArchived(t *testing.T) {
 	t.Parallel()
 	p := paperThroughTheAPI(t)
-	if status, code := p.file(t, p.doc); status != http.StatusOK {
-		t.Fatalf("filing the live document → %d %q, want 200", status, code)
-	}
-	p.archive(t, "/v1/attachments/"+p.doc)
+	method, path, body := p.filing(p.doc)
+	mustCall(t, p.e, method, path, body, http.StatusOK, nil)
+	archived(t, p.e, "/v1/attachments/"+p.doc)
 
-	status, code := p.file(t, p.doc)
-	wantArchived(t, "filing the archived document", status, code)
-	status, code = p.detach(t, p.doc)
-	wantArchived(t, "detaching the archived document", status, code)
-	status, code = p.answer(t, http.MethodPatch, "/v1/attachments/"+p.doc+"/metadata", AnyMap{"title": "Signed copy"})
-	wantArchived(t, "relabelling the archived document", status, code)
+	assertArchivedAnswer(t, p.e, "filing the archived document", method, path, body, nil)
+	assertArchivedAnswer(t, p.e, "detaching the archived document", http.MethodDelete, path, nil, nil)
+	assertArchivedAnswer(t, p.e, "relabelling the archived document",
+		http.MethodPatch, "/v1/attachments/"+p.doc+"/metadata", AnyMap{"title": "Signed copy"}, nil)
 
 	if on := p.filedOn(t, p.doc); on != p.contract {
 		t.Errorf("the refused detach left the document on %q, want %s", on, p.contract)
