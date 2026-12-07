@@ -68,10 +68,10 @@ export const Connected: Story = {
   render: () => host(true),
   play: pressAndOpen,
 };
-// state: with no mailbox the composer still opens and says so itself.
 export const NoMailbox: Story = {
   render: () => host(false),
   play: async (context) => {
+    // state: with no mailbox the composer still opens and says so itself.
     await pressAndOpen(context);
     const dialog = within(await visibleDialog());
     await dialog.findByText(en["compose.mailboxNotConnected"]);
