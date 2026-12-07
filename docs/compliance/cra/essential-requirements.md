@@ -111,8 +111,8 @@ Decision: the audit trail of domain changes, `audit_log`, stays mandatory. Secur
 that trail gets a control a workspace admin can switch off. Owner: Lars. Date: 30 November 2026,
 in [#13593](https://github.com/margince/margince/issues/13593).
 
-Reason: a domain change writes its `audit_log` row in the same transaction as the change
-([write backbone](../../explanation/write-backbone.md)), so the trail cannot miss a change that committed. The trail is also how a workspace shows who changed
+Reason: an audited domain change writes its `audit_log` row in the same transaction as the change
+([write backbone](../../explanation/write-backbone.md)), so the change and its trail commit together. The trail is also how a workspace shows who changed
 personal data, which the accountability duty of Article 5(2) GDPR asks for. Sign-in records and the IP address
 of a session are personal data of the members, and a workspace can have reasons not to keep them.
 
