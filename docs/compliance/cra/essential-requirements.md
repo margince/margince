@@ -138,7 +138,7 @@ password change and reset, a member's own second factor on and off, and an ended
 only sign-in history and the stored IP address and browser of a session. Owner: Lars. Date: 7 December 2026,
 in [#14429](https://github.com/margince/margince/issues/14429) and [#13593](https://github.com/margince/margince/issues/13593).
 
-Reason: without these records, an account takeover cannot be traced. A person who takes over an account
+Reason: without these records, an account takeover cannot be traced. Someone who takes over an account
 changes its password or second factor and ends the owner's sessions, and these entries show when.
 
 The switch is [#14429](https://github.com/margince/margince/issues/14429). The product has no such control yet.
