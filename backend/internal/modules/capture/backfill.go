@@ -115,6 +115,9 @@ type BackfillRun struct {
 
 // connectionForUser resolves the calling user's live connection mailbox names.
 func (r *Registry) connectionForUser(ctx context.Context, tx pgx.Tx, mailbox Mailbox, userID ids.UserID) (ids.UUID, error) {
+	if userID.IsZero() {
+		return liveSharedConnectionTx(ctx, tx, mailbox.ID)
+	}
 	rows, err := tx.Query(ctx, `
 		SELECT id FROM capture_connection
 		WHERE provider = $1 AND user_id = $2 AND status IN ('connected','error')
@@ -157,15 +160,29 @@ func (r *Registry) EstimateBackfill(ctx context.Context, mailbox Mailbox, userID
 		return BackfillPreview{}, err
 	}
 	var connID ids.UUID
+	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		connID, err = r.connectionForUser(ctx, tx, mailbox, userID)
+		return err
+	})
+	if err != nil {
+		return BackfillPreview{}, err
+	}
+	preview, err := r.estimateConnection(ctx, connID, windowMonths)
+	if err != nil {
+		return BackfillPreview{}, err
+	}
+	preview.InternalMail, err = r.internalMailHistoryPreview(ctx, connID, userID, windowMonths, preview.AfterDate)
+	return preview, err
+}
+
+// estimateConnection asks the connection's provider how many messages the
+// window holds. It serves a member's mailbox and a shared one alike.
+func (r *Registry) estimateConnection(ctx context.Context, connID ids.UUID, windowMonths int) (BackfillPreview, error) {
 	var name string
 	var credentialRef *string
 	var authBytes []byte
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		id, err := r.connectionForUser(ctx, tx, mailbox, userID)
-		if err != nil {
-			return err
-		}
-		connID = id
 		return tx.QueryRow(ctx, `
 			SELECT provider, credential_ref, auth FROM capture_connection WHERE id = $1`, connID).
 			Scan(&name, &credentialRef, &authBytes)
@@ -190,9 +207,7 @@ func (r *Registry) EstimateBackfill(ctx context.Context, mailbox Mailbox, userID
 	if err != nil {
 		return BackfillPreview{}, err
 	}
-	preview := BackfillPreview{BackfillEstimate: estimate, AfterDate: after}
-	preview.InternalMail, err = r.internalMailHistoryPreview(ctx, connID, userID, windowMonths, after)
-	return preview, err
+	return BackfillPreview{BackfillEstimate: estimate, AfterDate: after}, nil
 }
 
 // EnqueueBackfill schedules the worker job that will page a run. It runs

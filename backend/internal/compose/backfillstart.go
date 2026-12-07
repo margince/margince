@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/costestimate"
 	"github.com/margince/margince/backend/internal/compose/sharedmailboxhttp"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -85,8 +86,25 @@ func (h backfillHandlers) importOnConnect() connectImport {
 
 func (h backfillHandlers) StartSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
 	if h.backfillWired(w, r, "StartSharedMailboxHistoryImport") {
-		sharedmailboxhttp.History{
-			Registry: h.registry, Months: windowMonths, Schedule: h.scheduled, Refuse: h.writeBackfillError, Accepted: h.statusPayload,
-		}.Start(w, r, id)
+		h.sharedHistory().Start(w, r, id)
 	}
+}
+
+func (h backfillHandlers) PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	if h.backfillWired(w, r, "PreviewSharedMailboxHistoryImport") {
+		h.sharedHistory().Preview(w, r, id)
+	}
+}
+
+func (h backfillHandlers) sharedHistory() sharedmailboxhttp.History {
+	history := sharedmailboxhttp.History{
+		Registry: h.registry, Months: windowMonths, Schedule: h.scheduled, Refuse: h.writeBackfillError, Accepted: h.statusPayload, Log: h.log,
+	}
+	if h.estimator != nil {
+		// A shared mailbox has no seat, so its cost reads the yields of its own connection.
+		history.Price = func(ctx context.Context, mailbox capture.Mailbox, messages int64) (costestimate.BackfillCost, error) {
+			return h.estimator.EstimateBackfill(ctx, mailbox, ids.UserID{}, messages)
+		}
+	}
+	return history
 }

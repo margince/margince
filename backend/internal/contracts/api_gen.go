@@ -90992,6 +90992,9 @@ type UpdateSharedMailboxJSONRequestBody = UpdateSharedMailboxRequest
 // StartSharedMailboxHistoryImportJSONRequestBody defines body for StartSharedMailboxHistoryImport for application/json ContentType.
 type StartSharedMailboxHistoryImportJSONRequestBody = SharedMailboxHistoryImportRequest
 
+// PreviewSharedMailboxHistoryImportJSONRequestBody defines body for PreviewSharedMailboxHistoryImport for application/json ContentType.
+type PreviewSharedMailboxHistoryImportJSONRequestBody = SharedMailboxHistoryImportRequest
+
 // CreateSignalJSONRequestBody defines body for CreateSignal for application/json ContentType.
 type CreateSignalJSONRequestBody = CreateSignalRequest
 
@@ -108358,6 +108361,9 @@ type ServerInterface interface {
 	// Import a connected shared mailbox's past mail.
 	// (POST /shared-mailboxes/{id}/history-import)
 	StartSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id)
+	// Preview a shared mailbox's history import, the scope and AI cost before the spend.
+	// (POST /shared-mailboxes/{id}/history-import/preview)
+	PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id)
 	// List signals (cursor-paginated), newest first.
 	// (GET /signals)
 	ListSignals(w http.ResponseWriter, r *http.Request, params ListSignalsParams)
@@ -115267,6 +115273,12 @@ func (_ Unimplemented) DisconnectSharedMailbox(w http.ResponseWriter, r *http.Re
 // Import a connected shared mailbox's past mail.
 // (POST /shared-mailboxes/{id}/history-import)
 func (_ Unimplemented) StartSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Preview a shared mailbox's history import, the scope and AI cost before the spend.
+// (POST /shared-mailboxes/{id}/history-import/preview)
+func (_ Unimplemented) PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -163649,6 +163661,38 @@ func (siw *ServerInterfaceWrapper) StartSharedMailboxHistoryImport(w http.Respon
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewSharedMailboxHistoryImport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewSharedMailboxHistoryImport(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSignals operation middleware
 func (siw *ServerInterfaceWrapper) ListSignals(w http.ResponseWriter, r *http.Request) {
 
@@ -173166,6 +173210,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/shared-mailboxes/{id}/history-import", wrapper.StartSharedMailboxHistoryImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/shared-mailboxes/{id}/history-import/preview", wrapper.PreviewSharedMailboxHistoryImport)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/signals", wrapper.ListSignals)

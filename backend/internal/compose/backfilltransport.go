@@ -256,18 +256,7 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 		if err != nil {
 			h.log.ErrorContext(r.Context(), "backfill preview cost estimate", "err", err)
 		} else {
-			tokens := int(cost.InputTokens)
-			preview.EstimatedAiTokens = &tokens
-			quality := crmcontracts.BackfillPreviewEstimateQuality(cost.Quality)
-			preview.EstimateQuality = &quality
-			// HasCost=false ⇒ nothing priced: suppress the cost field rather than
-			// render a fabricated or silent 0 (the worst failure a consent-before-
-			// spend number has). A genuine local $0 prices with HasCost=true.
-			if cost.HasCost {
-				costMinor := int(cost.CostMinor)
-				preview.EstimatedCostMinor = &costMinor
-				preview.Currency = &cost.Currency
-			}
+			cost.ApplyTo(&preview)
 		}
 	}
 	httperr.WriteJSON(w, http.StatusOK, preview)

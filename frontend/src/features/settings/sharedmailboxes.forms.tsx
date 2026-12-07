@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -25,6 +25,7 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { IMAP_PORT_DEFAULT, imapRefusal } from "../../lib/imapconnect";
 import { problemMessageOf, unwrap } from "../../lib/problem";
+import { EstimateLines } from "../capture/backfill";
 import { ImportWindowPicker } from "../../mail-history/window-picker";
 import {
   checkedFields,
@@ -348,6 +349,17 @@ export function SharedMailboxHistoryDialog({
   const t = useT();
   const invalidate = useInvalidateMailboxes();
   const [span, setSpan] = useState<ImportWindow>("6m");
+  const preview = useQuery({
+    queryKey: ["shared-mailbox-history-preview", mailbox.id, span],
+    queryFn: async () =>
+      unwrap(
+        await api.POST("/shared-mailboxes/{id}/history-import/preview", {
+          params: { path: { id: mailbox.id } },
+          body: { window: span },
+        }),
+      ),
+    retry: false,
+  });
   const start = useMutation({
     mutationFn: async ({ id, chosen }: { id: string; chosen: ImportWindow }) =>
       unwrap(
@@ -374,7 +386,14 @@ export function SharedMailboxHistoryDialog({
     >
       <div className="form-stack">
         <p>{t("sharedMailboxes.historyIntro")}</p>
-        <ImportWindowPicker value={span} onChange={setSpan} />
+        <ImportWindowPicker
+          value={span}
+          onChange={setSpan}
+          preview={preview.data}
+        />
+        {preview.isPending && <p>{t("backfill.previewLoading")}</p>}
+        {preview.isError && <p>{problemMessageOf(preview.error, t)}</p>}
+        <EstimateLines preview={preview.data} />
       </div>
     </ConfirmModal>
   );

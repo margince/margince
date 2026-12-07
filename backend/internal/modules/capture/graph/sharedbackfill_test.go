@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package graph
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// sharedMailboxWithArchive lists one inbox message and one Archive message
+// under the shared mailbox's user root and serves their MIME through the
+// folder that holds each.
+type sharedMailboxWithArchive struct {
+	mu      sync.Mutex
+	fetched []string
+}
+
+func (m *sharedMailboxWithArchive) serve(t *testing.T) *httptest.Server {
+	t.Helper()
+	root := "/users/" + sharedAddress + "/"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.Path
+		switch {
+		case strings.HasSuffix(path, "/token"):
+			writeJSON(w, map[string]any{"access_token": "app-tok", "expires_in": 3599})
+		case !strings.HasPrefix(path, root):
+			t.Errorf("request %s left the shared mailbox's user root", path)
+			w.WriteHeader(http.StatusNotFound)
+		case strings.HasSuffix(path, "/$value"):
+			m.mu.Lock()
+			m.fetched = append(m.fetched, strings.TrimPrefix(path, root))
+			m.mu.Unlock()
+			from := "alice@acme.example"
+			if strings.Contains(path, "/f-archive/") {
+				from = sharedAddress
+			}
+			_, err := w.Write(rawMsg(strings.Split(path, "/")[len(strings.Split(path, "/"))-2]+"@mail.example", from))
+			if err != nil {
+				t.Errorf("writing the message: %v", err)
+			}
+		case strings.Contains(path, "/mailFolders/"):
+			writeJSON(w, map[string]any{"id": "f-" + path[strings.LastIndex(path, "/")+1:]})
+		default:
+			received := "2026-06-04T08:00:00Z"
+			writeJSON(w, map[string]any{"value": []map[string]any{
+				{"id": "m-in", "parentFolderId": "f-inbox", "receivedDateTime": received},
+				{"id": "m-arch", "parentFolderId": "f-archive", "receivedDateTime": received},
+			}})
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestASharedMailboxHistoryImportReadsArchiveWhenTheInstallationAddsIt(t *testing.T) {
+	mailbox := &sharedMailboxWithArchive{}
+	srv := mailbox.serve(t)
+	// The registration order of the composed connector: folders first, then
+	// the shared reader, which must keep them.
+	shared := New(nil, nil).WithHistoryFolders([]string{FolderArchive}).WithSharedMailboxes(SharedMailboxConfig{
+		Auth:       SharedAuthConfig{TokenURLFormat: srv.URL + "/%s/token", HTTPClient: srv.Client()},
+		HTTPClient: srv.Client(), APIBase: srv.URL,
+	})
+	opened, state, err := shared.OpenShared(sharedBundle(t, "contoso.example"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sink := &recordingSink{}
+	after := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	res, err := opened.(*Connector).BackfillPage(context.Background(), state, after, "", sink)
+	if err != nil {
+		t.Fatalf("BackfillPage: %v", err)
+	}
+	if res.Scanned != 2 || len(sink.recs) != 2 {
+		t.Fatalf("scanned %d, stored %d; want the inbox and the Archive message", res.Scanned, len(sink.recs))
+	}
+	slices.Sort(mailbox.fetched)
+	want := []string{"mailFolders/f-archive/messages/m-arch/$value", "mailFolders/f-inbox/messages/m-in/$value"}
+	if !slices.Equal(mailbox.fetched, want) {
+		t.Errorf("fetched %v, want each message through its own folder %v", mailbox.fetched, want)
+	}
+	for _, rec := range sink.recs {
+		if rec.Counterparty.SentByOwner() {
+			t.Errorf("%s: mail read from Archive must not attest the owner sent it", rec.NaturalKey.SourceID)
+		}
+	}
+}

@@ -322,9 +322,6 @@ export function EstimateCard({
   onStart: () => void;
 }) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const costMinor = preview?.estimated_cost_minor;
   return (
     <div className="backfill-estimate">
       {counting && <p>{t("backfill.previewLoading")}</p>}
@@ -337,6 +334,31 @@ export function EstimateCard({
           window: t(labelFor(IMPORT_WINDOW_LABELS, window)),
         })}
       </p>
+      <EstimateLines preview={preview} />
+      <Button
+        variant="primary"
+        pending={starting}
+        busyLabel={t("backfill.starting")}
+        onClick={onStart}
+      >
+        {t("backfill.startCta")}
+      </Button>
+    </div>
+  );
+}
+
+/** The count, the AI cost and their caveats, for any import's consent surface. */
+export function EstimateLines({
+  preview,
+}: {
+  preview: components["schemas"]["BackfillPreview"] | undefined;
+}) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const costMinor = preview?.estimated_cost_minor;
+  return (
+    <>
       {/* The count is its own line and its own condition. `estimated_messages`
           is required on the wire, so an answer without it is a server too old
           to send one or a response nothing routed: and the scope sentence
@@ -372,14 +394,6 @@ export function EstimateCard({
         <p className="t-caption">{t("backfill.costFloorNote")}</p>
       )}
       <p className="t-caption">{t("backfill.estimateNote")}</p>
-      <Button
-        variant="primary"
-        pending={starting}
-        busyLabel={t("backfill.starting")}
-        onClick={onStart}
-      >
-        {t("backfill.startCta")}
-      </Button>
-    </div>
+    </>
   );
 }

@@ -6,14 +6,18 @@ package sharedmailboxhttp
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
+	"time"
 
+	"github.com/oapi-codegen/runtime/types"
+
+	"github.com/margince/margince/backend/internal/compose/costestimate"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // History starts a shared mailbox's history import on the personal import's
@@ -28,6 +32,10 @@ type History struct {
 	Refuse func(http.ResponseWriter, *http.Request, error)
 	// Accepted renders a queued run.
 	Accepted func(*capture.BackfillRun) crmcontracts.BackfillStatus
+	// Price projects the AI cost of reading a message count; nil leaves a preview
+	// with the count alone.
+	Price func(ctx context.Context, mailbox capture.Mailbox, messages int64) (costestimate.BackfillCost, error)
+	Log   *slog.Logger
 }
 
 // Start queues the import for one window.
@@ -41,15 +49,62 @@ func (h History) Start(w http.ResponseWriter, r *http.Request, id crmcontracts.I
 		h.Refuse(w, r, capture.ErrWindowInvalid)
 		return
 	}
+	// A failed count starts the import without a progress denominator, as a
+	// member's start does.
+	counted, err := h.Registry.EstimateSharedBackfill(r.Context(), ids.UUID(id), months)
+	if err != nil {
+		h.Log.WarnContext(r.Context(), "shared history import: window count", "err", err)
+	}
 	run, err := h.Schedule(r.Context(), func(ctx context.Context, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error) {
-		return h.Registry.StartSharedBackfill(ctx, ids.UUID(id), months, connector.BackfillEstimate{}, enqueue) // no estimate: counts only
+		return h.Registry.StartSharedBackfill(ctx, ids.UUID(id), months, counted.BackfillEstimate, enqueue)
 	})
+	h.answer(w, r, err, func() { httperr.WriteJSON(w, http.StatusAccepted, h.Accepted(&run)) })
+}
+
+// Preview answers the scope and the AI cost of a window before it is started.
+func (h History) Preview(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	var req crmcontracts.SharedMailboxHistoryImportRequest
+	if !httperr.Decode(w, r, &req) {
+		return
+	}
+	months, ok := h.Months(string(req.Window))
+	if !ok {
+		h.Refuse(w, r, capture.ErrWindowInvalid)
+		return
+	}
+	counted, err := h.Registry.EstimateSharedBackfill(r.Context(), ids.UUID(id), months)
+	h.answer(w, r, err, func() {
+		preview := crmcontracts.BackfillPreview{
+			Window:            crmcontracts.BackfillPreviewWindow(req.Window),
+			EstimatedMessages: counted.Messages,
+			ComputedAt:        time.Now().UTC(),
+			AfterDate:         &types.Date{Time: counted.AfterDate},
+		}
+		if counted.Floor {
+			floor := true
+			preview.EstimateIsFloor = &floor
+		}
+		// Cost is advisory: a failed projection leaves the count alone.
+		if h.Price != nil {
+			cost, err := h.Price(r.Context(), capture.Mailbox{ID: ids.UUID(id)}, int64(counted.Messages))
+			if err != nil {
+				h.Log.ErrorContext(r.Context(), "shared history preview cost estimate", "err", err)
+			} else {
+				cost.ApplyTo(&preview)
+			}
+		}
+		httperr.WriteJSON(w, http.StatusOK, preview)
+	})
+}
+
+// answer writes a failure, or runs ok.
+func (h History) answer(w http.ResponseWriter, r *http.Request, err error, ok func()) {
 	switch {
 	case errors.Is(err, apperrors.ErrPermissionDenied):
 		httperr.Write(w, r, err)
 	case err != nil:
 		h.Refuse(w, r, err)
 	default:
-		httperr.WriteJSON(w, http.StatusAccepted, h.Accepted(&run))
+		ok()
 	}
 }

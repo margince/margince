@@ -288,17 +288,43 @@ func (r *Registry) StartSharedBackfill(ctx context.Context, id ids.UUID, windowM
 	}
 	var run BackfillRun
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		var live bool
-		err := tx.QueryRow(ctx, `SELECT status IN ('connected','error') FROM capture_connection
-		  WHERE id = $1 AND `+mailSeatSQL, id).Scan(&live)
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && !live) {
-			return fmt.Errorf("no connected shared mailbox has that id: %w", apperrors.ErrNotFound)
-		}
-		if err != nil {
+		if _, err := liveSharedConnectionTx(ctx, tx, id); err != nil {
 			return err
 		}
+		var err error
 		run, err = r.openConnectionBackfillTx(ctx, tx, id, ids.UserID{}, windowMonths, estimate, enqueue, backfillStart{resume: true, shared: true})
 		return err
 	})
 	return run, err
+}
+
+// liveSharedConnectionTx is the id of a connected shared mailbox, or not found.
+func liveSharedConnectionTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (ids.UUID, error) {
+	var live bool
+	err := tx.QueryRow(ctx, `SELECT status IN ('connected','error') FROM capture_connection
+	  WHERE id = $1 AND `+mailSeatSQL, id).Scan(&live)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !live) {
+		return ids.Nil, fmt.Errorf("no connected shared mailbox has that id: %w", apperrors.ErrNotFound)
+	}
+	return id, err
+}
+
+// EstimateSharedBackfill previews a shared mailbox's history import: the
+// provider's message count for the window, as a member's preview gives it.
+func (r *Registry) EstimateSharedBackfill(ctx context.Context, id ids.UUID, windowMonths int) (BackfillPreview, error) {
+	if _, err := RequireSharedMailboxAdmin(ctx); err != nil {
+		return BackfillPreview{}, err
+	}
+	if !r.admitsWindow(windowMonths) {
+		return BackfillPreview{}, fmt.Errorf("%w: %d months (this installation offers %v)",
+			ErrWindowInvalid, windowMonths, r.OfferedBackfillWindows())
+	}
+	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
+		_, err := liveSharedConnectionTx(ctx, tx, id)
+		return err
+	})
+	if err != nil {
+		return BackfillPreview{}, err
+	}
+	return r.estimateConnection(ctx, id, windowMonths)
 }
