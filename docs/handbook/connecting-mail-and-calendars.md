@@ -173,7 +173,7 @@ A connection problem shows on **Settings → Connections**.
 A task you kept stays even when some mail is missing.
 
 ### How do I bring back mail Margince missed?
-A Gmail sync that misses mail reads only the missed dates again by itself. Your own import window stays as you chose it.
+A Gmail or Outlook sync that misses mail reads only the missed dates again by itself, once no other import is running. Your own import window stays as you chose it.
 If **Mail missing** stays after that, reconnecting the same account does not bring back mail. Import it again instead.
 1. Open **Settings → Connections** and choose **Import older email** in the account's menu.
 2. Choose **Start a new import** and pick a window that reaches back to the first missing date.

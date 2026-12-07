@@ -72,7 +72,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 		// StartBackfill for the connection and never surfacing as failed.
 		return true, false, 0, errors.Join(err, r.failBackfill(ctx, backfillID, err))
 	}
-	if _, ok := supportsBackfill(c); !ok {
+	if _, ok := readerFor(c, until); !ok {
 		return true, false, 0, errors.Join(ErrBackfillUnsupported, r.failBackfill(ctx, backfillID, ErrBackfillUnsupported))
 	}
 	runCtx, err := r.runContext(ctx, name, grantedBy, connID)

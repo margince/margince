@@ -190,6 +190,17 @@ describe("the Shared mailboxes card", () => {
         name: en["sharedMailboxes.importHistory"],
       }),
     ).toBeNull();
+    const user = userEvent.setup();
+    await user.click(
+      within(row).getByRole("button", {
+        name: en["table.rowActions"].replace("{name}", "sales@demo.test"),
+      }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: en["sharedMailboxes.importHistory"],
+      }),
+    ).toBeTruthy();
   });
 
   it("shows an unread span and a narrowing still running side by side", async () => {

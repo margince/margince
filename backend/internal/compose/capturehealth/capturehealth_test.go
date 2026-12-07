@@ -24,7 +24,7 @@ func TestUnreadPeriodNeedsBothEnds(t *testing.T) {
 		{"an end with no start", nil, &later},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if got := UnreadPeriodOf(c.from, c.to, true); got != nil {
+			if got := UnreadPeriodOf(c.from, c.to, false); got != nil {
 				t.Errorf("reports the period %v to %v", got.From, got.To)
 			}
 		})
@@ -50,5 +50,8 @@ func TestUnreadPeriodReportsBothEndsInUTC(t *testing.T) {
 	}
 	if !got.Recovering {
 		t.Error("a period under recovery reads as one nobody is reading")
+	}
+	if idle := UnreadPeriodOf(&from, &to, false); idle == nil || idle.Recovering {
+		t.Error("a period nobody is reading reads as one under recovery")
 	}
 }

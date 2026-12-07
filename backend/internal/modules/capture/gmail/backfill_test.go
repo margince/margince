@@ -80,8 +80,8 @@ func TestAfterQueryRendersGmailDateOperator(t *testing.T) {
 	}
 }
 
-// A gap a few days long sits inside one day's timezone slack, so its listing is
-// bounded to the second on both sides.
+// A gap's listing is bounded in epoch seconds on both sides, so its edges are
+// exact where a date would shift by the mailbox's timezone.
 func TestAGapPageListsOnlyTheGap(t *testing.T) {
 	api := &pagedAPI{
 		pages: map[string][]string{"": {"m1@mail.gmail.com"}},
@@ -101,6 +101,21 @@ func TestAGapPageListsOnlyTheGap(t *testing.T) {
 	}
 	if res.Scanned != 1 || res.Captured != 1 || res.NextToken != "" {
 		t.Fatalf("gap page = %+v, want its one message captured and no next page", res)
+	}
+}
+
+// A span ending part-way through a second lists up to the next whole second,
+// so mail in that last fraction is inside it.
+func TestAGapQueryKeepsTheLastFractionOfASecond(t *testing.T) {
+	from := time.Date(2026, time.June, 1, 9, 0, 0, 500_000_000, time.UTC)
+	to := time.Date(2026, time.June, 14, 9, 6, 0, 250_000_000, time.UTC)
+	want := fmt.Sprintf("after:%d before:%d", from.Unix(), to.Unix()+1)
+	if got := gapQuery(from, to); got != want {
+		t.Fatalf("gapQuery = %q, want %q", got, want)
+	}
+	whole := to.Truncate(time.Second)
+	if got, want := gapQuery(from, whole), fmt.Sprintf("after:%d before:%d", from.Unix(), whole.Unix()); got != want {
+		t.Fatalf("gapQuery on a whole second = %q, want %q", got, want)
 	}
 }
 

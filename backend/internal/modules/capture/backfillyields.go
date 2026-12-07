@@ -45,6 +45,7 @@ func (r *Registry) BackfillYields(ctx context.Context, mailbox Mailbox, userID i
 		if err != nil {
 			return err
 		}
+		// Only a window the owner chose: a recovery reads a gap, not a window.
 		err = tx.QueryRow(
 			ctx, `
 			SELECT scanned, captured, contacts_created, companies_created

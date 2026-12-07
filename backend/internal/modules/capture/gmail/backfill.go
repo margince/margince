@@ -45,10 +45,15 @@ func afterQuery(after time.Time) string {
 	return "after:" + after.Format("2006/01/02")
 }
 
-// gapQuery bounds a listing to a span to the second. Gmail reads epoch seconds
-// as instants. A date shifts by the mailbox's timezone and can miss a gap's edges.
+// gapQuery bounds a listing to a span in whole seconds, widened outward so the
+// span's fractional edges are inside it. Gmail reads epoch seconds as instants,
+// where a date would shift by the mailbox's timezone.
 func gapQuery(after, before time.Time) string {
-	return fmt.Sprintf("after:%d before:%d", after.Unix(), before.Unix())
+	end := before.Truncate(time.Second)
+	if end.Before(before) {
+		end = end.Add(time.Second)
+	}
+	return fmt.Sprintf("after:%d before:%d", after.Unix(), end.Unix())
 }
 
 // EstimateBackfill asks the provider how many messages the window holds, and

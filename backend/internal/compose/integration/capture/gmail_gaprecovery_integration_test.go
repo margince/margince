@@ -19,6 +19,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -185,6 +186,10 @@ func TestASyncThatLostItsCursorRecoversTheMailItLeftOut(t *testing.T) {
 	}
 	if row.Backfill == nil || row.Backfill.ID != chosen.ID || row.Backfill.WindowMonths != 3 {
 		t.Errorf("the owner's import reads as %+v, want the three months they chose", row.Backfill)
+	}
+	yields, err := r.registry.BackfillYields(r.owner, capturemod.ProviderMailbox("gmail"), ids.From[ids.UserKind](r.e.Rep1))
+	if err != nil || yields.Scanned != int64(chosen.Scanned) {
+		t.Errorf("the cost preview reads yields %+v, %v; want the owner's own window's, which scanned %d", yields, err, chosen.Scanned)
 	}
 
 	*r.now = resumed.Add(time.Hour)

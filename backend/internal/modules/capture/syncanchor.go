@@ -217,8 +217,8 @@ func (c *syncCheckpointer) RecordLostCursor(ctx context.Context, readFrom time.T
 // settleUnreadPeriodTx shrinks the connection's unread period by what a
 // finished history import read, and clears it when nothing is left.
 //
-// A window reads from its after_date to when it was asked for, a recovery
-// across its span. What the run read leaves the period. The part older than it
+// A window reads from its after_date to when it was asked for. A recovery
+// reads across its span. What the run read leaves the period. The part older than it
 // reached stays, and so does a part that grew after it ended. A run that
 // failed a message leaves the period whole.
 func settleUnreadPeriodTx(ctx context.Context, tx pgx.Tx, backfillID ids.UUID) error {

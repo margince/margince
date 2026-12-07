@@ -206,14 +206,14 @@ function recoveringStatus(t: Translator): PastEmailStatus {
 }
 
 // The status beside a run that has started. A recovery outranks the owner's
-// finished run. A finished import that did not reach back over the unread
+// finished run, never one that is live or stopped. A finished import that did not reach back over the unread
 // period is not the mailbox read in full.
 function startedStatus(
   run: BackfillStatus,
   period: UnreadPeriod | undefined,
   t: Translator,
 ): PastEmailStatus {
-  if (period?.recovering && !runReading(run).live) return recoveringStatus(t);
+  if (period?.recovering && run.state === "done") return recoveringStatus(t);
   if (period && run.state === "done") {
     return pastStatus("attention", t("connectors.svc.mailMissing"));
   }

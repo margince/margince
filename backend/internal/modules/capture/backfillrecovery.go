@@ -34,10 +34,12 @@ const runReadsFromSQL = `COALESCE(recovers_from, after_date::timestamp AT TIME Z
 // liveRecoverySQL is a queued or running recovery, on a query naming it `b`.
 const liveRecoverySQL = `NOT (b.` + chosenWindowRun + `) AND b.status IN ('queued', 'running')`
 
-// RecoveringSQL is true while a recovery of the connection conn names is queued
-// or running. conn is a compile-time alias, never input.
+// RecoveringSQL is true while a queued or running recovery reaches the end of
+// the unread period of the connection conn names. A recovery of an older part
+// of a period that grew since does not count. conn is a compile-time alias.
 func RecoveringSQL(conn string) string {
-	return `EXISTS (SELECT 1 FROM capture_backfill b WHERE b.connection_id = ` + conn + `.id AND ` + liveRecoverySQL + `)`
+	return `EXISTS (SELECT 1 FROM capture_backfill b WHERE b.connection_id = ` + conn + `.id AND ` + liveRecoverySQL +
+		` AND b.recovers_to >= ` + conn + `.unread_to)`
 }
 
 // gapRecoveryStep answers the step a sync's commit takes to queue a recovery,

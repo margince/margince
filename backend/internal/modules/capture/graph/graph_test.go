@@ -319,6 +319,10 @@ func (f *fakeAPI) EstimateAfter(_ context.Context, _ string, after time.Time, fo
 	return f.estimate, nil
 }
 
+func (f *fakeAPI) ListBetween(ctx context.Context, access string, after, _ time.Time, pageToken string, size int) ([]MessageRef, string, error) {
+	return f.ListAfter(ctx, access, after, pageToken, size)
+}
+
 func (f *fakeAPI) ListAfter(_ context.Context, _ string, _ time.Time, pageToken string, _ int) ([]MessageRef, string, error) {
 	f.listCalls++
 	f.seenPageToken = pageToken

@@ -19,6 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -104,6 +105,9 @@ func resumeFailedBackfillTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, win
 		&run.StartedAt, &run.UpdatedAt, &run.WindowRestarts)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil //nolint:nilnil // no resumable run is the ordinary answer: the caller starts a new one
+	}
+	if storekit.IsUniqueViolation(err) {
+		return nil, ErrBackfillRunning
 	}
 	if err != nil {
 		return nil, fmt.Errorf("capture: resuming the failed backfill: %w", err)
