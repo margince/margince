@@ -128,6 +128,7 @@ func editMethodOf(item *openapi3.PathItem) string {
 }
 
 func TestEveryArchiveOperationHasAFixture(t *testing.T) {
+	t.Parallel()
 	doors := archiveDoorsOf(t)
 	for op := range doors {
 		if _, ok := archiveFixtures[op]; !ok {
@@ -151,6 +152,7 @@ func TestEveryArchiveOperationHasAFixture(t *testing.T) {
 }
 
 func TestEveryArchivedRecordAnswersTheSameWay(t *testing.T) {
+	t.Parallel()
 	doors := archiveDoorsOf(t)
 	e := archivingApp(t)
 	reader := readOnlySeat(t, e)
@@ -258,6 +260,7 @@ func archivedKindOf(t *testing.T, e *apptest.AppEnv, record string) string {
 }
 
 func TestAnArchivedRecordTheCallerCannotSeeIsNotFound(t *testing.T) {
+	t.Parallel()
 	e := archivingApp(t)
 	contact := madeContact(t, e).ID
 	mustCall(t, e, "PATCH", "/v1/contacts/"+contact, AnyMap{"visibility": "owner"}, http.StatusOK, nil)
@@ -287,6 +290,7 @@ func TestAnArchivedRecordTheCallerCannotSeeIsNotFound(t *testing.T) {
 // Once the record is archived, the holder's edit still answers that 403, and
 // only a caller who could change the record learns it is archived.
 func TestAReadShareHolderIsRefusedAnArchivedRecordAsALiveOne(t *testing.T) {
+	t.Parallel()
 	e := archivingApp(t)
 	var role struct {
 		Key string `json:"key"`

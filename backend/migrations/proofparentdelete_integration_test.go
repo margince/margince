@@ -15,6 +15,7 @@ import (
 )
 
 func TestProofHistoryRefusesDirectSubjectDeletion(t *testing.T) {
+	t.Parallel()
 	conn := connect(t, ownerDSNOf(t))
 	headSchema(t, conn)
 	for _, fixture := range []struct {
@@ -88,6 +89,7 @@ func rollbackProofFixture(ctx context.Context, t *testing.T, tx pgx.Tx) {
 }
 
 func TestEveryProofSubjectKeyIsValidatedAndRestrictsDeletion(t *testing.T) {
+	t.Parallel()
 	conn := connect(t, ownerDSNOf(t))
 	headSchema(t, conn)
 	rows, err := conn.Query(t.Context(), `SELECT conrelid::regclass::text || '.' || conname,

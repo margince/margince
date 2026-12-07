@@ -18,6 +18,7 @@ import (
 )
 
 func TestWebsiteOwnerNoticesFollowTheFormSwitchAndDeliveryChoice(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name                string
 		enabled             bool
@@ -76,6 +77,7 @@ func TestWebsiteOwnerNoticesFollowTheFormSwitchAndDeliveryChoice(t *testing.T) {
 }
 
 func TestWebsiteOwnerNoticeWaitsForTheHandlingPlansAssignment(t *testing.T) {
+	t.Parallel()
 	for _, mode := range []string{"one_colleague", "coordinator"} {
 		t.Run(mode, func(t *testing.T) {
 			e := setupFormsApp(t)
@@ -116,6 +118,7 @@ func TestWebsiteOwnerNoticeWaitsForTheHandlingPlansAssignment(t *testing.T) {
 }
 
 func TestWebsiteOwnerNoticeKeepsAnExistingRecordsOwner(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"lead", "contact"} {
 		t.Run(kind, func(t *testing.T) {
 			f := setupInquiryRecipient(t)
@@ -147,6 +150,7 @@ func TestWebsiteOwnerNoticeKeepsAnExistingRecordsOwner(t *testing.T) {
 }
 
 func TestWebsiteOwnerNoticeSkipsAnInactiveOwnerAndAnUnreadableNote(t *testing.T) {
+	t.Parallel()
 	for _, state := range []string{"inactive", "note hidden"} {
 		t.Run(state, func(t *testing.T) {
 			f := setupInquiryRecipient(t)

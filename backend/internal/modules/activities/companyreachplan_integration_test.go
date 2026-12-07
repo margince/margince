@@ -21,6 +21,7 @@ import (
 )
 
 func TestTheSmallAccountReachWalkNeverScansEveryActivity(t *testing.T) {
+	t.Parallel()
 	checkAccountReachWalk(t, smallBusyAccount)
 }
 
@@ -89,6 +90,7 @@ func checkAccountReachWalk(t *testing.T, scale busyAccountScale) {
 }
 
 func TestCollapsedSmallCompanyHistoryDoesNotRescanTheActivityTableForEachGroup(t *testing.T) {
+	t.Parallel()
 	checkCollapsedHistoryHydration(t, smallBusyAccount)
 }
 

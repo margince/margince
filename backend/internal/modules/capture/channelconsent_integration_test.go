@@ -27,6 +27,7 @@ func (c consentBotBoundary) Confirm(context.Context, string, string) (capture.Ch
 }
 
 func TestNativeChannelConsentReconnectsOnlyTheSameWorkspace(t *testing.T) {
+	t.Parallel()
 	for _, provider := range []string{"slack", "teams"} {
 		t.Run(provider, func(t *testing.T) {
 			f := newChannelFixture(t, nil)
@@ -59,6 +60,7 @@ func TestNativeChannelConsentReconnectsOnlyTheSameWorkspace(t *testing.T) {
 }
 
 func TestChannelConsentRechecksAuthorityBeforeCommitting(t *testing.T) {
+	t.Parallel()
 	for _, reconnect := range []bool{false, true} {
 		t.Run(map[bool]string{false: "install", true: "reconnect"}[reconnect], func(t *testing.T) {
 			f := newChannelFixture(t, nil)

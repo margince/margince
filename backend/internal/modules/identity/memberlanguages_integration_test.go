@@ -13,6 +13,7 @@ import (
 // The settings say which languages members read the app in, and stop counting
 // a member once they are gone.
 func TestTheSettingsNameTheLanguagesActiveMembersChose(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "member-languages")
 	if _, err := e.svc.SaveMyLocale(e.wsCtx(e.member), "vi"); err != nil {
 		t.Fatalf("the member choosing Vietnamese: %v", err)

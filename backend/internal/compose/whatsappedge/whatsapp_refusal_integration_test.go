@@ -41,6 +41,7 @@ func (e *env) refuse(t *testing.T, body []byte) {
 }
 
 func TestARefusedDeliveryIsCountedOnTheNumberItNames(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p20", "app-secret-20")
 	bystander := e.connect(t, "p21", "app-secret-21")
@@ -66,6 +67,7 @@ func TestARefusedDeliveryIsCountedOnTheNumberItNames(t *testing.T) {
 }
 
 func TestAStoredMessageClearsTheRefusals(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p22", "app-secret-22")
 	body := batch(change(n.phoneID, msg("wamid.A", "hello")))
@@ -80,6 +82,7 @@ func TestAStoredMessageClearsTheRefusals(t *testing.T) {
 }
 
 func TestARefusalNamingNoLiveNumberIsNotCounted(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p23", "app-secret-23")
 	for name, body := range map[string][]byte{
@@ -98,6 +101,7 @@ func TestARefusalNamingNoLiveNumberIsNotCounted(t *testing.T) {
 }
 
 func TestANumberTheSigningSecretDoesNotCoverCountsTheRefusal(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	signer := e.connect(t, "p24", "app-secret-24")
 	stale := e.connect(t, "p25", "app-secret-25")
@@ -115,6 +119,7 @@ func TestANumberTheSigningSecretDoesNotCoverCountsTheRefusal(t *testing.T) {
 }
 
 func TestANumberWhoseSecretCannotBeReadCountsTheRefusal(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p26", "app-secret-26")
 	if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET events_credential_ref = 'a-ref-the-vault-lost' WHERE id = $1`, n.conn.ID); err != nil {
@@ -130,6 +135,7 @@ func TestANumberWhoseSecretCannotBeReadCountsTheRefusal(t *testing.T) {
 }
 
 func TestADisconnectedNumberDoesNotCountRefusals(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p27", "app-secret-27")
 	if err := e.store.DisconnectWhatsApp(e.admin, n.conn.ID); err != nil {

@@ -131,7 +131,7 @@ func (a extensionActivities) Create(ctx context.Context, in crm.CreateActivityRe
 	// one is the dangerous half: the published request carries channel_provider,
 	// so without this a unit could name a core connector's transport and mint a
 	// valid send anchor for a conversation it does not own.
-	if err := refuseUndeclaredTransport(a.core.unit, string(request.Kind), providerNamed(request.ChannelProvider)); err != nil {
+	if err := refuseUndeclaredTransport(a.core.deps.composed, a.core.unit, string(request.Kind), providerNamed(request.ChannelProvider)); err != nil {
 		return crm.Activity{}, err
 	}
 	mapped, err := activities.LogActivityInputFrom(request)
@@ -302,7 +302,7 @@ func (c extensionCore) Members() extension.MemberRepo { return extensionMembers{
 // List answers the active members a role holds, to a unit that declared the
 // members need. A tick, or a delivery with no service member, is refused.
 func (m extensionMembers) List(ctx context.Context, q extension.MemberQuery) ([]extension.Member, error) {
-	if err := extdelivery.RequireNeed(ComposedExtensions(), m.core.unit, extension.CapabilityMembers); err != nil {
+	if err := extdelivery.RequireNeed(m.core.deps.composed.Units(), m.core.unit, extension.CapabilityMembers); err != nil {
 		return nil, err
 	}
 	ctx, err := m.core.beginRead(ctx)

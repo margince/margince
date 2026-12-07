@@ -181,7 +181,7 @@ func newDocumentExtractWorker(
 ) *documentExtractWorker {
 	worker := &documentExtractWorker{
 		pool:       pool,
-		users:      identity.NewService(pool),
+		users:      IdentityService(pool),
 		language:   installationLanguage(pool),
 		activities: activities.NewStore(InstallationDB(pool)).WithBlobstore(blob),
 		log:        log,

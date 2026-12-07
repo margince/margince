@@ -18,6 +18,7 @@ import (
 // An older participant row holding a character that draws nothing is cleaned on
 // its next update. It folds into the row that already names that party.
 func TestAnOlderHiddenCharacterAddressIsCleanedAndFoldedOnUpdate(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	ctx := context.Background()
 	activity := ids.NewV7()

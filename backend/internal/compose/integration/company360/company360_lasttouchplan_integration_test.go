@@ -103,6 +103,7 @@ func (n planNode) removedByJoinFilter() int64 {
 // the whole reached set for each row costs the square of a long history.
 // The generic plan prices that join at a few rows, so only a long history shows it.
 func TestTheLastTouchWalkDoesNotRereadItsReachForEachActivity(t *testing.T) {
+	t.Parallel()
 	const history, otherMail = 3000, 60000
 	e := integration.Setup(t)
 	owner := integration.OwnerConn(t)

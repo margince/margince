@@ -28,6 +28,7 @@ import (
 // the owner's calendar meeting and brings its contact link. The guest is a
 // known contact, so the colleague may read the meeting.
 func TestAnImportNamingTheCalendarOwnerLandsOnTheirMeeting(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	ensureGuestContact(t, e, guestKnown)
@@ -54,6 +55,7 @@ func TestAnImportNamingTheCalendarOwnerLandsOnTheirMeeting(t *testing.T) {
 // An import naming any other seat as the author files its own meeting. The
 // calendar's meeting is its owner's, and a claim about someone else never joins it.
 func TestAnImportNamingAnotherAuthorFilesItsOwnMeeting(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	ensureGuestContact(t, e, guestKnown)
@@ -77,6 +79,7 @@ func TestAnImportNamingAnotherAuthorFilesItsOwnMeeting(t *testing.T) {
 // An importer that may read the calendar owner's meeting but not change it
 // files its own meeting, because the bind could move the meeting's status.
 func TestAnImporterWhoCannotChangeTheMeetingFilesItsOwn(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	ensureGuestContact(t, e, guestKnown)
@@ -105,6 +108,7 @@ func TestAnImporterWhoCannotChangeTheMeetingFilesItsOwn(t *testing.T) {
 // So does a copy whose importer may not change the calendar meeting now, since
 // the live import would not have bound it either.
 func TestTheImportedCopiesTaskFoldsOnlyTheAuthorsCalendarCopy(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		subject string
@@ -163,7 +167,9 @@ func TestTheImportedCopiesTaskFoldsOnlyTheAuthorsCalendarCopy(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			task := activities.ImportedMeetingCopiesDataTask(activities.NewStore(e.DB()), identity.MemberPrincipalTx)
+			task := activities.ImportedMeetingCopiesDataTask(activities.NewStore(e.DB()), func(ctx context.Context, tx pgx.Tx, user ids.UUID) (principal.Principal, bool, error) {
+				return identity.MemberPrincipalTx(ctx, tx, identity.RbacObjects{}, user)
+			})
 			ctx := principal.SystemActing(context.Background(), "system:datatask-test")
 
 			for range 2 {

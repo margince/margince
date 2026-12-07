@@ -18,6 +18,7 @@ import (
 // by a record. A save of either is still stored only while its input stands,
 // and it waits out a purge of a contact in flight.
 func TestProseThatMayQuoteAContactIsSavedOnTheTermsOfASummary(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	impatient := e.impatient(t)
 	reader, task := e.reader(t), ids.From[ids.ActivityKind](e.note(t))

@@ -41,6 +41,7 @@ func retainedChatJob(t *testing.T, c *telegramEnv, runner *jobs.Runner, source s
 }
 
 func TestBusinessRetryDoesNotReachAPendingSiblingTelegramLink(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	runner, _ := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	c.link(t, 881001, "retry-a", "connected")
@@ -76,6 +77,7 @@ func TestBusinessRetryDoesNotReachAPendingSiblingTelegramLink(t *testing.T) {
 }
 
 func TestBusinessHealthKeepsRetainedFailureVisibleAfterAnotherSuccess(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7031")
 	runner, _ := newTelegramWorker(t, c, compose.JobRunnerConfig{})
@@ -103,6 +105,7 @@ func TestBusinessHealthKeepsRetainedFailureVisibleAfterAnotherSuccess(t *testing
 }
 
 func TestWhatsAppPermissionFailureDoesNotRejectItsCredentials(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7032")
 	if err := database.WithTx(c.adminCtx(t), c.Pool, func(tx pgx.Tx) error {

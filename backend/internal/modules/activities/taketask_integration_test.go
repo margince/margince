@@ -74,6 +74,7 @@ func (e *promiseEnv) rowsOf(t *testing.T, query string, args ...any) int {
 // A reader who may see a colleague's task and not change it can take it while
 // nobody holds it. The take writes one audit row and one event.
 func TestAReaderTakesAnUnassignedTaskTheyMayNotChange(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	task := e.seedUnassignedTask(t, e.other)
 	var told []TaskTaken
@@ -118,6 +119,7 @@ func TestAReaderTakesAnUnassignedTaskTheyMayNotChange(t *testing.T) {
 // A hook that fails undoes the take. The notice and the assignment commit
 // together or not at all.
 func TestATakeIsUndoneWhenItsHookFails(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	task := e.seedUnassignedTask(t, e.other)
 	store := e.takeStore(func(context.Context, pgx.Tx, TaskTaken) error { return errors.New("notice not written") })
@@ -134,6 +136,7 @@ func TestATakeIsUndoneWhenItsHookFails(t *testing.T) {
 // Two colleagues take one task at the version both saw: one wins and the other
 // is refused, and the winner stays the assignee.
 func TestTwoTakersOfOneTaskLeaveExactlyOneWinner(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	task := e.seedUnassignedTask(t, e.other)
 	store := e.takeStore(nil)
@@ -172,6 +175,7 @@ func TestTwoTakersOfOneTaskLeaveExactlyOneWinner(t *testing.T) {
 }
 
 func TestATakeRefusesWhatIsNotAnOpenUnheldTask(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	reader := e.seatWithGrant(e.rep, principal.ObjectGrant{Read: true, Update: true})
 	store := e.takeStore(nil)
@@ -205,6 +209,7 @@ func TestATakeRefusesWhatIsNotAnOpenUnheldTask(t *testing.T) {
 }
 
 func TestATakeIsRefusedWithoutTheUpdateGrantOrSight(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	store := e.takeStore(nil)
 
@@ -230,6 +235,7 @@ func TestATakeIsRefusedWithoutTheUpdateGrantOrSight(t *testing.T) {
 // Only a human on a full seat takes a task. An agent or a connector acting for
 // a human is refused, and so is a read seat.
 func TestOnlyAHumanOnAFullSeatTakesATask(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	task := e.seedUnassignedTask(t, e.other)
 	store := e.takeStore(nil)

@@ -17,6 +17,7 @@ import (
 )
 
 func TestANativeAppReplyToAVerifiedColleagueCreatesNoCustomerCorrespondence(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		msg := c.n.message("colleague-outbound", "internal reply", chatChangeEpoch)
 		msg.Direction = connector.DirectionOutbound
@@ -36,6 +37,7 @@ func TestANativeAppReplyToAVerifiedColleagueCreatesNoCustomerCorrespondence(t *t
 }
 
 func TestAZaloSubmissionQuotingAnUnknownMessageStaysHeldForItsAuthor(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		if err := c.reply("quoted-submission", "customer-original", "customer quotation", nil); err != nil {
 			t.Fatal(err)
@@ -48,6 +50,7 @@ func TestAZaloSubmissionQuotingAnUnknownMessageStaysHeldForItsAuthor(t *testing.
 }
 
 func TestABusinessForwardKeepsItsCaptureOnlyThread(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		binding := c.n.bindingOf()
 		binding.ThreadScope = "biz:77"
@@ -86,6 +89,7 @@ func TestABusinessForwardKeepsItsCaptureOnlyThread(t *testing.T) {
 }
 
 func TestANativeAppColleagueReplyDoesNotScheduleAnAuthorReminder(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		held := c.forward("waiting-for-author", "customer material")
 		c.settle(held)

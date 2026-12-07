@@ -74,6 +74,7 @@ func seedLateNote(t *testing.T, e *flushEnv) ids.UUID {
 }
 
 func TestAnActivityFiledAfterItsCaptureReachesTheChannelOnce(t *testing.T) {
+	t.Parallel()
 	e := setupFlush(t)
 	late := seedLateNote(t, e)
 	e.handle(t, "activity.captured", "activity", late, `{"kind":"note"}`)
@@ -89,6 +90,7 @@ func TestAnActivityFiledAfterItsCaptureReachesTheChannelOnce(t *testing.T) {
 }
 
 func TestAnActivityCapturedAfterItsFilingIsNotPostedTwice(t *testing.T) {
+	t.Parallel()
 	e := setupFlush(t)
 	late := seedLateNote(t, e)
 	relink := e.fileOnDeal(t, late)
@@ -120,6 +122,7 @@ func (e *flushEnv) moveToDeal(t *testing.T, activity, deal ids.UUID) events.Enve
 }
 
 func TestAnEmailMovedOffTheRecordAndBackPostsOnItsChannelOnce(t *testing.T) {
+	t.Parallel()
 	for verbosity, line := range map[string]string{
 		chatlinks.VerbosityImportant:  "Email update",
 		chatlinks.VerbosityEverything: "New email: Re: Proposal",
@@ -159,6 +162,7 @@ func TestAnEmailMovedOffTheRecordAndBackPostsOnItsChannelOnce(t *testing.T) {
 }
 
 func TestANoteMovedOffTheRecordPostsOnAPlainChannelOnlyOnceFiledBack(t *testing.T) {
+	t.Parallel()
 	e := setupFlush(t)
 	other := e.seedDeal(t, "Other deal", nil)
 	note := seedLateNote(t, e)

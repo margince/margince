@@ -31,6 +31,7 @@ const (
 )
 
 func TestTheMeetingFollowUpTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t *testing.T) {
+	t.Parallel()
 	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
 		return meetingFollowUpsStatement(e.as(), asOf, 3, everyMeetingFollowUp, AwaitingReplyScanCap)
 	})
@@ -41,6 +42,7 @@ func TestTheMeetingFollowUpTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t *te
 }
 
 func TestTheAwaitingReplyTestsOnlyEachMailsOwnLinksWhenLinksLookEmpty(t *testing.T) {
+	t.Parallel()
 	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
 		return awaitingRepliesStatement(e.as(), asOf, 3, nil)
 	})
@@ -51,6 +53,7 @@ func TestTheAwaitingReplyTestsOnlyEachMailsOwnLinksWhenLinksLookEmpty(t *testing
 }
 
 func TestTheCustomerMeetingListTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t *testing.T) {
+	t.Parallel()
 	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
 		kind := "meeting"
 		page, err := timelinePageSQL(e.as(), ListActivitiesInput{Kind: &kind, CustomerMeetingsOnly: true, AsOf: &asOf}, planMeetings)
@@ -64,6 +67,7 @@ func TestTheCustomerMeetingListTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t
 }
 
 func TestTheWaitingQueueTestsOnlyEachMessagesOwnLinksWhenLinksLookEmpty(t *testing.T) {
+	t.Parallel()
 	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, tx pgx.Tx, asOf time.Time) (string, []any, error) {
 		args := []any{}
 		arg := func(v any) int { args = append(args, v); return len(args) }
@@ -81,6 +85,7 @@ func TestTheWaitingQueueTestsOnlyEachMessagesOwnLinksWhenLinksLookEmpty(t *testi
 }
 
 func TestTheResponseSpreadTestsOnlyEachMessagesOwnLinksWhenLinksLookEmpty(t *testing.T) {
+	t.Parallel()
 	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, tx pgx.Tx, asOf time.Time) (string, []any, error) {
 		return (&Store{}).waitingHorizonStatement(e.as(), tx, asOf, wholeWindow)
 	})
@@ -94,6 +99,7 @@ func TestTheResponseSpreadTestsOnlyEachMessagesOwnLinksWhenLinksLookEmpty(t *tes
 const armActivities = planMeetings + 2*armSentMail + armQuestions + armOtherLinks
 
 func TestTheProvenSenderWalkTestsOnlyEachActivitysOwnLinksWhenLinksLookEmpty(t *testing.T) {
+	t.Parallel()
 	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, tx pgx.Tx, _ time.Time) (string, []any, error) {
 		sent := &statementQuerier{Tx: tx}
 		if _, err := CountProvenSenderActivities(e.as(), sent, armActivities); !errors.Is(err, errRendered) {

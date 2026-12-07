@@ -207,6 +207,7 @@ func (p *preflightEnv) sendAudits(t *testing.T, box ids.UUID) []auditRow {
 }
 
 func TestAReaderRepliesAsTheSharedMailboxAndTheRecordsNameBothIdentities(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.stakeADeal(t)
 	box := p.sharedMailbox(t, p.user)
@@ -245,6 +246,7 @@ func TestAReaderRepliesAsTheSharedMailboxAndTheRecordsNameBothIdentities(t *test
 }
 
 func TestASeatOutsideTheReaderTeamCannotReplyAsTheMailbox(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.stakeADeal(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
@@ -263,6 +265,7 @@ func TestASeatOutsideTheReaderTeamCannotReplyAsTheMailbox(t *testing.T) {
 }
 
 func TestAReplyIsNotSentOnceTheSeatLeftTheTeam(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.stakeADeal(t)
 	box := p.sharedMailbox(t, p.user)
@@ -290,6 +293,7 @@ func TestAReplyIsNotSentOnceTheSeatLeftTheTeam(t *testing.T) {
 }
 
 func TestASuppressedRecipientIsRefusedWhenTheReplyGoesOutAsTheMailbox(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.stakeADeal(t)
 	box := p.sharedMailbox(t, p.user)
@@ -309,6 +313,7 @@ func TestASuppressedRecipientIsRefusedWhenTheReplyGoesOutAsTheMailbox(t *testing
 // An agent's send tools take no mailbox argument, so an agent never names the
 // shared mailbox. Nothing it sends is chosen onto one by default.
 func TestAnAgentCannotNameTheSharedMailboxAndItsOwnSendsStayOnItsUsersMailbox(t *testing.T) {
+	t.Parallel()
 	a := accountSendOn(t, setupPreflightServingMCP(t))
 	box := a.sharedMailbox(t, a.user)
 	agent := apptest.NewMCPClient(a.AppEnv, apptest.MCPBearerToken(t, a.AppEnv, "outreach agent", "read", "write", "send"))
@@ -343,6 +348,7 @@ func TestAnAgentCannotNameTheSharedMailboxAndItsOwnSendsStayOnItsUsersMailbox(t 
 // A change can commit after the credential lookup and before the provider call.
 // It must still stop the reply, so the dispatcher asks again at the last moment.
 func TestAChangeCommittedBetweenTheLookupAndTheProviderCallParksTheReply(t *testing.T) {
+	t.Parallel()
 	for name, change := range map[string]string{
 		"the seat leaves the team": `DELETE FROM team_membership WHERE user_id = $1`,
 		"replies are turned off":   `UPDATE capture_connection SET provider_scopes = '{}' WHERE user_id IS NULL AND $1::uuid IS NOT NULL`,
@@ -385,6 +391,7 @@ func TestAChangeCommittedBetweenTheLookupAndTheProviderCallParksTheReply(t *test
 // choice. A passport naming the mailbox gets the answer of an unknown id.
 // Nothing is staged or audited.
 func TestAPassportNamingTheSharedMailboxOnTheRESTDoorIsRefused(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.stakeADeal(t)
 	box := p.sharedMailbox(t, p.user)

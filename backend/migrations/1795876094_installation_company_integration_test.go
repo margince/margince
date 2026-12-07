@@ -77,6 +77,7 @@ func seedArchivedAndLiveCompany(ctx context.Context, t *testing.T, conn *pgx.Con
 // the workspace table goes. A rollback gives the table back from the keys: the
 // live row with its id, and one archived row per archived predecessor.
 func TestTheCompanyIdMovesIntoInstallationStateAndTheTableGoes(t *testing.T) {
+	t.Parallel()
 	ctx, conn, throughCore := migrateToBeforeInstallationCompany(t)
 	seedArchivedAndLiveCompany(ctx, t, conn)
 	// The earlier migration that copied the stored-key id ran on an empty
@@ -123,6 +124,7 @@ func TestTheCompanyIdMovesIntoInstallationStateAndTheTableGoes(t *testing.T) {
 // A database nobody has set up yet has no company, and the upgrade neither
 // invents one nor fails.
 func TestAnInstallationWithNoCompanyYetUpgradesWithoutOne(t *testing.T) {
+	t.Parallel()
 	ctx, conn, throughCore := migrateToBeforeInstallationCompany(t)
 	if _, err := dbmigrate.Up(ctx, conn, throughCore, customNamespace(t)); err != nil {
 		t.Fatalf("migrating up: %v", err)
@@ -135,6 +137,7 @@ func TestAnInstallationWithNoCompanyYetUpgradesWithoutOne(t *testing.T) {
 // An installation whose only company was archived is waiting for a setup claim.
 // It upgrades with no company, so the claim still works afterwards.
 func TestAnInstallationWithOnlyAnArchivedCompanyUpgradesWithoutOne(t *testing.T) {
+	t.Parallel()
 	ctx, conn, throughCore := migrateToBeforeInstallationCompany(t)
 	if _, err := conn.Exec(ctx, `INSERT INTO workspace (id, archived_at) VALUES ('`+archivedCompany+`', now())`); err != nil {
 		t.Fatalf("seeding: %v", err)
@@ -153,6 +156,7 @@ func TestAnInstallationWithOnlyAnArchivedCompanyUpgradesWithoutOne(t *testing.T)
 // Two live companies cannot run, so the upgrade stops and says why, instead of
 // choosing whose audit rows and sealed secrets survive.
 func TestTwoLiveCompaniesStopTheUpgradeWithAMessage(t *testing.T) {
+	t.Parallel()
 	ctx, conn, throughCore := migrateToBeforeInstallationCompany(t)
 	if _, err := conn.Exec(ctx, `INSERT INTO workspace (id) VALUES ('`+archivedCompany+`'), ('`+liveCompany+`')`); err != nil {
 		t.Fatalf("seeding: %v", err)
@@ -172,6 +176,7 @@ func TestTwoLiveCompaniesStopTheUpgradeWithAMessage(t *testing.T) {
 // With the table gone, the core migration has nothing to copy or remove.
 // Rolling it back and applying it again leaves the company where it is.
 func TestReplayingTheCoreMigrationAfterTheDropKeepsTheCompany(t *testing.T) {
+	t.Parallel()
 	ctx, conn, throughCore := migrateToBeforeInstallationCompany(t)
 	if _, err := conn.Exec(ctx, `INSERT INTO workspace (id) VALUES ('`+liveCompany+`')`); err != nil {
 		t.Fatalf("seeding: %v", err)
@@ -197,6 +202,7 @@ func TestReplayingTheCoreMigrationAfterTheDropKeepsTheCompany(t *testing.T) {
 // A live row the core migration left uncopied must not be dropped with the
 // table: the drop refuses and the table stays.
 func TestTheDropRefusesALiveRowNobodyCopied(t *testing.T) {
+	t.Parallel()
 	ctx, conn, throughCore := migrateToBeforeInstallationCompany(t)
 	if _, err := conn.Exec(ctx, `INSERT INTO workspace (id) VALUES ('`+liveCompany+`')`); err != nil {
 		t.Fatalf("seeding: %v", err)
@@ -219,6 +225,7 @@ func TestTheDropRefusesALiveRowNobodyCopied(t *testing.T) {
 // A key naming another company, or an archived row nobody listed, is refused
 // the same way.
 func TestTheDropRefusesAKeyThatNamesAnotherCompanyOrAnUnlistedArchivedRow(t *testing.T) {
+	t.Parallel()
 	for name, damage := range map[string]string{
 		"another company": `UPDATE installation_state SET value = '{"id": "` + archivedCompany + `"}' WHERE key = 'installation_company'`,
 		"unlisted row":    `DELETE FROM installation_state WHERE key = 'archived_workspaces'`,

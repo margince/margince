@@ -17,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/chatmembers"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,6 +31,7 @@ const actorID = "system:chat-clarification"
 // accounts' senders, bound to the workspace's database.
 type Sweep struct {
 	Pool    *pgxpool.Pool
+	Rbac    identity.RbacObjects
 	Senders func(db *database.DB) capture.ChatSenders
 	Now     func() time.Time
 	Log     *slog.Logger
@@ -57,5 +59,5 @@ func (s Sweep) Workspace(ctx context.Context, workspace ids.UUID) error {
 
 func (s Sweep) asker(workspace ids.UUID) *capture.ChatAsker {
 	db := database.ForInstallation(s.Pool)
-	return &capture.ChatAsker{DB: db, Members: chatmembers.New(s.Pool), Senders: s.Senders(db), Now: s.Now, Log: s.Log}
+	return &capture.ChatAsker{DB: db, Members: chatmembers.New(s.Pool, s.Rbac), Senders: s.Senders(db), Now: s.Now, Log: s.Log}
 }

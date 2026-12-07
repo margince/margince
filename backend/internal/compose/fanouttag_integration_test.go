@@ -48,8 +48,8 @@ type fanOutProbeWorker struct {
 }
 
 func (w *fanOutProbeWorker) Work(ctx context.Context, _ *river.Job[fanOutProbeArgs]) error {
-	err := dispatchOnce(ctx, clientInsertMany(ctx),
-		workspaceSweepOpts(GmailWatchRenewArgs{}.Kind()), GmailWatchRenewArgs{ConnectionID: w.fleet})
+	err := dispatchOnce(ctx, jobs.Composed{}, clientInsertMany(ctx),
+		workspaceSweepOpts(jobs.Composed{}, GmailWatchRenewArgs{}.Kind()), GmailWatchRenewArgs{ConnectionID: w.fleet})
 	if err == nil {
 		err = dispatchOne(ctx, w.pool, w.child, nil)
 	}
@@ -67,6 +67,7 @@ type inertWorker[T river.JobArgs] struct {
 func (inertWorker[T]) Work(context.Context, *river.Job[T]) error { return nil }
 
 func TestARealFanOutInsertCarriesTheSweepTagIntoRiversTagsColumn(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	integration.ApplyRiverSchema(t)
 
