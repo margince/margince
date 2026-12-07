@@ -123,11 +123,17 @@ func linkedRecords(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) (*i
 }
 
 // requireLiveConnection refuses a link whose bot was disconnected while the
-// chat was being asked.
+// chat was being asked. The share lock orders the link against a service
+// switch. An archive already under way is seen once it commits. A later one
+// waits for the link, so the switch's EndProviderLinks ends it.
 func requireLiveConnection(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
 	var live bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channel_connection
-		WHERE id = $1 AND status = 'connected' AND archived_at IS NULL)`, connection).Scan(&live); err != nil {
+	err := tx.QueryRow(ctx, `SELECT status = 'connected' AND archived_at IS NULL FROM channel_connection
+		WHERE id = $1 FOR SHARE`, connection).Scan(&live)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrBotNotConnected
+	}
+	if err != nil {
 		return err
 	}
 	if !live {
