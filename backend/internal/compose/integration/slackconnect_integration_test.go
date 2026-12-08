@@ -86,6 +86,20 @@ func TestStartingASlackInstallLeavesTheCatchUpProfileUntilConsent(t *testing.T) 
 	}
 }
 
+// A workspace that never chose a team messaging service may start a Slack
+// install: only a choice of another service, or leaving one, refuses it.
+func TestASlackInstallStartsOnAWorkspaceThatNeverChoseAService(t *testing.T) {
+	t.Parallel()
+	e := setupSlackInstall(t)
+	var started struct {
+		AuthorizeURL string `json:"authorize_url"`
+	}
+	status := e.Call(t, http.MethodPost, "/v1/channel-providers/slack/connect", map[string]any{"distribution": "internal"}, nil, &started)
+	if status != http.StatusOK || started.AuthorizeURL == "" {
+		t.Fatalf("starting a Slack install with no service ever chosen → %d %q, want 200 with the consent address", status, started.AuthorizeURL)
+	}
+}
+
 func TestASlackInstallIsRefusedUntilSlackIsTheSelectedService(t *testing.T) {
 	t.Parallel()
 	e := setupSlackInstall(t)
