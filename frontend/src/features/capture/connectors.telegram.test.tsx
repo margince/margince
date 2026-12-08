@@ -1,164 +1,28 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  cleanup,
-  render as rtlRender,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
 import { ProviderList } from "../../design-system/providerrow";
-import { pickOption } from "../../design-system/select-testing";
-import { ToastProvider, ToastRegion } from "../../design-system/toast";
-import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { useMe } from "../../lib/session";
 import { meFixture } from "../../testing/mefixture";
+import { DispactBotRows, useChannelConnections } from "./connectors.telegram";
 import {
-  DispactBotRows,
-  useChannelConnections,
-  WorkspaceBotRows,
-} from "./connectors.telegram";
+  botManager,
+  type ChannelConnection,
+  DispactRows,
+  menuItem,
+  openActions,
+  render,
+  type StubOpts,
+  stubApi,
+  type User,
+} from "./connectors.telegram.testkit";
 import { TelegramChannelPanel } from "./connectors.telegramchannel";
-
-type ChannelConnection = components["schemas"]["ChannelConnection"];
-type User = ReturnType<typeof userEvent.setup>;
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-type StubOpts = {
-  channels?: ChannelConnection[];
-  /** Answer with the 503 of a deployment that serves no messaging channels. */
-  channelsNotConfigured?: boolean;
-  /** The session GET /me answers; unset, an admin holding no object grants. */
-  me?: components["schemas"]["MeResponse"];
-  /** Answer the list with a server error, as a failed refresh does. */
-  channelsFail?: boolean;
-  /** What GET /channel-connections/{id}/setup answers. */
-  setup?: components["schemas"]["TelegramBotSetup"];
-  /** What POST /channel-connections/{id}/retry answers; the ids it was asked for land in `retried`. */
-  retry?: { retried: number; asked: string[] };
-  /** The bot POST /channel-connections creates, added to `channels`. */
-  connects?: ChannelConnection;
-  /** What PATCH /channel-connections/{id} confirms for a new token. */
-  renews?: ChannelConnection;
-  /** Fail every list read after a bot write, as a failed refresh does. */
-  refreshFailsAfterWrite?: boolean;
-  /** How many list reads failed. */
-  failedReads?: number;
-  /** What GET /legal-entities answers. */
-  entities?: components["schemas"]["LegalEntity"][];
-  /** The path and body of each PUT /channel-connections/{id}/legal-entity. */
-  chosenEntities?: unknown[];
-};
-
-function stubApi(opts: StubOpts) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (request: Request) => {
-      const path = new URL(request.url).pathname;
-      if (path.endsWith("/channel-connections") && request.method === "GET") {
-        if (opts.channelsFail) {
-          opts.failedReads = (opts.failedReads ?? 0) + 1;
-          return jsonResponse({ code: "internal" }, 500);
-        }
-        if (opts.channelsNotConfigured) {
-          return jsonResponse(
-            { code: "channel_connections_not_configured" },
-            503,
-          );
-        }
-        return jsonResponse({ data: opts.channels ?? [] });
-      }
-      // The Telegram card lists the Business accounts under its bot; none
-      // are linked in these cases.
-      if (path.endsWith("/telegram-business") || path.endsWith("/teams")) {
-        return jsonResponse({ data: [], page: {} });
-      }
-      if (path.endsWith("/channel-connections") && opts.connects) {
-        opts.channels = [...(opts.channels ?? []), opts.connects];
-        opts.channelsFail = opts.refreshFailsAfterWrite;
-        return jsonResponse(opts.connects, 201);
-      }
-      if (request.method === "PATCH" && opts.renews) {
-        opts.channelsFail = opts.refreshFailsAfterWrite;
-        return jsonResponse(opts.renews);
-      }
-      const removed = opts.channels?.find(
-        (channel) => path === `/v1/channel-connections/${channel.id}`,
-      );
-      if (request.method === "DELETE" && removed) {
-        opts.channels = opts.channels?.filter((channel) => channel !== removed);
-        return new Response(null, { status: 204 });
-      }
-      if (path.endsWith("/retry") && opts.retry) {
-        opts.retry.asked.push(path);
-        return jsonResponse({ retried: opts.retry.retried });
-      }
-      if (path.endsWith("/setup") && opts.setup) {
-        return jsonResponse(opts.setup);
-      }
-      if (path.endsWith("/legal-entities") && opts.entities) {
-        return jsonResponse({ data: opts.entities });
-      }
-      if (path.endsWith("/legal-entity") && request.method === "PUT") {
-        const body = await request.json();
-        opts.chosenEntities?.push({ path, ...body });
-        return jsonResponse({
-          ...opts.channels?.[0],
-          legalEntityId: body.legalEntityId,
-        });
-      }
-      if (path.endsWith("/me") && request.method === "GET") {
-        return jsonResponse(opts.me ?? meFixture({}));
-      }
-      throw new Error(`unstubbed: ${request.method} ${path}`);
-    }),
-  );
-}
-
-function render(
-  ui: ReactNode,
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-) {
-  return rtlRender(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <ToastProvider>
-          {ui}
-          <ToastRegion />
-        </ToastProvider>
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
-}
-
-// The Dispact bot's rows as the company service card holds them.
-function DispactRows({
-  offerSetUp = false,
-}: Readonly<{ offerSetUp?: boolean }>) {
-  return (
-    <ProviderList>
-      <WorkspaceBotRows
-        provider="dispact"
-        setUpFacts={offerSetUp ? "connectors.bot.dispactEmptyNote" : undefined}
-      />
-    </ProviderList>
-  );
-}
 
 // Shares the rows' cache entries, so it appears only once the grants and the
 // bot list they read have both arrived.
@@ -168,23 +32,9 @@ function Settled() {
   return me.isSuccess && channels.isSuccess ? <span>settled</span> : null;
 }
 
-async function openActions(user: User, account: string) {
-  await user.click(
-    await screen.findByRole("button", { name: `Actions for @${account}` }),
-  );
-}
-
-function menuItem(name: string) {
-  return screen.findByRole("button", { name });
-}
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-const botManager = meFixture({
-  allow: { channel_connection: ["read", "create", "update", "delete"] },
 });
 
 // A workspace may hold more than one live bot, since nothing in the API forbids
@@ -824,207 +674,5 @@ describe("a stopped Telegram bot", () => {
     expect(
       within(dialog).getByText(englishCopy["connectors.telegramRivalReason"]),
     ).toBeVisible();
-  });
-});
-
-describe("a Telegram bot that stopped polling", () => {
-  const minutesAgo = (minutes: number) =>
-    new Date(Date.now() - minutes * 60_000).toISOString();
-  const bot: ChannelConnection = {
-    id: "018f3a1b-0000-7000-8000-0000000000e9",
-    provider: "telegram",
-    channelId: "555000444",
-    channelLabel: "quiet_bot",
-    status: "connected",
-    version: 1,
-    createdAt: minutesAgo(600),
-  };
-
-  it("shows when it last polled and saw an update, with no warning", async () => {
-    stubApi({
-      channels: [
-        { ...bot, lastPolledAt: minutesAgo(1), lastUpdateAt: minutesAgo(30) },
-      ],
-      me: botManager,
-    });
-    render(<TelegramChannelPanel />);
-
-    const row = await screen.findByTestId("telegram-connection");
-    expect(within(row).getByText(/Last polled/)).toBeVisible();
-    expect(within(row).getByText(/Last update/)).toBeVisible();
-    expect(
-      within(row).queryByText(englishCopy["connectors.telegramNotPolling"]),
-    ).toBeNull();
-  });
-
-  it("warns that it has not polled since the last poll", async () => {
-    stubApi({
-      channels: [
-        { ...bot, lastPolledAt: minutesAgo(45), pollingStopped: true },
-      ],
-      me: botManager,
-    });
-    render(<TelegramChannelPanel />);
-
-    const row = await screen.findByTestId("telegram-connection");
-    expect(
-      within(row).getByText(englishCopy["connectors.telegramNotPolling"]),
-    ).toBeVisible();
-    expect(
-      within(row).getByText(/has not polled this bot since/),
-    ).toBeVisible();
-  });
-
-  it("says a bot that never polled has not polled yet", async () => {
-    stubApi({ channels: [{ ...bot, pollingStopped: true }], me: botManager });
-    render(<TelegramChannelPanel />);
-
-    const row = await screen.findByTestId("telegram-connection");
-    expect(
-      within(row).getByText(englishCopy["connectors.telegramNeverPolled"]),
-    ).toBeVisible();
-  });
-
-  it("leads the setup check with the same silence the row reports", async () => {
-    const user = userEvent.setup();
-    stubApi({
-      channels: [
-        { ...bot, lastPolledAt: minutesAgo(45), pollingStopped: true },
-      ],
-      me: botManager,
-      setup: {
-        tokenAccepted: true,
-        webhookRegistered: false,
-        pendingUpdates: 0,
-      },
-    });
-    render(<TelegramChannelPanel />);
-
-    await openActions(user, "quiet_bot");
-    await user.click(
-      await menuItem(englishCopy["connectors.telegramSetup.check"]),
-    );
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      await within(dialog).findByText(/has not polled this bot since/),
-    ).toBeVisible();
-  });
-
-  it("offers no retry for a bot the endpoint would refuse", async () => {
-    const user = userEvent.setup();
-    stubApi({
-      channels: [{ ...bot, status: "error", lastPolledAt: minutesAgo(1) }],
-      me: botManager,
-    });
-    render(<TelegramChannelPanel />);
-
-    await openActions(user, "quiet_bot");
-    await menuItem("Disconnect");
-    expect(
-      screen.queryByRole("button", {
-        name: englishCopy["connectors.business.retryEvents"],
-      }),
-    ).toBeNull();
-  });
-
-  it("retries the failed events of the bot and reports how many", async () => {
-    const user = userEvent.setup();
-    const retry = { retried: 2, asked: [] as string[] };
-    stubApi({
-      channels: [{ ...bot, lastPolledAt: minutesAgo(1) }],
-      me: botManager,
-      retry,
-    });
-    render(<TelegramChannelPanel />);
-
-    await openActions(user, "quiet_bot");
-    await user.click(
-      await menuItem(englishCopy["connectors.business.retryEvents"]),
-    );
-    expect(await screen.findByText(/Queued 2 retained events/)).toBeVisible();
-    expect(retry.asked).toEqual([`/v1/channel-connections/${bot.id}/retry`]);
-  });
-});
-
-describe("the Telegram bot's legal entity", () => {
-  const entity = (
-    id: string,
-    name: string,
-    isDefault: boolean,
-  ): components["schemas"]["LegalEntity"] => ({
-    id,
-    is_default: isDefault,
-    display_name: name,
-    address: {},
-    member_count: 0,
-    version: 1,
-    created_at: "2026-01-01T00:00:00Z",
-    updated_at: "2026-01-01T00:00:00Z",
-  });
-  const acme = entity("018f3a1b-0000-7000-8000-0000000000e1", "Acme", true);
-  const wien = entity(
-    "018f3a1b-0000-7000-8000-0000000000e2",
-    "Acme Wien",
-    false,
-  );
-  const bot: ChannelConnection = {
-    id: "018f3a1b-0000-7000-8000-0000000000d1",
-    provider: "telegram",
-    channelId: "555000111",
-    channelLabel: "acme_sales_bot",
-    status: "connected",
-    version: 1,
-    legalEntityId: acme.id,
-  };
-  const admin = meFixture({
-    allow: {
-      channel_connection: ["read", "create", "update", "delete"],
-      legal_entity: ["read"],
-    },
-  });
-
-  it("is chosen on the bot's row once the company has two entities", async () => {
-    const chosenEntities: unknown[] = [];
-    stubApi({
-      channels: [bot],
-      me: admin,
-      entities: [acme, wien],
-      chosenEntities,
-    });
-    const user = userEvent.setup();
-    render(<TelegramChannelPanel />);
-
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Change Legal entity of Telegram Acme",
-      }),
-    );
-    await pickOption(
-      user,
-      await screen.findByRole("combobox", { name: "Legal entity of Telegram" }),
-      "Acme Wien",
-    );
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() =>
-      expect(chosenEntities).toEqual([
-        {
-          path: `/v1/channel-connections/${bot.id}/legal-entity`,
-          legalEntityId: wien.id,
-        },
-      ]),
-    );
-  });
-
-  it("is not shown while the company has one entity", async () => {
-    stubApi({ channels: [bot], me: admin, entities: [acme] });
-    render(
-      <>
-        <TelegramChannelPanel />
-        <Settled />
-      </>,
-    );
-    await screen.findByTestId("telegram-connection");
-    await screen.findByText("settled");
-    expect(screen.queryByText(/Legal entity of/)).toBeNull();
   });
 });
