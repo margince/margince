@@ -3,7 +3,7 @@ import type { ReadingTone } from "../../design-system/readingtone";
 import { statusTone } from "../../design-system/statusbadge";
 import { activityDay, type OccurredPrecision } from "../../format/activitywhen";
 import { formatDateAbbrev } from "../../format/format";
-import { leadStatusLook } from "../../format/leadstatus";
+import { leadStatusLabel, leadStatusLook } from "../../format/leadstatus";
 import type { Locale, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
@@ -136,7 +136,7 @@ export function leadStanding(
     return {
       word: lead.first_response_at
         ? t("lead.standing.inMotion")
-        : t("lead.status.engaged"),
+        : t("lead.statusEngaged"),
       sentence: engagedSentence(lead, t, (at, precision) =>
         activityDay(at, precision, locale, record, formatDateAbbrev),
       ),
@@ -145,7 +145,7 @@ export function leadStanding(
   }
   if (!lead.first_response_at) {
     return {
-      word: t(`lead.status.${lead.status}`),
+      word: t(leadStatusLabel(lead.status)),
       sentence: t("lead.standing.noResponse"),
       tone,
     };

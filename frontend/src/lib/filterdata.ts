@@ -291,7 +291,7 @@ export function customColumnLabel(column: string): string {
 export type { EncodedPredicate };
 
 // The record nouns whose catalogs word a closed field's values, as
-// `lead.status.engaged`. The first that words a value names it.
+// `lead.source.referral`. The first that words a value names it.
 const OPTION_NOUNS = ["lead", "contact", "company", "deal", "project"] as const;
 
 /**
@@ -306,9 +306,13 @@ export function optionWords(
 ): string {
   const word = `${option.charAt(0).toUpperCase()}${option.slice(1)}`;
   for (const noun of OPTION_NOUNS) {
-    // The shapes the catalogs use: `lead.status.engaged`, `deals.statusWon`,
-    // and a company's status worded as its lifecycle.
-    const keys = [`${noun}.${field}.${option}`, `${noun}s.${field}${word}`];
+    // The shapes the catalogs use: `lead.source.referral`, `lead.statusEngaged`,
+    // `deals.statusWon`, and a company's status worded as its lifecycle.
+    const keys = [
+      `${noun}.${field}.${option}`,
+      `${noun}.${field}${word}`,
+      `${noun}s.${field}${word}`,
+    ];
     if (field === "status") keys.push(`${noun}.lifecycle.${option}`);
     const found = keys.find(isMessageKey);
     if (found) return t(found);
