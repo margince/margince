@@ -85,6 +85,38 @@ it("shows the company setup shortcut exactly when the Integrations page opens", 
   ).toBeNull();
 });
 
+it.each([
+  ["needs_consent", false, "messenger.appMissing"],
+  ["needs_consent", true, "messenger.appReady"],
+  ["connected", true, "messenger.appReady"],
+  ["connected", false, "messenger.appMissing"],
+] as const)(
+  "a Dispact member who is %s, app set up %s, reads %s once",
+  async (state, configured, line) => {
+    installFetchStub({
+      "GET /me": meRoute({}, { seat: "full" }),
+      "GET /messenger/service": () =>
+        jsonResponse({ providers: ["dispact"], active_provider: "dispact" }),
+      "GET /messenger/dispact/identity": () => jsonResponse({ state }),
+      "GET /messenger/dispact/setup": () =>
+        jsonResponse({
+          provider: "dispact",
+          configured,
+          participant_scopes: [],
+        }),
+    });
+    render(
+      <StoryProviders>
+        <MessengerSignIn />
+      </StoryProviders>,
+    );
+    if (state === "connected") {
+      await screen.findByRole("button", { name: en["messenger.disconnect"] });
+    }
+    expect(await screen.findAllByText(en[line])).toHaveLength(1);
+  },
+);
+
 it("tells a Teams member only whether the app is ready, never the company setup", async () => {
   const callback = "https://api.example.test/v1/messenger/teams/callback";
   installFetchStub({

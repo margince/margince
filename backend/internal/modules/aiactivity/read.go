@@ -17,6 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/textbounds"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -45,21 +46,18 @@ const liveBound = 25
 // fault evict a fault instead.
 const faultBound = 25
 
-// The free-text columns this read forwards are capped on the way to the wire.
-// None is server-authored prose of bounded length: summary can be a model's
-// whole output, and an occurrence a prompt injection reached can inflate it
-// further — and up to recentBound of them ship to every open tab on every
-// poll. A reader needs the first paragraph, not the transcript, so the wire
-// gets a bounded string and the row keeps everything. subject_type is a kind
-// name every writer spells as a literal today, and it is capped all the same:
-// the contract publishes a cap for it, and a cap nothing holds is a claim.
+// The free-text columns this read forwards are capped on the way to the wire,
+// and the contract publishes each cap as maxLength. Exported so a root-package
+// fitness test can hold them to it. Summary and label are their column's own
+// limit (the projection cuts to it), so the read never promises more than a row
+// holds. Degrade reason is a closed server-authored set, cut below its column.
+var (
+	SummaryBound      = textbounds.LimitOf(summaryColumn)
+	SubjectLabelBound = textbounds.LimitOf(subjectLabelColumn)
+)
+
 const (
-	// Exported so a root-package fitness test can hold them to the maxLength the
-	// contract publishes — the read and the contract are two statements of one
-	// cap, and only the root can see both.
-	SummaryBound       = 2000
 	DegradeReasonBound = 500
-	SubjectLabelBound  = 120
 	SubjectTypeBound   = 64
 )
 

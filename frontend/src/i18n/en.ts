@@ -14118,6 +14118,8 @@ export const en = {
     "That phone number is not in this WhatsApp Business Account. Find the numbers again and pick one from the list.",
   "connectors.business.refused.accountReceivedElsewhere":
     "Another installation receives this WhatsApp Business Account’s events, and only one can. Connect the number there, or pick a number of another account.",
+  "connectors.business.refused.accountTakenOver":
+    "Another installation now receives this WhatsApp Business Account’s events, so its numbers get no messages here. Decide which installation keeps it, and disconnect its numbers in the other.",
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta accepted the subscription but does not list it yet. Try again in a minute.",
   "connectors.business.refused.metaUnreachable":
