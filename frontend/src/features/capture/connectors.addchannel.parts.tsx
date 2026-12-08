@@ -67,7 +67,7 @@ type ListRead = Readonly<{
 /**
  * Whether `named`, what the address names, is gone from `list`. A cached list
  * may predate it, so a list that lacks it is read again first. Only a read
- * made after that says it went, and a name found in between is asked again.
+ * made for the name as it now stands says it went.
  */
 export function useNamedGone(
   list: ListRead,
@@ -75,14 +75,15 @@ export function useNamedGone(
   found: boolean,
 ): boolean {
   const [confirmed, setConfirmed] = useState<string>();
+  const [asked, setAsked] = useState(named);
+  if (asked !== named) {
+    setAsked(named);
+    setConfirmed(undefined);
+  }
   const missing = named !== undefined && list.isSuccess && !found;
   const { refetch } = list;
   useEffect(() => {
-    if (!missing) {
-      setConfirmed(undefined);
-      return;
-    }
-    if (confirmed === named) return;
+    if (!missing || confirmed === named) return;
     let current = true;
     void refetch().then(() => {
       if (current) setConfirmed(named);
