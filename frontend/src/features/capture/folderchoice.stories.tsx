@@ -37,5 +37,8 @@ type Story = StoryObj<typeof FolderChoice>;
 // One folder ticked, the others offered with their sizes.
 export const OneTicked: Story = {};
 
+// The same choice in dark, where the checkbox and its label sit on the panel ground.
+export const OneTickedDark: Story = { globals: { theme: "dark" } };
+
 // While a run is starting the choice stays visible but cannot change.
 export const Locked: Story = { args: { disabled: true } };

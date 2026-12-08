@@ -16365,7 +16365,7 @@ export interface paths {
          *     are always read and never listed; Junk Email, Deleted Items and Drafts are never offered. An
          *     empty list means nothing is offered, so the import reads what it always did. Folder ids are the
          *     provider's own and differ for every mailbox, so a client passes them back as `folder_ids` to the
-         *     preview and the start. Needs one provider round-trip: an outage surfaces as 502.
+         *     preview and the start. Asks the provider to list the folders, so an outage surfaces as 502.
          */
         get: operations["listConnectorBackfillFolders"];
         put?: never;
@@ -33892,7 +33892,7 @@ export interface components {
              * @enum {string}
              */
             window: "none" | "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m";
-            /** @description Extra folders to read besides Inbox and Sent Items, as listed by `listConnectorBackfillFolders` for this mailbox. An id that listing does not hold is refused with `422 folder_unknown`. Omit or leave empty to read what the import always read. */
+            /** @description Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read. */
             folder_ids?: string[];
         };
         BackfillFolder: {
@@ -33957,7 +33957,7 @@ export interface components {
              * @enum {string}
              */
             window: "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m";
-            /** @description Extra folders to read besides Inbox and Sent Items, as listed by `listConnectorBackfillFolders` for this mailbox. An id that listing does not hold is refused with `422 folder_unknown`. Omit or leave empty to read what the import always read. */
+            /** @description Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read. */
             folder_ids?: string[];
             /** @description Read the window again from the newest message even where the last run ended on an error and could be continued (BackfillStatus.resumable). Omitted or false continues that run, with its counts, when its window covers this one. */
             start_over?: boolean;

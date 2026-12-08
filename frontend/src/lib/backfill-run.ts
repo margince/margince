@@ -258,15 +258,6 @@ export function useBackfillRun({
     status.data?.window !== initialWindow;
   const isSetup =
     !previewHeld && (status.data?.state === "none" || restarting || awaitsHeld);
-  const scope = `${window}|${folderIds.join(",")}`;
-  useEffect(() => {
-    if (!isSetup || previewedScope === scope || preview.isPending) {
-      return;
-    }
-    setPreviewedScope(scope);
-    preview.mutate({ window, folderIds });
-  }, [isSetup, window, folderIds, scope, previewedScope, preview]);
-
   // A listing that fails is no picker. The import is still offered as before,
   // so there is no retry and no error to show.
   const folders = useQuery({
@@ -276,6 +267,31 @@ export function useBackfillRun({
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
   });
+
+  // Start waits for the listing, so a press cannot launch an import that
+  // the folders still on their way would have changed.
+  const foldersLoading = folders.isPending && folders.fetchStatus !== "idle";
+  const scope = `${window}|${folderIds.join(",")}`;
+  useEffect(() => {
+    if (
+      !isSetup ||
+      foldersLoading ||
+      previewedScope === scope ||
+      preview.isPending
+    ) {
+      return;
+    }
+    setPreviewedScope(scope);
+    preview.mutate({ window, folderIds });
+  }, [
+    isSetup,
+    foldersLoading,
+    window,
+    folderIds,
+    scope,
+    previewedScope,
+    preview,
+  ]);
 
   return {
     status,
@@ -299,6 +315,7 @@ export function useBackfillRun({
     setWindow,
     /** The folders the mailbox offers, and the ones ticked. */
     folders: folders.data ?? [],
+    foldersLoading,
     folderIds,
     setFolderIds,
     /** The pick is on screen: no run has ever started, or a stopped one is

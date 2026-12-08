@@ -87,7 +87,9 @@ const auditBackfillWindowMonths = "backfill_window_months"
 
 func resumeFailedBackfillTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, windowMonths int) (*BackfillRun, error) {
 	// A start with another folder pick reads another scope, so it is a new run.
-	picked, err := pickedFoldersJSON(ctx)
+	// Scope is the set of ids: a folder renamed since the run stored it is the
+	// same folder. A start with no pick is a Continue, which keeps the run's own.
+	picked, err := pickedIDsJSON(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +103,7 @@ func resumeFailedBackfillTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, win
 		           JOIN capture_connection c ON c.id = b.connection_id
 		          WHERE b.id = (SELECT id FROM capture_backfill WHERE connection_id = $1 AND `+chosenWindowRun+`
 		                         ORDER BY created_at DESC, id DESC LIMIT 1)
-		            AND b.window_months >= $2 AND b.folders IS NOT DISTINCT FROM $3::jsonb
+		            AND b.window_months >= $2 AND ($3::jsonb = '[]'::jsonb OR `+storedFolderIDs+` = $3::jsonb)
 		            AND `+resumableRunPredicate+`)
 		RETURNING id, connection_id, window_months, after_date, status, cursor,
 		          total_estimate, total_estimate_is_floor,

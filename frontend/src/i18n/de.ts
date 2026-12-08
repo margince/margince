@@ -13570,7 +13570,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Du kannst später weiter zurückgehen. E-Mails, die schon da sind, werden nicht doppelt hinzugefügt.",
   "backfill.foldersTitle": "Weitere Ordner",
   "backfill.foldersNote":
-    "Posteingang und Gesendete Elemente werden immer gelesen. Wähle weitere Ordner aus; die Zahl unten folgt deiner Auswahl.",
+    "Posteingang und Gesendete Elemente werden immer gelesen. Wähle weitere Ordner aus. Die Anzahl unten richtet sich nach deiner Auswahl.",
   "backfill.folderOption": "{path} ({size})",
   "backfill.costFloorNote": "Bei mehr E-Mails können die Kosten höher sein.",
   "backfill.window3m": "3 Monate",

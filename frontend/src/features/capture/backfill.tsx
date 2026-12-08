@@ -165,7 +165,7 @@ export function BackfillPanel({
         onWindowChange={setWindow}
         unsupported={unsupported}
         narrowing={narrowing}
-        previewPending={preview.isPending}
+        previewPending={preview.isPending || importRun.foldersLoading}
         previewData={preview.data}
         offeredWindows={run?.offered_windows}
         previewErrorMessage={

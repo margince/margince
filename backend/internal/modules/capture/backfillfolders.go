@@ -27,13 +27,17 @@ var ErrBackfillFolderUnknown = errors.New("capture: the picked folder is not one
 // BackfillFolders lists the folders the owner may pick for a history import.
 // A provider with no folder picker offers none.
 func (r *Registry) BackfillFolders(ctx context.Context, mailbox Mailbox, userID ids.UserID) ([]connector.BackfillFolder, error) {
-	_, c, auth, err := r.backfillProvider(ctx, mailbox, userID)
+	_, c, unseal, err := r.backfillConnector(ctx, mailbox, userID)
 	if err != nil {
 		return nil, err
 	}
 	lister, ok := c.(connector.BackfillFolderLister)
 	if !ok {
 		return nil, nil
+	}
+	auth, err := unseal()
+	if err != nil {
+		return nil, err
 	}
 	return lister.ListBackfillFolders(ctx, auth)
 }
@@ -74,6 +78,21 @@ func pickedFoldersJSON(ctx context.Context) (json.RawMessage, error) {
 	return encoded, nil
 }
 
+// storedFolderIDs is the sorted ids of the pick a run stored, '[]' for none.
+const storedFolderIDs = `(SELECT coalesce(jsonb_agg(e->'id' ORDER BY e->>'id'), '[]'::jsonb)
+	FROM jsonb_array_elements(coalesce(b.folders, '[]'::jsonb)) e)`
+
+// pickedIDsJSON is the current pick's ids, sorted, to compare with storedFolderIDs.
+func pickedIDsJSON(ctx context.Context) (json.RawMessage, error) {
+	picked := connector.BackfillFoldersFrom(ctx)
+	idList := make([]string, 0, len(picked))
+	for _, f := range picked {
+		idList = append(idList, f.ID)
+	}
+	slices.Sort(idList)
+	return json.Marshal(idList)
+}
+
 // withStoredFolders puts the pick a run stored back on the context.
 func withStoredFolders(ctx context.Context, stored []byte) (context.Context, error) {
 	if len(stored) == 0 {
@@ -103,6 +122,19 @@ func pageStart(ctx context.Context, cursor, folders []byte) (context.Context, st
 //
 //nolint:ireturn // the connector port's own seam; each provider is a different struct behind it.
 func (r *Registry) backfillProvider(ctx context.Context, mailbox Mailbox, userID ids.UserID) (ids.UUID, connector.Connector, connector.Auth, error) {
+	connID, c, unseal, err := r.backfillConnector(ctx, mailbox, userID)
+	if err != nil {
+		return ids.Nil, nil, nil, err
+	}
+	auth, err := unseal()
+	return connID, c, auth, err
+}
+
+// backfillConnector is backfillProvider up to the credential: unseal opens it
+// only for a caller that goes on to ask the provider.
+//
+//nolint:ireturn // the connector port's own seam; each provider is a different struct behind it.
+func (r *Registry) backfillConnector(ctx context.Context, mailbox Mailbox, userID ids.UserID) (ids.UUID, connector.Connector, func() (connector.Auth, error), error) {
 	if err := r.requireCapturingMember(ctx, userID); err != nil {
 		return ids.Nil, nil, nil, err
 	}
@@ -127,6 +159,5 @@ func (r *Registry) backfillProvider(ctx context.Context, mailbox Mailbox, userID
 	if err != nil {
 		return ids.Nil, nil, nil, err
 	}
-	auth, err := r.resolveCredential(ctx, credentialRef, authBytes)
-	return connID, c, auth, err
+	return connID, c, func() (connector.Auth, error) { return r.resolveCredential(ctx, credentialRef, authBytes) }, nil
 }

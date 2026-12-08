@@ -4,6 +4,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { StoryProviders } from "../../testing/story-utils";
@@ -16,28 +17,35 @@ const folders = [
   { id: "f-2", path: "Customers/Acme", message_count: 3 },
 ];
 
-function show(picked: string[], onChange = vi.fn()) {
-  render(
+// Holds the pick the way the card does, so each click reads what the last made.
+function Stateful({
+  first,
+  onChange,
+}: Readonly<{ first: string[]; onChange: (ids: string[]) => void }>) {
+  const [picked, setPicked] = useState(first);
+  return (
     <StoryProviders>
       <FolderChoice
         folders={folders}
         picked={picked}
         disabled={false}
-        onChange={onChange}
+        onChange={(ids) => {
+          setPicked(ids);
+          onChange(ids);
+        }}
       />
-    </StoryProviders>,
+    </StoryProviders>
   );
-  return onChange;
 }
 
 it("adds a ticked folder to the pick and drops an unticked one", async () => {
-  const onChange = show(["f-1"]);
-  await userEvent.click(screen.getByRole("checkbox", { name: /Acme/ }));
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<Stateful first={["f-1"]} onChange={onChange} />);
+  await user.click(screen.getByRole("checkbox", { name: /Acme/ }));
   expect(onChange).toHaveBeenLastCalledWith(["f-1", "f-2"]);
-  await userEvent.click(
-    screen.getByRole("checkbox", { name: /Customers ·|Customers \(/ }),
-  );
-  expect(onChange).toHaveBeenLastCalledWith([]);
+  await user.click(screen.getByRole("checkbox", { name: /Customers \(/ }));
+  expect(onChange).toHaveBeenLastCalledWith(["f-2"]);
 });
 
 it("draws nothing when the installation offers no folder", () => {

@@ -40787,7 +40787,7 @@ type BackfillPreviewWindow string
 
 // BackfillPreviewRequest defines model for BackfillPreviewRequest.
 type BackfillPreviewRequest struct {
-	// FolderIds Extra folders to read besides Inbox and Sent Items, as listed by `listConnectorBackfillFolders` for this mailbox. An id that listing does not hold is refused with `422 folder_unknown`. Omit or leave empty to read what the import always read.
+	// FolderIds Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read.
 	FolderIds *[]string `json:"folder_ids,omitempty"`
 
 	// Window Bounded mail-history window, up to ten years. The default UI selection is six months.
@@ -72571,7 +72571,7 @@ type StandingOverridesPage struct {
 
 // StartBackfillRequest defines model for StartBackfillRequest.
 type StartBackfillRequest struct {
-	// FolderIds Extra folders to read besides Inbox and Sent Items, as listed by `listConnectorBackfillFolders` for this mailbox. An id that listing does not hold is refused with `422 folder_unknown`. Omit or leave empty to read what the import always read.
+	// FolderIds Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read.
 	FolderIds *[]string `json:"folder_ids,omitempty"`
 
 	// InternalMailPreviewToken Explicitly include internal operational history within the administrator's authorized source and date range. Must match this window's current preview. Omit to exclude internal history.

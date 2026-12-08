@@ -13462,7 +13462,7 @@ export const en = {
     "You can go further back later. Emails that are already here are not added twice.",
   "backfill.foldersTitle": "Extra folders",
   "backfill.foldersNote":
-    "Inbox and Sent Items are always read. Tick any other folders to include; the count below follows your choice.",
+    "Tick the folders to read besides Inbox and Sent Items.",
   "backfill.folderOption": "{path} ({size})",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",
   "backfill.window3m": "3 months",
