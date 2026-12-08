@@ -16,16 +16,16 @@ export type Command = {
   label: string;
   subtitle?: string;
   // Extra terms the row answers to but does not display. A nav label is a
-  // presentation choice and the domain vocabulary outlives it: Pipeline is still
-  // the place deals live, Decisions is still the inbox, and someone typing the
-  // older word must not be told the screen does not exist.
+  // presentation choice, and the domain vocabulary outlives it. Pipeline is
+  // still the place deals live, and Decisions is still the inbox. Someone typing
+  // the older word must not be told the screen does not exist.
   keywords?: readonly string[];
   // A settings page is a "setting": several share a list screen's name, and the
   // badge is what tells the two rows apart.
   type: "screen" | "setting" | "action" | "record";
   // The heading the row is drawn under, already translated. A record hit names
-  // its kind here rather than in a badge, so a list holding a company and three
-  // emails reads as two groups and not as four rows saying "Record".
+  // its kind here rather than in a badge. So a company and three emails read as
+  // two groups, not as four rows saying "Record".
   group?: string;
   // A message, drawn as the product's one citation of an email (subject and
   // date) in place of the label and second line. The date arrives formatted:
@@ -34,9 +34,9 @@ export type Command = {
   // A contact's or a company's mark, drawn in place of the row's glyph: the
   // same chip the record wears everywhere else, keyed on its id.
   mark?: Readonly<{ identity: string; name: string; logo?: string | null }>;
-  // Where the row goes. Absent on a row that opens something OVER the page
-  // instead of leaving it — asking does that, and a route it never follows
-  // would be a claim about where the reader ends up that is simply untrue.
+  // Where the row goes. Absent on a row that opens something over the page
+  // instead of leaving it, as asking does. A route it never follows would
+  // claim a place the reader never ends up.
   route?: Route;
   // A binding the row presses instead of going anywhere, as the keyboard
   // shortcuts list does.

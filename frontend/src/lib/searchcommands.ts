@@ -114,7 +114,7 @@ function hitRoute(
   };
 }
 
-/** Puts the hit the words name exactly first, under its own heading. */
+/** Puts the hit whose whole name the words are first, under its own heading. */
 export function withBestMatch(
   commands: Command[],
   hits: readonly SearchResult[],

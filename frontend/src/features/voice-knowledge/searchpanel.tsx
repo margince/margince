@@ -121,8 +121,8 @@ export function SearchPanel({
   );
 }
 
-// "Show all" heads a group whose type holds more, once per type: emails and
-// activities narrow to one list and the server counts them as one type.
+// "Show all" heads a group whose type holds more, once per type. Emails and
+// activities narrow to one list, and the server counts them as one type.
 function showAll(
   run: Run,
   index: number,

@@ -18,8 +18,8 @@ import "./search.css";
 type SearchNearMatch = components["schemas"]["SearchNearMatch"];
 
 /**
- * A search that found nothing: what was not found, how to widen it, the names
- * spelt close to it, and the question it can still be asked as.
+ * A search that found nothing. It says what was not found and how to widen
+ * it. It lists the names spelt close to it and offers to ask a question.
  */
 export function NothingFound({
   q,

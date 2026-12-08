@@ -98,8 +98,8 @@ function useRecordSteps(route: Route): void {
  * palette, as ⌘K does (AC-shell-7: one search affordance). Narrow, it drops to
  * its glyph and never leaves the bar: on touch there is no ⌘K.
  *
- * On the results screen it is that screen's field: it shows the term, opens
- * the palette holding it, and a cross beside it starts a new search.
+ * On the results screen it is that screen's field. It shows the term and
+ * opens the palette holding it; a cross beside it starts a new search.
  */
 export function TopBarSearch({
   onOpenSearch,

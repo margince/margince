@@ -514,7 +514,7 @@ describe("SearchScreen", () => {
     );
     const { container } = render(<SearchScreen q="brandt" />);
     await waitFor(() => expect(screen.getByText("Brandt GmbH")).toBeTruthy());
-    // Partner is the row's second line, as in the palette; the route beside
+    // Partner is the row's second line, as in the palette. The route beside
     // the row is a link of its own, because a link inside a link is no link.
     expect(hitRow(container).querySelector(".sub")?.textContent).toBe(
       "Partner",

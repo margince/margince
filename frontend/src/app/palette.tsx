@@ -159,9 +159,8 @@ export function CommandPalette({
   useDialogFocus({ open, onClose, container: panel, overlay });
 
   // AC-shell-3: opening CLEARS the input, unless it opens on a term the reader
-  // can see. Focus is the hook's — the input is this dialog's first tab stop,
-  // so it lands there either way, and two owners of one focus move is how they
-  // come to disagree.
+  // can see. Focus is the hook's: the input is this dialog's first tab stop.
+  // Two owners of one focus move would come to disagree.
   useEffect(() => {
     if (open) {
       setQuery(seed);

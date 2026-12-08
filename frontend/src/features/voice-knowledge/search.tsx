@@ -166,8 +166,8 @@ function useGroupedSearch(q: string) {
 /**
  * The types the words found, each with how many the answer holds, as the ⌘K
  * palette offers them. A floor reads "5+": the endpoint knows no per-type
- * total. A type that ran out of time stays, since it may hold matches, and
- * so does the one narrowed to, so the reader can see where they are.
+ * total. A type that ran out of time stays, since it may hold matches. So
+ * does the one narrowed to, so the reader can see where they are.
  */
 function SearchFilter({
   answer,
