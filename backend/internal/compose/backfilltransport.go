@@ -393,37 +393,7 @@ func backfillStatusPayload(run *capture.BackfillRun) crmcontracts.BackfillStatus
 	if run == nil {
 		return crmcontracts.BackfillStatus{State: crmcontracts.BackfillStatusStateNone}
 	}
-	id := openapi_types.UUID(run.ID)
-	window := crmcontracts.BackfillStatusWindow(monthsWindow(run.WindowMonths))
-	st := crmcontracts.BackfillStatus{
-		State:       crmcontracts.BackfillStatusState(run.Status),
-		BackfillId:  &id,
-		Window:      &window,
-		StartedAt:   run.StartedAt,
-		CompletedAt: run.CompletedAt,
-		UpdatedAt:   &run.UpdatedAt,
-	}
-	if run.Estimate != nil {
-		st.EstimatedMessages = run.Estimate
-		if run.EstimateIsFloor {
-			floor := true
-			st.EstimateIsFloor = &floor
-		}
-	}
-	st.Counts = &struct {
-		Captured         *int `json:"captured,omitempty"`
-		CompaniesCreated *int `json:"companies_created,omitempty"`
-		ContactsCreated  *int `json:"contacts_created,omitempty"`
-		Failed           *int `json:"failed,omitempty"`
-		MessagesScanned  *int `json:"messages_scanned,omitempty"`
-		Skipped          *int `json:"skipped,omitempty"`
-	}{
-		MessagesScanned: &run.Scanned, Captured: &run.Captured, Skipped: &run.Skipped, Failed: &run.Failed,
-		ContactsCreated: &run.Contacts, CompaniesCreated: &run.Companies,
-	}
-	st.LastErrorClass = run.ErrorClass
-	backfillwire.Course(&st, run)
-	return st
+	return backfillwire.Status(run, crmcontracts.BackfillStatusWindow(monthsWindow(run.WindowMonths)))
 }
 
 func (h backfillHandlers) writeBackfillError(w http.ResponseWriter, r *http.Request, err error) {
