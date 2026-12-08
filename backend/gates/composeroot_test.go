@@ -285,7 +285,9 @@ const (
 	// CanReadAs and CanWriteAs cases on a delivery, which mint the unexported
 	// call runtime. Raised by 79 for the classify cases of a call that keeps
 	// failing, which drive the unexported pass and its scripted brain.
-	composeRootTestLines = 369_707
+	// Raised by 19 test lines for the standing line check on an archived activity,
+	// which drives the unexported job worker.
+	composeRootTestLines = 369_726
 )
 
 // A read under these floors stopped early or read the wrong place, and would
