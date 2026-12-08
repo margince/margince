@@ -58,7 +58,7 @@ func TestACheckByHandWithNoReaderFails(t *testing.T) {
 
 func TestAWaiverExcusesOnlyTheInstrumentItNames(t *testing.T) {
 	fsys := perCountryFS(sourcelessAct, "instruments: [{name: Act B}]\n")
-	fsys[UnsourcedWaiverFile] = &fstest.MapFile{Data: []byte("# why\nregional/eu.md | Act A | no official address found\n")}
+	fsys[UnsourcedWaiverFile] = &fstest.MapFile{Data: []byte("# why\nregional/eu.md | Act A | no official address found; tracked in #1\n")}
 	err := sourcedVerdict(t, fsys)
 	if err == nil || !strings.Contains(err.Error(), `aa/aa.md: instrument "Act B"`) {
 		t.Fatalf("want the unwaived country instrument to fail alone, got %v", err)
@@ -79,5 +79,14 @@ func TestAWaiverThatNamesNoSourcelessInstrumentFails(t *testing.T) {
 		if err := sourcedVerdict(t, fsys); err == nil {
 			t.Errorf("a waiver of %s passed", name)
 		}
+	}
+}
+
+func TestAWaiverWhoseReasonNamesNoIssueFails(t *testing.T) {
+	fsys := perCountryFS(sourcelessAct, "")
+	fsys[UnsourcedWaiverFile] = &fstest.MapFile{Data: []byte("regional/eu.md | Act A | no official address found\n")}
+	err := sourcedVerdict(t, fsys)
+	if err == nil || !strings.Contains(err.Error(), "#<number>") {
+		t.Fatalf("want a waiver with no tracking issue to fail and say what to add, got %v", err)
 	}
 }

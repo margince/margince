@@ -288,7 +288,9 @@ link a rep opens. So a citation of an instrument that states none must state its
 layer and the instrument.
 
 The instruments that had neither when the rule came in are listed in the unit's
-`policy/unsourced.txt`, one `<layer> | <instrument> | <reason>` per line. The list only shrinks:
+`policy/unsourced.txt`, one `<layer> | <instrument> | <reason>` per line. The reason names the
+issue that tracks the missing source, as `#<number>`, and `-check` fails a line without one. The
+list only shrinks:
 
 - `-check` fails a line that names no instrument without a source, so a line goes when its
   instrument gets one.
