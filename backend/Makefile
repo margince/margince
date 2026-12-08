@@ -890,7 +890,7 @@ lint: lint-base lint-strict lint-untagged ## golangci-lint: repo-wide baseline, 
 
 # Two targets so CI can run the passes on two runners; each loads the whole tree.
 lint-base: composition lint-tool
-	$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run ./...
+	$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run -v ./...
 
 # One golangci pass peaks near 10 GB on a cold cache, so when one make runs
 # both, the strict pass waits for the baseline. CI's strict leg runs it alone.
