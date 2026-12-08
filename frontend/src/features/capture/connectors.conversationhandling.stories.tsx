@@ -32,7 +32,7 @@ function notSetUp() {
   installFetchStub({
     "GET /me": meRoute({ automation: ["read", "create", "update"] }),
     "GET /channel-connections/c-1/conversation-handling": () =>
-      jsonResponse({}),
+      jsonResponse({ reader_ids: [] }),
   });
   return (
     <StoryProviders>

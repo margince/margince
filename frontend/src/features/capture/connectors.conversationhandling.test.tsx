@@ -3,9 +3,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { renderWithQueryClient } from "../../testing/queryrender";
 import {
@@ -37,7 +39,6 @@ const members = [
     status: "active",
     is_agent: false,
     can_own_records: true,
-    team_ids: [account.readerTeamId],
   },
   {
     id: outsider,
@@ -45,7 +46,6 @@ const members = [
     status: "active",
     is_agent: false,
     can_own_records: true,
-    team_ids: [],
   },
 ];
 const policy = {
@@ -67,8 +67,12 @@ const plan = {
   created_at: "2026-09-01T09:00:00Z",
 };
 
-function serve(saved?: object) {
-  const write = vi.fn((_body: unknown) => jsonResponse({ automation: plan }));
+// The roster above names no teams, as it reads for anyone who does not
+// administer members; the plan's own read names the account's readers.
+function serve(saved?: object, read: () => object | undefined = () => saved) {
+  const write = vi.fn((_body: unknown) =>
+    jsonResponse({ automation: plan, reader_ids: [reader] }),
+  );
   installFetchStub({
     "GET /me": meRoute({
       channel_connection: ["read", "update"],
@@ -77,8 +81,14 @@ function serve(saved?: object) {
     "GET /users": () =>
       jsonResponse({ data: members, page: { has_more: false } }),
     "GET /users/names": () => jsonResponse({ data: members }),
-    [`GET /channel-connections/${account.id}/conversation-handling`]: () =>
-      jsonResponse(saved ? { automation: saved } : {}),
+    [`GET /channel-connections/${account.id}/conversation-handling`]: () => {
+      const current = read();
+      return jsonResponse(
+        current
+          ? { automation: current, reader_ids: [reader] }
+          : { reader_ids: [reader] },
+      );
+    },
     [`PUT /channel-connections/${account.id}/conversation-handling`]: write,
   });
   return write;
@@ -127,4 +137,31 @@ it("names what a new plan still needs instead of saving it", async () => {
     await screen.findByText(/Required: Colleague, Coordinator/),
   ).toBeVisible();
   expect(write).not.toHaveBeenCalled();
+});
+
+it("saves against the version its draft was read at after a refetch brings a newer plan", async () => {
+  let current: object = plan;
+  const write = serve(plan, () => current);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <ConversationHandlingDialog account={account} onClose={vi.fn()} />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  await screen.findByRole("button", { name: "Save paused" });
+  current = { ...plan, version: 4, params: { ...policy, due_in_days: 5 } };
+  await client.refetchQueries({
+    queryKey: ["conversation-handling", account.id],
+  });
+  await user.click(screen.getByRole("button", { name: "Save paused" }));
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(write.mock.calls[0]?.[0]).toMatchObject({
+    policy,
+    automation_version: 3,
+  });
 });

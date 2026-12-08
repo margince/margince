@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { requireVersion } from "../../api/version";
-import { useTeamOwnerOptions } from "../../components/assigneepicker";
+import { useNamedOwnerOptions } from "../../components/assigneepicker";
 import { useUnsavedGuard } from "../../components/unsaved";
 import {
   HandlingDueFields,
@@ -86,6 +86,7 @@ export function ConversationHandlingDialog({
       <ConversationPlanEditor
         account={account}
         automation={plan.data.automation}
+        readers={plan.data.reader_ids}
         onClose={onClose}
       />
     );
@@ -135,17 +136,22 @@ function savedPolicy(account: string, automation?: Automation): ChatPolicy {
 
 function ConversationPlanEditor({
   account,
-  automation,
+  automation: current,
+  readers,
   onClose,
 }: Readonly<{
   account: PlanAccount;
   automation?: Automation;
+  readers: readonly string[];
   onClose: () => void;
 }>) {
   const t = useT();
   const id = useId();
   const client = useQueryClient();
-  const colleagues = useTeamOwnerOptions(account.readerTeamId);
+  const colleagues = useNamedOwnerOptions(readers);
+  // The draft and the version a save sends come from one read. A refetch
+  // with a colleague's newer plan then cannot carry this draft past it.
+  const [automation] = useState(current);
   const [initial] = useState(() => savedPolicy(account.id, automation));
   const [policy, setPolicy] = useState(initial);
   const [initialName] = useState(

@@ -32,8 +32,9 @@ func (h ChannelHandlers) WithConversationHandling(settings ChatConversationSetti
 }
 
 // BusinessChatReaders answers which candidates may hold the work of a company
-// business account. Each is a live colleague who can hold work and is in the
-// account's reader team. Admin only. An account that is not a connected
+// business account, and nil candidates asks for every such colleague. Each is
+// a live colleague who can hold work and is in the account's reader team.
+// Admin only. An account that is not a connected
 // company Telegram Business, WhatsApp or Zalo OA account is not found.
 func (s *ChannelStore) BusinessChatReaders(ctx context.Context, account ids.UUID, candidates []ids.UUID) (map[ids.UUID]bool, error) {
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
@@ -52,9 +53,9 @@ func (s *ChannelStore) BusinessChatReaders(ctx context.Context, account ids.UUID
 			return err
 		}
 		rows, err := tx.Query(ctx, `SELECT candidate.id FROM app_user candidate, capture_connection box
-			WHERE candidate.id = ANY(@candidates) AND box.id = @seat
+			WHERE (@every OR candidate.id = ANY(@candidates)) AND box.id = @seat
 			  AND `+auth.AssigneeEligibleSQL("candidate")+` AND `+auth.SeatReadsSharedMailboxSQL("box", "candidate.id"),
-			pgx.StrictNamedArgs{"candidates": candidates, "seat": seat})
+			pgx.StrictNamedArgs{"every": candidates == nil, "candidates": candidates, "seat": seat})
 		if err != nil {
 			return err
 		}

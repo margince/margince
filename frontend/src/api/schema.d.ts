@@ -11785,14 +11785,15 @@ export interface paths {
          * Read how a business messaging account hands out new conversations.
          * @description Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA accounts with a reader
          *     team. `automation` is absent while the account has no plan; its `params` hold a
-         *     `ChatConversationPolicy`.
+         *     `ChatConversationPolicy`. `reader_ids` lists the colleagues a plan can name.
          */
         get: operations["getChatConversationHandling"];
         /**
          * Save who handles new conversations of a business messaging account.
          * @description Admin only, audited. Saves the account's one plan as an automation. A new conversation's
          *     reply task then goes to the contact's owner when that owner reads the account, else to the
-         *     plan's colleague, else to its coordinator. A contact with no owner gets the colleague as owner.
+         *     plan's colleague, else to its coordinator. A contact with no owner gets the colleague as owner
+         *     while the plan's owner may change contacts.
          *     Only live members of the account's reader team can be named; anyone else answers `422`.
          *     Send `automation_id` and `automation_version` to edit the saved plan; a second plan answers `409`.
          */
@@ -29861,6 +29862,8 @@ export interface components {
         };
         ChatConversationHandling: {
             automation?: components["schemas"]["Automation"];
+            /** @description The live members of the account's reader team who can hold work, the only colleagues a plan can name. */
+            reader_ids: string[];
         };
         WebsiteInquiryHandlingRequest: {
             name: string;

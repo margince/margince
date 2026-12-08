@@ -42904,6 +42904,9 @@ type ChatCaptureRetryResponse struct {
 type ChatConversationHandling struct {
 	// Automation A configured automation instance (feedback/14).
 	Automation *Automation `json:"automation,omitempty"`
+
+	// ReaderIds The live members of the account's reader team who can hold work, the only colleagues a plan can name.
+	ReaderIds []openapi_types.UUID `json:"reader_ids"`
 }
 
 // ChatConversationHandlingRequest defines model for ChatConversationHandlingRequest.
