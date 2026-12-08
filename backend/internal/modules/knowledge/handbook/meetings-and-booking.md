@@ -129,13 +129,13 @@ Margince checks your hours, notice and live calendar again each time a guest boo
 <!-- opens: settings/meetings -->
 To give your booking link a short address in Margince, open Settings → **Meetings**, choose **Edit link** on the link, and fill **Short address**.
 1. Type a name such as `alex`: 3 to 30 characters, made of small letters, numbers and `-`.
-2. Choose **Save address**. The link becomes `/book/alex`.
+2. Choose **Save link**. It saves the short address with the rest of the link, and the link becomes `/book/alex`.
 Your long address keeps working. Anyone who guesses a short address sees your booking page and your free times.
 Also called: custom booking URL, personal booking address, friendly address.
 
 A short address belongs to one booking page at a time. Margince refuses one that another link uses or has ever used. Some words are kept back, such as `preview`.
 
-When you change or remove your short address, the old one stops working at once. Margince asks first. You can take your old address back at any time. Nobody else can ever take it, so guests who kept it never reach someone else's page. **Replace address** ends the short address too, and you can choose it again after.
+To remove your short address, empty the field and choose **Save link**. When you change or remove your short address, the old one stops working at once. Margince asks first. You can take your old address back at any time. Nobody else can ever take it, so guests who kept it never reach someone else's page. **Replace address** ends the short address too, and you can choose it again after.
 
 ### How do I offer times when several colleagues are free?
 <!-- opens: settings/meetings -->

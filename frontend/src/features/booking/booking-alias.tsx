@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Button, Field, TextInput } from "../../design-system/atoms";
+import { Field, TextInput } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { WriteRefused } from "../../design-system/querystates";
 import { type Translator, useT } from "../../i18n";
@@ -46,6 +46,7 @@ export function currentBookingAddress(profile: Profile, alias: string): string {
   return profile.public_url ?? aliasPath(alias);
 }
 
+/** The server's refusal of an alias, in the reader's words, if it names the field. */
 function aliasError(t: Translator, error: unknown): string | undefined {
   const problem = problemFieldErrorsOf(error).find((p) => p.field === "alias");
   if (!problem) return undefined;
@@ -65,91 +66,167 @@ function useSaveAlias() {
 }
 
 /**
- * Choose, change or remove the host's short booking address. Changing or
- * removing one is asked first, because the old address stops working at once.
+ * The host's short booking address, as a field of the link drawer. The
+ * drawer's Save link saves it; this field has no button of its own.
  */
-export function BookingAliasField({ profile }: Readonly<{ profile: Profile }>) {
+export function BookingAliasField({
+  profile,
+  value,
+  onChange,
+  error,
+}: Readonly<{
+  profile: Profile;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}>) {
   const t = useT();
-  const current = profile.alias ?? "";
-  const [draft, setDraft] = useState(current);
-  const [confirming, setConfirming] = useState<string | null>(null);
-  const save = useSaveAlias();
-  const next = normalizeAlias(draft);
-  const write = (alias: string) =>
-    save.mutate(alias, {
-      onSuccess: (saved) => {
-        setDraft(saved.alias ?? "");
-        setConfirming(null);
-      },
-      onError: () => setConfirming(null),
-    });
-  const submit = (alias: string) => {
-    if (current !== "" && alias !== current) setConfirming(alias);
-    else write(alias);
-  };
-  const fieldError = aliasError(t, save.error);
+  const next = normalizeAlias(value);
   return (
     <>
       <Field
         label={t("scheduling.alias.label")}
         hint={t("scheduling.alias.help")}
-        error={fieldError}
+        error={error}
       >
         {(control) => (
-          <div className="meeting-address">
-            <TextInput
-              {...control}
-              value={draft}
-              maxLength={200}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <Button
-              disabled={next === current || next === "" || save.isPending}
-              onClick={() => submit(next)}
-            >
-              {t("scheduling.alias.save")}
-            </Button>
-            {current !== "" && (
-              <Button disabled={save.isPending} onClick={() => submit("")}>
-                {t("scheduling.alias.clear")}
-              </Button>
-            )}
-          </div>
+          <TextInput
+            {...control}
+            value={value}
+            maxLength={200}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => onChange(event.target.value)}
+          />
         )}
       </Field>
-      {next !== "" && next !== current && (
+      {next !== "" && next !== (profile.alias ?? "") && (
         <p className="t-caption">
           {t("scheduling.alias.preview", { path: aliasPath(next) })}
         </p>
       )}
+    </>
+  );
+}
+
+/**
+ * Asks before a short address is changed or removed, because the old address
+ * stops working at once. `alias` is the address about to be saved.
+ */
+export function AliasChangeConfirm({
+  profile,
+  alias,
+  pending,
+  onClose,
+  onConfirm,
+}: Readonly<{
+  profile: Profile;
+  alias: string | null;
+  pending: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}>) {
+  const t = useT();
+  return (
+    <ConfirmModal
+      open={alias !== null}
+      onClose={onClose}
+      title={
+        alias === ""
+          ? t("scheduling.alias.clearTitle")
+          : t("scheduling.alias.changeTitle")
+      }
+      confirmLabel={
+        alias === ""
+          ? t("scheduling.alias.clear")
+          : t("scheduling.alias.confirmChange")
+      }
+      pending={pending}
+      onConfirm={onConfirm}
+    >
+      <p>
+        {t("scheduling.alias.changeHelp", {
+          old: currentBookingAddress(profile, profile.alias ?? ""),
+        })}
+      </p>
+    </ConfirmModal>
+  );
+}
+
+/**
+ * The short address as the link drawer edits it. Only a typed address is
+ * held, and an untouched field follows the saved one. Save link then never
+ * undoes a Replace address made in the drawer.
+ */
+export function useShortAddress(profile: Profile) {
+  const current = profile.alias ?? "";
+  const [typed, setTyped] = useState<string>();
+  const [confirming, setConfirming] = useState<{
+    alias: string;
+    then: () => void;
+  } | null>(null);
+  const save = useSaveAlias();
+  const write = (alias: string, then: () => void) => {
+    if (alias === current) {
+      then();
+      return;
+    }
+    save.mutate(alias, {
+      onSuccess: () => {
+        setTyped(undefined);
+        setConfirming(null);
+        then();
+      },
+      onError: () => setConfirming(null),
+    });
+  };
+  return {
+    profile,
+    value: typed ?? current,
+    setValue: setTyped,
+    save,
+    confirming: confirming?.alias ?? null,
+    pending: save.isPending,
+    cancel: () => setConfirming(null),
+    confirm: () => confirming && write(confirming.alias, confirming.then),
+    /**
+     * Saves a changed address, asking first when one is already set, and runs
+     * `then` once it is saved or unchanged. A refused address never runs it.
+     */
+    saveThen: (then: () => void) => {
+      const next = profile.slug ? normalizeAlias(typed ?? current) : current;
+      if (current !== "" && next !== current)
+        setConfirming({ alias: next, then });
+      else write(next, then);
+    },
+  };
+}
+
+/** The drawer's short address field, its refusal and its confirmation. */
+export function ShortAddress({
+  draft,
+}: Readonly<{ draft: ReturnType<typeof useShortAddress> }>) {
+  const t = useT();
+  const fieldError = aliasError(t, draft.save.error);
+  return (
+    <>
+      <BookingAliasField
+        profile={draft.profile}
+        value={draft.value}
+        onChange={draft.setValue}
+        error={fieldError}
+      />
       <WriteRefused
         titleKey="scheduling.aliasNotSaved"
-        error={fieldError ? null : save.error}
+        error={fieldError ? null : draft.save.error}
       />
-      <ConfirmModal
-        open={confirming !== null}
-        onClose={() => setConfirming(null)}
-        title={
-          confirming === ""
-            ? t("scheduling.alias.clearTitle")
-            : t("scheduling.alias.changeTitle")
-        }
-        confirmLabel={
-          confirming === ""
-            ? t("scheduling.alias.clear")
-            : t("scheduling.alias.save")
-        }
-        pending={save.isPending}
-        onConfirm={() => confirming !== null && write(confirming)}
-      >
-        <p>
-          {t("scheduling.alias.changeHelp", {
-            old: currentBookingAddress(profile, current),
-          })}
-        </p>
-      </ConfirmModal>
+      <AliasChangeConfirm
+        profile={draft.profile}
+        alias={draft.confirming}
+        pending={draft.pending}
+        onClose={draft.cancel}
+        onConfirm={draft.confirm}
+      />
     </>
   );
 }
