@@ -196,6 +196,8 @@ type ChannelStore struct {
 	zalo *zalo.Client
 	// replyWork closes a business account's reply tasks when it disconnects.
 	replyWork ReplyWorkCloser
+	// pollNow queues a new Telegram bot's poll; nil leaves it to the sweep.
+	pollNow PollNow
 }
 
 // NewChannelStore wires the channel-connection store. vault may be nil when the
@@ -404,6 +406,9 @@ func (s *ChannelStore) insertConnected(ctx context.Context, provider, address st
 			provider, bot.ID, bot.Label, address,
 			string(refs.token), string(refs.events), channelStatusConnected, connectedBy))
 		if err != nil {
+			return err
+		}
+		if err := s.pollNowTx(ctx, tx, provider, out.ID); err != nil {
 			return err
 		}
 		return auditLifecycle(ctx, tx, "create", channelConnectionObject, out.ID, nil, channelAuditImage(out))

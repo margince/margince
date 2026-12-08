@@ -115,13 +115,15 @@ function checkedConnection(
   return result?.data.find((connection) => connection.id === id);
 }
 
-export function useChannelConnections() {
+/** The company's bots. `refetchMs` is how often this reader reads them again;
+ *  false leaves it to the other readers of the list. */
+export function useChannelConnections(refetchMs: number | false = 15000) {
   return useQuery({
     queryKey: CHANNEL_CONNECTIONS_KEY,
     // A worker can stop a bot at any time; its accounts show Paused only once
     // this list sees the new status. An install without messaging stays so.
     refetchInterval: (query) =>
-      query.state.data?.notConfigured ? false : 15000,
+      query.state.data?.notConfigured ? false : refetchMs,
     queryFn: async (): Promise<ChannelConnectionsResult> => {
       const { data, error, response } = await api.GET("/channel-connections");
       if (

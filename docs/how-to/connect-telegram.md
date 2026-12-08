@@ -71,9 +71,10 @@ This surface does **not** need or read any of these:
 
 ## What connect does
 
-The `telegram_poll_sweep` dispatcher of the worker runs every `30s`. On its next turn it picks the
-binding up, and starts a long poll on it. The cursor starts at `0` ("whatever Telegram still holds"), so
-a new bot gets the messages that already wait for it.
+Connect queues the first `telegram_poll` of the binding in its own transaction, and so does a new token.
+That first poll asks Telegram with no wait, so the bot shows as polled within seconds while the worker runs.
+After it, the `telegram_poll_sweep` dispatcher of the worker runs every `30s` and starts a long poll on each turn.
+The cursor starts at `0` ("whatever Telegram still holds"), so a new bot gets the messages that already wait for it.
 
 **A failed connect leaves no part done.** Connect runs in a fixed order:
 

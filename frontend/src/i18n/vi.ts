@@ -13919,6 +13919,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramNotPolling": "Không truy vấn",
   "connectors.telegramNotPolled":
     "Margince chưa truy vấn bot này từ {date}. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy lại. Liên hệ người vận hành hệ thống để kiểm tra worker.",
+  "connectors.telegramFirstPoll":
+    "Margince đang truy vấn bot này lần đầu. Việc này mất vài giây.",
   "connectors.telegramNeverPolled":
     "Margince chưa truy vấn bot này lần nào. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy. Liên hệ người vận hành hệ thống để kiểm tra worker.",
   "connectors.telegramLastPolled": "Truy vấn lần cuối {date}",

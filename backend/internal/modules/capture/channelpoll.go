@@ -50,6 +50,9 @@ type ChannelPollTarget struct {
 	ChannelID     string
 	CredentialRef keyvault.Ref
 	PollOffset    int64
+	// Polled says Telegram has answered a poll of this bot since it connected
+	// or took its token.
+	Polled bool
 }
 
 // DueChannelConnections lists every live connection of one provider. Only a
@@ -110,11 +113,11 @@ func LoadChannelPollTarget(ctx context.Context, pool *pgxpool.Pool, provider str
 	out.WorkspaceID = company.UUID
 	err = database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
-			SELECT id, channel_id, credential_ref, poll_offset
+			SELECT id, channel_id, credential_ref, poll_offset, last_polled_at IS NOT NULL
 			  FROM channel_connection
 			 WHERE id = $1 AND provider = $2 AND status = $3 AND archived_at IS NULL AND `+botConnectionRow,
 			id, provider, channelStatusConnected).
-			Scan(&out.ID, &out.ChannelID, &credentialRef, &out.PollOffset)
+			Scan(&out.ID, &out.ChannelID, &credentialRef, &out.PollOffset, &out.Polled)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ChannelPollTarget{}, apperrors.ErrNotFound

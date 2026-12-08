@@ -250,8 +250,12 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 		return jobs.FaultContext(ctx, fmt.Errorf("telegram_poll: unsealing the bot token for connection %s: %w", connID, err))
 	}
 
-	batch, _, err := w.api.GetUpdates(ctx, string(token),
-		target.PollOffset, telegramPollTimeoutSeconds, telegram.AllowedUpdates())
+	// A bot's first poll does not wait, so its setup sees it polled at once.
+	wait := telegramPollTimeoutSeconds
+	if !target.Polled {
+		wait = 0
+	}
+	batch, _, err := w.api.GetUpdates(ctx, string(token), target.PollOffset, wait, telegram.AllowedUpdates())
 	if err != nil {
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
 	}

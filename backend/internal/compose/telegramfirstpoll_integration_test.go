@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package compose
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/platform/jobs"
+	"github.com/margince/margince/backend/internal/platform/keyvault"
+)
+
+// A bot's setup waits for its first poll, so that poll asks Telegram to answer
+// at once. Every later poll holds the long poll.
+func TestABotsFirstPollDoesNotWaitAndItsNextPollHolds(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	integration.ApplyRiverSchema(t)
+	vault := keyvault.NewMemory()
+	api := &telegramPollFakeAPI{bot: telegram.Bot{ID: 92000101, Username: "first_poll_bot"}}
+	conn := connectTestTelegramBot(t, e, vault, api, 92000101, "first_poll_bot")
+	worker := newTestPollWorker(e, vault, api, ambientPollInserter(t, e))
+
+	for range 2 {
+		if err := runOnePoll(t, worker, e.WS, conn); err != nil {
+			t.Fatalf("poll: %v", err)
+		}
+	}
+
+	if got, want := api.pollWaits(), []int{0, telegramPollTimeoutSeconds}; !slices.Equal(got, want) {
+		t.Fatalf("the polls asked Telegram to hold %v seconds, want %v", got, want)
+	}
+}
+
+// A new token is a new bot to Margince, so its first poll does not wait either.
+func TestAReplacedTokensFirstPollDoesNotWait(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	integration.ApplyRiverSchema(t)
+	vault := keyvault.NewMemory()
+	api := &telegramPollFakeAPI{bot: telegram.Bot{ID: 92000111, Username: "before_swap"}}
+	conn := connectTestTelegramBot(t, e, vault, api, 92000111, "before_swap")
+	worker := newTestPollWorker(e, vault, api, ambientPollInserter(t, e))
+	if err := runOnePoll(t, worker, e.WS, conn); err != nil {
+		t.Fatalf("the arranging poll: %v", err)
+	}
+
+	replaceTestTelegramBot(t, e, vault, conn.ID, 92000112, "after_swap")
+	if err := runOnePoll(t, worker, e.WS, conn); err != nil {
+		t.Fatalf("the poll after the swap: %v", err)
+	}
+
+	if got, want := api.pollWaits(), []int{0, 0}; !slices.Equal(got, want) {
+		t.Fatalf("the polls asked Telegram to hold %v seconds, want %v", got, want)
+	}
+}
+
+// Connecting a bot queues its poll in the connect's own transaction, and
+// replacing its token while that poll waits queues no second one: two polls of
+// one bot would take each other's updates.
+func TestConnectingABotQueuesItsPollOnce(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	integration.ApplyRiverSchema(t)
+	vault := keyvault.NewMemory()
+	inserter, err := jobs.NewInserter(e.Pool, quietTestLogger())
+	if err != nil {
+		t.Fatalf("NewInserter: %v", err)
+	}
+	api := &telegramPollFakeAPI{bot: telegram.Bot{ID: 92000121, Username: "queued_bot"}}
+	store := capture.NewChannelStore(e.DB(), vault, api, quietTestLogger()).WithPollNow(telegramPollNow(inserter))
+	ctx := telegramAdminContext(e.WS, e.Rep1)
+
+	conn, err := store.Connect(ctx, capture.ConnectRequest{
+		Provider: capture.ProviderTelegram, BotToken: "92000121:AAH-fixture-secret-for-queued_bot",
+	})
+	if err != nil {
+		t.Fatalf("Connect: %v", err)
+	}
+	if n := queuedTelegramPolls(t, e, conn.ID.String()); n != 1 {
+		t.Fatalf("%d telegram_poll jobs after connect, want 1", n)
+	}
+
+	token := fmt.Sprintf("%d:AAH-fixture-secret-for-%s", 92000121, "queued_bot")
+	if err := store.ReplaceToken(ctx, conn.ID, token, ""); err != nil {
+		t.Fatalf("ReplaceToken: %v", err)
+	}
+	if n := queuedTelegramPolls(t, e, conn.ID.String()); n != 1 {
+		t.Fatalf("%d telegram_poll jobs after the token was replaced, want the 1 still waiting", n)
+	}
+}
+
+// queuedTelegramPolls counts one connection's poll jobs. river_job is not
+// workspace-scoped, so it is read off the pool.
+func queuedTelegramPolls(t *testing.T, e *integration.Env, connectionID string) int {
+	t.Helper()
+	rows, err := e.Pool.Query(context.Background(),
+		`SELECT id FROM river_job WHERE kind = $1 AND args->>'connection_id' = $2`,
+		TelegramPollArgs{}.Kind(), connectionID)
+	if err != nil {
+		t.Fatalf("reading the poll jobs of connection %s: %v", connectionID, err)
+	}
+	queued, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		t.Fatalf("collecting the poll jobs of connection %s: %v", connectionID, err)
+	}
+	return len(queued)
+}

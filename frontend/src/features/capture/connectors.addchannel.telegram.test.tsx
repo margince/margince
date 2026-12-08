@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import {
+  act,
   cleanup,
   fireEvent,
   screen,
@@ -83,6 +84,58 @@ describe("connecting a Telegram bot", () => {
     await user.click(await screen.findByText(botConnected).then(nextButton));
     expect(await screen.findByText(en["addChannel.fixFirst"])).toBeVisible();
     expect(nextButton()).toBeDisabled();
+  });
+
+  it("calls a just-saved bot's wait for its first poll normal, and goes on once Check again finds it polled", async () => {
+    const saved = {
+      ...bot,
+      lastPolledAt: null,
+      updatedAt: new Date().toISOString(),
+    };
+    const server = fakeServer({ bots: [saved] });
+    const { user } = mountDialog(server, "bot");
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(
+      await screen.findByText(en["connectors.telegramFirstPoll"]),
+    ).toBeVisible();
+    expect(screen.queryByText(en["connectors.telegramNeverPolled"])).toBeNull();
+    expect(nextButton()).toBeDisabled();
+    server.bots = [{ ...saved, lastPolledAt: new Date().toISOString() }];
+    await user.click(button("connectors.telegramSetup.checkAgain"));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+  });
+
+  it("asks for the worker once a minute has passed with no first poll", async () => {
+    const saved = new Date(Date.now() - 2 * 60_000).toISOString();
+    const server = fakeServer({
+      bots: [{ ...bot, lastPolledAt: null, updatedAt: saved }],
+    });
+    const { user } = mountDialog(server, "bot");
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(
+      await screen.findByText(en["connectors.telegramNeverPolled"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  it("reads a bot waiting for its first poll again within seconds", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const saved = {
+        ...bot,
+        lastPolledAt: null,
+        updatedAt: new Date().toISOString(),
+      };
+      const server = fakeServer({ bots: [saved] });
+      const { user } = mountDialog(server, "bot");
+      await user.click(await screen.findByText(botConnected).then(nextButton));
+      await screen.findByText(en["connectors.telegramFirstPoll"]);
+      server.bots = [{ ...saved, lastPolledAt: new Date().toISOString() }];
+      await act(() => vi.advanceTimersByTimeAsync(2500));
+      await waitFor(() => expect(nextButton()).toBeEnabled());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("holds the way on when Check again fails", async () => {

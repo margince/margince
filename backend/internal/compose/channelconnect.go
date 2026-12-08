@@ -22,6 +22,22 @@ func WithChannelSurface() Option {
 	}
 }
 
+// WithTelegramPollNow queues a Telegram bot's poll as it connects or takes a
+// new token, so its setup does not wait for the sweep. It must follow
+// WithChannelSurface.
+func WithTelegramPollNow(inserter *jobs.Runner) Option {
+	return func(s *Server, _ *pgxpool.Pool) {
+		s.channelHandlers = s.channelHandlers.WithPollNow(telegramPollNow(inserter))
+	}
+}
+
+func telegramPollNow(inserter *jobs.Runner) capture.PollNow {
+	return func(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
+		args := TelegramPollArgs{ConnectionID: connection.String()}
+		return inserter.EnqueueTx(ctx, tx, args, jobs.QueuedAsArgs(args, nil))
+	}
+}
+
 func chatEventRetry(inserter *jobs.Runner) capture.ChatRetry {
 	return func(ctx context.Context, tx pgx.Tx, connection ids.UUID, retained func(ids.UUID, string) (bool, error)) (int, error) {
 		return inserter.RetryCaptureJobsTx(ctx, tx, connection, []string{(WhatsAppIngestArgs{}).Kind(), (ZaloOAIngestArgs{}).Kind(), (TelegramIngestArgs{}).Kind()}, retained)

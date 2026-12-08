@@ -10,6 +10,7 @@ import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
+import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import { throwProblem } from "../../lib/problem";
@@ -40,6 +41,12 @@ type TraceEntry = components["schemas"]["CaptureTraceEntry"];
 // A test message is waited for in front of the reader, so the lists are read
 // more often here than on the panels.
 export const LISTEN_MS = 5000;
+
+// Saving a bot queues its first poll, which Telegram answers at once. Until it
+// lands, the step reads the bot often, and for the first minute calls the wait
+// normal rather than a stopped worker.
+const FIRST_POLL_MS = 2000;
+const FIRST_POLL_GRACE_MS = 60_000;
 
 export function useTelegramBot() {
   const query = useChannelConnections();
@@ -156,6 +163,13 @@ function BotChecks({
   const stopReason = botStopReason(bot.status);
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const firstPoll = !bot.lastPolledAt;
+  useChannelConnections(firstPoll ? FIRST_POLL_MS : false);
+  const now = useNow(firstPoll ? FIRST_POLL_MS : 0);
+  const justSaved =
+    firstPoll &&
+    bot.updatedAt !== undefined &&
+    now - Date.parse(bot.updatedAt) < FIRST_POLL_GRACE_MS;
   // A parked or silent poller stops messages outright. A backlog and Business
   // Mode do not stop a test message from arriving.
   const polls =
@@ -176,9 +190,11 @@ function BotChecks({
         answer?.tokenAccepted === true &&
         answer.webhookRegistered !== true && (
           <p>
-            {notPolledReason(bot, t, (instant) =>
-              formatDateTime(instant, locale, zone),
-            )}
+            {justSaved
+              ? t("connectors.telegramFirstPoll")
+              : notPolledReason(bot, t, (instant) =>
+                  formatDateTime(instant, locale, zone),
+                )}
           </p>
         )}
       {(stopReason || answer?.tokenAccepted === false) && (
