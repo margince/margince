@@ -191,3 +191,22 @@ func TestAMoveOrCancelInTheCalendarFollowsThePreparationTask(t *testing.T) {
 		t.Fatal("the meeting was canceled in the calendar and its preparation task stayed open")
 	}
 }
+
+func TestAMeetingMovedLaterCountsFromItsNewStartBeforeTheCalendarConfirms(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	first := f.book(t)
+	start, end := f.request.Start.Add(4*time.Hour), f.request.End.Add(4*time.Hour)
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(first.Id), crmcontracts.MeetingInvitationChange{
+		Action: crmcontracts.MeetingInvitationChangeActionReschedule, Version: first.Version, Start: &start, End: &end,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	f.request.Start, f.request.End = f.request.Start.Add(2*time.Hour), f.request.End.Add(2*time.Hour)
+
+	meeting := ids.UUID(f.bookThroughThePage(t, invitationIntent{}).Id)
+
+	if _, filed := f.prepTaskFor(t, meeting); !filed {
+		t.Fatal("a meeting moved past this booking still counted from its old start")
+	}
+}

@@ -58,7 +58,7 @@ const (
 	// ClassWebsiteLead holds accepted website submissions addressed to their final owner.
 	ClassWebsiteLead = "website_lead"
 	// KindWebsiteLead announces one accepted website submission.
-	KindWebsiteLead = "website_lead"
+	KindWebsiteLead = noticekeys.WebsiteLeadKind
 	classLeadSLA    = "lead_sla"
 	classCapture    = "capture"
 	classCoach      = "coach"
