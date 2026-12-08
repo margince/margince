@@ -11,6 +11,7 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -61,25 +62,41 @@ func (h Handlers) unusedDynamicClientLimit() int {
 	return DefaultUnusedDynamicClientCap
 }
 
-// makeRoomForSelfMadeClient admits one more self-made client under the cap.
-// At the cap it deletes the oldest never-used ones past the sign-in window
-// instead of refusing, so a real tool can always register. When none is old
-// enough it admits anyway, and later registrations and the sweep trim back.
+// selfMadeClientCeiling is how many times the cap the unused self-made clients
+// may reach while they are all inside their sign-in window. It leaves room for
+// real tools during a burst and still bounds the table at every moment.
+const selfMadeClientCeiling = 2
+
+// errSelfMadeClientsFull refuses a new self-made client while the unused ones
+// stand at the ceiling and none is old enough to evict.
+var errSelfMadeClientsFull = errors.New("identity: too many new clients wait for their first sign-in")
+
+// makeRoomForSelfMadeClient admits one more self-made client. At the cap it
+// deletes the oldest never-used ones past the sign-in window, so a real tool
+// can register. Younger ones are admitted up to selfMadeClientCeiling times the
+// cap, and past that the registration is refused with errSelfMadeClientsFull.
 // A client a consent holds locked is skipped, so the consent wins.
 func makeRoomForSelfMadeClient(ctx context.Context, tx pgx.Tx, limit int) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, unusedSelfMadeClientLock); err != nil {
 		return err
 	}
+	ceiling := selfMadeClientCeiling * limit
 	var unused int
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM (SELECT 1 FROM oauth_client c WHERE `+unusedSelfMadeClient+`
-		LIMIT @reach) reached`, pgx.NamedArgs{"reach": limit + evictionReach}).Scan(&unused); err != nil {
+		LIMIT @reach) reached`, pgx.NamedArgs{"reach": ceiling + evictionReach}).Scan(&unused); err != nil {
 		return err
 	}
 	if unused < limit {
 		return nil
 	}
-	_, err := deleteUnusedSelfMadeClients(ctx, tx, unused-limit+1, selfMadeClientSignInWindow)
-	return err
+	deleted, err := deleteUnusedSelfMadeClients(ctx, tx, unused-limit+1, selfMadeClientSignInWindow)
+	if err != nil {
+		return err
+	}
+	if unused-deleted >= ceiling {
+		return errSelfMadeClientsFull
+	}
+	return nil
 }
 
 // deleteUnusedSelfMadeClients deletes up to limit never-used self-made clients,
