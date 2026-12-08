@@ -72,8 +72,8 @@ func (b commsBounceSink) RecordBounce(ctx context.Context, report connector.Boun
 
 // newBounceSink binds delivery reports to the comms store, exactly as the
 // send path constructs it, plus the observer that stops the dead address.
-// The observer is wired here, not on every comms store. This is the one
-// construction that receives delivery reports, so only its RecordBounce fires.
+// The observer is wired here, not on every comms store. Only sinks built here
+// receive delivery reports, so only they ever reach RecordBounce.
 func newBounceSink(pool *pgxpool.Pool, blob blobstore.Store) commsBounceSink {
 	return commsBounceSink{store: comms.NewStore(
 		InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool)),
