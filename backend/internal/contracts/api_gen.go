@@ -51030,7 +51030,7 @@ type Deal struct {
 	// LostReasonCode The key from `/loss-reasons` this loss counts under. Set at the close, or later by an administrator's reviewed mapping of the note. Null on a deal that is not lost, and on a lost deal with only a note nobody has mapped yet.
 	LostReasonCode *string `json:"lost_reason_code,omitempty"`
 
-	// MainContact The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader holds no contact grant.
+	// MainContact The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader may not read contacts or relationships.
 	MainContact *DealMainContact `json:"main_contact,omitempty"`
 
 	// MaskedFields The fields of THIS row withheld from the caller (a field mask, for example `amount_minor` for a rep on a deal they may read but not change), or pointing at a record they may not open. A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. Every withheld field is named, including one withheld only because another was: masking either money figure withholds both and the currency with them, and a withheld partner takes its attribution along. Sorting or filtering the list by any of them is refused (422).
@@ -51215,7 +51215,7 @@ type DealAdvanced struct {
 	// LostReasonCode The key from `/loss-reasons` this loss counts under. Set at the close, or later by an administrator's reviewed mapping of the note. Null on a deal that is not lost, and on a lost deal with only a note nobody has mapped yet.
 	LostReasonCode *string `json:"lost_reason_code,omitempty"`
 
-	// MainContact The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader holds no contact grant.
+	// MainContact The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader may not read contacts or relationships.
 	MainContact *DealMainContact `json:"main_contact,omitempty"`
 
 	// MaskedFields The fields of THIS row withheld from the caller (a field mask, for example `amount_minor` for a rep on a deal they may read but not change), or pointing at a record they may not open. A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. Every withheld field is named, including one withheld only because another was: masking either money figure withholds both and the currency with them, and a withheld partner takes its attribution along. Sorting or filtering the list by any of them is refused (422).

@@ -48,12 +48,14 @@ func pickMainContact(seats []DealStakeholder) DealStakeholder {
 // attachMainContact names, on each deal of a page, the one stakeholder a card
 // shows and how many more the reader may see. It reads the committee through
 // StakeholderSeats, so a contact the reader may not see is neither named nor
-// counted. A reader without the contact grant gets no field at all.
+// counted. A reader without the contact or relationship grant gets no field.
 func attachMainContact(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal) error {
 	if len(deals) == 0 {
 		return nil
 	}
-	if !auth.ReadGranted(ctx, "contact") {
+	// The committee is relationship rows naming contacts, so both grants are
+	// asked; a reader missing either gets no field rather than a refused read.
+	if !auth.ReadGranted(ctx, "contact") || !auth.ReadGranted(ctx, "relationship") {
 		return nil
 	}
 	dealIDs := make([]ids.UUID, len(deals))
