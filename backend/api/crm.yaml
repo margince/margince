@@ -51395,7 +51395,7 @@ components:
         updatedAt: { type: string, format: date-time }
         lastPolledAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.' }
         lastUpdateAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent poll that brought an update. }
-        pollingStopped: { type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its last change, because a new token clears its poll time. False for every other provider.' }
+        pollingStopped: { type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider.' }
         legalEntityId:
           type: string
           format: uuid

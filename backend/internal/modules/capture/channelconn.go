@@ -126,8 +126,8 @@ type ChannelConnection struct {
 const pollStoppedAfter = 2 * time.Minute
 
 // PollingStopped reports a connected Telegram bot whose last poll is older than
-// the grace. A bot never polled counts from its last change, because a new
-// token clears its poll time.
+// the grace. A bot never polled counts from UpdatedAt, which a new token moves
+// while it clears the poll time; a legal entity change moves neither.
 func (c ChannelConnection) PollingStopped(now time.Time) bool {
 	if c.Provider != ProviderTelegram || c.Status != channelStatusConnected {
 		return false
