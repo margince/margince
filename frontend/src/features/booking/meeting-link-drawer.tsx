@@ -32,7 +32,13 @@ import {
 } from "../../lib/booking-video";
 import { useConnectors } from "../../lib/connectors";
 import { usePatchSchedulingProfile } from "../../lib/scheduling-profile-query";
-import { BookingAliasField } from "./booking-alias";
+import {
+  AliasChangeConfirm,
+  aliasError,
+  BookingAliasField,
+  normalizeAlias,
+  useSaveAlias,
+} from "./booking-alias";
 import { HoursSummary, ReplaceAddressConfirm } from "./meeting-link-actions";
 import {
   lengthsProblem,
@@ -212,6 +218,36 @@ function LinkForm({
   const [draft, setDraft] = useState(() => draftOf(profile));
   const [replacing, setReplacing] = useState(false);
   const save = usePatchSchedulingProfile();
+  const currentAlias = profile.alias ?? "";
+  const [alias, setAlias] = useState(currentAlias);
+  const saveAlias = useSaveAlias();
+  // The changes held while the host confirms a changed or removed address.
+  const [confirming, setConfirming] = useState<{
+    alias: string;
+    changes: Partial<Profile>;
+  } | null>(null);
+  const aliasFieldError = aliasError(t, saveAlias.error);
+  const pending = save.isPending || saveAlias.isPending;
+  const saveProfile = (changes: Partial<Profile>) => {
+    if (Object.keys(changes).length === 0) onClose();
+    else save.mutate(changes, { onSuccess: onClose });
+  };
+  // The address goes first, and a refused one saves nothing else, so one
+  // click never half-saves behind the host's back.
+  const saveAll = (next: string, changes: Partial<Profile>) => {
+    if (next === currentAlias) {
+      saveProfile(changes);
+      return;
+    }
+    saveAlias.mutate(next, {
+      onSuccess: (saved) => {
+        setAlias(saved.alias ?? "");
+        setConfirming(null);
+        saveProfile(changes);
+      },
+      onError: () => setConfirming(null),
+    });
+  };
   const minutes = minutesOf(draft);
   const lengthError =
     draft.length === "other" &&
@@ -253,11 +289,10 @@ function LinkForm({
     )
       return;
     const changes = linkChanges(profile, submitted);
-    if (Object.keys(changes).length === 0) {
-      onClose();
-      return;
-    }
-    save.mutate(changes, { onSuccess: onClose });
+    const next = profile.slug ? normalizeAlias(alias) : currentAlias;
+    if (currentAlias !== "" && next !== currentAlias)
+      setConfirming({ alias: next, changes });
+    else saveAll(next, changes);
   };
   return (
     <>
@@ -297,7 +332,14 @@ function LinkForm({
             )}
           </Field>
         )}
-        {profile.slug && <BookingAliasField profile={profile} />}
+        {profile.slug && (
+          <BookingAliasField
+            profile={profile}
+            value={alias}
+            onChange={setAlias}
+            error={aliasFieldError}
+          />
+        )}
         <Field label={t("scheduling.col.length")}>
           {(control) => (
             <Select
@@ -363,19 +405,32 @@ function LinkForm({
           notice={profile.notice_minutes}
           onChangeHours={onChangeHours}
         />
+        <WriteRefused
+          titleKey="scheduling.aliasNotSaved"
+          error={aliasFieldError ? null : saveAlias.error}
+        />
         <WriteRefused titleKey="scheduling.linkNotSaved" error={save.error} />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button onClick={onClose} disabled={save.isPending}>
+        <Button onClick={onClose} disabled={pending}>
           {t("create.cancel")}
         </Button>
-        <Button variant="primary" pending={save.isPending} onClick={submit}>
+        <Button variant="primary" pending={pending} onClick={submit}>
           {t("scheduling.saveLink")}
         </Button>
       </DrawerFoot>
       <ReplaceAddressConfirm
         open={replacing}
         onClose={() => setReplacing(false)}
+      />
+      <AliasChangeConfirm
+        profile={profile}
+        alias={confirming?.alias ?? null}
+        pending={saveAlias.isPending}
+        onClose={() => setConfirming(null)}
+        onConfirm={() =>
+          confirming && saveAll(confirming.alias, confirming.changes)
+        }
       />
     </>
   );
