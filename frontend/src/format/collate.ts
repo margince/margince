@@ -151,6 +151,10 @@ export function wordStartSpans(text: string, query: string): TextSpan[] {
     }
     offset += character.length;
   }
+  // Lower case depends on context (a word-final Σ is ς), so search the text
+  // folded whole, as matching does, wherever it lines up unit for unit.
+  const whole = foldForSearch(text);
+  if (whole.length === folded.length) folded = whole;
   const spans: TextSpan[] = [];
   for (const word of words) {
     for (

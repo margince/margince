@@ -10,6 +10,7 @@ import {
   holdsEveryWordStart,
   searchWords,
   stable,
+  wordStartSpans,
 } from "./collate";
 
 // The two orderings exist because neither one is right everywhere, so what is
@@ -173,5 +174,26 @@ describe("holdsEveryWordStart matches a word only where a word begins", () => {
     expect(holdsEveryWordStart(["new", "ead"], ["New lead"])).toBe(false);
     expect(holdsEveryWordStart(["new", "le"], ["New", "Leads"])).toBe(true);
     expect(holdsEveryWordStart([], [])).toBe(true);
+  });
+});
+
+describe("wordStartSpans marks where a matching word begins", () => {
+  const marked = (text: string, query: string) =>
+    wordStartSpans(text, query).map(({ start, end }) => text.slice(start, end));
+
+  it("marks a word start through accents and case, never mid-word", () => {
+    expect(marked("Zurücksetzen bei Acme", "zuruck acme")).toEqual([
+      "Zurück",
+      "Acme",
+    ]);
+    expect(marked("Bacme GmbH", "acme")).toEqual([]);
+  });
+
+  it("marks a Greek word whose last letter folds by context", () => {
+    expect(marked("ΟΔΟΣ Αθήνα", "οδος")).toEqual(["ΟΔΟΣ"]);
+  });
+
+  it("never marks an empty stretch when a character folds to several", () => {
+    expect(marked("ﬁle", "f")).toEqual(["ﬁ"]);
   });
 });
