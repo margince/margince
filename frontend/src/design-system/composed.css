@@ -21,7 +21,9 @@
   --board-col-w: 300px;
 
   display: flex;
-  gap: var(--space-4);
+  /* ONE SURFACE, its stages split by hairlines. Separate tiles with gutters
+     read as five lists; a pipeline is one thing a deal moves along. */
+  gap: 0;
   align-items: flex-start;
   position: relative;
   overflow-x: auto;
@@ -51,7 +53,7 @@
   /* The edge sits inside the stage width the board lays out. */
   box-sizing: border-box;
   border: 1px solid var(--groundEdge);
-  border-radius: var(--r-md);
+  border-radius: 0;
   /* NO INSET ABOVE THE HEAD: the head carries it (below), so the band it draws
      reaches the column's top edge. An inset here is a strip of the scrollport
      above a sticky child, and the cards scroll up through it in plain sight.
@@ -61,6 +63,18 @@
   flex-direction: column;
   gap: var(--space-2);
   min-height: 120px;
+}
+/* Neighbouring stages share one hairline, and only the board's two ends round. */
+.board-col + .board-col {
+  border-inline-start-width: 0;
+}
+.board-col:first-child {
+  border-start-start-radius: var(--r-md);
+  border-end-start-radius: var(--r-md);
+}
+.board-col:last-child {
+  border-start-end-radius: var(--r-md);
+  border-end-end-radius: var(--r-md);
 }
 .board-col.droptarget {
   outline: 2px dashed var(--accent);
@@ -169,6 +183,8 @@
 .board-col-head .prob {
   flex: none;
   margin-inline-start: auto;
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
   font-variant-numeric: tabular-nums;
 }
 /* The stage's money: the total and the weighted total on one row, a bar
@@ -179,19 +195,41 @@
   gap: var(--space-1);
   padding: 0 4px var(--space-2);
 }
-/* A MONEY FIGURE IS ONE LINE. The total is short and never gives way; the
-   weighted figure beside it ellipsises when the two do not fit. */
-.board-col-total {
-  display: flex;
+/* THE VALUE BAND, edge to edge of its stage under hairlines, on the strip
+   ground: the stage's money is a reading about the column, not a card in it.
+   It bleeds as the head does, so neighbouring bands meet at the seam. */
+.board-col-sub:has(> .board-band) {
+  margin-inline: calc(-1 * var(--space-3));
+  padding: 0 0 var(--space-1);
+}
+.board-col:has(.board-band) .board-col-head {
+  padding-block-end: var(--space-3);
+}
+.board-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  white-space: nowrap;
-  min-width: 0;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) calc(var(--space-3) + 4px);
+  background: var(--groundStrip);
+  border-block: 1px solid var(--groundSeam);
+}
+.board-band > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+.board-band .meterbar {
+  margin: 0;
+}
+.board-band-label,
+.board-band-foot {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  font-variant-numeric: tabular-nums;
 }
 .board-col-money {
-  flex: none;
-  font: var(--fontHeadingMedium);
+  justify-self: end;
+  white-space: nowrap;
+  font: var(--fontHeadingSmall);
   color: var(--textPrimary);
   font-variant-numeric: tabular-nums;
   border-radius: var(--r-sm);
@@ -199,13 +237,6 @@
 .board-col-money:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
-}
-.board-col-weighted {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--textSecondary);
-  font-variant-numeric: tabular-nums;
 }
 .board-col-partial {
   color: var(--textSecondary);
@@ -234,7 +265,7 @@
    its own class and it wraps.
 
    `white-space` is stated rather than left to the initial value because
-   wrapping is the whole reason this is not a `.board-col-weighted`, and
+   wrapping is the whole reason this is not a `.board-col-notes`, and
    `overflow-wrap` is not a default: the reason is caller text, and one long
    token would otherwise be cut off by the column's clip. */
 .board-col-refusal {
@@ -309,7 +340,7 @@
   padding: var(--space-3) var(--padCard);
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   cursor: pointer;
   text-align: left;
   width: 100%;
@@ -370,30 +401,39 @@
   border-style: dashed;
 }
 /* The card answers a rep's questions in the order they ask them, from across
-   the board: who it is with and whose it is — a caption, because the company's
-   mark is what a rep picks an account out by; what it is called — the title,
-   held to two lines, because a long imported name was the card's biggest block
-   of ink and set its height; what it is worth and when it closes — the one
-   comparison made card to card; and last, how it is moving. Each line keeps
-   its place on every card, so a column is read straight down. */
+   the board: who it is with and what it is — the company's mark and name with
+   the deal's name under it; what it is worth and when it closes — the one
+   comparison made card to card; what is wrong with it, only when something
+   is; and who to reach. Each line keeps its place on every card, so a column
+   is read straight down. */
 .deal-card .deal-flags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-3);
-  margin-bottom: var(--space-1);
 }
-.deal-card .deal-company {
+.deal-card .deal-head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  color: var(--textPrimary);
 }
-/* The card is one line of company in a narrow column, so a long name elides
- * rather than wrapping under its own mark. */
-.deal-card .deal-company > .avatar {
+.deal-card .deal-head > .avatar {
   flex: none;
+}
+/* The company over the deal's name. Both elide on one line each rather than
+   wrap, so every card's head is the same height. */
+.deal-card .deal-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.deal-card .deal-company {
+  display: flex;
+  min-width: 0;
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
 }
 .deal-card .deal-company-name {
   min-width: 0;
@@ -401,45 +441,28 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* The company and, at the far edge of its line, who carries the deal: a mark
-   only, because a rep on a team board scans for their own initials and the
-   name is one hover or one screen reader away. It never gives way — the
-   company's name elides before the mark does, so the mark stays in the same
-   place on every card in the column. The size and ink are `.t-caption`'s, worn
-   on the element; the weight is the one text beside a mark takes. */
 .deal-card .deal-standing {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
-  margin-block-start: var(--space-1);
-}
-.deal-card .deal-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  font-weight: var(--fontWeightMedium);
-}
-.deal-card .deal-head .deal-company {
-  color: inherit;
 }
 /* Above the stretched link, like the company, or the pointer never reaches the
-   mark and its name tip never opens. */
+   mark and its name tip never opens. A rep on a team board scans for their own
+   initials, so the mark never gives way. */
 .deal-card .deal-owner {
   position: relative;
   z-index: 1;
-  margin-left: auto;
   flex: none;
   display: flex;
 }
 .deal-card .deal-name {
   color: var(--textPrimary);
 }
-/* The title. The clamp is visual only: the whole name is still the link's
-   text, which is what a screen reader reads and what the deal page heads
-   itself with. `overflow: hidden` does not clip the stretched `::after`, whose
-   containing block is the card rather than this anchor. */
+/* The title, when the deal names no company. The clamp is visual only: the
+   whole name is still the link's text, which a screen reader reads.
+   `overflow: hidden` does not clip the stretched `::after`, whose containing
+   block is the card rather than this anchor. */
 .deal-card .deal-open {
   font-weight: var(--fontWeightMedium);
   display: -webkit-box;
@@ -448,6 +471,14 @@
   line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+/* Under a company the deal's name is the second line: one line, quieter. */
+.deal-card .deal-open.deal-sub {
+  display: block;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 /* Above the stretched link, like the owner, or the pointer never reaches the
    name and the tip with the whole of a clamped one never opens. */
@@ -470,11 +501,11 @@
   gap: var(--space-2);
   min-width: 0;
 }
-/* Tabular so a column of figures lines up digit for digit, and bold because it
-   is the one thing compared from card to card. */
+/* Tabular so a column of figures lines up digit for digit, and weighted
+   because it is the one thing compared from card to card. */
 .deal-card .deal-value {
   color: var(--textPrimary);
-  font-weight: var(--fontWeightBold);
+  font-weight: var(--fontWeightMedium);
   font-variant-numeric: tabular-nums;
 }
 .deal-card .deal-closes {
@@ -488,25 +519,15 @@
 .deal-card .deal-closes-warning {
   color: var(--warningText);
 }
-/* How the deal is moving, under a hairline: the alarms where their quiet
-   reading sits, and the verbs at the trailing edge. Only what answers a press
-   rides above the stretched link — the mail flyout and the verbs — so the rest
-   of the line still opens the deal like every other part of the card. */
-.deal-card .deal-foot {
+/* What is wrong, and when mail last moved. Only the mail flyout answers a
+   press, so only it rides above the stretched link. */
+.deal-card .deal-flags-line {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin-top: var(--space-1);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--groundEdge);
-}
-.deal-card .deal-foot-facts {
-  display: flex;
-  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-3);
   min-width: 0;
+  font: var(--fontBodySmall);
 }
 .deal-card .deal-stall {
   display: inline-flex;
@@ -519,32 +540,50 @@
   color: var(--warningText);
   font-variant-numeric: tabular-nums;
 }
-/* The mail chip is a dense `Chip`, the pill every other fact about a record is
-   drawn in. The chip owns its own face; what this sheet owns is where it sits
-   and that it is a trigger. */
-.deal-card .deal-foot .deal-mail {
+.deal-card .deal-flags-line .deal-mail {
   position: relative;
   z-index: 1;
   display: inline-flex;
   align-items: center;
 }
-/* The chip lights the way `.chip-link` does (readings.css) when the pointer
-   settles on it. Restated here rather than borrowed, because the link is the
-   popover trigger AROUND the chip — a chip that is not itself an anchor — and
-   `.chip-link` is written for the chip that is. */
-.deal-card
-  .deal-foot
-  button.deal-mail:hover:where(:not(:disabled, [aria-disabled="true"]))
-  .chip {
-  border-color: var(--accent);
+/* The last mail as quiet words with its direction's glyph: beside an alarm
+   badge, a pill of its own read as a second alarm. */
+.deal-mail-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+}
+.deal-mail-quiet svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+.deal-card .deal-flags-line button.deal-mail:hover .deal-mail-quiet {
   color: var(--accentText);
 }
-.deal-card
-  .deal-foot
-  button.deal-mail:hover:where(:not(:disabled, [aria-disabled="true"]))
-  .chip
-  svg {
-  color: var(--accentText);
+/* Who to reach, under a hairline: name, how many more, role, and the verb. */
+.deal-card .deal-contact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--groundSeam);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.deal-card .deal-contact-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.deal-card .deal-contact-name {
+  color: var(--textPrimary);
+}
+.deal-card .deal-contact-more {
+  font-variant-numeric: tabular-nums;
 }
 .deal-card .deal-actions {
   position: relative;

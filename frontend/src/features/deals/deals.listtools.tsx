@@ -1,9 +1,11 @@
+import { ChevronDown, SquareKanban } from "lucide-react";
 import {
   type Dispatch,
   type ReactNode,
   type SetStateAction,
   useId,
   useMemo,
+  useState,
 } from "react";
 import { searchCompanies } from "../../components/filterreference";
 import {
@@ -15,13 +17,17 @@ import {
   mergeScreenDials,
   paramsFromListQuery,
   type SavedViewTab,
+  type ViewSpec,
   withListPage,
   withoutScreenDials,
 } from "../../components/listquery";
+import { standardViews } from "../../components/recordlist";
 import { Radio, SegmentedControl } from "../../design-system/atoms";
+import { MenuHead } from "../../design-system/listmenu";
 import type { RowSelection } from "../../design-system/listselection";
-import type { ListChip, ViewRow } from "../../design-system/listsurface";
+import type { ListChip } from "../../design-system/listsurface";
 import type { ListSelection } from "../../design-system/listtable";
+import { PopoverSheet } from "../../design-system/popover";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { AcquisitionSource } from "../../lib/acquisitionsources.queries";
 import { useCan } from "../../lib/capability";
@@ -99,8 +105,19 @@ export function dealFilterChips(
   ];
 }
 
-// One pipeline is no choice, so it gets no row. The count line names it while
-// rows show.
+/**
+ * The Deals screen's view tabs: All and Mine, then Needs attention. Stalled is
+ * the one alarm the list can filter by, so it is what that tab narrows to.
+ */
+export function dealViews(viewerId: string | undefined): readonly ViewSpec[] {
+  return [
+    ...standardViews(viewerId, { sort: "" }),
+    { label: "deals.viewAttention", sort: "", filters: { stalled: "true" } },
+  ];
+}
+
+// One pipeline is no choice, so it gets no picker. Two or more lead the
+// toolbar as a button naming the pipeline the board is drawn for.
 export function dealViewDials({
   view,
   setView,
@@ -117,7 +134,7 @@ export function dealViewDials({
   setPipelineId: (id: string) => void;
   setQuery: Dispatch<SetStateAction<ListQuery>>;
   t: Translator;
-}>): { layout: ReactNode; viewRows: ViewRow[] } {
+}>): { layout: ReactNode; lead?: ReactNode } {
   const layout = (
     <SegmentedControl
       options={["board", "table"] as const}
@@ -130,7 +147,7 @@ export function dealViewDials({
     />
   );
   if (pipelines.length < 2) {
-    return { layout, viewRows: [] };
+    return { layout };
   }
   const pick = (next: string) => {
     // A stage belongs to one pipeline, so switching pipeline strands any
@@ -140,22 +157,63 @@ export function dealViewDials({
   };
   return {
     layout,
-    viewRows: [
-      {
-        key: "pipeline",
-        label: t("deals.pipeline"),
-        value: pipelines.find((each) => each.id === pipelineId)?.name ?? "",
-        changed: pipelineId !== defaultPipelineOf(pipelines)?.id,
-        step: () => (
-          <PipelineStep
-            pipelines={pipelines}
-            pipelineId={pipelineId}
-            onPick={pick}
-          />
-        ),
-      },
-    ],
+    lead: (
+      <PipelinePicker
+        pipelines={pipelines}
+        pipelineId={pipelineId}
+        onPick={pick}
+      />
+    ),
   };
+}
+
+// The View button's face and panel, naming the pipeline instead of "View".
+function PipelinePicker({
+  pipelines,
+  pipelineId,
+  onPick,
+}: Readonly<{
+  pipelines: Pipeline[];
+  pipelineId: string;
+  onPick: (id: string) => void;
+}>) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const name = pipelines.find((each) => each.id === pipelineId)?.name ?? "";
+  return (
+    <span className="lt-menu-wrap">
+      <PopoverSheet
+        label={
+          <>
+            <SquareKanban strokeWidth={1.5} aria-hidden="true" />
+            <span className="sr-only">{t("deals.pipeline")}: </span>
+            <span className="lt-vface">{name}</span>
+            <ChevronDown className="lt-caret" aria-hidden="true" />
+          </>
+        }
+        title={t("deals.pipeline")}
+        variant="ghost"
+        className="lt-vtrigger"
+        panelClassName="lt-vpopover"
+        open={open}
+        onOpenChange={setOpen}
+      >
+        <div className="lt-vpanel">
+          <fieldset className="lt-vstep" aria-label={t("deals.pipeline")}>
+            <MenuHead head={t("deals.pipeline")} />
+            <PipelineStep
+              pipelines={pipelines}
+              pipelineId={pipelineId}
+              onPick={(id) => {
+                onPick(id);
+                setOpen(false);
+              }}
+            />
+          </fieldset>
+        </div>
+      </PopoverSheet>
+    </span>
+  );
 }
 
 function PipelineStep({

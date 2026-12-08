@@ -2840,6 +2840,9 @@ type Deal struct {
 	// LostReasonCode The key from `/loss-reasons` this loss counts under. Set at the close, or later by an administrator's reviewed mapping of the note. Null on a deal that is not lost, and on a lost deal with only a note nobody has mapped yet.
 	LostReasonCode *string `json:"lost_reason_code,omitempty"`
 
+	// MainContact The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other people on it the reader may see. Counts only contacts the reader may see, so a hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader holds no contact grant.
+	MainContact *DealMainContact `json:"main_contact,omitempty"`
+
 	// MaskedFields The fields of THIS row withheld from the caller (a field mask, for example `amount_minor` for a rep on a deal they may read but not change), or pointing at a record they may not open. A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. Every withheld field is named, including one withheld only because another was: masking either money figure withholds both and the currency with them, and a withheld partner takes its attribution along. Sorting or filtering the list by any of them is refused (422).
 	MaskedFields *[]string `json:"masked_fields,omitempty"`
 
@@ -2950,6 +2953,20 @@ type DealLastEmail struct {
 
 // DealLastEmailDirection Which way the mail went. Null on a logged email that named no direction, which is a fact about how it was captured rather than about the exchange.
 type DealLastEmailDirection string
+
+// DealMainContact The stakeholder `Deal.main_contact` names.
+type DealMainContact struct {
+	ContactId string `json:"contact_id"`
+
+	// Name The contact's full name; empty when none is recorded.
+	Name string `json:"name"`
+
+	// Others Other people on the committee the reader may see; a contact holding two roles counts once.
+	Others int `json:"others" minimum:"0"`
+
+	// Role The seat's buying role, as `Relationship.role` stores it. Null when the seat records none.
+	Role *string `json:"role,omitempty"`
+}
 
 // DealWinChance The parts of one deal's win chance. `explanation` is the same fact as one English line for a tool or a brief; a screen words it from the fields.
 type DealWinChance struct {
@@ -6878,6 +6895,14 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "lost_reason_code")
 	}
 
+	if raw, found := object["main_contact"]; found {
+		err = json.Unmarshal(raw, &a.MainContact)
+		if err != nil {
+			return fmt.Errorf("error reading 'main_contact': %w", err)
+		}
+		delete(object, "main_contact")
+	}
+
 	if raw, found := object["masked_fields"]; found {
 		err = json.Unmarshal(raw, &a.MaskedFields)
 		if err != nil {
@@ -7322,6 +7347,13 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["lost_reason_code"], err = json.Marshal(a.LostReasonCode)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'lost_reason_code': %w", err)
+		}
+	}
+
+	if a.MainContact != nil {
+		object["main_contact"], err = json.Marshal(a.MainContact)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'main_contact': %w", err)
 		}
 	}
 

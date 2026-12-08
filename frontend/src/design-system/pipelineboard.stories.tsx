@@ -66,6 +66,7 @@ const boardColumns: BoardMoneyColumn[] = [
         closeDate: "2026-10-14",
         owner: { id: "u-1", name: "Ada Lindqvist" },
         lastEmail: lastEmailAgo(2 * DAY_MS, "inbound"),
+        mainContact: { name: "Lena Vogt", role: "economic_buyer", others: 0 },
       }),
       // A close date the nightly run set and nobody confirmed: marked, not
       // hidden.
@@ -77,6 +78,7 @@ const boardColumns: BoardMoneyColumn[] = [
         closeDate: "2026-09-30",
         closeDateProvisional: true,
         lastEmail: lastEmailAgo(10 * DAY_MS, "outbound"),
+        mainContact: { name: "Jonas Meyer", role: "champion", others: 2 },
       }),
     ],
   },
@@ -91,6 +93,7 @@ const boardColumns: BoardMoneyColumn[] = [
       boardDeal("d3", "Globex onboarding", 28_000, 14, {
         probabilityPct: 30,
         owner: { id: "u-2", name: "Tim Rasche" },
+        mainContact: { name: "Aylin Demir", role: null, others: 1 },
       }),
     ],
   },
@@ -120,6 +123,7 @@ const boardColumns: BoardMoneyColumn[] = [
   {
     stage: "won",
     label: "Closed Won",
+    closed: "won",
     probabilityPct: 100,
     rawMinor: 61_000,
     weightedMinor: 61_000,
