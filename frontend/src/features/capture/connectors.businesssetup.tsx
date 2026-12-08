@@ -377,26 +377,29 @@ export function BusinessSetupGuide({
 }
 
 /** A number's verify token, read on the admin's press, never on render: the
- *  read is an admin's reveal of a secret. */
+ *  read is an admin's reveal of a secret. A reveal for another number, from
+ *  before the step changed numbers, is not shown. */
 export function useVerifyTokenReveal(id: string) {
   const t = useT();
   const verification = useMutation({
     mutationFn: revealWhatsAppVerifyToken,
     gcTime: 0,
   });
+  const own = verification.variables === id;
   return {
-    verifyToken: verification.data,
+    verifyToken: own ? verification.data : undefined,
     revealToken: (
       <Button
-        pending={verification.isPending}
+        pending={own && verification.isPending}
         onClick={() => verification.mutate(id)}
       >
         {t("connectors.business.showVerifyToken")}
       </Button>
     ),
-    error: verification.isError
-      ? problemMessageOf(verification.error, t)
-      : null,
+    error:
+      own && verification.isError
+        ? problemMessageOf(verification.error, t)
+        : null,
   };
 }
 

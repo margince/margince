@@ -242,6 +242,19 @@ describe("a Telegram flow the address names", () => {
     expect(trailState(en["addChannel.step.token"])).toBe("current");
     expect(nextButton()).toBeDisabled();
   });
+
+  it("goes back to the token when another bot replaced the one a later step names", async () => {
+    mountAt(fakeServer({ bots: [{ ...bot, id: "bot-2" }] }), {
+      add_from: "button",
+      add_channel: "bot",
+      add_step: "message",
+      add_account: bot.id,
+    });
+    await waitFor(() => {
+      expect(trailState(en["addChannel.step.token"])).toBe("current");
+    });
+    expect(globalThis.location.hash).not.toContain("add_account");
+  });
 });
 
 describe("Zalo's webhook check", () => {

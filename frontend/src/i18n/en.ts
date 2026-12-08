@@ -14440,11 +14440,10 @@ export const en = {
     "From another phone, send a WhatsApp message to {number}.",
   "addChannel.whatsapp.verified": "Meta verified the Callback URL on {time}",
   "addChannel.whatsapp.verifiedHelp":
-    "The verify token matched, so Meta can send this number’s messages to Margince.",
-  "addChannel.whatsapp.waitVerify":
-    "Waiting for Meta to verify the Callback URL",
+    "The verify token matched. Meta sends messages only once the messages field is subscribed.",
+  "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
-    "Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
+    "No check is on record from the last 24 hours. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
   "addChannel.whatsapp.signupDone": "{number} is connected with Meta",
   "addChannel.whatsapp.signupDoneHelp":
     "Meta verified the Callback URL when it subscribed the number, so there is no webhook to paste.",

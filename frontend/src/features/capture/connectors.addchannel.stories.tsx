@@ -154,6 +154,7 @@ const nav: StepNav = {
 };
 
 const place: FlowPlace = { from: "button" };
+const onBot: FlowPlace = { ...place, account: bot.id };
 
 const NUMBER_ID = "018f3a1b-0000-7000-8000-0000000000a1";
 
@@ -233,7 +234,7 @@ export const Dark: Story = {
 
 export const BotChecks: Story = {
   render: stepStory({ bots: [bot] }, "connectors.telegramTitle", () => (
-    <BotFlow step={1} nav={nav} />
+    <BotFlow step={1} place={onBot} nav={nav} />
   )),
 };
 
@@ -242,7 +243,7 @@ const parkedBot = { ...bot, lastPolledAt: null, pollingStopped: true };
 
 export const BotNeverPolled: Story = {
   render: stepStory({ bots: [parkedBot] }, "connectors.telegramTitle", () => (
-    <BotFlow step={1} nav={nav} />
+    <BotFlow step={1} place={onBot} nav={nav} />
   )),
 };
 
@@ -254,7 +255,7 @@ export const BotWebhookSet: Story = {
   render: stepStory(
     { bots: [bot], webhook: true },
     "connectors.telegramTitle",
-    () => <BotFlow step={1} nav={nav} />,
+    () => <BotFlow step={1} place={onBot} nav={nav} />,
   ),
 };
 

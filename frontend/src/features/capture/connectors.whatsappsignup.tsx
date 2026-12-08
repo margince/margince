@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { TeamPicker } from "../../components/readerteam";
@@ -16,6 +16,7 @@ import { useOAuthApp } from "../../lib/oauth-app";
 import { blankRequired, problemMessageOf } from "../../lib/problem";
 import {
   type BusinessProvider,
+  businessAccountsKey,
   type CreatedBusinessAccount,
   completeWhatsAppSignup,
   listWhatsAppSignupNumbers,
@@ -105,6 +106,7 @@ export function SignupNumberPicker({
   onConnected: (account: CreatedBusinessAccount) => void;
 }>) {
   const t = useT();
+  const qc = useQueryClient();
   const { locale } = useLocale();
   const numbers = useQuery({
     queryKey: ["whatsapp-signup-numbers"],
@@ -125,7 +127,11 @@ export function SignupNumberPicker({
         readerTeamId: choice.readerTeamId,
       });
     },
-    onSuccess: onConnected,
+    // The list learns of the number even when the steps moved on meanwhile;
+    // only the picker still on screen moves them, through mutate's own callback.
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: businessAccountsKey("whatsapp") });
+    },
     onError: (error) => {
       const seated = seatTeamOf(error);
       if (seated) setReaderTeamId(seated);
@@ -186,7 +192,12 @@ export function SignupNumberPicker({
               picked: [t("connectors.whatsapp.pickNumber"), picked],
               readerTeamId: [t("sharedMailboxes.readerTeam"), readerTeamId],
             });
-            if (!faults.show(blank)) connect.mutate({ picked, readerTeamId });
+            if (!faults.show(blank)) {
+              connect.mutate(
+                { picked, readerTeamId },
+                { onSuccess: onConnected },
+              );
+            }
           }}
         >
           {t("connectors.whatsapp.signupConnect")}

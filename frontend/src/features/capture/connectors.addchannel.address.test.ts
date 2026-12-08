@@ -97,12 +97,12 @@ describe("opening the flow", () => {
     });
   });
 
-  it("resumes a closed flow's account at the step after its connect", () => {
+  it("opens a closed flow again on the step it closed on", () => {
     const closed = closedAt(
       address({
         add_from: "whatsapp",
         add_channel: "whatsapp",
-        add_step: "webhook",
+        add_step: "message",
         add_account: "wa-1",
       }),
       false,
@@ -110,12 +110,24 @@ describe("opening the flow", () => {
     expect(dialsOf(openedAt(closed, "whatsapp", "whatsapp"))).toEqual({
       add_from: "whatsapp",
       add_channel: "whatsapp",
-      add_step: "webhook",
+      add_step: "message",
       add_account: "wa-1",
     });
     expect(dialsOf(openedAt(closed, "button"))).toMatchObject({
-      add_step: "webhook",
+      add_step: "message",
       add_account: "wa-1",
+    });
+  });
+
+  it("opens a closed flow again on its step before any account is connected", () => {
+    const closed = closedAt(
+      address({ add_from: "button", add_channel: "zalo", add_step: "connect" }),
+      false,
+    );
+    expect(dialsOf(openedAt(closed, "button"))).toEqual({
+      add_from: "button",
+      add_channel: "zalo",
+      add_step: "connect",
     });
   });
 
@@ -246,10 +258,11 @@ describe("closing the flow", () => {
     [SIGNUP_DIAL]: "ready",
   });
 
-  it("keeps the channel and account when it closes unfinished", () => {
+  it("keeps the channel, step and account when it closes unfinished", () => {
     expect(dialsOf(closedAt(open, false))).toEqual({
       tab: "channels",
       add_channel: "whatsapp",
+      add_step: "webhook",
       add_account: "wa-1",
     });
   });

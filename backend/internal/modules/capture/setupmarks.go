@@ -23,6 +23,10 @@ type SetupMarks interface {
 // setupMarkTTL covers one sitting of an admin's setup steps.
 const setupMarkTTL = 24 * time.Hour
 
+// setupMarkWait is how long a webhook answer waits for its mark. Zalo gives its
+// webhook two seconds, and a stalled Redis must not spend them.
+const setupMarkWait = 300 * time.Millisecond
+
 // zaloReachedKey is one mark for the installation, as Zalo's webhook URL is.
 const zaloReachedKey = "zalo-reached"
 
@@ -46,8 +50,9 @@ func NewSetupChecks(marks func() SetupMarks, now func() time.Time, log *slog.Log
 	return SetupChecks{marks: marks, now: now, log: log}
 }
 
-// mark never fails the webhook answer it rides on: the provider's check
-// succeeded whether or not the moment could be kept.
+// mark never fails or holds up the webhook answer it rides on: the provider's
+// check succeeded whether or not the moment could be kept. A write still
+// running after setupMarkWait goes on, and the answer goes out without it.
 func (c SetupChecks) mark(ctx context.Context, key string) {
 	if c.marks == nil {
 		return
@@ -56,8 +61,19 @@ func (c SetupChecks) mark(ctx context.Context, key string) {
 	if store == nil {
 		return
 	}
-	if err := store.Mark(ctx, key, c.now(), setupMarkTTL); err != nil {
-		c.log.WarnContext(ctx, "capture: a setup check could not be recorded", "mark", key, "err", err)
+	ctx, cancel := context.WithTimeout(ctx, setupMarkWait)
+	defer cancel()
+	at := c.now()
+	recorded := make(chan struct{})
+	go func() {
+		defer close(recorded)
+		if err := store.Mark(ctx, key, at, setupMarkTTL); err != nil {
+			c.log.WarnContext(ctx, "capture: a setup check could not be recorded", "mark", key, "err", err)
+		}
+	}()
+	select {
+	case <-recorded:
+	case <-ctx.Done():
 	}
 }
 

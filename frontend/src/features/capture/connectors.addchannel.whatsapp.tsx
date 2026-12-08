@@ -197,17 +197,14 @@ export function WhatsAppFlow({
     );
   } else {
     body = (
-      <>
-        <AccountFirstMessage
-          provider="whatsapp"
-          id={id}
-          nav={nav}
-          before={
-            place.via === "meta" && <SignupConnected number={row?.name} />
-          }
-          send={(name) => t("addChannel.whatsapp.send", { number: name })}
-        />
-      </>
+      <AccountFirstMessage
+        key={id}
+        provider="whatsapp"
+        id={id}
+        nav={nav}
+        before={place.via === "meta" && <SignupConnected number={row?.name} />}
+        send={(name) => t("addChannel.whatsapp.send", { number: name })}
+      />
     );
   }
   return (

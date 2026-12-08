@@ -51530,7 +51530,9 @@ components:
             When an unsigned empty request or Zalo's unsigned registration sample, the checks a URL
             gets when it is saved, last reached `webhookUrl`. Anyone can send an empty request, so this
             says the URL is reachable, not who called it. The URL serves every Official Account, so this is one
-            moment for the installation. Kept for 24 hours; null when no such request arrived in that time.
+            moment for the installation. Kept for 24 hours. Absent when none is on record for that time,
+            which also happens when one arrived while the moment could not be kept or read, so absence
+            does not prove that no check came.
     CreateZaloOAConnectionRequest:
       type: object
       required: [oaId, appId, displayName, appSecret, oaSecretKey, accessToken, refreshToken, readerTeamId]
@@ -51660,7 +51662,7 @@ components:
         refusedDeliveries: { type: integer, minimum: 0, readOnly: true, description: 'Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded.' }
         refusedSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First recorded refusal counted in `refusedDeliveries`. }
         lastRefusedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent recorded refusal naming this number. }
-        webhookVerifiedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When Meta last checked the callback URL with this number''s verify token and got the challenge back. A connect through Embedded Signup makes Meta check it before it subscribes the number. Kept for 24 hours; null when no check reached Margince in that time.' }
+        webhookVerifiedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When a verification request with this number''s verify token last reached the callback URL, which Margince answers with the challenge. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.' }
         id: { type: string, format: uuid }
         wabaId: { type: string, description: The WhatsApp Business Account id. }
         phoneNumberId: { type: string, description: 'Meta''s id of the phone number, the key a webhook item is matched to its connection by.' }

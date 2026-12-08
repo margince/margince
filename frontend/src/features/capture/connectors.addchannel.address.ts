@@ -110,8 +110,9 @@ export function readPlace(params: UrlParams): FlowPlace | undefined {
 
 /**
  * The address with the flow on `channel`, or on the choice when there is
- * none. An account connected earlier on the same channel is resumed at its
- * next unfinished step; any other channel starts at its first.
+ * none. A flow closed on the same channel opens on the step it closed on. One
+ * that went back to the choice resumes its account at the account's next
+ * unfinished step. Any other channel starts at its first.
  */
 function onChannel(
   params: UrlParams,
@@ -121,10 +122,13 @@ function onChannel(
   next.delete(SIGNUP_DIAL);
   const kept = oneOf(CUSTOMER_CHANNELS, next.get(FLOW_DIALS.channel));
   const resumed = channel ?? kept;
-  if (resumed && resumed === kept && next.has(FLOW_DIALS.account)) {
-    const via = oneOf(["meta"], next.get(FLOW_DIALS.via));
-    next.set(FLOW_DIALS.step, stepAfterConnect(resumed, via));
-    return next;
+  if (resumed && resumed === kept) {
+    if (oneOf(CHANNEL_STEPS[resumed], next.get(FLOW_DIALS.step))) return next;
+    if (next.has(FLOW_DIALS.account)) {
+      const via = oneOf(["meta"], next.get(FLOW_DIALS.via));
+      next.set(FLOW_DIALS.step, stepAfterConnect(resumed, via));
+      return next;
+    }
   }
   next.delete(FLOW_DIALS.account);
   next.delete(FLOW_DIALS.via);
@@ -171,13 +175,11 @@ export function movedTo(params: UrlParams, move: FlowMove): UrlParams {
   return next;
 }
 
-/** A closed flow keeps its channel and account, so opening it again resumes
- *  them; a finished one leaves nothing behind. */
+/** A closed flow keeps its channel, step and account, so opening it again
+ *  resumes them; a finished one leaves nothing behind. */
 export function closedAt(params: UrlParams, finished: boolean): UrlParams {
   const next = new Map(params);
-  const dropped = finished
-    ? Object.values(FLOW_DIALS)
-    : [FLOW_DIALS.from, FLOW_DIALS.step];
+  const dropped = finished ? Object.values(FLOW_DIALS) : [FLOW_DIALS.from];
   for (const dial of [...dropped, SIGNUP_DIAL]) next.delete(dial);
   return next;
 }

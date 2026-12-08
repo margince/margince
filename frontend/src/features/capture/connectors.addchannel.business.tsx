@@ -77,7 +77,8 @@ export function useConnectDialog(
 
 /** The account the address names, once the provider's list has it. The one
  *  this flow just created stays until a read names it, which may come later.
- *  A list read without any other means it went, and `onGone` runs. */
+ *  A list read since this step opened that lacks it means it went, and
+ *  `onGone` runs; a cached list may predate another tab's connect. */
 export function useFlowAccount(
   provider: BusinessProvider,
   flow: Readonly<{
@@ -93,12 +94,21 @@ export function useFlowAccount(
   const row = flow.id
     ? list.data?.data.find((account) => account.id === flow.id)
     : undefined;
-  const created = flow.created?.id === flow.id ? flow.created : undefined;
-  const gone = Boolean(flow.id) && list.isSuccess && !row && !created;
+  const created =
+    flow.created?.id === flow.id ? (flow.created ?? undefined) : undefined;
+  // Once a read has named the created account, a read without it means it went.
+  const [listed, setListed] = useState<string>();
+  if (row && listed !== row.id) setListed(row.id);
+  const unlisted = created !== undefined && listed !== created.id;
+  const missing = Boolean(flow.id) && list.isSuccess && !row && !unlisted;
+  const gone = missing && list.isFetchedAfterMount && !list.isFetching;
   const { onGone } = flow;
+  const { refetch } = list;
+  const confirm = missing && !list.isFetchedAfterMount && !list.isFetching;
   useEffect(() => {
     if (gone) onGone();
-  }, [gone, onGone]);
+    else if (confirm) void refetch();
+  }, [gone, confirm, onGone, refetch]);
   return { list, row, created, id: gone ? undefined : flow.id };
 }
 
@@ -171,6 +181,7 @@ export function ZaloFlow({
   } else {
     body = (
       <AccountFirstMessage
+        key={id}
         provider="zalo-oa"
         id={id}
         nav={nav}

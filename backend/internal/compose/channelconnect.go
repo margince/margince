@@ -19,14 +19,12 @@ import (
 // WithChannelSurface must precede WithKeyvault so mutations receive its vault.
 func WithChannelSurface() Option {
 	return func(s *Server, pool *pgxpool.Pool) {
-		s.channelHandlers = capture.NewChannelHandlers(channelstore.New(InstallationDB(pool), nil, s.log, installedRbacObjects())).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL)).
-			WithSetupChecks(s.setupChecks())
+		s.channelHandlers = capture.NewChannelHandlers(channelstore.New(InstallationDB(pool), nil, s.log, installedRbacObjects())).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL)).WithSetupChecks(s.setupChecks())
 	}
 }
 
-// WithTelegramPollNow queues a Telegram bot's poll as it connects or takes a
-// new token, so its setup does not wait for the sweep. It must follow
-// WithChannelSurface.
+// WithTelegramPollNow queues a Telegram bot's poll as it connects or takes a new
+// token, so its setup does not wait for the sweep. It follows WithChannelSurface.
 func WithTelegramPollNow(inserter *jobs.Runner) Option {
 	return func(s *Server, _ *pgxpool.Pool) {
 		s.channelHandlers = s.WithPollNow(telegramPollNow(inserter))
@@ -46,13 +44,9 @@ func chatEventRetry(inserter *jobs.Runner) capture.ChatRetry {
 	}
 }
 
-// WithSetupMarks keeps when Meta's callback check and Zalo's webhook check last
-// reached their routes, so the Add customer channel steps can tick them. The
-// channel options read marks per call, so they may come before or after it.
+// WithSetupMarks keeps when the webhook routes' setup checks arrived. Options that read them may come before it.
 func WithSetupMarks(marks capture.SetupMarks) Option {
-	return func(s *Server, _ *pgxpool.Pool) {
-		s.setupMarks = marks
-	}
+	return func(s *Server, _ *pgxpool.Pool) { s.setupMarks = marks }
 }
 
 func (s *Server) setupChecks() capture.SetupChecks {

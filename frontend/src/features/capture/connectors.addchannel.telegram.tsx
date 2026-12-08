@@ -15,6 +15,7 @@ import { useCan } from "../../lib/capability";
 import { throwProblem } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { entryOutcomeWords } from "./capture-activity-messages";
+import type { FlowPlace } from "./connectors.addchannel.address";
 import { botArrival, settledAnswer } from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
@@ -98,8 +99,9 @@ function ReplaceToken({
 /** Token, then what Telegram says about the bot, then a test message. */
 export function BotFlow({
   step,
+  place,
   nav,
-}: Readonly<{ step: number; nav: StepNav }>) {
+}: Readonly<{ step: number; place: FlowPlace; nav: StepNav }>) {
   const t = useT();
   const { query, bot } = useTelegramBot();
   // A first connect takes away the Paste button that opened the form; its
@@ -107,8 +109,10 @@ export function BotFlow({
   const replaceButton = useRef<HTMLButtonElement>(null);
   const botForm = useBotForm(() => replaceButton.current);
   const replace = () => botForm.open(bot);
-  // A reload or a shared address may name a later step after the bot went.
-  const gone = step > 0 && query.isSuccess && !bot;
+  // A reload or a shared address may name a later step after its bot went,
+  // even when another bot has replaced it.
+  const gone =
+    step > 0 && query.isSuccess && (!bot || bot.id !== place.account);
   const { lost } = nav;
   useEffect(() => {
     if (gone) lost();

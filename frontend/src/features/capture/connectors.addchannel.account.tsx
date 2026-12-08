@@ -88,7 +88,8 @@ export function AccountFlow({
   } else if (step === 2) {
     body = <ApproveLink link={link} teams={teams} nav={nav} />;
   } else {
-    body = <LinkFirstMessage link={link} nav={nav} />;
+    // Keyed by the link, so another link's earlier message is no baseline.
+    body = <LinkFirstMessage key={place.account} link={link} nav={nav} />;
   }
   return (
     <>

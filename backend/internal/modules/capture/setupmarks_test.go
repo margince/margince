@@ -114,6 +114,33 @@ func TestAStoreThatFailsLeavesTheVerificationAnsweredAndSaysSo(t *testing.T) {
 	}
 }
 
+// stalledMarks never finishes a write until the test ends, as a Redis that
+// stopped answering.
+type stalledMarks struct {
+	memoryMarks
+	release chan struct{}
+}
+
+func (m *stalledMarks) Mark(context.Context, string, time.Time, time.Duration) error {
+	<-m.release
+	return nil
+}
+
+func TestAStalledStoreDoesNotHoldTheZaloAnswer(t *testing.T) {
+	marks := &stalledMarks{release: make(chan struct{})}
+	t.Cleanup(func() { close(marks.release) })
+	checks := NewSetupChecks(func() SetupMarks { return marks }, time.Now, slog.New(slog.DiscardHandler))
+	events := NewZaloEventHandlers(&rejectingZaloReceiver{}).WithSetupChecks(checks)
+	// A request out of time stands for one past setupMarkWait, without a real wait.
+	spent, cancel := context.WithDeadline(t.Context(), time.Unix(0, 0))
+	defer cancel()
+	rec := httptest.NewRecorder()
+	events.ReceiveZaloOAWebhook(rec, httptest.NewRequestWithContext(spent, http.MethodPost, zaloWebhookPath, nil))
+	if rec.Code != http.StatusOK {
+		t.Errorf("with the store stalled the probe answered %d, want 200", rec.Code)
+	}
+}
+
 func TestARoleWithoutAStoreAnswersNoMoment(t *testing.T) {
 	events := NewWhatsAppEventHandlers(&recordingWhatsAppReceiver{connection: ids.NewV7()})
 	if rec := serveWhatsApp(events, http.MethodGet, "/x?hub.challenge=c", "", ""); rec.Code != http.StatusOK {
