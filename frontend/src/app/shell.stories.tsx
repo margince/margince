@@ -204,8 +204,8 @@ export const SettingsHeadWithActionPhone: Story = {
   render: () => <SettingsHeadWithVerb />,
 };
 
-// Analytics holds its views and verbs beside the page's name, in the same
-// slot a settings verb uses; on a phone they wrap under the name.
+// Analytics holds its views and verbs beside the page's name, in a settings
+// verb's slot. On a phone they wrap under the name.
 function AnalyticsHeadWithVerbs() {
   stubSession();
   const [views, setViews] = useState<HTMLElement | null>(null);
