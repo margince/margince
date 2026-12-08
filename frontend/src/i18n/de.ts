@@ -14563,9 +14563,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.send":
     "Sende von einem anderen Handy eine WhatsApp-Nachricht an {number}.",
   "addChannel.whatsapp.verified":
-    "Meta hat die Callback-URL am {time} bestätigt",
+    "Eine Prüfung mit dem Verify token dieser Nummer hat Margince am {time} erreicht",
   "addChannel.whatsapp.verifiedHelp":
-    "Das Verify token stimmt. Meta sendet Nachrichten erst, wenn das Feld messages abonniert ist.",
+    "Margince hat die Prüfung beantwortet. Meta sendet eine, wenn die Callback-URL gespeichert wird, und Nachrichten erst, wenn das Feld messages abonniert ist.",
   "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",

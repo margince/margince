@@ -77478,7 +77478,7 @@ type WhatsAppConnection struct {
 	// WebhookUrl Configured public webhook URL. Absent until the operator configures a public API origin.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
 
-	// WebhookVerifiedAt When a verification request with this number's verify token last reached the callback URL, which Margince answers with the challenge. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
+	// WebhookVerifiedAt When a verification request with this number's verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
 	WebhookVerifiedAt *time.Time `json:"webhookVerifiedAt,omitempty"`
 }
 

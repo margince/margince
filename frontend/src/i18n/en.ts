@@ -14440,9 +14440,10 @@ export const en = {
   "addChannel.whatsapp.connectFirst": "Connect a number first",
   "addChannel.whatsapp.send":
     "From another phone, send a WhatsApp message to {number}.",
-  "addChannel.whatsapp.verified": "Meta verified the Callback URL on {time}",
+  "addChannel.whatsapp.verified":
+    "A check with this number’s verify token reached Margince on {time}",
   "addChannel.whatsapp.verifiedHelp":
-    "The verify token matched. Meta sends messages only once the messages field is subscribed.",
+    "Margince answered the check. Meta sends one when the Callback URL is saved, and sends messages only once the messages field is subscribed.",
   "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",

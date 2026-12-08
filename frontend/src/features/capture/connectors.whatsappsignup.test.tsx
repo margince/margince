@@ -290,6 +290,12 @@ describe("connecting WhatsApp with Meta", () => {
     expect(
       screen.queryByRole("radio", { name: /\+49 30 1/ }),
     ).not.toBeInTheDocument();
+    // The pressed Cancel is gone, so focus stays in the steps on their title.
+    expect(
+      within(screen.getByRole("dialog")).getByRole("heading", {
+        name: en["connectors.business.whatsapp"],
+      }),
+    ).toHaveFocus();
     expect(globalThis.location.hash).not.toContain("add_pick");
     expect(globalThis.location.hash).not.toContain("whatsapp_signup");
   });

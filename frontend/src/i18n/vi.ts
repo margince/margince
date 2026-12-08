@@ -14167,9 +14167,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.connectFirst": "Kết nối một số trước",
   "addChannel.whatsapp.send":
     "Từ một điện thoại khác, gửi tin nhắn WhatsApp đến {number}.",
-  "addChannel.whatsapp.verified": "Meta đã xác minh Callback URL lúc {time}",
+  "addChannel.whatsapp.verified":
+    "Một lượt kiểm tra với mã xác minh của số này đã đến Margince lúc {time}",
   "addChannel.whatsapp.verifiedHelp":
-    "Mã xác minh khớp. Meta chỉ gửi tin nhắn khi trường messages đã được đăng ký.",
+    "Margince đã trả lời lượt kiểm tra. Meta gửi một lượt khi lưu Callback URL, và chỉ gửi tin nhắn khi trường messages đã được đăng ký.",
   "addChannel.whatsapp.waitVerify": "Đang chờ lượt kiểm tra Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "Không có lượt kiểm tra gần đây nào để hiển thị. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",

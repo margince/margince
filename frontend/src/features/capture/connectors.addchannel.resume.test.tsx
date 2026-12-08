@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
-import { hashWithParams } from "../../lib/urlstate";
+import { hashWithParams, replaceDial } from "../../lib/urlstate";
 import { AddChannelDialog } from "./connectors.addchannel";
 import { useFlowAddress } from "./connectors.addchannel.address";
 import {
@@ -99,7 +99,9 @@ describe("a flow the address names", () => {
     });
     await poll();
     expect(
-      await screen.findByText(/^Meta verified the Callback URL /),
+      await screen.findByText(
+        /^A check with this number’s verify token reached Margince /,
+      ),
     ).toBeVisible();
     expect(
       screen.queryByText(en["addChannel.whatsapp.waitVerify"]),
@@ -213,6 +215,29 @@ describe("a Telegram flow the address names", () => {
         copy("addChannel.account.send", { owner: pendingLink.ownerLabel }),
       ),
     ).toBeVisible();
+  });
+
+  it("drops a pick made under another link once the address names a new one", async () => {
+    const named = {
+      ...pendingLink,
+      id: "a-named-link",
+      ownerLabel: "Jonas Weiss",
+    };
+    const next = { ...pendingLink, id: "a-next-link", ownerLabel: "Mai Tran" };
+    const { user } = mountAt(
+      fakeServer({ bots: [bot], links: [pendingLink, named, next] }),
+      { ...ON_APPROVE, add_step: "owner", add_account: named.id },
+    );
+    const which = await screen.findByRole("group", {
+      name: en["addChannel.account.whichLink"],
+    });
+    await user.click(
+      within(which).getByRole("radio", { name: pendingLink.ownerLabel }),
+    );
+    act(() => replaceDial("add_account", next.id));
+    expect(
+      within(which).getByRole("radio", { name: next.ownerLabel }),
+    ).toBeChecked();
   });
 
   it("goes back to the owner's link when the link it names went", async () => {

@@ -184,15 +184,15 @@ export function AddChannelDialog({
   const [picked, setPicked] = useState<CustomerChannel | "">(channel ?? "");
   const steps = channel ? CHANNEL_STEPS[channel] : [];
   const step = place?.step ? steps.indexOf(place.step) : 0;
-  // Each step replaces the controls under the press that moved it, so focus
-  // goes to the title, as in the mail connect flow.
+  // A new step, or a Meta number pick that closes, replaces the pressed control.
+  // Focus then goes to the title, as in the mail connect flow.
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const seen = useRef(`${channel}:${step}`);
+  const view = `${channel}:${step}:${place?.signup ?? ""}`;
+  const seen = useRef(view);
   useEffect(() => {
-    const now = `${channel}:${step}`;
-    if (seen.current !== now) headingRef.current?.focus();
-    seen.current = now;
-  }, [channel, step]);
+    if (seen.current !== view) headingRef.current?.focus();
+    seen.current = view;
+  }, [view]);
   if (!place) return null;
   const close = () => {
     flow.close();

@@ -59,7 +59,8 @@ export function AccountFlow({
   const roster = useRoster("team", true);
   const teams = (roster.data ?? []).filter(isTeam);
   const botForm = useBotForm();
-  const [picked, setPicked] = useState<string>();
+  // A pick holds only while the address still names the account it was made under.
+  const [pick, setPick] = useState<{ under?: string; id: string }>();
   const link = links.data?.find((candidate) => candidate.id === place.account);
   // The company has one bot, so the steps name it by its role.
   const botGone = useNamedGone(
@@ -92,8 +93,8 @@ export function AccountFlow({
       <OwnerLinks
         bot={bot}
         links={links}
-        picked={picked ?? place.account}
-        onPick={setPicked}
+        picked={pick && pick.under === place.account ? pick.id : place.account}
+        onPick={(id) => setPick({ under: place.account, id })}
         nav={nav}
       />
     );
