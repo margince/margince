@@ -76,9 +76,9 @@ func (a censusAnswer) archived() bool {
 	return a.status == http.StatusConflict && a.problem.Code == "record_archived" && a.problem.Details["restorable"] == a.restorable
 }
 
-// answerText is how a waiver names an answer: the status, the problem code,
-// each field fault, and whether the write left a trace of the record. A waiver stops matching
-// when the answer changes.
+// answerText is how a waiver names an answer. It holds the status, the
+// problem code, each field fault, and whether the write left a trace of the
+// record. A waiver stops matching when the answer changes.
 func answerText(status int, problem censusProblem, wrote bool) string {
 	text := strconv.Itoa(status)
 	if problem.Code != "" {
