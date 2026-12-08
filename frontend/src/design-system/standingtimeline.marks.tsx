@@ -19,7 +19,7 @@ const SIDES: readonly Side[] = ["theirs", "ours"];
 
 // A mark nobody's side is known for (a note, a meeting held) is ours to have
 // logged, so it sits on our lane.
-const sideOf = (mark: TimelineMark): Side =>
+export const sideOf = (mark: TimelineMark): Side =>
   mark.side === "theirs" ? "theirs" : "ours";
 
 type Placed = Readonly<{ px: number; node: ReactNode }>;

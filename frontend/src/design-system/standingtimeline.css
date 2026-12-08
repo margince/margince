@@ -142,6 +142,60 @@
   color: var(--textSecondary);
 }
 
+/* The conversation's shape behind the lanes, drawn in from the past to today
+   once: theirs filled in the accent as their chips are, ours a quiet outline
+   as ours are hollow. */
+.standing-timeline-wave {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+  animation: standing-timeline-wave-in 800ms var(--ease-out) both;
+}
+.standing-timeline-wave-crest {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.standing-timeline-wave [data-side="theirs"] {
+  --standing-timeline-wave: var(--accent);
+  --standing-timeline-wave-fill: 0.5;
+}
+.standing-timeline-wave [data-side="ours"] {
+  --standing-timeline-wave: var(--textSecondary);
+  --standing-timeline-wave-fill: 0.2;
+}
+.standing-timeline-wave-crest {
+  stroke: var(--standing-timeline-wave);
+}
+.standing-timeline-wave [data-side="ours"] .standing-timeline-wave-crest {
+  stroke-width: 1;
+}
+.standing-timeline-wave-top {
+  stop-color: var(--standing-timeline-wave);
+  stop-opacity: var(--standing-timeline-wave-fill);
+}
+.standing-timeline-wave-base {
+  stop-color: var(--standing-timeline-wave);
+  stop-opacity: 0.02;
+}
+@keyframes standing-timeline-wave-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .standing-timeline-wave {
+    animation: none;
+  }
+}
+
 /* The month names on the foot, just past the day each month begins. */
 .standing-timeline-tick-label {
   position: absolute;
@@ -203,6 +257,19 @@
   inset-block: calc(var(--standing-timeline-axis) - 12px) 17px;
   border-inline-start: 2px solid var(--textPrimary);
   transform: translateX(-1px);
+}
+/* Today's point on the axis, ringed: where the line stands now. */
+.standing-timeline-now::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-start: -6px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: var(--r-full);
+  background: var(--textPrimary);
+  box-shadow: 0 0 0 4px
+    color-mix(in oklab, var(--standing-timeline-today-ring, var(--textPrimary)) 22%, transparent);
 }
 .standing-timeline-today {
   position: absolute;

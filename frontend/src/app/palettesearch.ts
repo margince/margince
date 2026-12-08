@@ -9,6 +9,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { avatarKindOf } from "../design-system/avatarfallback";
 import { useSettledValue } from "../design-system/debouncedsearch";
 import { activityDay } from "../format/activitywhen";
 import { foldForSearch } from "../format/collate";
@@ -226,6 +227,7 @@ export function useSearchCommands(
                   identity: hit.id,
                   name: hit.title ?? hit.id,
                   logo: hit.logo_url,
+                  kind: avatarKindOf(hit.type),
                 }
               : undefined,
             // An extension's hit has no destination and never reaches this

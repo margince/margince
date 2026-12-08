@@ -39706,7 +39706,8 @@ export interface components {
         };
         /**
          * @description How cold an account has gone, counted in calendar days of the installation zone since its
-         *     stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+         *     stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+         *     message its reader may open. `active` before the first day of the ladder, `cooling` from it,
          *     `dormant` from the second and `stale` from the third. The days are the installation's
          *     `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
          *     all is `new` until its creation is as old as the first day of the ladder, and `stale` from
@@ -39719,7 +39720,7 @@ export interface components {
             rung: components["schemas"]["DormancyRung"];
             /**
              * Format: date-time
-             * @description The account's stored last activity the rung is counted from. Null when it has none.
+             * @description The last activity the rung is counted from, the account's stored clock or a later message this reader may open. Null when there is neither.
              */
             last_activity_at?: string | null;
             /** @description How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null. */
@@ -39743,7 +39744,7 @@ export interface components {
                 status: "unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified";
                 relationship_types: ("customer" | "partner" | "supplier" | "investor" | "portfolio_company" | "competitor" | "other")[];
             };
-            /** @description How cold the account has gone, read from its stored `last_activity_at`. */
+            /** @description How cold the account has gone for this reader, read from its stored `last_activity_at` or a later message they may open. */
             dormancy?: components["schemas"]["DormancyReading"];
             /** @description Null when the caller has no activity grant: not assessed, as distinct from never contacted. */
             engagement?: {

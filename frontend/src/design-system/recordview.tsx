@@ -8,6 +8,7 @@ import { problemMessageOf } from "../lib/problem";
 import { AppLink } from "./applink";
 import { useAwaitedArrivalFocus } from "./arrivalfocus";
 import { Avatar } from "./atoms";
+import type { AvatarKind } from "./avatarfallback";
 import { EditableValue } from "./editablevalue";
 import { useFieldEditor } from "./fieldeditdialog";
 import { Heading } from "./heading";
@@ -56,6 +57,8 @@ export type RecordViewProps = Readonly<{
   avatarSrc?: string | null;
   // The linked company's logo, laid on the mark of a contact, lead or deal.
   avatarBadge?: string | null;
+  // What the record is, drawn as the mark's silhouette when it has no image.
+  avatarKind?: AvatarKind;
   // Who the record is, one fact per element (a contact's role and employer, a
   // deal's account and value); the head joins them on one line under the name.
   nameBadge?: ReactNode;
@@ -74,7 +77,7 @@ export type RecordViewProps = Readonly<{
   // The record's verbs, in the head under the pills.
   actions?: ReactNode;
   // The record's own id, which keys its mark. Every list row and card drawing
-  // this record passes the same key, so the head wears the same mesh.
+  // this record passes the same key, so the head wears the same tone.
   identity: string;
   // Full-width content over the feed that describes the whole record: its
   // readings, its stepper, the sentence that refuses an edit.
@@ -177,6 +180,7 @@ function RecordHead({
   rename,
   avatarSrc,
   avatarBadge,
+  avatarKind,
   nameBadge,
   subtitle,
   meta,
@@ -191,6 +195,7 @@ function RecordHead({
   | "rename"
   | "avatarSrc"
   | "avatarBadge"
+  | "avatarKind"
   | "nameBadge"
   | "subtitle"
   | "meta"
@@ -207,6 +212,7 @@ function RecordHead({
         identity={identity}
         src={avatarSrc}
         badge={avatarBadge}
+        kind={avatarKind}
         size="xl"
       />
       {rename ? (

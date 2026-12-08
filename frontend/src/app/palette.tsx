@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { Kbd, PendingBody, SearchField } from "../design-system/atoms";
+import type { AvatarKind } from "../design-system/avatarfallback";
 import { useBackdropDismiss } from "../design-system/backdrop";
 import { Callout } from "../design-system/callout";
 import { useDialogFocus } from "../design-system/dialogfocus";
@@ -67,7 +68,12 @@ export type Command = {
   cite?: Readonly<{ subject: string | null | undefined; occurredAt: string }>;
   // A contact's or a company's mark, drawn in place of the row's glyph: the
   // same chip the record wears everywhere else, keyed on its id.
-  mark?: Readonly<{ identity: string; name: string; logo?: string | null }>;
+  mark?: Readonly<{
+    identity: string;
+    name: string;
+    logo?: string | null;
+    kind?: AvatarKind;
+  }>;
   // Where the row goes. Absent on a row that opens something OVER the page
   // instead of leaving it — asking does that, and a route it never follows
   // would be a claim about where the reader ends up that is simply untrue.

@@ -11,7 +11,7 @@ import { activityDay, activityHasHappened } from "../format/activitywhen";
 import { formatDayMonth } from "../format/format.dates";
 import type { Locale, Translator } from "../i18n";
 import { labelFor } from "./labelfor";
-import { messageDetail, NOT_HELD } from "./standingmarks";
+import { messageDetail, NOT_HELD, readerOpens } from "./standingmarks";
 import { displayedBody, displayedSubject } from "./systemdisplay";
 
 type Activity = components["schemas"]["Activity"];
@@ -105,13 +105,16 @@ function latestOf(
 /**
  * One row the card names as its evidence, in the shape of the newest word: who,
  * what and when as the byline, and its own words, else its subject, as the
- * quote. A withheld row has no words to quote, so it is a byline alone.
+ * quote. A row this reader may not open is no evidence to them.
  */
-export function rowEvidence(row: Activity, words: LatestWords): FocusEvidence {
-  const text =
-    row.content_state === "withheld"
-      ? undefined
-      : (saidIn(row) ?? (displayedSubject(row)?.trim() || undefined));
+export function rowEvidence(
+  row: Activity,
+  words: LatestWords,
+): FocusEvidence | undefined {
+  if (!readerOpens(row)) {
+    return undefined;
+  }
+  const text = saidIn(row) ?? (displayedSubject(row)?.trim() || undefined);
   return evidenceOf(latestOf(row, text, words));
 }
 
@@ -177,7 +180,7 @@ function saidIn(row: Activity): string | undefined {
   if (
     row.kind === "task" ||
     row.archived_at ||
-    row.content_state === "withheld" ||
+    !readerOpens(row) ||
     ["other", "noise"].includes(row.capture_label ?? "") ||
     SAYS_NOTHING.has(row.automatic_kind ?? "")
   ) {

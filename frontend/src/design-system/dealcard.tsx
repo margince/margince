@@ -103,6 +103,7 @@ function DealCardCompany({
       <Avatar
         name={deal.company}
         identity={deal.companyId}
+        kind="company"
         src={deal.companyLogoUrl}
       />
       {/* The name needs a box of its own to be truncated in: a bare text node

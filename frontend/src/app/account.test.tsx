@@ -103,22 +103,22 @@ const choice = (name: string) => screen.getByRole("radio", { name });
 
 describe("AccountMenu", () => {
   // The rail's chip and the settings page's chip are the SAME contact, so they
-  // wear the same mesh — and keep it when the display name changes, because
-  // the mesh is keyed on the address rather than on the name.
-  it("keys the chip's mesh on the address, not the display name", async () => {
+  // wear the same tone — and keep it when the display name changes, because
+  // the tone is keyed on the address rather than on the name.
+  it("keys the chip's tone on the address, not the display name", async () => {
     const user = userEvent.setup();
-    const meshOf = async (root: HTMLElement) => {
+    const toneOf = async (root: HTMLElement) => {
       await openMenu(user, glyphTrigger());
       return root
-        .querySelector(".acctmenuwho .avatar-mesh")
-        ?.getAttribute("style");
+        .querySelector(".acctmenuwho .avatar-fallback")
+        ?.getAttribute("data-tone");
     };
     const { container: named } = renderNamed("Test User");
-    const mesh = await meshOf(named);
-    expect(mesh).toContain("--avatar-hue-a");
+    const tone = await toneOf(named);
+    expect(tone).toBeTruthy();
     cleanup();
     const { container: renamed } = renderNamed("Renamed Contact");
-    expect(await meshOf(renamed)).toBe(mesh);
+    expect(await toneOf(renamed)).toBe(tone);
   });
 
   // WCAG 2.5.3: the row prints the contact's name, so a voice user who says the

@@ -30,6 +30,7 @@ export function ArchivedProjectPage({
   const readerZone = useViewerZone();
   return (
     <RecordView
+      avatarKind="project"
       name={project.name}
       identity={project.id}
       zone={readerZone}

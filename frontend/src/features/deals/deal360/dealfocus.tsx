@@ -95,10 +95,13 @@ export function DealFocusCard({
       return cited;
     }
     const onOpen = cited.onOpen ?? onOpenHistory;
-    return {
-      ...rowEvidence(row, { ...words, onOpen }),
-      openLabel: cited.onOpen ? cited.openLabel : undefined,
-    };
+    const quoted = rowEvidence(row, { ...words, onOpen });
+    return (
+      quoted && {
+        ...quoted,
+        openLabel: cited.onOpen ? cited.openLabel : undefined,
+      }
+    );
   };
   const evidence =
     inWords(move.evidence) ??

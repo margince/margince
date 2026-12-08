@@ -2,6 +2,7 @@ import type { components } from "../../api/schema";
 import type { TimelineEventKind } from "../../design-system/standingtimeline";
 import type { OccurredPrecision } from "../../format/activitywhen";
 import { stable } from "../../format/collate";
+import { readerOpens } from "../../lib/standingmarks";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { lastUpdate } from "./projectstanding";
 
@@ -50,9 +51,9 @@ function openedMoment(view: Project360): ProjectMoment[] {
 
 // The newest filed activity names the update; the rollup only dates it.
 function newestSubject(view: Project360): string | undefined {
-  const newest = [...(view.activities?.data ?? [])].sort((a, b) =>
-    stable(b.occurred_at, a.occurred_at),
-  )[0];
+  const newest = (view.activities?.data ?? [])
+    .filter(readerOpens)
+    .sort((a, b) => stable(b.occurred_at, a.occurred_at))[0];
   return newest?.subject || undefined;
 }
 

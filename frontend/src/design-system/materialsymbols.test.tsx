@@ -19,18 +19,30 @@ const srcDir = join(frontendRoot, "src");
 const COPIES = join(srcDir, "design-system", "material-symbols");
 
 // Each copied file's sha256 as published in @material-symbols/svg-500 0.48.1.
+// human-fill.svg keeps its bytes under a new name: the published name
+// spells the contact record's retired word (contactvocabulary_test.go).
 const PUBLISHED: Readonly<Record<string, string>> = {
   LICENSE: "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "add-fill.svg":
+    "1114a2c78e7721bd01604dd9f2ed4258fcacea2f47c4a8b0fabec2ac27af98f7",
+  "apartment-fill.svg":
+    "da5ebbb678e88742f64f07dbac9e97cb4fccc6f66bcf89f709ff3eab0cc7780c",
   "check_circle-fill.svg":
     "6403fa8db865a30ba8fe4d22cb293d7df2cee74da774e2d119e401e15bb90bc2",
   "error-fill.svg":
     "5b16c9672a4ec4d201a37028f6ff3821994552a93fbd806e508c8c5987c81e2c",
+  "handshake-fill.svg":
+    "7207b8ea02ec48578cd745c4abe8eda7b75b5c790d9936edc30f86cf795d0e36",
+  "human-fill.svg":
+    "338152936ed44a2e22f5558caaf54a2b0adf014d4bda999fde825f79505a0f77",
   "info-fill.svg":
     "2181d79146e81135a1af0d3a98fd3fcc08c87f0f7162656b57e42b08a4ff78d8",
   "lightbulb_2-fill.svg":
     "51c84ce4cc99bb4289550b6814098a804eb7dac923b85f10311ba19d07753132",
   "warning-fill.svg":
     "f13d716ece4e68f885df9519aa586c223735df24f13b80ee856b303ea79ee3a9",
+  "work-fill.svg":
+    "5da62ee66eac530605c1de4e595eed6a75fc857daf1bd9ba71fd15ac830fbf32",
 };
 
 describe("a Material symbol", () => {

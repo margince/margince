@@ -8,7 +8,7 @@ import {
 import { formatNumber } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
 import { daysPast } from "../../format/lateness";
-import { messageDetail } from "../../lib/standingmarks";
+import { messageDetail, readerOpens } from "../../lib/standingmarks";
 import { type PeekWords, partialFoot } from "../../lib/standingpeeks";
 import { omitted } from "./contact360";
 import { owedPromises, showCommitment } from "./contactpromises";
@@ -95,6 +95,7 @@ function exchangePeek(
     .filter(
       (row) =>
         MESSAGE_KINDS.has(row.kind) &&
+        readerOpens(row) &&
         (row.email_summary?.direction ?? row.direction) &&
         activityHasBegun(row.occurred_at, row.occurred_precision, asOf, zone) &&
         activityFallsWithin(

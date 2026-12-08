@@ -18,7 +18,11 @@
 // view's callout and AI badge carry their meaning in their words alone, which
 // the components already guarantee they do.
 
-import { meshOf, meshStyle, monogramOf } from "../design-system/avatarmesh";
+import {
+  type AvatarKind,
+  monogramOf,
+  toneOf,
+} from "../design-system/avatarfallback";
 import type { PanelTone } from "../design-system/panel";
 import type { StrengthBand } from "../design-system/strengthmeter";
 import { el, heading, onResult } from "./bridge";
@@ -63,8 +67,9 @@ export function panelBody(): HTMLElement {
 }
 
 /**
- * avatar mirrors `Avatar`: the monogram on the mesh keyed by the record's own
- * id, so a colleague is one chip in the app and in a host's panel — `sm` in a
+ * avatar mirrors `Avatar`: the initials over the kind's silhouette, on the tone
+ * keyed by the record's own id, so a colleague is one chip in the app and in a
+ * host's panel — `sm` in a
  * list row, `md` in a record's head. Hidden from assistive technology, because
  * the name beside it already says who it is.
  */
@@ -72,18 +77,13 @@ export function avatar(
   name: string,
   identity: string,
   size: "sm" | "md" = "sm",
+  kind: AvatarKind = "human",
 ): HTMLElement {
-  const node = el(
-    "span",
-    `avatar avatar-mesh avatar-${size}`,
-    monogramOf(name),
-  );
+  const node = el("span", `avatar avatar-fallback avatar-${size}`);
+  node.dataset.tone = toneOf(identity || name);
+  node.dataset.kind = kind;
   node.setAttribute("aria-hidden", "true");
-  for (const [property, value] of Object.entries(
-    meshStyle(meshOf(identity || name)),
-  )) {
-    node.style.setProperty(property, String(value));
-  }
+  node.appendChild(el("span", "avatar-initials", monogramOf(name)));
   return node;
 }
 

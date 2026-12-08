@@ -13,6 +13,7 @@ import { formatDayMonth } from "../../format/format.dates";
 import { daysPast } from "../../format/lateness";
 import { type Locale, type Translator, translatePlural } from "../../i18n";
 import { recordsAnotherMeeting } from "../../lib/meetingrecord";
+import { readerOpens } from "../../lib/standingmarks";
 import { omitted } from "./contact360";
 import { contactFirstName } from "./contactfirstname";
 import { owedPromises } from "./contactpromises";
@@ -86,6 +87,7 @@ function heldMeetings(view: Contact360, words: StandingWords): TimelineEvent[] {
     .filter(
       (row) =>
         row.kind === "meeting" &&
+        readerOpens(row) &&
         !CALLED_OFF.has(row.meeting_status ?? "") &&
         !recordsAnotherMeeting(row) &&
         Date.parse(row.occurred_at ?? "") <= asOf,
@@ -136,7 +138,7 @@ function lastWrote(view: Contact360, words: StandingWords): TimelineEvent[] {
   }
   const { at, precision } = inbound;
   const row = (view.activities?.data ?? []).find(
-    (candidate) => candidate.occurred_at === at,
+    (candidate) => readerOpens(candidate) && candidate.occurred_at === at,
   );
   return [
     {

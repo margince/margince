@@ -13,6 +13,7 @@ import {
   type OccurredPrecision,
 } from "../../../format/activitywhen";
 import { calendarDaysBetween } from "../../../format/format";
+import { readerOpens } from "../../../lib/standingmarks";
 import { committeeContacts, ghostCount } from "./dealcommittee";
 
 type Deal = components["schemas"]["Deal"];
@@ -330,8 +331,9 @@ export function nextStepOf(
   record: string,
 ): NextStep | undefined {
   const now = Date.parse(asOf);
+  const opened = activities.filter(readerOpens);
   const meeting = soonest(
-    activities.filter(
+    opened.filter(
       (row) =>
         row.kind === "meeting" &&
         row.meeting_status === "booked" &&
@@ -348,7 +350,7 @@ export function nextStepOf(
     );
   }
   const task = soonest(
-    activities.filter((row) => row.kind === "task" && !row.is_done),
+    opened.filter((row) => row.kind === "task" && !row.is_done),
     (row) => row.due_at ?? undefined,
   );
   return task?.due_at

@@ -5,7 +5,8 @@ package company360
 
 // The dormancy ladder on the company page: the strip's reading and the
 // follow-up suggestion a cold account raises for its owner. Both read the one
-// ladder in kernel/dormancy, over the company's stored last_activity_at.
+// ladder in kernel/dormancy, over the company's stored last_activity_at or a
+// later message the reader may open.
 
 import (
 	"context"
@@ -30,8 +31,13 @@ var suggestGoneDormant = crmcontracts.Company360SuggestionKindGoneDormant
 
 // dormancyInputs is what the ladder and its suggestion read.
 type dormancyInputs struct {
-	reading      dormancy.Reading
-	ladder       dormancy.Ladder
+	// reading is this reader's rung, counted from counted: the stored clock, or
+	// a later message this reader may open, which that clock leaves out.
+	reading dormancy.Reading
+	ladder  dormancy.Ladder
+	counted *occurredday.Moment
+	// lastActivity is the stored clock. It keys the follow-up's fingerprint, so
+	// one dismissal holds for every reader.
 	lastActivity *occurredday.Moment
 	// followUp is the installation's switch for the suggestion.
 	followUp bool
@@ -44,8 +50,11 @@ type dormancyInputs struct {
 	ownerHasTask bool
 }
 
+// readDormancyInputs reads the ladder for this reader. opened is the newest
+// message they may open, nil when there is none or they may not read activity.
 func readDormancyInputs(
-	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, heading companyHeading, now time.Time, loc *time.Location,
+	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, heading companyHeading, opened *occurredday.Moment,
+	now time.Time, loc *time.Location,
 ) (dormancyInputs, error) {
 	policy, err := contacts.DormancyPolicyTx(ctx, tx)
 	if err != nil {
@@ -55,9 +64,14 @@ func readDormancyInputs(
 	if heading.lastActivity != nil {
 		last = &occurredday.Moment{At: *heading.lastActivity, DateOnly: heading.lastActivityDateOnly}
 	}
+	counted := last
+	if opened != nil && (counted == nil || opened.At.After(counted.At)) {
+		counted = opened
+	}
 	out := dormancyInputs{
-		reading:      policy.Ladder.ReadAccount(last, heading.createdAt, now, loc),
+		reading:      policy.Ladder.ReadAccount(counted, heading.createdAt, now, loc),
 		ladder:       policy.Ladder,
+		counted:      counted,
 		lastActivity: last,
 		followUp:     policy.FollowUp,
 	}
@@ -102,12 +116,10 @@ func ownerHoldsOpenTask(
 	return held, nil
 }
 
-// quietSince reports whether the account is on a cold rung. It also needs
-// newest, the newest message the reader sees, to be the ladder's dormant day old. The
-// stored clock leaves out mail only its participants see, so a reader shown
-// such mail yesterday is never told the account is dormant.
+// quietSince reports whether the account is on a cold rung for this reader,
+// with newest, the newest message they may open, the ladder's dormant day old too.
 func (d dormancyInputs) quietSince(newest lastMessage, now time.Time, loc *time.Location) bool {
-	if d.lastActivity == nil || !d.reading.Rung.Cold() {
+	if d.reading.NoActivity || !d.reading.Rung.Cold() {
 		return false
 	}
 	return occurredday.DaysSince(occurredday.Moment{At: newest.At, DateOnly: newest.DateOnly}, now, loc) >= d.ladder.Dormant
@@ -121,9 +133,9 @@ func (d dormancyInputs) wire() *crmcontracts.DormancyReading {
 		NoActivity: d.reading.NoActivity,
 		LadderDays: d.ladder.Days(),
 	}
-	if d.lastActivity != nil {
-		out.LastActivityAt = &d.lastActivity.At
-		out.LastActivityPrecision = activitywhen.PrecisionOf(*d.lastActivity)
+	if d.counted != nil {
+		out.LastActivityAt = &d.counted.At
+		out.LastActivityPrecision = activitywhen.PrecisionOf(*d.counted)
 	}
 	return out
 }
@@ -134,7 +146,8 @@ func (d dormancyInputs) wire() *crmcontracts.DormancyReading {
 // task on it, so pressing the suggestion files one task.
 //
 // The fingerprint is the silent stretch: the stored clock it is counted from.
-// A dismissal holds for that stretch, and new activity starts a new one.
+// A dismissal holds for that stretch, and new activity starts a new one. The
+// rung is this reader's, so the advice never contradicts the status word.
 func goneDormantSuggestion(companyID ids.CompanyID, in suggestionInputs) *crmcontracts.Company360Suggestion {
 	d := in.dormancy
 	if !d.followUp || d.owner == nil || d.ownerHasTask || d.lastActivity == nil || !d.reading.Rung.Cold() {

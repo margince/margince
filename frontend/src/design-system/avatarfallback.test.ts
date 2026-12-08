@@ -1,0 +1,125 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+  AVATAR_KINDS,
+  AVATAR_TONES,
+  avatarKindOf,
+  hashOf,
+  monogramOf,
+  toneOf,
+} from "./avatarfallback";
+import { contrastOf, linearOf, linearToOklab, themes } from "./tokens-testing";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const sheet = readFileSync(join(here, "avatar.css"), "utf8").replace(
+  /\/\*[\s\S]*?\*\//g,
+  "",
+);
+
+const tokenOf = (tone: string, part: "Ground" | "Figure" | "Ink") =>
+  `--avatar${tone.charAt(0).toUpperCase()}${tone.slice(1)}${part}`;
+
+function hueOf(value: string): { hue: number; chroma: number } {
+  const [, a, b] = linearToOklab(linearOf(value));
+  const hue = (Math.atan2(b, a) * 180) / Math.PI;
+  return { hue: (hue + 360) % 360, chroma: Math.hypot(a, b) };
+}
+
+describe("the key", () => {
+  it("is FNV-1a over the code points", () => {
+    expect(hashOf("")).toBe(0x811c9dc5);
+    expect(hashOf("a")).toBe(0xe40c292c);
+    expect(hashOf("foobar")).toBe(0xbf9cf968);
+  });
+
+  it("reads a composed and a decomposed letter as one key", () => {
+    expect(toneOf("M\u00fcller")).toBe(toneOf("Mu\u0308ller"));
+  });
+
+  // Keys that differ by one character must not crowd onto a few tones.
+  it("spreads sequential ids evenly over every tone", () => {
+    const counts = new Map(AVATAR_TONES.map((tone) => [tone, 0]));
+    for (let n = 0; n < 8000; n += 1) {
+      const tone = toneOf(`contact_${n}`);
+      counts.set(tone, (counts.get(tone) ?? 0) + 1);
+    }
+    const spread = [...counts.values()];
+    expect(Math.min(...spread)).toBeGreaterThan(0);
+    expect(Math.max(...spread) / Math.min(...spread)).toBeLessThan(1.3);
+  });
+});
+
+describe("the kind", () => {
+  it("reads a record type the API names, and a human for any other", () => {
+    expect(avatarKindOf("company")).toBe("company");
+    expect(avatarKindOf("project")).toBe("project");
+    expect(avatarKindOf("contact")).toBe("human");
+    expect(avatarKindOf("constructor")).toBe("human");
+  });
+
+  // Each kind's silhouette is one vendored file the sheet masks with.
+  it.each(AVATAR_KINDS)("draws a %s from a file that exists", (kind) => {
+    const rule = new RegExp(
+      `\\[data-kind="${kind}"\\]::before\\s*\\{[^}]*mask-image:\\s*url\\("\\./([^"]+)"\\)`,
+    ).exec(sheet);
+    expect(rule, `avatar.css draws no ${kind}`).not.toBeNull();
+    expect(existsSync(join(here, rule?.[1] ?? "missing"))).toBe(true);
+  });
+});
+
+describe("the tones", () => {
+  it("are each painted by the sheet, and the sheet paints no other", () => {
+    const painted = [...sheet.matchAll(/\[data-tone="(\w+)"\]/g)].map(
+      (m) => m[1],
+    );
+    expect([...new Set(painted)].sort()).toEqual([...AVATAR_TONES].sort());
+  });
+
+  // Indigo claims an agent wrote something and red claims danger, so a tone
+  // keeps clear of both families' hues as tokens.css declares them.
+  it.each([
+    { family: "ai", margin: 30 },
+    { family: "danger", margin: 20 },
+  ])("keeps clear of the $family hues", ({ family, margin }) => {
+    const hues = (["light", "dark"] as const).flatMap((theme) =>
+      Object.entries(themes[theme])
+        .filter(([name]) => name.startsWith(`--${family}`))
+        .map(([, value]) => hueOf(value))
+        .filter(({ chroma }) => chroma >= 0.05)
+        .map(({ hue }) => hue),
+    );
+    expect(hues.length).toBeGreaterThan(1);
+    const [from, to] = [Math.min(...hues) - margin, Math.max(...hues) + margin];
+    const inside = (hue: number) =>
+      (hue > from && hue < to) || (hue + 360 > from && hue + 360 < to);
+    for (const theme of ["light", "dark"] as const) {
+      for (const tone of AVATAR_TONES) {
+        const { hue, chroma } = hueOf(themes[theme][tokenOf(tone, "Ground")]);
+        expect(chroma >= 0.02 && inside(hue), `${tone} at ${hue}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe.each(["light", "dark"] as const)("the %s tones", (theme) => {
+  // The initials sit on the ground and, where the silhouette runs under them,
+  // on the figure: both are text grounds.
+  it.each(AVATAR_TONES)("carry %s's initials at 4.5:1", (tone) => {
+    const ink = themes[theme][tokenOf(tone, "Ink")];
+    for (const part of ["Ground", "Figure"] as const) {
+      const ground = themes[theme][tokenOf(tone, part)];
+      expect(ground, `${tokenOf(tone, part)} in ${theme}`).toBeTruthy();
+      expect(contrastOf(ink, ground)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe("the initials", () => {
+  it("split a name, an address and a hyphenated name into two letters", () => {
+    expect(monogramOf("Anna Schulz")).toBe("AS");
+    expect(monogramOf("jane.doe@example.com")).toBe("JD");
+    expect(monogramOf("Ana-Sofía Ruiz")).toBe("AS");
+  });
+});

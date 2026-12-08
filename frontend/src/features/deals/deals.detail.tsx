@@ -484,6 +484,7 @@ function DealRecordView({
   return (
     <DealEditContext.Provider value={edit}>
       <RecordView
+        avatarKind="deal"
         {...view}
         rename={rename}
         avatarBadge={account?.archived_at ? null : account?.logo_url}

@@ -181,6 +181,7 @@ export function CompanyPage({
   };
   return (
     <RecordView
+      avatarKind="company"
       name={company.display_name}
       rename={rename}
       identity={company.id}

@@ -265,6 +265,7 @@ export function CompaniesScreen({
               <span className="avatar-row">
                 <Avatar
                   identity={company.id}
+                  kind="company"
                   name={company.display_name}
                   src={company.logo_url}
                 />

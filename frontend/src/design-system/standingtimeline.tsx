@@ -3,6 +3,7 @@
 
 import {
   type RefObject,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -21,10 +22,15 @@ import {
   instant,
   type TimelineKind,
 } from "./standingtimeline.layout";
-import { SidesKey, TimelineControls } from "./standingtimeline.marks";
+import {
+  SidesKey,
+  sideOf,
+  TimelineControls,
+} from "./standingtimeline.marks";
 import { useMeasureCaption } from "./standingtimeline.measure";
 import { quietGap, stopsOf } from "./standingtimeline.stops";
 import type { TimelineStretch } from "./standingtimeline.stretches";
+import { wavePaths } from "./standingtimeline.wave";
 import {
   defaultZoom,
   sameWindows,
@@ -247,6 +253,12 @@ export function StandingTimeline({
       )}
       <div className="standing-timeline-frame">
         <div ref={canvas} className="standing-timeline-stage">
+          <Wave
+            marks={lane}
+            markPcts={lane.map((mark) => pctOf(mark.at))}
+            canvasPx={canvasPx}
+            nowPct={nowPct}
+          />
           <Axis
             axis={axis}
             nowPct={nowPct}
@@ -274,6 +286,71 @@ export function StandingTimeline({
         </div>
       </div>
     </div>
+  );
+}
+
+// The stage's own geometry, which standingtimeline.css sets: its height, the
+// axis across its middle, and how far a side's hill may reach toward its chips.
+const STAGE_PX = 100;
+const AXIS_PX = 50;
+const WAVE_PX = 30;
+
+// The conversation's shape behind the lanes, drawn for the eye: every mark is
+// also a chip a reader can reach, so the wave says nothing they cannot.
+function Wave({
+  marks,
+  markPcts,
+  canvasPx,
+  nowPct,
+}: Readonly<{
+  marks: readonly TimelineMark[];
+  markPcts: readonly number[];
+  canvasPx: number;
+  nowPct: number;
+}>) {
+  // A fragment id may not carry the colons useId writes.
+  const id = useId().replace(/[^\w-]/g, "");
+  const paths = wavePaths(
+    marks.map((mark, index) => ({
+      side: sideOf(mark),
+      px: ((markPcts[index] ?? 0) / 100) * canvasPx,
+    })),
+    canvasPx,
+    (nowPct / 100) * canvasPx,
+    AXIS_PX,
+    WAVE_PX,
+  );
+  if (!paths) {
+    return null;
+  }
+  return (
+    <svg
+      className="standing-timeline-wave"
+      viewBox={`0 0 ${canvasPx} ${STAGE_PX}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {(["theirs", "ours"] as const).map((side) => (
+        <g key={side} data-side={side}>
+          <linearGradient
+            id={`${id}-${side}`}
+            x1="0"
+            x2="0"
+            y1={side === "theirs" ? "0" : "1"}
+            y2={side === "theirs" ? "1" : "0"}
+          >
+            <stop offset="0" className="standing-timeline-wave-top" />
+            <stop offset="1" className="standing-timeline-wave-base" />
+          </linearGradient>
+          <path
+            className="standing-timeline-wave-area"
+            d={paths[side].area}
+            fill={`url(#${id}-${side})`}
+          />
+          <path className="standing-timeline-wave-crest" d={paths[side].crest} />
+        </g>
+      ))}
+    </svg>
   );
 }
 

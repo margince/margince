@@ -245,12 +245,15 @@ then `[data-theme="dark"]`.
   with a dashed `--aiLine` edge until a human accepts it. Nothing else is indigo.
 - **States are soft badges first**. A column of states is a column of soft badges, one weight down
   the page. The solid fill is for a count and the one state a reader must not miss.
-- **A monogram is the one soft gradient**. Most records never get a logo. So the first letters of a
-  contact or company sit on a quiet mesh of two close hues, keyed on the record's id. The mesh is
-  never indigo, never danger red, and never moves.
-- **Every chip is round**, a company's included. A reader tells records apart by their names, and the mesh is
-  what makes it easy to find. A logo takes the place of the mesh in full: it waits on the neutral card ground and
-  never on a gradient.
+- **A chip with no picture shows a tone and a figure**. Most records never get a logo or a picture.
+  So the initials sit on one of the solid tones, keyed on the record's id, over a darker figure of
+  the record's kind: a head for a contact or a colleague, a building for a company, two hands for a
+  deal, a head with a plus for a lead, a case for a project. A chip's tone is the one colour that
+  names a record and not a state. It is never indigo or danger red, and it never says the kind; the
+  figure does.
+- **Every chip is round**, a company's included. A reader tells records apart by their names, and the tone is
+  what makes one easy to find again. A logo takes the place of the tone in full: it waits on the neutral card
+  ground.
 
 ## 4. Type
 
@@ -330,8 +333,7 @@ target for that new build. The shipped sheet may not match it.
     field's floor comes up to meet the pointer.
   - A popover, menu or drawer takes `--shadow-pop` instead.
 
-  Nothing at rest glows, the monogram mesh is the only gradient, and nothing stacks a shadow under a
-  shadow.
+  Nothing at rest glows, and nothing stacks a shadow under a shadow.
 - A pane in a pane is one level down. A zone is a pane on the page, and a card in it sits on the
   next level's ground. Level 4 holds for anything deeper. `surfaces.css` gives each level its ground,
   so no component picks one. A dialog, popover, menu or side sheet keeps its own surface, and a card
@@ -451,7 +453,7 @@ and `min-width: 0`. A page never scrolls to the side; the thing that is too wide
 knows where it stands, what they owe, and what happened. The agent writes in one place on the page,
 and says what it rests on. Every figure is in the same face and lines up.
 
-Nothing glows, and the one
+Outside the Focus card nothing glows, and the one
 shadow anything rests on is too light to see as a shadow. It should feel like one folder open on a table in good
 light; a dashboard is the wrong model.
 
@@ -559,7 +561,7 @@ time goes to the depth.
 ### The order of the zones
 
 1. **Who**. Identity, the standing badges, one line of facts, the verbs.
-2. **The 360**. One element, and the one place the page may look like a feature.
+2. **The 360**, built as the Focus card. One element, and the one place the page may look like a feature.
 
    It shows where the record stands and what happened, together. It opens with the indigo tile and
    "{name} · 360". The tile is the claim of who wrote it, so no sentence beside it says so again. Then,
@@ -570,9 +572,17 @@ time goes to the depth.
    - the spine and the thread, newest first;
    - a foot that says who wrote it.
 
-   Its edge is the same hairline as every other pane, with no wider border and no coloured rule.
-   The indigo tile and a light indigo wash in one corner are all it has for looks. You can hover every
-   claim in it: a source chip opens the quote it rests on, and where the quote is from.
+   It stands on a deep field of its status tone in both themes: green when the record is well, amber
+   when it needs you, red-brown at risk, slate when it is closed or nobody judged it
+   (`--focusField*` in `tokens.css`). The card carries `data-theme="dark"`, so every control and
+   ink inside it is the dark theme's own and clears AA on the field. The tone lights the start corner
+   and rises from the foot, and the signal the status rests on is the one tinted tile.
+
+   On its timeline the conversation is a wave behind the chips: theirs filled above the axis, ours an
+   outline below. Each mark adds one smooth hill, so a busy week stands tall and a silence lies flat.
+   Today is a ringed point. The wave draws in once when the page arrives, and not under reduced
+   motion. You can hover every claim in it: a source chip opens the quote it rests on, and where the
+   quote is from.
 3. **What needs you**. One list. The move the call names is its lead row.
 
    The agent's finds, staged approvals, the reply that is owed, late and due tasks, and the next
@@ -953,8 +963,7 @@ where motion is *spent*:
 ## 10. Restraint: what a screen in this language does not do
 
 - Does not pick a pane's ground by hand. How deep the pane sits picks it (section 5).
-- Does not cast a shadow of its own, a glow or a gradient (the mesh of a monogram, section 3, is the
-  one gradient). The resting layer is `--shadow-rest`, from the token, and never from a rule that spells
+- Does not cast a shadow of its own, a glow or a gradient. The Focus card's field (section 7, zone 2) is the one exception. The resting layer is `--shadow-rest`, from the token, and never from a rule that spells
   its own. The only tinted thing inside a pane is the agent's row.
 - Does not say a fact twice. One home per fact; the rest are links to it.
 - Does not fill a button, a row or a surface with the accent. The one primary verb and the current

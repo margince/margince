@@ -42,7 +42,7 @@ import { taskDueClocks, useCompanyZone } from "../../../lib/companyzone";
 import { labelFor } from "../../../lib/labelfor";
 import { recordsAnotherMeeting } from "../../../lib/meetingrecord";
 import { useViewerId } from "../../../lib/session";
-import { activityMarks } from "../../../lib/standingmarks";
+import { activityMarks, readerOpens } from "../../../lib/standingmarks";
 import { useViewerZone } from "../../../lib/viewerzone";
 import { probabilityWords } from "../dealprobability";
 import { useDealStageHistory, useStageTimes } from "./dealstagehistory";
@@ -355,7 +355,8 @@ export function timelineEvents(
     );
   const titleOf = (row: Activity) =>
     row.subject || t(labelFor(ACTIVITY_KIND_LABEL, row.kind));
-  const held = activities
+  const opened = activities.filter(readerOpens);
+  const held = opened
     .filter((row) => isConversation(row) && activityHasHappened(row, now, zone))
     .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))
     .slice(0, DONE_EVENTS)
@@ -370,7 +371,7 @@ export function timelineEvents(
         activityIds: [row.id],
       }),
     );
-  const ahead = activities
+  const ahead = opened
     .filter(
       (row) =>
         row.kind === "meeting" &&
@@ -387,7 +388,7 @@ export function timelineEvents(
         noun: t("standing.timeline.stop.meeting"),
       }),
     );
-  const tasks = activities.flatMap((row): TimelineEvent[] => {
+  const tasks = opened.flatMap((row): TimelineEvent[] => {
     if (row.kind !== "task" || row.is_done || !row.due_at) return [];
     const clocks = taskDueClocks(
       row.due_has_time,

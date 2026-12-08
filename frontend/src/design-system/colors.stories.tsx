@@ -41,8 +41,6 @@ type Entry = Readonly<{
   kind?: Kind;
   /** The token the specimen sits on; most tokens are drawn on --bgElevated. */
   on?: string;
-  /** What to paint when the token is a number and not a colour. */
-  paint?: string;
 }>;
 
 const THEMES: readonly Theme[] = ["light", "dark"];
@@ -200,14 +198,30 @@ const TAGS: readonly Entry[] = [
 ].map((token) => ({ token }));
 
 const AVATARS: readonly Entry[] = [
-  { token: "--avatarGroundL", paint: "--avatarGround" },
-  { token: "--avatarGroundC", paint: "--avatarGround" },
-  { token: "--avatarBlobAL", paint: "--avatarBlobA" },
-  { token: "--avatarBlobAC", paint: "--avatarBlobA" },
-  { token: "--avatarBlobBL", paint: "--avatarBlobB" },
-  { token: "--avatarBlobBC", paint: "--avatarBlobB" },
-  { token: "--avatarInkL", paint: "--avatarInk" },
-  { token: "--avatarInkC", paint: "--avatarInk" },
+  { token: "--avatarLilacGround" },
+  { token: "--avatarLilacFigure", on: "--avatarLilacGround" },
+  { token: "--avatarLilacInk", kind: "ink", on: "--avatarLilacGround" },
+  { token: "--avatarRoseGround" },
+  { token: "--avatarRoseFigure", on: "--avatarRoseGround" },
+  { token: "--avatarRoseInk", kind: "ink", on: "--avatarRoseGround" },
+  { token: "--avatarPeachGround" },
+  { token: "--avatarPeachFigure", on: "--avatarPeachGround" },
+  { token: "--avatarPeachInk", kind: "ink", on: "--avatarPeachGround" },
+  { token: "--avatarButterGround" },
+  { token: "--avatarButterFigure", on: "--avatarButterGround" },
+  { token: "--avatarButterInk", kind: "ink", on: "--avatarButterGround" },
+  { token: "--avatarSageGround" },
+  { token: "--avatarSageFigure", on: "--avatarSageGround" },
+  { token: "--avatarSageInk", kind: "ink", on: "--avatarSageGround" },
+  { token: "--avatarMintGround" },
+  { token: "--avatarMintFigure", on: "--avatarMintGround" },
+  { token: "--avatarMintInk", kind: "ink", on: "--avatarMintGround" },
+  { token: "--avatarSkyGround" },
+  { token: "--avatarSkyFigure", on: "--avatarSkyGround" },
+  { token: "--avatarSkyInk", kind: "ink", on: "--avatarSkyGround" },
+  { token: "--avatarStoneGround" },
+  { token: "--avatarStoneFigure", on: "--avatarStoneGround" },
+  { token: "--avatarStoneInk", kind: "ink", on: "--avatarStoneGround" },
 ];
 
 const INK_FIELD: readonly Entry[] = [
@@ -374,11 +388,7 @@ function tokensOf(entries: readonly Entry[]): string[] {
   return [
     ...new Set([
       ...CHROME,
-      ...entries.flatMap(({ token, paint, on }) => [
-        token,
-        paint ?? token,
-        ...(on ? [on] : []),
-      ]),
+      ...entries.flatMap(({ token, on }) => [token, ...(on ? [on] : [])]),
     ]),
   ];
 }
@@ -493,7 +503,7 @@ function ThemeCell({
     >
       <Chip
         kind={entry.kind}
-        value={at(entry.paint ?? entry.token)}
+        value={at(entry.token)}
         ground={at(entry.on ?? "--bgElevated")}
         line={at("--borderSubtle")}
       />
@@ -743,11 +753,11 @@ export const Tags: Story = {
   ),
 };
 
-/** The monogram mesh, as OKLCh numbers. */
+/** The tones a chip with no picture wears. */
 export const Avatars: Story = {
   render: () => (
     <Rows
-      intro="A monogram sits on a quiet mesh of two neighbouring hues keyed on the record's id: never indigo, never danger red, never moving. The tokens are OKLCh lightness and chroma, so one record keeps its composition in both themes and only these numbers move. Avatar chooses them; the chip shows the colour each pair draws for a sample set of hues."
+      intro="A record with no picture wears one of eight tones, picked by its id and never by its kind: a solid ground, a deeper figure for its kind's silhouette, and an ink for its initials at 4.5:1 on both. Never indigo, never danger red. Dark keeps the hue order at a lower, muted ground."
       entries={AVATARS}
     />
   ),

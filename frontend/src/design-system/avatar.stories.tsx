@@ -5,12 +5,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
 import { PORTRAIT, WHITE_PORTRAIT } from "../testing/seatphotos";
 import { Avatar } from "./atoms";
+import { AVATAR_KINDS, type AvatarKind } from "./avatarfallback";
 import { CellStack } from "./cellstack";
 import { Heading } from "./heading";
 
-// Most records never get a photo or a logo, so the monogram's mesh is what a
-// reader actually learns them by. This gallery is the review surface for it:
-// many records side by side, at every rung, in the places a chip really sits.
+// Most records never get a photo or a logo, so the tone, the silhouette and the
+// initials are what a reader learns them by. This gallery is the review surface
+// for it: many records side by side, at every rung, in the places a chip sits.
 const meta: Meta<typeof Avatar> = {
   title: "Components/Images and icons/Avatar",
   component: Avatar,
@@ -22,6 +23,7 @@ type Story = StoryObj<typeof Avatar>;
 
 type Sample = Readonly<{
   name: string;
+  kind?: AvatarKind;
   meta: string;
 }>;
 
@@ -31,9 +33,13 @@ const SAMPLES: readonly Sample[] = [
   { name: "Alice Müller", meta: "Head of Purchasing · Demo GmbH" },
   { name: "Bob Schmidt", meta: "Operations · Demo GmbH" },
   { name: "Carol Wagner", meta: "CFO · Demo GmbH" },
-  { name: "Demo GmbH", meta: "Wholesale · Berlin" },
+  { name: "Demo GmbH", kind: "company", meta: "Wholesale · Berlin" },
   { name: "Demo Admin", meta: "Workspace owner" },
-  { name: "Brandt Automotive GmbH", meta: "Automotive · Hamburg" },
+  {
+    name: "Brandt Automotive GmbH",
+    kind: "company",
+    meta: "Automotive · Hamburg",
+  },
   { name: "Anna Schulz", meta: "Buyer · Nordwind Energie" },
   { name: "Andreas Sommer", meta: "Plant manager · Voltaq" },
   { name: "Aylin Sahin", meta: "Procurement · Kessler Bau" },
@@ -53,24 +59,44 @@ const SAMPLES: readonly Sample[] = [
   { name: "Dara O'Brien", meta: "An apostrophe in the name" },
   { name: "Müller", meta: "One word with a diacritic" },
   { name: "李", meta: "A single glyph" },
-  { name: "Voltaq Systems", meta: "Industrial IoT · Munich" },
-  { name: "Nordwind Energie AG", meta: "Utilities · Kiel" },
-  { name: "Kessler Bau GmbH", meta: "Construction · Leipzig" },
-  { name: "Kessler Bank", meta: "Finance · Frankfurt" },
-  { name: "Helios Solar", meta: "Energy · Freiburg" },
-  { name: "Atlas Logistik", meta: "Freight · Bremen" },
-  { name: "Bergmann & Söhne", meta: "Family business · Essen" },
-  { name: "Quantum Pharma", meta: "Life sciences · Basel" },
-  { name: "Internationale Fahrzeugtechnik", meta: "Automotive" },
-  { name: "Mühlenwerk", meta: "Food · Ulm" },
-  { name: "Orbit Media", meta: "Agency · Cologne" },
-  { name: "Silberstein Consulting", meta: "Advisory · Vienna" },
-  { name: "Tanaka Robotics", meta: "Automation · Osaka" },
-  { name: "Zeller Maschinenbau", meta: "Machinery · Stuttgart" },
-  { name: "Grünwald Immobilien", meta: "Real estate · Munich" },
-  { name: "Polar Data", meta: "Software · Oslo" },
-  { name: "Riverside Foods", meta: "Retail · Dublin" },
-  { name: "Emerald Health", meta: "Care · Zurich" },
+  { name: "Voltaq Systems", kind: "company", meta: "Industrial IoT · Munich" },
+  { name: "Nordwind Energie AG", kind: "company", meta: "Utilities · Kiel" },
+  { name: "Kessler Bau GmbH", kind: "company", meta: "Construction · Leipzig" },
+  { name: "Kessler Bank", kind: "company", meta: "Finance · Frankfurt" },
+  { name: "Helios Solar", kind: "company", meta: "Energy · Freiburg" },
+  { name: "Atlas Logistik", kind: "company", meta: "Freight · Bremen" },
+  {
+    name: "Bergmann & Söhne",
+    kind: "company",
+    meta: "Family business · Essen",
+  },
+  { name: "Quantum Pharma", kind: "company", meta: "Life sciences · Basel" },
+  {
+    name: "Internationale Fahrzeugtechnik",
+    kind: "company",
+    meta: "Automotive",
+  },
+  { name: "Mühlenwerk", kind: "company", meta: "Food · Ulm" },
+  { name: "Orbit Media", kind: "company", meta: "Agency · Cologne" },
+  {
+    name: "Silberstein Consulting",
+    kind: "company",
+    meta: "Advisory · Vienna",
+  },
+  { name: "Tanaka Robotics", kind: "company", meta: "Automation · Osaka" },
+  {
+    name: "Zeller Maschinenbau",
+    kind: "company",
+    meta: "Machinery · Stuttgart",
+  },
+  {
+    name: "Grünwald Immobilien",
+    kind: "company",
+    meta: "Real estate · Munich",
+  },
+  { name: "Polar Data", kind: "company", meta: "Software · Oslo" },
+  { name: "Riverside Foods", kind: "company", meta: "Retail · Dublin" },
+  { name: "Emerald Health", kind: "company", meta: "Care · Zurich" },
 ];
 
 const SIZES = ["sm", "md", "lg", "xl"] as const;
@@ -112,6 +138,7 @@ export const Gallery: Story = {
                 key={sample.name}
                 name={sample.name}
                 identity={idOf(sample)}
+                kind={sample.kind}
                 size={size}
               />
             ))}
@@ -123,7 +150,11 @@ export const Gallery: Story = {
         <div style={list}>
           {SAMPLES.map((sample) => (
             <span key={sample.name} className="avatar-row">
-              <Avatar name={sample.name} identity={idOf(sample)} />
+              <Avatar
+                name={sample.name}
+                identity={idOf(sample)}
+                kind={sample.kind}
+              />
               <CellStack>
                 <span className="t-name">{sample.name}</span>
                 <span className="t-caption">{sample.meta}</span>
@@ -136,7 +167,12 @@ export const Gallery: Story = {
         <span className="t-label">In a record header</span>
         {SAMPLES.slice(0, 6).map((sample) => (
           <div key={sample.name} style={header}>
-            <Avatar name={sample.name} identity={idOf(sample)} size="xl" />
+            <Avatar
+              name={sample.name}
+              identity={idOf(sample)}
+              kind={sample.kind}
+              size="xl"
+            />
             <CellStack>
               <Heading size="large">{sample.name}</Heading>
               <span className="t-caption">{sample.meta}</span>
@@ -146,8 +182,8 @@ export const Gallery: Story = {
       </section>
       <section style={column}>
         <span className="t-label">
-          A logo draws no mesh: a square mark and a wide wordmark sit inside the
-          circle, and only a logo that fails falls back to the mesh
+          A logo draws no tone: a square mark and a wide wordmark sit inside the
+          circle, and only a logo that fails falls back to the tone
         </span>
         <div style={wall}>
           <Avatar
@@ -174,7 +210,45 @@ export const Gallery: Story = {
   ),
 };
 
-// Keyed on the record id, so a rename does not move the mesh.
+// The kind is the silhouette and the tone stays the record's: one name drawn
+// as every kind keeps its colour, so only the figure tells them apart.
+const KIND_NAMES = [
+  "Mia Wolf",
+  "Internationale Fahrzeugtechnik",
+  "Ana-Sofía Ruiz",
+];
+
+export const Kinds: Story = {
+  render: () => (
+    <div style={column}>
+      {AVATAR_KINDS.map((kind) => (
+        <section key={kind} style={column}>
+          <span className="t-label">{kind}</span>
+          <div style={wall}>
+            {KIND_NAMES.flatMap((name) =>
+              SIZES.map((size) => (
+                <Avatar
+                  key={`${name}-${size}`}
+                  name={name}
+                  identity={`kind-${name}`}
+                  kind={kind}
+                  size={size}
+                />
+              )),
+            )}
+          </div>
+        </section>
+      ))}
+    </div>
+  ),
+};
+
+export const KindsDark: Story = {
+  ...Kinds,
+  globals: { theme: "dark" },
+};
+
+// Keyed on the record id, so a rename does not move the tone.
 export const KeyedOnTheRecord: Story = {
   render: () => (
     <div style={wall}>

@@ -1,4 +1,4 @@
-/* Avatar — a record's round chip and its mesh. A COMPONENT sheet: avatar.tsx
+/* Avatar — a record's round chip and its fallback. A COMPONENT sheet: avatar.tsx
  * imports it for `Avatar`, and the standalone MCP App views import it through
  * mcp-apps/view.css, so a colleague is the same chip in a host's panel. */
 
@@ -76,35 +76,116 @@
   min-width: 0;
 }
 
-/* The record's own ground: blob B over blob A over a base tint, each blob
-   fading to nothing, placed and sized by the numbers Avatar passes inline. It
-   comes AFTER the base rule, which it overrides at the same specificity. */
-.avatar-mesh {
-  background:
-    radial-gradient(
-      calc(var(--avatar-b-size) * 1%) calc(var(--avatar-b-size) * 1%) at
-        calc(var(--avatar-bx) * 1%) calc(var(--avatar-by) * 1%),
-      var(--avatarBlobB),
-      transparent
-    ),
-    radial-gradient(
-      calc(var(--avatar-a-size) * 1%) calc(var(--avatar-a-size) * 1%) at
-        calc(var(--avatar-ax) * 1%) calc(var(--avatar-ay) * 1%),
-      var(--avatarBlobA),
-      transparent
-    ),
-    var(--avatarGround);
+/* The tone is the record and the silhouette its kind, so colour never names a
+   kind. After the base rule, which it overrides at the same specificity. */
+.avatar-fallback {
+  position: relative;
+  background: var(--avatarGround);
   color: var(--avatarInk);
+  container-type: inline-size;
+}
+.avatar-fallback[data-tone="lilac"] {
+  --avatarGround: var(--avatarLilacGround);
+  --avatarFigure: var(--avatarLilacFigure);
+  --avatarInk: var(--avatarLilacInk);
+}
+.avatar-fallback[data-tone="rose"] {
+  --avatarGround: var(--avatarRoseGround);
+  --avatarFigure: var(--avatarRoseFigure);
+  --avatarInk: var(--avatarRoseInk);
+}
+.avatar-fallback[data-tone="peach"] {
+  --avatarGround: var(--avatarPeachGround);
+  --avatarFigure: var(--avatarPeachFigure);
+  --avatarInk: var(--avatarPeachInk);
+}
+.avatar-fallback[data-tone="butter"] {
+  --avatarGround: var(--avatarButterGround);
+  --avatarFigure: var(--avatarButterFigure);
+  --avatarInk: var(--avatarButterInk);
+}
+.avatar-fallback[data-tone="sage"] {
+  --avatarGround: var(--avatarSageGround);
+  --avatarFigure: var(--avatarSageFigure);
+  --avatarInk: var(--avatarSageInk);
+}
+.avatar-fallback[data-tone="mint"] {
+  --avatarGround: var(--avatarMintGround);
+  --avatarFigure: var(--avatarMintFigure);
+  --avatarInk: var(--avatarMintInk);
+}
+.avatar-fallback[data-tone="sky"] {
+  --avatarGround: var(--avatarSkyGround);
+  --avatarFigure: var(--avatarSkyFigure);
+  --avatarInk: var(--avatarSkyInk);
+}
+.avatar-fallback[data-tone="stone"] {
+  --avatarGround: var(--avatarStoneGround);
+  --avatarFigure: var(--avatarStoneFigure);
+  --avatarInk: var(--avatarStoneInk);
+}
+.avatar-fallback::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--avatarFigure);
+  mask-repeat: no-repeat;
+}
+/* Sized by height, so a wide logo slot keeps the scale. The human overflows
+   and is cropped, as a profile placeholder is: shoulders leave by the bottom. */
+.avatar-fallback[data-kind="human"]::before {
+  mask-image: url("./material-symbols/human-fill.svg");
+  mask-size: auto 125%;
+  mask-position: 50% 10%;
+}
+.avatar-fallback[data-kind="company"]::before {
+  mask-image: url("./material-symbols/apartment-fill.svg");
+  mask-size: auto 90%;
+  mask-position: 50% 100%;
+}
+/* The lead's plus sits up by the head, clear of the initials band, and away
+   from the bottom-end corner a company badge takes. */
+.avatar-fallback[data-kind="lead"]::before {
+  mask-image:
+    url("./material-symbols/human-fill.svg"),
+    url("./material-symbols/add-fill.svg");
+  mask-size:
+    auto 118%,
+    auto 33%;
+  mask-position:
+    70% 10%,
+    95% 11%;
+}
+.avatar-fallback[data-kind="deal"]::before {
+  mask-image: url("./material-symbols/handshake-fill.svg");
+  mask-size: auto 85%;
+  mask-position: 50% 50%;
+}
+.avatar-fallback[data-kind="project"]::before {
+  mask-image: url("./material-symbols/work-fill.svg");
+  mask-size: auto 78%;
+  mask-position: 50% 60%;
+}
+/* Below 24px the 12px initials fill the chip and a figure under them is only
+   noise; the column or line it sits in names the kind there. */
+@container (inline-size < 24px) {
+  .avatar-fallback::before {
+    display: none;
+  }
+}
+.avatar-initials {
+  position: relative;
 }
 
-/* A resolved logo sits ON the chip, on a neutral ground and never on a mesh:
+/* A resolved logo sits ON the chip, on a neutral ground and never on a tone:
    the initials wait there until the logo paints, and a wide wordmark then
    letterboxes inside the same circle — `contain` plus the inset keeps the mark
    padded and never stretched. */
 .avatar-has-logo {
   position: relative;
 }
-.avatar-has-logo:not(.avatar-mesh) {
+.avatar-has-logo:not(.avatar-fallback) {
   background: var(--bgInset);
   color: var(--textSecondary);
 }

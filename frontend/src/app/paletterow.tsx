@@ -229,6 +229,7 @@ function RowGlyph({ command }: Readonly<{ command: Command }>) {
           name={command.mark.name}
           identity={command.mark.identity}
           src={command.mark.logo}
+          kind={command.mark.kind}
         />
       </span>
     );

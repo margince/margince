@@ -26,6 +26,7 @@ import {
 import { daysPast } from "../../format/lateness";
 import type { Locale, Translator } from "../../i18n";
 import { routeHash } from "../../lib/router";
+import { readerOpens } from "../../lib/standingmarks";
 import { movesLastActivity } from "./lastactivity";
 import { promoteEligible, scoreFactorLabel } from "./leadpresentation";
 import { scoreTone } from "./leadpresentation.board";
@@ -306,7 +307,7 @@ function lastTouchAt(
 ): ActivityMoment | undefined {
   const now = Date.parse(asOf);
   const happened = activities
-    .filter((row) => movesLastActivity(row, now, record))
+    .filter((row) => readerOpens(row) && movesLastActivity(row, now, record))
     .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))[0];
   if (happened) {
     return { at: happened.occurred_at, precision: happened.occurred_precision };
@@ -421,6 +422,7 @@ export function nextBookedMeeting(
       (row) =>
         row.kind === "meeting" &&
         row.meeting_status === "booked" &&
+        readerOpens(row) &&
         activityIsAhead(row.occurred_at, row.occurred_precision, now, record),
     )
     .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];

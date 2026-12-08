@@ -145,6 +145,7 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
   );
   return (
     <RecordView
+      avatarKind="project"
       aside={<ProjectDetails view={view} />}
       name={project.name}
       rename={rename}

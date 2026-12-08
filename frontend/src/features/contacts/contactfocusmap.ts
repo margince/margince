@@ -19,6 +19,7 @@ import { formatMoneyOrWord } from "../../format/moneyword";
 import { translatePlural } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import { dealRoleLabel } from "../../lib/recordlabels";
+import { readerOpens } from "../../lib/standingmarks";
 import { omitted } from "./contact360";
 import { owedPromises } from "./contactpromises";
 import type { ContactVerdict } from "./contactstanding";
@@ -113,7 +114,8 @@ function lastFromSignal(view: Contact360, words: StandingWords): FocusSignal {
     };
   }
   const row = view.activities?.data.find(
-    (candidate) => candidate.occurred_at === inbound.at,
+    (candidate) =>
+      readerOpens(candidate) && candidate.occurred_at === inbound.at,
   );
   return {
     ...base,
@@ -183,7 +185,9 @@ function oweSignal(
 }
 
 function needsReply(rows: readonly Activity[]): Activity[] {
-  return rows.filter((row) => row.email_summary?.move === "needs_reply");
+  return rows.filter(
+    (row) => readerOpens(row) && row.email_summary?.move === "needs_reply",
+  );
 }
 
 function dealSignal(view: Contact360, words: StandingWords): FocusSignal {

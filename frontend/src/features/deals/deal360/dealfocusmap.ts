@@ -27,6 +27,7 @@ import {
   translatePlural,
 } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
+import { readerOpens } from "../../../lib/standingmarks";
 import type { StandingVerdict } from "../../../lib/standingverdict";
 import { probabilityWords } from "../dealprobability";
 import { committeeContacts } from "./dealcommittee";
@@ -351,6 +352,7 @@ function meetingSignal(
       (row) =>
         row.kind === "meeting" &&
         row.meeting_status === "booked" &&
+        readerOpens(row) &&
         activityIsAhead(row.occurred_at, row.occurred_precision, now, zone),
     )
     .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];

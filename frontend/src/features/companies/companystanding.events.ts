@@ -15,6 +15,7 @@ import { formatDayMonth } from "../../format/format.dates";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
+import { readerOpens } from "../../lib/standingmarks";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { ENGAGEMENT_LABELS } from "./company360.strip";
 import { upcomingMeeting } from "./companynextmeeting";
@@ -70,6 +71,7 @@ export function companyTimeline(
       (row) =>
         row.kind !== "task" &&
         row.id !== last?.activity_id &&
+        readerOpens(row) &&
         !DID_NOT_HAPPEN.has(row.meeting_status ?? "") &&
         activityHasHappened(row, asOf, words.zone),
     )

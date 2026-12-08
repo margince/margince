@@ -131,7 +131,9 @@ export function CompanyMark({
     <CompanyLogo
       name={name}
       src={logoUrl}
-      fallback={<Avatar identity={companyId} name={name} size="sm" />}
+      fallback={
+        <Avatar identity={companyId} name={name} size="sm" kind="company" />
+      }
     />
   );
 }

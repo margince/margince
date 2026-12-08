@@ -57,8 +57,12 @@ func SignalScopeClause(ctx context.Context, alias string, arg func(any) int) (st
 	if p.Type == principal.PrincipalSystem {
 		return "", nil
 	}
-	private := fmt.Sprintf("(%s.visibility <> 'owner' OR %s.owner_id IN (%s))",
-		alias, alias, memberIdentitySQL(arg(p.UserID)))
+	evidence, err := signalEvidenceOpenable(ctx, alias, arg)
+	if err != nil {
+		return "", err
+	}
+	private := fmt.Sprintf("((%s.visibility <> 'owner' OR %s.owner_id IN (%s)) AND %s)",
+		alias, alias, memberIdentitySQL(arg(p.UserID)), evidence)
 	if UnboundedFor(p, tableContact, tableCompany, tableDeal, tableProject) {
 		return private, nil
 	}
@@ -83,6 +87,20 @@ func SignalScopeClause(ctx context.Context, alias string, arg func(any) int) (st
 	 OR (%[1]s.entity_type = 'deal'         AND EXISTS (SELECT 1 FROM deal sd WHERE sd.id = %[1]s.entity_id AND %[4]s))
 	 OR (%[1]s.entity_type = 'project'      AND %[5]s)))`,
 		alias, contact("sp"), company("so"), deal("sd"), projectArm, private), nil
+}
+
+// signalEvidenceOpenable admits a signal only when the reader may open every
+// live activity its evidence cites: a finding drawn from mail they cannot open
+// discloses that mail. Like the visibility arm, it does not yield to row_scope=all.
+func signalEvidenceOpenable(ctx context.Context, alias string, arg func(any) int) (string, error) {
+	content, err := ActivityContentClause(ctx, "cited", arg)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf(`NOT EXISTS (SELECT 1 FROM jsonb_array_elements(%[1]s.evidence) cites
+	  JOIN activity cited ON cited.id = CASE WHEN cites->>'source_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+	                                     THEN (cites->>'source_id')::uuid END
+	 WHERE cites->>'source_type' = 'activity' AND cited.archived_at IS NULL AND NOT coalesce((%[2]s), false))`, alias, content), nil
 }
 
 // EnsureSignalVisible is EnsureVisible for signals, using the

@@ -28,6 +28,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppLink } from "./applink";
 import { Avatar, Button } from "./atoms";
+import { avatarKindOf } from "./avatarfallback";
 import { ContactLink } from "./contactlink";
 import "./recordcard.css";
 
@@ -52,7 +53,7 @@ type RecordCardMark = Readonly<{
 
 type RecordCardFacts = Readonly<{
   /**
-   * The record's own id. It keys the mark's mesh through `Avatar`, which
+   * The record's own id. It keys the mark's tone through `Avatar`, which
    * explains why a name is the poor key: renaming a record moves it to another
    * colour on every screen at once. It is also what a message to the card's
    * address is filed under, which is why it is not optional.
@@ -101,7 +102,12 @@ export function RecordCard({
           <Icon aria-hidden="true" />
         </span>
       ) : (
-        <Avatar name={name} identity={identity} src={logo} />
+        <Avatar
+          name={name}
+          identity={identity}
+          src={logo}
+          kind={avatarKindOf(kind)}
+        />
       )}
       <span className="record-card-name">{name}</span>
     </>

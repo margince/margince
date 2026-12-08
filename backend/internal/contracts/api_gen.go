@@ -44198,7 +44198,7 @@ type Company360StateStrip struct {
 		TotalBasisValueMinorBase *int `json:"total_basis_value_minor_base,omitempty"`
 	} `json:"contracts,omitempty"`
 
-	// Dormancy How cold the account has gone, read from its stored `last_activity_at`.
+	// Dormancy How cold the account has gone for this reader, read from its stored `last_activity_at` or a later message they may open.
 	Dormancy *DormancyReading `json:"dormancy,omitempty"`
 
 	// Engagement Null when the caller has no activity grant: not assessed, as distinct from never contacted.
@@ -53182,7 +53182,7 @@ type DormancyReading struct {
 	// LadderDays The silent days on which `cooling`, `dormant` and `stale` begin, each from 1 to 3650 and in rising order, so a reader can see the rule.
 	LadderDays []int `json:"ladder_days"`
 
-	// LastActivityAt The account's stored last activity the rung is counted from. Null when it has none.
+	// LastActivityAt The last activity the rung is counted from, the account's stored clock or a later message this reader may open. Null when there is neither.
 	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
 
 	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null.
@@ -53192,7 +53192,8 @@ type DormancyReading struct {
 	NoActivity bool `json:"no_activity"`
 
 	// Rung How cold an account has gone, counted in calendar days of the installation zone since its
-	// stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+	// stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+	// message its reader may open. `active` before the first day of the ladder, `cooling` from it,
 	// `dormant` from the second and `stale` from the third. The days are the installation's
 	// `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
 	// all is `new` until its creation is as old as the first day of the ladder, and `stale` from
@@ -53204,7 +53205,8 @@ type DormancyReading struct {
 }
 
 // DormancyRung How cold an account has gone, counted in calendar days of the installation zone since its
-// stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+// stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+// message its reader may open. `active` before the first day of the ladder, `cooling` from it,
 // `dormant` from the second and `stale` from the third. The days are the installation's
 // `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
 // all is `new` until its creation is as old as the first day of the ladder, and `stale` from

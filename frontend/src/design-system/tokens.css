@@ -121,19 +121,32 @@
    * carries a mark on a dark card. */
   --teal: #0e7490;
   --tealText: #0d6882;
-  /* The monogram mesh, as OKLCh lightness and chroma: Avatar passes only hues
-   * and positions, so one record keeps its composition in both themes and only
-   * these move. Chroma sits under the sRGB edge at every allowed hue, and the
-   * ink clears 4.5:1 on the darkest point of the ground — avatarmesh.test.ts
-   * measures both from these declarations (worst case 5.3:1). */
-  --avatarGroundL: 0.94;
-  --avatarGroundC: 0.028;
-  --avatarBlobAL: 0.865;
-  --avatarBlobAC: 0.065;
-  --avatarBlobBL: 0.9;
-  --avatarBlobBC: 0.05;
-  --avatarInkL: 0.43;
-  --avatarInkC: 0.07;
+  /* A chip with no picture: tone (identity, not state), silhouette figure, and
+   * an ink at 4.5:1 on both (avatarfallback.test.ts). */
+  --avatarLilacGround: #e8c9f2;
+  --avatarLilacFigure: #d4aee0;
+  --avatarLilacInk: #55325f;
+  --avatarRoseGround: #fcc3d8;
+  --avatarRoseFigure: #eaa7c0;
+  --avatarRoseInk: #662b45;
+  --avatarPeachGround: #fecfa7;
+  --avatarPeachFigure: #ebb484;
+  --avatarPeachInk: #653400;
+  --avatarButterGround: #fae69d;
+  --avatarButterFigure: #e4cd77;
+  --avatarButterInk: #534000;
+  --avatarSageGround: #cde7ae;
+  --avatarSageFigure: #b2d08d;
+  --avatarSageInk: #334c00;
+  --avatarMintGround: #abe9cd;
+  --avatarMintFigure: #87d4b3;
+  --avatarMintInk: #005135;
+  --avatarSkyGround: #b2dffa;
+  --avatarSkyFigure: #8fc8e9;
+  --avatarSkyInk: #014867;
+  --avatarStoneGround: #d4dbd8;
+  --avatarStoneFigure: #b4c6bd;
+  --avatarStoneInk: #34473f;
   --bgInkField: #13231d;
   /* The dark ink field: the one dark-green plate, the same in BOTH themes, for
    * what passes over the page (a toast, the capture chip, a tooltip, a docked
@@ -662,6 +675,13 @@
      record chip to sit in it without pushing the next line down. */
   --fontLead: var(--fontWeightRegular) 1.3125rem / 2.5rem var(--fontFamilyBody);
 
+  /* The Focus card's ground, one per reading tone and the same in both themes:
+     a deep field of the tone's hue that the dark theme's inks clear AA on. */
+  --focusFieldSuccess: oklch(0.285 0.05 165);
+  --focusFieldWarning: oklch(0.29 0.048 68);
+  --focusFieldDanger: oklch(0.275 0.052 22);
+  --focusFieldNeutral: oklch(0.27 0.014 190);
+
   /* Material overlays, NOT part of the §2 Ledger-Green canon and deliberately
    * not pinned by tokens.test.ts's canonical map: a highlight and a scrim are
    * material effects rather than brand colour — pure white and pure black at
@@ -863,15 +883,32 @@
      9.37:1 on --warningText, 6.86:1 on --dangerText and 7.04:1 on
      --discoveryText; white would give 2.42:1 on the red. */
   --textOnStatusControl: #04240f;
-  /* Dark: a deeper, muted ground and a pale ink of the same hue. */
-  --avatarGroundL: 0.32;
-  --avatarGroundC: 0.045;
-  --avatarBlobAL: 0.4;
-  --avatarBlobAC: 0.065;
-  --avatarBlobBL: 0.36;
-  --avatarBlobBC: 0.055;
-  --avatarInkL: 0.9;
-  --avatarInkC: 0.045;
+  /* Dark: lower, muted grounds that sit on the pane without glowing, in the
+     light hue order. */
+  --avatarLilacGround: #553d5d;
+  --avatarLilacFigure: #472b4f;
+  --avatarLilacInk: #f3e0fa;
+  --avatarRoseGround: #633849;
+  --avatarRoseFigure: #55263a;
+  --avatarRoseInk: #ffdde9;
+  --avatarPeachGround: #654529;
+  --avatarPeachFigure: #573410;
+  --avatarPeachInk: #fce3cd;
+  --avatarButterGround: #5e5225;
+  --avatarButterFigure: #4f4105;
+  --avatarButterInk: #f0e8ca;
+  --avatarSageGround: #43532f;
+  --avatarSageFigure: #324419;
+  --avatarSageInk: #e0edd1;
+  --avatarMintGround: #275542;
+  --avatarMintFigure: #074631;
+  --avatarMintInk: #d0f1e1;
+  --avatarSkyGround: #234d63;
+  --avatarSkyFigure: #033d57;
+  --avatarSkyInk: #cfedff;
+  --avatarStoneGround: #444947;
+  --avatarStoneFigure: #303b36;
+  --avatarStoneInk: #e2eae6;
 
   --textPrimary: #e1e8e6;
   --textSecondary: #adb9b6;
@@ -1016,14 +1053,30 @@
     --textOnAccentControl: #062d26;
     --textOnStatusControl: #04240f;
 
-    --avatarGroundL: 0.32;
-    --avatarGroundC: 0.045;
-    --avatarBlobAL: 0.4;
-    --avatarBlobAC: 0.065;
-    --avatarBlobBL: 0.36;
-    --avatarBlobBC: 0.055;
-    --avatarInkL: 0.9;
-    --avatarInkC: 0.045;
+    --avatarLilacGround: #553d5d;
+    --avatarLilacFigure: #472b4f;
+    --avatarLilacInk: #f3e0fa;
+    --avatarRoseGround: #633849;
+    --avatarRoseFigure: #55263a;
+    --avatarRoseInk: #ffdde9;
+    --avatarPeachGround: #654529;
+    --avatarPeachFigure: #573410;
+    --avatarPeachInk: #fce3cd;
+    --avatarButterGround: #5e5225;
+    --avatarButterFigure: #4f4105;
+    --avatarButterInk: #f0e8ca;
+    --avatarSageGround: #43532f;
+    --avatarSageFigure: #324419;
+    --avatarSageInk: #e0edd1;
+    --avatarMintGround: #275542;
+    --avatarMintFigure: #074631;
+    --avatarMintInk: #d0f1e1;
+    --avatarSkyGround: #234d63;
+    --avatarSkyFigure: #033d57;
+    --avatarSkyInk: #cfedff;
+    --avatarStoneGround: #444947;
+    --avatarStoneFigure: #303b36;
+    --avatarStoneInk: #e2eae6;
 
     --textPrimary: #e1e8e6;
     --textSecondary: #adb9b6;
@@ -1071,20 +1124,4 @@
     --tagLime: #a3e635;
     --tagOrange: #fb923c;
   }
-}
-
-/* The monogram mesh's colours, assembled on the chip because the hues are its
- * own inline numbers: a custom property resolves where it is declared, so a
- * :root token could never see them. Only the numbers above change per theme. */
-:where(.avatar-mesh) {
-  --avatarGround: oklch(
-    var(--avatarGroundL) var(--avatarGroundC) var(--avatar-hue-base)
-  );
-  --avatarBlobA: oklch(
-    var(--avatarBlobAL) var(--avatarBlobAC) var(--avatar-hue-a)
-  );
-  --avatarBlobB: oklch(
-    var(--avatarBlobBL) var(--avatarBlobBC) var(--avatar-hue-b)
-  );
-  --avatarInk: oklch(var(--avatarInkL) var(--avatarInkC) var(--avatar-hue-a));
 }

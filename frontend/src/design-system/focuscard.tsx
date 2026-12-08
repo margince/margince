@@ -100,12 +100,12 @@ export function FocusCard({
   const neutral = status.tone === "neutral";
   const vars: ToneVars = {
     "--focus-ink": neutral ? "var(--textPrimary)" : colours.ink,
-    "--focus-wash": colours.wash,
   };
   const shown = signals.slice(0, FOCUS_SIGNAL_LIMIT);
   return (
     <section
       className="focus-card"
+      data-theme="dark"
       data-tone={status.tone}
       style={vars}
       aria-labelledby={headId}

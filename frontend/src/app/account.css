@@ -267,7 +267,7 @@
 
 /* ===== the trigger =====
    The seat's own chip, filling the bar's square as a circle, inside the same
-   control edge a picture has everywhere, so a pale mesh keeps its edge too. */
+   control edge a picture has everywhere, so a pale tone keeps its edge too. */
 .account-trigger:has(.account-face) {
   border-radius: var(--r-full);
 }

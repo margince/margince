@@ -43,6 +43,7 @@ export function CompanyPeekLink({
               <Avatar
                 name={name}
                 identity={companyId}
+                kind="company"
                 src={company?.logo_url}
               />
             ),

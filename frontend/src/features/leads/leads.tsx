@@ -171,6 +171,7 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
 
   return (
     <RecordView
+      avatarKind="lead"
       aside={<LeadDetails lead={lead} writer={writer} />}
       name={leadIdentityName(lead) || t("lead.unnamed")}
       avatarBadge={company?.archived_at ? null : company?.logo_url}
