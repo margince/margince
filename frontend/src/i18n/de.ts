@@ -15502,8 +15502,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dein Margince-Passwort, nicht das von Google oder Microsoft.",
   "reauth.title": "Bestätige, dass du es bist",
   "reauth.body":
-    "Diese Änderung braucht eine frische Anmeldung. Bestätige, dass du es bist, dann wird die Änderung erneut gesendet.",
-  "reauth.confirm": "Bestätigen",
+    "Dafür braucht es eine frische Anmeldung. Bestätige, dass du es bist, dann sendet Margince deine Anfrage erneut.",
+  "reauth.confirm": "Identität bestätigen",
   "reauth.useCode": "Code aus der App verwenden",
   "reauth.usePassword": "Passwort verwenden",
   "reauth.providerHint":

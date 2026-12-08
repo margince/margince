@@ -15415,7 +15415,7 @@ export const en = {
   "mfa.passwordHint": "Your Margince password, not a Google or Microsoft one.",
   "reauth.title": "Confirm it is you",
   "reauth.body":
-    "This change needs a recent sign-in. Confirm it is you, then the change is sent again.",
+    "This needs a recent sign-in. Confirm it is you, and Margince sends your request again.",
   "reauth.confirm": "Confirm",
   "reauth.useCode": "Use a code from the app",
   "reauth.usePassword": "Use your password",

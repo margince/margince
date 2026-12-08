@@ -15083,8 +15083,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Mật khẩu Margince của bạn, không phải mật khẩu Google hay Microsoft.",
   "reauth.title": "Xác nhận đó là bạn",
   "reauth.body":
-    "Thay đổi này cần đăng nhập gần đây. Xác nhận đó là bạn, rồi thay đổi sẽ được gửi lại.",
-  "reauth.confirm": "Xác nhận",
+    "Việc này cần đăng nhập gần đây. Xác nhận đó là bạn, rồi Margince sẽ gửi lại yêu cầu của bạn.",
+  "reauth.confirm": "Xác nhận danh tính",
   "reauth.useCode": "Dùng mã từ ứng dụng",
   "reauth.usePassword": "Dùng mật khẩu",
   "reauth.providerHint":
