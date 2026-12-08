@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/app/nav.ts frontend/src/app/shell.tsx frontend/src/app/palette.tsx frontend/src/app/palettesearch.ts frontend/src/app/paletterecents.ts frontend/src/app/paletterecents.reader.ts frontend/src/app/paletterecents.storage.ts frontend/src/features/voice-knowledge/search.tsx backend/internal/modules/search frontend/src/lib/keymap.ts frontend/src/lib/keyguard.ts frontend/src/app/palettehotkey.ts -->
+<!-- describes: frontend/src/app/nav.ts frontend/src/app/shell.tsx frontend/src/app/palette.tsx frontend/src/app/palettesearch.ts frontend/src/app/paletterecents.ts frontend/src/app/paletterecents.reader.ts frontend/src/lib/paletterecents.storage.ts frontend/src/lib/searchcommands.ts frontend/src/features/voice-knowledge/searchpanel.tsx frontend/src/features/voice-knowledge/search.tsx backend/internal/modules/search frontend/src/lib/keymap.ts frontend/src/lib/keyguard.ts frontend/src/app/palettehotkey.ts -->
 # What Margince is
 
 Margince is a CRM. It is one place for the contacts you sell to, the companies
@@ -148,18 +148,25 @@ At the end of the list, **Ask your documents** puts your words to your documents
 If no screen, action or record matches, the palette says **No matches for “…”.** and offers no results page. If record search fails, it says **Search failed**, and the screen commands still work. If one kind of record could not be searched in time, the palette and the **Search results** page still show the other kinds. They add one line naming that kind, such as “Emails and activities could not be searched for this word in time.” Adding another word helps.
 Also called: find, look up, global search.
 
-**Search results** are in groups by kind: Contacts, Companies, Deals, Leads,
-Projects, Products, Offer templates, Emails, Activities and Tags. Emails and
-activities share one **Show only** choice, **Emails and activities**. Each kind
-shows its best few matches, so a company stays on the page, whatever the number of emails that
-name it. A company's name also finds the contacts who work there now, each with
-the line **Works at** and the company's name. They come after the contacts whose
-own name matched. A result that came from a connected system is marked **From a
-connected system**.
+The **Search results** page keeps your words in the top bar search field. Click the field to
+change them, or press its **✕** for a new search. Above the results, one button for each kind the
+words found shows how many it found, such as **Companies 2** or **Emails and activities 5+**. A
+number with + means that kind has more matches than the page shows. Press a kind to show only that
+kind, and **All** to show every kind again.
 
-Each contact, company, deal and activity stands in its own box. An open deal
-shows its stage, amount and close date. A won or lost deal says so in place of
-its stage, and shows no close date. A detail the deal does not have is left out.
+The results are one list in groups by kind: Contacts, Companies, Deals, Leads, Projects, Products,
+Offer templates, Emails, Activities and Tags. A record whose whole name you typed comes first, under
+**Best match**. Each kind shows its best few matches, so a company stays on the page, whatever the
+number of emails that name it. **Show all** under a kind with more shows every match of that kind.
+
+A company's name also finds the contacts who work there now, each with the line **Works at** and the
+company's name. They come after the contacts whose own name matched. A result that came from a
+connected system is marked **From a connected system**. A partner company has the line **Partner**
+and the link **Open partner record**.
+
+Each result has its name and one line under it, where the words you typed stand out. An open deal
+shows its amount, its close date and its stage. A won or lost deal says so in place of its stage,
+and shows no close date. A detail the deal does not have is left out.
 
 An activity shows its kind, its date and one record it is on, such as
 “Task · 28 Nov · Brandt Automotive GmbH”. An open task with a due date shows
@@ -169,9 +176,11 @@ late.
 
 The record is a deal if it has one you can open, then a company, a contact, a
 lead or a project. An archived record is skipped. If you can open none of
-them, the line shows no record.
-Under that line come the words that matched. An activity opens beside the
-results.
+them, the line shows no record. An activity opens beside the results.
+
+The last row, **Ask your documents**, asks your documents about the same words. If nothing matches,
+the page says **No matches for “…”.**, lists close names under **Did you mean**, and still offers
+**Ask your documents**.
 
 An email is found by its subject and by the words its sender wrote. An email quoted under a reply
 does not find it. Three cases still find an email through quoted text:
