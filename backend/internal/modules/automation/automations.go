@@ -242,6 +242,7 @@ func (s *AutomationStore) Create(ctx context.Context, in CreateAutomationInput) 
 	if err := entry.Validate(in.Params); err != nil {
 		return Automation{}, err
 	}
+	in.Params = canonicalChatAccount(in.Key, in.Params)
 	if err := s.validateRefs(ctx, entry, in.Params); err != nil {
 		return Automation{}, err
 	}
@@ -376,7 +377,7 @@ func (s *AutomationStore) checkedUpdate(ctx context.Context, tx pgx.Tx, before A
 	var paramsJSON []byte
 	if in.Params != nil {
 		var err error
-		if paramsJSON, err = json.Marshal(in.Params); err != nil {
+		if paramsJSON, err = json.Marshal(canonicalChatAccount(before.Key, in.Params)); err != nil {
 			return nil, nil, err
 		}
 	}

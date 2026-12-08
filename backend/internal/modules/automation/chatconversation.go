@@ -9,9 +9,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -39,8 +41,9 @@ type ChatConversations interface {
 	// zero for any other activity.
 	ReplyAccount(ctx context.Context, task ids.UUID) (ids.UUID, error)
 	// HandOut gives the open reply task its holder and due date under policy.
-	// A zero holder says nobody could take it, and Reason says why.
-	HandOut(ctx context.Context, task ids.UUID, policy crmcontracts.ChatConversationPolicy) (ChatHandOut, error)
+	// A zero holder says nobody could take it, and Reason says why. Without
+	// mayOwnCustomer an unowned customer stays unowned.
+	HandOut(ctx context.Context, task ids.UUID, policy crmcontracts.ChatConversationPolicy, mayOwnCustomer bool) (ChatHandOut, error)
 	// Validate refuses a plan for an account the caller may not manage, or one
 	// that names a colleague outside the account's reader team.
 	Validate(ctx context.Context, policy crmcontracts.ChatConversationPolicy) error
@@ -90,7 +93,7 @@ func chatConversationCatalogEntry() CatalogEntry {
 	return CatalogEntry{
 		Group: crmcontracts.AutomationCatalogEntryGroupInquiries,
 		Key:   ChatConversationRecipe, Name: "Hand out new chat conversations",
-		Description: "Give each new conversation of a business messaging account to a reader of the account, with a due date. The customer's owner keeps it when they read the account.",
+		Description: "Give each new conversation of a business messaging account to a reader of the account who can take it, with a due date. The customer's owner keeps it when they can take it; a conversation nobody can take waits unassigned.",
 		Trigger:     eventActivityCaptured, Action: string(ActionTypeAssignOwner),
 		ParamsSchema: chatConversationSchema(), Validate: validateChatConversationParams,
 	}
@@ -172,6 +175,23 @@ func chatKeepsItsAccount(before Automation, in UpdateAutomationInput) error {
 		return inquiryParamError("chat_account_id", "a conversation plan stays with its account")
 	}
 	return nil
+}
+
+// canonicalChatAccount spells a conversation plan's account id the one way the
+// one-plan lock, its duplicate check and the account's plan lookup compare as
+// text.
+func canonicalChatAccount(key string, params map[string]any) map[string]any {
+	raw, ok := params["chat_account_id"].(string)
+	if key != ChatConversationRecipe || !ok {
+		return params
+	}
+	var account openapi_types.UUID
+	if err := account.UnmarshalText([]byte(raw)); err != nil {
+		return params
+	}
+	canonical := maps.Clone(params)
+	canonical["chat_account_id"] = account.String()
+	return canonical
 }
 
 // claimChatAccountTx refuses a second live plan for one account. The lock
