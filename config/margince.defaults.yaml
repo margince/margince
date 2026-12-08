@@ -94,7 +94,7 @@ auth:
     enabled: true
   session:
     absolute_lifetime: 720h0m0s
-    admin_idle_lifetime: null
+    admin_idle_lifetime: 0s
     idle_lifetime: 336h0m0s
 
 capture:

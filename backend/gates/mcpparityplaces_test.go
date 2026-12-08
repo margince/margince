@@ -196,6 +196,7 @@ var parityPathAreas = map[string]string{
 	"/auth":                             "sign_in",
 	"/auth/change-password":             "own_security",
 	"/auth/logout":                      "own_security",
+	"/auth/reauthenticate":              "own_security",
 	"/availability":                     "scheduling",
 	"/bookings":                         "scheduling",
 	"/capture/blocked-domains":          "capture_rules",

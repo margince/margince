@@ -79,8 +79,12 @@ func RequireRecentSignIn(ctx context.Context) error {
 	if actor, ok := principal.Actor(ctx); !ok || actor.Type != principal.PrincipalHuman {
 		return nil
 	}
-	return RecentSignInRequiredError{}
+	return refuseStaleProof()
 }
+
+// refuseStaleProof is the refusal of a session that proved its member too long
+// ago; the error unwraps to ErrPermissionDenied.
+func refuseStaleProof() error { return RecentSignInRequiredError{} }
 
 // recentSignInFor applies RequireRecentSignIn to an admitted check whose every
 // action is one of recentSignInActs. A RequireAny that also admits a read may
