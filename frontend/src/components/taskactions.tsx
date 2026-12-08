@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import type { components } from "../api/schema";
+import { AppLink } from "../design-system/applink";
 import {
   Button,
   Checkbox,
@@ -30,13 +31,14 @@ import { ErrorLine } from "../design-system/errorline";
 import { useActivity } from "../lib/activityread";
 import { CallStartProvider } from "../lib/callstart";
 import type { SourceOpenerFor } from "../lib/opensource";
-import { useTaskContact } from "../lib/taskcontact";
+import { taskContactId, useTaskContact } from "../lib/taskcontact";
 import { useViewerZone } from "../lib/viewerzone";
+import { meetingBriefHref } from "../lib/worklistcopy";
 import { CallLogInline, useCallLogFor } from "./calllog.host";
 import { useCompleteTask } from "./taskcomplete";
 import { TaskDetailMeta } from "./taskdetailmeta";
 import { TaskNextStepsPending, useTaskNextSteps } from "./tasknextsteps";
-import { taskOriginKey } from "./taskorigin";
+import { FIRST_MEETING_PREP, taskOriginKey } from "./taskorigin";
 import { TaskOutcomeForm } from "./taskoutcome";
 import { TaskQuickActions } from "./taskquickactions";
 import type { useTaskUpdate } from "./taskwrite";
@@ -314,7 +316,25 @@ function TaskDetailContext({
           openerFor={openerFor}
         />
       )}
+      <MeetingBriefLink task={task} />
     </section>
+  );
+}
+
+/** A first meeting's preparation task opens that meeting's brief. */
+function MeetingBriefLink({ task }: Readonly<{ task: Activity }>) {
+  const t = useT();
+  const contact = taskContactId(task);
+  const meeting = task.source_activity_id;
+  if (task.source_system !== FIRST_MEETING_PREP || !contact || !meeting) {
+    return null;
+  }
+  return (
+    <p className="t-body">
+      <AppLink href={meetingBriefHref(contact, meeting)}>
+        {t("deal360.openBrief")}
+      </AppLink>
+    </p>
   );
 }
 
