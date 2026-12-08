@@ -2,6 +2,7 @@ import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { useLocale, useT } from "../i18n";
+import { useHistoryEntry } from "../lib/historyentry";
 import { Button } from "./atoms";
 import { EmailEntry } from "./emailentry";
 import { Eyebrow } from "./eyebrow";
@@ -133,7 +134,11 @@ function BulkGroupRow({
 }>) {
   const { locale } = useLocale();
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const linked = useHistoryEntry();
+  // A group opens when the address names one of its copies.
+  const [open, setOpen] = useState(() =>
+    group.entries.some((entry) => entry.id === linked),
+  );
   const [newest] = group.entries;
   if (newest === undefined) {
     return null;

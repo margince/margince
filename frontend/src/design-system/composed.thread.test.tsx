@@ -494,3 +494,22 @@ it("opens the whole thread when a channel post links to a folded message", () =>
   );
   expect(document.querySelector(`[data-entry="${linked}"]`)).not.toBeNull();
 });
+
+it("opens a bulk send when a channel post links to one of its copies", () => {
+  const linked = "018f3a1b-0000-7000-8000-0000000000e2";
+  navigate(
+    { screen: "deals", id: "018f3a1b-0000-7000-8000-0000000000d1" },
+    new Map([[ENTRY_PARAM, linked]]),
+  );
+  const entries = [
+    entry({ id: "copy2", atIso: "2026-07-02T10:00:00Z" }),
+    entry({ id: linked, atIso: "2026-07-01T10:00:00Z" }),
+  ];
+  render(
+    <GroupedTimelineList
+      zone="UTC"
+      groups={[{ id: "copy2", kind: "bulk", entries, partial: false }]}
+    />,
+  );
+  expect(document.querySelector(`[data-entry="${linked}"]`)).not.toBeNull();
+});
