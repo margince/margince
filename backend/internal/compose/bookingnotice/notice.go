@@ -123,7 +123,7 @@ func (n Notice) tell(ctx context.Context, tx pgx.Tx, kind string, change activit
 		return err
 	}
 	if !named {
-		change.Guest = connector.CalendarAttendee{}
+		change.Guest, change.Subject = connector.CalendarAttendee{}, ""
 	}
 	line := Line(kind, change, change.Start.In(zone))
 	line.Recipient = recipient
@@ -142,7 +142,7 @@ func (n Notice) tell(ctx context.Context, tx pgx.Tx, kind string, change activit
 // starts. The start is on the reader's own clock, written alike in every language.
 func Line(kind string, change activities.GuestBookingChange, starts time.Time) notices.NewNotice {
 	code := "booking." + strings.TrimPrefix(kind, "booking_")
-	subject := systemtext.Sentence(code+".subject", guestNamed(change.Guest), systemtext.Text(change.Subject))
+	subject := guestSubject(code, change)
 	body := systemtext.Sentence(code+".body", systemtext.Text(starts.Format("2006-01-02 15:04")))
 	return notices.NewNotice{
 		Kind:       kind,
@@ -154,16 +154,17 @@ func Line(kind string, change activities.GuestBookingChange, starts time.Time) n
 	}
 }
 
-// guestNamed is the guest by name, else by address. A guest the reader may not
-// open was cleared to nothing, and reads as "A guest".
-func guestNamed(guest connector.CalendarAttendee) systemtext.Argument {
-	if name := strings.TrimSpace(guest.Name); name != "" {
-		return systemtext.Text(name)
+// guestSubject names the guest and the meeting. A guest the reader may not open
+// was cleared, and so was the meeting's title, which often names the guest too.
+func guestSubject(code string, change activities.GuestBookingChange) *systemtext.Component {
+	guest := strings.TrimSpace(change.Guest.Name)
+	if guest == "" {
+		guest = change.Guest.Address
 	}
-	if guest.Address != "" {
-		return systemtext.Text(guest.Address)
+	if guest == "" {
+		return systemtext.Sentence(code + ".subject_unnamed")
 	}
-	return systemtext.MessageArgument("booking.a_guest")
+	return systemtext.Sentence(code+".subject", systemtext.Text(guest), systemtext.Text(change.Subject))
 }
 
 // target is the guest's record, which the notice opens. The booker is always

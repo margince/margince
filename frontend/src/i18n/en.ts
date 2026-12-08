@@ -9539,7 +9539,7 @@ export const en = {
   "tasks.origin.lead_for_contact":
     "Created because a new lead arrived for this contact. No lead was made; the task says what arrived and where from.",
   "tasks.origin.first_meeting_prep":
-    "Created because a guest booked a first meeting on a booking page: no one had met them before. Read up on them before it starts. Moving the meeting moves this task while it is open, and canceling it closes the task.",
+    "Created because a guest booked a first meeting on a booking page: Margince has no earlier meeting with them on record. Read up on them before it starts. Moving the meeting moves this task while it is open, and canceling it closes the task.",
   "tasks.origin.lead_replied":
     "Created because this lead wrote in or booked a meeting. A reply converts nobody: qualify the lead when they are ready.",
   "tasks.origin.assurance":

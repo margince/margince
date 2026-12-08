@@ -70,8 +70,8 @@ func TestAGuestTheReaderMayNotOpenIsNeitherNamedNorLinked(t *testing.T) {
 
 	line := Line(notices.KindBookingMade, moved(connector.CalendarAttendee{}), time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC))
 
-	if line.Subject != "A guest booked “Intro call” with you" {
-		t.Errorf("subject %q, want the guest left unnamed", line.Subject)
+	if line.Subject != "A guest booked a meeting with you" {
+		t.Errorf("subject %q, want neither the guest nor the meeting named", line.Subject)
 	}
 	if line.Target != (notices.Target{}) {
 		t.Errorf("target %+v, want no record to open", line.Target)
