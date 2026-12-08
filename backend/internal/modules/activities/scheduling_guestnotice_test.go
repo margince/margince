@@ -4,11 +4,90 @@
 package activities
 
 import (
+	"context"
 	"testing"
+	"time"
 
+	"github.com/jackc/pgx/v5"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
+
+type heardGuestChanges struct{ heard []GuestBookingChange }
+
+func (h *heardGuestChanges) GuestBookingTx(_ context.Context, _ pgx.Tx, change GuestBookingChange) error {
+	h.heard = append(h.heard, change)
+	return nil
+}
+
+func actingAs(id string) context.Context {
+	return principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalSystem, ID: id})
+}
+
+func bookedByAGuest() invitationRow {
+	return invitationRow{
+		ID: ids.NewV7(), Host: ids.From[ids.UserKind](ids.NewV7()), Version: 3, Team: []ids.UUID{ids.NewV7()},
+		Appointment: connector.CalendarAppointment{
+			Subject: "Intro call", Start: time.Date(2026, 12, 15, 9, 30, 0, 0, time.UTC),
+			Roster: []connector.CalendarAttendee{{Address: "ada@example.com", Basis: connector.AttendeeContact, ID: ids.NewV7(), Name: "Ada"}},
+		},
+	}
+}
+
+func TestAGuestChangeTellsTheHostAndTeamWhatTheGuestDid(t *testing.T) {
+	t.Parallel()
+	heard := &heardGuestChanges{}
+	store := (&Store{}).WithGuestBookingNotice(heard)
+	row := bookedByAGuest()
+
+	if err := store.tellOfGuestChange(actingAs(publicBookingActor), nil, row, GuestMoved); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(heard.heard) != 1 {
+		t.Fatalf("heard %d changes, want 1", len(heard.heard))
+	}
+	got := heard.heard[0]
+	if got.Change != GuestMoved || got.Meeting != row.ID || got.Version != 3 || got.Host != row.Host {
+		t.Errorf("the change names %+v, want the moved meeting at its new version for its host", got)
+	}
+	if len(got.Team) != 1 || got.Team[0] != row.Team[0] {
+		t.Errorf("the change names team %v, want %v", got.Team, row.Team)
+	}
+	if got.Guest.Name != "Ada" || !got.Start.Equal(row.Appointment.Start) || got.Subject != "Intro call" {
+		t.Errorf("the change names guest %q at %v for %q, want Ada at the booked start", got.Guest.Name, got.Start, got.Subject)
+	}
+}
+
+func TestTheHostsOwnChangeTellsNobody(t *testing.T) {
+	t.Parallel()
+	heard := &heardGuestChanges{}
+	store := (&Store{}).WithGuestBookingNotice(heard)
+
+	if err := store.tellOfGuestChange(actingAs("user:host"), nil, bookedByAGuest(), GuestCanceled); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(heard.heard) != 0 {
+		t.Errorf("the host's own cancel raised %d notices, want none: they made the change", len(heard.heard))
+	}
+}
+
+func TestOnlyAMoveOrACancelIsAGuestChange(t *testing.T) {
+	t.Parallel()
+	for action, want := range map[crmcontracts.MeetingInvitationChangeAction]string{
+		crmcontracts.MeetingInvitationChangeActionReschedule: GuestMoved,
+		crmcontracts.MeetingInvitationChangeActionCancel:     GuestCanceled,
+		crmcontracts.MeetingInvitationChangeActionRetry:      "",
+	} {
+		if got := guestChangeOf(action); got != want {
+			t.Errorf("guestChangeOf(%q) = %q, want %q", action, got, want)
+		}
+	}
+}
 
 func TestTheBookerIsTheRostersFirstEntryOrTheOneInviteeOfAnOlderAppointment(t *testing.T) {
 	t.Parallel()
