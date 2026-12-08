@@ -158,7 +158,8 @@ file may say only `ALTER TABLE … VALIDATE CONSTRAINT`, `ALTER TABLE … DROP C
 `DROP CONSTRAINT`, `DROP INDEX`, `DROP TABLE` (none with `CASCADE`) and `SET LOCAL lock_timeout`.
 It may also build a unique index that only the task's cleanup makes possible:
 `CREATE UNIQUE INDEX CONCURRENTLY` in a file that also says `-- pgmigrate:no-transaction`, under a
-name no other migration says. A later file therefore cannot build on it.
+name no other migration says, so no later file can build on it. As in every unwrapped file,
+`DROP INDEX CONCURRENTLY IF EXISTS` of the same name goes right before the build.
 `TestEveryGatedMigrationSaysOnlyTerminalStatements` (`backend/migrations/afterdatataskshape_test.go`)
 refuses any other statement. `TestEveryGatedMigrationNamesATaskTheWorkerRuns`
 (`backend/gates/migrationdatatask_test.go`) refuses a task the worker's catalog does not hold. The
