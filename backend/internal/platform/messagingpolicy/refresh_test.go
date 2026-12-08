@@ -149,6 +149,23 @@ func TestALayerWithAnUnreadSourceKeepsItsCheckedDate(t *testing.T) {
 	}
 }
 
+func TestALayerWithAnInstrumentWithoutSourceKeepsItsCheckedDate(t *testing.T) {
+	served := &sources{pages: map[string]SourcePage{"https://example.org/a": lawPage("Act A", "1")}}
+	unsourced := strings.Replace(blockInstruments, "    source-url: https://example.org/b\n", "", 1)
+	for _, before := range []string{"source-checked: 2026-01-05\n", ""} {
+		report := refresh(t, policyFS(country+before+unsourced), served)
+
+		if got := outcomes(report); got[0] != SourceFirstRead || got[1] != SourceNone {
+			t.Fatalf("outcomes %v, want Act B without a source", got)
+		}
+		stamped := string(report.Stamped["aa.md"])
+		if strings.Count(stamped, "source-checked:") != strings.Count(before, "source-checked:") ||
+			(before != "" && !strings.Contains(stamped, before)) {
+			t.Errorf("a layer with an unread instrument got a new date, want %q kept:\n%s", before, stamped)
+		}
+	}
+}
+
 func TestASourceCheckedByHandIsNotFetchedAndDatesTheLayer(t *testing.T) {
 	served := &sources{pages: map[string]SourcePage{"https://example.org/a": lawPage("Act A", "1")}}
 	byHand := strings.Replace(blockInstruments, "source-url: https://example.org/b\n",

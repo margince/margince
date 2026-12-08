@@ -13,9 +13,12 @@ instruments:
     effective: 2026-01-01
     source-url: https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/6/45578/57730-1-2025971-97291-2025-qh15.pdf
     text-digest: 226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e
-    text-fetched: 2026-11-25
+    text-fetched: 2026-12-08
   - name: Decree 356/2025/ND-CP
     effective: 2026-01-01
+    source-url: https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/356-nd.signed.pdf
+    text-digest: 5b36a060c22db1df6c32b8c66da63b0c36571a1f7fa01765e719baac215b6c12
+    text-fetched: 2026-12-08
   - name: "Advertising Law 16/2012/QH13, as amended by Law 75/2025/QH15"
     effective: 2013-01-01
     source-url: https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=163008
