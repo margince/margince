@@ -60,7 +60,7 @@ type censusAnswer struct {
 	seatStatus  int
 	seatProblem censusProblem
 	// seatHidden is whether the own-records member's read of the record is
-	// 404 or 403 while the admin's is not.
+	// 404 or 403.
 	seatHidden bool
 }
 
@@ -238,8 +238,9 @@ func (run *censusRun) answer(t *testing.T, place recordPlace) censusAnswer {
 	answer.status, answer.problem = req.send(t, run.e)
 	answer.wrote = tracesOf(t, run.e, archivedID) != before
 	seatRead := callKeepingBody(t, run.seat, http.MethodGet, recordPath, nil).status
-	answer.seatHidden = !answer.hidden && (seatRead == http.StatusNotFound || seatRead == http.StatusForbidden)
+	answer.seatHidden = seatRead == http.StatusNotFound || seatRead == http.StatusForbidden
 	req.headers["Idempotency-Key"] = ids.NewV7().String()
+	req.readVersion(t, run.e)
 	answer.seatStatus, answer.seatProblem = req.send(t, run.seat)
 	if !answer.archived() {
 		t.Logf("sent %s %s %v", req.method, req.path, req.body)
@@ -280,11 +281,22 @@ func (run *censusRun) prepare(t *testing.T, place recordPlace, archive bool) (ce
 		fix(b, &req)
 	}
 	if declaresIfMatch(w.operation) && leaf != "" {
-		if version, ok := readVersion(t, run.e, "/v1"+fillPath(run.doors[leaf].record, params)); ok {
-			req.headers["If-Match"] = strconv.FormatInt(version, 10)
-		}
+		req.versionOf = "/v1" + fillPath(run.doors[leaf].record, params)
+		req.readVersion(t, run.e)
 	}
 	return req, recordID
+}
+
+// readVersion sets If-Match to the version the record of the path answers
+// now, so a second send does not trip on the first one's change.
+func (r censusRequest) readVersion(t *testing.T, e *apptest.AppEnv) {
+	t.Helper()
+	if r.versionOf == "" {
+		return
+	}
+	if version, ok := readVersion(t, e, r.versionOf); ok {
+		r.headers["If-Match"] = strconv.FormatInt(version, 10)
+	}
 }
 
 // archive archives the record doorOp names, with the params subject's

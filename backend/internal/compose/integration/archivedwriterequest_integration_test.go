@@ -34,6 +34,8 @@ type censusRequest struct {
 	//craft:ignore naked-any a request body is whatever JSON shape the contract declares
 	body      any
 	multipart bool
+	// versionOf is the record path whose version If-Match carries, or "".
+	versionOf string
 }
 
 // requestBuilder builds the requests of one census place.

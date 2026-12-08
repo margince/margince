@@ -52,7 +52,8 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
    record and on an archived one, and wants `409 record_archived` on the archived one. When the
    sampled request cannot reach a live record, add the missing fields in `censusRequestFixes`. Some
    writes need a provider or state that the test app does not make. Add such a write to
-   `requestsTheCensusCannotBuild` with the reason. Each entry fails once its write
+   `requestsTheCensusCannotBuild` with the reason. When the archive fixture of the record cannot
+   be made in the test app, name that archive in `writesOnRecordsThisAppCannotMake` instead. Each entry fails once its write
    answers as the rule says.
 
    Some handlers **call a model and keep the request open** for the answer (a draft, a brief, an ask).

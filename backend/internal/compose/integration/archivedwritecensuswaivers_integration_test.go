@@ -364,12 +364,15 @@ var refusedOtherwiseOnArchived = gatekit.Waive(map[string]string{
 // hiddenRecordAnswers names the census places whose write takes an archived
 // record the own-records member cannot see, and why.
 var hiddenRecordAnswers = gatekit.Waive(map[string]string{
-	"createSignal body evidence[].buyer_contact_id → archiveContact answers 201":              "#14519 moves this answer to a member who cannot see the record to 404",
-	"executeBulkChange body items[].id → archiveContact answers 200":                          "a bulk change answers 200 and skips a record the caller may not change",
-	"executeBulkChange body items[].id → archiveCompany answers 200":                          "a bulk change answers 200 and skips a record the caller may not change",
-	"logActivity body ai_assisted_on.entity_id → archiveContact answers 201":                  "#14519 moves this answer to a member who cannot see the record to 404",
-	"logActivity body ai_assisted_on.entity_id → archiveCompany answers 201":                  "#14519 moves this answer to a member who cannot see the record to 404",
-	"previewBulkChange body items[].id → archiveContact answers 200":                          "a bulk change answers 200 and skips a record the caller may not change",
-	"previewBulkChange body items[].id → archiveCompany answers 200":                          "a bulk change answers 200 and skips a record the caller may not change",
-	"updateSignal body evidence[].buyer_contact_id → archiveContact answers 409 version_skew": "#14519 moves this answer to a member who cannot see the record to 404",
+	"createSignal body evidence[].buyer_contact_id → archiveContact answers 201": "#14519 moves this answer to a member who cannot see the record to 404",
+	"executeBulkChange body items[].id → archiveContact answers 200":             "a bulk change answers 200 and skips a record the caller may not change",
+	"executeBulkChange body items[].id → archiveCompany answers 200":             "a bulk change answers 200 and skips a record the caller may not change",
+	"logActivity body ai_assisted_on.entity_id → archiveContact answers 201":     "#14519 moves this answer to a member who cannot see the record to 404",
+	"logActivity body ai_assisted_on.entity_id → archiveCompany answers 201":     "#14519 moves this answer to a member who cannot see the record to 404",
+	"previewBulkChange body items[].id → archiveContact answers 200":             "a bulk change answers 200 and skips a record the caller may not change",
+	"previewBulkChange body items[].id → archiveCompany answers 200":             "a bulk change answers 200 and skips a record the caller may not change",
+	"updateSignal body evidence[].buyer_contact_id → archiveContact answers 200": "#14519 moves this answer to a member who cannot see the record to 404",
+	"createDeal body pipeline_id → archivePipeline answers 422 validation_error": "#14519 moves this answer to a member who cannot see the record to 404",
+	"saveMailDraft body attachment_ids → deleteAttachment answers 200":           "#14519 moves this answer to a member who cannot see the record to 404",
+	"saveWebFormHandling path id → archiveWebForm answers 422 validation_error":  "the archived form reads 404 to every caller, so the request carries no If-Match, and the save refuses that before it reads the form",
 })
