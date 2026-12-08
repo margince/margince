@@ -219,7 +219,10 @@ function LinkForm({
   const [replacing, setReplacing] = useState(false);
   const save = usePatchSchedulingProfile();
   const currentAlias = profile.alias ?? "";
-  const [alias, setAlias] = useState(currentAlias);
+  // Only a typed address is held: an untouched field follows the saved one,
+  // so a Replace address made in this drawer is not undone by Save link.
+  const [typedAlias, setAlias] = useState<string>();
+  const alias = typedAlias ?? currentAlias;
   const saveAlias = useSaveAlias();
   // The changes held while the host confirms a changed or removed address.
   const [confirming, setConfirming] = useState<{
@@ -240,8 +243,8 @@ function LinkForm({
       return;
     }
     saveAlias.mutate(next, {
-      onSuccess: (saved) => {
-        setAlias(saved.alias ?? "");
+      onSuccess: () => {
+        setAlias(undefined);
         setConfirming(null);
         saveProfile(changes);
       },

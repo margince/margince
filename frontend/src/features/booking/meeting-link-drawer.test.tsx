@@ -536,3 +536,39 @@ it("removes a short address when the field is emptied, after asking", async () =
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(aliases).toEqual([{ alias: "" }]);
 });
+
+it("leaves an untouched short address alone when the saved one changed under the drawer", async () => {
+  const user = userEvent.setup();
+  const calls: string[] = [];
+  installFetchStub({
+    "GET /me": meRoute({ activity: ["read", "create"] }),
+    "GET /connectors": () => jsonResponse({ data: [bookingConnection] }),
+    "GET /me/working-hours": () => jsonResponse(bookingHours),
+    "PUT /scheduling/profile": () => {
+      calls.push("profile");
+      return jsonResponse(settled);
+    },
+    "PUT /scheduling/profile/alias": () => {
+      calls.push("alias");
+      return jsonResponse(settled);
+    },
+  });
+  const onClose = vi.fn();
+  const drawer = (profile: Profile) => (
+    <StoryProviders>
+      <MeetingLinkDrawer
+        open
+        onClose={onClose}
+        profile={profile}
+        onChangeHours={vi.fn()}
+      />
+    </StoryProviders>
+  );
+  const { rerender } = render(drawer({ ...settled, alias: "ada" }));
+  // Replace address retires the short address; the page hands in the new profile.
+  rerender(drawer({ ...settled, alias: undefined }));
+  expect(aliasField()).toHaveProperty("value", "");
+  await user.click(screen.getByRole("button", { name: "Save link" }));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(calls).toEqual([]);
+});
