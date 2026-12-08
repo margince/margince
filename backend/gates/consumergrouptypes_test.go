@@ -24,6 +24,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/meetingwake"
 	"github.com/margince/margince/backend/internal/compose/standingline"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -56,6 +57,7 @@ func declaredTypeHandlers() map[string]func(context.Context, events.Envelope) er
 		"cg:ai-activity":             (&aiactivity.Consumer{}).HandleEvent,
 		"cg:scheduled-send-stop":     (&compose.ScheduledSendStop{}).HandleEvent,
 		"cg:commitment-settle":       (&compose.CommitmentSettleTrigger{}).HandleEvent,
+		"cg:meeting-delivery-wake":   (&meetingwake.Trigger{}).HandleEvent,
 		"cg:notice-case-open":        (&compose.NoticeCaseOpen{}).HandleEvent,
 		"cg:company-auto-enrich":     (&compose.CompanyAutoEnrichTrigger{}).HandleEvent,
 		"cg:contact-auto-enrich":     (&compose.ContactAutoEnrich{}).HandleEvent,
@@ -172,6 +174,7 @@ func declaredTypeGuards() map[string]typeGuard {
 		"cg:ai-activity":             {"modules/aiactivity/handler.go", "Consumer", "HandleEvent", "AIActivityTypes", events.AIActivityTypes},
 		"cg:scheduled-send-stop":     {"compose/scheduledsendstop.go", "ScheduledSendStop", "HandleEvent", "ScheduledSendStopTypes", events.ScheduledSendStopTypes},
 		"cg:commitment-settle":       {"compose/commitmentsettle.go", "CommitmentSettleTrigger", "HandleEvent", "CommitmentSettleTypes", events.CommitmentSettleTypes},
+		"cg:meeting-delivery-wake":   {"compose/meetingwake/trigger.go", "Trigger", "HandleEvent", "MeetingDeliveryWakeTypes", events.MeetingDeliveryWakeTypes},
 		"cg:notice-case-open":        {"compose/noticecaseopen.go", "NoticeCaseOpen", "HandleEvent", "NoticeCaseOpenTypes", events.NoticeCaseOpenTypes},
 		"cg:company-auto-enrich":     {"compose/companyautoenrich.go", "CompanyAutoEnrichTrigger", "HandleEvent", "CompanyAutoEnrichTypes", events.CompanyAutoEnrichTypes},
 		"cg:contact-auto-enrich":     {"compose/contactautoenrich.go", "ContactAutoEnrich", "HandleEvent", "ContactAutoEnrichTypes", events.ContactAutoEnrichTypes},

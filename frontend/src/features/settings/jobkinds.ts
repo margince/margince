@@ -82,6 +82,7 @@ const JOB_KIND_NAME: Readonly<Record<string, MessageKey>> = {
   list_evaluate: "jobs.kind.list_evaluate",
   mail_draft_retention: "systemJob.mail_draft_retention",
   meeting_delivery: "systemJob.meeting_delivery",
+  meeting_delivery_wake: "jobs.kind.meeting_delivery_wake",
   notification_digest: "systemJob.notification_digest",
   notification_email: "jobs.kind.notification_email",
   oauth_client_unused_sweep: "systemJob.oauth_client_unused_sweep",

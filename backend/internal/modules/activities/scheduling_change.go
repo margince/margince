@@ -317,7 +317,7 @@ func transitionInvitation(ctx context.Context, tx pgx.Tx, row *invitationRow, in
 		}
 		row.Appointment.Start, row.Appointment.End = *in.Start, *in.End
 		setBookedStartIntent(&row.Appointment, in.StartIntent)
-		row.Status, row.Command = "rescheduling", invitationUpdate
+		row.Status, row.Command = invitationRescheduling, invitationUpdate
 	case invitationCancel:
 		if row.Status == invitationCanceled || row.Status == invitationCanceling || row.Status == invitationErased {
 			return apperrors.ErrConflict

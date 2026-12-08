@@ -252,6 +252,9 @@ func startEventLanes(laneCtx context.Context, background *sync.WaitGroup, cfg wo
 	if err := startAIBudgetTrigger(laneCtx, pool, rdb, lanes.background, logger); err != nil {
 		return lanes, err
 	}
+	if err := startMeetingDeliveryWake(laneCtx, pool, rdb, lanes.background, logger); err != nil {
+		return lanes, err
+	}
 	announceGeocoding(cfg.geocodeBaseURL, stdout)
 
 	if err := startWebhookLane(laneCtx, cfg, pool, rdb, &lanes, logger, stdout); err != nil {
