@@ -1,11 +1,18 @@
 import { MoreVertical } from "lucide-react";
-import { type ComponentProps, Fragment, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  Fragment,
+  type RefObject,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { holdsEveryWord, searchWords } from "../format/collate";
 import { useT } from "../i18n";
 import { Radio } from "./atoms";
 import { ChipValueList } from "./listfiltervalues";
-import { Menu } from "./listmenu";
+import { Menu, useAnchoredMenu } from "./listmenu";
 import type { FilterRowSegment, ListChip } from "./listsurface.dials";
 import { useStepFocus, ValueRow, ViewStep } from "./listviewmenu";
 import "./listtable.css";
@@ -147,8 +154,9 @@ function FilterConditionMenu({
 }>) {
   const t = useT();
   const group = useId();
+  const wrap = useRef<HTMLSpanElement>(null);
   return (
-    <span className="lt-menu-wrap">
+    <span className="lt-menu-wrap" ref={wrap}>
       <button
         type="button"
         className="lt-frow-seg"
@@ -157,7 +165,12 @@ function FilterConditionMenu({
       >
         {t("table.filterIs")}
       </button>
-      <HostedMenu host={menuHost} open={open} head={t("table.filterCondition")}>
+      <HostedMenu
+        host={menuHost}
+        wrap={wrap}
+        open={open}
+        head={t("table.filterCondition")}
+      >
         {/* The one condition, standing. `defaultChecked` and not `checked`,
             because a group of one has no second answer for a change event to
             report: the press closes the menu and nothing else, and a controlled
@@ -213,6 +226,8 @@ export function FilterRow({
   const valueLabel = appliedLabel(chip, value, pickedLabel);
   const { ref, trigger, tip } =
     useTruncationTooltip<HTMLButtonElement>(valueLabel);
+  const valueWrap = useRef<HTMLSpanElement>(null);
+  const moreWrap = useRef<HTMLSpanElement>(null);
   return (
     <fieldset className="lt-frow" aria-label={`${chip.label}: ${valueLabel}`}>
       <span className="lt-frow-attr">{chip.label}</span>
@@ -221,7 +236,7 @@ export function FilterRow({
         onToggle={() => onToggleSegment("cond")}
         menuHost={menuHost}
       />
-      <span className="lt-menu-wrap">
+      <span className="lt-menu-wrap" ref={valueWrap}>
         <button
           type="button"
           className="lt-frow-seg lt-frow-value"
@@ -237,13 +252,14 @@ export function FilterRow({
         </button>
         <HostedMenu
           host={menuHost}
+          wrap={valueWrap}
           open={openSegment === "value"}
           head={chip.label}
         >
           <ChipValueList chip={chip} value={value} onPick={onPick} />
         </HostedMenu>
       </span>
-      <span className="lt-menu-wrap">
+      <span className="lt-menu-wrap" ref={moreWrap}>
         <button
           type="button"
           className="lt-frow-more"
@@ -255,6 +271,7 @@ export function FilterRow({
         </button>
         <HostedMenu
           host={menuHost}
+          wrap={moreWrap}
           open={openSegment === "menu"}
           head={chip.label}
           align="right"
@@ -266,11 +283,27 @@ export function FilterRow({
   );
 }
 
+// The row's menus are drawn under the folded line when it gives a `host`, and
+// otherwise portalled and fixed beside their segment (`useAnchoredMenu`).
 function HostedMenu({
   host,
+  wrap,
+  align = "left",
   ...menu
-}: Readonly<{ host: HTMLElement | null } & ComponentProps<typeof Menu>>) {
-  return host ? createPortal(<Menu {...menu} />, host) : <Menu {...menu} />;
+}: Readonly<
+  {
+    host: HTMLElement | null;
+    wrap: RefObject<HTMLSpanElement | null>;
+  } & Omit<ComponentProps<typeof Menu>, "anchored">
+>) {
+  const { layer, anchored } = useAnchoredMenu(menu.open && !host, wrap, align);
+  if (host) {
+    return createPortal(<Menu {...menu} align={align} />, host);
+  }
+  return (
+    layer &&
+    createPortal(<Menu {...menu} align={align} anchored={anchored} />, layer)
+  );
 }
 
 // A short line may break the value only at its spaces: "1001–5000" would
