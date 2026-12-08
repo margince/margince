@@ -267,6 +267,10 @@ describe("the scope preview", () => {
     expect(
       await screen.findByText(/About\s+\S*2\.50 in model calls\./),
     ).toBeInTheDocument();
+    // 250 minor over 1,234 messages is about 2.03 per 1,000 emails.
+    expect(
+      screen.getByText(/AI cost per 1,000 emails: about\s+\S*2\.03\./),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/EUR|€/)).not.toBeInTheDocument();
   });
 
@@ -276,6 +280,7 @@ describe("the scope preview", () => {
 
     await screen.findByText("About 1,234 messages in this period.");
     expect(screen.queryByText(/in model calls/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/per 1,000 emails/)).not.toBeInTheDocument();
   });
 
   it("states a failed estimate and still lets the read start", async () => {

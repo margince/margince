@@ -6,7 +6,7 @@ import { type Locale, useLocale, usePlural, useT } from "../i18n";
 // units, so USD is the fallback. onboarding-backread.tsx names it the same way.
 const FALLBACK_CURRENCY = "USD";
 
-function perThousand(
+export function perThousand(
   costMinor: number,
   messages: number,
   currency: string,

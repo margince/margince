@@ -14,6 +14,7 @@ import {
 } from "../../lib/backfill-run";
 import { useDrawsImportRun } from "../../lib/import-onscreen";
 import { problemMessageOf } from "../../lib/problem";
+import { perThousand } from "../../mail-history/estimate-lines";
 import { ImportWindowPicker } from "../../mail-history/window-picker";
 import "../../components/backfill.css";
 import "./onboarding-backread.css";
@@ -234,6 +235,18 @@ function BackreadScope({
           {t("ob.backread.estimateCost", { cost })}
         </p>
       )}
+      {preview?.estimated_cost_minor !== undefined &&
+        preview.estimated_messages > 0 && (
+          <p className="t-caption">
+            {perThousand(
+              preview.estimated_cost_minor,
+              preview.estimated_messages,
+              preview.currency ?? FALLBACK_CURRENCY,
+              locale,
+              t,
+            )}
+          </p>
+        )}
       {preview?.estimate_is_floor && cost !== null && (
         <p className="t-caption">{t("backfill.costFloorNote")}</p>
       )}
