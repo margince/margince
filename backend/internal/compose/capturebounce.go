@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -61,6 +62,12 @@ func (b commsBounceSink) RecordBounce(ctx context.Context, report connector.Boun
 	// The marked/not-marked answer stays here: a report naming mail this
 	// installation never sent is a normal capture input, not a connector
 	// fault, so the connector only ever hears about real write failures.
+	// A shared mailbox has no owner to check the report against, so its
+	// reports are checked against the mailbox the message went out from.
+	if connection, shared := capture.SharedMailboxOf(ctx); shared {
+		_, err := b.store.RecordSharedMailboxBounce(ctx, report, connection)
+		return err
+	}
 	_, err := b.store.RecordBounce(ctx, report)
 	return err
 }
