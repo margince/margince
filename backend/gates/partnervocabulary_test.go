@@ -127,12 +127,12 @@ func checkVocabularyMessages(t *testing.T, root string) {
 			if strings.HasSuffix(file, "_test.go") {
 				continue
 			}
-			body, err := gatekit.ReadFile(file)
+			body, err := gatekit.ReadText(file)
 			if err != nil {
 				t.Fatal(err)
 			}
 			for schema, sentence := range sentences {
-				for _, literal := range sentence.FindAllString(string(body), -1) {
+				for _, literal := range sentence.FindAllString(body, -1) {
 					for _, value := range crmYAMLNamedEnum(t, schema) {
 						if !strings.Contains(literal, value) {
 							rel, _ := filepath.Rel(root, file)

@@ -291,11 +291,11 @@ func TestEveryAuditedRecordTypeHasWordsInTheAuditLog(t *testing.T) {
 // owns, so those count as words but never as stale.
 func auditKindLabels(t *testing.T, page, kinds, search string) (worded, owned map[string]bool, problems []string) {
 	t.Helper()
-	source, err := gatekit.ReadFile(page)
+	source, err := gatekit.ReadText(page)
 	if err != nil {
 		t.Fatalf("reading %s: %v", page, err)
 	}
-	text := gatekit.TSWithoutComments(string(source))
+	text := gatekit.TSWithoutComments(source)
 	at := indexAfter(text, "const KIND_LABELS")
 	open := -1
 	if at >= 0 {

@@ -157,6 +157,22 @@ func TestATreeFileIsReadOnceAndShared(t *testing.T) {
 	}
 }
 
+func TestATreeFileReadAsTextIsTheFileOnDisk(t *testing.T) {
+	t.Parallel()
+	disk, err := os.ReadFile("tree.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if text, err := ReadText("tree.go"); err != nil || text != string(disk) {
+			t.Fatalf("the shared text of tree.go differs from the file on disk (%v)", err)
+		}
+	}
+	if _, err := ReadText("no-such-file.go"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a missing file read as text answered %v, want the os error", err)
+	}
+}
+
 func TestAFixtureRewrittenWithinOneClockTickIsReadFresh(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "fixture.txt")
@@ -167,9 +183,13 @@ func TestAFixtureRewrittenWithinOneClockTickIsReadFresh(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if string(got) != body {
-			t.Fatalf("a fixture rewritten with the same size and time read %q, want %q: a file under the "+
-				"temp directory was served from the cache", got, body)
+		text, err := ReadText(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != body || text != body {
+			t.Fatalf("a fixture rewritten with the same size and time read %q and %q, want %q: a file under the "+
+				"temp directory was served from the cache", got, text, body)
 		}
 	}
 }

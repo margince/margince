@@ -133,11 +133,11 @@ func TestNoRulebookGrowsPastItsCeiling(t *testing.T) {
 		}
 		rel = filepath.ToSlash(rel)
 
-		raw, err := gatekit.ReadFile(path)
+		raw, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("read %s: %v", rel, err)
 		}
-		got := len(strings.Split(strings.TrimRight(string(raw), "\n"), "\n"))
+		got := len(strings.Split(strings.TrimRight(raw, "\n"), "\n"))
 
 		ceiling, named := ceilings[rel]
 		if !named {

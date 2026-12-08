@@ -28,6 +28,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
@@ -107,6 +108,23 @@ func rewritesTheTree() bool {
 	return rewrites
 }
 
+// onceForTheRun answers every caller from one run of read, and reports to each
+// caller what that run reported. The answer is shared: read it, never change it.
+func onceForTheRun[T any](read func(t testing.TB) T) func(t *testing.T) T {
+	answer := sync.OnceValues(func() (T, *fatalRecorder) {
+		run := &fatalRecorder{}
+		var got T
+		run.run(func() { got = read(run) })
+		return got, run
+	})
+	return func(t *testing.T) T {
+		t.Helper()
+		got, run := answer()
+		run.replay(t)
+		return got
+	}
+}
+
 // trackedFile is one entry from the index, with the one mode bit a gate that
 // reads files cares about.
 type trackedFile struct {
@@ -122,7 +140,7 @@ type trackedFile struct {
 // repoRoot does: behind `//go:build !integration` it is invisible to `make lint`,
 // which sets that tag, so a gate that used it compiled under `go test` and
 // failed to compile under the linter.
-func trackedFiles(t *testing.T) []trackedFile {
+func trackedFiles(t testing.TB) []trackedFile {
 	t.Helper()
 	files, err := trackedIndex()
 	if err != nil {
@@ -232,11 +250,40 @@ func mayHoldFolded(text string, words ...string) bool {
 	if strings.ContainsRune(text, foldsToASCIIUnlowered) {
 		return true
 	}
-	folded := strings.ToLower(text)
-	for _, word := range words {
-		if strings.Contains(folded, word) {
+	if strings.ContainsFunc(text, lowersToASCII) || slices.ContainsFunc(words, notASCII) {
+		folded := strings.ToLower(text)
+		return slices.ContainsFunc(words, func(word string) bool { return strings.Contains(folded, word) })
+	}
+	return slices.ContainsFunc(words, func(word string) bool { return containsLoweredASCII(text, word) })
+}
+
+// lowersToASCII is a rune outside ASCII that strings.ToLower turns into an
+// ASCII letter: İ and the Kelvin sign. Without one, the lowered text holds an
+// ASCII word only where the text holds it in some case.
+func lowersToASCII(r rune) bool { return r == '\u0130' || r == '\u212A' }
+
+func notASCII(word string) bool {
+	return strings.ContainsFunc(word, func(r rune) bool { return r >= utf8.RuneSelf })
+}
+
+// containsLoweredASCII is strings.Contains(strings.ToLower(text), word) for an
+// ASCII word, without the lowered copy of text.
+func containsLoweredASCII(text, word string) bool {
+	for i := 0; i+len(word) <= len(text); i++ {
+		j := 0
+		for j < len(word) && lowerASCII(text[i+j]) == word[j] {
+			j++
+		}
+		if j == len(word) {
 			return true
 		}
 	}
 	return false
+}
+
+func lowerASCII(b byte) byte {
+	if 'A' <= b && b <= 'Z' {
+		return b + 'a' - 'A'
+	}
+	return b
 }

@@ -148,12 +148,12 @@ func TestEveryDomainClaimAnswersThroughOneProbe(t *testing.T) {
 			if filepath.Base(path) == "domainclaimprobe_test.go" {
 				return nil
 			}
-			src, readErr := gatekit.ReadFile(path)
+			src, readErr := gatekit.ReadText(path)
 			if readErr != nil {
 				return readErr
 			}
 			judged++
-			if !mayAskWhoOwnsADomain(string(src)) {
+			if !mayAskWhoOwnsADomain(src) {
 				return nil
 			}
 			file, parseErr := gatekit.ParseFile(path, 0)

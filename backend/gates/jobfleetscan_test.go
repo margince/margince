@@ -43,11 +43,11 @@ func TestOnlyTheDatabasePackageSpellsTheCompanyKey(t *testing.T) {
 		if isIntegrationTagged(path) {
 			continue
 		}
-		src, err := gatekit.ReadFile(path)
+		src, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		if !strings.Contains(string(src), companyKeyLiteral) {
+		if !strings.Contains(src, companyKeyLiteral) {
 			continue
 		}
 		if filepath.ToSlash(path) == companyKeyOwner {

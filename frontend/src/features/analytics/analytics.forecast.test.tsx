@@ -204,7 +204,7 @@ describe("ForecastView", () => {
     render(<ForecastView selection={WORKSPACE_SELECTION} canSubmit />);
     expect(await screen.findByText(en["forecast.basis.likely"])).toBeTruthy();
     const model = screen
-      .getByText(en["analytics.hero.chart.range"])
+      .getByText(en["forecast.model.quarter"])
       .closest("section");
     expect(model?.textContent).toContain(
       `${formatAnalyticsMoney(90_000, "EUR", "en")} to ${formatAnalyticsMoney(210_000, "EUR", "en")}`,
@@ -702,7 +702,7 @@ describe("SharedForecastView", () => {
       },
     });
     expect(await screen.findByText(en["forecast.basis.likely"])).toBeTruthy();
-    expect(screen.getByText(en["analytics.hero.chart.range"])).toBeTruthy();
+    expect(screen.getByText(en["forecast.model.quarter"])).toBeTruthy();
     expect(
       screen.getByText(
         /^Actuals through .+ · Central European Summer Time · UTC\+2$/,
@@ -736,7 +736,7 @@ describe("SharedForecastView", () => {
     expect(await screen.findByText(en["forecast.basis.unknown"])).toBeTruthy();
     expect(screen.getByText(en["forecast.landingUnrecorded"])).toBeTruthy();
     const model = screen
-      .getByText(en["analytics.hero.chart.range"])
+      .getByText(en["forecast.model.quarter"])
       .closest("section");
     expect(model?.textContent).toContain(
       `${formatAnalyticsMoney(90_000, "EUR", "en")} to ${formatAnalyticsMoney(210_000, "EUR", "en")}`,
@@ -772,9 +772,7 @@ describe("SharedForecastView", () => {
 
   it("keeps the modelled finish on a live share that carries a range alone", async () => {
     share("live", {});
-    expect(
-      await screen.findByText(en["analytics.hero.chart.range"]),
-    ).toBeTruthy();
+    expect(await screen.findByText(en["forecast.model.quarter"])).toBeTruthy();
     expect(screen.queryByText(en["forecast.basis.unknown"])).toBeNull();
   });
 });

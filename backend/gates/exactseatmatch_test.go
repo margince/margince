@@ -99,11 +99,11 @@ func rawSeatMatches(t *testing.T) []seatMatchSite {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		found, judged := seatMatchesIn(path, string(body))
+		found, judged := seatMatchesIn(path, body)
 		sites = append(sites, found...)
 		operands += judged
 	}

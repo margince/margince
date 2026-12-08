@@ -33,11 +33,11 @@ const (
 
 func TestEveryCoreFilterFieldHasAWordOnTheBuilder(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendFilterFieldLabels)
+	source, err := gatekit.ReadText(frontendFilterFieldLabels)
 	if err != nil {
 		t.Fatalf("reading the filter builder's labels: %v", err)
 	}
-	filterOnly := tsMapKeys(t, frontendFilterFieldLabels, string(source), filterOnlyLabelMap)
+	filterOnly := tsMapKeys(t, frontendFilterFieldLabels, source, filterOnlyLabelMap)
 	history, _ := historyLabelMaps(t)
 
 	engine := map[string]bool{}

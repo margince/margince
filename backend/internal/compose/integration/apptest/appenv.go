@@ -386,15 +386,15 @@ func BootstrapWorkspaceSession(t *testing.T, e *AppEnv, workspaceName, adminEmai
 	// it minted; the jar picks that up, so the suites carry on exactly as a
 	// real admin's browser does — with no second sign-in.
 	if status := e.Call(t, "POST", "/v1/auth/change-password", map[string]any{
-		"current_password": operatorSupplied, "new_password": adminPassword,
+		"current_password": operatorSupplied, "new_password": AdminPassword,
 	}, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("completing setup (change-password) → %d", status)
 	}
 }
 
-// adminPassword is the credential the harness admin ends up holding — the one
+// AdminPassword is the credential the harness admin ends up holding: the one
 // they chose during setup, not the one the operator supplied.
-const adminPassword = "correct-horse-battery"
+const AdminPassword = "correct-horse-battery"
 
 // CloseBody closes a response body and fails the test on a dirty close: a
 // broken close can hide a truncated read, and a leaked body should be a red

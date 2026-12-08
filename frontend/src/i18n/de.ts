@@ -2730,6 +2730,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Lesen des Schalters für die KI-Tool-Prüfung",
   "systemJob.client_registration_read": "Lesen der Registrierung von KI-Tools",
   "systemJob.erasure_replay": "Erneute Löschung nach einer Wiederherstellung",
+  "systemJob.first_meeting_prep":
+    "Verschieben der Vorbereitungsaufgabe für ein erstes Treffen",
   "systemJob.privacy_review": "Datenschutzprüfung nach einer Löschung",
   "systemJob.extension_inventory": "Bestandsaufnahme der Erweiterungen",
   "systemJob.extension_privacy": "Datenschutzprüfung der Erweiterungen",
@@ -9618,6 +9620,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Aufgabe gehört zu einer Website-Anfrage.",
   "tasks.origin.lead_for_contact":
     "Erstellt, weil für diesen Kontakt ein neuer Lead eingegangen ist. Es wurde kein Lead erstellt; die Aufgabe nennt, was eingegangen ist und woher.",
+  "tasks.origin.first_meeting_prep":
+    "Erstellt, weil ein Gast über eine Buchungsseite ein erstes Treffen gebucht hat: In Margince ist kein früheres, noch gültiges Treffen mit ihm erfasst. Informiere dich vor Beginn über ihn. Wird der Termin verschoben, wandert diese Aufgabe mit, solange sie offen ist, und eine Absage schließt sie.",
   "tasks.origin.lead_replied":
     "Erstellt, weil dieser Lead geschrieben oder einen Termin gebucht hat. Eine Antwort wandelt niemanden um: Qualifiziere den Lead, wenn er so weit ist.",
   "tasks.origin.assurance":
@@ -9652,7 +9656,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.sectionForecast": "Prognose",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Überblick",
-  "analytics.overview.views": "Ansicht im Überblick",
   "analytics.overview.sales": "Vertriebsüberblick",
   "analytics.overview.prospecting": "Meine Akquise",
   "analytics.overview.readings": "Wichtigste Kennzahlen",
@@ -9757,6 +9760,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.doNext.open": "Öffnen",
   "analytics.doNext.openNamed": "{title} öffnen",
   "analytics.overview.team": "Team-Akquise",
+  "analytics.overview.views": "Ansicht im Überblick",
   "analytics.team.chooseTeam": "Wähle ein Team",
   "analytics.team.chooseTeamBody":
     "Die Team-Akquise zeigt ein Team oder das ganze Unternehmen. Wähle eines oben im Bereich; die Arbeit eines Mitglieds steht unter Meine Akquise.",
@@ -15541,6 +15545,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zu viele falsche Passwörter. Warte eine Minute und versuche es dann erneut.",
   "mfa.passwordHint":
     "Dein Margince-Passwort, nicht das von Google oder Microsoft.",
+  "reauth.title": "Bestätige, dass du es bist",
+  "reauth.body":
+    "Dafür braucht es eine frische Anmeldung. Bestätige, dass du es bist, dann sendet Margince deine Anfrage erneut.",
+  "reauth.confirm": "Identität bestätigen",
+  "reauth.useCode": "Code aus der App verwenden",
+  "reauth.usePassword": "Passwort verwenden",
+  "reauth.providerHint":
+    "Mit Google oder Microsoft angemeldet und kein Margince-Passwort? Melde dich ab, melde dich erneut an und wiederhole dann die Änderung.",
   "mfa.confirmFailedTitle": "Zweistufige Anmeldung nicht eingeschaltet",
   "mfa.onTitle": "Zweistufige Anmeldung an",
   "mfa.onBody": "Alle anderen Geräte wurden abgemeldet.",
@@ -20459,6 +20471,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
     "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung.",
+  "notifications.class.meeting_booking.label":
+    "Buchungen über Buchungsseiten und Team-Links",
+  "notifications.class.meeting_booking.help":
+    "Ein Gast hat einen Termin mit dir gebucht, verschoben oder abgesagt.",
   "webForms.field.consentRequired":
     "Einwilligung verlangen, bevor eine Sendung angenommen wird",
   "webForms.field.consentWording": "Einwilligungstext",
@@ -22043,8 +22059,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.coach.interveneIf": "Nur eingreifen, wenn",
   "contact.meeting.background": "Hintergrund und Quellen",
   "contact.meeting.omittedSource": "Nicht in dieser Vorbereitung",
-  "contact.meeting.preparedFor": "Erstellt für {name}",
-  "contact.meeting.preparedForAt": "Erstellt für {name} · {company}",
+  "contact.meeting.plan": "Dein Plan",
+  "contact.meeting.likelyAsksFrom": "{name} fragt vielleicht",
+  "contact.meeting.arcWith": "Verlauf mit {company}",
+  "contact.meeting.arcNow": "Dieses Gespräch",
   "contact.meeting.about": "Worum es in diesem Termin geht",
   "contact.meeting.aboutUnstated":
     "Bisher hat niemand in diesem Termin ein Anliegen genannt.",
@@ -25952,9 +25970,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.onlyType": "Nur angezeigt: {finding}.",
   "review.showAll": "Alle Befunde zeigen",
   "review.readOnly": "Nur lesen",
-  "analytics.hero.attainment":
-    "Gewonnener Umsatz im Vergleich zum Quartalsziel",
-  "analytics.hero.attained": "{percent} % des Ziels von {target}",
   "analytics.hero.remaining": "Noch {amount} zu gewinnen",
   "analytics.hero.shortfall": "Erwartete Lücke {amount}",
   "analytics.hero.surplus": "Erwarteter Überschuss {amount}",
@@ -25969,9 +25984,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.trajectory.projection": "{amount} erwartet",
   "analytics.trajectory.range": "Modellierter Abschluss",
   "analytics.trajectory.pace": "Gleichmäßiges Tempo",
+  "analytics.overview.chartTabs": "Diagramme",
+  "analytics.lead.share": "{percent}\u00a0% vom Ziel",
+  "analytics.lead.meter":
+    "{won} gewonnen und {landing} mit {basis}, vom Ziel {target}",
+  "analytics.lead.meterUnknown":
+    "{won} gewonnen und {landing} erwartet, vom Ziel {target}",
   "analytics.hero.chart.won": "Gewonnener Umsatz im Zeitraum",
-  "analytics.hero.chart.forecast": "Wo das Quartal enden kann",
-  "analytics.hero.chart.range": "Modelliertes Quartalsende",
   "analytics.hero.key.won": "Gewonnener Umsatz",
   "analytics.hero.key.goal": "Ziel",
   "analytics.hero.openForecast": "Prognose öffnen",
@@ -26017,9 +26036,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chipCountry": "Land: {name}",
   "analytics.overview.chipIndustry": "Branche: {name}",
   "analytics.overview.chipBasis": "Wert: {basis}",
-  "analytics.overview.profileCompany": "Unternehmensumsatz",
-  "analytics.overview.profileTeam": "Teamumsatz",
-  "analytics.overview.profileSeller": "Umsatz eines Teammitglieds",
   "analytics.overview.profileProduct": "Produktumsatz",
   "analytics.overview.removeFilter": "{filter} entfernen",
   "analytics.intervention.scope":

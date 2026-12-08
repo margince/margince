@@ -48,7 +48,7 @@ func TestNoFrontendReadMapsA404ToNoneWithoutAReason(t *testing.T) {
 		if err != nil || entry.IsDir() || !isProductionFrontendSource(file) {
 			return err
 		}
-		raw, readErr := gatekit.ReadFile(file)
+		raw, readErr := gatekit.ReadText(file)
 		if readErr != nil {
 			return readErr
 		}
@@ -57,7 +57,7 @@ func TestNoFrontendReadMapsA404ToNoneWithoutAReason(t *testing.T) {
 		if relErr != nil {
 			return relErr
 		}
-		findings = append(findings, absent404Findings(filepath.ToSlash(rel), string(raw))...)
+		findings = append(findings, absent404Findings(filepath.ToSlash(rel), raw)...)
 		return nil
 	})
 	if walkErr != nil {

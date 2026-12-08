@@ -120,11 +120,11 @@ func pinnedPackageManager(t *testing.T) string {
 // caller can refuse a sweep that found none.
 func assertActionSetupReadsThePin(t *testing.T, file string) int {
 	t.Helper()
-	body, err := gatekit.ReadFile(file)
+	body, err := gatekit.ReadText(file)
 	if err != nil {
 		t.Fatalf("reading %s: %v", file, err)
 	}
-	lines := strings.Split(string(body), "\n")
+	lines := strings.Split(body, "\n")
 	var steps int
 	for i, line := range lines {
 		match := actionSetupStep.FindStringSubmatch(line)
@@ -157,13 +157,13 @@ func assertActionSetupReadsThePin(t *testing.T, file string) int {
 // and a stage added later inherits it.
 func assertDockerfileActivatesThePin(t *testing.T) {
 	t.Helper()
-	body, err := gatekit.ReadFile(filepath.Join(repoRoot, "Dockerfile"))
+	body, err := gatekit.ReadText(filepath.Join(repoRoot, "Dockerfile"))
 	if err != nil {
 		t.Fatalf("reading the Dockerfile: %v", err)
 	}
 	var activated bool
 	var invocations int
-	for i, line := range strings.Split(string(body), "\n") {
+	for i, line := range strings.Split(body, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if strings.HasPrefix(trimmed, "#") {
 			continue
@@ -212,7 +212,7 @@ func assertNamesNoPnpmVersion(t *testing.T, rel, pin string) {
 		// version that wrote it rather than choosing one.
 		return
 	}
-	body, err := gatekit.ReadFile(filepath.Join(repoRoot, rel))
+	body, err := gatekit.ReadText(filepath.Join(repoRoot, rel))
 	if err != nil {
 		// Tracked but absent happens mid-rebase and after `git rm`; not this
 		// gate's business.
@@ -221,7 +221,7 @@ func assertNamesNoPnpmVersion(t *testing.T, rel, pin string) {
 		}
 		t.Fatalf("reading %s: %v", rel, err)
 	}
-	for i, line := range strings.Split(string(body), "\n") {
+	for i, line := range strings.Split(body, "\n") {
 		if pnpmVersionLiteral.MatchString(line) {
 			t.Errorf("%s:%d names a pnpm version; package.json pins %s and every reader resolves it from there\n\t%s",
 				rel, i+1, pin, strings.TrimSpace(line))

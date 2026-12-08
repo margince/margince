@@ -19883,6 +19883,7 @@ const (
 	NotificationClassCapture         NotificationClass = "capture"
 	NotificationClassCoach           NotificationClass = "coach"
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
+	NotificationClassMeetingBooking  NotificationClass = "meeting_booking"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
 	NotificationClassSystem          NotificationClass = "system"
 	NotificationClassWebsiteLead     NotificationClass = "website_lead"
@@ -19900,6 +19901,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassCoach:
 		return true
 	case NotificationClassLeadSla:
+		return true
+	case NotificationClassMeetingBooking:
 		return true
 	case NotificationClassProjectHealth:
 		return true
@@ -62794,7 +62797,11 @@ type NotificationClass string
 // NotificationDelivery Where a class of notification reaches its reader.
 //
 // `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-// sends a message as each one lands for `approval_pending` and `website_lead`.
+// sends a message as each one lands for `approval_pending`, `website_lead` and
+// `meeting_booking`.
+// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+// checked when it is written and again when it is sent; one written for a reader who may
+// not is kept in the app without the guest and is never mailed on its own.
 // Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 // following morning, and is accepted for every class.
 //
@@ -62901,7 +62908,11 @@ type NotificationPreference struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// sends a message as each one lands for `approval_pending`, `website_lead` and
+	// `meeting_booking`.
+	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+	// checked when it is written and again when it is sent; one written for a reader who may
+	// not is kept in the app without the guest and is never mailed on its own.
 	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
@@ -65679,6 +65690,12 @@ type ReadViewsCatalog struct {
 // one is parked or disconnected. `unreadable` means a calendar connection exists but needs
 // reauthorization, has errored, or its sync is failing. `connected` otherwise.
 type ReaderCalendar string
+
+// ReauthenticateRequest Exactly one of the current password or an authenticator or recovery code.
+type ReauthenticateRequest struct {
+	Code     *string `json:"code,omitempty"`
+	Password *string `json:"password,omitempty"`
+}
 
 // Receipt One completed act, and the record it was about.
 //
@@ -86186,7 +86203,11 @@ type SaveNotificationPreferenceJSONBody struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// sends a message as each one lands for `approval_pending`, `website_lead` and
+	// `meeting_booking`.
+	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+	// checked when it is written and again when it is sent; one written for a reader who may
+	// not is kept in the app without the guest and is never mailed on its own.
 	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
@@ -90011,6 +90032,9 @@ type LoginJSONRequestBody = LoginRequest
 
 // CompleteMfaChallengeJSONRequestBody defines body for CompleteMfaChallenge for application/json ContentType.
 type CompleteMfaChallengeJSONRequestBody = MfaLoginRequest
+
+// ReauthenticateJSONRequestBody defines body for Reauthenticate for application/json ContentType.
+type ReauthenticateJSONRequestBody = ReauthenticateRequest
 
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody ResetPasswordJSONBody
@@ -105881,6 +105905,9 @@ type ServerInterface interface {
 	// Begin federated sign-in with a configured OIDC provider.
 	// (GET /auth/oidc/{provider}/start)
 	StartOidcSignIn(w http.ResponseWriter, r *http.Request, provider StartOidcSignInParamsProvider, params StartOidcSignInParams)
+	// Prove who you are again on this session.
+	// (POST /auth/reauthenticate)
+	Reauthenticate(w http.ResponseWriter, r *http.Request)
 	// Redeem a reset token and set a new password.
 	// (POST /auth/reset-password)
 	ResetPassword(w http.ResponseWriter, r *http.Request)
@@ -110201,6 +110228,12 @@ func (_ Unimplemented) OidcSignInCallback(w http.ResponseWriter, r *http.Request
 // Begin federated sign-in with a configured OIDC provider.
 // (GET /auth/oidc/{provider}/start)
 func (_ Unimplemented) StartOidcSignIn(w http.ResponseWriter, r *http.Request, provider StartOidcSignInParamsProvider, params StartOidcSignInParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Prove who you are again on this session.
+// (POST /auth/reauthenticate)
+func (_ Unimplemented) Reauthenticate(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -126455,6 +126488,26 @@ func (siw *ServerInterfaceWrapper) StartOidcSignIn(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartOidcSignIn(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// Reauthenticate operation middleware
+func (siw *ServerInterfaceWrapper) Reauthenticate(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.Reauthenticate(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -170771,6 +170824,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/auth/oidc/{provider}/start", wrapper.StartOidcSignIn)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/reauthenticate", wrapper.Reauthenticate)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/reset-password", wrapper.ResetPassword)

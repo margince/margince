@@ -53,11 +53,11 @@ func TestTheCachedSettingsAreTheDeclaredLowRiskOnes(t *testing.T) {
 		}
 		return
 	}
-	got, err := gatekit.ReadFile(cacheableSettingsFile)
+	got, err := gatekit.ReadText(cacheableSettingsFile)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(got) != want {
+	if got != want {
 		t.Errorf("%s is out of date with the settings that declare Cacheable. Review the change, then run:\n  go test ./gates -run CachedSettings -update-cacheable-settings", cacheableSettingsFile)
 	}
 }

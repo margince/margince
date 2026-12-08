@@ -18,7 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func insertSession(ctx context.Context, tx pgx.Tx, userID ids.UserID, tokenHash string, providerAuthenticated bool) error {
+func insertSession(ctx context.Context, tx pgx.Tx, lifetimes SessionLifetimes, userID ids.UserID, tokenHash string, providerAuthenticated bool) error {
 	// The device and address ride the context, not this signature: the login
 	// handlers bind them, and a session opened with no request records NULL.
 	origin := httpserver.RequestOriginFrom(ctx)
@@ -30,7 +30,7 @@ func insertSession(ctx context.Context, tx pgx.Tx, userID ids.UserID, tokenHash 
    VALUES (@user_id, @token, @agent, @ip::inet, now() + @idle::interval, now() + @absolute::interval, @provider)`,
 		pgx.StrictNamedArgs{
 			"user_id": userID, "token": tokenHash, "agent": origin.UserAgent, "ip": origin.IP,
-			"idle": idleTTL.String(), "absolute": absoluteTTL.String(), "provider": providerAuthenticated,
+			"idle": lifetimes.Idle.String(), "absolute": lifetimes.Absolute.String(), "provider": providerAuthenticated,
 		})
 	return err
 }

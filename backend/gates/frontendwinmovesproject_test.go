@@ -35,11 +35,11 @@ var (
 
 func TestTheWonDialogMirrorsThePhasesAWinMoves(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile(frontendWinMovesProject)
+	raw, err := gatekit.ReadText(frontendWinMovesProject)
 	if err != nil {
 		t.Fatalf("reading the won dialog's phase list: %v", err)
 	}
-	source := string(raw)
+	source := raw
 	list := tsWinPhases.FindStringSubmatch(source)
 	if list == nil {
 		t.Fatalf("%s no longer declares MOVED_BY_A_WIN as a ProjectPhase array literal; "+

@@ -112,8 +112,8 @@ const headCatalogPath = "backend/migrations/testdata/head_catalog.txt"
 // headCatalogText is the catalog as one string, read once per test binary. A
 // gate that scans it line by line and one that reads the model judge one copy.
 var headCatalogText = sync.OnceValues(func() (string, error) {
-	raw, err := gatekit.ReadFile(filepath.Join(repoRoot, headCatalogPath))
-	return string(raw), err
+	raw, err := gatekit.ReadText(filepath.Join(repoRoot, headCatalogPath))
+	return raw, err
 })
 
 // headCatalog is headCatalogText for a test, which a missing catalog fails.

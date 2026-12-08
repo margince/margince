@@ -46,11 +46,11 @@ var tsIdleFallback = regexp.MustCompile(`\.\s*([a-z_]+)\s*\?\?\s*[A-Za-z_$]+\s*\
 
 func TestTheDealBoardMeasuresIdleTheWayTheServerDoes(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendIdleBase)
+	source, err := gatekit.ReadText(frontendIdleBase)
 	if err != nil {
 		t.Fatalf("reading the frontend idle-base helper: %v", err)
 	}
-	body := gatekit.TSWithoutComments(string(source))
+	body := gatekit.TSWithoutComments(source)
 	match := tsIdleFallback.FindStringSubmatch(body)
 	if match == nil {
 		t.Fatalf("%s no longer spells the fallback as `record.<column> ?? record.<column>` — this gate is "+

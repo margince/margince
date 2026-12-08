@@ -108,7 +108,7 @@ func TestEveryClaudeShimIsNothingButTheImport(t *testing.T) {
 	t.Parallel()
 	for _, dir := range rulebookDirs(t) {
 		path := filepath.Join(dir, "CLAUDE.md")
-		raw, err := gatekit.ReadFile(path)
+		raw, err := gatekit.ReadText(path)
 		if err != nil {
 			if os.IsNotExist(err) {
 				continue // reported by TestEveryRulebookHasAClaudeShim
@@ -116,7 +116,7 @@ func TestEveryClaudeShimIsNothingButTheImport(t *testing.T) {
 			t.Fatalf("read %s: %v", path, err)
 		}
 		imports := 0
-		for i, line := range strings.Split(string(raw), "\n") {
+		for i, line := range strings.Split(raw, "\n") {
 			trimmed := strings.TrimSpace(line)
 			switch {
 			case trimmed == "":

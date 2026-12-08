@@ -5,9 +5,7 @@ import { type ReactNode, useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { Radio } from "../../design-system/atoms";
 import { ListViewMenu, type ViewRow } from "../../design-system/listviewmenu";
-import { SlotFill } from "../../design-system/portalslot";
 import { useT } from "../../i18n";
-import { AnalyticsViewSlot } from "./analytics.tabverbs";
 import { dimensionCount } from "./reporting.dimensions";
 import { ReportingFilters } from "./reporting.filters";
 import type { ReportingSelection } from "./reporting.model";
@@ -88,8 +86,8 @@ export function useSalesViewRows(
 }
 
 /**
- * An Overview view's View button at the end of the tab row, as on a list page.
- * It holds the view's quieter dials, with its verbs as the footer.
+ * An Overview view's View button beside its scope and period, as on a list
+ * page. It holds the view's quieter dials, with its verbs as the footer.
  */
 export function OverviewViewMenu({
   rows = [],
@@ -102,16 +100,14 @@ export function OverviewViewMenu({
 }>) {
   const [open, setOpen] = useState(false);
   return (
-    <SlotFill slot={AnalyticsViewSlot} className="analytics-view-inline">
-      <ListViewMenu
-        open={open}
-        onOpenChange={setOpen}
-        filterCount={filterCount}
-        changed={rows.some((row) => row.changed)}
-        rows={rows}
-        footer={footer}
-      />
-    </SlotFill>
+    <ListViewMenu
+      open={open}
+      onOpenChange={setOpen}
+      filterCount={filterCount}
+      changed={rows.some((row) => row.changed)}
+      rows={rows}
+      footer={footer}
+    />
   );
 }
 

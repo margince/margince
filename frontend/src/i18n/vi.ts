@@ -2653,6 +2653,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Đọc công tắc kiểm tra công cụ AI",
   "systemJob.client_registration_read": "Đọc cách đăng ký công cụ AI",
   "systemJob.erasure_replay": "Xóa lại dữ liệu sau khi khôi phục",
+  "systemJob.first_meeting_prep": "Dời việc chuẩn bị cho cuộc họp đầu tiên",
   "systemJob.privacy_review": "Kiểm tra quyền riêng tư sau khi xóa",
   "systemJob.extension_inventory": "Kiểm kê tiện ích mở rộng",
   "systemJob.extension_privacy": "Kiểm tra quyền riêng tư của tiện ích mở rộng",
@@ -9351,6 +9352,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Việc cần làm này theo dõi một yêu cầu từ trang web.",
   "tasks.origin.lead_for_contact":
     "Việc này được tạo vì có một lead mới cho liên hệ này. Không lead nào được tạo; việc này ghi những gì đã đến và từ đâu.",
+  "tasks.origin.first_meeting_prep":
+    "Việc này được tạo vì một khách đã đặt cuộc họp đầu tiên qua một trang đặt lịch: Margince chưa ghi nhận cuộc họp nào trước đó với họ mà vẫn còn hiệu lực. Hãy tìm hiểu về họ trước khi bắt đầu. Dời cuộc họp sẽ dời việc này khi việc còn mở, và hủy cuộc họp sẽ đóng việc này.",
   "tasks.origin.lead_replied":
     "Việc này được tạo vì lead này đã gửi thư hoặc đặt lịch hẹn. Một câu trả lời không tự chuyển đổi ai: hãy xác nhận lead đủ điều kiện khi họ sẵn sàng.",
   "tasks.origin.assurance":
@@ -9384,7 +9387,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.sectionForecast": "Dự báo",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Tổng quan",
-  "analytics.overview.views": "Chế độ xem tổng quan",
   "analytics.overview.sales": "Tổng kết bán hàng",
   "analytics.overview.prospecting": "Tìm khách của tôi",
   "analytics.overview.readings": "Chỉ số chính",
@@ -9481,6 +9483,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.doNext.open": "Mở",
   "analytics.doNext.openNamed": "Mở {title}",
   "analytics.overview.team": "Tìm khách của nhóm",
+  "analytics.overview.views": "Chế độ xem tổng quan",
   "analytics.team.chooseTeam": "Chọn một nhóm",
   "analytics.team.chooseTeamBody":
     "Tìm khách của nhóm xem một nhóm hoặc cả công ty. Hãy chọn ở phạm vi phía trên; công việc của một thành viên nằm trong Tìm khách của tôi.",
@@ -15122,6 +15125,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Sai mật khẩu quá nhiều lần. Chờ một phút rồi thử lại.",
   "mfa.passwordHint":
     "Mật khẩu Margince của bạn, không phải mật khẩu Google hay Microsoft.",
+  "reauth.title": "Xác nhận đó là bạn",
+  "reauth.body":
+    "Việc này cần đăng nhập gần đây. Xác nhận đó là bạn, rồi Margince sẽ gửi lại yêu cầu của bạn.",
+  "reauth.confirm": "Xác nhận danh tính",
+  "reauth.useCode": "Dùng mã từ ứng dụng",
+  "reauth.usePassword": "Dùng mật khẩu",
+  "reauth.providerHint":
+    "Đăng nhập bằng Google hay Microsoft và không có mật khẩu Margince? Đăng xuất, đăng nhập lại, rồi thực hiện lại thay đổi.",
   "mfa.confirmFailedTitle": "Chưa bật đăng nhập hai bước",
   "mfa.onTitle": "Đã bật đăng nhập hai bước",
   "mfa.onBody": "Mọi thiết bị khác đã bị đăng xuất.",
@@ -19897,6 +19908,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Lead mới từ trang web",
   "notifications.class.website_lead.help":
     "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách.",
+  "notifications.class.meeting_booking.label":
+    "Lượt đặt lịch qua trang đặt lịch và liên kết nhóm",
+  "notifications.class.meeting_booking.help":
+    "Khách đã đặt, dời hoặc hủy một cuộc họp với bạn.",
   "webForms.field.consentRequired": "Yêu cầu đồng ý trước khi nhận bài gửi",
   "webForms.field.consentWording": "Nội dung đồng ý",
   "webForms.field.consentWordingHint":
@@ -21431,8 +21446,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.coach.interveneIf": "Chỉ can thiệp khi",
   "contact.meeting.background": "Bối cảnh và nguồn",
   "contact.meeting.omittedSource": "Không có trong bản tóm tắt này",
-  "contact.meeting.preparedFor": "Chuẩn bị cho {name}",
-  "contact.meeting.preparedForAt": "Chuẩn bị cho {name} · {company}",
+  "contact.meeting.plan": "Kế hoạch của bạn",
+  "contact.meeting.likelyAsksFrom": "{name} có thể hỏi",
+  "contact.meeting.arcWith": "Lịch sử với {company}",
+  "contact.meeting.arcNow": "Cuộc họp này",
   "contact.meeting.about": "Cuộc họp này về điều gì",
   "contact.meeting.aboutUnstated": "Chưa ai trong cuộc họp này nói họ muốn gì.",
   "contact.meeting.writing":
@@ -25251,8 +25268,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.onlyType": "Chỉ hiển thị: {finding}.",
   "review.showAll": "Hiện mọi phát hiện",
   "review.readOnly": "Chỉ xem",
-  "analytics.hero.attainment": "Doanh số đã thắng so với mục tiêu quý",
-  "analytics.hero.attained": "{percent}% mục tiêu {target}",
   "analytics.hero.remaining": "Còn {amount} cần thắng",
   "analytics.hero.shortfall": "Thiếu hụt dự kiến {amount}",
   "analytics.hero.surplus": "Vượt dự kiến {amount}",
@@ -25267,9 +25282,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.trajectory.projection": "Dự kiến {amount}",
   "analytics.trajectory.range": "Kết quả mô hình",
   "analytics.trajectory.pace": "Nhịp đều",
+  "analytics.overview.chartTabs": "Biểu đồ",
+  "analytics.lead.share": "{percent}% mục tiêu",
+  "analytics.lead.meter":
+    "Đã thắng {won} và {landing} tính theo {basis}, trên mục tiêu {target}",
+  "analytics.lead.meterUnknown":
+    "Đã thắng {won} và dự kiến {landing}, trên mục tiêu {target}",
   "analytics.hero.chart.won": "Doanh số đã thắng trong kỳ",
-  "analytics.hero.chart.forecast": "Quý có thể kết thúc ở đâu",
-  "analytics.hero.chart.range": "Kết quả quý theo mô hình",
   "analytics.hero.key.won": "Doanh số đã thắng",
   "analytics.hero.key.goal": "Mục tiêu",
   "analytics.hero.openForecast": "Mở dự báo",
@@ -25314,9 +25333,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chipCountry": "Quốc gia: {name}",
   "analytics.overview.chipIndustry": "Ngành: {name}",
   "analytics.overview.chipBasis": "Giá trị: {basis}",
-  "analytics.overview.profileCompany": "Doanh số công ty",
-  "analytics.overview.profileTeam": "Doanh số nhóm",
-  "analytics.overview.profileSeller": "Doanh số theo nhân viên kinh doanh",
   "analytics.overview.profileProduct": "Doanh số sản phẩm",
   "analytics.overview.removeFilter": "Bỏ {filter}",
   "analytics.intervention.scope":

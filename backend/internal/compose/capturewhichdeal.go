@@ -51,9 +51,10 @@ func newWhichDealAsker(pool *pgxpool.Pool, now func() time.Time) whichDealAsker 
 	return whichDealAsker{deals: deals.NewStore(InstallationDB(pool), DealsInstallation()), now: now}
 }
 
-// offeredDeals reads the open deals a question offers, from the deals module.
+// offeredDeals reads the open deals a question about a project offers, from
+// the deals module.
 type offeredDeals interface {
-	OfferedDeals(ctx context.Context, tx pgx.Tx, projectID, companyID ids.UUID, stakeholders []ids.UUID) ([]ids.UUID, error)
+	OfferedProjectDeals(ctx context.Context, tx pgx.Tx, projectID ids.UUID) ([]ids.UUID, error)
 }
 
 // Ask raises the question for current mail only: an old mail captured today
@@ -76,9 +77,11 @@ func (a whichDealAsker) Ask(ctx context.Context, tx pgx.Tx, q capture.WhichDeal)
 	if err != nil {
 		return err
 	}
-	offered, err := a.deals.OfferedDeals(ctx, tx, q.ProjectID, q.CompanyID, q.StakeholderIDs)
-	if err != nil {
-		return err
+	offered := q.Deals
+	if !q.ProjectID.IsZero() {
+		if offered, err = a.deals.OfferedProjectDeals(ctx, tx, q.ProjectID); err != nil {
+			return err
+		}
 	}
 	writer := principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: whichDealActor, OnBehalfOf: seat})
 	return activities.AskWhichDealTx(writer, tx, activities.WhichDealQuestion{

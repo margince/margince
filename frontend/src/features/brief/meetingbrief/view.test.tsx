@@ -19,9 +19,9 @@ import { MeetingBriefView } from "./view";
 
 // The brief's SHAPE, proved from a fixture rather than through a fetch.
 //
-// What is pinned here is the hierarchy the overhaul exists to create: a reader
-// two minutes from a room must meet the ask, then the watch-out, then the
-// rest — and must never meet a heading whose section the server did not send.
+// What is pinned here is the hierarchy. A reader two minutes from a room meets
+// the outcome to earn, then what they asked for, then the moves. They never
+// meet a heading whose section the server did not send.
 
 afterEach(cleanup);
 
@@ -47,14 +47,14 @@ function mount(
 }
 
 describe("the prepared brief", () => {
-  it("leads with what the meeting is about, then the goal", () => {
+  it("leads with the goal, then what the meeting is about", () => {
     mount({ kind: "ready", brief: briefReady });
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
     expect(headings.slice(0, 2)).toEqual([
-      englishCopy["contact.meeting.about"],
       englishCopy["contact.meeting.goal"],
+      englishCopy["contact.meeting.about"],
     ]);
   });
 
@@ -70,7 +70,7 @@ describe("the prepared brief", () => {
     expect(screen.getByText(englishCopy["contact.meeting.goal"])).toBeTruthy();
   });
 
-  it("names the writer, and tints the lead only for a model", () => {
+  it("names the writer once, and marks only a model's labels", () => {
     const { container } = render(
       <StoryProviders>
         <MeetingBriefView
@@ -81,11 +81,11 @@ describe("the prepared brief", () => {
         />
       </StoryProviders>,
     );
-    // A deterministic composition is not the model's prose, so it does not
-    // wear the indigo band that means "Margince wrote this".
-    expect(container.querySelector(".panel-ai")).toBeNull();
-    expect(container.querySelector(".panel-accent")).toBeTruthy();
-    expect(screen.queryByText("AI-assisted")).toBeNull();
+    // A composition is not the model's prose, so no label wears the ✦ ink.
+    expect(container.querySelector(".mb-mark-ai")).toBeNull();
+    expect(
+      screen.getByText(englishCopy["co.brief.by.deterministic"]),
+    ).toBeTruthy();
     cleanup();
 
     const model = render(
@@ -98,16 +98,16 @@ describe("the prepared brief", () => {
         />
       </StoryProviders>,
     );
-    // Indigo THROUGHOUT, not just on the lead: the sections under it are the
-    // same writer's work, and one tinted card among five plain ones reads as
-    // one machine-written section rather than a machine-written brief.
-    expect(model.container.querySelectorAll(".panel-ai").length).toBe(
-      model.container.querySelectorAll(".panel").length,
+    const marks = model.container.querySelectorAll(".mb-mark");
+    expect(marks.length).toBeGreaterThan(0);
+    expect(model.container.querySelectorAll(".mb-mark-ai")).toHaveLength(
+      marks.length,
     );
-    expect(model.container.querySelector(".panel-accent")).toBeNull();
-    // The disclosure is said ONCE, on the lead. Six badges saying the same
-    // thing is how a reader learns to stop reading them.
-    expect(screen.getAllByText("AI-assisted")).toHaveLength(1);
+    // One surface: the writer is said once, in the head, and no card is tinted.
+    expect(screen.getAllByText(englishCopy["co.brief.by.model"])).toHaveLength(
+      1,
+    );
+    expect(model.container.querySelector(".panel")).toBeNull();
   });
 
   it("opens the record behind a cited deal", async () => {
@@ -152,16 +152,16 @@ describe("the prepared brief", () => {
 describe("the preparation plan", () => {
   it("adds the plan above the sections rather than in place of them", () => {
     mount({ kind: "ready", brief: briefWithPlan });
-    // The plan leads.
+    // The plan's objective is the headline.
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
     expect(headings.slice(0, 2)).toEqual([
-      englishCopy["contact.meeting.about"],
       englishCopy["contact.meeting.objective"],
+      englishCopy["contact.meeting.about"],
     ]);
-    // The goal panel goes: the plan's objective says what it would, with a
-    // move attached.
+    // The goal goes: the plan's objective says what it would, with a move
+    // attached.
     expect(headings).not.toContain(englishCopy["contact.meeting.goal"]);
     // Nobody stated a request, and the lead says so rather than guessing.
     expect(
@@ -169,15 +169,15 @@ describe("the preparation plan", () => {
     ).toBeTruthy();
   });
 
-  it("leads with what they want, then the outcome, then the questions", () => {
+  it("leads with the outcome, then what they want, then the plan", () => {
     mount({ kind: "ready", brief: briefWithRequest });
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
     expect(headings.slice(0, 3)).toEqual([
-      englishCopy["contact.meeting.about"],
       englishCopy["contact.meeting.objective"],
-      englishCopy["contact.meeting.questions"],
+      englishCopy["contact.meeting.about"],
+      englishCopy["contact.meeting.plan"],
     ]);
     expect(
       screen.getByText(/run the depot rollout in two regions/),
@@ -223,7 +223,7 @@ describe("the preparation plan", () => {
     ).toHaveLength(0);
   });
 
-  it("shows a source once per panel, at the first line resting on it", () => {
+  it("shows a source once per part, at the first line resting on it", () => {
     const { container } = render(
       <StoryProviders>
         <MeetingBriefView
@@ -239,10 +239,12 @@ describe("the preparation plan", () => {
       .closest("section") as HTMLElement;
     // Both questions rest on the one message; its chip is drawn once, on the
     // first question.
-    const chips = [...panel.querySelectorAll(".mb-ask")].map(
-      (row) =>
-        row.querySelectorAll(".co-brief-cite, .co-brief-cite-flat").length,
-    );
+    const chips = [...panel.querySelectorAll(".mb-run > li")]
+      .filter((row) => row.querySelector(".mb-q"))
+      .map(
+        (row) =>
+          row.querySelectorAll(".co-brief-cite, .co-brief-cite-flat").length,
+      );
     expect(chips).toEqual([1, ...chips.slice(1).map(() => 0)]);
     expect(chips.length).toBeGreaterThan(1);
   });
@@ -267,8 +269,8 @@ describe("the preparation plan", () => {
     ).toBeNull();
   });
 
-  it("keeps the header line out of a model plan's tint when the sections were composed", () => {
-    const { container } = render(
+  it("keeps the ✦ off the glance line when the sections were composed", () => {
+    render(
       <StoryProviders>
         <MeetingBriefView
           state={{
@@ -281,13 +283,18 @@ describe("the preparation plan", () => {
         />
       </StoryProviders>,
     );
-    expect(container.querySelector(".panel-ai")).not.toBeNull();
-    expect(
-      screen.getByText(/Retrofit-Abstimmung with Anna Weber/).closest(".panel"),
-    ).toBeNull();
+    const mark = (name: string) =>
+      screen.getByRole("heading", { level: 3, name }).className;
+    expect(mark(englishCopy["contact.meeting.objective"])).toContain(
+      "mb-mark-ai",
+    );
+    // The about label sits over the composed glance line, so it claims no model.
+    expect(mark(englishCopy["contact.meeting.about"])).not.toContain(
+      "mb-mark-ai",
+    );
   });
 
-  it("draws one warning panel, not two", () => {
+  it("draws the watch-out in warning ink for a composed plan", () => {
     const withRisk = {
       ...briefWithPlan,
       plan: {
@@ -321,11 +328,12 @@ describe("the preparation plan", () => {
         />
       </StoryProviders>,
     );
-    // The plan's risk carries a response; the sections' list does not. Showing
-    // both would put two warnings on one screen, which is how a reader learns
-    // to skip warnings.
-    expect(container.querySelectorAll(".panel-warning")).toHaveLength(1);
+    // One warning on the surface: the plan's risk, which carries a response.
+    expect(container.querySelectorAll(".mb-mark-warning")).toHaveLength(1);
     expect(screen.getByText("Own the delay and name a date.")).toBeTruthy();
+    expect(
+      container.querySelector('[data-kind="avoid"]')?.textContent,
+    ).toContain("A date nobody agreed to.");
   });
 
   it("carries no gaps, risks, close, scenarios, kind labels or freshness line", () => {
@@ -343,7 +351,7 @@ describe("the preparation plan", () => {
     expect(screen.queryByText(/^Assessment:/)).toBeNull();
   });
 
-  it("keeps the indigo lead for a model and the accent for a composition", () => {
+  it("marks a model's plan and leaves a composed one neutral", () => {
     const { container } = render(
       <StoryProviders>
         <MeetingBriefView
@@ -354,15 +362,14 @@ describe("the preparation plan", () => {
         />
       </StoryProviders>,
     );
-    // The plan says a composition wrote it, so the objective must not wear the
-    // band that means Margince did.
-    expect(container.querySelector(".panel-ai")).toBeNull();
+    expect(container.querySelector(".mb-mark-ai")).toBeNull();
+    expect(container.querySelector(".mb-run")?.getAttribute("data-by")).toBe(
+      "deterministic",
+    );
     cleanup();
 
-    // The mirror, on the same plan with a model behind it: every panel of the
-    // preparation goes indigo, and the disclosure is said once on the
-    // objective. Without this the tint could have been dropped from the arc,
-    // the close and the asks and the case above would still be green.
+    // The mirror, on the same plan with a model behind it: every label it
+    // wrote takes the ✦, so dropping one fails here.
     const model = render(
       <StoryProviders>
         <MeetingBriefView
@@ -373,16 +380,16 @@ describe("the preparation plan", () => {
         />
       </StoryProviders>,
     );
-    expect(model.container.querySelectorAll(".panel-ai").length).toBe(
-      model.container.querySelectorAll(".panel").length,
+    const marks = model.container.querySelectorAll(".mb-mark");
+    expect(marks.length).toBeGreaterThan(2);
+    expect(model.container.querySelectorAll(".mb-mark-ai")).toHaveLength(
+      marks.length,
     );
-    expect(model.container.querySelector(".panel-accent")).toBeNull();
-    // One panel badge, on the plan's lead. The header names the sections'
-    // writer, so hiding the goal panel loses no disclosure.
-    expect(screen.getAllByText("AI-assisted")).toHaveLength(1);
-    expect(screen.getByText(englishCopy["co.brief.by.model"])).toBeTruthy();
-    expect(model.container.querySelectorAll(".panel").length).toBeGreaterThan(
-      2,
+    expect(
+      model.container.querySelector(".mb-run")?.getAttribute("data-by"),
+    ).toBe("model");
+    expect(screen.getAllByText(englishCopy["co.brief.by.model"])).toHaveLength(
+      1,
     );
   });
 });

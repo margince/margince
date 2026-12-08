@@ -34,12 +34,12 @@ func TestNoShellScriptUsesATestBash32CannotParse(t *testing.T) {
 		if d.IsDir() || !strings.HasSuffix(path, ".sh") {
 			return nil
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
 		read++
-		for _, line := range bash32BreakerLines(string(body)) {
+		for _, line := range bash32BreakerLines(body) {
 			t.Errorf("%s:%d uses [[ -v ]], which macOS bash 3.2 cannot parse; test \"${VAR+set}\" instead", path, line)
 		}
 		return nil

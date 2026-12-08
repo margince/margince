@@ -223,11 +223,11 @@ func countWallClockReads(t *testing.T) map[string]int {
 // under the integration tag and under no tag at all, so no shipped binary
 // links it.
 func builtOnlyForIntegration(path string) (bool, error) {
-	src, err := gatekit.ReadFile(path)
+	src, err := gatekit.ReadText(path)
 	if err != nil {
 		return false, err
 	}
-	expr, err := buildConstraint(string(src))
+	expr, err := buildConstraint(src)
 	if expr == nil || err != nil {
 		return false, err
 	}
@@ -353,12 +353,12 @@ func timePackageNames(file *ast.File) (names map[string]bool, dotted bool) {
 func readLedger(t *testing.T) map[string]int {
 	t.Helper()
 
-	text, err := gatekit.ReadFile(ledgerPath)
+	text, err := gatekit.ReadText(ledgerPath)
 	if err != nil {
 		t.Fatalf("reading %s: %v", ledgerPath, err)
 	}
 	frozen := map[string]int{}
-	for i, line := range strings.Split(string(text), "\n") {
+	for i, line := range strings.Split(text, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

@@ -16,16 +16,14 @@ import { Heading } from "../../../design-system/heading";
 import { SurfaceState } from "../../../design-system/surfacestate";
 import { useT } from "../../../i18n";
 import { CoachPanel } from "./coaching";
-import { BriefHeader, type MeetingFacts, type PreparedFor } from "./header";
 import {
-  AboutPanel,
-  CompanyArc,
-  LikelyAsks,
-  ObjectivePanel,
-  Questions,
-  TopRisk,
-} from "./plan";
-import { Background, BodyPanels, GoalPanel } from "./sections";
+  BriefRoom,
+  type MeetingFacts,
+  type PreparedFor,
+  WhenLine,
+} from "./header";
+import { About, CompanyArc, Headline, LikelyAsks, PlanRun } from "./plan";
+import { Background, ContextRows } from "./sections";
 import "./meetingbrief.css";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
@@ -96,18 +94,18 @@ export function MeetingBriefView({
   return (
     <>
       <DrawerHead>
-        <div className="pe-drawer-title">
-          <Heading size="large" id={titleId}>
-            {t("contact.meeting.title")}
+        <div className="mb-head">
+          {brief && <WhenLine brief={brief} formatStart={formatStart} />}
+          <Heading size="xlarge" as="h2" id={titleId}>
+            {meeting?.subject || t("contact.meeting.title")}
           </Heading>
+          <BriefRoom
+            brief={brief}
+            meeting={meeting}
+            preparedFor={preparedFor}
+            writing={state.kind === "ready" && state.writing === true}
+          />
         </div>
-        <BriefHeader
-          brief={brief}
-          meeting={meeting}
-          preparedFor={preparedFor}
-          formatStart={formatStart}
-          writing={state.kind === "ready" && state.writing === true}
-        />
       </DrawerHead>
       <DrawerBody>
         <div className="mb-body">
@@ -122,27 +120,23 @@ export function MeetingBriefView({
             }
           >
             {brief && (
-              <div className="mb-stack">
-                <AboutPanel brief={brief} />
+              <div className="mb-sheet">
+                <Headline
+                  brief={brief}
+                  onOpenRecord={onOpenRecord}
+                  onOpenEmail={onOpenEmail}
+                />
+                <About brief={brief} />
                 {brief.plan && (
                   <>
-                    <ObjectivePanel
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                    />
-                    <TopRisk
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                    />
-                    <Questions
+                    <PlanRun
                       plan={brief.plan}
                       onOpenRecord={onOpenRecord}
                       onOpenEmail={onOpenEmail}
                     />
                     <LikelyAsks
                       plan={brief.plan}
+                      name={preparedFor?.name}
                       onOpenRecord={onOpenRecord}
                       onOpenEmail={onOpenEmail}
                     />
@@ -154,16 +148,7 @@ export function MeetingBriefView({
                     writtenByModel={brief.plan.generated_by === "model"}
                   />
                 )}
-                {/* The plan's objective says what the goal panel would, with a
-                    move attached. */}
-                {!brief.plan?.objective && (
-                  <GoalPanel
-                    brief={brief}
-                    onOpenRecord={onOpenRecord}
-                    onOpenEmail={onOpenEmail}
-                  />
-                )}
-                <BodyPanels
+                <ContextRows
                   brief={brief}
                   onOpenRecord={onOpenRecord}
                   onOpenEmail={onOpenEmail}
@@ -171,6 +156,7 @@ export function MeetingBriefView({
                 {brief.plan && (
                   <CompanyArc
                     plan={brief.plan}
+                    company={preparedFor?.companyName}
                     onOpenRecord={onOpenRecord}
                     onOpenEmail={onOpenEmail}
                     formatDay={formatDay ?? ((iso) => iso.slice(0, 10))}

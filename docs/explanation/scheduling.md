@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/shared/ports/connector/calendarinterval.go backend/internal/modules/activities/scheduling_policy.go backend/internal/modules/capture/gcal/scheduling_lookup.go backend/internal/modules/activities/workinghours.go backend/internal/modules/activities/scheduling_occupancy.go backend/internal/modules/activities/scheduling_invitation.go backend/internal/modules/activities/scheduling_roster.go backend/internal/modules/activities/scheduling_team.go backend/internal/modules/activities/scheduling_teamlinks.go backend/internal/modules/activities/scheduling_teamlinkmove.go backend/internal/compose/teamrequestnotice.go backend/internal/modules/activities/scheduling_teamtime.go backend/internal/modules/activities/scheduling_park.go backend/internal/modules/activities/handlers_proposal.go backend/internal/modules/activities/booking_invitee.go backend/internal/compose/schedulingattendees.go backend/internal/modules/activities/scheduling_secrets.go backend/internal/modules/activities/scheduling_erasure.go backend/internal/modules/activities/scheduling_reminder.go backend/internal/modules/activities/meetingoutcomestart.go backend/internal/modules/activities/meetingmove.go backend/internal/modules/capture/gcal/scheduling.go backend/internal/modules/capture/graphcal/scheduling.go backend/internal/modules/activities/activityintent.go -->
+<!-- describes: backend/internal/shared/ports/connector/calendarinterval.go backend/internal/modules/activities/scheduling_policy.go backend/internal/modules/capture/gcal/scheduling_lookup.go backend/internal/modules/activities/workinghours.go backend/internal/modules/activities/scheduling_occupancy.go backend/internal/modules/activities/scheduling_invitation.go backend/internal/modules/activities/scheduling_roster.go backend/internal/modules/activities/scheduling_team.go backend/internal/modules/activities/scheduling_teamlinks.go backend/internal/modules/activities/scheduling_teamlinkmove.go backend/internal/compose/teamrequestnotice.go backend/internal/modules/activities/scheduling_guestnotice.go backend/internal/modules/activities/scheduling_firstmeeting.go backend/internal/compose/bookingnotice/notice.go backend/internal/modules/activities/scheduling_reconcile.go backend/internal/modules/activities/scheduling_teamtime.go backend/internal/modules/activities/scheduling_park.go backend/internal/modules/activities/handlers_proposal.go backend/internal/modules/activities/booking_invitee.go backend/internal/compose/schedulingattendees.go backend/internal/modules/activities/scheduling_secrets.go backend/internal/modules/activities/scheduling_erasure.go backend/internal/modules/activities/scheduling_reminder.go backend/internal/modules/activities/meetingoutcomestart.go backend/internal/modules/activities/meetingmove.go backend/internal/modules/capture/gcal/scheduling.go backend/internal/modules/capture/graphcal/scheduling.go backend/internal/modules/activities/activityintent.go -->
 # Scheduling
 
 What a meeting host sees is in the handbook page
@@ -133,6 +133,24 @@ A zone CLDR maps to no Windows zone goes to Microsoft in UTC. So does a zone tha
 release moved to a new Windows zone, because the old Windows zone states the old rules. A move the
 provider reports, or a move that names only a UTC time, drops the clock. A whole-day meeting never
 keeps one.
+
+## A guest's change tells the host
+
+A booking, move or cancel through the public page gives a notice of class `meeting_booking`. It
+goes to the host and to each colleague on a team link. `tellOfGuestChange` writes it in the same
+transaction as the meeting, so a change that fails tells nobody. The host's own changes come
+from another source and tell nobody. The notice is keyed by meeting, change and version, so a
+repeated request does not tell twice. The class is mailed as it lands by default, and the mail
+worker sends it only while the reader can still open the guest's record.
+
+A reader who may not open it when the notice is written gets one that says "A guest". It leaves
+out the meeting's title, which often names the guest too. It opens no record and is not mailed on its own, but a daily digest may list it.
+
+No meeting with the guest's contact or lead may start before this one and still stand. Then the
+booking also files a task for the host, with source system `first_meeting_prep`. A meeting still being
+canceled no longer stands. The task is due at the start. While open, it moves
+with the meeting and closes when the meeting is canceled. That holds for a change by the guest, by
+the host, or in the provider calendar, which `reconcileInvitation` reads.
 
 ## Delivery is a command, not a call
 
