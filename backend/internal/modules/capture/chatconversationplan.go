@@ -45,7 +45,7 @@ func (s *ChannelStore) BusinessChatReaders(ctx context.Context, account ids.UUID
 	return s.businessChatReaders(ctx, account, candidates)
 }
 
-// ChatAccountReaders is every colleague BusinessChatReaders names for an
+// ChatAccountReaders lists the colleagues BusinessChatReaders names for an
 // account, for the automation engine that acts as the account's reader team.
 // An account that is no longer a connected company account has none.
 func (s *ChannelStore) ChatAccountReaders(ctx context.Context, account ids.UUID) ([]ids.UUID, error) {
