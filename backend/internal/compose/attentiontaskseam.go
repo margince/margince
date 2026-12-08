@@ -187,9 +187,7 @@ func (t attentionTasks) taskRows(
 			if reply == nil {
 				continue
 			}
-			work := reply.Work
-			work.Reply = row.BusinessReply
-			task.BusinessReply = &work
+			task.BusinessReply = &reply.Work
 			if !reply.ClaimCurrent {
 				row.AssigneeId = nil
 				task.AssigneeID = nil

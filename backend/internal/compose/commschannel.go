@@ -16,14 +16,12 @@ package compose
 
 import (
 	"context"
-	"errors"
-	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/sendfault"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
-	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -44,12 +42,10 @@ var _ channelSenders = (*capture.Registry)(nil)
 // ResolveChannel resolves the workspace's transmitting channel binding over the
 // capture registry.
 //
-// The translation is the mailbox one's mirror, and deliberately just as narrow.
-// The same three capture answers are FACTS about the deployment; everything else
-// is a failure to get an answer. A workspace holding TWO live bindings lands in
-// that second group on purpose — capture refuses to guess between them, and an
-// operator disconnecting the surplus binding repairs every message still pending,
-// so parking on it would destroy sends that nothing is wrong with.
+// It reads capture's answer through sendfault, as the mailbox resolver does. A
+// workspace holding TWO live bindings is a failure to get an answer, not a fact.
+// Capture refuses to guess between them. Disconnecting the surplus binding
+// repairs every pending message, so parking would destroy sound sends.
 //
 // A UNIT-supplied transport resolves somewhere else entirely, and the branch is
 // FIRST because the two answer different questions: a core binding is the
@@ -64,36 +60,20 @@ func (r commsResolver) ResolveChannel(ctx context.Context, userID ids.UserID, pr
 	if transport, supplied := r.composed.unitTransport(provider); supplied {
 		return r.resolveUnitChannel(ctx, userID, transport)
 	}
-	return channelAnswer(r.channels.ChannelSenderFor(ctx, provider))
+	sender, auth, err := r.channels.ChannelSenderFor(ctx, provider)
+	if err != nil {
+		return nil, nil, sendfault.Translate(err)
+	}
+	return sender, auth, nil
 }
 
 // ResolveBusinessChannel resolves the business account a reply goes out as.
-// A sender who left the account's reader team since staging is the shared
-// mailbox's refusal, and parks the reply.
 //
 //nolint:ireturn // implements comms.BusinessChannelResolver, whose contract returns the optional connector.MessageSender seam
 func (r commsResolver) ResolveBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID) (connector.MessageSender, connector.Auth, error) {
 	sender, auth, err := r.channels.BusinessReplySenderFor(ctx, userID, provider, seat)
-	if errors.Is(err, capture.ErrNotAccountReader) {
-		return nil, nil, fmt.Errorf("%w: %w", comms.ErrNotMailboxReader, err)
-	}
-	return channelAnswer(sender, auth, err)
-}
-
-// channelAnswer translates capture's three deployment facts into the
-// delivery's; every other error is a failure to get an answer.
-//
-//nolint:ireturn // passes through the optional connector.MessageSender seam
-func channelAnswer(sender connector.MessageSender, auth connector.Auth, err error) (connector.MessageSender, connector.Auth, error) {
-	switch {
-	case errors.Is(err, capture.ErrNoConnection):
-		return nil, nil, fmt.Errorf("%w: %w", comms.ErrNoMailbox, err)
-	case errors.Is(err, capture.ErrConnectorCannotSend):
-		return nil, nil, fmt.Errorf("%w: %w", comms.ErrCannotSend, err)
-	case errors.Is(err, capture.ErrConnectorNotConfigured):
-		return nil, nil, fmt.Errorf("%w: %w", comms.ErrProviderNotConfigured, err)
-	case err != nil:
-		return nil, nil, err
+	if err != nil {
+		return nil, nil, sendfault.Translate(err)
 	}
 	return sender, auth, nil
 }

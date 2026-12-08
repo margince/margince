@@ -76,7 +76,7 @@ const (
 	PurposeClarification
 )
 
-// SendStanding is what the caller established about the people a send
+// SendStanding is what the caller established about who a send
 // involves. Each purpose reads only its own fields.
 type SendStanding struct {
 	// RecipientIsVerifiedMember: the clarification goes to a verified colleague.

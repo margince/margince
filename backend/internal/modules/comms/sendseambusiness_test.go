@@ -48,7 +48,7 @@ func sendThrough(t *testing.T, d *Dispatcher, del Delivery) {
 func TestAReplyNamingAnAccountGoesOutAsThatAccount(t *testing.T) {
 	seat := ids.NewV7()
 	wire := &credentialSender{}
-	res := &businessResolver{fakeResolver: fakeResolver{channel: wire}}
+	res := &businessResolver{channel: wire}
 	d := &Dispatcher{resolver: res}
 	sendThrough(t, d, Delivery{Provider: "telegram", ConnectionID: &seat})
 	sendThrough(t, d, Delivery{Provider: "telegram"})

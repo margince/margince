@@ -50,7 +50,7 @@ func TestAConversationTheCustomerNeverWroteIntoTakesNoReply(t *testing.T) {
 	}
 }
 
-func TestAnAgentsStandingIsNeverAPersons(t *testing.T) {
+func TestAnAgentsStandingIsNeverAHumans(t *testing.T) {
 	wrote := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
 	reply := businessReply{live: true, mayReply: true, reader: true, lastInbound: &wrote}
 	agent := principal.Principal{Type: principal.PrincipalAgent}

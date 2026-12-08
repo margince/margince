@@ -33,7 +33,7 @@ func (s stubChannelSenders) ChannelSenderFor(context.Context, string) (connector
 }
 
 func (s stubChannelSenders) BusinessReplySenderFor(context.Context, ids.UserID, string, ids.UUID) (connector.MessageSender, connector.Auth, error) {
-	return s.sender, connector.Auth("bot-token"), s.err
+	return s.sender, connector.Auth("account-link"), s.err
 }
 
 type stubChannelSender struct{}
@@ -52,6 +52,7 @@ func TestChannelResolverTranslatesOnlyTheDeploymentFacts(t *testing.T) {
 		{"no bot bound parks", capture.ErrNoConnection, comms.ErrNoMailbox},
 		{"a capture-only connector parks", capture.ErrConnectorCannotSend, comms.ErrCannotSend},
 		{"a provider this role never compiled in parks", capture.ErrConnectorNotConfigured, comms.ErrProviderNotConfigured},
+		{"a sender who left a business account's reader team parks", capture.ErrSharedReplyRefused, comms.ErrNotMailboxReader},
 		{"a transient fault passes through unchanged", transient, transient},
 		// Two live bindings in one workspace is a FAULT, not a deployment fact:
 		// capture refuses to guess between them, and an operator disconnecting
@@ -63,6 +64,11 @@ func TestChannelResolverTranslatesOnlyTheDeploymentFacts(t *testing.T) {
 			r := commsResolver{channels: stubChannelSenders{err: tc.from}}
 
 			_, _, err := r.ResolveChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram)
+			// A reply sent as a business account reads the same answers the same way.
+			_, _, viaAccount := comms.BusinessChannelResolver(r).ResolveBusinessChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram, ids.NewV7())
+			if !errors.Is(viaAccount, tc.want) || !errors.Is(viaAccount, tc.from) {
+				t.Fatalf("ResolveBusinessChannel on %v → %v, want it to match %v", tc.from, viaAccount, tc.want)
+			}
 
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("ResolveChannel on %v → %v, want it to match %v", tc.from, err, tc.want)
@@ -77,26 +83,6 @@ func TestChannelResolverTranslatesOnlyTheDeploymentFacts(t *testing.T) {
 				t.Fatalf("a fault was translated into a parking sentinel: %v", err)
 			}
 		})
-	}
-}
-
-func TestABusinessReplyFromASeatThatLeftTheReaderTeamParks(t *testing.T) {
-	for _, tc := range []struct {
-		from, want error
-	}{
-		{capture.ErrNotAccountReader, comms.ErrNotMailboxReader},
-		{capture.ErrNoConnection, comms.ErrNoMailbox},
-		{capture.ErrConnectorCannotSend, comms.ErrCannotSend},
-	} {
-		r := commsResolver{channels: stubChannelSenders{err: tc.from}}
-		_, _, err := r.ResolveBusinessChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram, ids.NewV7())
-		if !errors.Is(err, tc.want) || !errors.Is(err, tc.from) {
-			t.Errorf("ResolveBusinessChannel on %v = %v, want %v carrying its cause", tc.from, err, tc.want)
-		}
-	}
-	r := commsResolver{channels: stubChannelSenders{sender: stubChannelSender{}}}
-	if sender, _, err := r.ResolveBusinessChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram, ids.NewV7()); err != nil || sender == nil {
-		t.Fatalf("a reader's business reply resolved %v, %v", sender, err)
 	}
 }
 
