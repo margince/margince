@@ -32,7 +32,6 @@ const channel: components["schemas"]["ChannelLink"] = {
   channel_url: "https://fixture.slack.com/archives/C_SALES",
   status: "active",
   verbosity: "important",
-  message_detail: "full",
   created_at: "2026-06-01T00:00:00Z",
 };
 const delivery = {
@@ -69,7 +68,6 @@ function mount(
           pending_updates: 0,
           excluded_updates: 0,
           verbosity: "important",
-          message_detail: "full",
         })
       : jsonResponse(
           {

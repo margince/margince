@@ -304,7 +304,7 @@ export function TimelineRow({
   // call as a note.
   if (entry.kind === "email" && entry.emailSummary) {
     return (
-      <li className={rowClass}>
+      <li className={rowClass} data-entry={entry.id} tabIndex={-1}>
         <TimelineWhen entry={entry} zone={zone} repeatsDay={repeatsDay} />
         <span className="tl-rail" aria-hidden="true">
           <span className={dotClass(entry)} />
@@ -330,7 +330,7 @@ export function TimelineRow({
     );
   }
   return (
-    <li className={rowClass}>
+    <li className={rowClass} data-entry={entry.id} tabIndex={-1}>
       {/* The date leads the row, in its own gutter. A chronology is read down
           the dates — a reader looking for "what happened in August" scans one
           column rather than the end of every line. */}

@@ -12,6 +12,10 @@ import { SurfaceState, sectionState } from "../../design-system/surfacestate";
 import { TimelineFilterBar } from "../../design-system/timelinefilterbar";
 import { groupChronology } from "../../design-system/timelinegroups";
 import { useLocale, useT } from "../../i18n";
+import {
+  useHistoryEntry,
+  useScrollToHistoryEntry,
+} from "../../lib/historyentry";
 import { useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
@@ -87,6 +91,7 @@ function useProjectChronology(
     filters,
     firstPage: activities,
   });
+  useScrollToHistoryEntry(useHistoryEntry(), !timeline.isPending);
   const [openEmail, setOpenEmail] = useOpenEmail();
   const history = useRecordChronology({
     onOpenEmail: setOpenEmail,

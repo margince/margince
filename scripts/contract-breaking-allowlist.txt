@@ -198,3 +198,4 @@ abaac0bd4ba01f5e654349c5e124cba6b27c190c 4e9135433d545c5210eed65aeecf65bf8115b12
 02d976a25a152f6acce54f420034dc5116f75143 3804cd9af5bd3be72fa426a8f3bdc40aab32c511 ratified-meeting-brief-drops-gaps-risks-close-and-scenarios
 b643ffe9263aa0a354558af012d57e01e02201f7 3804cd9af5bd3be72fa426a8f3bdc40aab32c511 ratified-the-meeting-brief-leads-with-what-the-meeting-is-about-and-drops-four-sections
 bea263912a69d808e335a2c4b706f5c38824a035 7429a4f8cfa0c89792ff74e6c82444347fd4e1bc ratified-the-meeting-brief-leads-with-what-the-meeting-is-about-and-drops-four-sections
+4e311338bc58f0d6ee39c60e81e263086a1bb7de 1377afe5e591db3c8887b0b4180b1b41a81d9e4c ratified-14485-deal-channels-drop-milestones-and-message-detail

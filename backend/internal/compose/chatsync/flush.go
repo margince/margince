@@ -120,7 +120,7 @@ func (w *Flusher) send(ctx context.Context, session chatlinks.Session, pending c
 			}
 			continue
 		}
-		lines, unfiled, err := w.lines(ctx, pending.Link, rewrite.Items)
+		lines, unfiled, err := w.lines(ctx, pending.Link, record, rewrite.Items)
 		if err != nil {
 			return err
 		}
@@ -141,7 +141,7 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 	if _, native := chat.(chatwire.RootReader); native {
 		return w.postNative(ctx, chat, pending, record)
 	}
-	lines, unfiled, err := w.lines(ctx, pending.Link, pending.Items)
+	lines, unfiled, err := w.lines(ctx, pending.Link, record, pending.Items)
 	if err != nil || len(pending.Items) == 0 {
 		return err
 	}
@@ -154,13 +154,13 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 	// never names it: once reopened, its own post must not repeat that key.
 	postID := firstFiled(pending.Items, unfiled)
 	if len(lines) == 0 {
-		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", carried, unfiled, pending.Link.MessageDetail)
+		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", carried, unfiled)
 	}
 	posted, err := chat.Post(ctx, pending.Link.ChannelSlug, chatPostText(record, lines, w.Origin), postID.String(), pending.Link.RootID)
 	if err != nil {
 		return err
 	}
-	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, posted.ID, carried, unfiled, pending.Link.MessageDetail)
+	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, posted.ID, carried, unfiled)
 }
 
 // firstFiled is the first item that is not unfiled, or the first item when
@@ -183,7 +183,7 @@ func firstFiled(items, unfiled []chatlinks.Item) ids.UUID {
 // no longer filed on the link's record is returned as unfiled.
 // This path cannot read who is in the channel, so it cannot judge an email for
 // Important changes (materialemail.go) and leaves it to CRM History.
-func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, items []chatlinks.Item) ([]string, []chatlinks.Item, error) {
+func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, record chatRecord, items []chatlinks.Item) ([]string, []chatlinks.Item, error) {
 	out := make([]string, 0, len(items))
 	var unfiled []chatlinks.Item
 	seenLines := map[string]bool{}
@@ -205,10 +205,15 @@ func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, items []chatli
 				continue
 			}
 		}
-		if postsMaterialEmailsOnly(link, shared) {
+		// A link with no view of its audience gets no summary made for it. An
+		// email or WhatsApp message is never posted as its text.
+		if summarizedOnly(shared) {
 			continue
 		}
 		if line := chatItemLine(item, shared); line != "" && (item.ActivityID != nil || !seenLines[line]) {
+			if item.ActivityID != nil {
+				line += w.historyLink(record, *item.ActivityID)
+			}
 			out = append(out, line)
 			if item.ActivityID == nil {
 				seenLines[line] = true

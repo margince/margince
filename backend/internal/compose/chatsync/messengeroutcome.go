@@ -111,7 +111,7 @@ func (f *Filer) messengerSelection(ctx context.Context, kind string, id ids.UUID
 }
 
 func outcomeRecordLink(kind string, id ids.UUID, provider, conversation, name string) (chatlinks.Link, error) {
-	link := chatlinks.Link{Provider: provider, ChannelSlug: conversation, ChannelName: name, MessageDetail: chatlinks.MessageDetailFull}
+	link := chatlinks.Link{Provider: provider, ChannelSlug: conversation, ChannelName: name}
 	switch kind {
 	case chatlinks.RecordCompany:
 		link.CompanyID = &id

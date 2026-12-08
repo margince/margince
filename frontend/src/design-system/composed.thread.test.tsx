@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
+import { ENTRY_PARAM } from "../lib/historyentry";
+import { navigate } from "../lib/router";
 import { GroupedTimelineList } from "./timeline";
 import type { TimelineEntry, TimelineGroup } from "./timelineentry";
 
@@ -468,4 +470,27 @@ describe("the files a thread carried", () => {
     // Once the carrying message is on screen its mark says it, not the card.
     expect(document.querySelectorAll(".emailentry__files")).toHaveLength(1);
   });
+});
+
+it("opens the whole thread when a channel post links to a folded message", () => {
+  const linked = "018f3a1b-0000-7000-8000-0000000000e1";
+  navigate(
+    { screen: "deals", id: "018f3a1b-0000-7000-8000-0000000000d1" },
+    new Map([[ENTRY_PARAM, linked]]),
+  );
+  render(
+    <GroupedTimelineList
+      zone="UTC"
+      groups={[
+        thread(
+          [4, 3, 2]
+            .map((n) =>
+              entry({ id: `m${n}`, atIso: `2026-07-0${n}T10:00:00Z` }),
+            )
+            .concat(entry({ id: linked, atIso: "2026-07-01T10:00:00Z" })),
+        ),
+      ]}
+    />,
+  );
+  expect(document.querySelector(`[data-entry="${linked}"]`)).not.toBeNull();
 });

@@ -374,7 +374,7 @@ func TestANarrowedActivityIsWithdrawnAndItsPostRewritten(t *testing.T) {
 		t.Fatalf("pending = %+v, %v; want two items", pending, err)
 	}
 	carried := []ids.UUID{pending.Items[0].ID, pending.Items[1].ID}
-	if err := e.store.MarkPosted(e.system(), state.Link.ID, carried[0], "m1", carried, nil, MessageDetailLegacy); err != nil {
+	if err := e.store.MarkPosted(e.system(), state.Link.ID, carried[0], "m1", carried, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.store.Withdraw(e.system(), activity); err != nil {
@@ -479,7 +479,7 @@ func TestAWithdrawDuringAPostLeavesTheFlushMoreToDo(t *testing.T) {
 	if err := e.store.Withdraw(e.system(), activity); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.store.MarkPosted(e.system(), state.Link.ID, pending.Items[0].ID, "m1", []ids.UUID{pending.Items[0].ID}, nil, MessageDetailLegacy); err != nil {
+	if err := e.store.MarkPosted(e.system(), state.Link.ID, pending.Items[0].ID, "m1", []ids.UUID{pending.Items[0].ID}, nil); err != nil {
 		t.Fatal(err)
 	}
 	more, err := e.store.HasPending(e.system(), state.Link.ID)

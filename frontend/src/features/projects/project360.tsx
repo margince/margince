@@ -67,6 +67,7 @@ import { ProjectTabs } from "./projecttabs";
 import "./projects.css";
 import { RecordGone } from "../../components/recordgone";
 import { ViewOnly } from "../../components/viewonly";
+import { useHistoryEntry } from "../../lib/historyentry";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ProjectLatestInbound } from "./project360.chronology";
 import { type ProjectDrawerKind, ProjectDrawers } from "./project360.drawers";
@@ -118,7 +119,10 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
   const project = view.project;
   const readOnlyReasonId = useId();
   const [moveTo, setMoveTo] = useState<ProjectPhase | null>(null);
-  const [drawer, setDrawer] = useState<ProjectDrawerKind | null>(null);
+  // A channel post links to one History entry, so the page opens on History.
+  const [drawer, setDrawer] = useState<ProjectDrawerKind | null>(
+    useHistoryEntry() ? "history" : null,
+  );
   // Every write affordance on this page answers one question, asked once. An
   // archived project takes no changes, and one this caller cannot write takes
   // none from them. One answer and one rendered sentence, so every disabled

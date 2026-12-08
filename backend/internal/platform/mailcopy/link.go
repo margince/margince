@@ -68,6 +68,23 @@ func RecordFragment(kind, id string) string {
 	return ""
 }
 
+// HistoryEntryParam names the History entry a record page opens on, spelled as
+// the frontend's ENTRY_PARAM.
+const HistoryEntryParam = "entry"
+
+// HistoryEntryFragment opens a record on the History entry of one activity. A
+// company's History is its own addressed tab; a deal or project page opens on it.
+func HistoryEntryFragment(kind, id, activity string) string {
+	record := RecordFragment(kind, id)
+	if record == "" {
+		return ""
+	}
+	if kind == "company" {
+		record += "/timeline"
+	}
+	return record + "?" + HistoryEntryParam + "=" + url.QueryEscape(activity)
+}
+
 // Destination builds the same configured-origin route for text and semantic actions.
 func Destination(base, fragment string) string {
 	if base == "" {
