@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en as englishCopy } from "../../i18n/en";
 import {
@@ -225,11 +225,12 @@ export const Narrowing: Story = {
   play: async ({ canvasElement }) => {
     // state: the refusal arrives once the start is pressed
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", {
-        name: englishCopy["backfill.startCta"],
-      }),
-    );
+    const start = await canvas.findByRole("button", {
+      name: englishCopy["backfill.startCta"],
+    });
+    // Start waits for the folder listing, so a press before then does nothing.
+    await waitFor(() => expect(start).toBeEnabled());
+    await userEvent.click(start);
     await canvas.findByText(/already went back further/i);
   },
 };
