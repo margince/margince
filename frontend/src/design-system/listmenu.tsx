@@ -66,8 +66,8 @@ export function Menu({
  * A `Menu` portalled out of the list and fixed beside its segment, so neither
  * the content column's clipping nor the navigation beside it can cover it.
  * `holdTrigger` goes on the box that holds the segment's trigger. The panel is
- * drawn at the end of its layer, so Tab is carried across: from the trigger
- * into the panel, and from the panel's edge stops back out past the trigger.
+ * drawn at the end of its layer, so Tab is carried across by hand. It goes from
+ * the trigger into the panel, and from the panel's edge stops back out.
  */
 export function useAnchoredMenu(open: boolean, align: "left" | "right") {
   const wrap = useRef<HTMLElement | null>(null);
