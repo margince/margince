@@ -76,10 +76,10 @@ The same token is a REST Bearer credential, with the same rules:
 registered with a secret must sign in with that secret on the call. A call that names that client with a wrong or
 missing secret is refused with `401`. A call with the token alone answers `200`, and the connection stays.
 
-A passport made in Settings or by `POST /passports` ends only in Settings under **AI assistants**, or
-by `DELETE /passports/{id}` from your signed-in session. That route refuses a passport, so a tool cannot end its own.
-`/oauth/revoke` answers `200` for such a passport and leaves it working, as RFC 7009 allows for a token it does not
-own.
+A passport made in Settings or by `POST /passports` ends in Settings under **AI assistants**, or by
+`DELETE /passports/{id}` from your signed-in session. That route refuses a passport, so a tool that holds one
+ends it at `/oauth/revoke` instead. The call answers `200`, and the passport stops working at once. The audit log
+records that you ended it, as Settings does.
 
 **What a passport can do.** Updates you can undo run at once. A passport carries your seat,
 grants and row scope, so it reaches only what you could reach in the app. A direct instruction to send

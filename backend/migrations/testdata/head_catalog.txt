@@ -2462,6 +2462,7 @@ public.capture_backfill.capture_backfill_internal_mail_authorization CHECK (((in
 public.capture_backfill.capture_backfill_pkey PRIMARY KEY (id)
 public.capture_backfill.capture_backfill_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'error'::text, 'cancelled'::text])))
 public.capture_backfill.capture_backfill_window_months_check CHECK ((window_months = ANY (ARRAY[3, 6, 12, 24, 36, 60, 84, 120])))
+public.capture_backfill.capture_backfill_window_or_span CHECK ((((window_months IS NOT NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NOT NULL) AND (recovers_to IS NOT NULL) AND (recovers_from < recovers_to))))
 public.capture_backfill.captured integer NOT NULL gen=- def=0
 public.capture_backfill.companies_created integer NOT NULL gen=- def=0
 public.capture_backfill.completed_at timestamp with time zone gen=- def=-
@@ -2481,6 +2482,8 @@ public.capture_backfill.inflight_scanned integer NOT NULL gen=- def=0
 public.capture_backfill.inflight_skipped integer NOT NULL gen=- def=0
 public.capture_backfill.internal_mail_authorization jsonb gen=- def=-
 public.capture_backfill.last_error_class text gen=- def=-
+public.capture_backfill.recovers_from timestamp with time zone gen=- def=-
+public.capture_backfill.recovers_to timestamp with time zone gen=- def=-
 public.capture_backfill.scanned integer NOT NULL gen=- def=0
 public.capture_backfill.skipped integer NOT NULL gen=- def=0
 public.capture_backfill.started_at timestamp with time zone gen=- def=-
@@ -2491,7 +2494,7 @@ public.capture_backfill.total_estimate integer gen=- def=-
 public.capture_backfill.total_estimate_is_floor boolean NOT NULL gen=- def=false
 public.capture_backfill.trg_capture_backfill_updated CREATE TRIGGER trg_capture_backfill_updated BEFORE UPDATE ON public.capture_backfill FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 public.capture_backfill.updated_at timestamp with time zone NOT NULL gen=- def=now()
-public.capture_backfill.window_months integer NOT NULL gen=- def=-
+public.capture_backfill.window_months integer gen=- def=-
 public.capture_backfill.window_restarts integer NOT NULL gen=- def=0
 public.capture_backfill_creation acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_backfill_creation.backfill_id uuid NOT NULL gen=- def=-
@@ -5443,7 +5446,6 @@ public.contract_account_ix CREATE INDEX contract_account_ix ON public.contract U
 public.contract_deal_ix CREATE INDEX contract_deal_ix ON public.contract USING btree (deal_id) WHERE ((deal_id IS NOT NULL) AND (archived_at IS NULL))
 public.contract_pkey CREATE UNIQUE INDEX contract_pkey ON public.contract USING btree (id)
 public.conversation_claim acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.conversation_claim.archived_at timestamp with time zone gen=- def=-
 public.conversation_claim.body text NOT NULL gen=- def=-
 public.conversation_claim.captured_by text NOT NULL gen=- def=-
 public.conversation_claim.contact_id uuid NOT NULL gen=- def=-
@@ -5473,10 +5475,10 @@ public.conversation_claim.text_bound_update CREATE TRIGGER text_bound_update AFT
 public.conversation_claim.trg_conversation_claim_updated CREATE TRIGGER trg_conversation_claim_updated BEFORE UPDATE ON public.conversation_claim FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()
 public.conversation_claim.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.conversation_claim.version bigint NOT NULL gen=- def=1
-public.conversation_claim_contact_ix CREATE INDEX conversation_claim_contact_ix ON public.conversation_claim USING btree (contact_id, kind) WHERE (archived_at IS NULL)
-public.conversation_claim_evidence_ux CREATE UNIQUE INDEX conversation_claim_evidence_ux ON public.conversation_claim USING btree (contact_id, source_activity_id, evidence_fingerprint) WHERE (archived_at IS NULL)
+public.conversation_claim_contact_ix CREATE INDEX conversation_claim_contact_ix ON public.conversation_claim USING btree (contact_id, kind)
+public.conversation_claim_evidence_key CREATE UNIQUE INDEX conversation_claim_evidence_key ON public.conversation_claim USING btree (contact_id, source_activity_id, evidence_fingerprint)
 public.conversation_claim_pkey CREATE UNIQUE INDEX conversation_claim_pkey ON public.conversation_claim USING btree (id)
-public.conversation_claim_task_ix CREATE INDEX conversation_claim_task_ix ON public.conversation_claim USING btree (task_activity_id) WHERE ((task_activity_id IS NOT NULL) AND (archived_at IS NULL))
+public.conversation_claim_task_ix CREATE INDEX conversation_claim_task_ix ON public.conversation_claim USING btree (task_activity_id) WHERE (task_activity_id IS NOT NULL)
 public.copy_activity_domain_evidence() secdef=false cfg=- acl=- 
 BEGIN
  UPDATE activity_participant SET domain_evidence_parent_version = NEW.domain_evidence_version
@@ -7369,7 +7371,6 @@ public.idx_contact_social_linkedin_profile CREATE INDEX idx_contact_social_linke
 public.idx_contact_strength_unfolded CREATE INDEX idx_contact_strength_unfolded ON public.contact USING btree (id) WHERE ((NOT strength_folded) AND (archived_at IS NULL))
 public.idx_contact_unkeyed_address_hashes CREATE INDEX idx_contact_unkeyed_address_hashes ON public.contact USING btree (id) WHERE ((anonymized_address_hashes IS NOT NULL) AND (anonymized_address_key_id IS NULL))
 public.idx_contact_updated_keyset CREATE INDEX idx_contact_updated_keyset ON public.contact USING btree (updated_at DESC NULLS LAST, created_at DESC, id DESC) WHERE (archived_at IS NULL)
-public.idx_conversation_claim_contact CREATE INDEX idx_conversation_claim_contact ON public.conversation_claim USING btree (contact_id)
 public.idx_conversation_claim_source_activity CREATE INDEX idx_conversation_claim_source_activity ON public.conversation_claim USING btree (source_activity_id)
 public.idx_custom_field_object CREATE INDEX idx_custom_field_object ON public.custom_field USING btree (object, status)
 public.idx_deal_acquisition_source CREATE INDEX idx_deal_acquisition_source ON public.deal USING btree (acquisition_source) WHERE ((archived_at IS NULL) AND (acquisition_source IS NOT NULL))
@@ -11235,7 +11236,6 @@ public.site_read.pages_read integer NOT NULL gen=- def=0
 public.site_read.phase text gen=- def=-
 public.site_read.profile_fields jsonb NOT NULL gen=- def='[]'::jsonb
 public.site_read.proposal_hash text NOT NULL gen=- def=''::text
-public.site_read.proposal_ids uuid[] NOT NULL gen=- def='{}'::uuid[]
 public.site_read.requested_by text NOT NULL gen=- def=-
 public.site_read.seed_url text NOT NULL gen=- def=-
 public.site_read.site_read_attempt_check CHECK ((attempt >= 1))
@@ -11949,7 +11949,6 @@ public.transcript_read.finished_at timestamp with time zone gen=- def=-
 public.transcript_read.id uuid NOT NULL gen=- def=uuidv7()
 public.transcript_read.line_count integer NOT NULL gen=- def=0
 public.transcript_read.outcome jsonb gen=- def=-
-public.transcript_read.proposal_ids uuid[] NOT NULL gen=- def='{}'::uuid[]
 public.transcript_read.requested_by text NOT NULL gen=- def=-
 public.transcript_read.started_at timestamp with time zone gen=- def=-
 public.transcript_read.status text NOT NULL gen=- def='queued'::text

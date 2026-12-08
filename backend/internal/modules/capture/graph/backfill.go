@@ -12,8 +12,12 @@ package graph
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"net/url"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/sync/semaphore"
@@ -27,6 +31,8 @@ import (
 // backfillPageSize bounds one BackfillPage call ($top); the engine commits
 // cursor and counters between pages, so this is also the resume granularity.
 const backfillPageSize = 100
+
+var _ connector.GapBackfiller = (*Connector)(nil)
 
 // maxBackfillFetchWorkers is Microsoft's limit of concurrent requests per
 // mailbox. Live sync and a send need requests of their own, so the built-in
@@ -83,15 +89,20 @@ func (c *Connector) EstimateBackfill(ctx context.Context, auth connector.Auth, a
 		return connector.BackfillEstimate{}, err
 	}
 	return authorized(ctx, c, st, func(refreshed oauthflow.TokenRefresh) (connector.BackfillEstimate, error) {
-		present, err := c.historyFolderIDs(ctx, refreshed.AccessToken)
+		folders, err := c.historyFolderRefs(ctx, refreshed.AccessToken)
 		if err != nil {
 			return connector.BackfillEstimate{}, err
 		}
-		count, err := c.api.EstimateAfter(ctx, refreshed.AccessToken, after, c.presentNames(present))
-		if err != nil {
-			return connector.BackfillEstimate{}, err
+		var est connector.BackfillEstimate
+		for _, folder := range folders {
+			count, err := c.api.CountAfter(ctx, refreshed.AccessToken, after, folder.ID)
+			if err != nil {
+				return connector.BackfillEstimate{}, err
+			}
+			est.Messages += count
+			est.Folders = append(est.Folders, connector.FolderCount{Name: folderLabel(folder.Name), Count: count})
 		}
-		return connector.BackfillEstimate{Messages: count}, nil
+		return est, nil
 	})
 }
 
@@ -100,18 +111,39 @@ func (c *Connector) EstimateBackfill(ctx context.Context, auth connector.Auth, a
 // provider's own @odata.nextLink (the client refuses one that points off the
 // Graph API).
 func (c *Connector) BackfillPage(ctx context.Context, auth connector.Auth, after time.Time, pageToken string, sink connector.Sink) (connector.BackfillPageResult, error) {
+	return c.readPage(ctx, auth, func(ctx context.Context, access, token string, size int) ([]MessageRef, string, error) {
+		return c.api.ListAfter(ctx, access, after, token, size)
+	}, pageToken, sink)
+}
+
+// BackfillGapPage pulls one page of the mail received from after up to before,
+// through the same walk as BackfillPage.
+func (c *Connector) BackfillGapPage(
+	ctx context.Context, auth connector.Auth, after, before time.Time, pageToken string, sink connector.Sink,
+) (connector.BackfillPageResult, error) {
+	return c.readPage(ctx, auth, func(ctx context.Context, access, token string, size int) ([]MessageRef, string, error) {
+		return c.api.ListBetween(ctx, access, after, before, token, size)
+	}, pageToken, sink)
+}
+
+// pageLister lists one page of what a run reads.
+type pageLister func(ctx context.Context, access, pageToken string, pageSize int) ([]MessageRef, string, error)
+
+func (c *Connector) readPage(
+	ctx context.Context, auth connector.Auth, list pageLister, pageToken string, sink connector.Sink,
+) (connector.BackfillPageResult, error) {
 	st, err := graphconn.Read(connectorName, auth)
 	if err != nil {
 		return connector.BackfillPageResult{}, err
 	}
 	return authorized(ctx, c, st, func(refreshed oauthflow.TokenRefresh) (connector.BackfillPageResult, error) {
-		return c.backfillPageWith(ctx, refreshed.AccessToken, st.Owner, after, pageToken, sink)
+		return c.backfillPageWith(ctx, refreshed.AccessToken, st.Owner, list, pageToken, sink)
 	})
 }
 
-// backfillPageWith is one BackfillPage under one access token.
+// backfillPageWith is one page of list under one access token.
 func (c *Connector) backfillPageWith(
-	ctx context.Context, access, owner string, after time.Time, pageToken string, sink connector.Sink,
+	ctx context.Context, access, owner string, list pageLister, pageToken string, sink connector.Sink,
 ) (connector.BackfillPageResult, error) {
 	// The listing spans the whole mailbox, so the page resolves the history
 	// folders' opaque ids first and steps over mail filed anywhere else. Sent
@@ -124,7 +156,7 @@ func (c *Connector) backfillPageWith(
 	pageSize, walk := c.walk()
 	skipIDs := connector.BackfillSkipFrom(ctx)
 	walk.Halts = func(err error) bool { return !errors.Is(err, connector.ErrSkip) && !stalledFault(err, skipIDs) }
-	msgs, next, err := c.api.ListAfter(ctx, access, after, pageToken, pageSize)
+	msgs, next, err := list(ctx, access, pageToken, pageSize)
 	if err != nil {
 		return connector.BackfillPageResult{}, err
 	}
@@ -189,13 +221,14 @@ func (c *Connector) historyFolderList() []string {
 	return c.historyFolders
 }
 
-// historyFolderIDs maps each history folder's opaque id to its well-known name.
-// An extra folder the mailbox lacks is left out. A missing synced folder stops
-// the page, because Sent Items is the proof the owner sent mail.
-func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[string]string, error) {
-	list := c.historyFolderList()
-	out := make(map[string]string, len(list))
-	for _, folder := range list {
+// historyFolderRefs lists the folders the preview counts and the walk reads, in
+// history order, each as its opaque id and its well-known name. Archive's
+// subfolders follow it under their path, because Graph files a message in the
+// subfolder, not in Archive. An extra folder the mailbox lacks is left out.
+// A missing synced folder stops the page, since Sent Items proves the owner sent mail.
+func (c *Connector) historyFolderRefs(ctx context.Context, access string) ([]connector.NamedContainer, error) {
+	var out []connector.NamedContainer
+	for _, folder := range c.historyFolderList() {
 		id, err := c.api.FolderID(ctx, access, folder)
 		if errors.Is(err, errFolderAbsent) && !slices.Contains(syncedFolders[:], folder) {
 			continue
@@ -203,23 +236,66 @@ func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[st
 		if err != nil {
 			return nil, err
 		}
-		out[id] = folder
+		out = append(out, connector.NamedContainer{ID: id, Name: folder})
+		if folder != FolderArchive {
+			continue
+		}
+		children, err := c.archiveChildren(ctx, access, id)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, children...)
 	}
 	return out, nil
 }
 
-// presentNames lists the history folders found, in history order.
-func (c *Connector) presentNames(found map[string]string) []string {
-	var out []string
-	for _, folder := range c.historyFolderList() {
-		for _, name := range found {
-			if name == folder {
-				out = append(out, folder)
-				break
-			}
+// archiveChildren finds the descendants of the Archive folder in the mailbox's
+// folder tree, named by their path below it.
+func (c *Connector) archiveChildren(ctx context.Context, access, archiveID string) ([]connector.NamedContainer, error) {
+	all, _, err := c.api.ListFolders(ctx, access)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(all, func(f connector.NamedContainer) bool { return f.ID == archiveID })
+	if i < 0 {
+		return nil, nil
+	}
+	prefix := all[i].Name + "/"
+	var out []connector.NamedContainer
+	for _, f := range all {
+		if rest, ok := strings.CutPrefix(f.Name, prefix); ok {
+			out = append(out, connector.NamedContainer{ID: f.ID, Name: FolderArchive + "/" + rest})
 		}
 	}
-	return out
+	return out, nil
+}
+
+// folderLabel is what the preview calls a folder: the well-known names read as
+// the owner knows them, and a subfolder keeps its path.
+func folderLabel(name string) string {
+	switch name {
+	case folderInbox:
+		return "Inbox"
+	case folderSent:
+		return "Sent Items"
+	}
+	if rest, ok := strings.CutPrefix(name, FolderArchive); ok {
+		return "Archive" + rest
+	}
+	return name
+}
+
+// historyFolderIDs maps each history folder's opaque id to its name.
+func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[string]string, error) {
+	list, err := c.historyFolderRefs(ctx, access)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(list))
+	for _, folder := range list {
+		out[folder.ID] = folder.Name
+	}
+	return out, nil
 }
 
 // backfillOne settles one listed message from its fetched MIME. Its bool is the
@@ -258,4 +334,50 @@ var backfillWalk = orderedfetch.Walk[[]byte]{
 	// Every fetch error but a refused message ends the page (backfillOne).
 	// So none is worth the rest of the look-ahead, a rate limit least of all.
 	Halts: func(err error) bool { return !errors.Is(err, connector.ErrSkip) },
+}
+
+func (a *httpAPI) ListAfter(ctx context.Context, accessToken string, after time.Time, pageToken string, pageSize int) ([]MessageRef, string, error) {
+	return a.listFiltered(ctx, accessToken, receivedAfterFilter(after), pageToken, pageSize)
+}
+
+func (a *httpAPI) ListBetween(ctx context.Context, accessToken string, after, before time.Time, pageToken string, pageSize int) ([]MessageRef, string, error) {
+	return a.listFiltered(ctx, accessToken, receivedBetweenFilter(after, before), pageToken, pageSize)
+}
+
+// listFiltered pages /messages under filter. A nextLink already carries it.
+func (a *httpAPI) listFiltered(ctx context.Context, accessToken, filter, pageToken string, pageSize int) ([]MessageRef, string, error) {
+	u := pageToken
+	if u == "" {
+		q := url.Values{
+			paramFilter: {filter},
+			paramSelect: {"id,parentFolderId,receivedDateTime"},
+			paramTop:    {strconv.Itoa(a.pageSize(pageSize))},
+		}
+		u = a.root() + "/messages?" + q.Encode()
+	} else if err := a.sameMailbox(u); err != nil {
+		return nil, "", err
+	}
+	var out struct {
+		Value []struct {
+			ID             string    `json:"id"`
+			ParentFolderID string    `json:"parentFolderId"`   //nolint:tagliatelle // Microsoft's wire format; must match to decode
+			ReceivedAt     time.Time `json:"receivedDateTime"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+		} `json:"value"`
+		NextLink string `json:"@odata.nextLink"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+	}
+	if _, err := a.get(ctx, accessToken, u, nil, &out); err != nil {
+		return nil, "", err
+	}
+	msgs := make([]MessageRef, 0, len(out.Value))
+	for _, m := range out.Value {
+		if m.ParentFolderID == "" {
+			// Every Graph message lives in a folder, so a listed one naming none
+			// is a truncated answer. A guess either way is wrong. Attested, an
+			// empty id would match an unresolved folder. Unattested, its natural
+			// key would discard for good evidence the owner did produce.
+			return nil, "", fmt.Errorf("graph: message %s listed without a parent folder: %w", m.ID, ErrUnreachable)
+		}
+		msgs = append(msgs, MessageRef{ID: m.ID, ParentFolderID: m.ParentFolderID, ReceivedAt: m.ReceivedAt.UTC()})
+	}
+	return msgs, out.NextLink, nil
 }

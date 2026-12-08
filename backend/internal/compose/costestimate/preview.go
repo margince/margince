@@ -9,6 +9,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // SharedYields reads a shared mailbox's yields by the id its mailbox carries.
@@ -33,4 +34,16 @@ func (c BackfillCost) ApplyTo(preview *crmcontracts.BackfillPreview) {
 		preview.EstimatedCostMinor = &costMinor
 		preview.Currency = &c.Currency
 	}
+}
+
+// FolderCounts names each folder a preview counted; nil when it counted none.
+func FolderCounts(in []connector.FolderCount) *[]crmcontracts.BackfillFolderCount {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]crmcontracts.BackfillFolderCount, 0, len(in))
+	for _, f := range in {
+		out = append(out, crmcontracts.BackfillFolderCount{Name: f.Name, Count: f.Count})
+	}
+	return &out
 }

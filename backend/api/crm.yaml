@@ -18872,9 +18872,12 @@ paths:
         Then it writes the connection, with the token and the Meta app's secret sealed. It
         subscribes the Meta app to the account with this installation's webhook address as the
         account's `override_callback_uri`, which Meta checks against the connection's verify
-        token. A number that is neither a coexistence signup nor already on the Cloud API
-        (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes and seals
-        with the connection. A number whose two-step PIN was set elsewhere answers
+        token. When another address already receives the account's events, for example another
+        installation that shares the Meta app, the signup is refused before anything is written
+        with `409` and `code: whatsapp_account_received_elsewhere`, because Meta keeps one such
+        address per account. A number that is neither a coexistence signup nor already on the Cloud API
+        (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes for that
+        call only and does not keep. A number whose two-step PIN was set elsewhere answers
         `code: whatsapp_two_step_pin_set`. When a step on Meta's side fails, the connection is
         removed again and the error names the step, so a failed signup never looks like a working
         number; start the signup again. A connected number clears the pending signup. Admin only,
@@ -39360,7 +39363,9 @@ paths:
         Multipart upload. The bytes are written to object storage; the row records the
         metadata + object key. `captured_by` is server-stamped from the authenticated
         principal, never the request. The parent entity must be visible to the caller
-        (a hidden or cross-tenant entity answers 404, never leaks existence).
+        (a hidden or cross-tenant entity answers 404, never leaks existence). An archived
+        parent other than an activity, or an archived agreement named in `contract_id`, answers
+        409 `record_archived` to a caller who may change it; one who may only read it gets 403.
         The file must be an accepted kind (PDF, Office, OpenDocument, RTF, text, CSV,
         Markdown, HTML, PNG, JPEG, GIF, WebP, HEIC, HEIF, TIFF, zip, .eml or .msg); any other type
         answers 422 `unsupported_file_type`. So does a file whose content does not match its
@@ -39415,6 +39420,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /attachments/links:
@@ -39428,7 +39434,9 @@ paths:
         A document that lives somewhere else, such as a Google Doc or a web page, listed with the
         record's files. The row keeps the address and holds no bytes: `url` is set,
         `bytes_withheld` is true, and the download route answers 404 for it. The server does not
-        fetch the address here; `title` is what the caller read or typed.
+        fetch the address here; `title` is what the caller read or typed. An archived parent other
+        than an activity, or an archived agreement named in `contract_id`, answers 409
+        `record_archived` to a caller who may change it; one who may only read it gets 403.
 
         The parent rules are the upload's: Update on the parent's type, and a parent the caller can
         see (a hidden or cross-tenant one answers 404). `category` is what the document is; the two
@@ -39451,6 +39459,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /attachments/links/preview:
@@ -41236,7 +41245,8 @@ paths:
       description: |
         The bytes, the filename and the checksum are NOT patchable here:
         they are what arrived, and a surface that let a human edit them would make the
-        record a description of itself rather than of the file.
+        record a description of itself rather than of the file. An archived document answers 409
+        `record_archived` to a caller who may change it; one who may only read it gets 403.
 
         NOT version-guarded, and deliberately so: an attachment carries no version column,
         so there is no value a client could have last seen and nothing a precondition could
@@ -41283,7 +41293,9 @@ paths:
         Sets `contract_id` on a document that is already listed, so a signed PDF that arrived by
         mail or was uploaded to the company counts as the contract's paper without a second
         upload. It runs the check an upload naming a contract runs: the caller must be able to
-        see the contract, and may change the document's own record.
+        see the contract, and may change the document's own record. An archived document or
+        contract answers 409 `record_archived` to a caller who may change it; one who may only
+        read it gets 403.
 
         The document must be in the Documents list of the contract's company: the company's
         own files, those of its deals and contacts, and the files of mails filed to it. A file
@@ -41308,6 +41320,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
     delete:
       tags: [Attachments]
@@ -41319,7 +41332,8 @@ paths:
       description: |
         Clears `contract_id`; the caller needs update on that contract. The document stays on the company and keeps its category, so
         a deal that won on this paper loses that evidence on its next win check.
-        A document on no contract changes nothing.
+        A document on no contract changes nothing. An archived document or contract answers
+        409 `record_archived` to a caller who may change it; one who may only read it gets 403.
       responses:
         '200':
           description: The document after the change.
@@ -41329,6 +41343,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /attachments/{id}:
@@ -43097,7 +43112,10 @@ paths:
                     Optional. When present and not empty, only documents whose `meta.audience` is one
                     of these values are searched and cited. Values compare with no case, no accents and
                     `đ` as `d`. A document with no audience is left out. When no document matches, the
-                    outcome is `not_covered`. Absent or empty, every document is searched.
+                    outcome is `not_covered`. Absent or empty, every document is searched. The value
+                    narrows this search only and decides no access, so a reader of the corpus may also ask
+                    with no audience. Listing and downloading documents take the separate document read
+                    grant, and a document whose ingest failed keeps no file to download.
       responses:
         '200':
           description: The answer, or the refusal; `outcome` says which.
@@ -49923,6 +49941,12 @@ components:
 
         preview_token: { type: string }
         received_after: { type: string, format: date-time }
+    BackfillFolderCount:
+      type: object
+      required: [name, count]
+      properties:
+        name: { type: string, description: 'The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`.' }
+        count: { type: integer }
     BackfillPreview:
       type: object
       description: 'The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.'
@@ -49949,6 +49973,10 @@ components:
         estimated_cost_minor: { type: integer, description: 'USD minor units, estimated from observed ai_call history priced per served model at current ai_model_rate; absent when no rate applies (ADR-0068).' }
         estimate_quality: { type: string, enum: [observed, heuristic], x-extensible-enum: true, description: 'observed = priced from your company''s ai_call history; heuristic = cold-start work-shape floor or a defaulted ratio.' }
         currency: { type: string, description: 'ISO-4217; "USD" in v1.' }
+        folders:
+          type: array
+          description: 'The provider folders this count covers, each with its own count; the counts add up to `estimated_messages`. Absent where the provider counts the mailbox as a whole.'
+          items: { $ref: '#/components/schemas/BackfillFolderCount' }
         after_date: { type: string, format: date, description: 'Calendar day of the preview query boundary; time within that day remains provider-specific. Omitted for none. Starting later recalculates the rolling window.' }
         computed_at: { type: string, format: date-time }
     StartBackfillRequest:
@@ -78075,7 +78103,7 @@ components:
     CaptureUnreadPeriod:
       type: object
       additionalProperties: false
-      required: [from, to]
+      required: [from, to, recovering]
       description: >-
         The span between where a first sync was to read from and where it had to start
         instead. Both ends or neither: a start with no end is a period nobody can ask for
@@ -78083,6 +78111,16 @@ components:
       properties:
         from: { type: string, format: date-time, description: The first moment nobody read. }
         to: { type: string, format: date-time, description: The moment reading resumed. }
+        recovering:
+          type: boolean
+          description: >-
+            A recovery is queued or running: a history import over this span alone, which
+            the sync that recorded the span asked for. It reads no further back than the
+            installation's import cap, so a span that starts before the cap is read only from
+            the cap on. A recovery counts only when it reaches the span's end. Where the span
+            joins several connections, true only when each of them has one. So false does not
+            say nothing reads the span: one of the connections, or an earlier part of a span
+            that grew since, can still be in recovery.
 
     CaptureOwnerReview:
       type: object

@@ -10,7 +10,10 @@ const vi = (key: MessageKey) => translate("vi", key);
 
 it("words a closed value as the record page does, and leaves an unknown one as it is", () => {
   expect(optionWords("status", "engaged", vi)).toBe(
-    translate("vi", "lead.status.engaged"),
+    translate("vi", "lead.statusEngaged"),
+  );
+  expect(optionWords("status", "promoted", vi)).toBe(
+    translate("vi", "lead.statusPromoted"),
   );
   expect(optionWords("status", "engaged", vi)).not.toBe("engaged");
   expect(optionWords("status", "won", vi)).toBe(

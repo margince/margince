@@ -15,7 +15,10 @@ import {
 import type { ISODay } from "../../design-system/calendar";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
-import { MeetingSlots } from "../../design-system/meetingslots";
+import {
+  MeetingDayParts,
+  MeetingSlots,
+} from "../../design-system/meetingslots";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate, type QueryLike } from "../../design-system/querystates";
 import { SegmentedControl } from "../../design-system/segmentedcontrol";
@@ -36,7 +39,11 @@ import {
 } from "../../lib/booking-video";
 import { navigate } from "../../lib/router";
 import { BookingZone } from "./booking-common";
-import type { GuestSlot, monthDays } from "./booking-guest-month";
+import {
+  type GuestSlot,
+  type monthDays,
+  partsOfDay,
+} from "./booking-guest-month";
 import { BookingPrivacyInformation } from "./booking-privacy";
 
 /**
@@ -352,6 +359,12 @@ export function guestTitle(
  * The right-hand column before a time is picked: the times a personal
  * proposal offers first, then the chosen day's free times.
  */
+const DAY_PART_NAME = {
+  morning: "book.dayMorning",
+  afternoon: "book.dayAfternoon",
+  evening: "book.dayEvening",
+} as const;
+
 export function GuestTimes({
   offered,
   day,
@@ -401,10 +414,14 @@ export function GuestTimes({
       ) : (
         <QueryGate pendingLabel={t("common.loading")} query={slots}>
           {() => (
-            <MeetingSlots
-              slots={times.map((slot) => ({
-                ...slot,
-                label: formatTimeOfDay(slot.start, locale, zone),
+            <MeetingDayParts
+              parts={partsOfDay(times, zone).map(({ part, slots }) => ({
+                key: part,
+                name: t(DAY_PART_NAME[part]),
+                slots: slots.map((slot) => ({
+                  ...slot,
+                  time: formatTimeOfDay(slot.start, locale, zone),
+                })),
               }))}
               onSelect={onSelect}
               empty={t(monthHasTimes ? "book.noTimesDay" : "book.noTimesMonth")}

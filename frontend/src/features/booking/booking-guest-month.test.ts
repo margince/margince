@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
-import { monthWindow, readMonth } from "./booking-guest-month";
+import { monthWindow, partsOfDay, readMonth } from "./booking-guest-month";
 
 const DAY = 86400000;
 
@@ -45,4 +45,25 @@ it("reads a month within the server's bound in one window", async () => {
     return { slots: [], truncated: false };
   }, window);
   expect(reads).toEqual([[window.from, window.to]]);
+});
+
+it("splits a day's times into morning, afternoon and evening in the guest's zone", () => {
+  const at = (start: string) => ({ start, end: start });
+  // In Ho Chi Minh (UTC+7) these read as 11:45, 12:00, 18:00 and 19:00.
+  const slots = ["04:45", "05:00", "11:00", "12:00"].map((time) =>
+    at(`2026-12-10T${time}:00Z`),
+  );
+
+  const parts = partsOfDay(slots, "Asia/Ho_Chi_Minh");
+
+  expect(parts.map(({ part, slots }) => [part, slots.length])).toEqual([
+    ["morning", 1],
+    ["afternoon", 1],
+    ["evening", 2],
+  ]);
+  expect(partsOfDay(slots, "UTC").map(({ part }) => part)).toEqual([
+    "morning",
+    "afternoon",
+  ]);
+  expect(partsOfDay([], "UTC")).toEqual([]);
 });

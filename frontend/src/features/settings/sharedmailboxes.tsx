@@ -21,6 +21,7 @@ import { statusLabel, statusTone } from "../../lib/connector-status";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { unreadPeriodKey } from "./capturehealth";
 import {
   ChangeSharedMailboxDialog,
   ConnectSharedMailboxDialog,
@@ -51,10 +52,14 @@ function useSharedMailboxes() {
       }
       return { allowed: true, items: data.items };
     },
-    // The server narrows earlier mail one batch every ten seconds.
+    // The server narrows earlier mail one batch every ten seconds, and a
+    // recovery ends on no event this card hears.
     refetchInterval: (query) => {
       const answer = query.state.data;
-      return answer?.allowed && answer.items.some((m) => m.history_narrowing)
+      return answer?.allowed &&
+        answer.items.some(
+          (m) => m.history_narrowing || m.unread_period?.recovering,
+        )
         ? 10_000
         : false;
     },
@@ -169,9 +174,9 @@ function SharedMailboxRow({
   const connected = mailbox.status !== "disconnected";
   const unread = mailbox.unread_period;
   const narrowing = mailbox.history_narrowing;
-  // A span no sync read is what the row needs an admin for, so the import
-  // that recovers it takes the visible verb.
-  const importFirst = connected && unread != null;
+  // A span no sync read needs an admin, so its import takes the visible verb.
+  // A recovery reading it needs no one.
+  const importFirst = connected && unread != null && !unread.recovering;
   const change = (
     <Button aria-haspopup="dialog" onClick={() => onOpen("change")}>
       {t("sharedMailboxes.change")}
@@ -199,7 +204,7 @@ function SharedMailboxRow({
         reason={
           [
             unread &&
-              t("captureHealth.unreadPeriodFolded", {
+              t(unreadPeriodKey(unread), {
                 from: formatDateTime(unread.from, locale, zone),
                 to: formatDateTime(unread.to, locale, zone),
               }),

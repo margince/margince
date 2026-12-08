@@ -98,17 +98,21 @@ func (s *InstallationSettingsStore) SSOEnforced(ctx context.Context) (bool, erro
 type AdmissionSettings struct {
 	IndividualPerformance bool
 	RequireMFA            bool
+	// BaseLanguage is the installation's base language, which a request whose
+	// reader chose no language is answered in. Empty when it was not read.
+	BaseLanguage string
 }
 
-// AdmissionSettings reads both in one statement, inside the admission
-// transaction. Its config carries the same boot locks IndividualPerformanceTx
-// reads through config.Bound().
+// AdmissionSettings reads all three in one statement, inside the admission
+// transaction, so a request needs no transaction of its own for them. Its
+// config carries the same boot locks IndividualPerformanceTx reads through
+// config.Bound().
 func (s *InstallationSettingsStore) AdmissionSettings(ctx context.Context, tx pgx.Tx) (AdmissionSettings, error) {
-	allowed, required, err := config.StoredApplyPairTx(ctx, tx, s.config, IndividualPerformance, RequireMFA)
+	allowed, required, base, err := config.StoredApplyTripleTx(ctx, tx, s.config, IndividualPerformance, RequireMFA, BaseLanguage)
 	if err != nil {
 		return AdmissionSettings{}, fmt.Errorf("identity: reading the admission settings: %w", err)
 	}
-	return AdmissionSettings{IndividualPerformance: allowed, RequireMFA: required}, nil
+	return AdmissionSettings{IndividualPerformance: allowed, RequireMFA: required, BaseLanguage: base}, nil
 }
 
 // GroupRoleMap reports the stored group→role grant map for the sign-in path.

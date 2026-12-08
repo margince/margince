@@ -21,7 +21,7 @@ export const PROVIDER_ROW_TONES = [
 
 export type ProviderRowTone = (typeof PROVIDER_ROW_TONES)[number];
 
-type ProviderHeadingLevel = "h3" | "h4";
+type ProviderHeadingLevel = "h3" | "h4" | "h5";
 
 // Unset outside a ProviderList, so a lone row stays out of the outline.
 const ListHeadingLevel = createContext<ProviderHeadingLevel | undefined>(
@@ -74,7 +74,9 @@ export function ProviderRow({
   children?: ReactNode;
 }>) {
   const listLevel = useContext(ListHeadingLevel);
-  const hasActions = action !== undefined || menu !== undefined;
+  // Callers gate a verb as `canX && <Button>`, so `false` means no verb.
+  const hasActions = Boolean(action) || Boolean(menu);
+  const menuOnly = !action && Boolean(menu);
   return (
     <div className="provider-row">
       <span className="provider-row-mark" aria-hidden="true">
@@ -104,7 +106,13 @@ export function ProviderRow({
         )}
       </div>
       {hasActions && (
-        <div className="provider-row-actions">
+        <div
+          className={
+            menuOnly
+              ? "provider-row-actions provider-row-actions-menu"
+              : "provider-row-actions"
+          }
+        >
           {action}
           {menu}
         </div>
@@ -118,8 +126,8 @@ export function ProviderRow({
 
 /**
  * Rows of ProviderRow, with the hairline between them owned here, as SettingList
- * does. Each name is an `h3`, the level under a panel's title, unless the list
- * sits one level deeper and says `h4`; a row's own `headingLevel` wins.
+ * does. Each name is an `h3`, the level under a panel's title. A deeper list
+ * says `h4`, or `h5` under a group head; a row's own `headingLevel` wins.
  */
 export function ProviderList({
   headingLevel = "h3",
@@ -129,5 +137,18 @@ export function ProviderList({
     <ListHeadingLevel.Provider value={headingLevel}>
       <div className="provider-list">{children}</div>
     </ListHeadingLevel.Provider>
+  );
+}
+
+/** A line about the rows of a ProviderList, such as why they offer no verbs.
+ *  It sits between the rows, so it takes a row's block padding. */
+export function ProviderListNote({
+  id,
+  children,
+}: Readonly<{ id?: string; children: ReactNode }>) {
+  return (
+    <p id={id} className="provider-list-note t-caption">
+      {children}
+    </p>
   );
 }
