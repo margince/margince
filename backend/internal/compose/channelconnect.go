@@ -5,6 +5,7 @@ package compose
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -18,7 +19,8 @@ import (
 // WithChannelSurface must precede WithKeyvault so mutations receive its vault.
 func WithChannelSurface() Option {
 	return func(s *Server, pool *pgxpool.Pool) {
-		s.channelHandlers = capture.NewChannelHandlers(channelstore.New(InstallationDB(pool), nil, s.log, installedRbacObjects())).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL))
+		s.channelHandlers = capture.NewChannelHandlers(channelstore.New(InstallationDB(pool), nil, s.log, installedRbacObjects())).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL)).
+			WithSetupChecks(s.setupChecks())
 	}
 }
 
@@ -42,4 +44,17 @@ func chatEventRetry(inserter *jobs.Runner) capture.ChatRetry {
 	return func(ctx context.Context, tx pgx.Tx, connection ids.UUID, retained func(ids.UUID, string) (bool, error)) (int, error) {
 		return inserter.RetryCaptureJobsTx(ctx, tx, connection, []string{(WhatsAppIngestArgs{}).Kind(), (ZaloOAIngestArgs{}).Kind(), (TelegramIngestArgs{}).Kind()}, retained)
 	}
+}
+
+// WithSetupMarks keeps when Meta's callback check and Zalo's webhook check last
+// reached their routes, so the Add customer channel steps can tick them. The
+// channel options read marks per call, so they may come before or after it.
+func WithSetupMarks(marks capture.SetupMarks) Option {
+	return func(s *Server, _ *pgxpool.Pool) {
+		s.setupMarks = marks
+	}
+}
+
+func (s *Server) setupChecks() capture.SetupChecks {
+	return capture.NewSetupChecks(func() capture.SetupMarks { return s.setupMarks }, time.Now, s.log)
 }

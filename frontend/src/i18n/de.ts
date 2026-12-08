@@ -14186,7 +14186,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "Die Nummer bleibt in der App auf dem Telefon in Gebrauch. Margince registriert sie nicht erneut.",
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
-  "connectors.whatsapp.signupPickTitle": "WhatsApp-Nummer wählen",
   "connectors.whatsapp.signupPickHelp":
     "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wähle eine und das Team, das ihre Nachrichten liest.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
@@ -14537,6 +14536,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.connectFirst": "Verbinde zuerst eine Nummer",
   "addChannel.whatsapp.send":
     "Sende von einem anderen Handy eine WhatsApp-Nachricht an {number}.",
+  "addChannel.whatsapp.verified": "Meta hat die Callback-URL bestätigt {time}",
+  "addChannel.whatsapp.verifiedHelp":
+    "Der Verifizierungstoken passt, daher kann Meta die Nachrichten dieser Nummer an Margince senden.",
+  "addChannel.whatsapp.waitVerify":
+    "Warten, bis Meta die Callback-URL bestätigt",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "Klicke in Meta auf Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
+  "addChannel.whatsapp.signupDone": "{number} ist mit Meta verbunden",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta hat die Callback-URL beim Abonnieren der Nummer bestätigt, daher ist kein Webhook einzufügen.",
   "addChannel.zalo.choice":
     "Kunden schreiben an dein Zalo OA. Ein Team deiner Wahl liest die Nachrichten und antwortet in OA Admin.",
   "addChannel.zalo.guideLink": "Einrichtungsanleitung von Zalo",
@@ -14569,6 +14578,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Tokens öffnen dieses Zalo OA, also prüfe, ob es das ist, das du verbindest.",
   "addChannel.zalo.connectFirst": "Gib zuerst die Werte ein",
   "addChannel.zalo.send": "Schreibe von einem privaten Zalo-Konto an {name}.",
+  "addChannel.zalo.reached": "Zalo hat den Webhook erreicht {time}",
+  "addChannel.zalo.reachedHelp":
+    "Margince hat die Prüfung der URL durch Zalo beantwortet.",
+  "addChannel.zalo.waitReach": "Warten, bis Zalo den Webhook erreicht",
+  "addChannel.zalo.waitReachHelp":
+    "Speichere die URL in Zalo. Zalo prüft sie, und Margince antwortet.",
 
   "connectors.bot.dispactTitle": "Dispact-Bot",
   "connectors.bot.dispactEmptyNote":

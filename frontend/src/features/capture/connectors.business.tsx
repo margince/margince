@@ -29,7 +29,11 @@ import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { AddChannelDialog, useSetUpFocus } from "./connectors.addchannel";
+import {
+  AddChannelDialog,
+  useFlowHeldBy,
+  useSetUpFocus,
+} from "./connectors.addchannel";
 import type { CustomerChannel } from "./connectors.addchannel.model";
 import {
   type BusinessAccount,
@@ -64,7 +68,6 @@ import {
 } from "./connectors.channelrows";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
-import { WhatsAppSignupLanding } from "./connectors.whatsappsignup";
 
 // The card's Set up opens the same guided steps as Add customer channel, so a
 // provider's setup has one order and one set of instructions.
@@ -148,7 +151,7 @@ function BusinessAccountsBody({
   const query = useBusinessAccounts(provider, { refetchInterval: 15000 });
   const roster = useRoster("team", true);
   const teams = (roster.data ?? []).filter(isTeam);
-  const [connecting, setConnecting] = useState(false);
+  const flow = useFlowHeldBy(provider);
   const capture = useCaptureToggle(queryKey);
   const retry = useRetryEvents(queryKey);
   const [settingUp, setSettingUp] = useState<BusinessAccount | null>(null);
@@ -196,7 +199,7 @@ function BusinessAccountsBody({
                     canConnect
                       ? () => {
                           setUpFocus.opened();
-                          setConnecting(true);
+                          flow.open(PROVIDER_CHANNEL[provider]);
                         }
                       : undefined
                   }
@@ -270,23 +273,18 @@ function BusinessAccountsBody({
           }}
         />
       )}
-      {connecting && (
+      {/* Meta's login returns here, so a reload or the return opens the
+          steps on this card without a press on Set up. */}
+      {flow.held && canConnect && (
         <AddChannelDialog
-          startWith={PROVIDER_CHANNEL[provider]}
           returnFocusTo={setUpFocus.target}
           onDone={setUpFocus.done}
           onClose={() => {
             setUpFocus.closed();
-            setConnecting(false);
             refresh();
           }}
         />
       )}
-      <WhatsAppSignupLanding
-        provider={provider}
-        teams={teams}
-        onDone={refresh}
-      />
       {changing && (
         <BusinessReadersDialog
           teams={teams}

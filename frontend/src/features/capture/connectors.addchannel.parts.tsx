@@ -8,12 +8,15 @@ import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { Arrival } from "./connectors.addchannel.model";
+import type { Arrival, ConnectedVia } from "./connectors.addchannel.model";
 
 /** How a step moves the flow: one back, one on, and the way out at the end. */
 export type StepNav = Readonly<{
   back: () => void;
   next: () => void;
+  /** Keeps the account a connect made. One connected `via` Meta goes on to
+   *  its next step at once; one entered by hand shows what the connect proved. */
+  connected: (account: string, via?: ConnectedVia) => void;
   /** `proved` says the step saw the test message filed. */
   done: (proved: boolean) => void;
   last: boolean;

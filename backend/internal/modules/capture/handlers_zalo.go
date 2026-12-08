@@ -40,6 +40,7 @@ type ZaloEventReceiver interface {
 type ZaloEventHandlers struct {
 	receiver ZaloEventReceiver
 	gate     webhookGate
+	checks   SetupChecks
 }
 
 // NewZaloEventHandlers wires the transport over the receiver.
@@ -52,6 +53,12 @@ func zaloEventHandlersOn(receiver ZaloEventReceiver, newLimiter func(string, rat
 		receiver: receiver,
 		gate:     newWebhookGate("zalo-oa", "Zalo Official Account", receiver != nil, newLimiter),
 	}
+}
+
+// WithSetupChecks returns a copy that records each unsigned request it accepts.
+func (h ZaloEventHandlers) WithSetupChecks(checks SetupChecks) ZaloEventHandlers {
+	h.checks = checks
+	return h
 }
 
 // WithZaloEvents returns a copy that also serves Zalo's webhook.
@@ -70,7 +77,9 @@ func (h ZaloEventHandlers) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.R
 		return
 	}
 	signature := r.Header.Get(zalo.SignatureHeader)
-	if len(r.Header.Values(zalo.SignatureHeader)) == 0 && isEmptyZaloProbe(body) {
+	unsigned := len(r.Header.Values(zalo.SignatureHeader)) == 0
+	if unsigned && isEmptyZaloProbe(body) {
+		h.checks.mark(r.Context(), zaloReachedKey)
 		httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloWebhookReceipt{})
 		return
 	}
@@ -78,6 +87,10 @@ func (h ZaloEventHandlers) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.R
 	if err != nil {
 		h.gate.fail(w, r, err)
 		return
+	}
+	// Accepted unsigned, the request was Zalo's registration sample.
+	if unsigned {
+		h.checks.mark(r.Context(), zaloReachedKey)
 	}
 	httperr.WriteJSON(w, http.StatusOK, receipt)
 }
@@ -123,7 +136,9 @@ func (h ChannelHandlers) ListZaloOAConnections(w http.ResponseWriter, r *http.Re
 	for _, c := range conns {
 		data = append(data, h.wireZaloOAConnection(c))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOAConnectionListResponse{Data: data, WebhookUrl: h.webhookURL(zaloWebhookPath)})
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOAConnectionListResponse{
+		Data: data, WebhookUrl: h.webhookURL(zaloWebhookPath), WebhookReachedAt: h.setup.last(r.Context(), zaloReachedKey),
+	})
 }
 
 // UpdateZaloOAConnectionVisibility sets who may read the Official Account's messages.

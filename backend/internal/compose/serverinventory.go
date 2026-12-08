@@ -31,6 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/agents/apps"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -255,7 +256,8 @@ type Server struct {
 	// dispactCalls checks the Dispact app's call tokens on /mcp; nil serves none.
 	dispactCalls *dispactapp.Edge
 	// chatPulls queues a chat_pull for a Dispact notice; WithChatLinks sets it.
-	chatPulls *jobs.Runner
+	chatPulls  *jobs.Runner
+	setupMarks capture.SetupMarks // the webhook routes' setup checks; WithSetupMarks sets it
 	// metricsToken gates /metrics, from --metrics-token. Empty refuses every
 	// scrape unless metricsOpen is set, because the exposition names routes and
 	// per-workspace job telemetry. It is checked over plain HTTP, so it holds

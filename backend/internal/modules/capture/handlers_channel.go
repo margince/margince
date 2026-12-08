@@ -40,6 +40,7 @@ type ChannelHandlers struct {
 	chatRetry      ChatRetry
 	// signup holds a finished Embedded Signup login; nil answers 503.
 	signup WhatsAppSignupSession
+	setup  SetupChecks
 	// ZaloEventHandlers is Zalo's webhook, promoted so one transport serves every
 	// channel route. It stays zero, and answers 503, until composed.
 	ZaloEventHandlers
@@ -60,6 +61,13 @@ func (h ChannelHandlers) WithVault(vault keyvault.Vault) ChannelHandlers {
 		return h
 	}
 	h.store = h.store.withVault(vault)
+	return h
+}
+
+// WithSetupChecks returns a copy that answers when each setup check last
+// reached a webhook route, and records the checks the connect itself proves.
+func (h ChannelHandlers) WithSetupChecks(checks SetupChecks) ChannelHandlers {
+	h.setup = checks
 	return h
 }
 

@@ -9,6 +9,8 @@ import {
   linkChoices,
   pendingLinks,
   settledAnswer,
+  skippedSteps,
+  stepAfterConnect,
 } from "./connectors.addchannel.model";
 import { pendingLink, traceEntry } from "./connectors.addchannel.testkit";
 
@@ -20,10 +22,24 @@ const AFTER = "2026-03-04T09:30:00Z";
 describe("each customer channel", () => {
   it("ends on the first message", () => {
     for (const channel of CUSTOMER_CHANNELS) {
-      expect(CHANNEL_STEPS[channel].at(-1)).toBe(
-        "addChannel.step.firstMessage",
-      );
+      expect(CHANNEL_STEPS[channel].at(-1)).toBe("message");
     }
+  });
+});
+
+describe("the step after a connect", () => {
+  it("is the webhook for a number entered by hand", () => {
+    expect(stepAfterConnect("whatsapp", undefined)).toBe("webhook");
+    expect(skippedSteps("whatsapp", undefined)).toEqual([]);
+  });
+
+  it("is the test message for a number Meta connected", () => {
+    expect(stepAfterConnect("whatsapp", "meta")).toBe("message");
+    expect(skippedSteps("whatsapp", "meta")).toEqual(["webhook"]);
+  });
+
+  it("is the test message for Zalo, whose webhook comes before the connect", () => {
+    expect(stepAfterConnect("zalo", undefined)).toBe("message");
   });
 });
 

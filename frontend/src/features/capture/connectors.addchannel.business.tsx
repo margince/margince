@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { isTeam } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
@@ -12,19 +12,18 @@ import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
-import { accountArrival, settledAnswer } from "./connectors.addchannel.model";
+import type { FlowPlace } from "./connectors.addchannel.address";
+import { accountArrival } from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
   StepActions,
   type StepNav,
   useBaseline,
 } from "./connectors.addchannel.parts";
-import { WhatsAppConnectChoice } from "./connectors.addchannel.whatsapp";
 import {
   type BusinessProvider,
   businessAccountsKey,
   type CreatedBusinessAccount,
-  checkWhatsAppSetup,
   useBusinessAccounts,
 } from "./connectors.businessapi";
 import { ConnectBusinessDialog } from "./connectors.businessdialogs";
@@ -34,22 +33,29 @@ import {
   PROVIDER_LINKS,
   SetupValue,
   StepLinks,
-  WhatsAppWebhookSteps,
   ZALO_APP_LINKS,
   ZaloWebhookSteps,
 } from "./connectors.businesssetup";
-import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
 
 const LISTEN_MS = 5000;
 
-/** The existing connect dialog of a provider, opened from a step, whose new
- *  account the flow keeps for the steps after it. */
-function useConnectDialog(provider: BusinessProvider) {
+/** The existing connect dialog of a provider, opened from a step. The new
+ *  account's id goes to the address through `onConnected`; what only the
+ *  connect answers, such as the verify token, is kept here while it lasts. */
+export function useConnectDialog(
+  provider: BusinessProvider,
+  onConnected: (id: string) => void,
+) {
   const qc = useQueryClient();
   const roster = useRoster("team", true);
   const teams = (roster.data ?? []).filter(isTeam);
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<CreatedBusinessAccount | null>(null);
+  const keep = (account: CreatedBusinessAccount) => {
+    setCreated(account);
+    void qc.invalidateQueries({ queryKey: businessAccountsKey(provider) });
+    onConnected(account.id);
+  };
   const dialog = open && (
     <ConnectBusinessDialog
       provider={provider}
@@ -57,113 +63,54 @@ function useConnectDialog(provider: BusinessProvider) {
       onClose={() => setOpen(false)}
       onCreated={(account) => {
         setOpen(false);
-        setCreated(account);
-        void qc.invalidateQueries({ queryKey: businessAccountsKey(provider) });
+        keep(account);
       }}
     />
   );
-  return { roster, created, open: () => setOpen(true), dialog };
+  return { roster, teams, created, keep, open: () => setOpen(true), dialog };
 }
 
-/** Connect with Meta or by hand, the webhook, then a test message. */
-export function WhatsAppFlow({
-  step,
-  nav,
-}: Readonly<{ step: number; nav: StepNav }>) {
-  const t = useT();
-  const connect = useConnectDialog("whatsapp");
-  const { created } = connect;
-  let body = null;
-  if (step === 0 && created) {
-    body = <WhatsAppConfirmed created={created} nav={nav} />;
-  } else if (step === 0) {
-    body = (
-      <>
-        <WhatsAppConnectChoice onManual={connect.open} />
-        <RosterFailedLine kind="team" roster={connect.roster} />
-        <StepActions
-          nav={nav}
-          waitFor={t("addChannel.whatsapp.connectFirst")}
-        />
-      </>
-    );
-  } else if (created && step === 1) {
-    body = (
-      <>
-        <WhatsAppWebhookSteps
-          webhookUrl={created.webhookUrl}
-          verifyToken={created.verifyToken}
-        />
-        <StepActions nav={nav} />
-      </>
-    );
-  } else if (created) {
-    body = (
-      <AccountFirstMessage
-        provider="whatsapp"
-        id={created.id}
-        nav={nav}
-        send={(name) => t("addChannel.whatsapp.send", { number: name })}
-      />
-    );
-  }
-  return (
-    <>
-      {body}
-      {connect.dialog}
-    </>
-  );
-}
-
-/** What Meta confirmed on connect, and the existing setup check to ask again.
- *  The way on holds while a check runs or after one failed. */
-function WhatsAppConfirmed({
-  created,
-  nav,
-}: Readonly<{ created: CreatedBusinessAccount; nav: StepNav }>) {
-  const t = useT();
-  const check = useQuery({
-    queryKey: ["whatsapp-setup", created.id],
-    queryFn: () => checkWhatsAppSetup(created.id),
-    initialData: created.setup,
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
+/** The account the address names, once the provider's list has it. A list
+ *  read without it means the account went, and the steps start again. */
+export function useFlowAccount(
+  provider: BusinessProvider,
+  id: string | undefined,
+  listening: boolean,
+) {
+  const list = useBusinessAccounts(provider, {
+    refetchInterval: listening ? LISTEN_MS : undefined,
   });
-  const facts = check.data && !check.isError ? check.data : undefined;
-  return (
-    <>
-      {facts && <WhatsAppSetupFacts setup={facts} />}
-      <ErrorLine error={!check.isFetching && check.isError && check.error} />
-      <div>
-        <Button
-          pending={check.isFetching}
-          onClick={() => {
-            void check.refetch();
-          }}
-        >
-          {t("connectors.whatsapp.checkAgain")}
-        </Button>
-      </div>
-      <StepActions
-        nav={nav}
-        waitFor={settledAnswer(check) ? undefined : t("addChannel.fixFirst")}
-      />
-    </>
-  );
+  const row = id
+    ? list.data?.data.find((account) => account.id === id)
+    : undefined;
+  return { list, row, gone: Boolean(id) && list.isSuccess && !row };
+}
+
+/** An instant a provider's check reached Margince, as the reader reads time. */
+export function useStepTime() {
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  return (instant: string) => formatDateTime(instant, locale, zone);
 }
 
 /** Zalo's own order: the app and its domain, the webhook, which makes Zalo
  *  show the OA secret key, then the tokens and the values, then a test. */
 export function ZaloFlow({
   step,
+  place,
   nav,
-}: Readonly<{ step: number; nav: StepNav }>) {
+}: Readonly<{ step: number; place: FlowPlace; nav: StepNav }>) {
   const t = useT();
-  const connect = useConnectDialog("zalo-oa");
-  const { created } = connect;
-  const list = useBusinessAccounts("zalo-oa");
+  const connect = useConnectDialog("zalo-oa", (id) => nav.connected(id));
+  const { list, row, gone } = useFlowAccount(
+    "zalo-oa",
+    place.account,
+    step === 1,
+  );
+  const created =
+    connect.created?.id === place.account ? connect.created : undefined;
+  // The account just created stays until a read names it, which may come later.
+  const id = gone && !created ? undefined : place.account;
   const webhookUrl = list.data?.webhookUrl;
   let body = null;
   if (step === 0) {
@@ -188,30 +135,36 @@ export function ZaloFlow({
             />
           }
         />
+        <WebhookReached
+          loaded={list.isSuccess}
+          reachedAt={list.data?.webhookReachedAt}
+        />
         <ErrorLine error={list.isError && list.error} />
         <StepActions nav={nav} />
       </>
     );
-  } else if (step === 2) {
+  } else if (step === 2 || !id) {
     body = (
       <>
-        {created ? (
-          <ZaloValuesChecked officialAccount={created.officialAccount} />
+        {id ? (
+          <ZaloValuesChecked
+            officialAccount={created?.officialAccount ?? row?.name}
+          />
         ) : (
           <ZaloConnectSteps onEnter={connect.open} />
         )}
         <RosterFailedLine kind="team" roster={connect.roster} />
         <StepActions
           nav={nav}
-          waitFor={created ? undefined : t("addChannel.zalo.connectFirst")}
+          waitFor={id ? undefined : t("addChannel.zalo.connectFirst")}
         />
       </>
     );
-  } else if (created) {
+  } else {
     body = (
       <AccountFirstMessage
         provider="zalo-oa"
-        id={created.id}
+        id={id}
         nav={nav}
         send={(name) => t("addChannel.zalo.send", { name })}
       />
@@ -329,7 +282,7 @@ function ZaloConnectSteps({ onEnter }: Readonly<{ onEnter: () => void }>) {
 }
 
 /** Waits on the account's own receipt and filing times. */
-function AccountFirstMessage({
+export function AccountFirstMessage({
   provider,
   id,
   nav,
@@ -374,5 +327,45 @@ function AccountFirstMessage({
         }
       />
     </>
+  );
+}
+
+/**
+ * Ticked once an unsigned check reached the webhook after this step opened.
+ * The URL serves every Official Account, so an older check may be another
+ * setup's: only a newer one than the step's start counts.
+ */
+function WebhookReached({
+  loaded,
+  reachedAt,
+}: Readonly<{ loaded: boolean; reachedAt?: string | null }>) {
+  const baseline = useBaseline(loaded, () => reachedAt ?? null);
+  const fresh = baseline !== undefined && reachedAt && reachedAt !== baseline;
+  return <ZaloReachLine reachedAt={fresh ? reachedAt : undefined} />;
+}
+
+/** Whether Zalo's check reached the webhook, as one live line. */
+export function ZaloReachLine({ reachedAt }: Readonly<{ reachedAt?: string }>) {
+  const t = useT();
+  const time = useStepTime();
+  return (
+    <div aria-live="polite">
+      <Checklist label={t("addChannel.step.webhook")}>
+        {reachedAt ? (
+          <ChecklistStep
+            state="done"
+            title={t("addChannel.zalo.reached", { time: time(reachedAt) })}
+            caption={t("addChannel.zalo.reachedHelp")}
+          />
+        ) : (
+          <ChecklistStep
+            state="waiting"
+            waitingLabel={t("addChannel.listening")}
+            title={t("addChannel.zalo.waitReach")}
+            caption={t("addChannel.zalo.waitReachHelp")}
+          />
+        )}
+      </Checklist>
+    </div>
   );
 }

@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useMemo } from "react";
+import {
+  currentParams,
+  type UrlParams,
+  useAddressWriters,
+  useUrlParams,
+} from "../../lib/urlstate";
+import {
+  CHANNEL_STEPS,
+  type ConnectedVia,
+  CUSTOMER_CHANNELS,
+  type CustomerChannel,
+  type StepId,
+  stepAfterConnect,
+} from "./connectors.addchannel.model";
+
+/** The dial Meta's login returns with: ready, denied or failed. The backend
+ *  writes it, so its spelling is the redirect's. */
+export const SIGNUP_DIAL = "whatsapp_signup";
+
+/** The flow's place in the page address, so a reload, a shared link and
+ *  Meta's return open the same step. `add_from` is present while it is open. */
+export const FLOW_DIALS = {
+  from: "add_from",
+  channel: "add_channel",
+  step: "add_step",
+  account: "add_account",
+  via: "add_via",
+} as const;
+
+/** Who draws the open flow: the page's Add customer channel button, or the
+ *  card whose Set up opened it, so focus returns where it left. */
+export const FLOW_OPENERS = [
+  "button",
+  "whatsapp",
+  "zalo-oa",
+  "telegram",
+] as const;
+export type FlowOpener = (typeof FLOW_OPENERS)[number];
+
+export type SignupOutcome = "ready" | "denied" | "failed";
+const SIGNUP_OUTCOMES: readonly SignupOutcome[] = ["ready", "denied", "failed"];
+
+export type FlowPlace = Readonly<{
+  from: FlowOpener;
+  /** Absent, with `step`, while the reader chooses the channel. */
+  channel?: CustomerChannel;
+  step?: StepId;
+  account?: string;
+  via?: ConnectedVia;
+  /** Meta's answer, on the connect step it returned to. */
+  signup?: SignupOutcome;
+}>;
+
+function oneOf<T extends string>(
+  values: readonly T[],
+  value: string | undefined,
+): T | undefined {
+  return values.find((candidate) => candidate === value);
+}
+
+const META_RETURN = {
+  from: "whatsapp",
+  channel: "whatsapp",
+  step: "connect",
+} as const satisfies FlowPlace;
+
+/** The address without Meta's answer. The flow it opened gets dials of its
+ *  own first, so a move after the return keeps it open. */
+function withoutSignup(params: UrlParams): Map<string, string> {
+  const next = new Map(params);
+  if (next.delete(SIGNUP_DIAL) && !next.has(FLOW_DIALS.from)) {
+    next.set(FLOW_DIALS.from, META_RETURN.from);
+    next.set(FLOW_DIALS.channel, META_RETURN.channel);
+    next.set(FLOW_DIALS.step, META_RETURN.step);
+  }
+  return next;
+}
+
+/** The open flow the address names, or undefined while it is closed. Meta's
+ *  return names no flow, so it opens WhatsApp's connect step on its card. A
+ *  channel without a step of its own is the choice. */
+export function readPlace(params: UrlParams): FlowPlace | undefined {
+  const signup = oneOf(SIGNUP_OUTCOMES, params.get(SIGNUP_DIAL));
+  const from = oneOf(FLOW_OPENERS, params.get(FLOW_DIALS.from));
+  if (!from && signup) return { ...META_RETURN, signup };
+  if (!from) return undefined;
+  const channel = oneOf(CUSTOMER_CHANNELS, params.get(FLOW_DIALS.channel));
+  const step =
+    channel && oneOf(CHANNEL_STEPS[channel], params.get(FLOW_DIALS.step));
+  return {
+    from,
+    ...(step ? { channel, step } : {}),
+    account: params.get(FLOW_DIALS.account),
+    via: oneOf(["meta"], params.get(FLOW_DIALS.via)),
+    signup,
+  };
+}
+
+/**
+ * The address with the flow on `channel`, or on the choice when there is
+ * none. An account connected earlier on the same channel is resumed at its
+ * next unfinished step; any other channel starts at its first.
+ */
+function onChannel(
+  params: UrlParams,
+  channel: CustomerChannel | undefined,
+): Map<string, string> {
+  const next = new Map(params);
+  next.delete(SIGNUP_DIAL);
+  const kept = oneOf(CUSTOMER_CHANNELS, next.get(FLOW_DIALS.channel));
+  const resumed = channel ?? kept;
+  if (resumed && resumed === kept && next.has(FLOW_DIALS.account)) {
+    const via = oneOf(["meta"], next.get(FLOW_DIALS.via));
+    next.set(FLOW_DIALS.step, stepAfterConnect(resumed, via));
+    return next;
+  }
+  next.delete(FLOW_DIALS.account);
+  next.delete(FLOW_DIALS.via);
+  if (channel) {
+    next.set(FLOW_DIALS.channel, channel);
+    next.set(FLOW_DIALS.step, CHANNEL_STEPS[channel][0] ?? "connect");
+  } else {
+    next.delete(FLOW_DIALS.channel);
+    next.delete(FLOW_DIALS.step);
+  }
+  return next;
+}
+
+export function openedAt(
+  params: UrlParams,
+  from: FlowOpener,
+  channel?: CustomerChannel,
+): UrlParams {
+  const next = onChannel(params, channel);
+  next.set(FLOW_DIALS.from, from);
+  return next;
+}
+
+/** The flow on another step, or back on the choice. The choice keeps a
+ *  connected account, so choosing its channel again resumes it. */
+export type FlowMove =
+  | Readonly<{ choose: CustomerChannel | null }>
+  | Readonly<{ step: StepId; account?: string; via?: ConnectedVia }>;
+
+export function movedTo(params: UrlParams, move: FlowMove): UrlParams {
+  const next = withoutSignup(params);
+  if ("choose" in move && move.choose) return onChannel(next, move.choose);
+  if ("choose" in move) {
+    next.delete(FLOW_DIALS.step);
+    return next;
+  }
+  next.set(FLOW_DIALS.step, move.step);
+  if (move.account) next.set(FLOW_DIALS.account, move.account);
+  if (move.via) next.set(FLOW_DIALS.via, move.via);
+  return next;
+}
+
+/** A closed flow keeps its channel and account, so opening it again resumes
+ *  them; a finished one leaves nothing behind. */
+export function closedAt(params: UrlParams, finished: boolean): UrlParams {
+  const next = new Map(params);
+  const dropped = finished
+    ? Object.values(FLOW_DIALS)
+    : [FLOW_DIALS.from, FLOW_DIALS.step];
+  for (const dial of [...dropped, SIGNUP_DIAL]) next.delete(dial);
+  return next;
+}
+
+/** The flow's place and its one set of writers. Each write builds on the
+ *  address as it is now, not on the render's copy. */
+export function useFlowAddress() {
+  const [params] = useUrlParams();
+  const { replaceParams } = useAddressWriters();
+  const place = useMemo(() => readPlace(params), [params]);
+  return {
+    place,
+    open: (from: FlowOpener, channel?: CustomerChannel) =>
+      replaceParams(openedAt(currentParams(), from, channel)),
+    move: (move: FlowMove) => replaceParams(movedTo(currentParams(), move)),
+    close: () => replaceParams(closedAt(currentParams(), false)),
+    finish: () => replaceParams(closedAt(currentParams(), true)),
+  };
+}

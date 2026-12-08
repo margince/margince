@@ -51473,6 +51473,14 @@ components:
             `--public-base-url` when that is unset. Absent while neither is set. It is
             returned with no account connected, because Zalo shows an Official Account's secret key only
             after this URL is saved in the Zalo app.
+        webhookReachedAt:
+          type: [string, 'null']
+          format: date-time
+          readOnly: true
+          description: >-
+            When an unsigned request Margince accepts, such as the check Zalo sends when the URL is
+            saved, last reached `webhookUrl`. The URL serves every Official Account, so this is one
+            moment for the installation. Kept for 24 hours; null when no such request arrived in that time.
     CreateZaloOAConnectionRequest:
       type: object
       required: [oaId, appId, displayName, appSecret, oaSecretKey, accessToken, refreshToken, readerTeamId]
@@ -51600,6 +51608,7 @@ components:
         refusedDeliveries: { type: integer, minimum: 0, readOnly: true, description: 'Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded.' }
         refusedSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First recorded refusal counted in `refusedDeliveries`. }
         lastRefusedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent recorded refusal naming this number. }
+        webhookVerifiedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When Meta last checked the callback URL with this number''s verify token and got the challenge back. A connect through Embedded Signup makes Meta check it before it subscribes the number. Kept for 24 hours; null when no check reached Margince in that time.' }
         id: { type: string, format: uuid }
         wabaId: { type: string, description: The WhatsApp Business Account id. }
         phoneNumberId: { type: string, description: 'Meta''s id of the phone number, the key a webhook item is matched to its connection by.' }

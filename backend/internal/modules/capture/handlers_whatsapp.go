@@ -37,8 +37,8 @@ const whatsappWebhookPath = "/v1/channel-events/whatsapp"
 // it, because storing an item and queuing its filing cross into the job queue.
 type WhatsAppEventReceiver interface {
 	// Challenge returns the hub.challenge to echo when hub.verify_token is the
-	// verify token of a connected number.
-	Challenge(ctx context.Context, query url.Values) (string, error)
+	// verify token of a connected number, and that number's connection.
+	Challenge(ctx context.Context, query url.Values) (string, ids.UUID, error)
 	// Receive checks signature (the X-Hub-Signature-256 header) of body against the
 	// connected numbers' app secrets and stores the items that verify.
 	Receive(ctx context.Context, body []byte, signature string) (crmcontracts.WhatsAppWebhookReceipt, error)
@@ -49,6 +49,7 @@ type WhatsAppEventReceiver interface {
 type WhatsAppEventHandlers struct {
 	receiver WhatsAppEventReceiver
 	gate     webhookGate
+	checks   SetupChecks
 }
 
 // NewWhatsAppEventHandlers wires the transport over the receiver.
@@ -63,17 +64,24 @@ func whatsAppEventHandlersOn(receiver WhatsAppEventReceiver, newLimiter func(str
 	}
 }
 
+// WithSetupChecks returns a copy that records each verification that matched.
+func (h WhatsAppEventHandlers) WithSetupChecks(checks SetupChecks) WhatsAppEventHandlers {
+	h.checks = checks
+	return h
+}
+
 // VerifyWhatsAppWebhook answers Meta's subscription check with the challenge as
 // plain text.
 func (h WhatsAppEventHandlers) VerifyWhatsAppWebhook(w http.ResponseWriter, r *http.Request, _ crmcontracts.VerifyWhatsAppWebhookParams) {
 	if !h.gate.allow(w, r) {
 		return
 	}
-	challenge, err := h.receiver.Challenge(r.Context(), r.URL.Query())
+	challenge, connection, err := h.receiver.Challenge(r.Context(), r.URL.Query())
 	if err != nil {
 		h.gate.fail(w, r, err)
 		return
 	}
+	h.checks.mark(r.Context(), whatsappVerifiedKey(connection))
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
@@ -121,14 +129,14 @@ func (h ChannelHandlers) CreateWhatsAppConnection(w http.ResponseWriter, r *http
 			return
 		}
 		wired := wireWhatsAppSetup(setup)
-		out = crmcontracts.WhatsAppConnectionCreated{Connection: h.wireWhatsAppConnection(conn), VerifyToken: verifyToken, Setup: &wired}
+		out = crmcontracts.WhatsAppConnectionCreated{Connection: h.wireWhatsAppConnection(r.Context(), conn), VerifyToken: verifyToken, Setup: &wired}
 	} else {
 		conn, verifyToken, err := h.store.ConnectWhatsApp(r.Context(), in)
 		if err != nil {
 			writeChannelErr(w, r, err)
 			return
 		}
-		out = crmcontracts.WhatsAppConnectionCreated{Connection: h.wireWhatsAppConnection(conn), VerifyToken: verifyToken}
+		out = crmcontracts.WhatsAppConnectionCreated{Connection: h.wireWhatsAppConnection(r.Context(), conn), VerifyToken: verifyToken}
 	}
 	httperr.WriteJSON(w, http.StatusCreated, out)
 }
@@ -145,7 +153,7 @@ func (h ChannelHandlers) ListWhatsAppConnections(w http.ResponseWriter, r *http.
 	}
 	data := make([]crmcontracts.WhatsAppConnection, 0, len(conns))
 	for _, c := range conns {
-		data = append(data, h.wireWhatsAppConnection(c))
+		data = append(data, h.wireWhatsAppConnection(r.Context(), c))
 	}
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppConnectionListResponse{Data: data})
 }
@@ -162,11 +170,12 @@ func (h ChannelHandlers) DisconnectWhatsAppConnection(w http.ResponseWriter, r *
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h ChannelHandlers) wireWhatsAppConnection(c WhatsAppConnection) crmcontracts.WhatsAppConnection {
+func (h ChannelHandlers) wireWhatsAppConnection(ctx context.Context, c WhatsAppConnection) crmcontracts.WhatsAppConnection {
 	return crmcontracts.WhatsAppConnection{
 		Id:             openapi_types.UUID(c.ID),
 		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
 		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt,
+		WebhookVerifiedAt:  h.setup.last(ctx, whatsappVerifiedKey(c.ID)),
 		WabaId:             c.WABAID,
 		PhoneNumberId:      c.PhoneNumberID,
 		DisplayPhoneNumber: c.DisplayPhone,
@@ -201,5 +210,5 @@ func (h ChannelHandlers) UpdateWhatsAppConnectionVisibility(w http.ResponseWrite
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, h.wireWhatsAppConnection(conn))
+	httperr.WriteJSON(w, http.StatusOK, h.wireWhatsAppConnection(r.Context(), conn))
 }

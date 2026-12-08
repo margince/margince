@@ -77419,6 +77419,9 @@ type WhatsAppConnection struct {
 
 	// WebhookUrl Configured public webhook URL. Absent until the operator configures a public API origin.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
+
+	// WebhookVerifiedAt When Meta last checked the callback URL with this number's verify token and got the challenge back. A connect through Embedded Signup makes Meta check it before it subscribes the number. Kept for 24 hours; null when no check reached Margince in that time.
+	WebhookVerifiedAt *time.Time `json:"webhookVerifiedAt,omitempty"`
 }
 
 // WhatsAppConnectionMailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
@@ -79555,6 +79558,9 @@ type ZaloOAConnectionStatus string
 // ZaloOAConnectionListResponse defines model for ZaloOAConnectionListResponse.
 type ZaloOAConnectionListResponse struct {
 	Data []ZaloOAConnection `json:"data"`
+
+	// WebhookReachedAt When an unsigned request Margince accepts, such as the check Zalo sends when the URL is saved, last reached `webhookUrl`. The URL serves every Official Account, so this is one moment for the installation. Kept for 24 hours; null when no such request arrived in that time.
+	WebhookReachedAt *time.Time `json:"webhookReachedAt,omitempty"`
 
 	// WebhookUrl Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`

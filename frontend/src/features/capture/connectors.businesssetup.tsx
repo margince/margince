@@ -3,7 +3,6 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
-import { api } from "../../api/client";
 import { Button, Modal } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import {
@@ -17,11 +16,12 @@ import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { VENDOR_CONSOLE } from "../../lib/oauth-app";
-import { problemMessageOf, unwrap } from "../../lib/problem";
-import type {
-  BusinessAccount,
-  BusinessProvider,
-  WhatsAppSetup,
+import { problemMessageOf } from "../../lib/problem";
+import {
+  type BusinessAccount,
+  type BusinessProvider,
+  revealWhatsAppVerifyToken,
+  type WhatsAppSetup,
 } from "./connectors.businessapi";
 import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
 import "./connectors.css";
@@ -376,6 +376,30 @@ export function BusinessSetupGuide({
   );
 }
 
+/** A number's verify token, read on the admin's press, never on render: the
+ *  read is an admin's reveal of a secret. */
+export function useVerifyTokenReveal(id: string) {
+  const t = useT();
+  const verification = useMutation({
+    mutationFn: revealWhatsAppVerifyToken,
+    gcTime: 0,
+  });
+  return {
+    verifyToken: verification.data,
+    revealToken: (
+      <Button
+        pending={verification.isPending}
+        onClick={() => verification.mutate(id)}
+      >
+        {t("connectors.business.showVerifyToken")}
+      </Button>
+    ),
+    error: verification.isError
+      ? problemMessageOf(verification.error, t)
+      : null,
+  };
+}
+
 export function BusinessSetupDialog({
   provider,
   account,
@@ -385,34 +409,15 @@ export function BusinessSetupDialog({
   account: BusinessAccount;
   onClose: () => void;
 }>) {
-  const t = useT();
-  const verification = useMutation({
-    mutationFn: async (id: string) =>
-      unwrap(
-        await api.GET("/channel-connections/whatsapp/{id}/verification", {
-          params: { path: { id } },
-          cache: "no-store",
-        }),
-      ),
-    gcTime: 0,
-  });
+  const reveal = useVerifyTokenReveal(account.id);
   return (
     <BusinessSetupGuide
       onClose={onClose}
       provider={provider}
       webhookUrl={account.webhookUrl}
-      verifyToken={verification.data?.verifyToken}
-      revealToken={
-        <Button
-          pending={verification.isPending}
-          onClick={() => verification.mutate(account.id)}
-        >
-          {t("connectors.business.showVerifyToken")}
-        </Button>
-      }
-      error={
-        verification.isError ? problemMessageOf(verification.error, t) : null
-      }
+      verifyToken={reveal.verifyToken}
+      revealToken={reveal.revealToken}
+      error={reveal.error}
     />
   );
 }

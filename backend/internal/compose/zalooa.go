@@ -85,6 +85,6 @@ func WithZaloOAEdge(inserter *jobs.Runner) Option {
 			},
 			MaxAttempts: oneOffJobMaxAttempts,
 			Log:         s.log,
-		}))
+		}).WithSetupChecks(s.setupChecks()))
 	}
 }

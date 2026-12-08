@@ -13800,7 +13800,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "Số vẫn được dùng trong ứng dụng trên điện thoại. Margince không đăng ký lại số.",
   "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
-  "connectors.whatsapp.signupPickTitle": "Chọn số WhatsApp",
   "connectors.whatsapp.signupPickHelp":
     "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
   "connectors.whatsapp.signupConnect": "Kết nối số",
@@ -14143,6 +14142,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.connectFirst": "Kết nối một số trước",
   "addChannel.whatsapp.send":
     "Từ một điện thoại khác, gửi tin nhắn WhatsApp đến {number}.",
+  "addChannel.whatsapp.verified": "Meta đã xác minh Callback URL lúc {time}",
+  "addChannel.whatsapp.verifiedHelp":
+    "Mã xác minh khớp nên Meta có thể gửi tin nhắn của số này đến Margince.",
+  "addChannel.whatsapp.waitVerify": "Đang chờ Meta xác minh Callback URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",
+  "addChannel.whatsapp.signupDone": "Đã kết nối {number} với Meta",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta đã xác minh Callback URL khi đăng ký số này nên không cần dán webhook.",
   "addChannel.zalo.choice":
     "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong OA Admin.",
   "addChannel.zalo.guideLink": "Hướng dẫn thiết lập của Zalo",
@@ -14175,6 +14183,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cặp mã mở tài khoản này, nên hãy kiểm tra đây đúng là tài khoản bạn đang kết nối.",
   "addChannel.zalo.connectFirst": "Nhập giá trị trước",
   "addChannel.zalo.send": "Từ một tài khoản Zalo cá nhân, nhắn đến {name}.",
+  "addChannel.zalo.reached": "Zalo đã đến webhook lúc {time}",
+  "addChannel.zalo.reachedHelp":
+    "Margince đã trả lời lượt kiểm tra URL của Zalo.",
+  "addChannel.zalo.waitReach": "Đang chờ Zalo đến webhook",
+  "addChannel.zalo.waitReachHelp":
+    "Lưu URL trong Zalo. Zalo kiểm tra URL và Margince trả lời.",
 
   "connectors.bot.dispactTitle": "Bot Dispact",
   "connectors.bot.dispactEmptyNote":

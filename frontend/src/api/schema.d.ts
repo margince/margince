@@ -35485,6 +35485,11 @@ export interface components {
              * @description Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
              */
             readonly webhookUrl?: string;
+            /**
+             * Format: date-time
+             * @description When an unsigned request Margince accepts, such as the check Zalo sends when the URL is saved, last reached `webhookUrl`. The URL serves every Official Account, so this is one moment for the installation. Kept for 24 hours; null when no such request arrived in that time.
+             */
+            readonly webhookReachedAt?: string | null;
         };
         CreateZaloOAConnectionRequest: {
             /**
@@ -35644,6 +35649,11 @@ export interface components {
              * @description Most recent recorded refusal naming this number.
              */
             readonly lastRefusedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When Meta last checked the callback URL with this number's verify token and got the challenge back. A connect through Embedded Signup makes Meta check it before it subscribes the number. Kept for 24 hours; null when no check reached Margince in that time.
+             */
+            readonly webhookVerifiedAt?: string | null;
             /** Format: uuid */
             id: string;
             /** @description The WhatsApp Business Account id. */

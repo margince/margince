@@ -22,14 +22,24 @@ import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { AccountFlow } from "./connectors.addchannel.account";
-import { WhatsAppFlow, ZaloFlow } from "./connectors.addchannel.business";
+import {
+  type FlowOpener,
+  type FlowPlace,
+  useFlowAddress,
+} from "./connectors.addchannel.address";
+import { ZaloFlow } from "./connectors.addchannel.business";
 import {
   CHANNEL_STEPS,
   CUSTOMER_CHANNELS,
   type CustomerChannel,
+  STEP_TITLES,
+  type StepId,
+  skippedSteps,
+  stepAfterConnect,
 } from "./connectors.addchannel.model";
 import type { StepNav } from "./connectors.addchannel.parts";
 import { BotFlow } from "./connectors.addchannel.telegram";
+import { WhatsAppFlow } from "./connectors.addchannel.whatsapp";
 import { useBusinessAccounts } from "./connectors.businessapi";
 import { useChannelConnections } from "./connectors.telegram";
 
@@ -75,7 +85,9 @@ const CHANNEL_COPY: Readonly<
 const FLOWS: Readonly<
   Record<
     CustomerChannel,
-    (props: Readonly<{ step: number; nav: StepNav }>) => ReactNode
+    (
+      props: Readonly<{ step: number; place: FlowPlace; nav: StepNav }>,
+    ) => ReactNode
   >
 > = {
   bot: BotFlow,
@@ -91,7 +103,7 @@ export function AddCustomerChannel() {
   const t = useT();
   const canCreate = useCanWrite("channel_connection", "create");
   const canCheck = useCanWrite("channel_connection", "update");
-  const [open, setOpen] = useState(false);
+  const flow = useFlowAddress();
   const bots = useChannelConnections();
   const whatsapp = useBusinessAccounts("whatsapp", { enabled: canCheck });
   const zalo = useBusinessAccounts("zalo-oa", { enabled: canCheck });
@@ -110,13 +122,22 @@ export function AddCustomerChannel() {
       <Button
         variant={first ? "primary" : undefined}
         aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        onClick={() => flow.open("button")}
       >
         <Plus aria-hidden /> {t("addChannel.open")}
       </Button>
-      {open && <AddChannelDialog onClose={() => setOpen(false)} />}
+      {flow.place?.from === "button" && <AddChannelDialog />}
     </>
   );
+}
+
+/** Whether the open flow is drawn by `opener`, and the way to open it there. */
+export function useFlowHeldBy(opener: FlowOpener) {
+  const flow = useFlowAddress();
+  return {
+    held: flow.place?.from === opener,
+    open: (channel: CustomerChannel) => flow.open(opener, channel),
+  };
 }
 
 /** Focus for this dialog opened from a card's Set up row. The dialog reads the
@@ -139,27 +160,28 @@ export function useSetUpFocus() {
   };
 }
 
+/** The flow over the page address: its channel, step and account are the
+ *  address's dials, and closing it clears them through the address too. The
+ *  opener's own `onClose` follows, for its focus and its lists. */
 export function AddChannelDialog({
   onClose,
   onDone,
-  startWith,
   returnFocusTo,
 }: Readonly<{
-  onClose: () => void;
+  onClose?: () => void;
   /** Runs before onClose when the steps finish with the channel connected. */
   onDone?: () => void;
-  /** Opens on that channel's first step, as a provider panel's Connect does. */
-  startWith?: CustomerChannel;
   returnFocusTo?: () => HTMLElement | null;
 }>) {
   const t = useT();
   const toast = useToast();
   const titleId = useId();
-  const [picked, setPicked] = useState<CustomerChannel | "">(startWith ?? "");
-  const [channel, setChannel] = useState<CustomerChannel | null>(
-    startWith ?? null,
-  );
-  const [step, setStep] = useState(0);
+  const flow = useFlowAddress();
+  const place = flow.place;
+  const channel = place?.channel;
+  const [picked, setPicked] = useState<CustomerChannel | "">(channel ?? "");
+  const steps = channel ? CHANNEL_STEPS[channel] : [];
+  const step = place?.step ? steps.indexOf(place.step) : 0;
   // Each step replaces the controls under the press that moved it, so focus
   // goes to the title, as in the mail connect flow.
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -169,29 +191,47 @@ export function AddChannelDialog({
     if (seen.current !== now) headingRef.current?.focus();
     seen.current = now;
   }, [channel, step]);
-  const Flow = channel && FLOWS[channel];
-  const steps = channel ? CHANNEL_STEPS[channel] : [];
+  if (!place) return null;
+  const close = () => {
+    flow.close();
+    onClose?.();
+  };
+  const skipped = channel ? skippedSteps(channel, place.via) : [];
+  const walk = (by: 1 | -1): StepId | undefined => {
+    let at = step + by;
+    while (steps[at] && skipped.includes(steps[at] as StepId)) at += by;
+    return steps[at];
+  };
   const nav: StepNav = {
     back: () => {
-      if (step === 0) setChannel(null);
-      else setStep(step - 1);
+      const previous = walk(-1);
+      flow.move(previous ? { step: previous } : { choose: null });
     },
-    next: () => setStep(step + 1),
+    next: () => {
+      const following = walk(1);
+      if (following) flow.move({ step: following });
+    },
+    connected: (account, via) => {
+      const onward = via && channel && stepAfterConnect(channel, via);
+      flow.move({ step: onward || (place.step ?? "connect"), account, via });
+    },
     done: (proved) => {
       if (channel && proved) {
         toast.show(
           t("addChannel.live", { channel: t(CHANNEL_COPY[channel].name) }),
         );
       }
+      flow.finish();
       onDone?.();
-      onClose();
+      onClose?.();
     },
     last: step === steps.length - 1,
   };
+  const Flow = channel && FLOWS[channel];
   return (
     <Modal
       open
-      onClose={onClose}
+      onClose={close}
       labelledBy={titleId}
       intent="form"
       returnFocusTo={returnFocusTo}
@@ -208,18 +248,15 @@ export function AddChannelDialog({
       <div className="form-stack">
         {Flow ? (
           <>
-            <StepTrail steps={steps} step={step} />
-            <Flow step={step} nav={nav} />
+            <StepTrail steps={steps} step={step} skipped={skipped} />
+            <Flow step={step} place={place} nav={nav} />
           </>
         ) : (
           <ChannelChoice
             value={picked}
             onChange={setPicked}
-            onCancel={onClose}
-            onNext={(chosen) => {
-              setChannel(chosen);
-              setStep(0);
-            }}
+            onCancel={close}
+            onNext={(chosen) => flow.move({ choose: chosen })}
           />
         )}
       </div>
@@ -231,15 +268,24 @@ export function AddChannelDialog({
 function StepTrail({
   steps,
   step,
-}: Readonly<{ steps: readonly MessageKey[]; step: number }>) {
+  skipped,
+}: Readonly<{
+  steps: readonly StepId[];
+  step: number;
+  /** Steps this account has no need of, done once the flow is past them. */
+  skipped: readonly StepId[];
+}>) {
   const t = useT();
   return (
     <Checklist variant="inline" label={t("addChannel.progress")}>
-      {steps.map((key, index) => {
+      {steps.map((id, index) => {
         let state: "done" | "current" | "open" = "open";
         if (index < step) state = "done";
         else if (index === step) state = "current";
-        return <ChecklistStep key={key} state={state} title={t(key)} />;
+        else if (skipped.includes(id)) state = "done";
+        return (
+          <ChecklistStep key={id} state={state} title={t(STEP_TITLES[id])} />
+        );
       })}
     </Checklist>
   );

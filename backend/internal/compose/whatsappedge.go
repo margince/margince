@@ -49,6 +49,6 @@ func WithWhatsAppEdge(inserter *jobs.Runner) Option {
 			},
 			MaxAttempts: oneOffJobMaxAttempts,
 			Log:         s.log,
-		})
+		}).WithSetupChecks(s.setupChecks())
 	}
 }
