@@ -59,12 +59,18 @@ func TestAPartnersMailWeighsTheEmployersDealAndTheirSeatTogether(t *testing.T) {
 		name, about, subject string
 		want                 func(p employerWorld) []ids.UUID
 	}{
-		{"rollout feedback", "Warehouse rollout", "Example Retail warehouse rollout feedback",
-			func(p employerWorld) []ids.UUID { return []ids.UUID{p.rollout} }},
-		{"training feedback", "Partner training", "Partner training feedback",
-			func(p employerWorld) []ids.UUID { return []ids.UUID{p.training} }},
-		{"neither", "", "Holiday greetings",
-			func(employerWorld) []ids.UUID { return nil }},
+		{
+			"rollout feedback", "Warehouse rollout", "Example Retail warehouse rollout feedback",
+			func(p employerWorld) []ids.UUID { return []ids.UUID{p.rollout} },
+		},
+		{
+			"training feedback", "Partner training", "Partner training feedback",
+			func(p employerWorld) []ids.UUID { return []ids.UUID{p.training} },
+		},
+		{
+			"neither", "", "Holiday greetings",
+			func(employerWorld) []ids.UUID { return nil },
+		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
