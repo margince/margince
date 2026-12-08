@@ -24,12 +24,13 @@ package gates
 
 import (
 	"go/ast"
-	"go/parser"
 	"go/token"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
 // readerStateFilter matches a statement that filters rows by what a reader set
@@ -45,8 +46,8 @@ func TestEveryReaderSetAsideReadIsTheSharedPredicate(t *testing.T) {
 	t.Parallel()
 	var inOwner int
 	for _, root := range []string{"internal", "../extensions"} {
-		for path, src := range goSourcesUnder(t, root) {
-			file, err := parser.ParseFile(token.NewFileSet(), path, src, parser.SkipObjectResolution)
+		for path := range goSourcesUnder(t, root) {
+			file, err := gatekit.ParseFile(path, 0)
 			if err != nil {
 				t.Fatalf("parsing %s: %v", path, err)
 			}

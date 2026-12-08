@@ -167,11 +167,11 @@ func isProductTypeScript(path string) bool {
 
 func TestTheFrontendImportGrammarMirrorsTheImporter(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile(frontendImportGrammar)
+	raw, err := gatekit.ReadText(frontendImportGrammar)
 	if err != nil {
 		t.Fatalf("read %s: %v", frontendImportGrammar, err)
 	}
-	source := string(raw)
+	source := raw
 	connector, importOrder := importerGrammar(t)
 	for _, mirror := range []struct{ name, server, cost string }{
 		{"IMPORT_NAMESPACE", provenance.ReservedSourceSystemPrefix, "an imported record would read as typed by the administrator who ran the import"},
@@ -213,12 +213,12 @@ func TestTheImportNamespaceIsTypedOnceInTheFrontend(t *testing.T) {
 		if entry.IsDir() || !isProductTypeScript(path) {
 			return nil
 		}
-		body, readErr := gatekit.ReadFile(path)
+		body, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}
 		walked++
-		if n := namespaceCopies(string(body), provenance.ReservedSourceSystemPrefix); n > 0 {
+		if n := namespaceCopies(body, provenance.ReservedSourceSystemPrefix); n > 0 {
 			copies[filepath.ToSlash(path)] = n
 		}
 		return nil

@@ -42,11 +42,11 @@ func mountedSlots(root, element string) ([]string, error) {
 			strings.Contains(path, ".test.") || strings.Contains(path, ".stories.") {
 			return nil
 		}
-		source, err := gatekit.ReadFile(path) // #nosec G304 -- a path the walk of the frontend tree produced
+		source, err := gatekit.ReadText(path) // #nosec G304 -- a path the walk of the frontend tree produced
 		if err != nil {
 			return err
 		}
-		found, err := elementSlots(string(source), element)
+		found, err := elementSlots(source, element)
 		if err != nil {
 			return fmt.Errorf("%s: %w", path, err)
 		}

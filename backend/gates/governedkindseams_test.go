@@ -23,11 +23,11 @@ const autoApplyFile = "internal/compose/autoapply.go"
 // The sweep looks for exactly the kinds the applier will admit.
 func TestTheAutoApplySweepScansTheKindsTheApplierAdmits(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile(autoApplyFile)
+	raw, err := gatekit.ReadText(autoApplyFile)
 	if err != nil {
 		t.Fatalf("reading %s: %v", autoApplyFile, err)
 	}
-	src := string(raw)
+	src := raw
 	for _, set := range []string{"approvals.SortedAutoApplyKinds()", "approvals.AutoApplyKinds["} {
 		if !strings.Contains(src, set) {
 			t.Errorf("%s no longer reads %s: the sweep and the applier read "+

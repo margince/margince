@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/customfields"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/deployconfig"
 	"github.com/margince/margince/backend/internal/shared/runtimeenv"
 )
@@ -132,3 +133,10 @@ func WithPasswordLogin(enabled bool) Option {
 // Every send option below records onto s.send and nothing else. After the last
 // option, New's applySendPath gives that one value to the HTTP handlers, and
 // New builds the tool surface over it. So no transport is left without it.
+
+// WithSessionLifetimes sets how long the browser sessions this server opens live.
+func WithSessionLifetimes(lifetimes identity.SessionLifetimes) Option {
+	return func(s *Server, _ *pgxpool.Pool) {
+		s.authHandlers = s.WithSessionLifetimes(lifetimes)
+	}
+}

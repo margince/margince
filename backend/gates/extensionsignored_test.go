@@ -95,7 +95,7 @@ const operatorUnitsFile = "operator-units"
 // operatorUnits reads the operator's list, or nothing when there is none.
 func operatorUnits(t *testing.T) map[string]bool {
 	t.Helper()
-	raw, err := gatekit.ReadFile(filepath.Join("..", "extensions", operatorUnitsFile)) // #nosec G304 -- a fixed path in this tree
+	raw, err := gatekit.ReadText(filepath.Join("..", "extensions", operatorUnitsFile)) // #nosec G304 -- a fixed path in this tree
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -111,7 +111,7 @@ func operatorUnits(t *testing.T) map[string]bool {
 			"committed list would exempt them in every clone", operatorUnitsFile)
 	}
 	out := map[string]bool{}
-	for line := range strings.SplitSeq(string(raw), "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		if name := strings.TrimSpace(line); name != "" {
 			out[name] = true
 		}

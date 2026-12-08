@@ -50,7 +50,7 @@ func productSources(t *testing.T) map[string]string {
 		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, "_gen.go") {
 			return nil
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
@@ -58,7 +58,7 @@ func productSources(t *testing.T) map[string]string {
 		if err != nil {
 			return err
 		}
-		out[filepath.ToSlash(rel)] = string(body)
+		out[filepath.ToSlash(rel)] = body
 		return nil
 	})
 	if err != nil {
@@ -79,11 +79,11 @@ func TestEventTimeSourcesBelongToTheBackendModule(t *testing.T) {
 		if !filepath.IsLocal(path) {
 			t.Fatalf("source %s is outside the backend module", path)
 		}
-		current, err := gatekit.ReadFile(filepath.Join(root, path))
+		current, err := gatekit.ReadText(filepath.Join(root, path))
 		if err != nil {
 			t.Fatalf("reading backend source %s: %v", path, err)
 		}
-		if string(current) != body {
+		if current != body {
 			t.Errorf("source %s differs from the backend module's file", path)
 		}
 	}

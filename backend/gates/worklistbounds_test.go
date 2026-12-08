@@ -74,11 +74,11 @@ func TestTheWorklistsCopyOfALaneBoundMatchesTheLaneItself(t *testing.T) {
 
 func read(t *testing.T, path string) string {
 	t.Helper()
-	body, err := gatekit.ReadFile(path)
+	body, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("read %s: %v", path, err)
 	}
-	return string(body)
+	return body
 }
 
 func number(t *testing.T, body, pattern, where string) int {

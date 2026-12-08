@@ -75,18 +75,18 @@ func holdBothWays(t *testing.T, what string, server []string, browser map[string
 // frontendRefusalsTable is the REFUSALS literal, comments removed.
 func frontendRefusalsTable(t *testing.T) string {
 	t.Helper()
-	source, err := gatekit.ReadFile(frontendImportRefusals)
+	source, err := gatekit.ReadText(frontendImportRefusals)
 	if err != nil {
 		t.Fatalf("reading the frontend refusal table: %v", err)
 	}
 	const marker = "const REFUSALS: Readonly<Record<string, Refusal>> = {"
-	start := indexAfter(string(source), marker)
+	start := indexAfter(source, marker)
 	if start < 0 {
 		t.Fatalf("%s no longer declares REFUSALS as an object literal", frontendImportRefusals)
 	}
-	end := indexAfter(string(source)[start:], "\n};")
+	end := indexAfter(source[start:], "\n};")
 	if end < 0 {
 		t.Fatalf("%s's REFUSALS literal is unterminated", frontendImportRefusals)
 	}
-	return gatekit.TSWithoutComments(string(source)[start : start+end])
+	return gatekit.TSWithoutComments(source[start : start+end])
 }

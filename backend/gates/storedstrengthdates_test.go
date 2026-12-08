@@ -53,7 +53,7 @@ func TestStoredStrengthDatesFoldAsTheLiveRead(t *testing.T) {
 func TestEveryInputOfTheStoredStrengthDatesHasATrigger(t *testing.T) {
 	t.Parallel()
 	raw := headCatalog(t)
-	wiring, err := gatekit.ReadFile("internal/compose/installationcountry.go")
+	wiring, err := gatekit.ReadText("internal/compose/installationcountry.go")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestEveryInputOfTheStoredStrengthDatesHasATrigger(t *testing.T) {
 		t.Fatalf("the census read %v, too little for the strength read", reads)
 	}
 	waived := func(input string) bool {
-		if input == "setting" && !strings.Contains(string(wiring), strengthDatesZoneHook) {
+		if input == "setting" && !strings.Contains(wiring, strengthDatesZoneHook) {
 			return false
 		}
 		return strengthDatesUnwatched.Waived(t, input)

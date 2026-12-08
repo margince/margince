@@ -167,11 +167,11 @@ func periodSitePath(at []string) []string {
 func TestTheAgentToolOffersEveryWindowTheWireDoes(t *testing.T) {
 	t.Parallel()
 	doc := loadContractDocument(t)
-	raw, err := gatekit.ReadFile(filepath.Join("internal", "modules", "agents", "tools_forecast.go"))
+	raw, err := gatekit.ReadText(filepath.Join("internal", "modules", "agents", "tools_forecast.go"))
 	if err != nil {
 		t.Fatalf("reading the forecast tool: %v", err)
 	}
-	tool := string(raw)
+	tool := raw
 	for _, asked := range periodEnumAt(t, doc, []string{"paths", "/forecast", "get"}) {
 		if !strings.Contains(tool, `"`+asked+`"`) {
 			t.Errorf("the wire offers period %q and the agent tool's schema does not — "+

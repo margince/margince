@@ -158,11 +158,11 @@ func composeMaxConnections(t *testing.T, compose string) int {
 
 func readRepoFile(t *testing.T, path string) string {
 	t.Helper()
-	b, err := gatekit.ReadFile(path)
+	b, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	return string(b)
+	return b
 }
 
 // laneConnectionDemand asks the lane's own declaration for the number, by

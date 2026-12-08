@@ -162,14 +162,14 @@ var emailPassthroughs = gatekit.Waive(map[string]string{
 // answering about a set the contract never declared.
 func entrySchemas(t *testing.T) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(emailContractPath)
+	source, err := gatekit.ReadText(emailContractPath)
 	if err != nil {
 		t.Fatalf("reading the contract: %v", err)
 	}
 	var names []string
 	var current string
 	schemaLine := regexp.MustCompile(`^    ([A-Za-z][A-Za-z0-9]*):\s*$`)
-	for line := range strings.SplitSeq(string(source), "\n") {
+	for line := range strings.SplitSeq(source, "\n") {
 		if match := schemaLine.FindStringSubmatch(line); match != nil {
 			current = match[1]
 			continue
@@ -191,7 +191,7 @@ func entrySchemas(t *testing.T) []string {
 // message while naming nothing this gate was looking for.
 func carrierFields(t *testing.T, schemas []string) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(emailContractPath)
+	source, err := gatekit.ReadText(emailContractPath)
 	if err != nil {
 		t.Fatalf("reading the contract: %v", err)
 	}
@@ -216,7 +216,7 @@ func carrierFields(t *testing.T, schemas []string) []string {
 	var fields []string
 	var current string
 	judged := false
-	for line := range strings.SplitSeq(string(source), "\n") {
+	for line := range strings.SplitSeq(source, "\n") {
 		if schemaLine.MatchString(line) {
 			current, judged = "", false
 			continue
@@ -266,11 +266,11 @@ func consumersOf(t *testing.T, schema string, fields []string) []string {
 		if entry.IsDir() || !strings.HasSuffix(path, ".ts") && !strings.HasSuffix(path, ".tsx") {
 			return nil
 		}
-		source, readErr := gatekit.ReadFile(path)
+		source, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}
-		text := string(source)
+		text := source
 		if !strings.Contains(text, needle) && !access.MatchString(text) {
 			return nil
 		}
@@ -365,12 +365,12 @@ func TestAnEmailIsDrawnOnlyByTheCanonicalComponents(t *testing.T) {
 // discharge the obligation.
 func rendersCanonically(t *testing.T, consumer string) bool {
 	t.Helper()
-	source, err := gatekit.ReadFile(filepath.Join(emailFrontendSource, consumer))
+	source, err := gatekit.ReadText(filepath.Join(emailFrontendSource, consumer))
 	if err != nil {
 		t.Fatalf("reading %s: %v", consumer, err)
 	}
 	drew := false
-	for _, body := range topLevelFunctions(string(source)) {
+	for _, body := range topLevelFunctions(source) {
 		// Only a function that DRAWS is asked to draw canonically. One that
 		// reads a message into a value — a mapper building a row model, a
 		// function returning a title string — renders nothing, and the same
@@ -390,7 +390,7 @@ func rendersCanonically(t *testing.T, consumer string) bool {
 	// There is no renderer to attribute it to, and refusing it would fail every
 	// file that names the type in a prop declaration and hands it on.
 	if !drew {
-		return mountsCanonical(string(source))
+		return mountsCanonical(source)
 	}
 	return true
 }

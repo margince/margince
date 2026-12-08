@@ -115,7 +115,7 @@ func TestRenovateRaisesEveryGoPinInOneBranch(t *testing.T) {
 // direction this must not fail.
 func TestTheExtensionHowToPinIsOneRenovateCanFind(t *testing.T) {
 	t.Parallel()
-	doc, err := gatekit.ReadFile(filepath.Join(repoRoot, extensionHowTo))
+	doc, err := gatekit.ReadText(filepath.Join(repoRoot, extensionHowTo))
 	if err != nil {
 		t.Fatalf("reading %s: %v", extensionHowTo, err)
 	}
@@ -124,7 +124,7 @@ func TestTheExtensionHowToPinIsOneRenovateCanFind(t *testing.T) {
 			continue
 		}
 		for _, matchString := range manager.MatchStrings {
-			if goPinNamed(t, matchString).MatchString(string(doc)) {
+			if goPinNamed(t, matchString).MatchString(doc) {
 				return
 			}
 		}
@@ -217,11 +217,11 @@ func assignmentIn(hit []string) string {
 func TestEveryMakefileImagePinIsOneRenovateCanOffer(t *testing.T) {
 	t.Parallel()
 	const makefile = "Makefile"
-	text, err := gatekit.ReadFile(filepath.Join(repoRoot, makefile))
+	text, err := gatekit.ReadText(filepath.Join(repoRoot, makefile))
 	if err != nil {
 		t.Fatalf("reading %s: %v", makefile, err)
 	}
-	pinned := regexp.MustCompile(`(?m)^([A-Z_]+_IMAGE)\s*\?=`).FindAllStringSubmatch(string(text), -1)
+	pinned := regexp.MustCompile(`(?m)^([A-Z_]+_IMAGE)\s*\?=`).FindAllStringSubmatch(text, -1)
 	if len(pinned) == 0 {
 		t.Fatal("no *_IMAGE pin in the Makefile, so this gate reads a corpus that " +
 			"has moved and would pass over every pin there is")
@@ -232,7 +232,7 @@ func TestEveryMakefileImagePinIsOneRenovateCanOffer(t *testing.T) {
 			continue
 		}
 		for _, matchString := range manager.MatchStrings {
-			for _, hit := range goPinNamed(t, matchString).FindAllStringSubmatch(string(text), -1) {
+			for _, hit := range goPinNamed(t, matchString).FindAllStringSubmatch(text, -1) {
 				// The assignment the hit covers, read back from the hit itself.
 				// Asking whether a hit contains a pin name credits the wrong
 				// one. A hit on SBOM_PYTHON_IMAGE contains PYTHON_IMAGE, so a

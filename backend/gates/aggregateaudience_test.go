@@ -45,13 +45,13 @@ var aggregateReaders = map[string]string{
 func TestEveryAggregateAsksTheAudience(t *testing.T) {
 	t.Parallel()
 	for path, why := range aggregateReaders {
-		body, err := gatekit.ReadFile(filepath.Join(strings.Split(path, "/")...))
+		body, err := gatekit.ReadText(filepath.Join(strings.Split(path, "/")...))
 		if err != nil {
 			t.Errorf("reading %s (%s): %v — a named aggregate that moved must be re-pointed here, "+
 				"not dropped, or the rule stops being checked for it", path, why, err)
 			continue
 		}
-		text := string(body)
+		text := body
 		// Either spelling: the shared helper, or the literal for a statement
 		// assembled with positional verbs where a concatenated fragment would
 		// land inside one.

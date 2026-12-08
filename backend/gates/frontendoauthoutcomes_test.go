@@ -54,12 +54,12 @@ var settingsOutcomeKey = regexp.MustCompile(`(?m)^\s*([a-z_]+):\s*(?:\{\s*key:\s
 
 func serverOutcomes(t *testing.T) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(outcomeOwner)
+	source, err := gatekit.ReadText(outcomeOwner)
 	if err != nil {
 		t.Fatalf("reading the outcome owner: %v", err)
 	}
 	var out []string
-	for _, m := range outcomeConst.FindAllStringSubmatch(string(source), -1) {
+	for _, m := range outcomeConst.FindAllStringSubmatch(source, -1) {
 		out = append(out, m[1])
 	}
 	// NOT a tolerated zero: the constants are there, so an empty read means the
@@ -90,11 +90,11 @@ func renderedOutcomes(t *testing.T) (outcomes []string, read string) {
 	}
 	var owners []string
 	for _, path := range paths {
-		source, readErr := gatekit.ReadFile(path)
+		source, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			t.Fatalf("reading %s: %v", path, readErr)
 		}
-		found := settingsOutcomeKey.FindAllStringSubmatch(string(source), -1)
+		found := settingsOutcomeKey.FindAllStringSubmatch(source, -1)
 		if len(found) > 0 {
 			owners = append(owners, path)
 		}
@@ -140,11 +140,11 @@ func TestTheOnboardingPanelsNameOnlyRealOutcomes(t *testing.T) {
 	t.Parallel()
 	server := serverOutcomes(t)
 
-	source, err := gatekit.ReadFile(outcomePanelsMap)
+	source, err := gatekit.ReadText(outcomePanelsMap)
 	if err != nil {
 		t.Fatalf("reading the connect panels: %v", err)
 	}
-	block := string(source)
+	block := source
 	start := strings.Index(block, "PERMANENT_FAILURE_BODY")
 	if start < 0 {
 		t.Fatalf("%s no longer declares PERMANENT_FAILURE_BODY — this gate reads nothing", outcomePanelsMap)

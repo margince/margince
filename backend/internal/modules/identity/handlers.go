@@ -352,7 +352,7 @@ func (h Handlers) Login(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	setSessionCookie(w, session.Token)
+	setSessionCookie(w, session.Token, h.svc.sessionLifetimes().Absolute)
 	setDeviceCookie(w, session.DeviceProof)
 	httperr.WriteJSON(w, http.StatusOK, me)
 }
@@ -400,9 +400,9 @@ func (h Handlers) GetCurrentPrincipal(w http.ResponseWriter, r *http.Request, pa
 // setSessionCookie keeps the cookie until the session's absolute expiry, so
 // closing the browser signs nobody out. Every caller has just opened the
 // session, and the server still checks the idle window and revocation.
-func setSessionCookie(w http.ResponseWriter, token string) {
+func setSessionCookie(w http.ResponseWriter, token string, lifetime time.Duration) {
 	http.SetCookie(w, &http.Cookie{
-		Name: SessionCookieName, Value: token, MaxAge: int(absoluteTTL / time.Second),
+		Name: SessionCookieName, Value: token, MaxAge: int(lifetime / time.Second),
 		Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode,
 	})
 }

@@ -91,7 +91,7 @@ var countable = regexp.MustCompile(`(?i)\b(?:bounded capabilit\w*|modules?|exten
 // true/false, the gate restated the same `numberWord && countable` scan inline,
 // and the two were free to drift.
 func tallyParagraphs(path string) ([]prosePara, error) {
-	raw, err := gatekit.ReadFile(path)
+	raw, err := gatekit.ReadText(path)
 	if err != nil {
 		// Returned, never swallowed. Answering "no tallies" for a file nobody
 		// could read is the same PASS a clean file gets, which is the one way
@@ -99,7 +99,7 @@ func tallyParagraphs(path string) ([]prosePara, error) {
 		return nil, err
 	}
 	var hits []prosePara
-	for _, para := range prose(string(raw)) {
+	for _, para := range prose(raw) {
 		if numberWord.MatchString(para.text) && countable.MatchString(para.text) {
 			hits = append(hits, para)
 		}

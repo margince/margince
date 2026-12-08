@@ -107,13 +107,13 @@ func noOtherGoFileStatesTheSet(t *testing.T, months []int) {
 			strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, "_gen.go") {
 			return err
 		}
-		src, readErr := gatekit.ReadFile(path)
+		src, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}
 		var found []string
 		for _, spelling := range spellings {
-			if strings.Contains(string(src), spelling) {
+			if strings.Contains(src, spelling) {
 				found = append(found, spelling)
 			}
 		}
@@ -234,14 +234,14 @@ func checkConstraintWindowSet(t *testing.T) []int {
 	sort.Strings(names)
 	var effective string
 	for _, name := range names {
-		src, err := gatekit.ReadFile(backfillCheckGlob + "/" + name)
+		src, err := gatekit.ReadText(backfillCheckGlob + "/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(src), "capture_backfill") {
+		if !strings.Contains(src, "capture_backfill") {
 			continue
 		}
-		if match := windowCheck.FindStringSubmatch(string(src)); match != nil {
+		if match := windowCheck.FindStringSubmatch(src); match != nil {
 			effective = match[1]
 		}
 	}

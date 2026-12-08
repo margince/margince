@@ -326,11 +326,11 @@ func sendSurfaceSources(t *testing.T) map[string]string {
 		if !isSendSurfaceSource(rel) {
 			return nil
 		}
-		raw, readErr := gatekit.ReadFile(file)
+		raw, readErr := gatekit.ReadText(file)
 		if readErr != nil {
 			return readErr
 		}
-		sources[rel] = string(raw)
+		sources[rel] = raw
 		return nil
 	})
 	if walkErr != nil {

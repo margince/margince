@@ -36,12 +36,12 @@ import (
 func TestTheBounceSinkCarriesTheObserverThatStopsTheAddress(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(repoRoot, "backend", "internal", "compose", "capturebounce.go")
-	src, err := gatekit.ReadFile(path)
+	src, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("capturebounce.go no longer exists — this gate names the file that wires "+
 			"delivery reports to the ledger, point it at what replaced it: %v", err)
 	}
-	body := string(src)
+	body := src
 	if !strings.Contains(body, "WithBounceObserver(") {
 		t.Error("newBounceSink builds the comms store without WithBounceObserver. The sink " +
 			"that receives delivery reports would then MARK a bounce and stop nothing: the " +
@@ -73,12 +73,12 @@ func TestTheBounceSinkCarriesTheObserverThatStopsTheAddress(t *testing.T) {
 func TestABounceAlsoReopensTheDutyItFailedToDischarge(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(repoRoot, "backend", "internal", "modules", "consent", "bouncesuppress.go")
-	src, err := gatekit.ReadFile(path)
+	src, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("bouncesuppress.go no longer exists — this gate names the writer that "+
 			"records a dead address, point it at what replaced it: %v", err)
 	}
-	if !strings.Contains(string(src), "MarkNoticeDeliveryFailedTx(") {
+	if !strings.Contains(src, "MarkNoticeDeliveryFailedTx(") {
 		t.Error("recording a dead address no longer reopens the notice cases that message " +
 			"was carrying. A disclosure that bounced leaves its case in `queued`, which " +
 			"claims a message is on its way when it already died — so the case reads as " +
@@ -127,11 +127,11 @@ func filesInserting(dir, literal string) ([]string, error) {
 		if info.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		src, err := gatekit.ReadFile(path)
+		src, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
-		body := string(src)
+		body := src
 		if !strings.Contains(body, "INSERT INTO communication_suppression") {
 			return nil
 		}

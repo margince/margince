@@ -57,13 +57,13 @@ func TestNoStringFlagDefaultsToAnEnvironmentValue(t *testing.T) {
 			if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 				return nil
 			}
-			src, readErr := gatekit.ReadFile(filepath.Clean(path))
+			src, readErr := gatekit.ReadText(filepath.Clean(path))
 			if readErr != nil {
 				return readErr
 			}
 			checked++
 			for _, re := range directEnvFlagDefault {
-				for _, m := range re.FindAllStringSubmatch(string(src), -1) {
+				for _, m := range re.FindAllStringSubmatch(src, -1) {
 					t.Errorf("%s registers a flag whose default is read straight from %s. "+
 						"flag echoes a non-empty default in its usage output, so a mistyped "+
 						"argument prints that value to stderr — a public build log on CI, the "+

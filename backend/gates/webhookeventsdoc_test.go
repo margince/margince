@@ -78,13 +78,13 @@ func TestWebhookEventReferenceMatchesTheContract(t *testing.T) {
 		}
 		return
 	}
-	got, err := gatekit.ReadFile(webhookEventsDoc)
+	got, err := gatekit.ReadText(webhookEventsDoc)
 	if err != nil {
 		t.Fatalf("%s is missing.\nGenerate it with:\n    %s", webhookEventsDoc, regenerateWebhookEvents)
 	}
-	if string(got) != want {
+	if got != want {
 		t.Errorf("%s no longer describes the contract: %s.\nRegenerate with:\n    %s",
-			webhookEventsDoc, firstDifference(string(got), want), regenerateWebhookEvents)
+			webhookEventsDoc, firstDifference(got, want), regenerateWebhookEvents)
 	}
 }
 
