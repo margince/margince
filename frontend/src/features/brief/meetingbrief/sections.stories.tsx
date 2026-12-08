@@ -4,29 +4,26 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { installFetchStub, StoryProviders } from "../../../testing/story-utils";
 import { briefModel, briefReady } from "./fixtures";
-import { Background, BodyPanels, GlanceLine, GoalPanel } from "./sections";
+import { Background, ContextRows, GlanceLine } from "./sections";
 import "./meetingbrief.css";
 
 // The brief's nine sections, out of the drawer.
 //
 // The connected drawer's frames (meetingbrief.stories.tsx) show these inside a
 // Modal, portalled to document.body — which is a fine way to see the drawer
-// and a poor way to see the PANELS: every capture there is the whole sheet at
+// and a poor way to see the ROWS: every capture there is the whole sheet at
 // drawer width. These render the same components inline, which is also
 // what makes them the direct story coverage the render gate asks of each file.
 //
-// The one thing worth reading across the two frames is the TINT. A brief the
-// model wrote is indigo throughout and says so once, on the lead; the
-// deterministic composition over the same records takes the accent on its lead
-// and nothing on the sections, because indigo is a claim about who wrote the
-// words and a composition would be borrowing it.
+// The sections carry no tint in either frame: the head's writer badge says who
+// wrote them, and the rows read as one sheet under the plan.
 
-const meta: Meta<typeof GoalPanel> = {
+const meta: Meta<typeof ContextRows> = {
   title: "Records/Record 360/Meeting brief/Sections",
-  component: GoalPanel,
+  component: ContextRows,
 };
 export default meta;
-type Story = StoryObj<typeof GoalPanel>;
+type Story = StoryObj<typeof ContextRows>;
 
 function sections(brief: typeof briefReady) {
   return () => {
@@ -36,10 +33,9 @@ function sections(brief: typeof briefReady) {
     installFetchStub({});
     return (
       <StoryProviders>
-        <div className="mb-stack" style={{ maxWidth: 665 }}>
+        <div className="mb-sheet" style={{ maxWidth: 800 }}>
           <GlanceLine brief={brief} />
-          <GoalPanel brief={brief} onOpenRecord={() => {}} />
-          <BodyPanels brief={brief} onOpenRecord={() => {}} />
+          <ContextRows brief={brief} onOpenRecord={() => {}} />
           <Background brief={brief} onOpenRecord={() => {}} />
         </div>
       </StoryProviders>
@@ -47,16 +43,15 @@ function sections(brief: typeof briefReady) {
   };
 }
 
-/** Assembled without a model: the lead asks for a move in the accent, and the
- *  five sections under it carry no tint at all. */
+/** Assembled without a model: five label and prose rows, then the background
+ *  behind its disclosure. */
 export const Composed: Story = { render: sections(briefReady) };
 
-/** The model's own brief: indigo on the lead and on every section under it, and
- *  the disclosure badge said once, in the lead's head. */
+/** The model's own brief: the same rows, since the writer is named in the head. */
 export const ModelWritten: Story = { render: sections(briefModel) };
 
-/** The model's brief in the dark theme, where `--aiText` over `--aiLight` is
- *  the pair the dark accent lift moves first. */
+/** The model's brief in the dark theme: the hairlines and secondary labels on
+ *  the dark ground. */
 export const ModelWrittenDark: Story = {
   globals: { theme: "dark" },
   render: sections(briefModel),

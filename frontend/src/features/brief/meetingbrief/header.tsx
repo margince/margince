@@ -1,12 +1,15 @@
-// The brief's header band: which meeting, prepared for whom, and by which
-// writer.
+// The brief's head parts: when the meeting starts, who is in the room, and
+// which writer produced the prose.
 //
 // The start and length come from the brief, which reads them off the meeting
 // record. The subject and participants arrive as props from the opening page.
 
 import type { components } from "../../../api/schema";
-import { Avatar } from "../../../design-system/atoms";
+import { AvatarStack } from "../../../design-system/avatarstack";
+import { activityStartsIn } from "../../../format/activitywhen";
 import { formatNumber } from "../../../format/format";
+import { listFormat } from "../../../format/formatters";
+import { useNow } from "../../../format/now";
 import { useLocale, usePlural, useT } from "../../../i18n";
 import { WrittenBy } from "../../records/record360";
 
@@ -27,71 +30,94 @@ export type PreparedFor = Readonly<{
   companyName?: string;
 }>;
 
-export function BriefHeader({
+// The faces for the room: its participants, or the one contact the brief is
+// prepared for when the opening page knows no more.
+function facesOf(meeting?: MeetingFacts, preparedFor?: PreparedFor) {
+  const participants = meeting?.participants ?? [];
+  if (participants.length > 0) {
+    return participants.map((person) => ({
+      name: person.full_name,
+      identity: person.contact_id,
+    }));
+  }
+  return preparedFor
+    ? [{ name: preparedFor.name, identity: preparedFor.identity }]
+    : [];
+}
+
+// When it starts, for how long, and how soon, as one quiet line over the title.
+export function WhenLine({
+  brief,
+  formatStart,
+}: Readonly<{
+  brief: MeetingBrief;
+  formatStart?: (utcIso: string, precision: OccurredPrecision) => string;
+}>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const now = useNow(60_000);
+  if (!brief.starts_at) {
+    return null;
+  }
+  const precision = brief.starts_precision ?? "instant";
+  const when = formatStart?.(brief.starts_at, precision) ?? brief.starts_at;
+  const minutes =
+    brief.duration_seconds != null && brief.duration_seconds > 0
+      ? Math.round(brief.duration_seconds / 60)
+      : undefined;
+  // Only a start still ahead counts down; a past one is already in the time.
+  const startsIn =
+    Date.parse(brief.starts_at) > now
+      ? activityStartsIn({ at: brief.starts_at, precision }, now, locale)
+      : null;
+  return (
+    <p className="mb-when">
+      <time dateTime={brief.starts_at}>{when}</time>
+      {minutes != null && (
+        <span>
+          {plural("scheduling.minutes", minutes, {
+            count: formatNumber(minutes, locale),
+          })}
+        </span>
+      )}
+      {startsIn && <span className="mb-soon">{startsIn}</span>}
+    </p>
+  );
+}
+
+// Who is in the room and which writer produced the prose, under the title.
+// The title itself is the view's, so the dialog's label stays where it opens.
+export function BriefRoom({
   brief,
   meeting,
   preparedFor,
-  formatStart,
   writing = false,
 }: Readonly<{
   brief?: MeetingBrief;
   meeting?: MeetingFacts;
   preparedFor?: PreparedFor;
-  formatStart?: (utcIso: string, precision: OccurredPrecision) => string;
   writing?: boolean;
 }>) {
   const t = useT();
-  const plural = usePlural();
   const { locale } = useLocale();
-  const minutes =
-    brief?.duration_seconds != null && brief.duration_seconds > 0
-      ? Math.round(brief.duration_seconds / 60)
-      : undefined;
-  const when = brief?.starts_at
-    ? (formatStart?.(brief.starts_at, brief.starts_precision ?? "instant") ??
-      brief.starts_at)
-    : undefined;
+  const faces = facesOf(meeting, preparedFor);
   return (
     <>
-      {preparedFor && (
-        <p className="mb-prepared-for t-sub">
-          {preparedFor.companyName
-            ? t("contact.meeting.preparedForAt", {
-                name: preparedFor.name,
-                company: preparedFor.companyName,
-              })
-            : t("contact.meeting.preparedFor", { name: preparedFor.name })}
-        </p>
-      )}
-      {meeting?.subject && (
-        <div className="mb-meeting-line">
-          {preparedFor && (
-            <Avatar
-              name={preparedFor.name}
-              identity={preparedFor.identity}
-              size="md"
-            />
-          )}
-          <div className="mb-meeting-text">
-            <strong>{meeting.subject}</strong>
-          </div>
+      {faces.length > 0 && (
+        <div className="mb-who">
+          <AvatarStack contacts={faces} />
+          <span>
+            <strong>
+              {listFormat(locale, { type: "conjunction" }).format(
+                faces.map((face) => face.name),
+              )}
+            </strong>
+            {preparedFor?.companyName && ` · ${preparedFor.companyName}`}
+          </span>
         </div>
       )}
-      {when && (
-        <p className="t-sub">
-          <time dateTime={brief?.starts_at}>{when}</time>
-          {minutes != null && (
-            <span>
-              {" · "}
-              {plural("scheduling.minutes", minutes, {
-                count: formatNumber(minutes, locale),
-              })}
-            </span>
-          )}
-        </p>
-      )}
       {brief && (
-        <div className="mb-badges">
+        <div className="mb-head-foot">
           <WrittenBy by={brief.generated_by} />
         </div>
       )}

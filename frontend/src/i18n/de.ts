@@ -22000,8 +22000,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.coach.interveneIf": "Nur eingreifen, wenn",
   "contact.meeting.background": "Hintergrund und Quellen",
   "contact.meeting.omittedSource": "Nicht in dieser Vorbereitung",
-  "contact.meeting.preparedFor": "Erstellt für {name}",
-  "contact.meeting.preparedForAt": "Erstellt für {name} · {company}",
+  "contact.meeting.plan": "Dein Plan",
+  "contact.meeting.likelyAsksFrom": "{name} fragt vielleicht",
+  "contact.meeting.arcWith": "Verlauf mit {company}",
+  "contact.meeting.arcNow": "Dieses Gespräch",
   "contact.meeting.about": "Worum es in diesem Termin geht",
   "contact.meeting.aboutUnstated":
     "Bisher hat niemand in diesem Termin ein Anliegen genannt.",

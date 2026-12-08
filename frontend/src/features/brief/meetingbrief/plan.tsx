@@ -1,17 +1,17 @@
 // The preparation plan: what to DO in the room.
 //
-// Ordered as a call plan: what the meeting is about and what they want, what
-// to aim for, what to watch, what to ask. The cited sections follow.
+// One surface, no panels: the outcome to earn is the headline, what they asked
+// for sits under it, and the moves follow as one numbered run.
 
-import { Target } from "lucide-react";
+import { Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
 import type { components } from "../../../api/schema";
 import { Badge } from "../../../design-system/atoms";
-import { Eyebrow } from "../../../design-system/eyebrow";
-import { FactList } from "../../../design-system/factlist";
-import { Panel, PanelBody, PanelRow } from "../../../design-system/panel";
-import { useT } from "../../../i18n";
+import { Heading, type HeadingElement } from "../../../design-system/heading";
+import { formatNumber } from "../../../format/format";
+import { useLocale, useT } from "../../../i18n";
 import { firstCitations, SentenceList } from "../../records/record360";
-import { GlanceLine } from "./sections";
+import { GlanceLine, sectionOf } from "./sections";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type MeetingPlan = NonNullable<MeetingBrief["plan"]>;
@@ -24,17 +24,15 @@ type OpenRecord = (entityType: string, entityId: string) => void;
 // written from, and a citation that names a message should open it.
 type OpenEmail = (activityId: string) => void;
 
+type Opens = Readonly<{ onOpenRecord: OpenRecord; onOpenEmail?: OpenEmail }>;
+
 // One cited claim, with its receipts. The brief's own renderer rather than a
 // second spelling of a citation.
 function Claim({
   sentence,
   onOpenRecord,
   onOpenEmail,
-}: Readonly<{
-  sentence: BriefSentence;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
+}: Opens & Readonly<{ sentence: BriefSentence }>) {
   return (
     <SentenceList
       sentences={[sentence]}
@@ -45,191 +43,234 @@ function Claim({
   );
 }
 
-// The outcome to earn, and the reminder not to force it.
-export function ObjectivePanel({
-  plan,
+// A part's small label. Indigo with the ✦ where the model wrote the part, so the
+// claim of authorship rides the label instead of a tinted box around it.
+export function Mark({
+  children,
+  tone,
+  as = "h3",
+}: Readonly<{
+  children: ReactNode;
+  tone?: "ai" | "warning";
+  as?: HeadingElement;
+}>) {
+  return (
+    <Heading
+      size="xxsmall"
+      as={as}
+      className={tone ? `mb-mark mb-mark-${tone}` : "mb-mark"}
+    >
+      {tone === "ai" && <Sparkles aria-hidden="true" />}
+      {children}
+    </Heading>
+  );
+}
+
+// The outcome to earn, set as the brief's headline. Without a plan objective the
+// goal section takes the place, since it answers the same question.
+export function Headline({
+  brief,
   onOpenRecord,
   onOpenEmail,
-}: Readonly<{
-  plan: MeetingPlan;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
+}: Opens & Readonly<{ brief: MeetingBrief }>) {
   const t = useT();
-  if (!plan.objective) {
+  const objective = brief.plan?.objective;
+  if (objective) {
+    return (
+      <section className="mb-headline">
+        <Mark tone={brief.plan?.generated_by === "model" ? "ai" : undefined}>
+          {t("contact.meeting.objective")}
+        </Mark>
+        <div className="mb-headline-text">
+          <Claim
+            sentence={objective.sentence}
+            onOpenRecord={onOpenRecord}
+            onOpenEmail={onOpenEmail}
+          />
+        </div>
+        <p className="mb-sub">{objective.caveat}</p>
+      </section>
+    );
+  }
+  const goal = sectionOf(brief, "goal");
+  if (!goal) {
     return null;
   }
-  const byModel = plan.generated_by === "model";
-  // The opening usually rests on the conversation the objective cites.
-  const [, openingCites] = firstCitations([
-    plan.objective.sentence.evidence,
-    plan.opening?.evidence ?? [],
-  ]);
   return (
-    <Panel
-      title={t("contact.meeting.objective")}
-      titleLevel={3}
-      tone={byModel ? "ai" : undefined}
-    >
-      <PanelBody>
-        <div className="mb-objective">
-          <Target aria-hidden="true" />
-          <div>
-            <Claim
-              sentence={plan.objective.sentence}
-              onOpenRecord={onOpenRecord}
-              onOpenEmail={onOpenEmail}
-            />
-            <p className="mb-caveat">{plan.objective.caveat}</p>
-          </div>
-        </div>
-        {plan.opening && (
-          <div className="mb-open">
-            <Eyebrow as="h4">{t("contact.meeting.openWith")}</Eyebrow>
-            <Claim
-              sentence={{ ...plan.opening, evidence: openingCites ?? [] }}
-              onOpenRecord={onOpenRecord}
-              onOpenEmail={onOpenEmail}
-            />
-          </div>
-        )}
-      </PanelBody>
-    </Panel>
+    <section className="mb-headline">
+      <Mark tone={brief.generated_by === "model" ? "ai" : undefined}>
+        {t("contact.meeting.goal")}
+      </Mark>
+      <div className="mb-headline-text">
+        <SentenceList
+          natures={false}
+          sourcesOnce
+          sentences={goal.sentences}
+          onOpenRecord={onOpenRecord}
+          onOpenEmail={onOpenEmail}
+          leadWithJudgement
+        />
+      </div>
+    </section>
   );
 }
 
 // What this meeting is about: what they want, in their own words, over the
-// meeting itself. The lead panel, and the only one that says who wrote the
-// plan; every panel under it is the same writer's work. The header line is the
-// sections writer's, so beside a plan it sits above the panel, out of its tint.
-export function AboutPanel({ brief }: Readonly<{ brief: MeetingBrief }>) {
+// meeting itself. No sources: the parts under it carry the citations, and the
+// glance line restates the meeting the drawer is open on.
+export function About({ brief }: Readonly<{ brief: MeetingBrief }>) {
   const t = useT();
   const plan = brief.plan;
-  const byModel = (plan?.generated_by ?? brief.generated_by) === "model";
-  const header = <GlanceLine brief={brief} />;
+  const glance = sectionOf(brief, "header");
+  if (!plan && !glance) {
+    return null;
+  }
+  // The glance line is the sections writer's, so the ✦ needs both writers.
+  const byModel =
+    (plan?.generated_by ?? brief.generated_by) === "model" &&
+    (!glance || brief.generated_by === "model");
   return (
-    <>
-      {plan && header}
-      <Panel
-        title={t("contact.meeting.about")}
-        titleLevel={3}
-        tone={byModel ? "ai" : "accent"}
-        // With no plan the goal panel leads the sections and says who wrote them.
-        titleAction={
-          byModel && plan ? (
-            <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
-          ) : undefined
-        }
-      >
-        <PanelBody>
-          {/* No sources here: the lead says what they want in one read, and the
-              panels under it carry the citations. */}
-          {plan?.intent && (
-            <SentenceList
-              sentences={[plan.intent.sentence]}
-              natures={false}
-              citations="none"
-            />
-          )}
-          {/* Only a plan can say nobody stated a request. A brief without one
-              came from a server that does not look. */}
-          {plan && !plan.intent && (
-            <p className="mb-caveat">{t("contact.meeting.aboutUnstated")}</p>
-          )}
-          {!plan && header}
-        </PanelBody>
-      </Panel>
-    </>
+    <section className="mb-about">
+      <Mark tone={byModel ? "ai" : undefined}>
+        {t("contact.meeting.about")}
+      </Mark>
+      {plan?.intent && (
+        <div className="mb-statement">
+          <SentenceList
+            sentences={[plan.intent.sentence]}
+            natures={false}
+            citations="none"
+          />
+        </div>
+      )}
+      {/* Only a plan can say nobody stated a request. A brief without one
+          came from a server that does not look. */}
+      {plan && !plan.intent && (
+        <p className="mb-sub">{t("contact.meeting.aboutUnstated")}</p>
+      )}
+      <div className="mb-glance">
+        <GlanceLine brief={brief} />
+      </div>
+    </section>
   );
 }
 
-// What to ask them, ranked, each with why and what to listen for. The why
-// carries the question's citations, so it renders as a cited claim.
-export function Questions({
+// The moves, in the order the meeting runs: open, ask, then the one watch-out.
+// One numbered run, so a reader holds a sequence rather than four boxes.
+export function PlanRun({
   plan,
   onOpenRecord,
   onOpenEmail,
-}: Readonly<{
-  plan: MeetingPlan;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
+}: Opens & Readonly<{ plan: MeetingPlan }>) {
   const t = useT();
-  if (plan.questions.length === 0) {
+  const { locale } = useLocale();
+  const steps = [
+    ...(plan.opening ? ["opening"] : []),
+    ...plan.questions.map(() => "question"),
+    ...(plan.top_risk ? ["risk"] : []),
+  ];
+  if (steps.length === 0) {
     return null;
   }
-  const cites = firstCitations(plan.questions.map((q) => q.evidence));
+  const tone = plan.generated_by === "model" ? "ai" : undefined;
+  // The opening usually rests on the conversation the objective cites.
+  const [, openingCites] = firstCitations([
+    plan.objective?.sentence.evidence ?? [],
+    plan.opening?.evidence ?? [],
+  ]);
+  const questionCites = firstCitations(plan.questions.map((q) => q.evidence));
+  const opens = { onOpenRecord, onOpenEmail };
+  let step = 0;
+  const number = () => {
+    step += 1;
+    return (
+      <span className="mb-n" aria-hidden="true">
+        {formatNumber(step, locale)}
+      </span>
+    );
+  };
   return (
-    <Panel
-      title={t("contact.meeting.questions")}
-      titleLevel={3}
-      tone={plan.generated_by === "model" ? "ai" : undefined}
-    >
-      {plan.questions.map((question, index) => (
-        <PanelRow key={question.ask}>
-          <div className="mb-ask">
-            <strong>{question.ask}</strong>
-            <Claim
-              sentence={{ text: question.why, evidence: cites[index] ?? [] }}
-              onOpenRecord={onOpenRecord}
-              onOpenEmail={onOpenEmail}
-            />
-            <FactList
-              facts={[
-                {
-                  key: "listen",
-                  term: t("contact.meeting.question.listenFor"),
-                  value: question.listen_for,
-                },
-              ]}
-            />
-          </div>
-        </PanelRow>
-      ))}
-    </Panel>
-  );
-}
-
-// The moments that still bear on today, oldest first.
-export function CompanyArc({
-  plan,
-  onOpenRecord,
-  onOpenEmail,
-  formatDay,
-}: Readonly<{
-  plan: MeetingPlan;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-  formatDay: (utcIso: string) => string;
-}>) {
-  const t = useT();
-  if (plan.company_arc.length === 0) {
-    return null;
-  }
-  return (
-    <Panel
-      title={t("contact.meeting.arc")}
-      titleLevel={3}
-      tone={plan.generated_by === "model" ? "ai" : undefined}
-    >
-      {plan.company_arc.map((moment) => (
-        <PanelRow key={`${moment.from}-${moment.title}`}>
-          <div className="mb-arc-row">
-            <time className="t-caption" dateTime={moment.from}>
-              {formatDay(moment.from)}
-            </time>
+    <section>
+      <Heading size="small" as="h3" className="mb-h">
+        {t("contact.meeting.plan")}
+      </Heading>
+      <ol className="mb-run" data-by={plan.generated_by}>
+        {plan.opening && (
+          <li>
+            {number()}
             <div>
-              {moment.title && <strong>{moment.title}</strong>}
+              <Mark tone={tone} as="h4">
+                {t("contact.meeting.openWith")}
+              </Mark>
               <Claim
-                sentence={moment.summary}
-                onOpenRecord={onOpenRecord}
-                onOpenEmail={onOpenEmail}
+                sentence={{ ...plan.opening, evidence: openingCites ?? [] }}
+                {...opens}
               />
             </div>
-          </div>
-        </PanelRow>
-      ))}
-    </Panel>
+          </li>
+        )}
+        {plan.questions.map((question, index) => (
+          <li key={question.ask}>
+            {number()}
+            <div>
+              {index === 0 && (
+                <Mark tone={tone} as="h4">
+                  {t("contact.meeting.questions")}
+                </Mark>
+              )}
+              <p className="mb-q">{question.ask}</p>
+              <Claim
+                sentence={{
+                  text: question.why,
+                  evidence: questionCites[index] ?? [],
+                }}
+                {...opens}
+              />
+              <p className="mb-sub">
+                <em>{t("contact.meeting.question.listenFor")}</em>{" "}
+                {question.listen_for}
+              </p>
+            </div>
+          </li>
+        ))}
+        {plan.top_risk && (
+          <li>
+            {number()}
+            <div>
+              {/* A composed plan's watch-out takes the warning ink; a model's
+                  keeps the writer's, like every other label it wrote. */}
+              <Mark tone={tone ?? "warning"} as="h4">
+                {t("contact.meeting.beReady")}
+              </Mark>
+              <Claim sentence={plan.top_risk.text} {...opens} />
+              <SayShowAvoid response={plan.top_risk.response_plan} />
+            </div>
+          </li>
+        )}
+      </ol>
+    </section>
+  );
+}
+
+type ResponsePlan = NonNullable<MeetingPlan["top_risk"]>["response_plan"];
+
+function SayShowAvoid({ response }: Readonly<{ response: ResponsePlan }>) {
+  const t = useT();
+  return (
+    <dl className="mb-ssa">
+      <div>
+        <dt>{t("contact.meeting.say")}</dt>
+        <dd>{response.say}</dd>
+      </div>
+      <div>
+        <dt>{t("contact.meeting.show")}</dt>
+        <dd>{response.show}</dd>
+      </div>
+      <div data-kind="avoid">
+        <dt>{t("contact.meeting.avoid")}</dt>
+        <dd>{response.avoid}</dd>
+      </div>
+    </dl>
   );
 }
 
@@ -240,13 +281,10 @@ export function CompanyArc({
 // blindly or ignore, and both are worse than not printing it.
 export function LikelyAsks({
   plan,
+  name,
   onOpenRecord,
   onOpenEmail,
-}: Readonly<{
-  plan: MeetingPlan;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
+}: Opens & Readonly<{ plan: MeetingPlan; name?: string }>) {
   const t = useT();
   if (plan.likely_asks.length === 0) {
     return null;
@@ -255,17 +293,21 @@ export function LikelyAsks({
     plan.likely_asks.map((ask) => ask.basis.evidence),
   );
   return (
-    <Panel
-      title={t("contact.meeting.likelyAsks")}
-      titleLevel={3}
-      tone={plan.generated_by === "model" ? "ai" : undefined}
-    >
-      {plan.likely_asks.map((ask, index) => (
-        <PanelRow key={ask.question}>
-          <div className="mb-ask">
+    <section>
+      <Heading size="small" as="h3" className="mb-h">
+        {name
+          ? t("contact.meeting.likelyAsksFrom", { name })
+          : t("contact.meeting.likelyAsks")}
+      </Heading>
+      <ul className="mb-asks">
+        {plan.likely_asks.map((ask, index) => (
+          <li key={ask.question}>
             <div className="mb-ask-head">
               <strong>{ask.question}</strong>
-              <Badge tone={ask.relevance === "high" ? "warning" : undefined}>
+              <Badge
+                job="status"
+                tone={ask.relevance === "high" ? "warning" : undefined}
+              >
                 {t(`contact.meeting.relevance.${ask.relevance}`)}
               </Badge>
             </div>
@@ -274,65 +316,55 @@ export function LikelyAsks({
               onOpenRecord={onOpenRecord}
               onOpenEmail={onOpenEmail}
             />
-            <p className="mb-ask-prepare">{ask.prepare}</p>
-          </div>
-        </PanelRow>
-      ))}
-    </Panel>
+            <p className="mb-sub">{ask.prepare}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-// The one watch-out, with what to say, show and not promise. A tinted panel for
-// the same reason the sections' risk panel is one: this is the section whose
-// FINDING is the bad news, and the tint follows the WRITER first — indigo is
-// claimed for every panel of a model-written plan, so a warning tint here would be
-// the one card of that plan not saying who wrote it.
-//
-// It was a `Callout` holding a claim and a FactList, which is content rather
-// than something the surface says about itself — a notice's body is prose, and
-// a document's section is a panel.
-export function TopRisk({
+// The moments that still bear on today, oldest first, on one line that ends at
+// this meeting.
+export function CompanyArc({
   plan,
+  company,
   onOpenRecord,
   onOpenEmail,
-}: Readonly<{
-  plan: MeetingPlan;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
+  formatDay,
+}: Opens &
+  Readonly<{
+    plan: MeetingPlan;
+    company?: string;
+    formatDay: (utcIso: string) => string;
+  }>) {
   const t = useT();
-  if (!plan.top_risk) {
+  if (plan.company_arc.length === 0) {
     return null;
   }
-  const { response_plan: response } = plan.top_risk;
   return (
-    <Panel
-      title={t("contact.meeting.beReady")}
-      titleLevel={3}
-      tone={plan.generated_by === "model" ? "ai" : "warning"}
-    >
-      <PanelBody>
-        <Claim
-          sentence={plan.top_risk.text}
-          onOpenRecord={onOpenRecord}
-          onOpenEmail={onOpenEmail}
-        />
-        <FactList
-          facts={[
-            { key: "say", term: t("contact.meeting.say"), value: response.say },
-            {
-              key: "show",
-              term: t("contact.meeting.show"),
-              value: response.show,
-            },
-            {
-              key: "avoid",
-              term: t("contact.meeting.avoid"),
-              value: response.avoid,
-            },
-          ]}
-        />
-      </PanelBody>
-    </Panel>
+    <section>
+      <Heading size="small" as="h3" className="mb-h">
+        {company
+          ? t("contact.meeting.arcWith", { company })
+          : t("contact.meeting.arc")}
+      </Heading>
+      <ol className="mb-line">
+        {plan.company_arc.map((moment) => (
+          <li key={`${moment.from}-${moment.title}`}>
+            <time dateTime={moment.from}>{formatDay(moment.from)}</time>
+            {moment.title && <strong>{moment.title}</strong>}
+            <Claim
+              sentence={moment.summary}
+              onOpenRecord={onOpenRecord}
+              onOpenEmail={onOpenEmail}
+            />
+          </li>
+        ))}
+        <li data-now>
+          <strong>{t("contact.meeting.arcNow")}</strong>
+        </li>
+      </ol>
+    </section>
   );
 }

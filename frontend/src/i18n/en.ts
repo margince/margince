@@ -21704,8 +21704,10 @@ export const en = {
   "contact.meeting.coach.interveneIf": "Step in only if",
   "contact.meeting.background": "Background and sources",
   "contact.meeting.omittedSource": "Not in this brief",
-  "contact.meeting.preparedFor": "Prepared for {name}",
-  "contact.meeting.preparedForAt": "Prepared for {name} · {company}",
+  "contact.meeting.plan": "Your plan",
+  "contact.meeting.likelyAsksFrom": "{name} may ask",
+  "contact.meeting.arcWith": "History with {company}",
+  "contact.meeting.arcNow": "This meeting",
   "contact.meeting.about": "What this meeting is about",
   "contact.meeting.aboutUnstated":
     "Nobody in this meeting has said what they want yet.",
