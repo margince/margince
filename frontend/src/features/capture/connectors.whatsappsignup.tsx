@@ -165,13 +165,17 @@ export function SignupNumberPicker({
       .filter(Boolean)
       .join(" · "),
   }));
+  // An expired login leaves nothing to pick: the form gives way to the restart.
+  if ([numbers.error, connect.error].some(isSignupExpired)) {
+    return <SignupExpired onRestart={onCancel} />;
+  }
   return (
     <div className="form-stack" ref={faultsRoot}>
       <p>{t("connectors.whatsapp.signupPickHelp")}</p>
       <QueryStates
         query={numbers}
         pendingLabel={t("connectors.whatsapp.pickNumber")}
-        gone={<SignupExpired error={numbers.error} onRestart={onCancel} />}
+        gone={<SignupExpired onRestart={onCancel} />}
       >
         {numbers.isSuccess && choices.length === 0 && (
           <p>{t("connectors.whatsapp.noNumbers")}</p>
@@ -200,15 +204,12 @@ export function SignupNumberPicker({
           faults.edited("readerTeamId");
         }}
       />
-      {connect.isError &&
-        (problemCodeOf(connect.error) === SIGNUP_EXPIRED ? (
-          <SignupExpired error={connect.error} onRestart={onCancel} />
-        ) : (
-          <ErrorLine inline>
-            {readersDifferMessage(connect.error, teams, t) ??
-              problemMessageOf(connect.error, t)}
-          </ErrorLine>
-        ))}
+      {connect.isError && (
+        <ErrorLine inline>
+          {readersDifferMessage(connect.error, teams, t) ??
+            problemMessageOf(connect.error, t)}
+        </ErrorLine>
+      )}
       <ActionRow
         primary={
           <Button
@@ -239,18 +240,23 @@ export function SignupNumberPicker({
 /** The backend's answer once the login it held has expired or was used. */
 const SIGNUP_EXPIRED = "whatsapp_signup_expired";
 
-/** Why the pick cannot go on, beside the way to log in to Meta again. */
-function SignupExpired({
-  error,
-  onRestart,
-}: Readonly<{ error: unknown; onRestart: () => void }>) {
+function isSignupExpired(error: unknown): boolean {
+  return problemCodeOf(error) === SIGNUP_EXPIRED;
+}
+
+/** Why the pick cannot go on, with Meta's login again as the one way on. */
+function SignupExpired({ onRestart }: Readonly<{ onRestart: () => void }>) {
   const t = useT();
   return (
-    <>
-      <ErrorLine inline>{problemMessageOf(error, t)}</ErrorLine>
-      <div>
-        <WhatsAppSignupButton provider="whatsapp" onLeave={onRestart} />
-      </div>
-    </>
+    <div className="form-stack">
+      <p>{t("connectors.whatsapp.signupExpired")}</p>
+      <ActionRow
+        primary={
+          <WhatsAppSignupButton provider="whatsapp" onLeave={onRestart} />
+        }
+      >
+        <Button onClick={onRestart}>{t("create.cancel")}</Button>
+      </ActionRow>
+    </div>
   );
 }

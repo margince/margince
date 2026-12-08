@@ -30,22 +30,32 @@ const canConnect: GrantSpec = {
 
 // Meta's login returns to the page with its answer in the address, which
 // opens the steps on WhatsApp's connect step.
-function landing(answer: SignupOutcome) {
+function landing(answer: SignupOutcome, expired = false) {
   stubWithSession(
     {
       "GET /channel-connections/whatsapp/signup/numbers": () =>
-        jsonResponse({
-          data: [
-            {
-              wabaId: "w1",
-              number: {
-                id: "p1",
-                displayPhoneNumber: "+49 30 1234567",
-                verifiedName: "Demo GmbH",
+        expired
+          ? jsonResponse(
+              {
+                status: 404,
+                code: "whatsapp_signup_expired",
+                title: "Not Found",
+                detail: "No WhatsApp signup is waiting in this browser.",
               },
-            },
-          ],
-        }),
+              404,
+            )
+          : jsonResponse({
+              data: [
+                {
+                  wabaId: "w1",
+                  number: {
+                    id: "p1",
+                    displayPhoneNumber: "+49 30 1234567",
+                    verifiedName: "Demo GmbH",
+                  },
+                },
+              ],
+            }),
       "GET /installation/oauth-apps/meta": () =>
         jsonResponse({
           provider: "meta",
@@ -77,4 +87,9 @@ export const LoginCancelled: Story = { render: () => landing("denied") };
 export const LoginCancelledDark: Story = {
   ...LoginCancelled,
   globals: { theme: "dark" },
+};
+
+/** A pick reopened after Meta's grant ran out offers Connect with Meta again. */
+export const PickNumberExpired: Story = {
+  render: () => landing("ready", true),
 };

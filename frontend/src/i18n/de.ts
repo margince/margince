@@ -14206,6 +14206,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
   "connectors.whatsapp.signupPickHelp":
     "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wähle eine und das Team, das ihre Nachrichten liest.",
+  "connectors.whatsapp.signupExpired":
+    "Die Anmeldung bei Meta für diese Nummern ist abgelaufen. Verbinde dich erneut mit Meta, um eine Nummer zu wählen.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
   "connectors.whatsapp.signupDenied":

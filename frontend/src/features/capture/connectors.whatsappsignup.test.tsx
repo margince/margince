@@ -262,13 +262,19 @@ describe("connecting WhatsApp with Meta", () => {
   it("offers Connect with Meta again beside the expiry once the login it held is gone", async () => {
     mount({ configId: "cfg", landing: "ready", expired: true });
     expect(
-      await screen.findByText(/^No WhatsApp signup is waiting in this browser/),
+      await screen.findByText(en["connectors.whatsapp.signupExpired"]),
     ).toBeVisible();
     expect(
       await screen.findByRole("button", {
         name: en["connectors.whatsapp.signup"],
       }),
     ).toBeVisible();
+    // Nothing is left to pick, so the pick form gives way to the restart.
+    expect(
+      screen.queryByRole("button", {
+        name: en["connectors.whatsapp.signupConnect"],
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it("goes back to the way to connect when the pick is cancelled", async () => {
