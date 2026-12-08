@@ -23,9 +23,9 @@ import {
   useBaseline,
 } from "./connectors.addchannel.parts";
 import {
+  awaitingFirstPoll,
   notPolledReason,
   polledRecently,
-  pollStopped,
 } from "./connectors.businesshealth";
 import { botStopReason, useChannelConnections } from "./connectors.telegram";
 import {
@@ -47,10 +47,9 @@ const FIRST_POLL_MS = 2000;
 /** Reads a bot often while its first poll is on its way, so its setup goes on
  *  as soon as it lands. Once the server calls the bot stopped, it stops. */
 export function useFirstPollRefetch(
-  bot: Pick<ChannelConnection, "lastPolledAt" | "pollingStopped">,
+  bot: Pick<ChannelConnection, "status" | "lastPolledAt" | "pollingStopped">,
 ) {
-  const waiting = !bot.lastPolledAt && !pollStopped(bot);
-  useChannelConnections(waiting ? FIRST_POLL_MS : false);
+  useChannelConnections(awaitingFirstPoll(bot) ? FIRST_POLL_MS : false);
 }
 
 export function useTelegramBot() {

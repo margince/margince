@@ -35378,7 +35378,7 @@ export interface components {
              * @description Most recent poll that brought an update.
              */
             readonly lastUpdateAt?: string | null;
-            /** @description Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider. */
+            /** @description Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its last change, because a new token clears its poll time. False for every other provider. */
             readonly pollingStopped?: boolean;
             /**
              * Format: uuid

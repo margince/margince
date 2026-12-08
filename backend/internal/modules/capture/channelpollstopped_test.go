@@ -21,7 +21,6 @@ func TestPollingStoppedIsJudgedOnTheServerClock(t *testing.T) {
 	}{
 		{"fresh poll", ProviderTelegram, channelStatusConnected, *ago(time.Hour), ago(30 * time.Second), false},
 		{"stale poll", ProviderTelegram, channelStatusConnected, *ago(time.Hour), ago(3 * time.Minute), true},
-		{"never polled, just changed", ProviderTelegram, channelStatusConnected, *ago(time.Minute), nil, false},
 		{"never polled, changed long ago", ProviderTelegram, channelStatusConnected, *ago(time.Hour), nil, true},
 		{"token just replaced on an old bot", ProviderTelegram, channelStatusConnected, *ago(time.Minute), nil, false},
 		{"stale but parked", ProviderTelegram, "reauth_required", *ago(time.Hour), ago(time.Hour), false},

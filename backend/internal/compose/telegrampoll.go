@@ -245,7 +245,7 @@ func (w *telegramPollWorker) ask(ctx, wsCtx context.Context, target capture.Chan
 		return nil, err
 	}
 	// A failed health write must not fail the poll: the batch is still stored.
-	if err := capture.RecordChannelPoll(wsCtx, w.pool, target.ID, target.ChannelID, len(batch) > 0); err != nil {
+	if err := capture.RecordChannelPoll(wsCtx, w.pool, target.ID, target.CredentialRef, len(batch) > 0); err != nil {
 		w.log.WarnContext(wsCtx, "telegram_poll: could not record the poll time", "connection", target.ID.String(), "err", err)
 	}
 	return batch, nil
@@ -418,7 +418,7 @@ func (w *telegramPollWorker) answerRivalConsumer(wsCtx context.Context, target c
 func (w *telegramPollWorker) stopPolling(wsCtx context.Context, target capture.ChannelPollTarget, status, reason string) error {
 	actorCtx := principal.WithCorrelationID(
 		principal.WithActor(wsCtx, telegramChannelPrincipal()), ids.NewV7())
-	return capture.StopPollingChannelConnection(actorCtx, w.pool, target.ID, status, reason)
+	return capture.StopPollingChannelToken(actorCtx, w.pool, target.ID, target.CredentialRef, status, reason)
 }
 
 // storePolledUpdate stores one kept update and queues its ingest job. It refuses

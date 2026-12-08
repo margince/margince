@@ -14068,6 +14068,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản liên kết với bot của công ty. Kết nối bot trước.",
   "addChannel.account.connectBot": "Kết nối bot",
   "addChannel.account.botStopped": "Bot @{username} không đọc tin nhắn",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} đã kết nối và bắt đầu đọc tin nhắn",
   "addChannel.account.businessUnchecked":
     "Business Mode được kiểm tra khi bot đã kết nối",
   "addChannel.account.businessUnread": "Chưa kiểm tra được Business Mode",

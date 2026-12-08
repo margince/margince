@@ -7,7 +7,6 @@ package compose
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"testing"
 
@@ -68,7 +67,8 @@ func TestAReplacedTokensFirstPollDoesNotWait(t *testing.T) {
 
 // Connecting a bot queues its poll in the connect's own transaction. Replacing
 // its token while that poll waits queues no second one, because two polls of one
-// bot would take each other's updates.
+// bot would take each other's updates. Once the poll has run, a new token queues
+// its own.
 func TestConnectingABotQueuesItsPollOnce(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -92,12 +92,22 @@ func TestConnectingABotQueuesItsPollOnce(t *testing.T) {
 		t.Fatalf("%d telegram_poll jobs after connect, want 1", n)
 	}
 
-	token := fmt.Sprintf("%d:AAH-fixture-secret-for-%s", 92000121, "queued_bot")
-	if err := store.ReplaceToken(ctx, conn.ID, token, ""); err != nil {
+	if err := store.ReplaceToken(ctx, conn.ID, "92000121:AAH-fixture-second-secret", ""); err != nil {
 		t.Fatalf("ReplaceToken: %v", err)
 	}
 	if n := queuedTelegramPolls(t, e, conn.ID.String()); n != 1 {
 		t.Fatalf("%d telegram_poll jobs after the token was replaced, want the 1 still waiting", n)
+	}
+
+	if _, err := e.Pool.Exec(context.Background(),
+		`UPDATE river_job SET state = 'completed', finalized_at = now() WHERE kind = $1`, TelegramPollArgs{}.Kind()); err != nil {
+		t.Fatalf("finishing the waiting poll: %v", err)
+	}
+	if err := store.ReplaceToken(ctx, conn.ID, "92000121:AAH-fixture-third-secret", ""); err != nil {
+		t.Fatalf("ReplaceToken after the poll ran: %v", err)
+	}
+	if n := queuedTelegramPolls(t, e, conn.ID.String()); n != 2 {
+		t.Fatalf("%d telegram_poll jobs after a token replaced once the poll had run, want 2", n)
 	}
 }
 

@@ -414,7 +414,30 @@ describe("before a Telegram account links the bot", () => {
     expect(
       await screen.findByText(en["connectors.telegramFirstPoll"]),
     ).toBeVisible();
+    expect(
+      screen.getByText(
+        copy("addChannel.account.botFirstPoll", { username: bot.channelLabel }),
+      ),
+    ).toBeVisible();
     expect(nextButton()).toBeDisabled();
+  });
+
+  it("stops reading a bot often once it is parked before its first poll", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const server = fakeServer({
+        bots: [{ ...bot, status: "reauth_required", lastPolledAt: null }],
+      });
+      mountDialog(server, "account");
+      await screen.findByText(
+        copy("addChannel.account.botStopped", { username: bot.channelLabel }),
+      );
+      const before = botReads(server);
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(botReads(server)).toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reads the bot again when Check again is pressed before the account links it", async () => {

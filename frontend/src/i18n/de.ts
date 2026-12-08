@@ -14461,6 +14461,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein Konto wird mit dem Bot des Unternehmens verknüpft. Verbinde zuerst den Bot.",
   "addChannel.account.connectBot": "Bot verbinden",
   "addChannel.account.botStopped": "Bot @{username} liest keine Nachrichten",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} ist verbunden und beginnt, Nachrichten zu lesen",
   "addChannel.account.businessUnchecked":
     "Business Mode wird geprüft, sobald der Bot verbunden ist",
   "addChannel.account.businessUnread": "Business Mode wurde nicht geprüft",

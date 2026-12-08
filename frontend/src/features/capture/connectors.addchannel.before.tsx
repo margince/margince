@@ -16,7 +16,11 @@ import {
 } from "./connectors.addchannel.model";
 import { StepActions, type StepNav } from "./connectors.addchannel.parts";
 import { useFirstPollRefetch } from "./connectors.addchannel.telegram";
-import { notPolledReason, polledRecently } from "./connectors.businesshealth";
+import {
+  awaitingFirstPoll,
+  notPolledReason,
+  polledRecently,
+} from "./connectors.businesshealth";
 import { botStopReason } from "./connectors.telegram";
 import {
   useCheckAgain,
@@ -164,7 +168,12 @@ function BotStep({
         title={
           webhook
             ? t("connectors.telegramSetup.webhookSet")
-            : t("addChannel.account.botStopped", { username: bot.channelLabel })
+            : t(
+                awaitingFirstPoll(bot)
+                  ? "addChannel.account.botFirstPoll"
+                  : "addChannel.account.botStopped",
+                { username: bot.channelLabel },
+              )
         }
         caption={
           webhook
