@@ -19,17 +19,22 @@ import (
 
 // copyDir is the folder a run with -copy works in. Go keys a compiled package
 // by its folder, so one path per checkout lets the next run reuse the build
-// cache this run fills.
-func copyDir(root string) string {
+// cache this run fills. The path holds no link: go compares a module's folder
+// with the go.work that names it, and macOS links /var to /private/var.
+func copyDir(root string) (string, error) {
+	temp, err := filepath.EvalSymlinks(os.TempDir())
 	sum := sha256.Sum256([]byte(root))
-	return filepath.Join(os.TempDir(), "generators-twice-"+hex.EncodeToString(sum[:6]))
+	return filepath.Join(temp, "generators-twice-"+hex.EncodeToString(sum[:6])), err
 }
 
 // runInCopy runs the gate on a copy of root, so the generators write nothing
 // another reader of root could see half-written. The copy is removed on exit
 // and on an interrupt.
 func runInCopy(root string, gate func(root string) error) (err error) {
-	dir := copyDir(root)
+	dir, err := copyDir(root)
+	if err != nil {
+		return err
+	}
 	if err := os.RemoveAll(dir); err != nil {
 		return err
 	}
@@ -126,9 +131,9 @@ func copyTree(root, tree, index string) error {
 	return os.WriteFile(filepath.Join(tree, ".git"), []byte("gitdir: "+strings.TrimSpace(gitDir)+"\n"), 0o600) // #nosec G703 -- a file in the gate's own copy
 }
 
-// linkEntries makes to a folder that links to each entry of from. A folder,
-// where a link to the whole of from is not, matches a `node_modules/` ignore
-// rule, so the copy's snapshot leaves it out as the tree's does.
+// linkEntries makes to a folder of links to the entries of from. A folder
+// matches a `node_modules/` ignore rule, and a link does not. So the copy's
+// snapshot leaves it out, as the tree's does.
 func linkEntries(from, to string) error {
 	entries, err := os.ReadDir(from)
 	if err != nil {

@@ -155,9 +155,9 @@ func cut(f *folder, limit int64, units *[]unit) {
 	}
 }
 
-// coverEachOnce fails unless every folder with Go files is in exactly one unit
-// of one part, and no part is empty: golangci given no pattern lints the
-// current folder alone.
+// coverEachOnce fails unless every folder with Go files is in one unit of one
+// part, and no part is empty. golangci given no pattern lints the current
+// folder alone.
 func coverEachOnce(tree *folder, parts [][]unit) error {
 	var problems []string
 	for i, part := range parts {

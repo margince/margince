@@ -734,8 +734,6 @@ jobs:
           restore-keys: ${{ steps.golangci-key.outputs.restore-keys }}
       - name: Backend static gate (make check-static)
         working-directory: .
-        env:
-          GOLANGCI_LINT_CACHE: ${{ matrix.lint-base-part != '' && format('{0}/golangci-cold', runner.temp) || '' }}
         run: make check-static STATIC_LEGS="${{ matrix.legs }}" LINT_BASE_PART="${{ matrix.lint-base-part }}"
 
   # The code-craftsmanship gate (ADR-0045) reads source only, so it starts

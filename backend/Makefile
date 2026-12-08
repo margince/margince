@@ -898,9 +898,9 @@ lint-base: composition lint-tool
 ifdef LINT_BASE_PART
 	@patterns="$$($(GOWORK_ROOT) $(GO) run ./tools/lint-parts -part $(LINT_BASE_PART))" && \
 		echo "lint-base: part $(LINT_BASE_PART):" $$patterns && \
-		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run -v $$patterns
+		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $$patterns
 else
-	$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run -v ./...
+	$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run ./...
 endif
 
 # One golangci pass peaks near 10 GB on a cold cache, so when one make runs

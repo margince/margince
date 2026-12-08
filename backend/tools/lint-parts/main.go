@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Command lint-parts prints the package patterns of one part of the Go module
-// in a folder, one per line, for one runner of the baseline lint pass.
+// Command lint-parts prints the folder patterns of one part of a Go module,
+// one per line. Each runner of the baseline lint pass lints one part.
 //
-// golangci keys each package's cached result on every package it imports, so a
-// change low in the tree sends most of the tree back to analysis. CI splits
-// that analysis over runners. The parts are folder patterns (./x/... or ./x),
-// so golangci reads each with its own build tags, as it reads ./...; a list of
-// packages from `go list` would drop a package whose every file has a tag.
-// Before it prints, the command fails unless each folder that ./... reaches
-// is in exactly one part.
+// golangci keys each package's cached result on every package it imports. So a
+// change low in the tree sends most of the tree back to analysis, and CI splits
+// that analysis over runners. A part is folder patterns (./x/... or ./x), which
+// golangci reads with its own build tags, as it reads ./... itself. A list from
+// `go list` would drop a package whose every file has a build tag. Before it
+// prints, the command fails unless each folder ./... reaches is in one part.
 package main
 
 import (

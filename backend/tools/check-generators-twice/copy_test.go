@@ -65,7 +65,11 @@ func TestTheCopyHoldsWhatASnapshotOfTheTreeHolds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the gate in the copy failed: %v", err)
 	}
-	if _, err := os.Stat(copyDir(root)); !os.IsNotExist(err) {
+	dir, err := copyDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Errorf("the copy is still there after the run: %v", err)
 	}
 }
