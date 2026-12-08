@@ -16142,7 +16142,7 @@ export const en = {
     "Drafts a follow-up once a customer meeting is held and has usable notes. The draft waits for a colleague and is never sent by the rule.",
   "auto.template.chat_conversation.name": "Hand out new chat conversations",
   "auto.template.chat_conversation.description":
-    "Gives each new conversation of a business messaging account to a reader of the account, with a due date. Set it up from the account’s row.",
+    "Gives each new conversation of a business messaging account to a reader of the account who can take it, with a due date. A conversation nobody can take waits unassigned, with no due date. Set it up from the account’s row.",
   "auto.param.chatAccount": "Messaging account",
   "auto.template.website_inquiry.name": "Handle website inquiries",
   "auto.template.website_inquiry.description":
@@ -20358,9 +20358,9 @@ export const en = {
   "chatplan.defaultName": "Conversation handling · {name}",
   "chatplan.mode": "Who handles new conversations?",
   "chatplan.keepOwner":
-    "A customer’s owner who reads this account keeps their conversations. A customer with no owner gets the chosen colleague as owner.",
+    "A customer’s owner who reads this account and can take the task keeps their conversations. A customer with no owner gets the chosen colleague as owner when that colleague takes the task.",
   "chatplan.coordinatorHint":
-    "Gets the reply task when no chosen colleague can take it.",
+    "Gets the reply task when neither the customer’s owner nor a chosen colleague can take it. If the coordinator cannot take it either, it waits unassigned.",
   "chatplan.dueDays": "Calendar days after the message",
   "chatplan.readersOnly":
     "Only members of the reader team {team} can be picked.",

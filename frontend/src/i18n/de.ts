@@ -16262,7 +16262,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Entwirft ein Follow-up, sobald ein Kundentermin stattgefunden hat und brauchbare Notizen vorliegen. Der Entwurf wartet auf ein Teammitglied und wird von der Regel nie gesendet.",
   "auto.template.chat_conversation.name": "Neue Chat-Gespräche verteilen",
   "auto.template.chat_conversation.description":
-    "Gibt jedes neue Gespräch eines geschäftlichen Messaging-Kontos mit Fälligkeit an jemanden aus dem Leserkreis. Einrichten über die Zeile des Kontos.",
+    "Gibt jedes neue Gespräch eines geschäftlichen Messaging-Kontos mit Fälligkeit an jemanden aus dem Leserkreis, der es übernehmen kann. Ein Gespräch, das niemand übernehmen kann, bleibt nicht zugewiesen und ohne Fälligkeit. Einrichten über die Zeile des Kontos.",
   "auto.param.chatAccount": "Messaging-Konto",
   "auto.template.website_inquiry.name": "Website-Anfragen bearbeiten",
   "auto.template.website_inquiry.description":
@@ -20615,9 +20615,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chatplan.defaultName": "Gesprächsbearbeitung · {name}",
   "chatplan.mode": "Wer bearbeitet neue Gespräche?",
   "chatplan.keepOwner":
-    "Wer für einen Kunden verantwortlich ist und dieses Konto liest, behält die Gespräche. Für einen Kunden ohne Verantwortliche wird das gewählte Mitglied verantwortlich.",
+    "Wer für einen Kunden verantwortlich ist, dieses Konto liest und die Aufgabe übernehmen kann, behält die Gespräche. Für einen Kunden ohne Verantwortliche wird das gewählte Mitglied verantwortlich, wenn es die Aufgabe bekommt.",
   "chatplan.coordinatorHint":
-    "Bekommt die Antwortaufgabe, wenn kein gewähltes Teammitglied sie übernehmen kann.",
+    "Bekommt die Antwortaufgabe, wenn weder die Verantwortliche des Kunden noch ein gewähltes Teammitglied sie übernehmen kann. Kann auch die Koordination sie nicht übernehmen, bleibt sie nicht zugewiesen.",
   "chatplan.dueDays": "Kalendertage nach der Nachricht",
   "chatplan.readersOnly":
     "Nur Mitglieder des Leserkreises {team} sind wählbar.",

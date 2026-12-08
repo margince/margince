@@ -15806,7 +15806,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Soạn email tiếp theo khi cuộc họp với khách hàng đã diễn ra và có ghi chú dùng được. Bản nháp chờ một đồng nghiệp và quy tắc không bao giờ tự gửi.",
   "auto.template.chat_conversation.name": "Phân công cuộc trò chuyện mới",
   "auto.template.chat_conversation.description":
-    "Giao mỗi cuộc trò chuyện mới của tài khoản nhắn tin doanh nghiệp cho một thành viên nhóm đọc, kèm hạn xử lý. Thiết lập từ dòng của tài khoản.",
+    "Giao mỗi cuộc trò chuyện mới của tài khoản nhắn tin doanh nghiệp cho một thành viên nhóm đọc có thể nhận, kèm hạn xử lý. Cuộc trò chuyện không ai nhận được sẽ ở hàng chưa giao, không có hạn. Thiết lập từ dòng của tài khoản.",
   "auto.param.chatAccount": "Tài khoản nhắn tin",
   "auto.template.website_inquiry.name": "Xử lý yêu cầu từ trang web",
   "auto.template.website_inquiry.description":
@@ -20048,9 +20048,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "chatplan.defaultName": "Xử lý cuộc trò chuyện · {name}",
   "chatplan.mode": "Ai xử lý cuộc trò chuyện mới?",
   "chatplan.keepOwner":
-    "Nếu khách hàng đã được giao cho một đồng nghiệp đọc tài khoản này, đồng nghiệp đó giữ các cuộc trò chuyện. Khách hàng chưa được giao sẽ được giao cho đồng nghiệp đã chọn.",
+    "Nếu khách hàng đã được giao cho một đồng nghiệp đọc tài khoản này và nhận được việc, đồng nghiệp đó giữ các cuộc trò chuyện. Khách hàng chưa được giao sẽ được giao cho đồng nghiệp đã chọn khi đồng nghiệp đó nhận việc trả lời.",
   "chatplan.coordinatorHint":
-    "Nhận việc trả lời khi không đồng nghiệp đã chọn nào nhận được.",
+    "Nhận việc trả lời khi cả đồng nghiệp phụ trách khách hàng lẫn các đồng nghiệp đã chọn đều không nhận được. Nếu điều phối viên cũng không nhận được, việc sẽ ở hàng chưa giao.",
   "chatplan.dueDays": "Số ngày lịch sau tin nhắn",
   "chatplan.readersOnly": "Chỉ chọn được thành viên của nhóm đọc {team}.",
   "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",
