@@ -167,10 +167,10 @@ type API interface {
 	// A folder id fetches it only while it is still filed there; Graph answers
 	// 404 for a message moved out, which is a skip. "" fetches it anywhere.
 	GetMIME(ctx context.Context, accessToken, folderID, msgID string) (rfc822 []byte, err error)
-	// EstimateAfter counts the messages in the given folders received on or
-	// after the given instant: the preview's number. Pass HistoryFolders' list,
-	// which keeps Junk Email, Deleted Items and Drafts out.
-	EstimateAfter(ctx context.Context, accessToken string, after time.Time, folders []string) (int, error)
+	// CountAfter counts one folder's messages received on or after the given
+	// instant. The folder is a well-known name or an opaque id. It is one line
+	// of the preview, and the caller asks only for history folders.
+	CountAfter(ctx context.Context, accessToken string, after time.Time, folder string) (int, error)
 	// ListAfter returns one page of messages received on or after the given
 	// instant; pageToken is the @odata.nextLink of the prior page ("" starts
 	// the walk).
@@ -419,16 +419,8 @@ func (a *httpAPI) GetMIME(ctx context.Context, accessToken, folderID, msgID stri
 	return body, nil
 }
 
-func (a *httpAPI) EstimateAfter(ctx context.Context, accessToken string, after time.Time, folders []string) (int, error) {
-	total := 0
-	for _, folder := range folders {
-		n, err := a.countInFolder(ctx, accessToken, folder, receivedAfterFilter(after))
-		if err != nil {
-			return 0, err
-		}
-		total += n
-	}
-	return total, nil
+func (a *httpAPI) CountAfter(ctx context.Context, accessToken string, after time.Time, folder string) (int, error) {
+	return a.countInFolder(ctx, accessToken, folder, receivedAfterFilter(after))
 }
 
 // FolderID resolves a folder by its well-known name, which Graph accepts in

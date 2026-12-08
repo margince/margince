@@ -89,8 +89,8 @@ func everyMailboxCall(api API) map[string]func(context.Context) error {
 			return err
 		},
 		"GetMIME": func(ctx context.Context) error { _, err := api.GetMIME(ctx, "t", "f1", "m1"); return err },
-		"EstimateAfter": func(ctx context.Context) error {
-			_, err := api.EstimateAfter(ctx, "t", after, HistoryFolders(nil))
+		"CountAfter": func(ctx context.Context) error {
+			_, err := api.CountAfter(ctx, "t", after, folderInbox)
 			return err
 		},
 		"ListAfter":   func(ctx context.Context) error { _, _, err := api.ListAfter(ctx, "t", after, "", 10); return err },

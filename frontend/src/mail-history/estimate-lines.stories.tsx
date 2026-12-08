@@ -53,6 +53,20 @@ export const FloorCountAndCost: Story = {
   },
 };
 
+export const CountedFolders: Story = {
+  args: {
+    preview: {
+      window: "6m",
+      computed_at: "2026-12-07T09:00:00Z",
+      estimated_messages: 3400,
+      folders: [
+        { name: "Inbox", count: 2900 },
+        { name: "Archive/Projects", count: 500 },
+      ],
+    },
+  },
+};
+
 export const CountAndCostDark: Story = {
   ...CountAndCost,
   globals: { theme: "dark" },

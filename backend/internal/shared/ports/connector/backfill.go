@@ -61,6 +61,15 @@ type BackfillEstimate struct {
 	// Floor says the window holds AT LEAST Messages, and how many more is
 	// unknown. False means the count is the total.
 	Floor bool
+	// Folders is what each counted folder held, summing to Messages. Empty
+	// where the provider counts the mailbox as a whole.
+	Folders []FolderCount
+}
+
+// FolderCount is one folder of a preview and the messages it held.
+type FolderCount struct {
+	Name  string
+	Count int
 }
 
 // BackfillPageResult is one page's outcome: the token for the next page

@@ -33852,6 +33852,11 @@ export interface components {
             /** Format: date-time */
             received_after: string;
         };
+        BackfillFolderCount: {
+            /** @description The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`. */
+            name: string;
+            count: number;
+        };
         /** @description The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task. */
         BackfillPreview: {
             internal_mail?: components["schemas"]["InternalMailHistoryPreview"];
@@ -33872,6 +33877,8 @@ export interface components {
             estimate_quality?: "observed" | "heuristic";
             /** @description ISO-4217; "USD" in v1. */
             currency?: string;
+            /** @description The provider folders this count covers, each with its own count; the counts add up to `estimated_messages`. Absent where the provider counts the mailbox as a whole. */
+            folders?: components["schemas"]["BackfillFolderCount"][];
             /**
              * Format: date
              * @description Calendar day of the preview query boundary; time within that day remains provider-specific. Omitted for none. Starting later recalculates the rolling window.

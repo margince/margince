@@ -162,8 +162,7 @@ Under the account, each part (**New mail**, **Past email**, **Calendar**,
 You also see its last good sync. A failed check does not move that time.
 
 **Past email** says **Recovering mail** while Margince reads mail a sync missed. While your own import runs, or after it stopped, it shows that import instead. It says **Mail missing**
-when that did not bring the mail back, even after a good sync or a finished import. If you never imported past email, it says **Not imported** instead.
-Either way the row names the dates: "Some mail from {from} to {to} may be missing."
+when that did not bring the mail back, even after a good sync or a finished import. If you never imported past email, it says **Not imported** instead. Either way the row names the dates: "Some mail from {from} to {to} may be missing."
 
 ### Does a record show all my mail?
 

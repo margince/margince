@@ -30973,6 +30973,12 @@ components:
           items: {type: string}
         preview_token: {type: string}
         received_after: {type: string, format: date-time}
+    BackfillFolderCount:
+      type: object
+      required: [name, count]
+      properties:
+        name: {type: string, description: 'The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`.'}
+        count: {type: integer}
     BackfillPreview:
       type: object
       description: 'The scope before the spend: what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.'
@@ -30989,6 +30995,10 @@ components:
         estimated_cost_minor: {type: integer}
         estimate_quality: {type: string, enum: [observed, heuristic]}
         currency: {type: string, description: 'ISO-4217; "USD" in v1.'}
+        folders:
+          type: array
+          description: 'The provider folders this count covers, each with its own count; the counts add up to `estimated_messages`. Absent where the provider counts the mailbox as a whole.'
+          items: {$ref: '#/components/schemas/BackfillFolderCount'}
         after_date: {type: string, format: date, description: 'Calendar day of the preview query boundary; time within that day remains provider-specific. Omitted for none. Starting later recalculates the rolling window.'}
         computed_at: {type: string, format: date-time}
     StartBackfillRequest:
