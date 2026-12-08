@@ -1,54 +1,76 @@
-.search-bar {
-  margin: var(--space-3) 0 var(--space-5);
+/* The page reads at a measure: a results list wider than a line of text is
+   a list the eye has to cross to reach each row's date. */
+.search-wrap {
+  max-width: 60rem;
 }
-/* The pills carry no margin of their own; the results under them need air
-   whichever answer arrives — groups, an empty state or the wait. */
+.search-summary {
+  margin: 0 0 var(--space-4);
+}
 .search-filter {
   margin-bottom: var(--space-4);
 }
-.search-groups {
+.search-results {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
-.search-hits {
+
+/* One panel holds every group, each under its quiet heading, divided by a
+   hairline rather than boxed: the palette's list, set on the page. */
+.search-panel {
+  background: var(--pane);
+  padding: var(--space-2);
+}
+.search-group + .search-group,
+.search-group + .search-ask,
+.search-none + .search-group,
+.search-none + .search-ask {
+  border-top: 1px solid var(--borderSubtle);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+}
+.search-rows {
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.search-hit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.search-hit-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-/* An email hit is the canonical row, which owns its own padding, typography
-   and focus treatment. The host supplies position and nothing else — the same
-   contract the timeline `<li>` and the company card give it. */
-.search-hit-email {
+  margin: 0;
   padding: 0;
-  gap: 0;
+  display: grid;
 }
-
-/* A record card's facts row: why the hit is here, then its tier and partner
-   marks, spaced from one another and wrapping rather than narrowing the name. */
-.search-hit-marks {
+.search-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
+}
+.search-row > .palette-row {
+  flex: 1 1 16rem;
+  min-width: 0;
+  gap: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+}
+.search-row > .palette-row:hover .palette-chevron,
+.search-row > .palette-row:focus-visible .palette-chevron {
+  visibility: visible;
+}
+/* On a narrow page it wraps under the name, lined up with the row's text. */
+.search-row-partner {
+  flex: none;
+  padding-inline: calc(var(--space-2) + 28px + var(--space-3)) var(--space-2);
+}
+/* A message keeps the product's one email row, which owns its padding. */
+.search-row-email {
+  display: block;
 }
 
-.search-near {
+.search-none {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+}
+.search-none p {
+  margin: 0;
+}
+.search-none-title {
+  font-weight: var(--fontWeightMedium);
 }

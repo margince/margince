@@ -3115,6 +3115,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "Trang chủ {company}, chạy trên Margince",
   "shell.poweredBy": "Chạy trên Margince",
+  "shell.newSearch": "Tìm kiếm mới",
+  "shell.changeSearch": "Đổi tìm kiếm: {q}",
   "shell.searchEverything": "Tìm kiếm hoặc hỏi Margince",
   "shell.back": "Quay lại",
   "shell.backToSetup": "Quay lại thiết lập",
@@ -3213,11 +3215,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "search.bestMatch": "Kết quả phù hợp nhất",
   "search.placeholder":
     "Tìm liên hệ, công ty, deal, dự án, sản phẩm, hoạt động, lead…",
-  "search.prompt": "Nhập từ khóa tìm kiếm.",
+  "search.prompt": "Nhập nội dung cần tìm vào thanh tìm kiếm ở trên.",
+  "search.summary": "Kết quả cho “{q}”, khớp nhất ở trên cùng.",
+  "search.emptyHint":
+    "Kiểm tra chính tả, hoặc tìm một phần của tên, công ty hoặc địa chỉ email.",
   "search.empty": "Không có kết quả cho “{q}”.",
   "search.timedOut":
     "Không kịp tìm {kind} cho từ này. Hãy thêm một từ khác để tìm lại.",
-  "search.nearMatches": "Có phải bạn muốn tìm:",
+  "search.nearMatches": "Có phải bạn muốn tìm",
   "search.group.contact": "Liên hệ",
   "search.group.company": "Công ty",
   "search.group.deal": "Deal",

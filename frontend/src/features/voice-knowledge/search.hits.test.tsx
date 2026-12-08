@@ -8,18 +8,16 @@ import {
   cleanup,
   render as rtlRender,
   screen,
-  waitFor,
   within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
-import { echoedQuery, SearchRoute, SearchScreen } from "./search";
-import { SearchHit } from "./searchhit";
+import { SearchRoute, SearchScreen } from "./search";
+import { echoedQuery } from "./searchecho";
 
 type EmailSummary = components["schemas"]["EmailSummary"];
 type SearchResult = components["schemas"]["SearchResult"];
@@ -79,26 +77,26 @@ const task = {
   snippet: "Ask about the second site",
 };
 
-// Deals and activities are records too: each stands in the same box as a
-// contact, with what the hit carries to tell look-alikes apart.
+// Deals and activities stand in the same row as a contact, with what the hit
+// carries to tell look-alikes apart.
 describe("deal and activity hits", () => {
-  it("draws a deal in the record box with its stage and amount", async () => {
+  it("draws a deal in a result row with its stage and amount", async () => {
     serve([deal]);
     render(<SearchScreen q="fleet" />);
     const link = await screen.findByRole("link", { name: /Fleet retrofit/ });
-    const card = link.closest(".record-card");
-    if (!(card instanceof HTMLElement)) throw new Error("no record box");
+    const card = link.closest(".search-row");
+    if (!(card instanceof HTMLElement)) throw new Error("no result row");
     expect(within(card).getByText("Proposal")).toBeTruthy();
     expect(card.textContent).toMatch(/12,000/);
   });
 
-  it("draws an activity in the record box, opening its panel", async () => {
+  it("draws an activity in a result row, opening its panel", async () => {
     serve([task]);
     render(<SearchScreen q="follow" />);
     const open = await screen.findByRole("button", {
       name: /Follow up with the new lead/,
     });
-    expect(open.closest(".record-card")).not.toBeNull();
+    expect(open.closest(".search-row")).not.toBeNull();
     expect(open.getAttribute("aria-haspopup")).toBe("dialog");
     expect(screen.getByText("“Ask about the second site”")).toBeTruthy();
   });
@@ -123,9 +121,7 @@ describe("deal and activity hits", () => {
     const cards = await screen.findAllByRole("button", {
       name: /Follow up with the new lead/,
     });
-    const lines = cards.map(
-      (open) => open.closest(".record-card")?.textContent,
-    );
+    const lines = cards.map((open) => open.closest(".search-row")?.textContent);
     expect(lines[0]).toMatch(/Task · 28 Nov( 2026)? · Brandt Automotive GmbH/);
     expect(lines[1]).toMatch(/Task · 28 Nov( 2026)? · Kiel Werft/);
   });
@@ -135,7 +131,7 @@ describe("deal and activity hits", () => {
       { type: "deal", id: deal.id, title: "Fleet retrofit" },
       { type: "activity", id: task.id, title: "Follow up with the new lead" },
     ]);
-    render(<SearchScreen q="f" />);
+    render(<SearchScreen q="retrofit" />);
     const dealLink = await screen.findByRole("link", {
       name: /Fleet retrofit/,
     });
@@ -143,9 +139,7 @@ describe("deal and activity hits", () => {
       name: /Follow up with the new lead/,
     });
     for (const hit of [dealLink, activity]) {
-      expect(
-        hit.closest(".record-card")?.querySelector(".record-card-position"),
-      ).toBeNull();
+      expect(hit.closest(".search-row")?.querySelector(".sub")).toBeNull();
     }
   });
 
@@ -169,8 +163,8 @@ describe("deal and activity hits", () => {
     const open = await screen.findByRole("button", {
       name: /Follow up with the new lead/,
     });
-    const card = open.closest(".record-card");
-    if (!(card instanceof HTMLElement)) throw new Error("no record box");
+    const card = open.closest(".search-row");
+    if (!(card instanceof HTMLElement)) throw new Error("no result row");
     expect(within(card).getByText("2 days late")).toBeTruthy();
     expect(card.textContent).toContain("Task · Due 3 Dec");
   });
@@ -192,7 +186,7 @@ describe("deal and activity hits", () => {
         name: /Follow up with the new lead/,
       });
       const icon = open
-        .closest(".record-card")
+        .closest(".search-row")
         ?.querySelector("svg")
         ?.getAttribute("class");
       cleanup();
@@ -215,8 +209,8 @@ describe("deal and activity hits", () => {
     const open = await screen.findByRole("button", {
       name: /Follow up with the new lead/,
     });
-    const card = open.closest(".record-card");
-    if (!(card instanceof HTMLElement)) throw new Error("no record box");
+    const card = open.closest(".search-row");
+    if (!(card instanceof HTMLElement)) throw new Error("no result row");
     expect(within(card).getByText(en[key])).toBeTruthy();
   });
 
@@ -226,7 +220,7 @@ describe("deal and activity hits", () => {
     const open = await screen.findByRole("button", {
       name: /Follow up with the new lead/,
     });
-    expect(open.closest(".record-card")?.querySelector(".badge")).toBeNull();
+    expect(open.closest(".search-row")?.querySelector(".badge")).toBeNull();
   });
 });
 
@@ -253,18 +247,8 @@ describe("a mail hit's time", () => {
     },
   });
   const entry = async (hit: SearchResult) => {
-    render(
-      <ul className="search-hits">
-        <SearchHit
-          hit={hit}
-          onOpen={() => undefined}
-          clock={{
-            now: new Date("2026-12-01T09:00:00Z"),
-            companyZone: UTC_ZONE,
-          }}
-        />
-      </ul>,
-    );
+    serve([hit]);
+    render(<SearchScreen q="acme" />);
     return screen.findByRole("button", { name: /Acme renewal terms/ });
   };
 
@@ -285,25 +269,31 @@ describe("the search address", () => {
   it("reads the term from ?q= when the path carries none", async () => {
     const asked = serve([]);
     window.location.hash = "#/search?q=alice";
-    render(<SearchRoute q="" />);
+    render(<SearchRoute />);
     expect(await screen.findByText("No matches for “alice”.")).toBeTruthy();
     expect(asked.some((url) => url.includes("q=alice"))).toBe(true);
   });
 
-  // A link that changes only `?q=` is a new search, so the box shows the new
-  // term instead of the one the reader arrived with.
-  it("shows the new term in the box when only ?q= changes", async () => {
-    serve([]);
+  // A link that changes only `?q=` is a new search, so the page answers the
+  // new term instead of the one the reader arrived with.
+  it("searches the new term when only ?q= changes", async () => {
+    const asked = serve([]);
     window.location.hash = "#/search?q=alice";
-    render(<SearchRoute q="" />);
-    const box = await screen.findByRole("searchbox");
-    expect(box).toHaveProperty("value", "alice");
+    render(<SearchRoute />);
+    expect(await screen.findByText("No matches for “alice”.")).toBeTruthy();
     act(() => {
       window.location.hash = "#/search?q=bob";
     });
-    await waitFor(() =>
-      expect(screen.getByRole("searchbox")).toHaveProperty("value", "bob"),
-    );
+    expect(await screen.findByText("No matches for “bob”.")).toBeTruthy();
+    expect(asked.some((url) => url.includes("q=bob"))).toBe(true);
+  });
+
+  it("asks for a term in the top bar when the address carries none", async () => {
+    serve([]);
+    window.location.hash = "#/search";
+    render(<SearchRoute />);
+    expect(await screen.findByText(en["search.prompt"])).toBeTruthy();
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
   it("repeats a long term cut short, so the sentence stays a sentence", async () => {

@@ -170,11 +170,15 @@ export function CommandPalette({
   onClose,
   commands: offered,
   mode = "all",
+  seed = "",
 }: Readonly<{
   open: boolean;
   onClose: () => void;
   commands: Command[];
   mode?: PaletteMode;
+  // The words the box opens holding, selected so typing replaces them: the
+  // results page's term, opened from the top bar that shows it.
+  seed?: string;
 }>) {
   const t = useT();
   const [query, setQuery] = useState("");
@@ -203,16 +207,23 @@ export function CommandPalette({
   // dismiss rather than at the end of an animation.
   useDialogFocus({ open, onClose, container: panel, overlay });
 
-  // AC-shell-3: opening CLEARS the input. Focus is the hook's — the input is
-  // this dialog's first tab stop, so it lands there either way, and two owners
-  // of one focus move is how they come to disagree.
+  // AC-shell-3: opening CLEARS the input, unless it opens on a term the reader
+  // can see. Focus is the hook's — the input is this dialog's first tab stop,
+  // so it lands there either way, and two owners of one focus move is how they
+  // come to disagree.
   useEffect(() => {
     if (open) {
-      setQuery("");
+      setQuery(seed);
       setPicked(null);
       setKind(null);
     }
-  }, [open]);
+  }, [open, seed]);
+  // A seeded box opens selected, so the first key typed starts a new search.
+  useEffect(() => {
+    if (open && seed) {
+      panel.current?.querySelector("input")?.select();
+    }
+  }, [open, seed]);
 
   const creates = mode === "create";
   const commands = useMemo(

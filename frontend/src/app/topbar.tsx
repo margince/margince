@@ -1,4 +1,4 @@
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, Search, X } from "lucide-react";
 import { type RefObject, Suspense, useEffect, useId, useRef } from "react";
 import { vcardImportParent } from "../components/vcardimportlink";
 import { AppLink } from "../design-system/applink";
@@ -26,7 +26,9 @@ import {
   samePage,
   useHash,
 } from "../lib/router";
+import { searchedTerm } from "../lib/searchkinds";
 import { useShortcutHandler } from "../lib/shortcuts";
+import { useUrlParams } from "../lib/urlstate";
 import { usePhoneViewport } from "../lib/viewport";
 import { AccountMenu } from "./account";
 import { recordKindOf, reservedPageTitle, underSettings } from "./nav";
@@ -95,26 +97,36 @@ function useRecordSteps(route: Route): void {
  * The search affordance. A button styled as a field that opens the command
  * palette, as ⌘K does (AC-shell-7: one search affordance). Narrow, it drops to
  * its glyph and never leaves the bar: on touch there is no ⌘K.
+ *
+ * On the results screen it is that screen's field: it shows the term, opens
+ * the palette holding it, and a cross beside it starts a new search.
  */
 export function TopBarSearch({
   onOpenSearch,
   buttonRef,
+  term = "",
 }: Readonly<{
-  onOpenSearch: () => void;
+  onOpenSearch: (seed?: string) => void;
   buttonRef: RefObject<HTMLButtonElement | null>;
+  term?: string;
 }>) {
   const t = useT();
-  const label = t("shell.searchEverything");
+  const label = term || t("shell.searchEverything");
   return (
-    <div className="topbar-searchslot">
+    <div
+      className={
+        term ? "topbar-searchslot topbar-searchslot-term" : "topbar-searchslot"
+      }
+    >
       <button
         ref={buttonRef}
         type="button"
         className="topbar-search"
         // Named by its printed words alone; the caps reach a screen reader as
         // the shortcut they are, never as part of the name.
+        aria-label={term ? t("shell.changeSearch", { q: term }) : undefined}
         aria-keyshortcuts={ariaKeyShortcuts(binding("search").keys)}
-        onClick={onOpenSearch}
+        onClick={() => onOpenSearch(term)}
       >
         <Search size={16} strokeWidth={1.8} aria-hidden />
         <span className="topbar-searchlabel">{label}</span>
@@ -127,6 +139,15 @@ export function TopBarSearch({
           ))}
         </span>
       </button>
+      {term && (
+        <span className="topbar-searchclear">
+          <IconAction
+            label={t("shell.newSearch")}
+            icon={<X />}
+            onClick={() => onOpenSearch()}
+          />
+        </span>
+      )}
     </div>
   );
 }
@@ -160,13 +181,14 @@ export function TopBar({
   route: Route;
   /** The page on screen's whole address, dials included; the bar's if absent. */
   address?: string;
-  onOpenSearch: () => void;
+  onOpenSearch: (seed?: string) => void;
   /** The onboarding gate holds the reader: a way back to setup stands where
    *  the setup reminder, the outbox and the bell would. */
   held?: boolean;
 }>) {
   const t = useT();
   const hash = useHash();
+  const [params] = useUrlParams();
   // Every list the bar stands over is noted, so a record opened from it can
   // lead back to it with the same filter.
   useEffect(() => rememberListAddress(hash), [hash]);
@@ -194,7 +216,11 @@ export function TopBar({
           {phone && <TopBarHome />}
         </div>
       )}
-      <TopBarSearch onOpenSearch={onOpenSearch} buttonRef={searchRef} />
+      <TopBarSearch
+        onOpenSearch={onOpenSearch}
+        buttonRef={searchRef}
+        term={searchedTerm(route, params)}
+      />
       <div className="topbar-trail">
         {/* Before the account chip, which is the strip's last word: the bell is
             something waiting FOR the reader, and the chip is who the reader is.

@@ -22,7 +22,7 @@ export function ScreenFrame({
   embedded: boolean;
   children: ReactNode;
   hold: OnboardingHold;
-  onOpenSearch: () => void;
+  onOpenSearch: (seed?: string) => void;
 }>) {
   if (embedded) {
     return <RaillessFrame>{children}</RaillessFrame>;
@@ -41,7 +41,7 @@ function AuthedShell({
 }: Readonly<{
   children: ReactNode;
   hold: OnboardingHold;
-  onOpenSearch: () => void;
+  onOpenSearch: (seed?: string) => void;
 }>) {
   useWarmRouteChunks();
   useRecordPrefetch();

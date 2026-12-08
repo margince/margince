@@ -7,16 +7,19 @@
 // palette IS, and all of it is what `palette.tsx` was mostly made of.
 
 import { useQuery } from "@tanstack/react-query";
+import { MessageSquare } from "lucide-react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { useSettledValue } from "../design-system/debouncedsearch";
+import { TIMELINE_ICON } from "../design-system/timelineicons";
 import { activityDay } from "../format/activitywhen";
 import { foldForSearch } from "../format/collate";
 import { useNow } from "../format/now";
-import { useLocale, usePlural, useT } from "../i18n";
+import { type Translator, useLocale, usePlural, useT } from "../i18n";
 import { useCompanyZone } from "../lib/companyzone";
 import { SCREEN_ENTITY } from "../lib/entity";
 import { previousOfScope, useHealthScope } from "../lib/healthscope";
+import { valueFor } from "../lib/labelfor";
 import {
   problemFieldErrors,
   problemMessageOf,
@@ -26,6 +29,7 @@ import type { Route } from "../lib/router";
 import {
   bestIdentifierMatch,
   groupSearchHits,
+  type KindDirectory,
   type SearchHitType,
   searchGroupHeading,
   searchHitDestination,
@@ -33,7 +37,7 @@ import {
   searchHitHasCard,
   searchHitType,
 } from "../lib/searchkinds";
-import { describeHit } from "../lib/searchstanding";
+import { describeHit, type HitReading } from "../lib/searchstanding";
 import { useViewerZone } from "../lib/viewerzone";
 import type { Command } from "./palette";
 
@@ -159,25 +163,6 @@ export function useSearchCommands(
       };
     },
   });
-  // The second line says which one of a kind this is; the group heading
-  // already says what kind. A project's is its key and its account, which is
-  // how two projects called "Rollout" are told apart, and the server sends it.
-  const secondLine = (hit: SearchResult): string | undefined => {
-    // A partner is a property of a company rather than a kind of its own.
-    if (hit.type === "company" && hit.is_partner === true) {
-      return t("search.partner.badge");
-    }
-    // A contact found through its employer, which is why it is listed at all.
-    if (hit.works_at) {
-      return t("search.contact.worksAt", {
-        company: hit.works_at.company_name,
-      });
-    }
-    return hit.snippet ?? undefined;
-  };
-  // Every hit with somewhere to go, asked of the one place that knows where
-  // each kind lives. An activity goes to the results screen with it open in
-  // its panel, the one page that already owns both drawers.
   // Kept-over hits and failures go once the words or the type change: `settled`
   // lags a burst, and another word's answer under the box misleads.
   const answer =
@@ -188,67 +173,14 @@ export function useSearchCommands(
       ? result.data
       : undefined;
   const failed = enabled && result.isError && sameSubject(settled, typed);
-  const commands = groupSearchHits(answer?.hits ?? []).flatMap(
-    ({ group, hits }) =>
-      hits.flatMap((hit): Command[] => {
-        const route = answer ? searchHitDestination(hit, answer.q) : null;
-        if (!route) {
-          return [];
-        }
-        return [
-          {
-            id: `record:${hit.type}:${hit.id}`,
-            label: hit.title ?? hit.id,
-            ...describeHit(hit, secondLine(hit), {
-              t,
-              plural,
-              locale,
-              zone,
-              now,
-              companyZone,
-            }),
-            kind: searchHitGroup(hit),
-            // A message is cited the way every surface cites one; this file
-            // carries the subject and the date and draws neither.
-            cite: hit.email_summary
-              ? {
-                  subject: hit.email_summary.subject,
-                  occurredAt: activityDay(
-                    hit.email_summary.occurred_at,
-                    hit.email_summary.occurred_precision,
-                    locale,
-                    zone,
-                  ),
-                }
-              : undefined,
-            mark: searchHitHasCard(hit.type)
-              ? {
-                  identity: hit.id,
-                  name: hit.title ?? hit.id,
-                  logo: hit.logo_url,
-                }
-              : undefined,
-            // An extension's hit has no destination and never reaches this
-            // row, so no directory is needed to name its group.
-            group: searchGroupHeading(group, t, []),
-            type: "record",
-            route,
-            executedQuery: answer?.q,
-            searchedRecord: recentRecord(hit, route),
-          },
-        ];
-      }),
-  );
-  const best = bestIdentifierMatch(answer?.hits ?? []);
-  const command =
-    best &&
-    commands.find((item) => item.id === `record:${best.type}:${best.id}`);
-  if (command)
-    commands.unshift({
-      ...command,
-      id: `best:${command.id}`,
-      group: t("search.bestMatch"),
-    });
+  const reading = { t, plural, locale, zone, now, companyZone };
+  // Only hits with somewhere to go: a palette row is a destination.
+  const commands = searchHitCommands(
+    answer?.hits ?? [],
+    answer?.q ?? "",
+    reading,
+  ).filter((command) => command.route !== undefined);
+  withBestMatch(commands, answer?.hits ?? [], t);
 
   return {
     commands,
@@ -265,6 +197,105 @@ export function useSearchCommands(
     ...timedOutOf(answer),
     failure: problemMessageOf(result.error, t, t("palette.searchFailed")),
   };
+}
+
+// The second line says which one of a kind this is; the group heading
+// already says what kind. A project's is its key and its account, which is
+// how two projects called "Rollout" are told apart, and the server sends it.
+function secondLine(hit: SearchResult, t: Translator): string | undefined {
+  // A partner is a property of a company rather than a kind of its own.
+  if (hit.type === "company" && hit.is_partner === true) {
+    return t("search.partner.badge");
+  }
+  // A contact found through its employer, which is why it is listed at all.
+  if (hit.works_at) {
+    return t("search.contact.worksAt", {
+      company: hit.works_at.company_name,
+    });
+  }
+  return hit.snippet ?? undefined;
+}
+
+/**
+ * Hits as the rows the palette and the results page both draw, grouped and
+ * in group order. An activity's route is the results screen with it open in
+ * its panel, the one page that already owns both drawers. A hit with nowhere
+ * to go (an extension's kind) has no route.
+ */
+export function searchHitCommands(
+  hits: readonly SearchResult[],
+  query: string,
+  reading: HitReading,
+  directory: KindDirectory = [],
+): Command[] {
+  const { t, locale, zone } = reading;
+  return groupSearchHits([...hits]).flatMap(({ group, hits: inGroup }) =>
+    inGroup.map(
+      (hit): Command => ({
+        id: `record:${hit.type}:${hit.id}`,
+        label: hit.title ?? hit.id,
+        ...describeHit(hit, secondLine(hit, t), reading),
+        kind: searchHitGroup(hit),
+        // An activity wears its own kind's glyph, as on the timeline: a call
+        // and a note with one title are told apart at a glance.
+        icon: hit.activity?.kind
+          ? valueFor(TIMELINE_ICON, hit.activity.kind, MessageSquare)
+          : undefined,
+        // A message is cited the way every surface cites one; this file
+        // carries the subject and the date and draws neither.
+        cite: hit.email_summary
+          ? {
+              subject: hit.email_summary.subject,
+              occurredAt: activityDay(
+                hit.email_summary.occurred_at,
+                hit.email_summary.occurred_precision,
+                locale,
+                zone,
+              ),
+            }
+          : undefined,
+        mark: searchHitHasCard(hit.type)
+          ? { identity: hit.id, name: hit.title ?? hit.id, logo: hit.logo_url }
+          : undefined,
+        // The palette draws no extension's hit, so it passes no directory.
+        group: searchGroupHeading(group, t, directory),
+        type: "record",
+        ...hitRoute(hit, query),
+      }),
+    ),
+  );
+}
+
+function hitRoute(
+  hit: SearchResult,
+  query: string,
+): Pick<Command, "route" | "executedQuery" | "searchedRecord"> {
+  const route = searchHitDestination(hit, query);
+  if (!route) return {};
+  return {
+    route,
+    executedQuery: query,
+    searchedRecord: recentRecord(hit, route),
+  };
+}
+
+/** Puts the hit the words name exactly first, under its own heading. */
+export function withBestMatch(
+  commands: Command[],
+  hits: readonly SearchResult[],
+  t: Translator,
+): void {
+  const best = bestIdentifierMatch([...hits]);
+  const command =
+    best &&
+    commands.find((item) => item.id === `record:${best.type}:${best.id}`);
+  if (command) {
+    commands.unshift({
+      ...command,
+      id: `best:${command.id}`,
+      group: t("search.bestMatch"),
+    });
+  }
 }
 
 // The answer is for the words in the box and holds no record. No type was left
@@ -293,7 +324,7 @@ function timedOutOf(
   return { timedOut: answer?.timedOut ?? [] };
 }
 
-function hitCounts(
+export function hitCounts(
   hits: readonly SearchResult[],
   more: readonly string[],
 ): Pick<SearchArm, "counts" | "floors"> {

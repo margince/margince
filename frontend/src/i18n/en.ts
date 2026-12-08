@@ -3094,6 +3094,8 @@ export const en = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "{company} home, powered by Margince",
   "shell.poweredBy": "Powered by Margince",
+  "shell.newSearch": "New search",
+  "shell.changeSearch": "Change search: {q}",
   "shell.searchEverything": "Search or ask Margince",
   "shell.back": "Back",
   "shell.backToSetup": "Back to setup",
@@ -3211,11 +3213,14 @@ export const en = {
   "search.bestMatch": "Best match",
   "search.placeholder":
     "Search contacts, companies, deals, projects, products, activities, leads…",
-  "search.prompt": "Enter a search term.",
+  "search.prompt": "Type what you are looking for in the search bar above.",
+  "search.summary": "Matches for “{q}”, best match first.",
+  "search.emptyHint":
+    "Check the spelling, or search for part of a name, a company or an email address.",
   "search.empty": "No matches for “{q}”.",
   "search.timedOut":
     "{kind} could not be searched for this word in time. Add another word to search them.",
-  "search.nearMatches": "Did you mean:",
+  "search.nearMatches": "Did you mean",
   "search.group.contact": "Contacts",
   "search.group.company": "Companies",
   "search.group.deal": "Deals",
