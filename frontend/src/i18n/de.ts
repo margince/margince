@@ -25965,7 +25965,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chartTabs": "Diagramme",
   "analytics.lead.share": "{percent}\u00a0% vom Ziel",
   "analytics.lead.meter":
-    "{won} gewonnen und {landing} Gewonnen + Wahrscheinlich vom Ziel {target}",
+    "{won} gewonnen und {landing} mit {basis}, vom Ziel {target}",
+  "analytics.lead.meterUnknown":
+    "{won} gewonnen und {landing} erwartet, vom Ziel {target}",
   "analytics.hero.chart.won": "Gewonnener Umsatz im Zeitraum",
   "analytics.hero.key.won": "Gewonnener Umsatz",
   "analytics.hero.key.goal": "Ziel",

@@ -16,6 +16,7 @@ import {
   OpenPipelineMeta,
   OpenPipelineNote,
 } from "./analytics.overview.salesreadings";
+import { drawnRange } from "./analytics.overview.trajectory";
 import { chartTitle } from "./reporting.chartlabel";
 import type {
   ReportingChart,
@@ -201,7 +202,7 @@ function WonPlot({
               <li data-mark="target">{t("analytics.hero.key.goal")}</li>
             </>
           )}
-          {quarter && (
+          {drawnRange(evaluation) && (
             <li data-mark="range">{t("analytics.trajectory.range")}</li>
           )}
         </ul>

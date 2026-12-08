@@ -25264,7 +25264,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chartTabs": "Biểu đồ",
   "analytics.lead.share": "{percent}% mục tiêu",
   "analytics.lead.meter":
-    "Đã thắng {won} và {landing} Đã thắng + Khả năng cao trên mục tiêu {target}",
+    "Đã thắng {won} và {landing} tính theo {basis}, trên mục tiêu {target}",
+  "analytics.lead.meterUnknown":
+    "Đã thắng {won} và dự kiến {landing}, trên mục tiêu {target}",
   "analytics.hero.chart.won": "Doanh số đã thắng trong kỳ",
   "analytics.hero.key.won": "Doanh số đã thắng",
   "analytics.hero.key.goal": "Mục tiêu",

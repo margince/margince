@@ -179,6 +179,45 @@ export const WithLandingDark: Story = {
   globals: { theme: "dark" },
 };
 
+// The landing reads apart from the quarter's charts, so it stands while they
+// load and when they fail. Only the charts' own place waits or says it failed.
+function LandingWithCharts({
+  charts,
+}: Readonly<{ charts: "hangs" | "fails" }>) {
+  const landed = readings({
+    range_low_minor: 180_000_00,
+    range_high_minor: 310_000_00,
+  });
+  installFetchStub({
+    ...routes({
+      ...landed,
+      landing: {
+        amount_minor: landed.won_minor + landed.evidence_minor,
+        measure: "likely",
+        won_minor: landed.won_minor,
+        remaining_minor: landed.evidence_minor,
+      },
+    }),
+    "GET /analytics/evaluate": () =>
+      charts === "hangs"
+        ? new Promise(() => undefined)
+        : jsonResponse({ title: "Unavailable", status: 503 }, 503),
+  });
+  return (
+    <StoryProviders>
+      <ForecastView selection={SELECTION} canSubmit={false} />
+    </StoryProviders>
+  );
+}
+
+export const LandingWhileChartsLoad: Story = {
+  render: () => <LandingWithCharts charts="hangs" />,
+};
+
+export const LandingWhenChartsFail: Story = {
+  render: () => <LandingWithCharts charts="fails" />,
+};
+
 // Recording what somebody believes will close, opened. The editor is a panel of
 // its own: the lead sentence says a call moves no deal, the two fields are its
 // body, and cancel and save stand in the action band under them.

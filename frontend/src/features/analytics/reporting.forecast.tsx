@@ -22,7 +22,7 @@ import {
   type ReportingSelection,
   reportingQuery,
 } from "./reporting.model";
-import { MetricLabels } from "./reporting.queries";
+import { MetricLabels, useReportingCatalog } from "./reporting.queries";
 
 /**
  * The current quarter's open pipeline read behind the forecast's graphs. The
@@ -101,7 +101,8 @@ export function ReportingForecastGraphs({
       {showCharts && !quarter && (
         <p className="t-caption">{t("forecast.quarterCards")}</p>
       )}
-      {lead && (!showCharts || query.isError) && <ChartTray items={lead} />}
+      {/* The landing reads apart from the charts, so it never waits on them. */}
+      {lead && (!showCharts || !query.isSuccess) && <ChartTray items={lead} />}
       {showCharts && (
         <MetricLabels.Provider value={labels}>
           <QueryGate
@@ -149,11 +150,16 @@ function ChartsAsTabs({
   evaluation: ReportingEvaluation;
   onEvidence: (reference: ReportingEvidenceRef) => void;
 }>) {
+  const t = useT();
   const tabs = useChartTabs(evaluation, pageCharts(evaluation), onEvidence);
+  // The table names each metric from the catalog; the tray does not wait on it.
+  const catalog = useReportingCatalog();
   return (
     <>
       <ChartTray items={[...lead, ...tabs]} />
-      <MetricsTable evaluation={evaluation} onEvidence={onEvidence} />
+      <QueryGate query={catalog} pendingLabel={t("reporting.metrics")}>
+        {() => <MetricsTable evaluation={evaluation} onEvidence={onEvidence} />}
+      </QueryGate>
     </>
   );
 }

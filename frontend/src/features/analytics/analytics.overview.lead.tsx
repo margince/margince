@@ -123,17 +123,28 @@ function LeadMeter({
   const { currency } = evaluation.context;
   const money = (value: number | undefined) =>
     reportingCompactAmount(value, currency, currency, locale);
-  const landing = comparison.landing ?? comparison.won;
+  const { won, target } = comparison;
+  const landing = comparison.landing ?? won;
+  const figures = {
+    won: money(won),
+    landing: money(landing),
+    target: money(target),
+  };
+  // Past the goal the fill stops at the track's end. Both marks are capped
+  // there, so Won keeps its true share of the goal.
   return (
     <Meter
-      value={landing}
-      part={comparison.won}
-      max={comparison.target}
-      label={t("analytics.lead.meter", {
-        won: money(comparison.won),
-        landing: money(landing),
-        target: money(comparison.target),
-      })}
+      value={Math.min(landing, target)}
+      part={Math.min(won, target)}
+      max={target}
+      label={
+        comparison.basis
+          ? t("analytics.lead.meter", {
+              ...figures,
+              basis: t(`reporting.compare.basis.${comparison.basis}`),
+            })
+          : t("analytics.lead.meterUnknown", figures)
+      }
     />
   );
 }

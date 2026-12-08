@@ -25527,7 +25527,9 @@ export const en = {
   "analytics.overview.chartTabs": "Charts",
   "analytics.lead.share": "{percent}% of goal",
   "analytics.lead.meter":
-    "{won} won and {landing} Won + Likely of the {target} goal",
+    "{won} won and {landing} with {basis}, of the {target} goal",
+  "analytics.lead.meterUnknown":
+    "{won} won and {landing} expected, of the {target} goal",
   "analytics.hero.chart.won": "Sales won through the period",
   "analytics.hero.key.won": "Sales won",
   "analytics.hero.key.goal": "Goal",

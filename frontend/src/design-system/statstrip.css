@@ -447,6 +447,8 @@
    --bgChip track and the shown one is raised with --segmentPressed and the
    resting shadow, so the row reads as tabs before anything is read. */
 .stat-strip[data-density="tray"] {
+  /* auto-fit lays the tabs out, so no last tab spans the row's leftover. */
+  --stat-strip-tail: 1;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 2px;
   padding: 2px;

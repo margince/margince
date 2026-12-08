@@ -72,7 +72,7 @@ To get deal rows out, open **Filters and views** → **New filter** → **Deals*
 
 ## The reporting sections
 
-When sales reporting is turned on, **Reports** and the **Setup** menu (**Targets** and **Metric definitions**) stand beside the page name. The Performance, SDR outcomes, Leads and Partners tabs lead with graphs. Saving, scheduling and comparisons of editions are in [Sales reporting](sales-reporting.md).
+When sales reporting is turned on, **Reports** and the **Setup** menu (**Targets** and **Metric definitions**) stand beside the page name. The Performance, SDR outcomes, Leads and Partners tabs lead with their figures, then a row of chart tabs over one chart. Saving, scheduling and comparisons of editions are in [Sales reporting](sales-reporting.md).
 
 Two sections appear only for some seats. **My outcomes** is for a seat that sees only its own records, such as a rep. Under a wider view, this section counts one person’s own records. **Data coverage** is for a seat with permission to see it, even on a new installation where no check has run yet. The section is part of the address, so a link to one opens it.
 
@@ -80,15 +80,15 @@ Two sections appear only for some seats. **My outcomes** is for a seat that sees
 
 ## Overview
 
-Analytics opens on **Overview**, on the view that follows your work and the view you last chose. Its views sit beside the page name. Above the figures, the record scope, **Date range** and **View** stand in one row. **View** holds the rest: on Sales review the pipeline, the **Expected close window** and **Filters**, each with what it holds now. Under them are **Save view**, **Report templates** and **Export CSV**.
+Analytics opens on **Overview**, on the view that follows your work and the view you last chose. Its views sit beside the page name. Above the figures, **Date range** and **View** stand in one row, with the record scope where the view offers one. My prospecting has none. **View** holds the rest: on Sales review the pipeline, the **Expected close window** and **Filters**, each with what it holds now. Under them are **Save view**, **Report templates** and **Export CSV**.
 
-**Sales review** opens with sales won in large type, its share of the goal and one bar. The bar shows sales won as part of the forecast, against the goal. The goal, what is still to win and **View records** stand on the line under the bar.
+**Sales review** opens with sales won in large type. With a goal, its share of the goal and one bar follow. The bar shows sales won as part of the forecast, against the goal. The line under them holds the goal, what is still to win and **View records**.
 
 Under them are the applicable forecast, the modeled range and pipeline due this quarter. Each has one short line, such as how far the forecast falls short of the goal. The small **i** beside it opens what it rests on. Sales won carries its goal when a matching target or published sales goals are available, with a link to **Progress**. When its basis is recorded, the forecast’s label names it, such as **Manager’s call**, **Won + Likely deals** or **Won + weighted open deals**. A manager call shows its date.
 
 The modeled range is separate from that forecast. The chart shows sales won so far. When there is a target, it is a line across, and an even rate to it is a broken line. While the period is still running and the forecast can be shown, the chart carries it on to the period's end as a broken line. With it, the modeled range shows as a band that opens from today to its low and high ends, when both are set. Point at the chart to read a week's total beside that day's even rate.
 
-A row of tabs over the chart chooses what it shows. The tabs are sales won through the period, the open pipeline by stage, sales by team member and any breakdown. Each tab names its figure beside a small chart. The foot of the sales chart offers **Open forecast** on this quarter. Pipeline due this quarter opens its records, and the forecast and modeled range open the **Forecast** section.
+A row of tabs over the chart chooses what it shows. The tabs are sales won through the period, the open pipeline by stage, sales by team member and any breakdown. Each tab names its figure beside a small chart. A chart with nothing to show gets no tab, and a single chart shows without the row. The foot of the sales chart offers **Open forecast** on this quarter. Pipeline due this quarter opens its records, and the forecast and modeled range open the **Forecast** section.
 
 **Quarter outlook** sits beside sales won. **Needs your attention** and the decisions stand side by side under the chart. It leads with one sentence on where the quarter stands, followed by the rest of that paragraph; **Read the full outlook** opens the later paragraphs. It uses the figures and evidence for the selected view, and **View supporting records** opens its sources. Available actions stay usable while the text loads or cannot be written. Empty summaries and empty decision sections are left out.
 
