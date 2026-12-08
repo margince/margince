@@ -102,8 +102,9 @@ func (p censusProblem) refusesAReference() bool {
 	return false
 }
 
+// It runs before the parallel tests. It sends every write, mail sends
+// included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends.
 func TestEveryWriteOnAnArchivedRecordAnswersArchived(t *testing.T) {
-	t.Parallel()
 	places, unstated := archivedWriteCensus(t)
 	if len(unstated) > 0 {
 		t.Fatalf("%d request ids state no %s; TestEveryRequestIdStatesTheRecordItNames names them", len(unstated), namesRecordMark)
