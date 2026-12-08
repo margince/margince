@@ -106,7 +106,11 @@ describe("DealCard + PipelineBoard", () => {
       screen.getByRole("button", { name: "Write email: Fleet retrofit" }),
     );
     expect(pressed).toEqual(["email"]);
-    expect(screen.queryByRole("button", { name: /^Deal summary/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["deal.card.summaryItem"],
+      }),
+    ).toBeNull();
     expect(screen.queryByRole("button", { name: /^Add task/ })).toBeNull();
 
     rerender(

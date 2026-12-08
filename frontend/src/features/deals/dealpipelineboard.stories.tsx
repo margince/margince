@@ -5,6 +5,7 @@ import type {
   BoardDeal,
   BoardMoneyColumn,
 } from "../../design-system/pipelineboard";
+import { en } from "../../i18n/en";
 import { WriteToProvider } from "../../lib/writeto";
 import { lastEmailAgo } from "../../testing/dealmail";
 import {
@@ -188,7 +189,7 @@ const openSummary: Story["play"] = async ({ canvasElement }) => {
     }),
   );
   await userEvent.click(
-    await body.findByRole("button", { name: "Deal summary" }),
+    await body.findByRole("button", { name: en["deal.card.summaryItem"] }),
   );
   await body.findByRole("dialog", {
     name: "deal-de-nordwind-x-gradion-admin-fleetops",

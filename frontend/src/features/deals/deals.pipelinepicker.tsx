@@ -67,7 +67,7 @@ function PipelineStep({
 }>) {
   const group = useId();
   return (
-    <>
+    <div className="lt-vchoices">
       {pipelines.map((pipeline) => (
         <Radio
           key={pipeline.id}
@@ -78,6 +78,6 @@ function PipelineStep({
           label={pipeline.name}
         />
       ))}
-    </>
+    </div>
   );
 }

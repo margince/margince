@@ -28,7 +28,7 @@ func seatAs(t *testing.T, e *Env, deal ids.DealID, name string, owner ids.UUID, 
 	return contact
 }
 
-func readMainContact(t *testing.T, e *Env, ctx context.Context, deal ids.DealID) *crmcontracts.DealMainContact {
+func readMainContact(ctx context.Context, t *testing.T, e *Env, deal ids.DealID) *crmcontracts.DealMainContact {
 	t.Helper()
 	read, err := e.Deals.GetDeal(ctx, deal, storekit.LiveOnly)
 	if err != nil {
@@ -51,7 +51,7 @@ func TestADealNamesItsMainContactToItsReader(t *testing.T) {
 	yesterday := installationToday(t, e).AddDate(0, 0, -1)
 	seatWithEnd(t, e, deal, "Left Yesterday", &yesterday)
 
-	main := readMainContact(t, e, e.Admin(), deal)
+	main := readMainContact(e.Admin(), t, e, deal)
 	if main == nil || ids.UUID(main.ContactId) != champion.UUID || main.Name != "Chris Champion" {
 		t.Fatalf("admin main contact = %+v, want Chris Champion", main)
 	}
@@ -64,7 +64,7 @@ func TestADealNamesItsMainContactToItsReader(t *testing.T) {
 	noContacts := e.As(e.Rep1, []ids.UUID{e.Team1}, principal.Permissions{
 		RoleKeys: []string{roleRep}, Objects: grants, RowScope: principal.RowScopeTeam,
 	})
-	if main := readMainContact(t, e, noContacts, deal); main != nil {
+	if main := readMainContact(noContacts, t, e, deal); main != nil {
 		t.Errorf("a reader without the contact grant is told %+v, want no main contact", main)
 	}
 }

@@ -3,7 +3,7 @@
 
 import { MailPlus } from "lucide-react";
 import { formatNumber } from "../format/format";
-import { useLocale, useT } from "../i18n";
+import { useLocale, usePlural, useT } from "../i18n";
 import { dealRoleLabel } from "../lib/recordlabels";
 import { IconAction } from "./iconaction";
 import type { BoardDeal } from "./pipelineboard";
@@ -19,6 +19,7 @@ export function DealCardContact({
 }: Readonly<{ deal: BoardDeal; onEmail?: () => void }>) {
   const t = useT();
   const { locale } = useLocale();
+  const plural = usePlural();
   const contact = deal.mainContact;
   if (!contact) {
     return null;
@@ -31,9 +32,16 @@ export function DealCardContact({
         {contact.others > 0 && (
           <span className="deal-contact-more">
             {" "}
-            {t("deal.card.moreContacts", {
-              count: formatNumber(contact.others, locale),
-            })}
+            {/* "+2" for the eye, the words for a screen reader: a bare plus
+                sign reads as arithmetic. */}
+            <span aria-hidden="true">
+              +{formatNumber(contact.others, locale)}
+            </span>
+            <span className="sr-only">
+              {plural("deal.card.moreContacts", contact.others, {
+                count: formatNumber(contact.others, locale),
+              })}
+            </span>
           </span>
         )}
         {role && <span> · {role}</span>}

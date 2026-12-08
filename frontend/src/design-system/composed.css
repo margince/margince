@@ -302,7 +302,8 @@
  * a place for mandatory snap and a stage sized for a thumb. */
 @media (max-width: 700px) {
   .board {
-    --board-col-w: calc(80% - var(--space-4));
+    /* The stages touch, so one stage alone is the four fifths. */
+    --board-col-w: 80%;
 
     scroll-snap-type: x mandatory;
     /* NO BAR UNDER THE SWIPE. The peek and the snap already say the pipeline
@@ -427,6 +428,9 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  /* The company's link and the deal's sit 24px apart centre to centre, the
+     spacing WCAG 2.5.8 asks of two targets smaller than 24px. */
+  row-gap: calc(var(--space-1) * 1.5);
   min-width: 0;
 }
 .deal-card .deal-company {
@@ -559,7 +563,10 @@
   inline-size: 12px;
   block-size: 12px;
 }
-.deal-card .deal-flags-line button.deal-mail:hover .deal-mail-quiet {
+.deal-card
+  .deal-flags-line
+  button.deal-mail:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .deal-mail-quiet {
   color: var(--accentText);
 }
 /* Who to reach, under a hairline: name, how many more, role, and the verb. */
