@@ -220,6 +220,59 @@ func TestASignupForAnAccountAnotherInstallationReceivesIsRefused(t *testing.T) {
 	}
 }
 
+// A subscription with no override sends the account's events to the shared
+// app's own callback. The account is free only when that callback is ours.
+func TestASignupForAnAccountTheAppsOwnCallbackReceivesElsewhereIsRefused(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withSignup(t, e)
+	graph.Subscribed["w1"] = []string{signupApp.ID}
+	graph.AppCallbacks[signupApp.ID] = "https://other.example/v1/channel-events/whatsapp"
+	grant := e.signupGrant(t, "code-a")
+	picked := capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}
+
+	_, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook)
+	if got := setupCode(err); got != capture.SetupAccountReceivedElsewhere {
+		t.Fatalf("a signup for an account the app's own callback sends elsewhere got %v (code %q), want %q", err, got, capture.SetupAccountReceivedElsewhere)
+	}
+	if graph.SubscribeCalls["w1"] != 0 || e.whatsappRows(t) != 0 {
+		t.Errorf("the refused signup made %d subscribe calls and wrote %d connections, want none", graph.SubscribeCalls["w1"], e.whatsappRows(t))
+	}
+
+	graph.AppCallbacks[signupApp.ID] = signupWebhook
+	if _, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook); err != nil {
+		t.Errorf("a signup for an account the app's own callback sends here got %v, want it connected", err)
+	}
+}
+
+// Two installations can both pass the signup refusal in the same seconds, and
+// the later subscription replaces the earlier one's address. The setup check
+// of the earlier installation then reports the takeover and changes nothing.
+func TestTheSetupCheckReportsAnAccountAnotherInstallationTookOver(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withSignup(t, e)
+	grant := e.signupGrant(t, "code-a")
+	conn, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant,
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}, signupWebhook)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, conn.ID, signupWebhook); err != nil {
+		t.Fatalf("checking a number this installation receives got %v, want it confirmed", err)
+	}
+	ours := graph.Overrides["w1"]
+	graph.Overrides["w1"] = whatsapp.Webhook{CallbackURL: "https://other.example/v1/channel-events/whatsapp", VerifyToken: "other-token"}
+
+	_, _, err = e.store.CheckWhatsAppSetup(e.admin, conn.ID, signupWebhook)
+	if got := setupCode(err); got != capture.SetupAccountTakenOver {
+		t.Fatalf("checking a number another installation took over got %v (code %q), want %q", err, got, capture.SetupAccountTakenOver)
+	}
+	if graph.Overrides["w1"].CallbackURL == ours.CallbackURL || e.liveWhatsApp(t) != 1 {
+		t.Errorf("the check took the account back or removed the number: events go to %q, %d live numbers", graph.Overrides["w1"].CallbackURL, e.liveWhatsApp(t))
+	}
+}
+
 func TestANumberDisconnectedAfterSignupConnectsAgainWithoutANewPIN(t *testing.T) {
 	t.Parallel()
 	e := setup(t)

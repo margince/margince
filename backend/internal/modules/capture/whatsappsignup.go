@@ -127,7 +127,7 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	if err := s.refuseBeforeMeta(ctx, connect); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	if err := s.refuseAccountReceivedElsewhere(ctx, caller, app.ID, req.WABAID, webhookURL); err != nil {
+	if err := s.refuseAccountReceivedElsewhere(ctx, caller, app, req.WABAID, webhookURL); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
 	pin, err := registrationPIN(grant, numbers[at])
@@ -148,16 +148,26 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 // refuseAccountReceivedElsewhere refuses a signup for an account whose events
 // another address already receives. Meta keeps one override per account, so
 // a second installation's signup would take every number of the account from
-// the first.
-func (s *ChannelStore) refuseAccountReceivedElsewhere(ctx context.Context, caller whatsapp.Caller, appID, wabaID, webhookURL string) error {
-	current, err := s.whatsappGraph.AccountCallback(ctx, caller, wabaID, appID)
+// the first. A subscription with no override sends the events to the shared
+// app's own callback, which may be another installation's.
+func (s *ChannelStore) refuseAccountReceivedElsewhere(ctx context.Context, caller whatsapp.Caller, app whatsapp.SignupApp, wabaID, webhookURL string) error {
+	current, subscribed, err := s.whatsappGraph.AccountCallback(ctx, caller, wabaID, app.ID)
+	if err == nil && subscribed && current == "" {
+		current, err = s.whatsappGraph.AppCallback(ctx, app)
+	}
 	if err != nil {
 		return setupFailure(err)
 	}
-	if current != "" && current != webhookURL {
+	if receivedElsewhere(current, webhookURL) {
 		return &WhatsAppSetupError{Code: SetupAccountReceivedElsewhere}
 	}
 	return nil
+}
+
+// receivedElsewhere reports whether an account's events go to an address set
+// and not this installation's webhookURL.
+func receivedElsewhere(callback, webhookURL string) bool {
+	return callback != "" && callback != webhookURL
 }
 
 // undoWhatsAppSignup disconnects a number whose signup failed after it was

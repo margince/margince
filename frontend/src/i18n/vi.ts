@@ -13839,6 +13839,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Số điện thoại đó không thuộc tài khoản WhatsApp Business này. Tìm lại các số và chọn một số trong danh sách.",
   "connectors.business.refused.accountReceivedElsewhere":
     "Một bản cài đặt khác đang nhận sự kiện của Tài khoản WhatsApp Business này, và chỉ một bản được nhận. Hãy kết nối số ở đó, hoặc chọn số của tài khoản khác.",
+  "connectors.business.refused.accountTakenOver":
+    "Một bản cài đặt khác hiện đang nhận sự kiện của Tài khoản WhatsApp Business này, nên các số của tài khoản không nhận được tin nhắn ở đây. Chỉ một bản cài đặt được nhận: hãy quyết định bản nào giữ tài khoản, và ngắt kết nối các số của tài khoản ở bản còn lại.",
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta đã nhận đăng ký nhưng chưa liệt kê. Thử lại sau một phút.",
   "connectors.business.refused.metaUnreachable":

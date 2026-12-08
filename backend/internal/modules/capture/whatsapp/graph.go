@@ -379,13 +379,42 @@ func (c *Client) SubscribedApps(ctx context.Context, caller Caller, wabaID strin
 
 // AccountCallback returns the address the app's subscription to the account
 // sends its events to instead of the app's own callback, or "" when it sets none.
-func (c *Client) AccountCallback(ctx context.Context, caller Caller, wabaID, appID string) (string, error) {
+// subscribed says whether the app is subscribed to the account at all.
+func (c *Client) AccountCallback(ctx context.Context, caller Caller, wabaID, appID string) (callback string, subscribed bool, err error) {
 	subscriptions, err := c.subscriptions(ctx, caller, wabaID)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	for _, entry := range subscriptions {
 		if entry.AppID == appID {
+			return entry.CallbackURL, true, nil
+		}
+	}
+	return "", false, nil
+}
+
+// accountObject is the webhook object of WhatsApp Business Accounts in an
+// app's own subscriptions.
+const accountObject = "whatsapp_business_account"
+
+// AppCallback returns the app's own callback address for account events, or ""
+// when the app sets none. It reads with the app's token, its id and secret.
+func (c *Client) AppCallback(ctx context.Context, app SignupApp) (string, error) {
+	raw, err := c.get(ctx, c.graphURL(app.ID, "subscriptions"), app.ID+"|"+app.Secret)
+	if err != nil {
+		return "", err
+	}
+	var list struct {
+		Data []struct {
+			Object      string `json:"object"`
+			CallbackURL string `json:"callback_url"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &list); err != nil {
+		return "", fmt.Errorf("whatsapp: the app's subscriptions are unreadable: %w", ErrUnreachable)
+	}
+	for _, entry := range list.Data {
+		if entry.Object == accountObject {
 			return entry.CallbackURL, nil
 		}
 	}
