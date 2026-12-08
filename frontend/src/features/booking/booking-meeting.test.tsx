@@ -3,6 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -136,6 +137,70 @@ it("says the link is coming while the calendar has not answered yet", async () =
   ).toBeTruthy();
   const current = delivery.querySelector('[aria-current="step"]');
   expect(current?.textContent).toBe(englishCopy["scheduling.step.sending"]);
+});
+
+it("says what the calendar is doing while it works, and that a long wait goes on without the host", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    host({ status: "canceling" });
+    await screen.findByRole("heading", { level: 1, name: "Project discovery" });
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe(
+      englishCopy["scheduling.canceling"] +
+        englishCopy["scheduling.progress.canceling"],
+    );
+    expect(status.querySelector(".busy-mark")).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+    expect(status.textContent).toContain(
+      englishCopy["scheduling.progress.slow"],
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("tells a guest the host's calendar is sending the invitation", async () => {
+  guest({ status: "pending" });
+  await screen.findByRole("heading", { level: 1, name: "Project discovery" });
+  expect(screen.getByRole("status").textContent).toBe(
+    englishCopy["scheduling.pending"] + englishCopy["book.progress.pending"],
+  );
+});
+
+it("reads the invitation each second while the calendar works, and stops once it answers", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    let reads = 0;
+    installFetchStub({
+      [`GET /scheduling/invitations/${bookingInvitation.id}`]: () => {
+        reads += 1;
+        return jsonResponse({
+          ...bookingInvitation,
+          status: reads < 3 ? "pending" : "confirmed",
+        });
+      },
+    });
+    render(
+      <StoryProviders>
+        <BookingMeetingScreen id={bookingInvitation.id} />
+      </StoryProviders>,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Project discovery" });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_100);
+    });
+    expect(screen.getByRole("status").textContent).toBe(
+      englishCopy["scheduling.confirmed"],
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(reads).toBe(3);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("tells the host when the calendar accepted without a link", async () => {

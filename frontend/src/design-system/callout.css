@@ -126,6 +126,12 @@
   color: var(--callout-ink);
 }
 
+/* The turning mark stands where the tone's 16px glyph would. */
+.callout-icon > .busy-mark {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
 /* `info` takes the info hue: body ink would make the tone NAMED info read as
  * untoned prose. */
 .callout-info {

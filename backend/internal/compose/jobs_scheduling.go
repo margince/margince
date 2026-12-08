@@ -39,14 +39,19 @@ type meetingDeliveryWorker struct {
 }
 
 func (w *meetingDeliveryWorker) Work(ctx context.Context, _ *river.Job[MeetingDeliveryArgs]) error {
-	pass := ctx
-	pass = principal.SystemActing(pass, "meeting_delivery")
-	store := activities.NewStore(InstallationDB(w.pool)).WithClock(time.Now).WithMeetingVault(w.vault).WithPublicBaseURL(w.origin.PublicBaseURL).WithRuntimeEnvironment(w.origin.Environment).
-		WithWorkingHours(workingHoursResolver(w.pool)).WithSchedulingCalendar(newSchedulingCalendar(w.pool, w.registry)).
-		WithInvitationAttention(invitationAttention{pool: w.pool})
+	pass := principal.SystemActing(ctx, "meeting_delivery")
+	store := w.deliveryStore()
 	deliveryErr := store.DeliverInvitations(pass)
 	reconcileErr := store.ReconcileInvitations(pass)
 	return jobs.FaultContext(pass, errors.Join(deliveryErr, reconcileErr, w.remind(pass, store)))
+}
+
+// deliveryStore is the one store both the periodic sweep and a wake deliver
+// through, so a woken pass sends what the sweep would.
+func (w *meetingDeliveryWorker) deliveryStore() *activities.Store {
+	return activities.NewStore(InstallationDB(w.pool)).WithClock(time.Now).WithMeetingVault(w.vault).WithPublicBaseURL(w.origin.PublicBaseURL).WithRuntimeEnvironment(w.origin.Environment).
+		WithWorkingHours(workingHoursResolver(w.pool)).WithSchedulingCalendar(newSchedulingCalendar(w.pool, w.registry)).
+		WithInvitationAttention(invitationAttention{pool: w.pool})
 }
 
 func addMeetingDeliveryJob(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConfig) []*river.PeriodicJob {
@@ -55,7 +60,9 @@ func addMeetingDeliveryJob(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerCo
 	}
 	reminders := newScheduledSendWorker(pool, cfg.SendDelivery, cfg.SendBlob, cfg.SendOrigin, cfg.DisabledCoreFeatures...)
 	reminders.store = reminders.store.WithSendAuthority(workerMailAuthority(cfg.SendRegistry, cfg.Extensions))
-	addDeclaredWorker[MeetingDeliveryArgs](reg, &meetingDeliveryWorker{pool: pool, registry: cfg.GmailRegistry, vault: cfg.ControllerVault, origin: cfg.SendOrigin, reminders: reminders})
+	delivery := &meetingDeliveryWorker{pool: pool, registry: cfg.GmailRegistry, vault: cfg.ControllerVault, origin: cfg.SendOrigin, reminders: reminders}
+	addDeclaredWorker[MeetingDeliveryArgs](reg, delivery)
+	addDeclaredWorker[MeetingDeliveryWakeArgs](reg, meetingDeliveryWakeWorker{delivery: delivery})
 	return periodicFor(cfg, MeetingDeliveryArgs{})
 }
 
