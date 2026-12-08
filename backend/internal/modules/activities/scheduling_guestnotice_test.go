@@ -100,12 +100,24 @@ func TestTheBookerIsTheRostersFirstEntryOrTheOneInviteeOfAnOlderAppointment(t *t
 		known       bool
 	}{
 		{"rostered", connector.CalendarAppointment{Roster: []connector.CalendarAttendee{rostered}, Attendees: []string{"other@example.test"}}, rostered, true},
-		{"on a contact", connector.CalendarAppointment{Attendees: []string{"ada@example.test"}, ContactID: contact},
-			connector.CalendarAttendee{Address: "ada@example.test", Basis: connector.AttendeeContact, ID: contact}, true},
-		{"on a lead", connector.CalendarAppointment{Attendees: []string{"ada@example.test"}, LeadID: lead},
-			connector.CalendarAttendee{Address: "ada@example.test", Basis: connector.AttendeeLead, ID: lead}, true},
-		{"on no record", connector.CalendarAppointment{Attendees: []string{"ada@example.test"}},
-			connector.CalendarAttendee{Address: "ada@example.test", Basis: connector.AttendeeHostNamed}, true},
+		{
+			"on a contact",
+			connector.CalendarAppointment{Attendees: []string{"ada@example.test"}, ContactID: contact},
+			connector.CalendarAttendee{Address: "ada@example.test", Basis: connector.AttendeeContact, ID: contact},
+			true,
+		},
+		{
+			"on a lead",
+			connector.CalendarAppointment{Attendees: []string{"ada@example.test"}, LeadID: lead},
+			connector.CalendarAttendee{Address: "ada@example.test", Basis: connector.AttendeeLead, ID: lead},
+			true,
+		},
+		{
+			"on no record",
+			connector.CalendarAppointment{Attendees: []string{"ada@example.test"}},
+			connector.CalendarAttendee{Address: "ada@example.test", Basis: connector.AttendeeHostNamed},
+			true,
+		},
 		{"with nobody", connector.CalendarAppointment{}, connector.CalendarAttendee{}, false},
 	}
 	for _, tc := range cases {
