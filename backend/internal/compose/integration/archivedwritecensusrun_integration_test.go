@@ -68,7 +68,7 @@ func (a censusAnswer) archived() bool {
 	if a.wrote {
 		return false
 	}
-	if a.hidden && a.status == http.StatusNotFound {
+	if a.hidden && (a.status == http.StatusNotFound || a.problem.refusesAReference()) {
 		return true
 	}
 	return a.status == http.StatusConflict && a.problem.Code == "record_archived" && a.problem.Details["restorable"] == a.restorable

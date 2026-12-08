@@ -22,6 +22,9 @@ func insertLoggedActivityRow(ctx context.Context, tx pgx.Tx, in LogActivityInput
 	if err := checkLoggedMark(ctx, in); err != nil {
 		return ids.ActivityID{}, time.Time{}, err
 	}
+	if err := ensureMarkTarget(ctx, tx, in.AIAssistedOn); err != nil {
+		return ids.ActivityID{}, time.Time{}, err
+	}
 	id := ids.New[ids.ActivityKind]()
 	origin := in.Origin
 	if origin == "" {

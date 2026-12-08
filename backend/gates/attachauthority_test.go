@@ -33,7 +33,8 @@ import (
 // readProbeCallers ratifies each caller of a read-only record probe, keyed
 // package.function, with the group and the reason.
 var readProbeCallers = gatekit.Waive(map[string]string{
-	"activities.mayCarry": "carried: the one spelling of a link the continued activity holds; insertActivityLinks takes it only for those links",
+	"activities.mayCarry":         "carried: the one spelling of a link the continued activity holds; insertActivityLinks takes it only for those links",
+	"activities.ensureMarkTarget": "reference: ai_assisted_on names the record the words were polished on; it hangs nothing on it, and the mark admits only a link that passed its own gate",
 
 	"capture.linkActivityToProject":   "capture: files captured mail under a project; gated on activity:update",
 	"capture.mayFileOnDeal":           "capture: files captured mail under a deal the mailbox owner can see",
@@ -97,6 +98,7 @@ var readProbeCallers = gatekit.Waive(map[string]string{
 	"projects.CompanyDeliveryTx":    "read: reads the delivery state of a visible company",
 
 	"signals.CompanySignalsCompleteTx": "read: reads the signals of a visible company",
+	"signals.ensureEvidenceBuyers":     "reference: signal evidence names the buyer a cited source shows; signals are their own rows with their own gate",
 	"signals.consentedContact":         "read: a resolver reads which contact a signal may name",
 	"signals.LockCompanySignalsTx":     "read: locks a visible company while its signals are read",
 	"signals.RecordExtensionTx":        "reference: an extension's signal names the record it is about",
