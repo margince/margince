@@ -18,7 +18,7 @@ export type TaskContact = Readonly<{
 // The page's contact when the task links it, else the contact the server named
 // as the task's email target (`email_target`). Only a mail task has a target, so
 // a call or a meeting is owed to the first contact it is filed on.
-function taskContactId(
+export function taskContactId(
   task: Activity | undefined,
   pageContact?: Contact,
 ): string | undefined {

@@ -286,11 +286,11 @@ func censusShortfalls(counted map[string]rootCount) []string {
 // builtOnlyForAnIntegrationLane reports whether only an integration lane builds
 // the file: plain integration, or integration with a lane tag such as bench.
 func builtOnlyForAnIntegrationLane(path string) (bool, error) {
-	src, err := gatekit.ReadFile(path)
+	src, err := gatekit.ReadText(path)
 	if err != nil {
 		return false, err
 	}
-	expr, err := buildConstraint(string(src))
+	expr, err := buildConstraint(src)
 	if expr == nil || err != nil {
 		return false, err
 	}

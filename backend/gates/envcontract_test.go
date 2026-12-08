@@ -138,11 +138,11 @@ func liveEnvVars(t *testing.T) map[string]string {
 		t.Fatalf("globbing Dockerfiles: %v", err)
 	}
 	for _, path := range images {
-		b, err := gatekit.ReadFile(path) // #nosec G304 -- path comes from a fixed glob in the trusted source tree
+		b, err := gatekit.ReadText(path) // #nosec G304 -- path comes from a fixed glob in the trusted source tree
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		for _, name := range envVarName.FindAllString(string(b), -1) {
+		for _, name := range envVarName.FindAllString(b, -1) {
 			if _, seen := live[name]; !seen {
 				live[name] = filepath.ToSlash(path)
 			}
@@ -159,12 +159,12 @@ func liveEnvVars(t *testing.T) map[string]string {
 // writes out. A variable name a reader cannot grep for is not documented.
 func namesIn(t *testing.T, path string) map[string]bool {
 	t.Helper()
-	b, err := gatekit.ReadFile(path) // #nosec G304 -- fixed path in the trusted source tree
+	b, err := gatekit.ReadText(path) // #nosec G304 -- fixed path in the trusted source tree
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
 	names := map[string]bool{}
-	for _, name := range envVarName.FindAllString(string(b), -1) {
+	for _, name := range envVarName.FindAllString(b, -1) {
 		names[name] = true
 	}
 	if len(names) == 0 {
@@ -277,11 +277,11 @@ const entrypointSection = "## What the image entrypoint reads"
 // starts with heading to the next `## ` line.
 func namesInSection(t *testing.T, path, heading string) map[string]bool {
 	t.Helper()
-	b, err := gatekit.ReadFile(path) // #nosec G304 -- fixed path in the trusted source tree
+	b, err := gatekit.ReadText(path) // #nosec G304 -- fixed path in the trusted source tree
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	_, after, found := strings.Cut(string(b), "\n"+heading)
+	_, after, found := strings.Cut(b, "\n"+heading)
 	if !found {
 		t.Fatalf("%s has no %q section — the entrypoint variables have no home an operator can find", path, heading)
 	}

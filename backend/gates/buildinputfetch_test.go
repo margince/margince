@@ -106,11 +106,11 @@ func TestEveryPinnedToolDownloadRetries(t *testing.T) {
 		t.Fatalf("no pin scripts matched %s; this gate would pass vacuously", pinScriptGlob)
 	}
 	for _, path := range scripts {
-		raw, err := gatekit.ReadFile(path) // #nosec G304 -- a repo-relative script path from the glob above
+		raw, err := gatekit.ReadText(path) // #nosec G304 -- a repo-relative script path from the glob above
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		for line := range strings.SplitSeq(string(raw), "\n") {
+		for line := range strings.SplitSeq(raw, "\n") {
 			if !strings.Contains(line, "curl ") || strings.HasPrefix(strings.TrimSpace(line), "#") {
 				continue
 			}

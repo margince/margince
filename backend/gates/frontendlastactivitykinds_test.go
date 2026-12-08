@@ -41,16 +41,15 @@ func TestTheFrontendLastActivityKindsMatchTheGoOnes(t *testing.T) {
 // the quoted entries and commas are gone is an entry this parser cannot see.
 func tsLastActivityKinds(t *testing.T) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(frontendLastActivity)
+	source, err := gatekit.ReadText(frontendLastActivity)
 	if err != nil {
 		t.Fatalf("reading the frontend last-activity kinds: %v", err)
 	}
 	const opener = "export const LAST_ACTIVITY_KINDS = ["
-	start := strings.Index(string(source), opener)
-	if start < 0 {
+	_, body, found := strings.Cut(source, opener)
+	if !found {
 		t.Fatalf("%s no longer declares %s: this gate is reading a shape that is gone", frontendLastActivity, opener)
 	}
-	body := string(source)[start+len(opener):]
 	end := strings.Index(body, "] as const")
 	if end < 0 {
 		t.Fatalf("%s: LAST_ACTIVITY_KINDS is not closed by `] as const`", frontendLastActivity)

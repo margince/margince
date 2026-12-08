@@ -72,11 +72,11 @@ func TestEveryIdentityInsertGoesThroughTheChokepoint(t *testing.T) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("read %s: %v", path, err)
 		}
-		text := string(body)
+		text := body
 		if isGenerated(path, text) || !mintSite.MatchString(text) {
 			continue
 		}
@@ -134,14 +134,14 @@ func TestLeadIdentityProbesAreSingleSourced(t *testing.T) {
 		if rel == home {
 			continue
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("read %s: %v", path, err)
 		}
-		if isGenerated(path, string(body)) {
+		if isGenerated(path, body) {
 			continue
 		}
-		if leadClaimCheckSQL.MatchString(string(body)) {
+		if leadClaimCheckSQL.MatchString(body) {
 			t.Errorf("%s decides whether a lead identity key is claimed with its own SQL.\n"+
 				"Both lead write shapes share one definition of \"already claimed\" — "+
 				"use storekit.LiveLeadByEmail / storekit.LiveLeadByLinkedInURL (%s) "+
@@ -173,14 +173,14 @@ func TestOnlyTheMergePathRetiresARecord(t *testing.T) {
 			continue
 		}
 		rel := filepath.ToSlash(path)
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("read %s: %v", path, err)
 		}
-		if isGenerated(path, string(body)) {
+		if isGenerated(path, body) {
 			continue
 		}
-		if !mergedIntoWrite.MatchString(string(body)) {
+		if !mergedIntoWrite.MatchString(body) {
 			continue
 		}
 		if sanctionedMergeWriters.Waived(t, rel) {

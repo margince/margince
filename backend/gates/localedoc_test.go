@@ -215,7 +215,7 @@ func sortedLocales(codes map[string]bool) []string {
 // draws paths, it does not state a set.
 func localeClaimsIn(t *testing.T, page string) []localeClaim {
 	t.Helper()
-	raw, err := gatekit.ReadFile(page)
+	raw, err := gatekit.ReadText(page)
 	if err != nil {
 		t.Fatalf("reading %s: %v", page, err)
 	}
@@ -233,7 +233,7 @@ func localeClaimsIn(t *testing.T, page string) []localeClaim {
 		}
 	}
 	inFence := false
-	for i, line := range strings.Split(string(raw), "\n") {
+	for i, line := range strings.Split(raw, "\n") {
 		if fence.MatchString(line) {
 			flush()
 			inFence = !inFence

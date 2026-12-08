@@ -2,11 +2,10 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { standardViews } from "../../components/recordlist";
 import { translate } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { dealSurfaceChips } from "./deal360/dealfilterchips";
-import { dealFilterChips } from "./deals.listtools";
+import { dealFilterChips, dealViews } from "./deals.listtools";
 import { dealRangeChips } from "./deals.rangefilters";
 
 // The handbook's table names the Deals screen's tabs and filters. Each name it
@@ -49,9 +48,7 @@ const offeredFilters = [
   }).map((chip) => t(chip.label)),
 ];
 
-const offeredTabs = standardViews("viewer-1", { sort: "" }).map((view) =>
-  t(view.label),
-);
+const offeredTabs = dealViews("viewer-1").map((view) => t(view.label));
 
 function handbookDealsRow(): { filters: string[]; tabs: string[] } {
   const here = dirname(fileURLToPath(import.meta.url));

@@ -52,7 +52,7 @@ func TestEveryRenewalCauseReachesTheCardThatAsksForIt(t *testing.T) {
 		t.Fatalf("found %d credential field(s) on MyAgentGrant and expects at least 2 — either the schema lost one "+
 			"or this reader has stopped matching, and it cannot tell the difference: %v", len(causes), causes)
 	}
-	source, err := gatekit.ReadFile(grantRenewalCard)
+	source, err := gatekit.ReadText(grantRenewalCard)
 	if err != nil {
 		t.Fatalf("reading the settings card: %v", err)
 	}
@@ -60,11 +60,11 @@ func TestEveryRenewalCauseReachesTheCardThatAsksForIt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the grant standing: %v", err)
 	}
-	if !strings.Contains(codeOf(string(source)), "grantStanding(") {
+	if !strings.Contains(codeOf(source), "grantStanding(") {
 		t.Fatalf("%s no longer calls grantStanding, so the causes %s reads never reach the card",
 			grantRenewalCard, grantRenewalStanding)
 	}
-	card := codeOf(string(source)) + codeOf(string(standing))
+	card := codeOf(source) + codeOf(string(standing))
 	for _, cause := range causes {
 		// The field READ, in CODE. A name in a type annotation satisfies a bare
 		// substring search while the cause goes unshown, which is the exact

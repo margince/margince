@@ -35,11 +35,11 @@ var signatureHTMLOutputs = map[string]bool{"EmailSignOff": true}
 
 func TestTheSignatureHTMLCapAgreesInGoTheContractAndTheDialog(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendSignatureEditor)
+	source, err := gatekit.ReadText(frontendSignatureEditor)
 	if err != nil {
 		t.Fatalf("reading the signature editor: %v", err)
 	}
-	match := tsSignatureCap.FindStringSubmatch(string(source))
+	match := tsSignatureCap.FindStringSubmatch(source)
 	if match == nil {
 		t.Fatalf("%s no longer exports SIGNATURE_HTML_MAX_CHARS as a number — this gate is reading a shape that is gone", frontendSignatureEditor)
 	}
@@ -51,7 +51,7 @@ func TestTheSignatureHTMLCapAgreesInGoTheContractAndTheDialog(t *testing.T) {
 		t.Errorf("the dialog counts to %d and the server refuses past %d", inTS, signature.MaxHTMLRunes)
 	}
 
-	rest := strings.Replace(string(source), match[0], "", 1)
+	rest := strings.Replace(source, match[0], "", 1)
 	if uses := strings.Count(rest, "SIGNATURE_HTML_MAX_CHARS"); uses < 2 {
 		t.Errorf("the counter reads SIGNATURE_HTML_MAX_CHARS %d times, want its threshold and its danger tone", uses)
 	}

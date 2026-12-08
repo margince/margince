@@ -2170,6 +2170,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.rescheduling": "Đang đổi lịch cuộc họp…",
   "scheduling.canceling": "Đang hủy cuộc họp…",
   "scheduling.canceled": "Đã hủy cuộc họp",
+  "scheduling.progress.pending":
+    "Margince đang thêm cuộc họp vào lịch của bạn và gửi lời mời cho khách. Việc này thường chỉ mất vài giây.",
+  "scheduling.progress.rescheduling":
+    "Margince đang dời cuộc họp trong lịch của bạn và gửi giờ mới cho khách. Việc này thường chỉ mất vài giây.",
+  "scheduling.progress.canceling":
+    "Margince đang xóa cuộc họp khỏi lịch của bạn và báo cho khách. Việc này thường chỉ mất vài giây.",
+  "scheduling.progress.slow":
+    "Việc này lâu hơn bình thường. Bạn có thể rời trang này: Margince vẫn tiếp tục, và trang sẽ tự cập nhật khi lịch trả lời.",
+  "book.progress.pending":
+    "Lịch của bên tổ chức đang gửi lời mời. Việc này thường chỉ mất vài giây.",
+  "book.progress.rescheduling":
+    "Lịch của bên tổ chức đang gửi giờ mới. Việc này thường chỉ mất vài giây.",
+  "book.progress.canceling":
+    "Lịch của bên tổ chức đang gửi thông báo hủy. Việc này thường chỉ mất vài giây.",
+  "book.progress.slow":
+    "Việc này lâu hơn bình thường. Có thể đóng trang này: email lịch sẽ đến khi đã gửi xong.",
   "scheduling.deliveryHelp":
     "Xác nhận từ lịch không có nghĩa là khách đã chấp nhận. Phản hồi của khách sẽ đến qua lịch đã kết nối.",
   "scheduling.openCalendar": "Mở trong lịch",
@@ -2637,6 +2653,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Đọc công tắc kiểm tra công cụ AI",
   "systemJob.client_registration_read": "Đọc cách đăng ký công cụ AI",
   "systemJob.erasure_replay": "Xóa lại dữ liệu sau khi khôi phục",
+  "systemJob.first_meeting_prep": "Dời việc chuẩn bị cho cuộc họp đầu tiên",
   "systemJob.privacy_review": "Kiểm tra quyền riêng tư sau khi xóa",
   "systemJob.extension_inventory": "Kiểm kê tiện ích mở rộng",
   "systemJob.extension_privacy": "Kiểm tra quyền riêng tư của tiện ích mở rộng",
@@ -2670,6 +2687,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.waiting_horizon_refresh": "Đo thời gian phản hồi",
   "systemJob.evidence_authorship": "Kiểm tra bên viết bằng chứng deal",
   "systemJob.meeting_delivery": "Gửi lời mời trên lịch",
+  "jobs.kind.meeting_delivery_wake":
+    "Gửi lời mời trên lịch ngay sau khi thay đổi",
   "systemJob.merge": "Gộp hồ sơ",
   "systemJob.notice_case_open": "Tiếp nhận yêu cầu về quyền riêng tư",
   "systemJob.notification_digest": "Bản tổng hợp thông báo",
@@ -3374,7 +3393,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
 
   "board.count_one": "{count} deal",
   "board.count_other": "{count} deal",
-  "board.weightedLabel": "dự kiến",
+  "board.expectedLabel": "dự kiến",
+  "board.openValue": "Giá trị đang mở",
+  "board.needsAttention": "Cần chú ý",
+  "board.chance": "{percent} khả năng",
+  "board.chanceTip":
+    "Khả năng thắng thông thường ở giai đoạn này. Mỗi deal có thể có khả năng riêng.",
+  "board.won": "Đã thắng",
+  "board.lost": "Đã thua",
+  "board.wonCount_one": "{count} deal đã thắng",
+  "board.wonCount_other": "{count} deal đã thắng",
+  "board.lostCount_one": "{count} deal đã thua",
+  "board.lostCount_other": "{count} deal đã thua",
+  "board.expectedShare": "Phần dự kiến của giá trị đang mở",
+  "deal.card.moreContacts_one": "thêm 1 liên hệ",
+  "deal.card.moreContacts_other": "thêm {count} liên hệ",
+  "deals.viewAttention": "Cần chú ý",
   "board.ratesOn": "Tỷ giá {date}",
   "coverage.noRate_one": "{count} deal chưa có tỷ giá{currencies}",
   "coverage.noRate_other": "{count} deal chưa có tỷ giá{currencies}",
@@ -3383,7 +3417,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "coverage.partial": "Tạm tính",
   "coverage.partialTip": "Tổng một phần: không gồm các deal này.",
   "board.totalsTip":
-    "{total} đang mở, {weighted} có trọng số theo xác suất của từng deal.",
+    "{total} đang mở. {weighted} dự kiến: giá trị mỗi deal nhân với khả năng thắng.",
   "board.convertedTip": "Đã quy đổi theo tỷ giá ngày {date}.",
   "board.matchesIn_one": "{count} kết quả ở cột {columns}",
   "board.matchesIn_other": "{count} kết quả ở cột {columns}",
@@ -3400,9 +3434,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.lastMail": "Email gần nhất",
   "deal.mail.title": "Email trước đó",
   "deal.openDeal": "Mở deal",
-  "deal.card.summary": "Tóm tắt deal: {name}",
   "deal.card.email": "Viết email: {name}",
-  "deal.card.addTask": "Thêm việc cần làm: {name}",
   "deal.card.summaryItem": "Tóm tắt deal",
   "deal.card.moveTo": "Chuyển sang {stage}",
   "deal.card.markWon": "Đánh dấu thắng",
@@ -9320,6 +9352,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Việc cần làm này theo dõi một yêu cầu từ trang web.",
   "tasks.origin.lead_for_contact":
     "Việc này được tạo vì có một lead mới cho liên hệ này. Không lead nào được tạo; việc này ghi những gì đã đến và từ đâu.",
+  "tasks.origin.first_meeting_prep":
+    "Việc này được tạo vì một khách đã đặt cuộc họp đầu tiên qua một trang đặt lịch: Margince chưa ghi nhận cuộc họp nào trước đó với họ mà vẫn còn hiệu lực. Hãy tìm hiểu về họ trước khi bắt đầu. Dời cuộc họp sẽ dời việc này khi việc còn mở, và hủy cuộc họp sẽ đóng việc này.",
   "tasks.origin.lead_replied":
     "Việc này được tạo vì lead này đã gửi thư hoặc đặt lịch hẹn. Một câu trả lời không tự chuyển đổi ai: hãy xác nhận lead đủ điều kiện khi họ sẵn sàng.",
   "tasks.origin.assurance":
@@ -9353,7 +9387,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.sectionForecast": "Dự báo",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Tổng quan",
-  "analytics.overview.views": "Chế độ xem tổng quan",
   "analytics.overview.sales": "Tổng kết bán hàng",
   "analytics.overview.prospecting": "Tìm khách của tôi",
   "analytics.overview.readings": "Chỉ số chính",
@@ -9450,6 +9483,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.doNext.open": "Mở",
   "analytics.doNext.openNamed": "Mở {title}",
   "analytics.overview.team": "Tìm khách của nhóm",
+  "analytics.overview.views": "Chế độ xem tổng quan",
   "analytics.team.chooseTeam": "Chọn một nhóm",
   "analytics.team.chooseTeamBody":
     "Tìm khách của nhóm xem một nhóm hoặc cả công ty. Hãy chọn ở phạm vi phía trên; công việc của một thành viên nằm trong Tìm khách của tôi.",
@@ -13924,6 +13958,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramNotPolling": "Không truy vấn",
   "connectors.telegramNotPolled":
     "Margince chưa truy vấn bot này từ {date}. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy lại. Liên hệ người vận hành hệ thống để kiểm tra worker.",
+  "connectors.telegramFirstPoll":
+    "Margince chưa truy vấn bot này. Lần truy vấn đầu tiên thường đến trong vài giây.",
   "connectors.telegramNeverPolled":
     "Margince chưa truy vấn bot này lần nào. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy. Liên hệ người vận hành hệ thống để kiểm tra worker.",
   "connectors.telegramLastPolled": "Truy vấn lần cuối {date}",
@@ -14070,6 +14106,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản liên kết với bot của công ty. Kết nối bot trước.",
   "addChannel.account.connectBot": "Kết nối bot",
   "addChannel.account.botStopped": "Bot @{username} không đọc tin nhắn",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} đã kết nối và đang chờ lần truy vấn đầu tiên",
   "addChannel.account.businessUnchecked":
     "Business Mode được kiểm tra khi bot đã kết nối",
   "addChannel.account.businessUnread": "Chưa kiểm tra được Business Mode",
@@ -15082,8 +15120,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Mật khẩu Margince của bạn, không phải mật khẩu Google hay Microsoft.",
   "reauth.title": "Xác nhận đó là bạn",
   "reauth.body":
-    "Thay đổi này cần đăng nhập gần đây. Xác nhận đó là bạn, rồi thay đổi sẽ được gửi lại.",
-  "reauth.confirm": "Xác nhận",
+    "Việc này cần đăng nhập gần đây. Xác nhận đó là bạn, rồi Margince sẽ gửi lại yêu cầu của bạn.",
+  "reauth.confirm": "Xác nhận danh tính",
   "reauth.useCode": "Dùng mã từ ứng dụng",
   "reauth.usePassword": "Dùng mật khẩu",
   "reauth.providerHint":
@@ -19863,6 +19901,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Lead mới từ trang web",
   "notifications.class.website_lead.help":
     "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách.",
+  "notifications.class.meeting_booking.label":
+    "Lượt đặt lịch qua trang đặt lịch và liên kết nhóm",
+  "notifications.class.meeting_booking.help":
+    "Khách đã đặt, dời hoặc hủy một cuộc họp với bạn.",
   "webForms.field.consentRequired": "Yêu cầu đồng ý trước khi nhận bài gửi",
   "webForms.field.consentWording": "Nội dung đồng ý",
   "webForms.field.consentWordingHint":
@@ -21397,8 +21439,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.coach.interveneIf": "Chỉ can thiệp khi",
   "contact.meeting.background": "Bối cảnh và nguồn",
   "contact.meeting.omittedSource": "Không có trong bản tóm tắt này",
-  "contact.meeting.preparedFor": "Chuẩn bị cho {name}",
-  "contact.meeting.preparedForAt": "Chuẩn bị cho {name} · {company}",
+  "contact.meeting.plan": "Kế hoạch của bạn",
+  "contact.meeting.likelyAsksFrom": "{name} có thể hỏi",
+  "contact.meeting.arcWith": "Lịch sử với {company}",
+  "contact.meeting.arcNow": "Cuộc họp này",
   "contact.meeting.about": "Cuộc họp này về điều gì",
   "contact.meeting.aboutUnstated": "Chưa ai trong cuộc họp này nói họ muốn gì.",
   "contact.meeting.writing":
@@ -25217,8 +25261,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.onlyType": "Chỉ hiển thị: {finding}.",
   "review.showAll": "Hiện mọi phát hiện",
   "review.readOnly": "Chỉ xem",
-  "analytics.hero.attainment": "Doanh số đã thắng so với mục tiêu quý",
-  "analytics.hero.attained": "{percent}% mục tiêu {target}",
   "analytics.hero.remaining": "Còn {amount} cần thắng",
   "analytics.hero.shortfall": "Thiếu hụt dự kiến {amount}",
   "analytics.hero.surplus": "Vượt dự kiến {amount}",
@@ -25233,9 +25275,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.trajectory.projection": "Dự kiến {amount}",
   "analytics.trajectory.range": "Kết quả mô hình",
   "analytics.trajectory.pace": "Nhịp đều",
+  "analytics.overview.chartTabs": "Biểu đồ",
+  "analytics.lead.share": "{percent}% mục tiêu",
+  "analytics.lead.meter":
+    "Đã thắng {won} và {landing} tính theo {basis}, trên mục tiêu {target}",
+  "analytics.lead.meterUnknown":
+    "Đã thắng {won} và dự kiến {landing}, trên mục tiêu {target}",
   "analytics.hero.chart.won": "Doanh số đã thắng trong kỳ",
-  "analytics.hero.chart.forecast": "Quý có thể kết thúc ở đâu",
-  "analytics.hero.chart.range": "Kết quả quý theo mô hình",
   "analytics.hero.key.won": "Doanh số đã thắng",
   "analytics.hero.key.goal": "Mục tiêu",
   "analytics.hero.openForecast": "Mở dự báo",
@@ -25280,9 +25326,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chipCountry": "Quốc gia: {name}",
   "analytics.overview.chipIndustry": "Ngành: {name}",
   "analytics.overview.chipBasis": "Giá trị: {basis}",
-  "analytics.overview.profileCompany": "Doanh số công ty",
-  "analytics.overview.profileTeam": "Doanh số nhóm",
-  "analytics.overview.profileSeller": "Doanh số theo nhân viên kinh doanh",
   "analytics.overview.profileProduct": "Doanh số sản phẩm",
   "analytics.overview.removeFilter": "Bỏ {filter}",
   "analytics.intervention.scope":

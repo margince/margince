@@ -56,6 +56,7 @@ type telegramPollFakeAPI struct {
 	// held is every update Telegram has not yet been told to forget.
 	held           []json.RawMessage
 	getUpdatesCall []int64 // the offset each poll asked from, in order
+	waits          []int   // the seconds each poll asked Telegram to hold, in order
 	deleteWebhooks int
 	// failWith, when non-nil, is what getUpdates answers instead of a batch —
 	// unconditionally, so it models a refusal nothing this installation does can
@@ -98,9 +99,10 @@ func (f *telegramPollFakeAPI) DeleteWebhook(context.Context, string) error {
 	return nil
 }
 
-func (f *telegramPollFakeAPI) GetUpdates(_ context.Context, _ string, offset int64, _ int, _ []string) ([]json.RawMessage, int64, error) {
+func (f *telegramPollFakeAPI) GetUpdates(_ context.Context, _ string, offset int64, wait int, _ []string) ([]json.RawMessage, int64, error) {
 	f.mu.Lock()
 	f.getUpdatesCall = append(f.getUpdatesCall, offset)
+	f.waits = append(f.waits, wait)
 	failWith := f.failWith
 	if failWith == nil && f.webhookRegistered {
 		failWith = fmt.Errorf("telegram: getUpdates: Conflict: can't use getUpdates method while webhook is active: %w",
@@ -139,6 +141,13 @@ func (f *telegramPollFakeAPI) SendMessage(context.Context, string, telegram.Outb
 
 func (f *telegramPollFakeAPI) SendFiles(context.Context, string, telegram.OutboundChannelMessage) (int64, error) {
 	panic("telegramPollFakeAPI: the ingress suites never send")
+}
+
+// pollWaits reports the seconds each getUpdates asked Telegram to hold.
+func (f *telegramPollFakeAPI) pollWaits() []int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]int(nil), f.waits...)
 }
 
 // polls reports how many times getUpdates was asked, and from which offsets.

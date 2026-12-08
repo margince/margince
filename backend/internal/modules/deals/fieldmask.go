@@ -57,10 +57,10 @@ var dealWithholders = map[string]func(*crmcontracts.Deal){
 }
 
 // finishDealPage is what every page of deals goes through before it leaves the
-// store, a single read's one-row page included. It applies the read masks,
-// names who created each deal and who set its probability, and dates the
-// newest email on each card. The lists and the single read share it, so a pass
-// added here reaches all three.
+// store, a single read's one-row page included. It applies the read masks
+// and names who created each deal and who set its probability. It also names
+// the main contact and dates the newest email on each card. The lists and the
+// single read share it, so a pass added here reaches all three.
 func finishDealPage(ctx context.Context, tx pgx.Tx, page []crmcontracts.Deal) error {
 	if err := maskDeals(ctx, tx, page); err != nil {
 		return err
@@ -72,6 +72,9 @@ func finishDealPage(ctx context.Context, tx pgx.Tx, page []crmcontracts.Deal) er
 		return err
 	}
 	if err := stampProbabilitySetters(ctx, tx, page); err != nil {
+		return err
+	}
+	if err := attachMainContact(ctx, tx, page); err != nil {
 		return err
 	}
 	return attachLastEmail(ctx, tx, page)

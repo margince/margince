@@ -162,11 +162,11 @@ func TestOnlyOneSpellingOfALiveMember(t *testing.T) {
 		if slash == liveMemberOwner || filepath.Base(path) == "livemember_test.go" {
 			continue
 		}
-		src, err := gatekit.ReadFile(path)
+		src, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		if !mayHoldFolded(string(src), liveMemberWords...) {
+		if !mayHoldFolded(src, liveMemberWords...) {
 			continue
 		}
 		file, err := gatekit.ParseFile(path, 0)

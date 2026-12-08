@@ -36,7 +36,7 @@ func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id i
 		return crmcontracts.MeetingInvitation{}, err
 	}
 	var buffer int
-	if in.Action == "reschedule" {
+	if in.Action == crmcontracts.MeetingInvitationChangeActionReschedule {
 		if in.Start == nil || in.End == nil {
 			return crmcontracts.MeetingInvitation{}, errBookingEndNotAfterStart
 		}
@@ -83,6 +83,14 @@ func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id i
 		}
 		if err := auditInvitation(ctx, tx, &before, row); err != nil {
 			return err
+		}
+		if change := guestChangeOf(in.Action); change != "" {
+			if err := s.tellOfGuestChange(ctx, tx, row, change); err != nil {
+				return err
+			}
+			if err := s.keepFirstMeetingPrepTx(ctx, tx, row, change); err != nil {
+				return err
+			}
 		}
 		// Read back as stored: the status trigger clears the reason a row
 		// that stops waiting no longer has.
@@ -308,7 +316,7 @@ func invitationHoldsMeeting(status string) bool {
 
 func transitionInvitation(ctx context.Context, tx pgx.Tx, row *invitationRow, in crmcontracts.MeetingInvitationChange, buffer int) error {
 	switch in.Action {
-	case "reschedule":
+	case crmcontracts.MeetingInvitationChangeActionReschedule:
 		if row.Status != invitationConfirmed {
 			return apperrors.ErrConflict
 		}
@@ -317,7 +325,7 @@ func transitionInvitation(ctx context.Context, tx pgx.Tx, row *invitationRow, in
 		}
 		row.Appointment.Start, row.Appointment.End = *in.Start, *in.End
 		setBookedStartIntent(&row.Appointment, in.StartIntent)
-		row.Status, row.Command = "rescheduling", invitationUpdate
+		row.Status, row.Command = invitationRescheduling, invitationUpdate
 	case invitationCancel:
 		if row.Status == invitationCanceled || row.Status == invitationCanceling || row.Status == invitationErased {
 			return apperrors.ErrConflict

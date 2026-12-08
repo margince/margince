@@ -157,8 +157,21 @@ func clientMadeSites(scans map[string]*problemFileScan) (vouched map[problemMock
 }
 
 // frontendProblemMocks reads every tracked frontend module, its extensions'
-// included, and answers the Problem codes they answer.
+// included, and answers the Problem codes they answer. The scan runs once for
+// all four gates that read it; each reports what the scan reported. The answer
+// is shared: read it, never change it.
 func frontendProblemMocks(t *testing.T) ([]problemMock, map[string]*problemFileScan) {
+	t.Helper()
+	scanned := frontendProblemScan(t)
+	return scanned.mocks, scanned.scans
+}
+
+type frontendProblemScanned struct {
+	mocks []problemMock
+	scans map[string]*problemFileScan
+}
+
+var frontendProblemScan = onceForTheRun(func(t testing.TB) frontendProblemScanned {
 	t.Helper()
 	takers := problemTakers(t)
 	moduleFile := frontendModuleFile(t)
@@ -167,11 +180,11 @@ func frontendProblemMocks(t *testing.T) ([]problemMock, map[string]*problemFileS
 		if file.symlink || !moduleFile.MatchString(file.path) {
 			continue
 		}
-		raw, err := gatekit.ReadFile(filepath.Join(repoRoot, file.path))
+		raw, err := gatekit.ReadText(filepath.Join(repoRoot, file.path))
 		if err != nil {
 			t.Fatalf("reading %s: %v", file.path, err)
 		}
-		source := string(raw)
+		source := raw
 		// A file that never spells `code` holds no mock. Skipping it was measured
 		// to cut the scan from 0.6s to 0.4s with the same mocks read.
 		if !strings.Contains(source, "code") {
@@ -184,8 +197,8 @@ func frontendProblemMocks(t *testing.T) ([]problemMock, map[string]*problemFileS
 		}
 		scans[file.path] = scanProblemFile(file.path, source, tree, takers)
 	}
-	return collectMocks(scans), scans
-}
+	return frontendProblemScanned{mocks: collectMocks(scans), scans: scans}
+})
 
 // collectMocks reads each file's calls of helpers other files export, then
 // answers every file's mocks in path and line order.
@@ -205,7 +218,7 @@ func collectMocks(scans map[string]*problemFileScan) []problemMock {
 }
 
 // frontendModuleFile reads MODULE_FILE from the module that declares it.
-func frontendModuleFile(t *testing.T) *regexp.Regexp {
+func frontendModuleFile(t testing.TB) *regexp.Regexp {
 	t.Helper()
 	raw, err := gatekit.ReadFile(filepath.Join(repoRoot, moduleFileOwner))
 	if err != nil {
@@ -259,15 +272,15 @@ func exports(scan *problemFileScan, name string) bool {
 
 // problemTakers reads the functions and classes the frontend's Problem module
 // exports whose first parameter is named `problem`.
-func problemTakers(t *testing.T) map[string]bool {
+func problemTakers(t testing.TB) map[string]bool {
 	t.Helper()
 	takers := map[string]bool{}
 	for _, owner := range problemTakerOwners {
-		raw, err := gatekit.ReadFile(filepath.Join(repoRoot, owner))
+		raw, err := gatekit.ReadText(filepath.Join(repoRoot, owner))
 		if err != nil {
 			t.Fatalf("reading %s: %v", owner, err)
 		}
-		tree, err := parseTS(string(raw), owner)
+		tree, err := parseTS(raw, owner)
 		if err != nil {
 			t.Fatalf("%s: %v", owner, err)
 		}
@@ -431,16 +444,16 @@ func plantedScans(t *testing.T) (map[string]*problemFileScan, map[string]string)
 		"planted/problemmockhelper.ts":  "gates/testdata/problemmockhelper.ts.txt",
 		"planted/client.ts":             "gates/testdata/problemclient.ts.txt",
 	} {
-		raw, err := gatekit.ReadFile(planted)
+		raw, err := gatekit.ReadText(planted)
 		if err != nil {
 			t.Fatalf("reading %s: %v", planted, err)
 		}
-		tree, err := parseTS(string(raw), virtual)
+		tree, err := parseTS(raw, virtual)
 		if err != nil {
 			t.Fatalf("%s: %v", planted, err)
 		}
-		sources[virtual] = string(raw)
-		scans[virtual] = scanProblemFile(virtual, string(raw), tree, problemTakers(t))
+		sources[virtual] = raw
+		scans[virtual] = scanProblemFile(virtual, raw, tree, problemTakers(t))
 	}
 	return scans, sources
 }

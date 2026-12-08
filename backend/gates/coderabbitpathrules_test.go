@@ -32,11 +32,11 @@ const coderabbitConfig = ".coderabbit.yaml"
 func TestTheReviewerIsToldWhichPathsAreReallyOffLimits(t *testing.T) {
 	t.Parallel()
 
-	raw, err := gatekit.ReadFile(filepath.Join(repoRoot, coderabbitConfig))
+	raw, err := gatekit.ReadText(filepath.Join(repoRoot, coderabbitConfig))
 	if err != nil {
 		t.Fatalf("reading %s: %v", coderabbitConfig, err)
 	}
-	config := string(raw)
+	config := raw
 
 	if !strings.Contains(config, "path_instructions:") {
 		t.Fatal(coderabbitConfig + " carries no path_instructions, so the reviewer has nothing " +
@@ -79,9 +79,9 @@ func TestTheReviewerIsToldWhichPathsAreReallyOffLimits(t *testing.T) {
 // the rules.
 func rulebook(t *testing.T) string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(filepath.Join(repoRoot, "AGENTS.md"))
+	raw, err := gatekit.ReadText(filepath.Join(repoRoot, "AGENTS.md"))
 	if err != nil {
 		t.Fatalf("reading the rulebook: %v", err)
 	}
-	return string(raw)
+	return raw
 }

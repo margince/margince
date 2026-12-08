@@ -82,11 +82,11 @@ func languageColumnFindings(c languageColumnCensus, locales func(string) bool) [
 
 func readCatalog(t *testing.T) string {
 	t.Helper()
-	raw, err := gatekit.ReadFile("migrations/testdata/head_catalog.txt")
+	raw, err := gatekit.ReadText("migrations/testdata/head_catalog.txt")
 	if err != nil {
 		t.Fatalf("reading the head catalog: %v", err)
 	}
-	return string(raw)
+	return raw
 }
 
 func TestEveryLanguageColumnIsKeyedToTheLanguageTable(t *testing.T) {
@@ -136,14 +136,14 @@ func TestTheLanguageTableSeedIsTheShippedLanguages(t *testing.T) {
 		if !strings.HasSuffix(entry.Name(), ".up.sql") {
 			continue
 		}
-		body, err := gatekit.ReadFile("migrations/core/" + entry.Name())
+		body, err := gatekit.ReadText("migrations/core/" + entry.Name())
 		if err != nil {
 			t.Fatalf("reading %s: %v", entry.Name(), err)
 		}
-		if !strings.Contains(string(body), "INSERT INTO language") {
+		if !strings.Contains(body, "INSERT INTO language") {
 			continue
 		}
-		for _, m := range seed.FindAllStringSubmatch(string(body), -1) {
+		for _, m := range seed.FindAllStringSubmatch(body, -1) {
 			got = append(got, m[1])
 		}
 	}

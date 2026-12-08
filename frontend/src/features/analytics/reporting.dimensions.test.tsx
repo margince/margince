@@ -27,18 +27,14 @@ function chips(selection: ReportingSelection) {
 
 const base = reportingStoryEvaluation.selection;
 
-const SCOPE_LABELS: [ReportingSelection["scope"]["kind"], string][] = [
-  ["workspace", "Company sales"],
-  ["managed_teams", "Team sales"],
-  ["team", "Team sales"],
-  ["owner", "Seller sales"],
-];
-
 describe("the profile chip", () => {
-  it.each(SCOPE_LABELS)("names a %s scope as %s", (kind, label) => {
-    chips({ ...base, scope: { kind } });
-    expect(screen.getByText(label)).toBeTruthy();
-  });
+  it.each(["workspace", "team", "owner"] as const)(
+    "leaves a %s scope unnamed, since Record scope names it",
+    (kind) => {
+      chips({ ...base, scope: { kind } });
+      expect(document.querySelector(".badge")).toBeNull();
+    },
+  );
 
   it("names an initiative or a product before the scope", () => {
     chips({ ...base, scope: { kind: "owner" }, initiative_id: "i-dach" });
@@ -50,8 +46,5 @@ describe("the profile chip", () => {
     expect(
       screen.getByText(englishCopy["analytics.overview.profileProduct"]),
     ).toBeTruthy();
-    expect(
-      screen.queryByText(englishCopy["analytics.overview.profileSeller"]),
-    ).toBeNull();
   });
 });

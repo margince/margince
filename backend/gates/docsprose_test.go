@@ -381,12 +381,12 @@ func TestDocsProseMeetsTheHouseBar(t *testing.T) {
 			continue
 		}
 		path := filepath.Join(docsTreeRoot, f.path)
-		raw, err := gatekit.ReadFile(path)
+		raw, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("read %s: %v", f.path, err)
 		}
 		pages++
-		for _, v := range checkHouseBar(f.path, string(raw), isGeneratedDoc(t, path)) {
+		for _, v := range checkHouseBar(f.path, raw, isGeneratedDoc(t, path)) {
 			t.Errorf("%s:%d: [%s] %s", f.path, v.line, v.rule, v.what)
 		}
 	}

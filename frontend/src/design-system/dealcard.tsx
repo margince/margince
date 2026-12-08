@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ListPlus, Mail, MailPlus, Send, Sparkles } from "lucide-react";
+import { Mail, Send } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import {
   type ActivityMoment,
@@ -10,7 +10,7 @@ import {
 } from "../format/activitywhen";
 import {
   formatDayMonthNearYear,
-  formatMoneyCompact,
+  formatMoneyWhole,
   MONEY_ABSENT,
 } from "../format/format";
 import { formatMoneyOrWord } from "../format/moneyword";
@@ -18,8 +18,8 @@ import { type Locale, useLocale, useT } from "../i18n";
 import { AppLink } from "./applink";
 import { Avatar, Badge } from "./atoms";
 import { DealCardClose } from "./dealcardclose";
+import { DealCardContact } from "./dealcardcontact";
 import { DealOwner, handOnTo } from "./dealowner";
-import { IconAction } from "./iconaction";
 import { OverflowMenu } from "./overflowmenu";
 import type { BoardDeal } from "./pipelineboard";
 import { Popover } from "./popover";
@@ -39,15 +39,16 @@ export type BoardDealMail = ActivityMoment & {
 };
 
 /**
- * The verbs a rep reaches for on a card without opening the deal. Each one the
- * caller passes is drawn, and one it leaves out is absent rather than refused:
- * whether a reader may write mail or file a task is the screen's to decide.
+ * The verbs a rep reaches for on a card without opening the deal. The card
+ * draws the mail verb beside the deal's main contact; the summary and the task
+ * are items of the caller's "…" menu. One the caller leaves out is absent
+ * rather than refused: whether a reader may write mail is the screen's call.
  */
 export type DealCardActions = Readonly<{
   onSummary?: () => void;
   onEmail?: () => void;
   onAddTask?: () => void;
-  /** The items of the "…" menu that closes the row; a staged card draws none. */
+  /** The items of the head's "…" menu; a staged card draws none. */
   menu?: ReactNode;
 }>;
 
@@ -60,14 +61,13 @@ export type DealCardHooks = Readonly<{
 }>;
 
 /**
- * The company slot on a deal card, in the four readings a company has.
+ * The company's name on a deal card, in the four readings a company has.
  *
  * Withheld is the MASK — the same `FieldGuard` control the deals table's
  * company cell draws, so one refusal has one spelling wherever it is read. A
  * name that could not be read says so, in the same words the shared reference
- * resolver uses for its own failed read. A company the caller named takes its
- * mark and its name. Only a deal that names no company draws nothing, which is
- * the one reading an empty slot states truthfully.
+ * resolver uses for its own failed read. A named company shows its name, and
+ * its mark leads the head. A deal with no company draws nothing.
  */
 function DealCardCompany({
   deal,
@@ -100,14 +100,6 @@ function DealCardCompany({
   }
   return (
     <span className="deal-company">
-      <Avatar
-        name={deal.company}
-        identity={deal.companyId}
-        src={deal.companyLogoUrl}
-      />
-      {/* The name needs a box of its own to be truncated in: a bare text node
-          has nothing for the ellipsis to apply to, and wraps under its own
-          mark instead. */}
       {deal.companyHref ? (
         // The company's own door, beside the deal's. The whole card used to be
         // one anchor to the deal, so a rep looking at a board of deals could
@@ -154,19 +146,36 @@ export function DealMailChip({
   mail,
   aside,
   zone,
-}: Readonly<{ mail: BoardDealMail; aside?: ReactNode; zone: string }>) {
+  quiet,
+}: Readonly<{
+  mail: BoardDealMail;
+  aside?: ReactNode;
+  zone: string;
+  /** Glyph and words without the pill, for a card's flag line, where a pill
+   *  would outweigh the alarm badges beside it. */
+  quiet?: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const shortDay = (at: string, dayLocale: Locale, zone: string) =>
     formatDayMonthNearYear(at, dayLocale, zone, new Date(mail.measuredAt));
   // A Chip: one fact about the record, its glyph naming the kind. It is dense
   // to sit at the badges' geometry, like the pill a company's domain is.
+  const Glyph = mail.direction === "outbound" ? Send : Mail;
+  const ago = activityAgo(mail, mail.measuredAt, t, locale, zone, shortDay);
   const label = (
     <>
       <span className="sr-only">{t("deal.lastMail")}: </span>
-      <Chip icon={mail.direction === "outbound" ? Send : Mail} dense>
-        {activityAgo(mail, mail.measuredAt, t, locale, zone, shortDay)}
-      </Chip>
+      {quiet ? (
+        <span className="deal-mail-quiet">
+          <Glyph aria-hidden="true" />
+          {ago}
+        </span>
+      ) : (
+        <Chip icon={Glyph} dense>
+          {ago}
+        </Chip>
+      )}
     </>
   );
   if (!aside) {
@@ -179,125 +188,133 @@ export function DealMailChip({
   );
 }
 
-// Flags stay below the name and figure so adjacent cards keep those slots level.
-function DealCardFoot({
+/**
+ * What is wrong with the deal, and when mail last moved: one line under the
+ * figure, drawn only when there is something to say. A healthy deal nobody
+ * has mailed about draws no line at all.
+ */
+function DealCardFlags({
   zone,
   deal,
   mailAside,
-  actions,
 }: Readonly<{
   deal: BoardDeal;
   zone: string;
   mailAside?: (deal: BoardDeal) => ReactNode;
-  actions?: DealCardActions;
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const menu = deal.staged ? undefined : actions?.menu;
-  const verbs =
-    menu !== undefined ||
-    (actions !== undefined &&
-      [actions.onSummary, actions.onEmail, actions.onAddTask].some(Boolean));
-  if (!deal.stalled && !deal.lastEmail && !deal.singleThreaded && !verbs) {
+  if (!deal.stalled && !deal.lastEmail && !deal.singleThreaded) {
     return null;
   }
   return (
-    <span className="deal-foot">
-      {/* The facts wrap inside their own box, so a card with every alarm at
-          once still holds its verbs at the trailing edge of the first line. */}
-      <span className="deal-foot-facts">
-        {deal.stalled && (
-          <span className="deal-stall">
-            <Badge tone="warning">{t("deal.stalledBadge")}</Badge>
-            {/* How long it has sat is the size of the stall, and only then: on
-                a healthy card the number is a fact nobody acts on. */}
-            <span className="deal-age">
-              {activityAge(
-                {
-                  at: deal.idleSince,
-                  precision: deal.idleSincePrecision ?? "instant",
-                },
-                deal.measuredAt,
-                locale,
-                zone,
-              )}
-            </span>
+    <span className="deal-flags-line">
+      {deal.stalled && (
+        <span className="deal-stall">
+          <Badge tone="warning">{t("deal.stalledBadge")}</Badge>
+          {/* How long it has sat is the size of the stall, and only then: on
+              a healthy card the number is a fact nobody acts on. */}
+          <span className="deal-age">
+            {activityAge(
+              {
+                at: deal.idleSince,
+                precision: deal.idleSincePrecision ?? "instant",
+              },
+              deal.measuredAt,
+              locale,
+              zone,
+            )}
           </span>
-        )}
-        {deal.lastEmail && (
-          <DealMailChip
-            zone={zone}
-            mail={deal.lastEmail}
-            aside={mailAside?.(deal)}
-          />
-        )}
-        {deal.singleThreaded && (
-          <Badge tone="danger">{t("deal.singleThreaded")}</Badge>
-        )}
-      </span>
-      {verbs && (
-        <DealCardVerbs actions={{ ...actions, menu }} dealName={deal.name} />
+        </span>
+      )}
+      {deal.singleThreaded && (
+        <Badge tone="danger">{t("deal.singleThreaded")}</Badge>
+      )}
+      {deal.lastEmail && (
+        <DealMailChip
+          quiet
+          zone={zone}
+          mail={deal.lastEmail}
+          aside={mailAside?.(deal)}
+        />
       )}
     </span>
   );
 }
 
 /**
- * The card's verbs, as named glyphs at the trailing end of its last line.
- *
- * On every card and at rest, not revealed by a hover: a verb that kept its
- * room while hidden left a blank band under the hairline of every card with
- * nothing else to say, and a screen with no pointer could never reveal it.
+ * Who the deal is with, as the card's title: the company's mark and name, and
+ * the deal's own name under it. The deal's name is the stretched link, so the
+ * whole card still opens the deal. Without a company the deal's name is the
+ * title alone.
  */
-function DealCardVerbs({
-  actions,
-  dealName,
-}: Readonly<{ actions: DealCardActions; dealName: string }>) {
-  const t = useT();
-  // Each verb names its deal: a board repeats these three on every card, and a
-  // screen reader's list of buttons is otherwise twenty identical triples.
-  const name = { name: dealName };
+function DealCardTitle({
+  deal,
+  href,
+  onOpen,
+  nameTip: {
+    ref: dealLink,
+    // No `aria-describedby`: the link's own name is already the whole name.
+    trigger: { onPointerEnter, onPointerLeave, onFocus, onBlur: hideName },
+    tip: nameTip,
+  },
+}: Readonly<{
+  deal: BoardDeal;
+  href: string;
+  onOpen?: (deal: BoardDeal, event: React.MouseEvent) => void;
+  nameTip: ReturnType<typeof useTruncationTooltipAround<HTMLAnchorElement>>;
+}>) {
+  const named = Boolean(
+    deal.company || deal.companyWithheld || deal.companyUnreadable,
+  );
   return (
-    <span className="deal-actions">
-      {actions.onSummary && (
-        <IconAction
-          inline
-          variant="ghost"
-          label={t("deal.card.summary", name)}
-          icon={<Sparkles aria-hidden="true" />}
-          onClick={actions.onSummary}
+    <>
+      {deal.company && (
+        <Avatar
+          name={deal.company}
+          identity={deal.companyId}
+          src={deal.companyLogoUrl}
         />
       )}
-      {actions.onEmail && (
-        <IconAction
-          inline
-          variant="ghost"
-          label={t("deal.card.email", name)}
-          // Not the bare envelope: the mail chip beside it draws that glyph
-          // for mail RECEIVED, and one glyph on one line for two things is a
-          // reader pressing the wrong one.
-          icon={<MailPlus aria-hidden="true" />}
-          onClick={actions.onEmail}
-        />
-      )}
-      {actions.onAddTask && (
-        <IconAction
-          inline
-          variant="ghost"
-          label={t("deal.card.addTask", name)}
-          icon={<ListPlus aria-hidden="true" />}
-          onClick={actions.onAddTask}
-        />
-      )}
-      {actions.menu !== undefined && (
-        <OverflowMenu
-          inline
-          label={t("record.moreActionsFor", { subject: dealName })}
+      <span className="deal-title">
+        {named && <DealCardCompany deal={deal} onOpen={onOpen} />}
+        {/* The deal's own door, stretched over the card by CSS. It carries the
+            NAME, so the link's accessible name is the deal a reader opens. */}
+        <AppLink
+          ref={dealLink}
+          className={
+            named ? "deal-name deal-open deal-sub" : "deal-name deal-open"
+          }
+          href={href}
+          // The press handler rides the ANCHOR: the card would also catch the
+          // company link's bubbled click and refuse a navigation asked for.
+          onClick={(event) => onOpen?.(deal, event)}
+          // A press anywhere on the card focuses this link through its
+          // stretched `::after`; only keyboard focus asks for the name's tip.
+          onFocus={(event) => {
+            if (event.currentTarget.matches(":focus-visible")) onFocus(event);
+          }}
+          onBlur={hideName}
         >
-          {actions.menu}
-        </OverflowMenu>
-      )}
-    </span>
+          {/* The hover rides the name's own box: on the link it would ride the
+              stretched `::after`, and the whole card would raise the tip. */}
+          <span
+            className="deal-name-text"
+            onPointerEnter={onPointerEnter}
+            onPointerLeave={() => {
+              onPointerLeave();
+              // Focus a press gave the link does not hold a hover's tip up.
+              if (dealLink.current?.matches(":focus:not(:focus-visible)")) {
+                hideName();
+              }
+            }}
+          >
+            {deal.name}
+          </span>
+        </AppLink>
+      </span>
+      {nameTip}
+    </>
   );
 }
 
@@ -332,12 +349,9 @@ function DealProbability({
  * One deal, as a card on the board.
  *
  * NO TAG STRIP. How a deal is filed is a fact about the record, not about the
- * work in front of the reader, and a board is scanned: three coloured chips per
- * card turned five columns into a field of colour with the deal names competing
- * against it. The words are a column in the deals table and a panel on the
- * record, which are the two places a reader goes to ask how something is filed.
- * What stays here is what a reader triages by — who it is with, what it is,
- * what it is worth, how long it has sat, and what is wrong with it.
+ * work in front of the reader, and a board is scanned. What stays is what a
+ * reader triages by: who, how much, when, what is wrong and who to reach.
+ * Each line keeps its place on every card, so a column reads straight down.
  */
 export function DealCard({
   deal,
@@ -368,7 +382,7 @@ export function DealCard({
    * trigger; absent, it stays a line of text. See `DealMailChip`.
    */
   mailAside?: (deal: BoardDeal) => ReactNode;
-  /** The verbs on the card's last line. See `DealCardActions`. */
+  /** The card's verbs. See `DealCardActions`. */
   actions?: DealCardActions;
   dragHandlers?: {
     draggable: true;
@@ -381,15 +395,11 @@ export function DealCard({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const {
-    ref: dealLink,
-    // No `aria-describedby`: the link's own name is already the whole name.
-    trigger: { onPointerEnter, onPointerLeave, onFocus, onBlur: hideName },
-    tip: nameTip,
-  } = useTruncationTooltipAround<HTMLAnchorElement>(deal.name);
-  // No `stalled` class: the warning Badge in the foot says it in words, and an
-  // edge stripe saying the same thing is one statement drawn twice — the reader
-  // who cannot see colour reads the badge, and the reader who can read both.
+  const nameTip = useTruncationTooltipAround<HTMLAnchorElement>(deal.name);
+  const dealLink = nameTip.ref;
+  const menu = deal.staged ? undefined : actions?.menu;
+  // No `stalled` class: the warning Badge says it in words, and an edge stripe
+  // saying the same thing is one statement drawn twice.
   const classes = [
     "deal-card",
     deal.staged ? "staged" : "",
@@ -399,67 +409,39 @@ export function DealCard({
     .join(" ");
   return (
     // A div with a STRETCHED anchor inside it, not one anchor around
-    // everything. The card carries a second destination now — the company —
-    // and an anchor inside an anchor is invalid markup the browser silently
-    // unnests, which is how the inner link stops being clickable at all.
-    //
-    // The stretched link keeps every property the outer anchor had: the whole
-    // card is still the deal's click target, still opens in a new tab, still
-    // middle-clicks, and is still one tab stop.
+    // everything. The card also carries the company's link, and an anchor
+    // inside an anchor is invalid markup the browser silently unnests.
     <div className={classes} data-deal={deal.id} {...dragHandlers}>
-      {/* Read in the order a rep asks (composed.css says why): who it is with
-          and whose it is; what it is called; what it is worth and when it
-          closes; and how it is moving. Staged and archived are about the CARD
-          rather than the deal's health, so they alone lead it. */}
+      {/* Staged and archived are about the CARD rather than the deal's
+          health, so they alone lead it. */}
       {(deal.staged || deal.archived) && (
         <span className="deal-flags">
           {deal.staged && <Badge tone="ai">{t("deal.staged")}</Badge>}
           {deal.archived && <Badge>{t("deal.archived")}</Badge>}
         </span>
       )}
-      <span className="deal-head t-caption">
-        <DealCardCompany deal={deal} onOpen={onOpen} />
+      <span className="deal-head">
+        <DealCardTitle
+          deal={deal}
+          href={href}
+          onOpen={onOpen}
+          nameTip={nameTip}
+        />
         {deal.owner && <DealOwner owner={deal.owner} dealLink={dealLink} />}
+        {menu !== undefined && (
+          <span className="deal-actions">
+            <OverflowMenu
+              inline
+              label={t("record.moreActionsFor", { subject: deal.name })}
+            >
+              {menu}
+            </OverflowMenu>
+          </span>
+        )}
       </span>
-      {/* The deal's own door, stretched over the card by CSS. It carries the
-          NAME rather than sitting empty, so the accessible name of the link is
-          the deal a reader is opening — an empty stretched anchor reads to a
-          screen reader as a link with no text. */}
-      <AppLink
-        ref={dealLink}
-        className="deal-name deal-open"
-        href={href}
-        // The press handler rides the ANCHOR, not the div around it: the div
-        // would also catch the company link's bubbled click, and the drop
-        // guard would then refuse a navigation the reader did ask for.
-        onClick={(event) => onOpen?.(deal, event)}
-        // A press anywhere on the card focuses this link through its
-        // stretched `::after`; only keyboard focus asks for the name's tip.
-        onFocus={(event) => {
-          if (event.currentTarget.matches(":focus-visible")) onFocus(event);
-        }}
-        onBlur={hideName}
-      >
-        {/* The hover rides the name's own box: on the link it would ride the
-            stretched `::after`, and the whole card would raise the tip. */}
-        <span
-          className="deal-name-text"
-          onPointerEnter={onPointerEnter}
-          onPointerLeave={() => {
-            onPointerLeave();
-            // Focus a press gave the link does not hold a hover's tip up.
-            if (dealLink.current?.matches(":focus:not(:focus-visible)")) {
-              hideName();
-            }
-          }}
-        >
-          {deal.name}
-        </span>
-      </AppLink>
-      {nameTip}
       <span className="deal-figure">
-        {/* Compact, because a card is compared at a glance: the column head
-            sums the stage exactly and the deal states its own figure whole. */}
+        {/* Whole, not abbreviated: a card holds one figure, and the column's
+            band sums the stage in the same form. */}
         <span className="deal-worth">
           <span className="deal-value">
             {formatMoneyOrWord(
@@ -467,7 +449,7 @@ export function DealCard({
               deal.currency,
               locale,
               MONEY_ABSENT,
-              formatMoneyCompact,
+              formatMoneyWhole,
             )}
           </span>
           {deal.probabilityPct != null && (
@@ -481,12 +463,8 @@ export function DealCard({
         <DealCardClose deal={deal} closed={closed} zone={zone} />
       </span>
       {standing != null && <span className="deal-standing">{standing}</span>}
-      <DealCardFoot
-        zone={zone}
-        deal={deal}
-        mailAside={mailAside}
-        actions={actions}
-      />
+      <DealCardFlags zone={zone} deal={deal} mailAside={mailAside} />
+      <DealCardContact deal={deal} onEmail={actions?.onEmail} />
     </div>
   );
 }

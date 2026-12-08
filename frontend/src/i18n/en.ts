@@ -2142,6 +2142,22 @@ export const en = {
   "scheduling.rescheduling": "Rescheduling your meeting…",
   "scheduling.canceling": "Canceling your meeting…",
   "scheduling.canceled": "Meeting canceled",
+  "scheduling.progress.pending":
+    "Margince is putting the meeting in your calendar and sending your guest the invitation. This usually takes a few seconds.",
+  "scheduling.progress.rescheduling":
+    "Margince is moving the meeting in your calendar and sending your guest the new time. This usually takes a few seconds.",
+  "scheduling.progress.canceling":
+    "Margince is removing the meeting from your calendar and telling your guest. This usually takes a few seconds.",
+  "scheduling.progress.slow":
+    "This is taking longer than usual. You can leave this page: Margince keeps going, and the meeting updates here once your calendar answers.",
+  "book.progress.pending":
+    "The host’s calendar is sending your invitation. This usually takes a few seconds.",
+  "book.progress.rescheduling":
+    "The host’s calendar is sending the new time. This usually takes a few seconds.",
+  "book.progress.canceling":
+    "The host’s calendar is sending the cancellation. This usually takes a few seconds.",
+  "book.progress.slow":
+    "This is taking longer than usual. You can close this page: the calendar email reaches you once it is sent.",
   "scheduling.deliveryHelp":
     "Calendar confirmation does not mean the guest has accepted. Their response arrives through your connected calendar.",
   "scheduling.openCalendar": "Open in calendar",
@@ -2615,6 +2631,7 @@ export const en = {
   "systemJob.client_check_read": "AI tool check switch read",
   "systemJob.client_registration_read": "AI tool registration read",
   "systemJob.erasure_replay": "Erasure replay after a restore",
+  "systemJob.first_meeting_prep": "Moving a first meeting’s preparation task",
   "systemJob.privacy_review": "Privacy review after an erasure",
   "systemJob.extension_inventory": "Extension inventory",
   "systemJob.extension_privacy": "Extension privacy check",
@@ -2647,6 +2664,7 @@ export const en = {
   "systemJob.waiting_horizon_refresh": "Reply time measurement",
   "systemJob.evidence_authorship": "Deal evidence author check",
   "systemJob.meeting_delivery": "Calendar delivery",
+  "jobs.kind.meeting_delivery_wake": "Calendar delivery right after a change",
   "systemJob.merge": "Record merge",
   "systemJob.notice_case_open": "Privacy request intake",
   "systemJob.notification_digest": "Notification digest",
@@ -3376,7 +3394,22 @@ export const en = {
 
   "board.count_one": "{count} deal",
   "board.count_other": "{count} deals",
-  "board.weightedLabel": "weighted",
+  "board.expectedLabel": "expected",
+  "board.openValue": "Open value",
+  "board.needsAttention": "Needs attention",
+  "board.chance": "{percent} chance",
+  "board.chanceTip":
+    "The usual chance of winning at this stage. Each deal can have its own.",
+  "board.won": "Won",
+  "board.lost": "Lost",
+  "board.wonCount_one": "{count} deal won",
+  "board.wonCount_other": "{count} deals won",
+  "board.lostCount_one": "{count} deal lost",
+  "board.lostCount_other": "{count} deals lost",
+  "board.expectedShare": "Expected share of open value",
+  "deal.card.moreContacts_one": "1 more contact",
+  "deal.card.moreContacts_other": "{count} more contacts",
+  "deals.viewAttention": "Needs attention",
   "board.ratesOn": "Exchange rates {date}",
   "coverage.noRate_one": "{count} deal has no exchange rate{currencies}",
   "coverage.noRate_other": "{count} deals have no exchange rate{currencies}",
@@ -3385,7 +3418,7 @@ export const en = {
   "coverage.partial": "Partial",
   "coverage.partialTip": "Partial total: it leaves out these deals.",
   "board.totalsTip":
-    "{total} open, {weighted} weighted by each deal’s probability.",
+    "{total} open. {weighted} expected: each deal’s value times its chance of winning.",
   "board.convertedTip": "Converted at exchange rates as of {date}.",
   "board.matchesIn_one": "{count} result in {columns}",
   "board.matchesIn_other": "{count} results in {columns}",
@@ -3402,9 +3435,7 @@ export const en = {
   "deal.lastMail": "Last email",
   "deal.mail.title": "Previous emails",
   "deal.openDeal": "Open deal",
-  "deal.card.summary": "Deal summary: {name}",
   "deal.card.email": "Write email: {name}",
-  "deal.card.addTask": "Add task: {name}",
   "deal.card.summaryItem": "Deal summary",
   "deal.card.moveTo": "Move to {stage}",
   "deal.card.markWon": "Mark won",
@@ -9538,6 +9569,8 @@ export const en = {
   "tasks.origin.website_inquiry": "This task follows a website inquiry.",
   "tasks.origin.lead_for_contact":
     "Created because a new lead arrived for this contact. No lead was made; the task says what arrived and where from.",
+  "tasks.origin.first_meeting_prep":
+    "Created because a guest booked a first meeting on a booking page: Margince has no earlier meeting with them on record that still stands. Read up on them before it starts. Moving the meeting moves this task while it is open, and canceling it closes the task.",
   "tasks.origin.lead_replied":
     "Created because this lead wrote in or booked a meeting. A reply converts nobody: qualify the lead when they are ready.",
   "tasks.origin.assurance":
@@ -9570,7 +9603,6 @@ export const en = {
   "analytics.sectionForecast": "Forecast",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Overview",
-  "analytics.overview.views": "Overview view",
   "analytics.overview.sales": "Sales review",
   "analytics.overview.prospecting": "My prospecting",
   "analytics.overview.readings": "Opening readings",
@@ -9667,6 +9699,7 @@ export const en = {
   "analytics.doNext.open": "Open",
   "analytics.doNext.openNamed": "Open {title}",
   "analytics.overview.team": "Team prospecting",
+  "analytics.overview.views": "Overview view",
   "analytics.team.chooseTeam": "Choose a team",
   "analytics.team.chooseTeamBody":
     "Team prospecting reviews a team or the whole company. Choose one in the scope above; one colleague’s work is in My prospecting.",
@@ -14201,6 +14234,8 @@ export const en = {
   "connectors.telegramNotPolling": "Not polling",
   "connectors.telegramNotPolled":
     "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Ask your system operator to check the worker.",
+  "connectors.telegramFirstPoll":
+    "Margince has not polled this bot yet. Its first poll usually comes within a few seconds.",
   "connectors.telegramNeverPolled":
     "Margince has not polled this bot yet. Messages stay with Telegram until it does. Ask your system operator to check the worker.",
   "connectors.telegramLastPolled": "Last polled {date}",
@@ -14344,6 +14379,8 @@ export const en = {
     "An account links to the company’s bot. Connect the bot first.",
   "addChannel.account.connectBot": "Connect bot",
   "addChannel.account.botStopped": "Bot @{username} does not read messages",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} is connected and waits for its first poll",
   "addChannel.account.businessUnchecked":
     "Business Mode is checked once the bot is connected",
   "addChannel.account.businessUnread": "Business Mode was not checked",
@@ -15414,7 +15451,7 @@ export const en = {
   "mfa.passwordHint": "Your Margince password, not a Google or Microsoft one.",
   "reauth.title": "Confirm it is you",
   "reauth.body":
-    "This change needs a recent sign-in. Confirm it is you, then the change is sent again.",
+    "This needs a recent sign-in. Confirm it is you, and Margince sends your request again.",
   "reauth.confirm": "Confirm",
   "reauth.useCode": "Use a code from the app",
   "reauth.usePassword": "Use your password",
@@ -20172,6 +20209,10 @@ export const en = {
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
     "An accepted website form post on a lead or contact you own.",
+  "notifications.class.meeting_booking.label":
+    "Bookings on booking pages and team links",
+  "notifications.class.meeting_booking.help":
+    "A guest booked, moved or canceled a meeting with you.",
   "webForms.field.consentRequired":
     "Require consent before a submission is taken",
   "webForms.field.consentWording": "Consent wording",
@@ -21713,8 +21754,10 @@ export const en = {
   "contact.meeting.coach.interveneIf": "Step in only if",
   "contact.meeting.background": "Background and sources",
   "contact.meeting.omittedSource": "Not in this brief",
-  "contact.meeting.preparedFor": "Prepared for {name}",
-  "contact.meeting.preparedForAt": "Prepared for {name} · {company}",
+  "contact.meeting.plan": "Your plan",
+  "contact.meeting.likelyAsksFrom": "{name} may ask",
+  "contact.meeting.arcWith": "History with {company}",
+  "contact.meeting.arcNow": "This meeting",
   "contact.meeting.about": "What this meeting is about",
   "contact.meeting.aboutUnstated":
     "Nobody in this meeting has said what they want yet.",
@@ -25481,8 +25524,6 @@ export const en = {
   "review.onlyType": "Showing only: {finding}.",
   "review.showAll": "Show every finding",
   "review.readOnly": "Read only",
-  "analytics.hero.attainment": "Sales won against the quarter’s goal",
-  "analytics.hero.attained": "{percent}% of the {target} goal",
   "analytics.hero.remaining": "{amount} still to win",
   "analytics.hero.shortfall": "Projected shortfall {amount}",
   "analytics.hero.surplus": "Projected surplus {amount}",
@@ -25497,9 +25538,13 @@ export const en = {
   "analytics.trajectory.projection": "{amount} projected",
   "analytics.trajectory.range": "Modeled finish",
   "analytics.trajectory.pace": "Even pace",
+  "analytics.overview.chartTabs": "Charts",
+  "analytics.lead.share": "{percent}% of goal",
+  "analytics.lead.meter":
+    "{won} won and {landing} with {basis}, of the {target} goal",
+  "analytics.lead.meterUnknown":
+    "{won} won and {landing} expected, of the {target} goal",
   "analytics.hero.chart.won": "Sales won through the period",
-  "analytics.hero.chart.forecast": "Where the quarter can finish",
-  "analytics.hero.chart.range": "Modeled quarter finish",
   "analytics.hero.key.won": "Sales won",
   "analytics.hero.key.goal": "Goal",
   "analytics.hero.openForecast": "Open forecast",
@@ -25544,9 +25589,6 @@ export const en = {
   "analytics.overview.chipCountry": "Country: {name}",
   "analytics.overview.chipIndustry": "Industry: {name}",
   "analytics.overview.chipBasis": "Value: {basis}",
-  "analytics.overview.profileCompany": "Company sales",
-  "analytics.overview.profileTeam": "Team sales",
-  "analytics.overview.profileSeller": "Seller sales",
   "analytics.overview.profileProduct": "Product sales",
   "analytics.overview.removeFilter": "Remove {filter}",
   "analytics.intervention.scope":

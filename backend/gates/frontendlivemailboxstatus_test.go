@@ -47,7 +47,7 @@ func TestTheFrontendLiveMailboxStatusesMatchTheServerOnes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the server's sending-mailbox query: %v", err)
 	}
-	client, err := gatekit.ReadFile(clientLiveStatuses)
+	client, err := gatekit.ReadText(clientLiveStatuses)
 	if err != nil {
 		t.Fatalf("reading the frontend connector status module: %v", err)
 	}
@@ -55,7 +55,7 @@ func TestTheFrontendLiveMailboxStatusesMatchTheServerOnes(t *testing.T) {
 	if len(fromServer) == 0 {
 		t.Fatalf("%s lists no `status IN (...)` filter any more; this gate reads a shape that is gone", serverLiveStatuses)
 	}
-	fromClient := tsLiveSet.FindStringSubmatch(string(client))
+	fromClient := tsLiveSet.FindStringSubmatch(client)
 	if fromClient == nil {
 		t.Fatalf("%s declares no LIVE_STATUSES set; this gate reads a shape that is gone", clientLiveStatuses)
 	}

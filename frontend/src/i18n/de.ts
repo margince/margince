@@ -2226,6 +2226,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.rescheduling": "Dein Termin wird verschoben…",
   "scheduling.canceling": "Dein Termin wird abgesagt…",
   "scheduling.canceled": "Termin abgesagt",
+  "scheduling.progress.pending":
+    "Margince trägt den Termin in deinen Kalender ein und schickt deinem Gast die Einladung. Das dauert meist nur ein paar Sekunden.",
+  "scheduling.progress.rescheduling":
+    "Margince verschiebt den Termin in deinem Kalender und schickt deinem Gast die neue Zeit. Das dauert meist nur ein paar Sekunden.",
+  "scheduling.progress.canceling":
+    "Margince entfernt den Termin aus deinem Kalender und sagt deinem Gast Bescheid. Das dauert meist nur ein paar Sekunden.",
+  "scheduling.progress.slow":
+    "Das dauert länger als üblich. Du kannst die Seite verlassen: Margince macht weiter, und der Termin aktualisiert sich hier, sobald dein Kalender antwortet.",
+  "book.progress.pending":
+    "Der Kalender der organisierenden Person verschickt Ihre Einladung. Das dauert meist nur ein paar Sekunden.",
+  "book.progress.rescheduling":
+    "Der Kalender der organisierenden Person verschickt die neue Zeit. Das dauert meist nur ein paar Sekunden.",
+  "book.progress.canceling":
+    "Der Kalender der organisierenden Person verschickt die Absage. Das dauert meist nur ein paar Sekunden.",
+  "book.progress.slow":
+    "Das dauert länger als üblich. Sie können die Seite schließen: Die Kalender-E-Mail erreicht Sie, sobald sie verschickt ist.",
   "scheduling.deliveryHelp":
     "Die Kalenderbestätigung bedeutet nicht, dass dein Gast zugesagt hat. Die Antwort kommt über deinen verbundenen Kalender.",
   "scheduling.openCalendar": "Im Kalender öffnen",
@@ -2714,6 +2730,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Lesen des Schalters für die KI-Tool-Prüfung",
   "systemJob.client_registration_read": "Lesen der Registrierung von KI-Tools",
   "systemJob.erasure_replay": "Erneute Löschung nach einer Wiederherstellung",
+  "systemJob.first_meeting_prep":
+    "Verschieben der Vorbereitungsaufgabe für ein erstes Treffen",
   "systemJob.privacy_review": "Datenschutzprüfung nach einer Löschung",
   "systemJob.extension_inventory": "Bestandsaufnahme der Erweiterungen",
   "systemJob.extension_privacy": "Datenschutzprüfung der Erweiterungen",
@@ -2749,6 +2767,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.waiting_horizon_refresh": "Messung der Antwortzeiten",
   "systemJob.evidence_authorship": "Prüfung, wer Deal-Belege geschrieben hat",
   "systemJob.meeting_delivery": "Versand von Kalendereinladungen",
+  "jobs.kind.meeting_delivery_wake":
+    "Sofortiger Versand von Kalendereinladungen",
   "systemJob.merge": "Zusammenführung von Datensätzen",
   "systemJob.notice_case_open": "Aufnahme von Datenschutzanfragen",
   "systemJob.notification_digest": "Benachrichtigungsübersicht",
@@ -3484,7 +3504,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "board.count_one": "Deal: {count}",
   "board.count_other": "Deals: {count}",
-  "board.weightedLabel": "gewichtet",
+  "board.expectedLabel": "erwartet",
+  "board.openValue": "Offener Wert",
+  "board.needsAttention": "Braucht Aufmerksamkeit",
+  "board.chance": "{percent} Chance",
+  "board.chanceTip":
+    "Die übliche Abschlusschance in dieser Phase. Jeder Deal kann seine eigene haben.",
+  "board.won": "Gewonnen",
+  "board.lost": "Verloren",
+  "board.wonCount_one": "{count} Deal gewonnen",
+  "board.wonCount_other": "{count} Deals gewonnen",
+  "board.lostCount_one": "{count} Deal verloren",
+  "board.lostCount_other": "{count} Deals verloren",
+  "board.expectedShare": "Erwarteter Anteil am offenen Wert",
+  "deal.card.moreContacts_one": "1 weiterer Kontakt",
+  "deal.card.moreContacts_other": "{count} weitere Kontakte",
+  "deals.viewAttention": "Braucht Aufmerksamkeit",
   "board.ratesOn": "Wechselkurse vom {date}",
   "coverage.noRate_one": "{count} Deal hat keinen Wechselkurs{currencies}",
   "coverage.noRate_other": "{count} Deals haben keinen Wechselkurs{currencies}",
@@ -3493,7 +3528,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "coverage.partial": "Teilsumme",
   "coverage.partialTip": "Teilsumme: Diese Deals sind nicht enthalten.",
   "board.totalsTip":
-    "{total} offen, {weighted} gewichtet mit der Abschlusschance jedes Deals.",
+    "{total} offen. {weighted} erwartet: der Wert jedes Deals mal seiner Abschlusschance.",
   "board.convertedTip": "Umgerechnet mit Wechselkursen vom {date}.",
   "board.matchesIn_one": "{count} Treffer in {columns}",
   "board.matchesIn_other": "{count} Treffer in {columns}",
@@ -3510,9 +3545,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.lastMail": "Letzte E-Mail",
   "deal.mail.title": "Bisherige E-Mails",
   "deal.openDeal": "Deal öffnen",
-  "deal.card.summary": "Deal-Zusammenfassung: {name}",
   "deal.card.email": "E-Mail schreiben: {name}",
-  "deal.card.addTask": "Aufgabe hinzufügen: {name}",
   "deal.card.summaryItem": "Deal-Zusammenfassung",
   "deal.card.moveTo": "Nach {stage} verschieben",
   "deal.card.markWon": "Als gewonnen markieren",
@@ -9587,6 +9620,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Aufgabe gehört zu einer Website-Anfrage.",
   "tasks.origin.lead_for_contact":
     "Erstellt, weil für diesen Kontakt ein neuer Lead eingegangen ist. Es wurde kein Lead erstellt; die Aufgabe nennt, was eingegangen ist und woher.",
+  "tasks.origin.first_meeting_prep":
+    "Erstellt, weil ein Gast über eine Buchungsseite ein erstes Treffen gebucht hat: In Margince ist kein früheres, noch gültiges Treffen mit ihm erfasst. Informiere dich vor Beginn über ihn. Wird der Termin verschoben, wandert diese Aufgabe mit, solange sie offen ist, und eine Absage schließt sie.",
   "tasks.origin.lead_replied":
     "Erstellt, weil dieser Lead geschrieben oder einen Termin gebucht hat. Eine Antwort wandelt niemanden um: Qualifiziere den Lead, wenn er so weit ist.",
   "tasks.origin.assurance":
@@ -9621,7 +9656,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.sectionForecast": "Prognose",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Überblick",
-  "analytics.overview.views": "Ansicht im Überblick",
   "analytics.overview.sales": "Vertriebsüberblick",
   "analytics.overview.prospecting": "Meine Akquise",
   "analytics.overview.readings": "Wichtigste Kennzahlen",
@@ -9726,6 +9760,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.doNext.open": "Öffnen",
   "analytics.doNext.openNamed": "{title} öffnen",
   "analytics.overview.team": "Team-Akquise",
+  "analytics.overview.views": "Ansicht im Überblick",
   "analytics.team.chooseTeam": "Wähle ein Team",
   "analytics.team.chooseTeamBody":
     "Die Team-Akquise zeigt ein Team oder das ganze Unternehmen. Wähle eines oben im Bereich; die Arbeit eines Mitglieds steht unter Meine Akquise.",
@@ -14312,6 +14347,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramNotPolling": "Fragt nicht ab",
   "connectors.telegramNotPolled":
     "Margince hat diesen Bot seit {date} nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage wieder läuft. Wende dich an die Systemadministration, damit sie den Worker prüft.",
+  "connectors.telegramFirstPoll":
+    "Margince hat diesen Bot noch nicht abgefragt. Die erste Abfrage kommt meist innerhalb weniger Sekunden.",
   "connectors.telegramNeverPolled":
     "Margince hat diesen Bot noch nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage läuft. Wende dich an die Systemadministration, damit sie den Worker prüft.",
   "connectors.telegramLastPolled": "Zuletzt abgefragt {date}",
@@ -14463,6 +14500,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein Konto wird mit dem Bot des Unternehmens verknüpft. Verbinde zuerst den Bot.",
   "addChannel.account.connectBot": "Bot verbinden",
   "addChannel.account.botStopped": "Bot @{username} liest keine Nachrichten",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} ist verbunden und wartet auf die erste Abfrage",
   "addChannel.account.businessUnchecked":
     "Business Mode wird geprüft, sobald der Bot verbunden ist",
   "addChannel.account.businessUnread": "Business Mode wurde nicht geprüft",
@@ -15501,8 +15540,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dein Margince-Passwort, nicht das von Google oder Microsoft.",
   "reauth.title": "Bestätige, dass du es bist",
   "reauth.body":
-    "Diese Änderung braucht eine frische Anmeldung. Bestätige, dass du es bist, dann wird die Änderung erneut gesendet.",
-  "reauth.confirm": "Bestätigen",
+    "Dafür braucht es eine frische Anmeldung. Bestätige, dass du es bist, dann sendet Margince deine Anfrage erneut.",
+  "reauth.confirm": "Identität bestätigen",
   "reauth.useCode": "Code aus der App verwenden",
   "reauth.usePassword": "Passwort verwenden",
   "reauth.providerHint":
@@ -20425,6 +20464,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
     "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung.",
+  "notifications.class.meeting_booking.label":
+    "Buchungen über Buchungsseiten und Team-Links",
+  "notifications.class.meeting_booking.help":
+    "Ein Gast hat einen Termin mit dir gebucht, verschoben oder abgesagt.",
   "webForms.field.consentRequired":
     "Einwilligung verlangen, bevor eine Sendung angenommen wird",
   "webForms.field.consentWording": "Einwilligungstext",
@@ -22009,8 +22052,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.coach.interveneIf": "Nur eingreifen, wenn",
   "contact.meeting.background": "Hintergrund und Quellen",
   "contact.meeting.omittedSource": "Nicht in dieser Vorbereitung",
-  "contact.meeting.preparedFor": "Erstellt für {name}",
-  "contact.meeting.preparedForAt": "Erstellt für {name} · {company}",
+  "contact.meeting.plan": "Dein Plan",
+  "contact.meeting.likelyAsksFrom": "{name} fragt vielleicht",
+  "contact.meeting.arcWith": "Verlauf mit {company}",
+  "contact.meeting.arcNow": "Dieses Gespräch",
   "contact.meeting.about": "Worum es in diesem Termin geht",
   "contact.meeting.aboutUnstated":
     "Bisher hat niemand in diesem Termin ein Anliegen genannt.",
@@ -25918,9 +25963,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.onlyType": "Nur angezeigt: {finding}.",
   "review.showAll": "Alle Befunde zeigen",
   "review.readOnly": "Nur lesen",
-  "analytics.hero.attainment":
-    "Gewonnener Umsatz im Vergleich zum Quartalsziel",
-  "analytics.hero.attained": "{percent} % des Ziels von {target}",
   "analytics.hero.remaining": "Noch {amount} zu gewinnen",
   "analytics.hero.shortfall": "Erwartete Lücke {amount}",
   "analytics.hero.surplus": "Erwarteter Überschuss {amount}",
@@ -25935,9 +25977,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.trajectory.projection": "{amount} erwartet",
   "analytics.trajectory.range": "Modellierter Abschluss",
   "analytics.trajectory.pace": "Gleichmäßiges Tempo",
+  "analytics.overview.chartTabs": "Diagramme",
+  "analytics.lead.share": "{percent}\u00a0% vom Ziel",
+  "analytics.lead.meter":
+    "{won} gewonnen und {landing} mit {basis}, vom Ziel {target}",
+  "analytics.lead.meterUnknown":
+    "{won} gewonnen und {landing} erwartet, vom Ziel {target}",
   "analytics.hero.chart.won": "Gewonnener Umsatz im Zeitraum",
-  "analytics.hero.chart.forecast": "Wo das Quartal enden kann",
-  "analytics.hero.chart.range": "Modelliertes Quartalsende",
   "analytics.hero.key.won": "Gewonnener Umsatz",
   "analytics.hero.key.goal": "Ziel",
   "analytics.hero.openForecast": "Prognose öffnen",
@@ -25983,9 +26029,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chipCountry": "Land: {name}",
   "analytics.overview.chipIndustry": "Branche: {name}",
   "analytics.overview.chipBasis": "Wert: {basis}",
-  "analytics.overview.profileCompany": "Unternehmensumsatz",
-  "analytics.overview.profileTeam": "Teamumsatz",
-  "analytics.overview.profileSeller": "Umsatz eines Teammitglieds",
   "analytics.overview.profileProduct": "Produktumsatz",
   "analytics.overview.removeFilter": "{filter} entfernen",
   "analytics.intervention.scope":

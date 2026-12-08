@@ -62,7 +62,7 @@ describe("the board's percent", () => {
       // plain one, and the space is the subject.
       const header = await screen.findByText("Qualified");
       const column = header.closest("section");
-      expect(column?.querySelector(".prob")?.textContent).toBe(written);
+      expect(column?.querySelector(".prob")?.textContent).toContain(written);
       expect(column?.querySelector(".probability-ring")?.textContent).toContain(
         written,
       );

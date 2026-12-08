@@ -30,11 +30,11 @@ var tsDialPrefixRule = regexp.MustCompile("\\.startsWith\\(\"(\\d+)\"\\)\\s*\\?\
 
 func TestTheFrontendPhoneParseMatchesParsePhone(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile(frontendContactURI)
+	raw, err := gatekit.ReadText(frontendContactURI)
 	if err != nil {
 		t.Fatalf("reading the frontend phone mirror: %v", err)
 	}
-	source := string(raw)
+	source := raw
 	body := tsFunctionBody(t, source, "e164Digits")
 	for _, use := range []string{`\.trim\(\)`, `\.replace\(\s*PHONE_SEPARATORS\s*,`, `\bE164\.(?:exec|test)\(`} {
 		if !regexp.MustCompile(use).MatchString(body) {

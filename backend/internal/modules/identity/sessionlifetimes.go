@@ -34,7 +34,8 @@ func DefaultSessionLifetimes() SessionLifetimes {
 const minimumSessionIdle = 5 * time.Minute
 
 // Fault refuses lifetimes that cannot hold together. An idle window longer than
-// the absolute lifetime would never end a session.
+// the absolute lifetime would never end a session. A session opens on Idle, so
+// a longer admin window would never be reached.
 func (l SessionLifetimes) Fault() error {
 	if l.Idle < minimumSessionIdle || l.Absolute < minimumSessionIdle || (l.AdminIdle != 0 && l.AdminIdle < minimumSessionIdle) {
 		return fmt.Errorf("session lifetimes must be at least %s", minimumSessionIdle)
@@ -42,8 +43,8 @@ func (l SessionLifetimes) Fault() error {
 	if l.Idle > l.Absolute {
 		return fmt.Errorf("the session idle lifetime %s is longer than the absolute lifetime %s", l.Idle, l.Absolute)
 	}
-	if l.AdminIdle > l.Absolute {
-		return fmt.Errorf("the admin idle lifetime %s is longer than the absolute lifetime %s", l.AdminIdle, l.Absolute)
+	if l.AdminIdle > l.Idle {
+		return fmt.Errorf("the admin idle lifetime %s is longer than the idle lifetime %s", l.AdminIdle, l.Idle)
 	}
 	return nil
 }

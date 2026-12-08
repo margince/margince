@@ -70,13 +70,13 @@ func linkedPages(t *testing.T, docsRoot, page string) []string {
 	if info.Mode()&os.ModeSymlink != 0 {
 		return nil
 	}
-	raw, err := gatekit.ReadFile(full)
+	raw, err := gatekit.ReadText(full)
 	if err != nil {
 		t.Fatalf("reading %s: %v", page, err)
 	}
 
 	var out []string
-	for _, link := range relativeLinkTargets(string(raw)) {
+	for _, link := range relativeLinkTargets(raw) {
 		if !strings.HasSuffix(link.target, ".md") {
 			continue
 		}

@@ -252,6 +252,11 @@ func anonymizeContactRecord(ctx context.Context, tx pgx.Tx, id ids.UUID, eraser 
 		err = scrubSubjectSignals(ctx, tx, ids.From[ids.ContactKind](id), nil, "retention", causeRetention)
 	}
 	if err == nil {
+		// Notices that name the contact in their own words, as a lead's
+		// anonymize takes back the ones naming the lead.
+		err = retractReceiptNotices(ctx, tx, id, nil, theClockRanOut.collateralReason, theClockRanOut.cause)
+	}
+	if err == nil {
 		err = clearExtensionRows(ctx, tx, eraser.extensions, "retention", causeRetention, map[extdecl.RecordKind][]ids.UUID{extdecl.Contact: {id}})
 	}
 	return err

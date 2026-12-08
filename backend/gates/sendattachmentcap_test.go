@@ -93,11 +93,11 @@ func TestTheSendAttachmentCapMatchesTheContract(t *testing.T) {
 // listed here, and a fourth request growing the field would then go unchecked.
 func contractAttachmentCap(t *testing.T) int {
 	t.Helper()
-	raw, err := gatekit.ReadFile(contractPath)
+	raw, err := gatekit.ReadText(contractPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := strings.Split(string(raw), "\n")
+	lines := strings.Split(raw, "\n")
 	maxItems := regexp.MustCompile(`^\s*maxItems: (\d+)\s*$`)
 	caps := map[int]int{}
 	for i, line := range lines {

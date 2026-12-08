@@ -41,11 +41,11 @@ var quotedName = regexp.MustCompile(`"([^"]+)"`)
 // in one direction.
 func readFormConstant(t *testing.T, file, name string) []string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(file)
+	raw, err := gatekit.ReadText(file)
 	if err != nil {
 		t.Fatalf("read %s: %v", file, err)
 	}
-	block := regexp.MustCompile(`(?s)const ` + name + ` = \[(.*?)\] as const`).FindStringSubmatch(string(raw))
+	block := regexp.MustCompile(`(?s)const ` + name + ` = \[(.*?)\] as const`).FindStringSubmatch(raw)
 	if block == nil {
 		t.Fatalf("no `const %s = [...] as const` in %s — the mirror has gone blind", name, file)
 	}

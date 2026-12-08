@@ -48,12 +48,12 @@ func TestEachDraftingToolNamesTheOneThatAnswersDifferently(t *testing.T) {
 				"finding this one alone reads the timeline write as what drafting means everywhere",
 		},
 	} {
-		raw, err := gatekit.ReadFile(filepath.Join(repoRoot, pair.file))
+		raw, err := gatekit.ReadText(filepath.Join(repoRoot, pair.file))
 		if err != nil {
 			t.Errorf("reading %s: %v", pair.file, err)
 			continue
 		}
-		if !strings.Contains(string(raw), pair.mustName) {
+		if !strings.Contains(raw, pair.mustName) {
 			t.Errorf("%s no longer names %s — %s", pair.file, pair.mustName, pair.why)
 		}
 	}

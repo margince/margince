@@ -530,8 +530,8 @@ func frontendLaneReads(t *testing.T, workflow workflowFile) laneCensus {
 }
 
 func openTracked(file string) (string, error) {
-	body, err := gatekit.ReadFile(filepath.Join(repoRoot, file))
-	return string(body), err
+	body, err := gatekit.ReadText(filepath.Join(repoRoot, file))
+	return body, err
 }
 
 // laneQueue holds the readers the census has yet to read, and each one's source.

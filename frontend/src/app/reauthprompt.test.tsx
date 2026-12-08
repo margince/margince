@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
-import { onReauthentication } from "../lib/reauthentication";
+import { onReauthentication, reauthenticate } from "../lib/reauthentication";
 import { ReauthenticationPrompt } from "./reauthprompt";
 
 afterEach(() => {
@@ -110,5 +110,24 @@ describe("the prompt", () => {
       "/v1/passports",
     ]);
     expect(JSON.parse(sent[2]?.body ?? "")).toEqual({ password: "right" });
+  });
+
+  it("leaves its question unanswered when it goes away, so the next one asks again", async () => {
+    const prompt = (
+      <LocaleProvider initial="en">
+        <ReauthenticationPrompt />
+      </LocaleProvider>
+    );
+    const { unmount } = render(prompt);
+    const first = reauthenticate();
+    await screen.findByLabelText(en["password.current"], { exact: false });
+    unmount();
+    expect(await first).toBe(false);
+
+    render(prompt);
+    void reauthenticate();
+    expect(
+      await screen.findByLabelText(en["password.current"], { exact: false }),
+    ).toBeTruthy();
   });
 });

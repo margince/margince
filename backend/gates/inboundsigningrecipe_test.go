@@ -201,11 +201,11 @@ func canonicalSigningField(t *testing.T, seamFile string, expr ast.Expr) string 
 // through Sprintf at all (it is appended to the payload separately).
 func recipeArgOrder(t *testing.T) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(recipeFile)
+	source, err := gatekit.ReadText(recipeFile)
 	if err != nil {
 		t.Fatalf("reading %s: %v", recipeFile, err)
 	}
-	for line := range strings.SplitSeq(string(source), "\n") {
+	for line := range strings.SplitSeq(source, "\n") {
 		const marker = "printf '"
 		_, after, ok := strings.Cut(line, marker)
 		if !ok {
@@ -326,13 +326,13 @@ func TestTheSignedHeaderNamesAreSpelledTheSameOnBothSidesOfTheWire(t *testing.T)
 			len(values), len(headerConstants), inboundHeaderFile)
 	}
 
-	source, err := gatekit.ReadFile(recipeFile)
+	source, err := gatekit.ReadText(recipeFile)
 	if err != nil {
 		t.Fatalf("reading %s: %v", recipeFile, err)
 	}
 	for _, name := range headerConstants {
 		value := values[name]
-		if !strings.Contains(string(source), value) {
+		if !strings.Contains(source, value) {
 			t.Errorf("%s does not contain %q, the value of extension.%s — a rename on the Go side "+
 				"leaves the recipe minting headers the core never reads, refused with the same opaque "+
 				"401 as a wrong secret", recipeFile, value, name)

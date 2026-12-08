@@ -15,6 +15,7 @@ import {
 } from "../../testing/story-utils";
 import type { AnalyticsSelection } from "./analytics.context";
 import { ForecastView, SharedForecastView } from "./analytics.forecast";
+import { ForecastBoard } from "./analytics.forecast.board";
 import { forecastEvaluation } from "./reporting.scenarios";
 import { reportingStoryRoutes } from "./reporting.story-fixtures";
 
@@ -177,6 +178,51 @@ export const WithLanding: Story = {
 export const WithLandingDark: Story = {
   ...WithLanding,
   globals: { theme: "dark" },
+};
+
+// The landing reads apart from the quarter's charts, so it stands while they
+// load and when they fail. Only the charts' own place waits or says it failed.
+function LandingWithCharts({
+  charts,
+}: Readonly<{ charts: "hangs" | "fails" }>) {
+  const ranged = readings({
+    range_low_minor: 180_000_00,
+    range_high_minor: 310_000_00,
+  });
+  const landed: Readings = {
+    ...ranged,
+    landing: {
+      amount_minor: ranged.won_minor + ranged.evidence_minor,
+      measure: "likely",
+      won_minor: ranged.won_minor,
+      remaining_minor: ranged.evidence_minor,
+    },
+  };
+  installFetchStub({
+    ...routes(landed),
+    "GET /analytics/evaluate": () =>
+      charts === "hangs"
+        ? new Promise(() => undefined)
+        : jsonResponse({ title: "Unavailable", status: 503 }, 503),
+  });
+  return (
+    <StoryProviders>
+      <ForecastBoard
+        readings={landed}
+        scope={SELECTION.scope}
+        period="quarter"
+        locale="en"
+      />
+    </StoryProviders>
+  );
+}
+
+export const LandingWhileChartsLoad: Story = {
+  render: () => <LandingWithCharts charts="hangs" />,
+};
+
+export const LandingWhenChartsFail: Story = {
+  render: () => <LandingWithCharts charts="fails" />,
 };
 
 // Recording what somebody believes will close, opened. The editor is a panel of

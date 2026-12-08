@@ -182,14 +182,14 @@ type recipeTarget struct {
 
 func parseRecipes(t *testing.T, path string) (map[string]*recipeTarget, map[string]string) {
 	t.Helper()
-	body, err := gatekit.ReadFile(path)
+	body, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	vars := readLiteralVars(string(body))
+	vars := readLiteralVars(body)
 	targets := map[string]*recipeTarget{}
 	var current []string
-	for line := range strings.SplitSeq(string(body), "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if strings.HasPrefix(line, "\t") {
 			for _, name := range current {
 				targets[name].recipes = append(targets[name].recipes, line)
@@ -439,11 +439,11 @@ func withSourcedHelpers(t *testing.T, inputs []string) []string {
 		if !strings.HasSuffix(input, ".sh") {
 			continue
 		}
-		body, err := gatekit.ReadFile(filepath.Join("..", input))
+		body, err := gatekit.ReadText(filepath.Join("..", input))
 		if err != nil {
 			t.Fatalf("reading %s, a script a lane runs: %v", input, err)
 		}
-		for _, match := range sourcedHelper.FindAllStringSubmatch(string(body), -1) {
+		for _, match := range sourcedHelper.FindAllStringSubmatch(body, -1) {
 			helper := scriptsDirPrefix + match[1]
 			if _, err := os.Stat(filepath.Join("..", helper)); err == nil {
 				queue = append(queue, helper)

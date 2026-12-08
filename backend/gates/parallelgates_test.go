@@ -88,11 +88,7 @@ func TestEveryGateRunsInParallelWithTheOthers(t *testing.T) {
 	var serial, exemptButParallel, unguarded []string
 	seen := 0
 	for _, path := range activeGateSources(t) {
-		source, err := gatekit.ReadFile(path)
-		if err != nil {
-			t.Fatalf("reading %s: %v", path, err)
-		}
-		for _, decl := range parseGateFile(t, path, source).Decls {
+		for _, decl := range parseGateFile(t, path).Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || !isGateTest(fn) {
 				continue

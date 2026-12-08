@@ -36,7 +36,7 @@ var (
 	SessionAdminIdle = config.Define(config.Spec[time.Duration]{
 		Key: "auth.session.admin_idle_lifetime", Env: "MARGINCE_AUTH_SESSION_ADMIN_IDLE_LIFETIME", Type: config.Duration,
 		Default: config.Some(time.Duration(0)), Roles: apiOnly,
-		Doc: "How long a browser session lives without use for a member whose roles may change roles, members, teams or connections; from 5m up to auth.session.absolute_lifetime. Zero uses auth.session.idle_lifetime.",
+		Doc: "How long a browser session lives without use for a member whose roles may change roles, members, teams or connections; from 5m up to auth.session.idle_lifetime. Zero uses auth.session.idle_lifetime.",
 	})
 	CapturePayloads = config.Define(config.Spec[bool]{
 		Key: "ai.capture_payloads", Env: "MARGINCE_AI_CAPTURE_PAYLOADS", Type: config.Bool, Default: config.Some(false), Roles: both,

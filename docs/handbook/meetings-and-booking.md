@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/booking backend/internal/modules/activities/scheduling_occupancy.go backend/internal/modules/activities/scheduling_invitation.go backend/internal/modules/activities/scheduling_reminder.go backend/internal/modules/activities/scheduling_proposal.go backend/internal/modules/activities/scheduling_public.go backend/internal/modules/activities/scheduling_preview.go backend/internal/compose/publicbookingpreview.go backend/internal/modules/activities/scheduling_alias.go backend/internal/modules/activities/scheduling_used.go backend/internal/modules/activities/scheduling_teamlinks.go backend/internal/modules/activities/meetingmove.go backend/internal/modules/activities/meetingcancel.go backend/internal/modules/activities/meetingoutcomestart.go frontend/src/components/meetingoutcome.tsx frontend/src/components/recordmeetings.tsx -->
+<!-- describes: frontend/src/features/booking backend/internal/modules/activities/scheduling_occupancy.go backend/internal/modules/activities/scheduling_invitation.go backend/internal/modules/activities/scheduling_reminder.go backend/internal/modules/activities/scheduling_proposal.go backend/internal/modules/activities/scheduling_public.go backend/internal/modules/activities/scheduling_preview.go backend/internal/compose/publicbookingpreview.go backend/internal/modules/activities/scheduling_alias.go backend/internal/modules/activities/scheduling_used.go backend/internal/modules/activities/scheduling_teamlinks.go backend/internal/modules/activities/scheduling_firstmeeting.go backend/internal/compose/bookingnotice/notice.go backend/internal/modules/activities/meetingmove.go backend/internal/modules/activities/meetingcancel.go backend/internal/modules/activities/meetingoutcomestart.go frontend/src/components/meetingoutcome.tsx frontend/src/components/recordmeetings.tsx -->
 # Meetings and booking
 
 Meetings and booking in Margince covers how a contact books time with you, and what happens to the invitation after that. You set your hours, calendars and booking link in **Settings → Meetings**; see [Your own settings](your-own-settings.md#meetings) for that set-up.
@@ -16,7 +16,7 @@ The invitation goes out from your own calendar. You need a connected calendar th
 Also called: send an invite, book a call, schedule a meeting, calendar invite.
 
 ### What do the invitation states mean?
-A Margince meeting invitation shows one of three states on the meeting. **Creating your invitation…** means it has not reached your calendar yet. **Calendar invitation created** means your calendar provider accepted it and told the guests. **Invitation needs attention** means the calendar did not accept it, even after Margince tried again.
+A Margince meeting invitation shows one of three states on the meeting. **Creating your invitation…** means it has not reached your calendar yet. While it is on its way, a notice says what Margince is doing. **Calendar invitation created** means your calendar provider accepted it and told the guests. **Invitation needs attention** means the calendar did not accept it, even after Margince tried again.
 
 Calendar invitation created does not mean the guest said yes. The guest's reply comes through your connected calendar, as with any other invitation.
 Also called: pending, confirmed, invite failed, delivery status.
@@ -156,6 +156,17 @@ A booking lands as one meeting in your calendar, and every colleague is invited 
 A team link takes bookings only while every colleague on it is ready. A ready colleague has confirmed, is still on the link and in the workspace, and has a calendar Margince can read. Each colleague's row shows where they stand.
 
 Only you change your team link. A colleague on it can choose **Leave** at any time. Remove them from the list to take bookings again. **Delete link** stops the team link's address. Meetings already booked through it stay, and your personal link does not change.
+
+### What tells me a guest booked, moved or canceled?
+<!-- opens: settings/notifications -->
+Margince sends you a notice each time a guest books, moves or cancels a meeting on your booking page. Each colleague on a team link gets one too. The notice names the guest and when the meeting starts on your own clock, and opens the guest's record. If you may open that record, the notice also comes as an email. To change that, use the row **Bookings on booking pages and team links** under Settings → **Notifications**.
+
+If you may not open it, the notice leaves out the guest and the title of the meeting, and still says when it starts. It is not sent as an email by itself, but your daily digest may list it.
+
+A guest's first meeting also gives the host a task, and only the host: "Prepare for your first meeting with" and the guest's name. It is due when the meeting starts. It shows in your Worklist within 14 days of it, and on the guest's record before then; see [Where are tasks due later?](your-day.md#where-are-tasks-due-later). That holds when Margince has no earlier meeting with the guest on record that still stands. A canceled meeting does not count.
+
+When the guest is a contact, the task opens the meeting brief. Once the meeting starts, the task leaves your Worklist. If the meeting moves, in Margince or in your calendar, an open task moves with it. If the meeting is canceled, the task closes.
+Also called: booking notification, new booking alert, someone booked a meeting.
 
 ## What your guest sees
 
