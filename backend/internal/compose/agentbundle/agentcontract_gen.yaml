@@ -53395,7 +53395,7 @@ components:
             goes to the operator log instead.
         summary:
           type: [string, 'null']
-          maxLength: 2000
+          maxLength: 500
           description: |-
             The occurrence's own prose when it wrote any, capped on the way to the wire. It is
             optional by construction: nothing validates that a finishing occurrence produced one,
