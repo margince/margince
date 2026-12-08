@@ -100,11 +100,11 @@ func TestAnAmbiguousAccountIDIsRefused(t *testing.T) {
 }
 
 func TestABusinessMessageNamesItsConnection(t *testing.T) {
-	id, _, isBusiness, err := BusinessDeliveryOf([]byte(businessUpdateJSON(customerFrom, "private", "1001")))
-	if err != nil || !isBusiness || id != "bc-1" {
-		t.Errorf("= %q, %v, %v, want bc-1 on a business message", id, isBusiness, err)
+	delivery, isBusiness, err := BusinessDeliveryOf([]byte(businessUpdateJSON(customerFrom, "private", "1001")))
+	if err != nil || !isBusiness || delivery.ConnectionID != "bc-1" {
+		t.Errorf("= %q, %v, %v, want bc-1 on a business message", delivery.ConnectionID, isBusiness, err)
 	}
-	if _, _, isBusiness, _ := BusinessDeliveryOf([]byte(telegramUpdateFixture)); isBusiness {
+	if _, isBusiness, _ := BusinessDeliveryOf([]byte(telegramUpdateFixture)); isBusiness {
 		t.Error("a message to the bot reads as a business message")
 	}
 }
