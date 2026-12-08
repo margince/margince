@@ -301,7 +301,12 @@ func (s *Store) UpdateAttachmentMetadata(
 ) (crmcontracts.Attachment, error) {
 	var out crmcontracts.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		entityType, err := resolveAttachmentParent(ctx, tx, id, principal.ActionUpdate)
+		// Locked even for a no-op patch, so an archived document answers Archived
+		// whatever the patch. attachment has no version column; the lock serializes.
+		if _, err := changeableAttachmentParent(ctx, tx, id); err != nil {
+			return err
+		}
+		lock, entityType, err := lockChangeableAttachment(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -329,16 +334,6 @@ func (s *Store) UpdateAttachmentMetadata(
 		if p.Empty() {
 			out = before
 			return nil
-		}
-		// No version guard: attachment carries no version column, so there is
-		// nothing to compare a precondition against (the wire operation does not
-		// advertise If-Match for the same reason). The row lock is what
-		// serializes the write, and it is taken by name — a nil version here
-		// would read as a precondition this caller could have supplied, when the
-		// table has none to supply.
-		lock, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.LiveOnly)
-		if err != nil {
-			return err
 		}
 		if err := p.ApplyLocked(ctx, tx, lock); err != nil {
 			return err

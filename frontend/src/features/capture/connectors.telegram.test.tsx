@@ -337,11 +337,20 @@ describe("the workspace bot rows", () => {
   it("shows the bot a replacement token names through a failed refresh", async () => {
     const user = userEvent.setup();
     stubApi({
-      channels: [{ ...salesBot, status: "reauth_required" }],
+      channels: [
+        {
+          ...salesBot,
+          status: "reauth_required",
+          lastPolledAt: "2026-03-02T09:00:00Z",
+          lastUpdateAt: "2026-03-02T08:30:00Z",
+        },
+      ],
       renews: {
         ...salesBot,
         channelId: "555000999",
         channelLabel: "acme_new_bot",
+        lastPolledAt: null,
+        lastUpdateAt: null,
       },
       me: botManager,
       refreshFailsAfterWrite: true,
@@ -371,6 +380,9 @@ describe("the workspace bot rows", () => {
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(within(row).getByText(/acme_new_bot/)).toBeVisible();
     expect(within(row).queryByText(/acme_sales_bot/)).toBeNull();
+    // The old bot's polling times are not the new bot's.
+    expect(within(row).queryByText(/Last polled/)).toBeNull();
+    expect(within(row).queryByText(/Last update/)).toBeNull();
   });
 
   it("shows the Set up row without its verb to a reader who may not create", async () => {

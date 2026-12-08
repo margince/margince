@@ -26292,7 +26292,9 @@ export interface paths {
          * @description Multipart upload. The bytes are written to object storage; the row records the
          *     metadata + object key. `captured_by` is server-stamped from the authenticated
          *     principal, never the request. The parent entity must be visible to the caller
-         *     (a hidden or cross-tenant entity answers 404, never leaks existence).
+         *     (a hidden or cross-tenant entity answers 404, never leaks existence). An archived
+         *     parent other than an activity, or an archived agreement named in `contract_id`, answers
+         *     409 `record_archived` to a caller who may change it; one who may only read it gets 403.
          *     The file must be an accepted kind (PDF, Office, OpenDocument, RTF, text, CSV,
          *     Markdown, HTML, PNG, JPEG, GIF, WebP, HEIC, HEIF, TIFF, zip, .eml or .msg); any other type
          *     answers 422 `unsupported_file_type`. So does a file whose content does not match its
@@ -26323,7 +26325,9 @@ export interface paths {
          * @description A document that lives somewhere else, such as a Google Doc or a web page, listed with the
          *     record's files. The row keeps the address and holds no bytes: `url` is set,
          *     `bytes_withheld` is true, and the download route answers 404 for it. The server does not
-         *     fetch the address here; `title` is what the caller read or typed.
+         *     fetch the address here; `title` is what the caller read or typed. An archived parent other
+         *     than an activity, or an archived agreement named in `contract_id`, answers 409
+         *     `record_archived` to a caller who may change it; one who may only read it gets 403.
          *
          *     The parent rules are the upload's: Update on the parent's type, and a parent the caller can
          *     see (a hidden or cross-tenant one answers 404). `category` is what the document is; the two
@@ -27676,7 +27680,8 @@ export interface paths {
          * Set a document's category, title, state or supersedes pointer.
          * @description The bytes, the filename and the checksum are NOT patchable here:
          *     they are what arrived, and a surface that let a human edit them would make the
-         *     record a description of itself rather than of the file.
+         *     record a description of itself rather than of the file. An archived document answers 409
+         *     `record_archived` to a caller who may change it; one who may only read it gets 403.
          *
          *     NOT version-guarded, and deliberately so: an attachment carries no version column,
          *     so there is no value a client could have last seen and nothing a precondition could
@@ -27703,7 +27708,9 @@ export interface paths {
          * @description Sets `contract_id` on a document that is already listed, so a signed PDF that arrived by
          *     mail or was uploaded to the company counts as the contract's paper without a second
          *     upload. It runs the check an upload naming a contract runs: the caller must be able to
-         *     see the contract, and may change the document's own record.
+         *     see the contract, and may change the document's own record. An archived document or
+         *     contract answers 409 `record_archived` to a caller who may change it; one who may only
+         *     read it gets 403.
          *
          *     The document must be in the Documents list of the contract's company: the company's
          *     own files, those of its deals and contacts, and the files of mails filed to it. A file
@@ -27721,7 +27728,8 @@ export interface paths {
          * Take a document off its contract.
          * @description Clears `contract_id`; the caller needs update on that contract. The document stays on the company and keeps its category, so
          *     a deal that won on this paper loses that evidence on its next win check.
-         *     A document on no contract changes nothing.
+         *     A document on no contract changes nothing. An archived document or contract answers
+         *     409 `record_archived` to a caller who may change it; one who may only read it gets 403.
          */
         delete: operations["detachAttachmentFromContract"];
         options?: never;
@@ -33848,6 +33856,11 @@ export interface components {
             /** Format: date-time */
             received_after: string;
         };
+        BackfillFolderCount: {
+            /** @description The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`. */
+            name: string;
+            count: number;
+        };
         /** @description The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task. */
         BackfillPreview: {
             internal_mail?: components["schemas"]["InternalMailHistoryPreview"];
@@ -33868,6 +33881,8 @@ export interface components {
             estimate_quality?: "observed" | "heuristic";
             /** @description ISO-4217; "USD" in v1. */
             currency?: string;
+            /** @description The provider folders this count covers, each with its own count; the counts add up to `estimated_messages`. Absent where the provider counts the mailbox as a whole. */
+            folders?: components["schemas"]["BackfillFolderCount"][];
             /**
              * Format: date
              * @description Calendar day of the preview query boundary; time within that day remains provider-specific. Omitted for none. Starting later recalculates the rolling window.
@@ -110921,6 +110936,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -110950,6 +110966,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -112671,6 +112688,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -112698,6 +112716,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -114481,8 +114500,9 @@ export interface operations {
                      *     of these values are searched and cited. Values compare with no case, no accents and
                      *     `đ` as `d`. A document with no audience is left out. When no document matches, the
                      *     outcome is `not_covered`. Absent or empty, every document is searched. The value
-                     *     narrows this search only and decides no access: every reader of the corpus can ask
-                     *     with no audience, list each document and download it.
+                     *     narrows this search only and decides no access, so a reader of the corpus may also ask
+                     *     with no audience. Listing and downloading documents take the separate document read
+                     *     grant, and a document whose ingest failed cannot be downloaded.
                      */
                     audiences?: string[];
                 };

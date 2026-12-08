@@ -123,20 +123,58 @@ func testTimes(file string) (map[string]float64, error) {
 const unknownTestSeconds = 3.0
 
 func integrationCost(times map[string]float64, dir, name string) float64 {
-	pkg := "./" + strings.TrimPrefix(dir, "backend/")
-	if dir == "backend" {
-		pkg = "."
-	}
-	for _, key := range []string{"backend|" + pkg + "|" + name, "backend|" + pkg + "|*"} {
-		if seconds, ok := times[key]; ok {
+	for _, test := range []string{name, "*"} {
+		if seconds, ok := listedSeconds(times, dir, test); ok {
 			return seconds
 		}
 	}
 	return unknownTestSeconds
 }
 
+// listedSeconds is the timing file's line for one test, or for `*`.
+func listedSeconds(times map[string]float64, dir, name string) (float64, bool) {
+	pkg := "./" + strings.TrimPrefix(dir, "backend/")
+	if dir == "backend" {
+		pkg = "."
+	}
+	seconds, ok := times["backend|"+pkg+"|"+name]
+	return seconds, ok
+}
+
+// priceReplacements prices the new integration tests of a directory by the
+// listed tests the diff deletes there. A merge of slow tests into one, or a
+// rename, moves their time and does not end it. The new tests share the
+// deleted total evenly, so a split keeps the total, and none costs less than
+// it would without the deletion. A deleted test the file prices only through
+// `*` is under one second, and is left out of the total.
+func priceReplacements(items []selected, times map[string]float64, tests map[string]*testLines) {
+	newTests := map[string][]int{}
+	for i, item := range items {
+		lines := tests[item.group]
+		if item.lane != integrationLane || lines == nil || !lines.added[item.name] || lines.removed[item.name] {
+			continue
+		}
+		if _, listed := listedSeconds(times, item.group, item.name); !listed {
+			newTests[item.group] = append(newTests[item.group], i)
+		}
+	}
+	for dir, indexes := range newTests {
+		deleted := 0.0
+		for name := range tests[dir].removed {
+			if seconds, listed := listedSeconds(times, dir, name); listed && !tests[dir].added[name] {
+				deleted += seconds
+			}
+		}
+		share := deleted / float64(len(indexes))
+		for _, i := range indexes {
+			items[i].cost = max(items[i].cost, share)
+		}
+	}
+}
+
 // writePlan prints one line per package or file: lane, count, target and, for
-// Go, the -run pattern. What it leaves out goes to notes.
+// Go, the -run pattern. An integration line ends with the seconds one round of
+// its tests is priced at. What the plan leaves out goes to notes.
 func writePlan(out, notes io.Writer, items []selected) error {
 	for _, l := range []lane{unitLane, integrationLane, vitestLane} {
 		var mine []selected
@@ -174,12 +212,19 @@ func writeLane(out io.Writer, l lane, count int, kept []selected) error {
 		return nil
 	}
 	names := map[string][]string{}
+	seconds := map[string]float64{}
 	for _, item := range kept {
 		names[item.group] = append(names[item.group], regexp.QuoteMeta(item.name))
+		seconds[item.group] += item.cost
 	}
 	for _, dir := range sortedKeys(names) {
 		sort.Strings(names[dir])
-		if _, err := fmt.Fprintf(out, "%s\t%d\t%s\t^(%s)$\n", l, count, dir, strings.Join(names[dir], "|")); err != nil {
+		line := fmt.Sprintf("%s\t%d\t%s\t^(%s)$", l, count, dir, strings.Join(names[dir], "|"))
+		// The run derives the package's -timeout from what one round costs.
+		if l == integrationLane {
+			line += fmt.Sprintf("\t%.0f", math.Ceil(seconds[dir]))
+		}
+		if _, err := fmt.Fprintln(out, line); err != nil {
 			return err
 		}
 	}

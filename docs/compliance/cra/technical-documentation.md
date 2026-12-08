@@ -91,7 +91,7 @@ for automatic updates, release notices and security monitoring. Legal counsel ha
 | Unsupported release or unsafe upgrade | Known vulnerabilities remain exposed | [Support policy](support-period.md); verify notices, free upgrade path and retained updates |
 | Operator delays a security upgrade | Known vulnerabilities stay exposed for longer | Upgrades stay operator-driven, because an unattended upgrade runs migrations unwatched ([decision](essential-requirements.md#updates-and-support)); the in-app notice from a public, signed release feed and an advisory per fix are still to build |
 | Installation without outbound access, or with the release feed turned off | No in-app notice of a security release, so the operator can miss it | The operator subscribes to the releases and advisories of this repository ([decision](essential-requirements.md#updates-and-support)). Residual risk: an operator who does not subscribe runs a release with a known vulnerability without knowing it |
-| Admin switches off security monitoring | Sign-in attempts, and the address and browser of a session, leave no record in the product | The domain audit trail, the credential-change entries, the account lock and the rate limits keep working ([decision](essential-requirements.md#logging-choice)); the switch is still to build |
+| Admin switches off security monitoring | Sign-in attempts, the address and browser of a session, and the request lines of the access log leave no record in the product | The domain audit trail, the credential-change entries, the account lock and the rate limits keep working ([decision](essential-requirements.md#logging-choice)); the switch is still to build |
 
 ## Standards, test reports and declaration
 

@@ -69,6 +69,11 @@ func (r *callRuntime) asksAboutItself(user extension.UserID) bool {
 	if err != nil {
 		return true
 	}
+	// A delivery bound to a service member names that member as a human
+	// Caller, yet nobody signed in receives the answer.
+	if r.unattended {
+		return false
+	}
 	caller := r.Caller()
 	return caller.Type == extension.CallerHuman && !caller.IsAgent && caller.UserID == id.String()
 }

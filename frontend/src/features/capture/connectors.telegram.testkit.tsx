@@ -98,14 +98,19 @@ function readAnswer(request: Request, path: string, opts: StubOpts) {
 }
 
 async function writeAnswer(request: Request, path: string, opts: StubOpts) {
-  if (path.endsWith("/channel-connections") && opts.connects) {
+  const post = request.method === "POST";
+  if (post && path.endsWith("/channel-connections") && opts.connects) {
     opts.channels = [...(opts.channels ?? []), opts.connects];
     opts.channelsFail = opts.refreshFailsAfterWrite;
     return jsonResponse(opts.connects, 201);
   }
   if (request.method === "PATCH" && opts.renews) {
+    const renewed = opts.renews;
+    opts.channels = opts.channels?.map((channel) =>
+      channel.id === renewed.id ? renewed : channel,
+    );
     opts.channelsFail = opts.refreshFailsAfterWrite;
-    return jsonResponse(opts.renews);
+    return jsonResponse(renewed);
   }
   const removed = opts.channels?.find(
     (channel) => path === `/v1/channel-connections/${channel.id}`,
@@ -114,17 +119,21 @@ async function writeAnswer(request: Request, path: string, opts: StubOpts) {
     opts.channels = opts.channels?.filter((channel) => channel !== removed);
     return new Response(null, { status: 204 });
   }
-  if (path.endsWith("/retry") && opts.retry) {
+  if (post && path.endsWith("/retry") && opts.retry) {
     opts.retry.asked.push(path);
     return jsonResponse({ retried: opts.retry.retried });
   }
   if (path.endsWith("/legal-entity") && request.method === "PUT") {
     const body = await request.json();
     opts.chosenEntities?.push({ path, ...body });
-    return jsonResponse({
-      ...opts.channels?.[0],
-      legalEntityId: body.legalEntityId,
-    });
+    opts.channels = opts.channels?.map((channel) =>
+      path === `/v1/channel-connections/${channel.id}/legal-entity`
+        ? { ...channel, legalEntityId: body.legalEntityId }
+        : channel,
+    );
+    return jsonResponse(
+      opts.channels?.find((channel) => path.includes(channel.id)),
+    );
   }
   return undefined;
 }

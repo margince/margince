@@ -304,12 +304,18 @@ func TestAnUnattendedPortOpensOnlyForADeliveryRunningAsAServiceMember(t *testing
 func TestACallerNamesTheServiceMemberOnlyForADeliveryRunningAsOne(t *testing.T) {
 	member := ids.NewV7()
 	ctx := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, UserID: member})
-	rt := unattendedRuntimeFor(ctx, "unit", "1.0.0", "subscription/x", extensionRuntimeBinding{})
+	rt := unattendedRuntimeFor(ctx, "unit", "1.0.0", "subscription/x", extensionRuntimeBinding{pool: &pgxpool.Pool{}})
 	if rt.Caller() != (extension.Caller{}) {
 		t.Errorf("caller = %+v, want nobody for an unattended run", rt.Caller())
 	}
 	rt.actsAsSeat = true
 	if got := rt.Caller(); got.Type != extension.CallerHuman || got.UserID != member.String() {
 		t.Errorf("caller = %+v, want the service member %s", got, member)
+	}
+	// Named as a human, it still asks CanReadAs: nobody signed in receives the answer.
+	_, readErr := rt.Authority().CanRead(ctx, extension.UserID(member.String()), extension.EntityRef{Type: "company"}, nil)
+	_, writeErr := rt.Authority().CanWrite(ctx, extension.UserID(member.String()), extension.EntityRef{Type: "company"})
+	if !errors.Is(readErr, extension.ErrAttendedRead) || !errors.Is(writeErr, extension.ErrAttendedRead) {
+		t.Errorf("CanRead = %v, CanWrite = %v about the member, want ErrAttendedRead", readErr, writeErr)
 	}
 }

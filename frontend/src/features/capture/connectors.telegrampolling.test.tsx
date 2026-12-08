@@ -21,8 +21,10 @@ afterEach(() => {
 });
 
 describe("a Telegram bot that stopped polling", () => {
+  // The server judges a stopped bot, so the row reads no clock of its own.
+  const polledAt = Date.parse("2026-03-02T09:00:00Z");
   const minutesAgo = (minutes: number) =>
-    new Date(Date.now() - minutes * 60_000).toISOString();
+    new Date(polledAt - minutes * 60_000).toISOString();
   const bot: ChannelConnection = {
     id: "018f3a1b-0000-7000-8000-0000000000e9",
     provider: "telegram",
