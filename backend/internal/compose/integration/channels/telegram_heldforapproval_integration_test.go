@@ -137,15 +137,14 @@ func heldOf(link capture.BusinessConnection) int {
 	return *link.HeldForApproval
 }
 
-// The upgrade leaves NULL on every state row it finds. A seat with no row gets one
-// from whichever writer comes first. Neither wait began counted.
-var waitsFromBeforeTheCount = map[string]string{
-	"a row the upgrade found": `UPDATE capture_sync_state SET held_for_approval = NULL WHERE connection_id = $1`,
-	"no row":                  `DELETE FROM capture_sync_state WHERE connection_id = $1`,
-}
-
 func TestAWaitFromBeforeTheCountStaysUncountedUntilApproval(t *testing.T) {
 	t.Parallel()
+	// The upgrade leaves NULL on every state row it finds. A seat with no row gets one
+	// from whichever writer comes first. Neither wait began counted.
+	waitsFromBeforeTheCount := map[string]string{
+		"a row the upgrade found": `UPDATE capture_sync_state SET held_for_approval = NULL WHERE connection_id = $1`,
+		"no row":                  `DELETE FROM capture_sync_state WHERE connection_id = $1`,
+	}
 	for name, before := range waitsFromBeforeTheCount {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
