@@ -12,8 +12,8 @@ import (
 )
 
 // forReader is a subscription as its caller may see it. A receiver's address
-// and body template can carry the receiver's own credential, such as a
-// capability path or a token in the query or in a static field. Every role may
+// and body template can carry the receiver's own credential. Examples are a
+// capability path, or a token in the query or in a static field. Every role may
 // list subscriptions, so only a caller who could change one sees them. The rest
 // see the receiver's origin, which is enough to tell subscriptions apart.
 func forReader(ctx context.Context, s Subscription) Subscription {
