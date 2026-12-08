@@ -42,10 +42,12 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
    fake, and the gate names that test in `archivesProvedInTheirPackage`.
 
    Every id in the path or request body of a write (`id`, `*_id`, `*_ids`, `*Id`) states
-   **`x-names-record`**: the archive operation of the kind it names, a list of them when a field
-   beside it picks the kind, or `false` for a kind that has no archive. A path parameter that ends
-   an archive's own record path needs no mark. `TestEveryRequestIdStatesTheRecordItNames` fails an
-   id without it. `TestEveryWriteOnAnArchivedRecordAnswersArchived` then sends the write on a live
+   **`x-names-record`**. Its value is the archive operation of the kind the id names. Use a list
+   when a field beside the id picks the kind, and `false` for a kind with no archive. A path
+   parameter that ends an archive's own record path needs no mark.
+   `TestEveryRequestIdStatesTheRecordItNames` fails an id without it.
+
+   `TestEveryWriteOnAnArchivedRecordAnswersArchived` then sends the write on a live
    record and on an archived one, and wants `409 record_archived` on the archived one. When the
    sampled request cannot reach a live record, add the missing fields in `censusRequestFixes`.
 

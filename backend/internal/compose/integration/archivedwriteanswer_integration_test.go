@@ -5,9 +5,9 @@
 
 package integration
 
-// The archived answers a census of the contract cannot reach: a take queued
-// behind an archive, a removal repeated after its room closed, and the end of
-// a program a company never had. TestEveryWriteOnAnArchivedRecordAnswersArchived
+// The archived answers a census of the contract cannot reach. A take queues
+// behind an archive, a removal repeats after its room closed, and a company
+// ends a program it never had. TestEveryWriteOnAnArchivedRecordAnswersArchived
 // holds every other write on an archived record.
 
 import (

@@ -6,10 +6,9 @@
 package integration
 
 // The writes that name an archivable record, read from crm.yaml. A path
-// parameter names the record whose archive's path it ends; any other id in a
-// path or a request body states x-names-record. So a write that names an
-// archivable record joins the census when its contract says so, and a new id
-// with no statement fails here until it has one.
+// parameter names the record whose archive's path it ends. Any other id in a
+// path or a request body states x-names-record. A new id with no statement
+// fails here until it has one.
 
 import (
 	"net/http"
@@ -21,9 +20,9 @@ import (
 	"github.com/getkin/kin-openapi/openapi3"
 )
 
-// namesRecordMark is a request id's statement of the record it names: the
-// archive operation of that record's kind, a list of them for an id whose
-// kind a sibling field picks, or false for a kind that has no archive.
+// namesRecordMark is a request id's statement of the record it names. It is
+// the archive operation of that record's kind, or a list of them when a field
+// beside the id picks the kind. False is a kind that has no archive.
 const namesRecordMark = "x-names-record"
 
 // idLooking matches the request names that carry a record id.

@@ -5,14 +5,15 @@
 
 package integration
 
-// The request a census write sends, built from its contract: the required
-// fields of its body with the archived record at the census place, and a live
-// record from the archive fixtures for every other id that names one.
+// The request a census write sends, built from its contract. It holds the
+// required fields of its body and the archived record at the census place.
+// Every other id that names a record holds a live one from the fixtures.
 
 import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"slices"
@@ -183,13 +184,9 @@ func (b *requestBuilder) branchFor(branches openapi3.SchemaRefs, at string) *ope
 func propertiesOf(s *openapi3.Schema) openapi3.Schemas {
 	props := openapi3.Schemas{}
 	for _, part := range s.AllOf {
-		for name, p := range propertiesOf(part.Value) {
-			props[name] = p
-		}
+		maps.Copy(props, propertiesOf(part.Value))
 	}
-	for name, p := range s.Properties {
-		props[name] = p
-	}
+	maps.Copy(props, s.Properties)
 	return props
 }
 
@@ -265,7 +262,7 @@ func (b *requestBuilder) stateKinds(props openapi3.Schemas, out map[string]any, 
 }
 
 // kindOfSampledID is the kind token of the first door an id names that its
-// kind field accepts, so the live record a sampled id holds matches.
+// kind field accepts. The live record the sampled id holds is of that kind.
 //
 //craft:ignore naked-any an enum value is whatever scalar the contract lists
 func (b *requestBuilder) kindOfSampledID(id *openapi3.SchemaRef, enum []any) any {

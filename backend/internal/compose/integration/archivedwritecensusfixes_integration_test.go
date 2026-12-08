@@ -6,15 +6,16 @@
 package integration
 
 // What the contract does not say about a census write: the fields a valid
-// request needs beyond its required ones, the writes this app cannot send,
-// and the places that do not answer 409 record_archived yet.
+// request needs beyond its required ones.
 
 import (
 	"context"
+	"maps"
 	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 // censusRequestFixes completes the request of a write whose contract does not
@@ -54,16 +55,13 @@ var censusRequestFixes = map[string]func(b *requestBuilder, req *censusRequest){
 // withFields sets fields to the values a valid request holds.
 func withFields(fields AnyMap) func(b *requestBuilder, req *censusRequest) {
 	return func(_ *requestBuilder, req *censusRequest) {
-		body := req.fields()
-		for name, value := range fields {
-			body[name] = value
-		}
+		maps.Copy(req.fields(), fields)
 	}
 }
 
 // reviewedNextMonth sets a review day the server's own clock reads as ahead.
-func reviewedNextMonth(_ *requestBuilder, req *censusRequest) {
-	req.fields()["review_on"] = time.Now().UTC().AddDate(0, 1, 0).Format(time.DateOnly)
+func reviewedNextMonth(b *requestBuilder, req *censusRequest) {
+	req.fields()["review_on"] = clocktest.Now(b.t).AddDate(0, 1, 0).Format(time.DateOnly)
 }
 
 // fields is the request's JSON object body, made when it has none.
@@ -180,9 +178,9 @@ func firstStageOf(b *requestBuilder, pipeline string) string {
 	return stage
 }
 
-// dealBesideStage moves a deal to a stage of its own pipeline: the archived
-// stage takes a deal made on a live stage beside it, and an archived deal
-// takes the default pipeline's won stage.
+// dealBesideStage moves a deal to a stage of its own pipeline. An archived
+// stage takes a deal made on a live stage beside it. An archived deal takes
+// the default pipeline's won stage.
 func dealBesideStage(b *requestBuilder, req *censusRequest) {
 	if b.place.in == "path" {
 		req.fields()["to_stage_id"] = apptest.DefaultPipeline(b.t, b.e).Won

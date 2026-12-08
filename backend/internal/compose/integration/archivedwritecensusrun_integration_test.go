@@ -75,8 +75,8 @@ func (a censusAnswer) archived() bool {
 }
 
 // seatRefused is whether a caller who cannot see the record was refused as on
-// a live one: 404 or 403, or for an id in a body the 422 reference_not_found
-// that names the field. A caller who sees it is held by the admin's answer.
+// a live one: 404 or 403. An id in a body may answer 422 reference_not_found.
+// A caller who sees the record is held by the admin's answer.
 func (a censusAnswer) seatRefused() bool {
 	switch {
 	case !a.seatHidden, a.seatStatus == http.StatusNotFound, a.seatStatus == http.StatusForbidden:

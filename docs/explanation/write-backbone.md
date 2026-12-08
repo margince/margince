@@ -476,10 +476,11 @@ in the same run. It fails when the count starts to grow with the number of lanes
   `auth.RefuseArchived`. Tags are the one exception: an archived tag still takes an edit. A second
   archive is a separate case: it asks `auth.ArchivedAlready` and changes nothing. Every `DELETE`
   states `x-archives` in the contract, and `archivedrecordanswer_integration_test.go` holds every
-  `true` to these answers. Every id in the path or body of a write states `x-names-record`, the
-  kind of record it names. `archivedwritecensusrun_integration_test.go` sends each write that names
-  an archivable kind to an archived record of that kind, and a write that answers some other way
-  needs a waiver with a reason.
+  `true` to these answers.
+- **Mark every id.** Every id in the path or body of a
+  write states `x-names-record`, the kind of record it names. `archivedwritecensusrun_integration_test.go`
+  sends each such write to an archived record of that kind. A write that answers another way needs
+  a waiver with a reason.
 
 ## Where the code lives
 
