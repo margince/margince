@@ -39,14 +39,6 @@ type ToneVars = CSSProperties & Record<`--${string}`, string>;
 export { ClampedText } from "./focuscard.evidence";
 export * from "./focuscard.steps";
 
-// The owner's temporary strength dial for the card's light (?glow=1|2|3,
-// default 2), read once from the URL the page loaded with, since the router
-// may rewrite it before this module loads. It goes once the owner picks.
-const GLOW_LEVEL =
-  /[?&]glow=([123])/.exec(
-    `${globalThis.performance?.getEntriesByType?.("navigation")[0]?.name ?? ""} ${globalThis.location?.href ?? ""}`,
-  )?.[1] ?? "2";
-
 /**
  * The top of a record's Overview: the status line as the card's heading with
  * the Breakdown of its measures at its end, the next step as its largest words
@@ -119,7 +111,6 @@ export function FocusCard({
       className="focus-card"
       data-tone={status.tone}
       data-light={light ?? status.tone}
-      data-glow={GLOW_LEVEL}
       style={vars}
       aria-labelledby={headId}
     >

@@ -12,12 +12,6 @@
   container-type: inline-size;
   --focus-glow: 14%;
 }
-.focus-card[data-glow="1"] {
-  --focus-glow: 8%;
-}
-.focus-card[data-glow="3"] {
-  --focus-glow: 20%;
-}
 .focus-card[data-light="success"] {
   --focus-hue: var(--accent);
 }

@@ -676,7 +676,8 @@
   --fontLead: var(--fontWeightRegular) 1.3125rem / 2.5rem var(--fontFamilyBody);
 
   /* The Focus card's state light: how much stronger its glow is in this
-     theme, and the tint of the signal the state rests on. */
+     theme (dark needs more to read on the dark pane), and the tint of the
+     signal the state rests on. */
   --focusGlowScale: 1;
   --focusCauseTint: 8%;
 
@@ -827,7 +828,7 @@
 
 /* Dark palette. --bgInkField is absent: it is one dark plate in both themes. */
 [data-theme="dark"] {
-  --focusGlowScale: 1.1;
+  --focusGlowScale: 1.57;
   --focusCauseTint: 12%;
   --bgPage: #111816;
   --bgElevated: #19211f;
@@ -1016,7 +1017,7 @@
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --focusGlowScale: 1.1;
+    --focusGlowScale: 1.57;
     --focusCauseTint: 12%;
     --bgPage: #111816;
     --bgElevated: #19211f;
