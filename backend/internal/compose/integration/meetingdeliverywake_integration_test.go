@@ -3,7 +3,7 @@
 
 //go:build integration
 
-package compose
+package integration
 
 import (
 	"encoding/json"
@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/meetingwake"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
@@ -21,12 +22,12 @@ import (
 
 func TestAnInvitationOwedToItsCalendarWakesOneDeliveryPassPerVersion(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := Setup(t)
 	runner, err := jobs.NewInserter(e.Pool, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
-	wake := NewMeetingDeliveryWake(runner)
+	wake := meetingwake.New(compose.EnqueueMeetingDeliveryWake(runner))
 	invitation := ids.NewV7()
 	updated := func(status string, version int64) events.Envelope {
 		t.Helper()

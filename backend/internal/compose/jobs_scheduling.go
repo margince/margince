@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -93,4 +94,36 @@ func (w *meetingDeliveryWorker) remind(ctx context.Context, store *activities.St
 		}
 	}
 	return errors.Join(faults...)
+}
+
+// MeetingDeliveryWakeArgs starts a delivery pass for one invitation write. The
+// pass claims whatever is due, so the worker reads neither field. Version keys
+// uniqueness, so a cancel right after a booking gets its own pass. A key of the
+// invitation alone would coalesce into the pass still running.
+type MeetingDeliveryWakeArgs struct {
+	InvitationID string `json:"invitation_id"`
+	Version      int64  `json:"version"`
+}
+
+// Kind is the stable job identifier River persists in river_job.
+func (MeetingDeliveryWakeArgs) Kind() string { return "meeting_delivery_wake" }
+
+// EnqueueMeetingDeliveryWake queues the wake pass for one invitation write. A
+// version keys each pass, so a running sweep never swallows it.
+func EnqueueMeetingDeliveryWake(runner *jobs.Runner) func(context.Context, ids.UUID, int64) error {
+	return func(ctx context.Context, invitation ids.UUID, version int64) error {
+		return runner.Enqueue(ctx, MeetingDeliveryWakeArgs{InvitationID: invitation.String(), Version: version},
+			&river.InsertOpts{MaxAttempts: sweptJobMaxAttempts, UniqueOpts: river.UniqueOpts{ByArgs: true, ByState: activeSweepStates}})
+	}
+}
+
+// meetingDeliveryWakeWorker runs the sweep's delivery step alone: reconcile
+// and reminders keep their own cadence, and a wake must not wait on them.
+type meetingDeliveryWakeWorker struct {
+	delivery *meetingDeliveryWorker
+}
+
+func (w meetingDeliveryWakeWorker) Work(ctx context.Context, _ *river.Job[MeetingDeliveryWakeArgs]) error {
+	pass := principal.SystemActing(ctx, "meeting_delivery")
+	return jobs.FaultContext(pass, w.delivery.deliveryStore().DeliverInvitations(pass))
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/meetingwake"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 )
 
@@ -22,7 +23,7 @@ func startMeetingDeliveryWake(ctx context.Context, pool *pgxpool.Pool, rdb *redi
 	if err != nil {
 		return err
 	}
-	wake := compose.NewMeetingDeliveryWake(runner)
+	wake := meetingwake.New(compose.EnqueueMeetingDeliveryWake(runner))
 	background.Go(func() {
 		runSubscriber(ctx, rdb, "cg:meeting-delivery-wake", wake.HandleEvent, logger, 0)
 	})
