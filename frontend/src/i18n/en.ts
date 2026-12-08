@@ -14197,7 +14197,7 @@ export const en = {
   "connectors.telegramNotPolled":
     "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Ask your system operator to check the worker.",
   "connectors.telegramFirstPoll":
-    "The first poll of this bot is queued. It usually runs within a few seconds.",
+    "Margince has not polled this bot yet. Its first poll usually comes within a few seconds.",
   "connectors.telegramNeverPolled":
     "Margince has not polled this bot yet. Messages stay with Telegram until it does. Ask your system operator to check the worker.",
   "connectors.telegramLastPolled": "Last polled {date}",
