@@ -7,8 +7,10 @@ package activities
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -81,6 +84,26 @@ func TestAGuestsFirstBookingAsksTheHostToPrepareAndFollowsTheMeeting(t *testing.
 	f.followGuestChange(t, meeting, GuestCanceled, later)
 	if canceled, _ := f.prepTaskFor(t, meeting); !canceled.done {
 		t.Fatal("the meeting was canceled and its preparation task stayed open")
+	}
+}
+
+func TestAGuestWithANameLongerThanALineStillBooksAndGetsATask(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	f.calendar.contacts = map[string]ids.UUID{string(f.request.AttendeeEmail): ids.UUID(f.request.ContactId)}
+	f.calendar.contactName = strings.Repeat("Ada ", 6000)
+	meeting := ids.UUID(f.bookThroughThePage(t, invitationIntent{}).Id)
+
+	task, filed := f.prepTaskFor(t, meeting)
+	if !filed {
+		t.Fatal("a guest with a long name filed no task to prepare")
+	}
+	var subject string
+	if err := f.env.owner.QueryRow(f.ctx, `SELECT subject FROM activity WHERE id = $1`, task.id).Scan(&subject); err != nil {
+		t.Fatal(err)
+	}
+	if runes := utf8.RuneCountInString(subject); runes > values.TextLineCharacters {
+		t.Fatalf("the task subject holds %d characters, want at most one line", runes)
 	}
 }
 

@@ -58,11 +58,14 @@ func (s *Store) fileFirstMeetingPrepTx(ctx context.Context, tx pgx.Tx, row invit
 		name = guest.Address
 	}
 	title := systemtext.Sentence("booking.first_meeting_prep", systemtext.Label(name))
-	subject := systemtext.Canonical(title, textlang.English)
+	// A captured contact's name is not held to the form's length, so the
+	// subject is fitted to one line like a notice's.
+	text, subject, _ := systemtext.FitForWrite(ctx, &systemtext.Message{Version: 1, Subject: title},
+		systemtext.Canonical(title, textlang.English), "", values.TextLineCharacters, 0)
 	source, key, meeting := provenance.FirstMeetingPrepSource, row.ID.String(), row.ID
 	due, assignee := row.Appointment.Start, row.Host
 	_, _, err = s.LogActivityTx(ctx, tx, LogActivityInput{
-		SystemText: &systemtext.Message{Version: 1, Subject: title},
+		SystemText: text,
 		Kind:       string(crmcontracts.ActivityKindTask), Subject: &subject, OccurredAt: &due, DueAt: &due, DueHasTime: true,
 		TaskType:     new(crmcontracts.TaskTypeDo),
 		SourceSystem: &source, SourceID: &key, SourceActivityID: &meeting,
