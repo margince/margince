@@ -128,7 +128,7 @@ Each backup code works once. A wrong code is refused, and after too many wrong c
 The code page stays open for five minutes. After that, choose **Back to sign in** and start again with your password. Also called: sign-in code, code not working, use a backup code.
 
 ### Why does Margince ask for my password again?
-Before an admin change, Margince asks you to confirm it is you if you last signed in or confirmed more than 15 minutes ago. Admin changes are changing a role, a member or a team, and creating an AI tool key by hand. Saving a key, password or secret is one too, such as an AI provider key or a webhook secret. So is changing who may sign in and how, such as two-step sign-in for everyone. Margince does not ask when you remove a key, block an AI tool or take away access. Nor does it ask when a save leaves the sign-in rules as they were.
+Before an admin change, Margince asks you to confirm it is you if you last signed in or confirmed more than 15 minutes ago. Admin changes are changing a role, a member or a team, changing capture settings, and creating a passport by hand. Saving a key, password or secret is one too, such as an AI provider key or a webhook secret. So is changing who may sign in and how, such as two-step sign-in for everyone. Margince does not ask when you remove a key, block an AI tool or take away access. Nor does it ask when a save leaves the sign-in rules as they were.
 
 Enter your current password, or choose **Use a code from the app** and enter the code your phone app shows. Choose **Confirm**, and Margince sends your change again. **Cancel** leaves it not saved.
 
