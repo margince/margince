@@ -140,14 +140,13 @@ func (r *sourceRefresh) layer(ctx context.Context, name string, raw []byte) ([]S
 	want.Instruments = slices.Clone(layer.Instruments)
 	lines := strings.Split(strings.TrimSuffix(string(front), "\n"), "\n")
 	findings := make([]SourceFinding, 0, len(layer.Instruments))
-	checked, compared, unread := r.today, 0, 0
+	checked, compared, unchecked := r.today, 0, 0
 	for i, instrument := range layer.Instruments {
 		finding := r.instrument(ctx, name, instrument)
 		findings = append(findings, finding)
 		switch finding.Outcome {
-		case SourceNone:
-		case SourceUnread:
-			unread++
+		case SourceNone, SourceUnread:
+			unchecked++
 		case SourceByHand:
 			compared++
 			checked = earliest(checked, instrument.CheckedByHand, false)
@@ -159,9 +158,9 @@ func (r *sourceRefresh) layer(ctx context.Context, name string, raw []byte) ([]S
 			}
 		}
 	}
-	// A layer with a source nobody read keeps its old date, so the release
+	// A layer with an instrument nobody read keeps its old date, so the release
 	// check goes on counting from the last full comparison.
-	if compared > 0 && unread == 0 {
+	if compared > 0 && unchecked == 0 {
 		want.SourceChecked = &checked
 		lines = setTopKey(lines, "source-checked", day(checked))
 	}
