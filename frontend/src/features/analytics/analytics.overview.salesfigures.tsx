@@ -8,15 +8,13 @@ import { ErrorLine } from "../../design-system/errorline";
 import { QueryGate } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
-import { drawnChart, StockCharts } from "./analytics.overview.board";
-import { HeroAside, heroReceipt } from "./analytics.overview.hero";
-import { SalesOverviewMetrics } from "./analytics.overview.metrics";
+import { drawnChart } from "./analytics.overview.board";
+import { HeroAside, HeroFacts } from "./analytics.overview.hero";
+import { SalesLead } from "./analytics.overview.lead";
+import { SalesLeadFigures } from "./analytics.overview.metrics";
 import { drawableTrend } from "./analytics.overview.readings";
-import {
-  OpenPipelineLine,
-  OpenPipelineMeta,
-  OpenPipelineNote,
-} from "./analytics.overview.salesreadings";
+import { OpenPipelineLine } from "./analytics.overview.salesreadings";
+import { SalesTray } from "./analytics.overview.tray";
 
 import type {
   ReportingEvaluation,
@@ -28,21 +26,16 @@ const QuarterTrajectory = lazy(async () => ({
   default: (await import("./analytics.overview.trajectory")).QuarterTrajectory,
 }));
 
-// What each tab of the quarter's chart leads with.
-const EMPHASIS = {
-  won: "actual",
-  forecast: "projection",
-  range: "range",
-} as const;
-
-// The review's figures on its sheet: the headline readings with the
-// trajectory, then the stock. An address the server refused says why instead.
+// The review's figures: Sales won leading beside the written summary, then
+// the readings as a tray of tabs over one chart. An address the server refused
+// says why instead.
 export function SalesFigures({
   dated,
   query,
   invalid,
   forecastHref,
   charts,
+  summary,
   onApply,
   onEvidence,
   targetSetup,
@@ -54,6 +47,8 @@ export function SalesFigures({
   invalid: boolean;
   forecastHref: string;
   charts: UseQueryResult<ReportingEvaluation> | undefined;
+  // The written summary, beside the lead.
+  summary: ReactNode;
   onApply: (selection: ReportingSelection) => void;
   onEvidence: (
     reference: ReportingEvidenceRef,
@@ -69,91 +64,51 @@ export function SalesFigures({
     <QueryGate query={query} pendingLabel={t("analytics.overview.sales")}>
       {(evaluation) => (
         <>
-          <SalesOverviewMetrics
+          <div className="analytics-lead-row-top">
+            <SalesLead
+              evaluation={evaluation}
+              aside={
+                <HeroAside
+                  evaluation={evaluation}
+                  onApply={onApply}
+                  targetSetup={targetSetup}
+                />
+              }
+              facts={<HeroFacts evaluation={evaluation} charts={chartsRead} />}
+              onEvidence={onEvidence}
+              figures={
+                <SalesLeadFigures
+                  evaluation={evaluation}
+                  forecastHref={forecastHref}
+                  onEvidence={onEvidence}
+                />
+              }
+            />
+            {summary}
+          </div>
+          {!(chartsRead && drawnChart(chartsRead, "stage_distribution")) && (
+            <OpenPipelineLine evaluation={evaluation} onEvidence={onEvidence} />
+          )}
+          <SalesTray
             evaluation={evaluation}
+            charts={charts}
             forecastHref={forecastHref}
             onEvidence={onEvidence}
-            aside={
-              <HeroAside
-                evaluation={evaluation}
-                onApply={onApply}
-                targetSetup={targetSetup}
-              />
-            }
-            receipt={heroReceipt(evaluation, chartsRead)}
             trajectory={
               chartsRead &&
-              drawableTrend(chartsRead) &&
-              ((shown) => (
+              drawableTrend(chartsRead) && (
                 <Suspense fallback={null}>
                   <QuarterTrajectory
                     evaluation={evaluation}
                     charts={chartsRead}
-                    emphasis={EMPHASIS[shown]}
                     onEvidence={onEvidence}
                   />
                 </Suspense>
-              ))
+              )
             }
-          />
-          {/* Today's stock by stage, and the permitted chart of sales by
-              owner, in name order. */}
-          <SalesStock
-            answered={evaluation}
-            charts={charts}
-            onEvidence={onEvidence}
           />
         </>
       )}
     </QueryGate>
-  );
-}
-
-// Today's stock by stage and the permitted sales by owner, each a section of
-// the review's sheet. All open pipeline heads the stage chart, which draws the
-// same stock; with no stage chart to head, it keeps a line of its own.
-function SalesStock({
-  answered,
-  charts,
-  onEvidence,
-}: Readonly<{
-  answered: ReportingEvaluation;
-  charts: UseQueryResult<ReportingEvaluation> | undefined;
-  onEvidence: (
-    reference: ReportingEvidenceRef,
-    from?: ReportingEvaluation,
-  ) => void;
-}>) {
-  const stage = charts?.data
-    ? drawnChart(charts.data, "stage_distribution")
-    : undefined;
-  const headed =
-    charts?.isError !== true &&
-    (charts?.data ? stage != null : charts?.isPending === true);
-  return (
-    <>
-      {!headed && (
-        <OpenPipelineLine evaluation={answered} onEvidence={onEvidence} />
-      )}
-      {charts && (
-        <StockCharts
-          charts={charts}
-          stageMeta={
-            headed ? <OpenPipelineMeta evaluation={answered} /> : undefined
-          }
-          stageNote={
-            headed ? (
-              <OpenPipelineNote
-                evaluation={answered}
-                chartReason={
-                  stage?.coverage.withheld ? stage.coverage.reason : undefined
-                }
-              />
-            ) : undefined
-          }
-          onEvidence={onEvidence}
-        />
-      )}
-    </>
   );
 }

@@ -55,7 +55,9 @@ export function StatStrip({
   // each card smaller. It suits a row above the content a reader came for,
   // rather than being that content. Plate drops the panes for one ground
   // with rules between the cells, for the figures at the foot of a card.
-  density?: "compact" | "plate";
+  // Tray sets the cells on one sunken track with the shown cell raised, as a
+  // segmented control does, for readings that switch the chart under them.
+  density?: "compact" | "plate" | "tray";
   // A plate heading a card leads with its first figure. That cell is wider
   // and its figure display-size; the rest stand a step down.
   lead?: boolean;

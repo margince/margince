@@ -24,6 +24,7 @@ import {
   openOverview,
   readings,
   salesEvaluation,
+  showChart,
   startingMovement,
 } from "./analytics.overview.testkit";
 import {
@@ -94,7 +95,7 @@ it("keeps a measured zero distinct from a missing model range", async () => {
   });
   expect((await card("Won + Likely deals")).getByText("€0")).toBeVisible();
   expect(
-    (await card(englishCopy["analytics.hero.chart.range"])).getByText("—"),
+    (await card(englishCopy["forecast.model.quarter"])).getByText("—"),
   ).toBeVisible();
   expect(
     screen.queryByText(englishCopy["forecast.model.noneDetail"]),
@@ -160,9 +161,9 @@ it.each([
         money(11000),
       ),
     ).toBeVisible();
-    await openReceipt(user, await card("Sales won"));
+    // Said under the lead's bar, not behind a receipt.
     expect(
-      await screen.findByText(`${money(10000)} still to win`),
+      (await readings()).getByText(`${money(10000)} still to win`),
     ).toBeVisible();
     if (measure === "manager_call") {
       const call = await card(label);
@@ -176,6 +177,7 @@ it.each([
 );
 
 it("keeps current-quarter pipeline separate from explicitly labelled all-open stock", async () => {
+  const user = userEvent.setup({ delay: null });
   openScenario("coverageNumerator");
   expect(
     (await card(englishCopy["analytics.outlook.periodPipeline"])).queryByText(
@@ -183,6 +185,7 @@ it("keeps current-quarter pipeline separate from explicitly labelled all-open st
     ),
   ).toBeNull();
   // Said in the stage chart's head, with the deals it counts after it.
+  await showChart(user, englishCopy["reporting.stage_distribution"]);
   expect(
     await screen.findByText(
       `All open pipeline: ${money(520000000)} · 61 deals`,
@@ -239,7 +242,7 @@ it("withholds period-pipeline values and population details from a masked foreca
   expect(pipeline.queryByText("18 deals")).toBeNull();
   expect(pipeline.queryByRole("link")).toBeNull();
   expect(
-    (await card(englishCopy["analytics.hero.chart.range"])).getByText("—"),
+    (await card(englishCopy["forecast.model.quarter"])).getByText("—"),
   ).toBeVisible();
   expect(screen.queryByText(/Projected shortfall/)).toBeNull();
 });

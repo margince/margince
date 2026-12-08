@@ -251,9 +251,6 @@
 .analytics-hero-short {
   color: var(--warningText);
 }
-.analytics-sales-hero .trajectory-chart {
-  padding: 0 var(--padPanel) var(--space-3);
-}
 /* The outlook's first sentence is its verdict, set a step above the prose. */
 .analytics-outlook-lead {
   font: var(--fontHeadingSmall);
@@ -278,7 +275,7 @@
 .analytics-hero-plot-title {
   margin: 0 0 var(--space-2);
 }
-.analytics-sales-tabs .trajectory-chart {
+.analytics-tray-surface .trajectory-chart {
   padding: 0;
 }
 .analytics-hero-plot-foot {
@@ -378,6 +375,91 @@
   padding-block: var(--space-2);
 }
 .analytics-asof {
+  margin: 0;
+  color: var(--textSecondary);
+}
+
+/* SALES REVIEW: Sales won leading beside the written summary, the readings
+   as a tray over one chart, then what needs someone beside the decisions. */
+.analytics-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gapCards);
+}
+.analytics-lead-row-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 1fr);
+  align-items: start;
+  column-gap: var(--gapPanes);
+  row-gap: var(--gapCards);
+}
+.analytics-lead-row-top > :only-child {
+  grid-column: 1 / -1;
+}
+.analytics-lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.analytics-lead-label,
+.analytics-lead-aside {
+  margin: 0;
+  color: var(--textSecondary);
+}
+.analytics-lead-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+.analytics-lead-figure {
+  font: var(--fontDisplayMedium);
+  font-variant-numeric: tabular-nums;
+  color: var(--textPrimary);
+}
+.analytics-lead .meterbar {
+  max-inline-size: 32rem;
+}
+/* The qualifying figures stand on the page's ground under the lead, parted by
+   hairlines and no box. */
+.analytics-lead .stat-strip[data-density="plate"] {
+  background: none;
+  border-block-start: 0;
+}
+.analytics-lead .stat-strip[data-density="plate"] > .stat-card,
+.analytics-lead .stat-strip[data-density="plate"] > * > .stat-card {
+  /* ds:ignore the lead's figures start on the lead's own edge, not a card's inset */
+  padding-inline: 0 var(--space-4);
+  /* ds:ignore the hairline sits between figures, an inset from the next one */
+  margin-inline-end: var(--space-4);
+}
+.analytics-review-work {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--gapCards) var(--gapPanes);
+}
+.analytics-review-work > :only-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1100px) {
+  .analytics-lead-row-top,
+  .analytics-review-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.analytics-lead-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+.analytics-lead-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
   color: var(--textSecondary);
 }

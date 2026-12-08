@@ -24,6 +24,7 @@ import {
   openOverview,
   readings,
   salesEvaluation,
+  showChart,
   startingMovement,
 } from "./analytics.overview.testkit";
 
@@ -97,13 +98,13 @@ describe("the controls", () => {
 });
 
 describe("the lead and its readings", () => {
-  it("shows four readings with explicit forecast and quarter scope", async () => {
+  it("leads with Sales won over three readings with explicit forecast and quarter scope", async () => {
     openScenario("populated");
     const strip = await readings();
     const cards = strip
       .getAllByRole("generic")
       .filter((node) => node.matches("section.stat-card"));
-    expect(cards).toHaveLength(4);
+    expect(cards).toHaveLength(3);
     for (const label of [
       "Sales won",
       "Won + Likely deals",
@@ -289,6 +290,7 @@ describe("the composition of the expected finish", () => {
 
 describe("individual performance off", () => {
   it("keeps the owner on each action row while the owner chart names nobody", async () => {
+    const user = userEvent.setup({ delay: null });
     const pair = OVERVIEW_SCENARIOS.individualPerformanceOff.views.sales;
     if (!isSetup(pair)) throw new Error("the scenario draws Sales review");
     openOverview(overviewAddress("sales"), pair.answer, {
@@ -317,6 +319,7 @@ describe("individual performance off", () => {
     const list = await actionList();
     // Responsibility for a finding is not a performance comparison.
     expect(await list.findAllByText(/ · Owner a1 · Found/)).toHaveLength(3);
+    await showChart(user, englishCopy["reporting.owner_attainment"]);
     const chart = within(
       screen.getByRole("region", {
         name: englishCopy["reporting.owner_attainment"],
@@ -326,8 +329,10 @@ describe("individual performance off", () => {
   });
 
   it("shows no team member's name in the owner chart or anywhere on the page", async () => {
+    const user = userEvent.setup({ delay: null });
     openScenario("individualPerformanceOff");
     await readings();
+    await showChart(user, englishCopy["reporting.owner_attainment"]);
     expect(
       await screen.findByRole("heading", {
         name: englishCopy["reporting.owner_attainment"],

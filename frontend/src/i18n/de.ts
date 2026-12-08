@@ -25906,9 +25906,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.onlyType": "Nur angezeigt: {finding}.",
   "review.showAll": "Alle Befunde zeigen",
   "review.readOnly": "Nur lesen",
-  "analytics.hero.attainment":
-    "Gewonnener Umsatz im Vergleich zum Quartalsziel",
-  "analytics.hero.attained": "{percent} % des Ziels von {target}",
   "analytics.hero.remaining": "Noch {amount} zu gewinnen",
   "analytics.hero.shortfall": "Erwartete Lücke {amount}",
   "analytics.hero.surplus": "Erwarteter Überschuss {amount}",
@@ -25923,9 +25920,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.trajectory.projection": "{amount} erwartet",
   "analytics.trajectory.range": "Modellierter Abschluss",
   "analytics.trajectory.pace": "Gleichmäßiges Tempo",
+  "analytics.overview.chartTabs": "Diagramme",
+  "analytics.lead.share": "{percent}\u00a0% vom Ziel",
+  "analytics.lead.meter":
+    "{won} gewonnen und {landing} Gewonnen + Wahrscheinlich vom Ziel {target}",
   "analytics.hero.chart.won": "Gewonnener Umsatz im Zeitraum",
-  "analytics.hero.chart.forecast": "Wo das Quartal enden kann",
-  "analytics.hero.chart.range": "Modelliertes Quartalsende",
   "analytics.hero.key.won": "Gewonnener Umsatz",
   "analytics.hero.key.goal": "Ziel",
   "analytics.hero.openForecast": "Prognose öffnen",
