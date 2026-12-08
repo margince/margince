@@ -527,6 +527,58 @@ func TestAMaskedColumnIsNotAskable(t *testing.T) {
 	}
 }
 
+// A hop back along a masked reference is a read of that reference: "the company
+// whose deal matches X" answers which company the deal hangs off, which is the
+// value the mask withholds. The inverse hop leaves with the field it runs on,
+// and every other hop stays, so the vocabulary is narrower for the right reason.
+func TestAMaskedReferenceIsNotTraversableFromTheRecordItPointsAt(t *testing.T) {
+	resolver := NewVocabularyResolver()
+	targets := []string{"company", "project"}
+	viaOn := func(ctx context.Context, column string) []string {
+		vocab, err := resolver.Resolve(ctx, targets...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var hops []string
+		for _, name := range targets {
+			target, ok := vocab.Target(name)
+			if !ok {
+				t.Fatalf("%s is missing from a reader's vocabulary", name)
+			}
+			for _, relation := range target.Relations {
+				if relation.Via == "deal."+column {
+					hops = append(hops, name+"."+relation.Name)
+				}
+			}
+		}
+		return hops
+	}
+
+	checked := 0
+	for _, column := range []string{fieldmask.DealCompanyID, fieldmask.DealPartnerCompanyID, fieldmask.DealProjectID} {
+		open := viaOn(readerFor("deal", "company", "project"), column)
+		if len(open) == 0 {
+			t.Fatalf("no relation runs along deal.%s for an unmasked reader, so there is nothing to withhold", column)
+		}
+		checked++
+		if hops := viaOn(maskedReaderFor(column, "deal", "company", "project"), column); len(hops) != 0 {
+			t.Errorf("a mask on deal.%s left %v traversable — a plan filtering through the hop recovers "+
+				"which record each deal points at", column, hops)
+		}
+		other := fieldmask.DealCompanyID
+		if column == other {
+			other = fieldmask.DealProjectID
+		}
+		if hops := viaOn(maskedReaderFor(other, "deal", "company", "project"), column); len(hops) != len(open) {
+			t.Errorf("a mask on deal.%s took %d hops along deal.%s out of the vocabulary, want all %d kept",
+				other, len(open)-len(hops), column, len(open))
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no reference column was checked")
+	}
+}
+
 // A mask on a reader who reads every row takes nothing out of their vocabulary.
 //
 // Reading every row is reading every column — auth.Unbounded says so, and every

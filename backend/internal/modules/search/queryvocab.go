@@ -289,7 +289,7 @@ func (r *VocabularyResolver) resolveTarget(ctx context.Context, schema *schemaRe
 }
 
 // storedInverseRelations keeps an inverse hop only when the REFERRING table
-// really holds the column the join would run on.
+// really holds the column the join would run on, and this caller may read it.
 //
 // The forward direction is already filtered — its reference is one of the
 // target's own fields — but the inverse is derived from another record's
@@ -297,6 +297,10 @@ func (r *VocabularyResolver) resolveTarget(ctx context.Context, schema *schemaRe
 // published from a reference no table holds would validate and then fail as a
 // database error, which is the "published but unanswerable" case this whole
 // filter exists to remove, one level up from a field.
+//
+// A hop joins on the referring column, so it answers which target a masked
+// reference points at exactly as a predicate over that column would. The
+// forward hop leaves with the field; this drops the inverse for the same mask.
 func storedInverseRelations(ctx context.Context, schema *schemaReads, entity string, candidates []Relation) ([]Relation, error) {
 	var kept []Relation
 	for _, relation := range candidates {
@@ -310,12 +314,16 @@ func storedInverseRelations(ctx context.Context, schema *schemaReads, entity str
 		// reads the same two spellings to decide the join's direction — and
 		// dropping the hop for it would hide the defect behind a vocabulary
 		// that merely looks narrower than it should be.
-		_, column, qualified := strings.Cut(relation.Via, ".")
+		referring, column, qualified := strings.Cut(relation.Via, ".")
 		if !qualified {
 			return nil, fmt.Errorf("search: inverse relation %q on %s carries an unqualified reference %q",
 				relation.Name, entity, relation.Via)
 		}
-		if stored.answers(newField(column, KindID)) {
+		masked, err := auth.MasksAnyRowOf(ctx, referring, column)
+		if err != nil {
+			return nil, err
+		}
+		if !masked && stored.answers(newField(column, KindID)) {
 			kept = append(kept, relation)
 		}
 	}
