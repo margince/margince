@@ -46,17 +46,13 @@ func NewSetupChecks(marks func() SetupMarks, now func() time.Time, log *slog.Log
 	return SetupChecks{marks: marks, now: now, log: log}
 }
 
-func (c SetupChecks) store() SetupMarks {
-	if c.marks == nil {
-		return nil
-	}
-	return c.marks()
-}
-
 // mark never fails the webhook answer it rides on: the provider's check
 // succeeded whether or not the moment could be kept.
 func (c SetupChecks) mark(ctx context.Context, key string) {
-	store := c.store()
+	if c.marks == nil {
+		return
+	}
+	store := c.marks()
 	if store == nil {
 		return
 	}
@@ -69,8 +65,11 @@ func (c SetupChecks) mark(ctx context.Context, key string) {
 // be read. The step then waits as if the check had not come yet.
 func (c SetupChecks) lastOf(ctx context.Context, keys []string) []*time.Time {
 	moments := make([]*time.Time, len(keys))
-	store := c.store()
-	if store == nil || len(keys) == 0 {
+	if c.marks == nil || len(keys) == 0 {
+		return moments
+	}
+	store := c.marks()
+	if store == nil {
 		return moments
 	}
 	held, err := store.LastOf(ctx, keys)
