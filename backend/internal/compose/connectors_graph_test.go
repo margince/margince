@@ -233,9 +233,8 @@ func registeredNames(descs []connector.Descriptor) map[string]bool {
 // resolver existing, not on it finding an app, so an empty store passes. The
 // environment is empty only to take that source away.
 //
-// The dispatcher walks registry.Connectors(). A vendor the worker never
-// registered connects and is then never enumerated: an empty inbox, not a
-// broken one.
+// A vendor the worker never registered connects and is never enumerated:
+// an empty inbox, not a broken one.
 //
 // Whether a resolver then RESOLVES is a different question, held elsewhere:
 // TestAStoredAppRegistersTheGoogleConnectors over appReachable's sources,
@@ -288,6 +287,7 @@ func (a *historyGraphAPI) FolderID(_ context.Context, _, wellKnown string) (stri
 func (a *historyGraphAPI) ListFolders(context.Context, string) ([]connector.NamedContainer, bool, error) {
 	return nil, false, nil
 }
+
 func (a *historyGraphAPI) CountAfter(_ context.Context, _ string, _ time.Time, folder string) (int, error) {
 	a.counted = append(a.counted, folder)
 	return 0, nil
