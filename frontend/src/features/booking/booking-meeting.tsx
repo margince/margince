@@ -278,11 +278,15 @@ function DeliveryProgress({
   const t = useT();
   const slow = useWaited(SLOW_DELIVERY_MS);
   const copy = PROGRESS_COPY[host ? "host" : "guest"];
-  const step =
-    status === "rescheduling" || status === "canceling" ? status : "pending";
+  const line =
+    status === "canceling"
+      ? copy.canceling
+      : status === "rescheduling"
+        ? copy.rescheduling
+        : copy.pending;
   return (
     <Callout tone="info" busy title={t(`scheduling.${status}`)}>
-      <p>{t(copy[step])}</p>
+      <p>{t(line)}</p>
       {slow && <p>{t(copy.slow)}</p>}
     </Callout>
   );

@@ -2179,13 +2179,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.progress.slow":
     "Việc này lâu hơn bình thường. Bạn có thể rời trang này: Margince vẫn tiếp tục, và trang sẽ tự cập nhật khi lịch trả lời.",
   "book.progress.pending":
-    "Lịch của bên tổ chức đang gửi lời mời cho bạn. Việc này thường chỉ mất vài giây.",
+    "Lịch của bên tổ chức đang gửi lời mời. Việc này thường chỉ mất vài giây.",
   "book.progress.rescheduling":
-    "Lịch của bên tổ chức đang gửi giờ mới cho bạn. Việc này thường chỉ mất vài giây.",
+    "Lịch của bên tổ chức đang gửi giờ mới. Việc này thường chỉ mất vài giây.",
   "book.progress.canceling":
     "Lịch của bên tổ chức đang gửi thông báo hủy. Việc này thường chỉ mất vài giây.",
   "book.progress.slow":
-    "Việc này lâu hơn bình thường. Bạn có thể đóng trang này: email lịch sẽ đến khi đã gửi xong.",
+    "Việc này lâu hơn bình thường. Có thể đóng trang này: email lịch sẽ đến khi đã gửi xong.",
   "scheduling.deliveryHelp":
     "Xác nhận từ lịch không có nghĩa là khách đã chấp nhận. Phản hồi của khách sẽ đến qua lịch đã kết nối.",
   "scheduling.openCalendar": "Mở trong lịch",
