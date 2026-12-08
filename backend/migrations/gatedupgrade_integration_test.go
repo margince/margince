@@ -63,7 +63,10 @@ func finishDataTasks(t *testing.T, deferred []dbmigrate.Deferral) {
 		if at < 0 {
 			t.Fatalf("%s waits for %s, which the catalog does not hold", d.Version, d.Task)
 		}
-		tasks = append(tasks, catalog[at])
+		// Several migrations may wait for one task, and the engine takes each task once.
+		if !slices.ContainsFunc(tasks, func(task datatask.Task) bool { return task.ID == d.Task }) {
+			tasks = append(tasks, catalog[at])
+		}
 	}
 	engine, err := datatask.New(pool, tasks, "test", func() time.Time { return clocktest.Now(t) },
 		func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
