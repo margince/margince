@@ -284,8 +284,11 @@ const (
 	// which drives the unexported middleware. Raised by 14 test lines for the
 	// CanReadAs and CanWriteAs cases on a delivery, which mint the unexported
 	// call runtime. Raised by 6 test lines for the seat-bound delivery's
-	// CanRead refusal, which mints the unexported call runtime.
-	composeRootTestLines = 369_634
+	// CanRead refusal, which mints the unexported call runtime. Raised by 79
+	// for the classify cases of a call that keeps failing, which drive the
+	// unexported pass and its scripted brain. Raised by 1 for the folder entry
+	// the import-at-connect test compares.
+	composeRootTestLines = 369_714
 )
 
 // A read under these floors stopped early or read the wrong place, and would
