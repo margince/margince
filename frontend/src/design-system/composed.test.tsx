@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   formatDayMonth,
-  formatMoneyCompact,
+  formatMoneyWhole,
   MONEY_ABSENT,
 } from "../format/format";
 import { LocaleProvider } from "../i18n";
@@ -51,17 +51,15 @@ describe("DealCard + PipelineBoard", () => {
     measuredAt: Date.parse("2026-09-15T12:00:00Z"),
     stalled: true,
   };
-  // The card's figure as the compact formatter writes it, asked rather than
-  // spelled: whether a thousand reads "K" or "k" is the ICU build's to say.
-  const compactFigure = formatMoneyCompact(4_800_000, "EUR", "en");
+  // The card's figure whole, as the column's band writes its sum.
+  const wholeFigure = formatMoneyWhole(4_800_000, "EUR", "en");
 
   // Staleness reaches the reader as a WORD, and only as a word: a card that also
   // carried an edge stripe said one thing twice, and the half of it that a
   // reader who cannot see colour gets is the badge.
   it("renders value/age and the stalled aging flag (AC-pipeline-5)", () => {
     render(<DealCard deal={deal} href="#/deals/d1" zone="Europe/Berlin" />);
-    // Compact on the card: the column head carries the exact sum.
-    expect(screen.getByText(compactFigure)).toBeTruthy();
+    expect(screen.getByText(wholeFigure)).toBeTruthy();
     expect(screen.getByText("Stalled")).toBeTruthy();
     expect(screen.getByRole("link").className).not.toContain("stalled");
   });
@@ -72,7 +70,7 @@ describe("DealCard + PipelineBoard", () => {
   it("reads name, then figure, then the stall, on every card", () => {
     render(<DealCard deal={deal} href="#/deals/d1" zone="Europe/Berlin" />);
     const name = screen.getByRole("link", { name: "Fleet retrofit" });
-    const figure = screen.getByText(compactFigure);
+    const figure = screen.getByText(wholeFigure);
     const stall = screen.getByText("Stalled");
     const follows = (a: Node, b: Node) =>
       (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
@@ -80,15 +78,18 @@ describe("DealCard + PipelineBoard", () => {
     expect(follows(figure, stall)).toBe(true);
   });
 
-  // Each verb the caller hands in is a named control that runs its handler; one
-  // it leaves out is simply absent, because whether a reader may mail or file
-  // work is the screen's to decide.
-  it("draws the verbs it is given, by name, and only those", async () => {
+  // The card draws one verb, the mail beside the contact it would reach. The
+  // summary and the task are the "…" menu's. A verb left out is absent.
+  it("draws the mail verb beside the main contact, and only when given", async () => {
     const user = userEvent.setup();
     const pressed: string[] = [];
+    const seated = {
+      ...deal,
+      mainContact: { name: "Mia Brandt", role: "champion", others: 2 },
+    };
     const { rerender } = render(
       <DealCard
-        deal={deal}
+        deal={seated}
         href="#/deals/d1"
         zone="Europe/Berlin"
         actions={{
@@ -98,50 +99,57 @@ describe("DealCard + PipelineBoard", () => {
         }}
       />,
     );
-    await user.click(
-      screen.getByRole("button", { name: "Deal summary: Fleet retrofit" }),
-    );
+    expect(screen.getByText("Mia Brandt")).toBeTruthy();
+    expect(screen.getByText(/\+2/)).toBeTruthy();
+    expect(screen.getByText(/· Champion/)).toBeTruthy();
     await user.click(
       screen.getByRole("button", { name: "Write email: Fleet retrofit" }),
     );
-    await user.click(
-      screen.getByRole("button", { name: "Add task: Fleet retrofit" }),
-    );
-    expect(pressed).toEqual(["summary", "email", "task"]);
+    expect(pressed).toEqual(["email"]);
+    for (const item of [englishCopy["deal.card.summaryItem"], "Add task"]) {
+      expect(screen.queryByRole("button", { name: item })).toBeNull();
+    }
 
     rerender(
       <LocaleProvider initial="en">
-        <DealCard
-          deal={deal}
-          href="#/deals/d1"
-          zone="Europe/Berlin"
-          actions={{ onSummary: () => pressed.push("summary") }}
-        />
+        <DealCard deal={seated} href="#/deals/d1" zone="Europe/Berlin" />
       </LocaleProvider>,
     );
-    expect(
-      screen.getByRole("button", { name: "Deal summary: Fleet retrofit" }),
-    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Write email/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Add task/ })).toBeNull();
   });
 
-  // A press on a verb is not a press on the card: the deal's own door does not
-  // fire under it, or summarising a deal would also navigate away from the board.
+  // A deal with nobody seated draws no contact line at all.
+  it("draws no contact line on a deal with nobody seated", () => {
+    const { container } = render(
+      <DealCard
+        deal={deal}
+        href="#/deals/d1"
+        zone="Europe/Berlin"
+        actions={{ onEmail: () => undefined }}
+      />,
+    );
+    expect(container.querySelector(".deal-contact")).toBeNull();
+  });
+
+  // A press on a verb is not a press on the card. The deal's own door does not
+  // fire under it, or writing mail would also leave the board.
   it("keeps a verb's press off the deal's link", async () => {
     const user = userEvent.setup();
     const opened: string[] = [];
     render(
       <DealCard
-        deal={deal}
+        deal={{
+          ...deal,
+          mainContact: { name: "Mia Brandt", role: null, others: 0 },
+        }}
         href="#/deals/d1"
         zone="Europe/Berlin"
         onOpen={(d) => opened.push(d.id)}
-        actions={{ onSummary: () => undefined }}
+        actions={{ onEmail: () => undefined }}
       />,
     );
     await user.click(
-      screen.getByRole("button", { name: "Deal summary: Fleet retrofit" }),
+      screen.getByRole("button", { name: "Write email: Fleet retrofit" }),
     );
     expect(opened).toEqual([]);
   });
@@ -387,11 +395,11 @@ describe("DealCard + PipelineBoard", () => {
         zone="Europe/Berlin"
       />,
     );
-    expect(screen.getByText("40%")).toBeTruthy();
+    expect(screen.getByText("40% chance")).toBeTruthy();
     expect(screen.getByText("1 deal")).toBeTruthy();
-    expect(screen.getByText(/^€60\.5k$/i)).toBeTruthy();
-    expect(document.querySelector(".board-col-weighted")?.textContent).toMatch(
-      /^€24\.2k weighted$/i,
+    expect(screen.getByText("€60,500")).toBeTruthy();
+    expect(document.querySelector(".board-band-foot")?.textContent).toBe(
+      "€24,200 expected",
     );
   });
 
@@ -430,7 +438,8 @@ describe("DealCard + PipelineBoard", () => {
       currency: "EUR",
       asOf: "2026-10-01",
       coverage: { partial: true, noValue: 2, noRate: 0, rateCurrencies: [] },
-      deals: [deal],
+      // A deal in another currency is what makes the rates day worth a line.
+      deals: [{ ...deal, currency: "USD" }],
       count: 29,
     };
     render(

@@ -2,16 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StoryProviders } from "../../../testing/story-utils";
 import {
   briefEmpty,
+  briefPrepared,
   briefReady,
   briefWithRequest,
   meetingFacts,
   preparedFor,
 } from "./fixtures";
 import { type BriefViewState, MeetingBriefView } from "./view";
-// `.pe-disclosure` in the foot belongs to the contact record's sheet, which the
-// drawer reaches through the page around it. A story mounting the body alone
-// reaches neither, and the assembled-now line then draws at body size.
-import "../../contacts/contact360.css";
 
 // The brief's body as a pure component: state in, prose out, no fetching. The
 // connected drawer's stories (meetingbrief.stories.tsx) cover the read; these
@@ -45,29 +42,38 @@ function body(state: BriefViewState) {
   );
 }
 
-/** The prepared brief: the header band, the nine sections in the hierarchy a
- *  reader two minutes from a room needs, and the foot's disclosure that the
- *  prose was assembled just now. */
+/** The everyday brief without a plan: the goal as the headline, the glance
+ *  line, five label and prose rows, and the background disclosure. */
 export const Prepared: Story = {
   render: body({ kind: "ready", brief: briefReady }),
 };
 
-/** A booking the buyer asked for: the start and booked length under the title,
+/** A model's full plan: the headline, the request, the numbered run with the
+ *  say, show and avoid columns, what Anna Weber may ask and the history line. */
+export const FullPlan: Story = {
+  render: body({ kind: "ready", brief: briefPrepared }),
+};
+
+/** The records-only brief while the model's is written: the head says so. */
+export const Writing: Story = {
+  render: body({ kind: "ready", brief: briefWithRequest, writing: true }),
+};
+
+/** A booking Anna Weber asked for: the start and booked length over the title,
  *  and the call plan above the cited sections. */
 export const BuyerRequest: Story = {
   render: body({ kind: "ready", brief: briefWithRequest }),
 };
 
-/** The buyer's request in the dark theme: the call plan and the start line sit
+/** The same request in the dark theme: the call plan and the start line sit
  *  on the dark surface. */
 export const BuyerRequestDark: Story = {
   globals: { theme: "dark" },
   render: body({ kind: "ready", brief: briefWithRequest }),
 };
 
-/** A cold record. Not an error — the foot still says when the brief was
- *  assembled, because a reader has to be able to tell "nothing recorded" from
- *  "not read yet". */
+/** A cold record. Not an error: the head still names the writer, because a
+ *  reader has to be able to tell "nothing recorded" from "not read yet". */
 export const NothingRecorded: Story = {
   render: body({ kind: "ready", brief: briefEmpty }),
 };
@@ -88,8 +94,8 @@ export const Withheld: Story = {
   render: body({ kind: "withheld" }),
 };
 
-/** The same body in the dark theme: the foot's disclosure is the smallest role
- *  on the surface, and the smallest role is where the dark lift shows first. */
+/** The same body in the dark theme: the row labels are the smallest role on
+ *  the surface, and the smallest role is where the dark lift shows first. */
 export const PreparedDark: Story = {
   globals: { theme: "dark" },
   render: body({ kind: "ready", brief: briefReady }),

@@ -2,7 +2,61 @@
  *
  * The drawer itself — the sticky head/body/foot split, the width, the phone
  * sheet — belongs to the design system's wide drawer and is not restated here.
- * What is here is only how this brief's content sits inside it. */
+ * What is here is how this brief sits inside it: one surface, hairlines, and
+ * type sizes from the scale carrying the hierarchy. Indigo appears only on the
+ * labels a model wrote. */
+
+/* Head: when, what, who, then scope and writer. The end padding keeps the title
+   clear of the drawer's close button. */
+.mb-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline-end: var(--space-10);
+}
+
+.mb-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+.mb-when > * + *::before {
+  content: "·";
+  margin-inline-end: var(--space-2);
+}
+
+.mb-soon {
+  color: var(--accentText);
+  font-weight: var(--fontWeightMedium);
+}
+
+.mb-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--fontBody);
+  color: var(--textSecondary);
+}
+
+.mb-who strong {
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
+}
+
+.mb-head-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.mb-head-foot .t-caption {
+  margin: 0;
+}
 
 .mb-body {
   display: flex;
@@ -10,128 +64,304 @@
   gap: var(--space-4);
 }
 
-.mb-stack {
+.mb-sheet {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-10);
 }
 
-/* The background disclosure closes the stack, which spaces its panels itself. */
-.mb-stack > .disclosure {
-  margin-bottom: 0;
+.mb-sheet > .panel,
+.mb-sheet > .disclosure {
+  margin: 0;
 }
 
-/* Who the brief is for, under the dialog's title. */
-.mb-prepared-for {
+.mb-h {
+  margin: 0 0 var(--space-4);
+}
+
+.mb-sub {
   margin: var(--space-1) 0 0;
+  font: var(--fontBody);
+  color: var(--textSecondary);
 }
 
-.mb-meeting-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
-}
-
-.mb-meeting-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.mb-meeting-text strong {
+.mb-sub em {
+  font-style: normal;
+  font-weight: var(--fontWeightMedium);
   color: var(--textPrimary);
 }
 
-.mb-badges {
-  display: flex;
-  flex-wrap: wrap;
+/* A part's label, with the ✦ where the model wrote it. */
+.mb-mark {
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  color: var(--textSecondary);
 }
 
-.mb-background {
-  padding-top: var(--space-3);
+.mb-mark > svg {
+  width: 12px;
+  height: 12px;
 }
 
-/* The outcome to earn, with its icon in a column of its own so a two-line
-   objective does not wrap under the mark. */
-.mb-objective {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-3);
-}
-
-.mb-objective > svg {
-  width: 20px;
-  height: 20px;
-  margin-top: var(--space-1);
-}
-
-/* The icon takes the tint of whichever lead the panel is drawing, so it never
-   claims a model wrote something a composition did. */
-.panel-ai .mb-objective > svg {
+.mb-mark-ai {
   color: var(--aiText);
 }
 
-.panel-accent .mb-objective > svg {
-  color: var(--accentText);
+.mb-mark-warning {
+  color: var(--warningText);
 }
 
-.mb-caveat {
-  margin: var(--space-2) 0 0;
-}
-
-/* The suggested opener, set apart as the quotation it is.
- *
- * NEUTRAL, and that is the point: the panel around it already carries who
- * wrote it, in its border and its head band, so a second tint in here restates
- * that claim as decoration — and painting only the indigo half would leave a
- * model-written opener unframed while a composition's kept its frame. */
-.mb-open {
-  margin-top: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-inline-start: 2px solid var(--borderSubtle);
-}
-
-.mb-arc-row {
-  display: grid;
-  grid-template-columns: 5.5rem 1fr;
-  gap: var(--space-3);
-  width: 100%;
-}
-
-.mb-arc-row time {
-  font-variant-numeric: tabular-nums;
-}
-
-.mb-arc-row strong {
-  display: block;
-  margin-bottom: var(--space-1);
+/* The outcome to earn, as the brief's headline. Its sources stay at body size
+   under it, as everywhere else. */
+.mb-headline-text .co-brief-lines > li,
+.mb-headline-text .co-brief-lead {
+  font: var(--fontHeadingXLarge);
+  font-weight: var(--fontWeightMedium);
   color: var(--textPrimary);
+  text-wrap: balance;
 }
 
-.mb-ask {
+/* A goal's lines after its lead read as the lead's support, a step smaller. */
+.mb-headline-text .co-brief-read .co-brief-lines > li {
+  font: var(--fontHeadingSmall);
+  font-weight: var(--fontWeightRegular);
+}
+
+.mb-headline-text .co-brief-lead {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.mb-headline-text .co-brief-lines:empty {
+  display: none;
+}
+
+.mb-headline-text .co-brief-cites {
+  font: var(--fontBodySmall);
+  margin-block-start: var(--space-2);
+}
+
+.mb-headline .mb-sub {
+  margin-top: var(--space-3);
+}
+
+/* What they asked for, as a statement rather than a card. */
+.mb-statement .co-brief-lines > li {
+  font: var(--fontHeadingMedium);
+  font-weight: var(--fontWeightRegular);
+  color: var(--textPrimary);
+  text-wrap: pretty;
+}
+
+/* What they asked for, its caveat and the glance line, spaced by one gap. */
+.mb-about {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  width: 100%;
+}
+
+.mb-about > .mb-mark,
+.mb-about > .mb-sub {
+  margin: 0;
+}
+
+.mb-glance .co-brief-lines {
+  color: var(--textSecondary);
+}
+
+/* The plan as one numbered run, divided by hairlines. */
+.mb-run {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mb-run > li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--borderSubtle);
+}
+
+.mb-run > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.mb-run > li:last-child {
+  padding-bottom: 0;
+}
+
+.mb-n {
+  font: var(--fontHeadingXLarge);
+  font-weight: var(--fontWeightRegular);
+  color: var(--textSecondary);
+  /* A numeral at headline size sets the pace without competing with the words. */
+  opacity: 0.55;
+}
+
+/* A model's plan numbers its steps in the writer's ink, as its labels do. */
+.mb-run[data-by="model"] .mb-n {
+  color: var(--aiText);
+}
+
+.mb-q {
+  margin: 0 0 var(--space-1);
+  font: var(--fontBodyLarge);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
+}
+
+/* Say, show, avoid as three quiet columns; avoid takes the danger ink. */
+.mb-ssa {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: var(--space-3) 0 0;
+}
+
+.mb-ssa > div {
+  padding-top: var(--space-2);
+  border-top: 2px solid var(--borderSubtle);
+}
+
+.mb-ssa > div[data-kind="avoid"] {
+  border-top-color: var(--dangerBorder);
+}
+
+.mb-ssa dt {
+  margin-bottom: var(--space-1);
+  font: var(--fontHeadingXXSmall);
+  color: var(--textSecondary);
+}
+
+.mb-ssa > div[data-kind="avoid"] dt {
+  color: var(--dangerText);
+}
+
+.mb-ssa dd {
+  margin: 0;
+  font: var(--fontBody);
+  color: var(--textPrimary);
+}
+
+.mb-asks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .mb-ask-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .mb-ask-head strong {
+  font-weight: var(--fontWeightMedium);
   color: var(--textPrimary);
 }
 
-.mb-ask-prepare {
+/* Label | prose rows: the spec-sheet rhythm. */
+.mb-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.mb-row {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--space-6);
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--borderSubtle);
+}
+
+.mb-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.mb-row:last-child {
+  padding-bottom: 0;
+}
+
+.mb-row-label {
   margin: 0;
+  font: var(--fontHeadingXSmall);
+  color: var(--textSecondary);
+}
+
+/* The history as one hairline with stops, ending at this meeting. */
+.mb-line {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mb-line > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-5);
+}
+
+.mb-line > li::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  inset-inline: 0 calc(var(--space-4) * -1);
+  height: 1px;
+  background: var(--borderStrong);
+}
+
+.mb-line > li:last-child::before {
+  inset-inline-end: 0;
+}
+
+.mb-line > li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--borderControl);
+  border-radius: var(--r-full);
+  background: var(--ground);
+}
+
+.mb-line > li[data-now]::after {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.mb-line time {
+  font: var(--fontBodySmall);
+  font-variant-numeric: tabular-nums;
+  color: var(--textSecondary);
+}
+
+.mb-line strong {
+  font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
+}
+
+.mb-background {
+  padding-top: var(--space-3);
 }
 
 .mb-coach-lead {
@@ -141,4 +371,28 @@
 
 .mb-coach-mode {
   margin: var(--space-2) 0 var(--space-4);
+}
+
+/* A phone has no room for side-by-side: rows and the response stack. */
+@media (max-width: 720px) {
+  .mb-row,
+  .mb-ssa {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .mb-ssa {
+    gap: var(--space-3);
+  }
+
+  .mb-run > li {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .mb-headline-text .co-brief-lines > li,
+  .mb-headline-text .co-brief-lead {
+    font: var(--fontHeadingLarge);
+    font-weight: var(--fontWeightMedium);
+  }
 }
