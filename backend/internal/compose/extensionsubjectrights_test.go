@@ -17,29 +17,30 @@ import (
 )
 
 func TestRegisterExtensionsAppliesDeadlinesAndDocuments(t *testing.T) {
+	code := unheldCode(t)
 	_, err := RegisterExtensions(composableAll([]extension.Extension{{
 		Name:          "rights-ok",
 		Version:       "0.0.1",
-		Jurisdictions: []jurisdiction.Pack{fakePack{code: "zn"}},
+		Jurisdictions: []jurisdiction.Pack{fakePack{code: code}},
 		SubjectRights: []subjectrightsrules.Rules{{
-			Jurisdiction: "zn", Version: 2,
+			Jurisdiction: code, Version: 2,
 			Instruments: []messaging.Instrument{{Name: "Test Act 1/2026"}},
 			Deadlines:   map[subjectrightsrules.RequestKind]subjectrightsrules.Deadline{"access": {Hours: 72}},
 		}},
 		Documents: []pubdocs.Document{{
-			Jurisdiction: "zn", ID: "staff-notice", Title: "Staff notice", Language: "en",
+			Jurisdiction: code, ID: "staff-notice", Title: "Staff notice", Language: "en",
 			Audience: pubdocs.Employee, Kind: pubdocs.Template, Body: []byte("# Notice"), MediaType: "text/markdown",
 		}},
 	}}), nil, nil)
 	if err != nil {
 		t.Fatalf("RegisterExtensions: %v", err)
 	}
-	rules, ok := subjectrightsrules.For("zn")
+	rules, ok := subjectrightsrules.For(code)
 	if !ok || rules.Version != 2 || rules.Deadlines["access"].Hours != 72 {
-		t.Fatalf("subjectrightsrules.For(zn) = %+v, %v; want the declared version-2 set with a 72-hour access deadline", rules, ok)
+		t.Fatalf("subjectrightsrules.For(%s) = %+v, %v; want the declared version-2 set with a 72-hour access deadline", code, rules, ok)
 	}
-	if docs := compliancedocs.For("zn"); len(docs) != 1 || docs[0].ID != "staff-notice" {
-		t.Fatalf("compliancedocs.For(zn) = %+v, want the one declared document", docs)
+	if docs := compliancedocs.For(code); len(docs) != 1 || docs[0].ID != "staff-notice" {
+		t.Fatalf("compliancedocs.For(%s) = %+v, want the one declared document", code, docs)
 	}
 }
 

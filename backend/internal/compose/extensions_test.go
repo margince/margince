@@ -8,15 +8,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/ports/compliancedocs"
 	"github.com/margince/margince/backend/internal/shared/ports/jurisdiction"
 	"github.com/margince/margince/backend/internal/shared/ports/messagingrules"
+	"github.com/margince/margince/backend/internal/shared/ports/subjectrightsrules"
 	"github.com/margince/margince/backend/pkg/extension"
 	"github.com/margince/margince/backend/pkg/extension/privacy"
 )
 
-// Pack codes in this file use ISO user-assigned codes (z*) unique per
-// test: the jurisdiction registry is process-global, so a code
-// registered here stays registered for the test binary's lifetime.
+// The registries a unit applies to are process-wide and keep a code for the
+// test binary's lifetime. A test whose unit applies takes unheldCode. A test
+// whose unit is refused keeps a fixed z* code and finds it unregistered.
 type fakePack struct {
 	code    jurisdiction.Code
 	classes []jurisdiction.RetentionClass
@@ -61,16 +63,37 @@ func composableAll(exts []extension.Extension) []extension.Extension {
 	return out
 }
 
+// unheldCode answers a jurisdiction code that no registry in this process holds.
+// The registries have no deregister, and preflight refuses a code one holds. So
+// a test that applies a unit takes a new code on every run (-count).
+func unheldCode(t *testing.T) jurisdiction.Code {
+	t.Helper()
+	for first := byte('a'); first <= 'z'; first++ {
+		for second := byte('a'); second <= 'z'; second++ {
+			code := jurisdiction.Code([]byte{first, second})
+			_, pack := jurisdiction.For(code)
+			_, messages := messagingrules.For(code)
+			_, rights := subjectrightsrules.For(code)
+			if !pack && !messages && !rights && len(compliancedocs.For(code)) == 0 {
+				return code
+			}
+		}
+	}
+	t.Fatal("every two-letter jurisdiction code is already registered in this process")
+	return ""
+}
+
 func TestRegisterExtensionsAppliesDeclaredCapabilities(t *testing.T) {
+	code := unheldCode(t)
 	_, err := RegisterExtensions(composableAll([]extension.Extension{{
 		Name:          "reg-ok",
 		Version:       "0.0.1",
-		Jurisdictions: []jurisdiction.Pack{fakePack{code: "zx"}},
+		Jurisdictions: []jurisdiction.Pack{fakePack{code: code}},
 	}}), nil, nil)
 	if err != nil {
 		t.Fatalf("RegisterExtensions: %v", err)
 	}
-	if _, ok := jurisdiction.For("zx"); !ok {
+	if _, ok := jurisdiction.For(code); !ok {
 		t.Fatal("the declared pack did not reach the jurisdiction registry")
 	}
 }
@@ -90,20 +113,15 @@ func TestRegisterExtensionsAppliesDeclaredCapabilities(t *testing.T) {
 // TestEveryDeclaredMessagingRuleSetIsRegistered (backend/gates/messagingpackreach_test.go)
 // — a test supplying its own unit cannot see an apply loop that skips somebody
 // else's.
-//
-// The code is used ONCE in this process, like every other code in this file.
-// messagingrules has no deregister, and preflight refuses a code the registry
-// already holds — so a second run inside one binary meets its own leftover.
-// That is why this fails under -count=2, exactly as its jurisdiction sibling
-// above does, and why a new case here takes a new code rather than reusing one.
 func TestRegisterExtensionsAppliesDeclaredMessagingRules(t *testing.T) {
 	const replyWindow = 9 * 24 * time.Hour
+	code := unheldCode(t)
 	_, err := RegisterExtensions(composableAll([]extension.Extension{{
 		Name:          "msg-ok",
 		Version:       "0.0.1",
-		Jurisdictions: []jurisdiction.Pack{fakePack{code: "zw"}},
+		Jurisdictions: []jurisdiction.Pack{fakePack{code: code}},
 		Messaging: []messagingrules.Rules{{
-			Jurisdiction: "zw",
+			Jurisdiction: code,
 			Version:      1,
 			ReplyWindow:  replyWindow,
 		}},
@@ -111,7 +129,7 @@ func TestRegisterExtensionsAppliesDeclaredMessagingRules(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RegisterExtensions: %v", err)
 	}
-	landed, ok := messagingrules.For("zw")
+	landed, ok := messagingrules.For(code)
 	if !ok {
 		t.Fatal("the declared rule set did not reach the messaging registry — the unit is still " +
 			"reported as composed in, while the engine resolves its country to no rules at all")
