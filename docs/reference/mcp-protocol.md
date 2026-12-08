@@ -228,6 +228,11 @@ tries a client it was given first, then a metadata document, then dynamic regist
   `none`, as RFC 7591 §3.2.1 allows, and the answer says `none`. The Gemini app asks for a secret method. Any other
   method is refused. Each refused registration is logged with its error code and the member it refuses, never the value sent.
 
+  `mcp.client_registration.unused_limit` caps the clients made at `/oauth/register` or from a metadata document
+  that no sign-in has used yet. Past the cap a new one removes the oldest such client over an hour old. While none is
+  that old, up to twice the cap may wait. A further registration answers `429 temporarily_unavailable` with
+  `Retry-After`, and a further metadata document `temporarily_unavailable` at `/oauth/authorize`.
+
 **Client authentication.** `token_endpoint_auth_methods_supported` and `revocation_endpoint_auth_methods_supported`
 list `none`, `client_secret_basic` and `client_secret_post`, with `none` first: Claude and Codex pick a metadata
 document only when `none` is listed. A public client proves itself with PKCE alone, and a secret it sends is ignored.

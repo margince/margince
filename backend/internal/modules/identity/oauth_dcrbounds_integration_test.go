@@ -307,3 +307,42 @@ func TestTheSweepLeavesAClientAConsentHoldsAndDeletesTheRest(t *testing.T) {
 		t.Fatalf("the consent could not commit after the sweep: %v", err)
 	}
 }
+
+// While every unused self-made client is inside its sign-in window, the table
+// holds at twice the cap. Registrations past that are refused with 429 and a
+// wait, and room returns once the oldest leave their window.
+func TestYoungUnusedClientsStopAtTwiceTheCap(t *testing.T) {
+	t.Parallel()
+	e := setupCIMD(t, "dcr-ceiling")
+	const limit, burst = 5, 30
+	h := Handlers{svc: e.svc}.WithUnusedDynamicClientCap(limit)
+	refused := 0
+	for range burst {
+		rec := httptest.NewRecorder()
+		h.oauthRegister(rec, httptest.NewRequest(http.MethodPost, "/oauth/register",
+			strings.NewReader(`{"client_name":"Flood","redirect_uris":["https://tool.example/cb"]}`)).WithContext(e.ctx))
+		switch rec.Code {
+		case http.StatusCreated:
+		case http.StatusTooManyRequests:
+			refused++
+			if rec.Header().Get("Retry-After") == "" || !strings.Contains(rec.Body.String(), oauthErrTemporarilyUnavailable) {
+				t.Fatalf("a refused registration answered %q with Retry-After %q", rec.Body.String(), rec.Header().Get("Retry-After"))
+			}
+		default:
+			t.Fatalf("a registration answered %d: %s", rec.Code, rec.Body.String())
+		}
+		if got := e.unusedSelfMade(t); got > selfMadeClientCeiling*limit {
+			t.Fatalf("unused self-made clients = %d, above the ceiling %d", got, selfMadeClientCeiling*limit)
+		}
+	}
+	if want := burst - selfMadeClientCeiling*limit; refused != want {
+		t.Errorf("refused %d of %d registrations inside the window, want %d", refused, burst, want)
+	}
+	e.ageSelfMade(t, 2*selfMadeClientSignInWindow)
+	if code, _ := e.selfRegister(t, h, "After the window"); code != http.StatusCreated {
+		t.Fatalf("a registration after the window answered %d, want 201", code)
+	}
+	if got := e.unusedSelfMade(t); got != limit {
+		t.Errorf("after the window, unused self-made clients = %d, want the cap %d", got, limit)
+	}
+}

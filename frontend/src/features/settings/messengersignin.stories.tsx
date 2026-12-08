@@ -23,14 +23,14 @@ type Story = StoryObj<typeof MessengerSignIn>;
 function signInStory(
   appReady: boolean,
   grants: Parameters<typeof meRoute>[0] = {},
+  state = "needs_consent",
 ) {
   return () => {
     installFetchStub({
       "GET /me": meRoute(grants, { seat: "full" }),
       "GET /messenger/service": () =>
         jsonResponse({ providers: ["dispact"], active_provider: "dispact" }),
-      "GET /messenger/dispact/identity": () =>
-        jsonResponse({ state: "needs_consent" }),
+      "GET /messenger/dispact/identity": () => jsonResponse({ state }),
       "GET /messenger/dispact/setup": () =>
         jsonResponse({
           provider: "dispact",
@@ -50,6 +50,11 @@ export const MemberAppReady: Story = { render: signInStory(true) };
 
 // The app is not set up yet: the member learns that, and nothing of the setup.
 export const MemberAppNotReady: Story = { render: signInStory(false) };
+
+// A member already signed in still reads whether the app is ready, once.
+export const MemberConnected: Story = {
+  render: signInStory(true, {}, "connected"),
+};
 
 // An administrator also gets the shortcut to the company setup.
 export const Administrator: Story = {

@@ -309,10 +309,10 @@ func (f *routerFixture) dbNow(t *testing.T) time.Time {
 }
 
 // sweep closes the router occurrences whose lease ran out before cutoff, the
-// way the retention job does.
+// way the retention job does. Other sources' cutoff is left at the zero time.
 func (f *routerFixture) sweep(t *testing.T, cutoff time.Time) int64 {
 	t.Helper()
-	closed, err := aiactivity.NewStore(f.env.DB()).CloseAbandonedRouterRuns(f.ctx, cutoff)
+	closed, err := aiactivity.NewStore(f.env.DB()).CloseAbandonedRuns(f.ctx, cutoff, time.Time{})
 	if err != nil {
 		t.Fatalf("closing abandoned router occurrences: %v", err)
 	}
@@ -377,13 +377,9 @@ func TestTheSweepLeavesAnOccurrenceInsideItsLease(t *testing.T) {
 	}
 }
 
-// A CARRIER's live occurrence is not the sweep's to close, however old.
-//
-// The distinction is the reason the predicate names ai_router rather than a
-// state: a carrier holds a durable row it can re-arm from, so a live line of its
-// is a claim it still owns. The router holds no such claim, which is the whole
-// argument for sweeping its rows and only its rows.
-func TestTheSweepDoesNotCloseACarriersLiveOccurrence(t *testing.T) {
+// A CARRIER's live occurrence has its own cutoff, apart from the router's. A
+// router cutoff however late leaves it; only its own cutoff closes it.
+func TestTheSweepClosesACarriersLiveOccurrenceOnlyPastItsOwnCutoff(t *testing.T) {
 	t.Parallel()
 	f := newRunnerFixture(t)
 	ctx := f.env.AgentCtxWithPassport(f.passport.UUID)
@@ -400,14 +396,19 @@ func TestTheSweepDoesNotCloseACarriersLiveOccurrence(t *testing.T) {
 		t.Fatalf("the runner has %d live occurrences before the sweep, want 1", len(live))
 	}
 
-	closed, err := aiactivity.NewStore(f.env.DB()).CloseAbandonedRouterRuns(ctx, f.dbNow(t).Add(365*24*time.Hour))
-	if err != nil {
-		t.Fatalf("closing abandoned router occurrences: %v", err)
-	}
-	if closed != 0 {
-		t.Fatalf("the sweep closed %d carrier-owned occurrences, want 0", closed)
+	store := aiactivity.NewStore(f.env.DB())
+	farFuture := f.dbNow(t).Add(365 * 24 * time.Hour)
+	closed, err := store.CloseAbandonedRuns(ctx, farFuture, time.Time{})
+	if err != nil || closed != 0 {
+		t.Fatalf("a router cutoff closed %d carrier-owned occurrences (err %v), want 0", closed, err)
 	}
 	if live, _ = f.feed(t); len(live) != 1 {
-		t.Errorf("the runner has %d live occurrences after the sweep, want 1", len(live))
+		t.Fatalf("the runner has %d live occurrences after the router sweep, want 1", len(live))
+	}
+	if closed, err = store.CloseAbandonedRuns(ctx, time.Time{}, farFuture); err != nil || closed != 1 {
+		t.Fatalf("the carrier cutoff closed %d occurrences (err %v), want 1", closed, err)
+	}
+	if live, _ = f.feed(t); len(live) != 0 {
+		t.Errorf("the runner has %d live occurrences after its own cutoff passed, want 0", len(live))
 	}
 }

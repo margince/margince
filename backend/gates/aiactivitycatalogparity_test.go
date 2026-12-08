@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/database/textbounds"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
@@ -192,6 +193,31 @@ func TestTheReadsTextCapsAreTheOnesTheContractPublishes(t *testing.T) {
 	for property := range held {
 		if _, ok := published[property]; !ok {
 			t.Errorf("the read caps %s but the contract publishes no maxLength for it", property)
+		}
+	}
+}
+
+// The projection cuts what a source writes to the column's limit. A read cap
+// above it promises text no row holds, and the contract publishes the read cap.
+// Summary and label use the column's limit, so read, contract and column agree.
+func TestTheReadsTextCapsFitTheirColumns(t *testing.T) {
+	t.Parallel()
+	for column, held := range map[string]struct {
+		bound int
+		exact bool
+	}{
+		"public.ai_task_run.summary":        {aiactivity.SummaryBound, true},
+		"public.ai_task_run.subject_label":  {aiactivity.SubjectLabelBound, true},
+		"public.ai_task_run.degrade_reason": {aiactivity.DegradeReasonBound, false},
+	} {
+		limit := textbounds.LimitOf(column)
+		switch {
+		case limit == 0:
+			t.Errorf("%s has no text limit, so nothing cuts what a source writes to it", column)
+		case held.exact && held.bound != limit:
+			t.Errorf("the read caps %s at %d, its column holds %d", column, held.bound, limit)
+		case held.bound > limit:
+			t.Errorf("the read caps %s at %d, above the %d its column holds", column, held.bound, limit)
 		}
 	}
 }

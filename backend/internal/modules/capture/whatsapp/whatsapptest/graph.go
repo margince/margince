@@ -63,6 +63,8 @@ type Graph struct {
 	CheckCallback func(whatsapp.Webhook) bool
 	// Apps holds each app's secret, for the code exchange and debug_token.
 	Apps map[string]string
+	// AppCallbacks holds each app's own callback address for account events.
+	AppCallbacks map[string]string
 	// Codes maps a login dialog's code to the token it is traded for. A code
 	// works once.
 	Codes map[string]string
@@ -78,7 +80,7 @@ func New(t *testing.T) (*Graph, *whatsapp.Client) {
 	g := &Graph{
 		Numbers: map[string][]whatsapp.PhoneNumber{}, Subscribed: map[string][]string{},
 		Tokens: map[string]Token{}, PageSize: 2, SubscribeCalls: map[string]int{},
-		Overrides: map[string]whatsapp.Webhook{}, Apps: map[string]string{}, Codes: map[string]string{}, Registered: map[string]string{},
+		Overrides: map[string]whatsapp.Webhook{}, Apps: map[string]string{}, AppCallbacks: map[string]string{}, Codes: map[string]string{}, Registered: map[string]string{},
 	}
 	srv := httptest.NewServer(http.HandlerFunc(g.serve))
 	t.Cleanup(srv.Close)
@@ -109,6 +111,10 @@ func (g *Graph) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	case "/debug_token":
 		g.debugToken(w, r)
+		return
+	}
+	if app, isApp := strings.CutSuffix(strings.TrimPrefix(r.URL.Path, "/"+Version+"/"), "/subscriptions"); isApp {
+		g.appSubscriptions(w, r, app)
 		return
 	}
 	token, ok := g.Tokens[strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")]
@@ -213,11 +219,38 @@ func (g *Graph) exchange(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]string{"access_token": token, "token_type": "bearer"})
 }
 
+// appSubscriptions answers an app's own webhook subscriptions, to that app's
+// token of the form id|secret.
+func (g *Graph) appSubscriptions(w http.ResponseWriter, r *http.Request, app string) {
+	if !g.appToken(r, app) {
+		graphError(w, http.StatusBadRequest, 190, "Invalid OAuth access token")
+		return
+	}
+	type entry struct {
+		Object      string `json:"object"`
+		CallbackURL string `json:"callback_url"`
+	}
+	list := struct {
+		Data []entry `json:"data"`
+	}{Data: []entry{}}
+	if callback, ok := g.AppCallbacks[app]; ok {
+		list.Data = append(list.Data, entry{Object: "whatsapp_business_account", CallbackURL: callback})
+	}
+	writeJSON(w, list)
+}
+
+// appToken reports whether the request carries app's own token.
+func (g *Graph) appToken(r *http.Request, app string) bool {
+	appID, secret, _ := strings.Cut(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), "|")
+	known, ok := g.Apps[appID]
+	return ok && appID == app && known == secret
+}
+
 // debugToken answers which app issued the input token and the accounts it
 // manages, to an app token of the form id|secret.
 func (g *Graph) debugToken(w http.ResponseWriter, r *http.Request) {
-	appID, secret, _ := strings.Cut(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), "|")
-	if known, ok := g.Apps[appID]; !ok || known != secret {
+	appID, _, _ := strings.Cut(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), "|")
+	if !g.appToken(r, appID) {
 		graphError(w, http.StatusBadRequest, 190, "Invalid OAuth access token")
 		return
 	}
