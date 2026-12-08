@@ -18,7 +18,9 @@ import (
 // WithChannelSurface must precede WithKeyvault so mutations receive its vault.
 func WithChannelSurface() Option {
 	return func(s *Server, pool *pgxpool.Pool) {
-		s.channelHandlers = capture.NewChannelHandlers(channelstore.New(InstallationDB(pool), nil, s.log, installedRbacObjects())).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL))
+		db := InstallationDB(pool)
+		s.channelHandlers = capture.NewChannelHandlers(channelstore.New(db, nil, s.log, installedRbacObjects())).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL)).
+			WithConversationHandling(NewChatConversationSettings(db))
 	}
 }
 

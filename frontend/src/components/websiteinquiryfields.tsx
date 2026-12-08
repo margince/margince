@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import { Button, Field, TextInput } from "../design-system/atoms";
 import {
@@ -16,7 +17,7 @@ import type {
   WebsiteInquiryMode,
   WebsiteInquiryPolicy,
 } from "../lib/websiteinquiries";
-import { useRecordOwnerOptions } from "./assigneepicker";
+import { type UserOptions, useRecordOwnerOptions } from "./assigneepicker";
 import { useObjectCustomFields } from "./customfields.form";
 import {
   RosterFailedLine,
@@ -58,25 +59,47 @@ function withSavedOptions(
   ];
 }
 
-export function WebsiteInquiryFields({
+/** What a website form's and a chat account's plan share: who gets the work,
+ *  and when it is due. */
+export type HandlingPlan = Pick<
+  WebsiteInquiryPolicy,
+  "mode" | "routing" | "coordinator_id" | "due_in_days" | "timezone"
+>;
+
+type HandlingWords = Readonly<{
+  mode: MessageKey;
+  keepOwner: MessageKey;
+  coordinatorHint: MessageKey;
+  dueDays: MessageKey;
+}>;
+
+const INQUIRY_WORDS: HandlingWords = {
+  mode: "inquiry.mode",
+  keepOwner: "inquiry.keepOwner",
+  coordinatorHint: "inquiry.coordinatorHint",
+  dueDays: "inquiry.dueDays",
+};
+
+/** The plan's fields. `children` sit between who gets the work and when it
+ *  is due. `colleagues` are the people the plan may name. */
+export function HandlingPlanFields<P extends HandlingPlan>({
   value,
-  form,
   onChange,
+  colleagues: offered,
+  words,
+  children,
 }: Readonly<{
-  value: WebsiteInquiryPolicy;
-  form: WebForm;
-  onChange: (next: WebsiteInquiryPolicy) => void;
+  value: P;
+  onChange: (next: P) => void;
+  colleagues: UserOptions;
+  words: HandlingWords;
+  children?: ReactNode;
 }>) {
   const t = useT();
-  const { options, roster } = useRecordOwnerOptions();
   const partial = useRosterPartial("user", true);
-  const customFields = useObjectCustomFields("lead");
-  const requestTypes = customFields.fields.filter(
-    (field) => field.type === "picklist",
-  );
   const owners = value.routing.owners ?? [];
   const colleagues = withSavedOptions(
-    options,
+    offered.options,
     [...owners, value.coordinator_id],
     t("inquiry.colleagueUnavailable"),
   );
@@ -84,18 +107,7 @@ export function WebsiteInquiryFields({
     onChange({ ...value, routing: { ...value.routing, owners: next } });
   return (
     <>
-      <Field label={t("inquiry.form")}>
-        {(control) => (
-          <Select
-            {...control}
-            options={[{ value: form.id, label: form.name }]}
-            value={form.id}
-            onChange={() => {}}
-            disabled
-          />
-        )}
-      </Field>
-      <Field label={t("inquiry.mode")}>
+      <Field label={t(words.mode)}>
         {(control) => (
           <Select
             {...control}
@@ -127,7 +139,7 @@ export function WebsiteInquiryFields({
               ? "inquiry.colleagues"
               : "inquiry.colleague",
           )}
-          hint={t("inquiry.keepOwner")}
+          hint={t(words.keepOwner)}
         >
           {(control) =>
             value.mode === "rotate" ? (
@@ -152,10 +164,7 @@ export function WebsiteInquiryFields({
           }
         </Field>
       )}
-      <Field
-        label={t("inquiry.coordinator")}
-        hint={t("inquiry.coordinatorHint")}
-      >
+      <Field label={t("inquiry.coordinator")} hint={t(words.coordinatorHint)}>
         {(control) => (
           <Select
             {...control}
@@ -169,54 +178,10 @@ export function WebsiteInquiryFields({
           />
         )}
       </Field>
-      <RosterFailedLine kind="user" roster={roster} />
+      <RosterFailedLine kind="user" roster={offered.roster} />
       <RosterPartialNote partial={partial} />
-      <Field
-        label={t("inquiry.requestTypeField")}
-        hint={t("inquiry.requestTypeHint")}
-      >
-        {(control) => (
-          <Select
-            {...control}
-            options={withSavedOptions(
-              [
-                { value: "", label: t("inquiry.notSpecified") },
-                ...requestTypes.map((field) => ({
-                  value: field.column_name,
-                  label: field.label,
-                })),
-              ],
-              [value.request_type_field ?? ""],
-              t("inquiry.fieldUnavailable"),
-            )}
-            value={value.request_type_field ?? ""}
-            disabled={customFields.loading || customFields.failed}
-            onChange={(field) =>
-              onChange({ ...value, request_type_field: field || undefined })
-            }
-          />
-        )}
-      </Field>
-      {customFields.failed && (
-        <p role="status">
-          {t("inquiry.fieldsFailed")}{" "}
-          <Button onClick={customFields.retry}>{t("common.retry")}</Button>
-        </p>
-      )}
-      <Field label={t("inquiry.taskTitle")}>
-        {(control) => (
-          <TextInput
-            {...control}
-            required
-            maxLength={200}
-            value={value.task_title}
-            onChange={(event) =>
-              onChange({ ...value, task_title: event.target.value })
-            }
-          />
-        )}
-      </Field>
-      <Field label={t("inquiry.dueDays")} hint={t("inquiry.dueHint")}>
+      {children}
+      <Field label={t(words.dueDays)} hint={t("inquiry.dueHint")}>
         {(control) => (
           <TextInput
             {...control}
@@ -240,6 +205,90 @@ export function WebsiteInquiryFields({
           />
         )}
       </Field>
+    </>
+  );
+}
+
+export function WebsiteInquiryFields({
+  value,
+  form,
+  onChange,
+}: Readonly<{
+  value: WebsiteInquiryPolicy;
+  form: WebForm;
+  onChange: (next: WebsiteInquiryPolicy) => void;
+}>) {
+  const t = useT();
+  const colleagues = useRecordOwnerOptions();
+  const customFields = useObjectCustomFields("lead");
+  const requestTypes = customFields.fields.filter(
+    (field) => field.type === "picklist",
+  );
+  return (
+    <>
+      <Field label={t("inquiry.form")}>
+        {(control) => (
+          <Select
+            {...control}
+            options={[{ value: form.id, label: form.name }]}
+            value={form.id}
+            onChange={() => {}}
+            disabled
+          />
+        )}
+      </Field>
+      <HandlingPlanFields
+        value={value}
+        onChange={onChange}
+        colleagues={colleagues}
+        words={INQUIRY_WORDS}
+      >
+        <Field
+          label={t("inquiry.requestTypeField")}
+          hint={t("inquiry.requestTypeHint")}
+        >
+          {(control) => (
+            <Select
+              {...control}
+              options={withSavedOptions(
+                [
+                  { value: "", label: t("inquiry.notSpecified") },
+                  ...requestTypes.map((field) => ({
+                    value: field.column_name,
+                    label: field.label,
+                  })),
+                ],
+                [value.request_type_field ?? ""],
+                t("inquiry.fieldUnavailable"),
+              )}
+              value={value.request_type_field ?? ""}
+              disabled={customFields.loading || customFields.failed}
+              onChange={(field) =>
+                onChange({ ...value, request_type_field: field || undefined })
+              }
+            />
+          )}
+        </Field>
+        {customFields.failed && (
+          <p role="status">
+            {t("inquiry.fieldsFailed")}{" "}
+            <Button onClick={customFields.retry}>{t("common.retry")}</Button>
+          </p>
+        )}
+        <Field label={t("inquiry.taskTitle")}>
+          {(control) => (
+            <TextInput
+              {...control}
+              required
+              maxLength={200}
+              value={value.task_title}
+              onChange={(event) =>
+                onChange({ ...value, task_title: event.target.value })
+              }
+            />
+          )}
+        </Field>
+      </HandlingPlanFields>
     </>
   );
 }

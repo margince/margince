@@ -152,19 +152,27 @@ func chooseOwner(cfg RoutingConfig, lead leadRoutingFacts, openLoad map[ids.User
 			return rule.OwnerID, fmt.Sprintf("rule:%d:%s", i, rule.Field), true
 		}
 	}
-	var chosen ids.UserID
-	for _, id := range cfg.Owners {
-		if !active[id] || !underCap(id) {
-			continue
-		}
-		if chosen.IsZero() || openLoad[id] < openLoad[chosen] {
-			chosen = id
-		}
-	}
-	if chosen.IsZero() {
+	chosen, ok := RoundRobin(cfg.Owners, openLoad, func(id ids.UserID) bool { return active[id] && underCap(id) })
+	if !ok {
 		return ids.UserID{}, "no_capacity", false
 	}
 	return chosen, "round_robin", true
+}
+
+// RoundRobin is the pool member who may take work and holds the least of it,
+// ties broken by pool order. Counting held work, not a stored pointer, keeps
+// the spread within one even after work is closed or moved.
+func RoundRobin(pool []ids.UserID, held map[ids.UserID]int, mayTake func(ids.UserID) bool) (ids.UserID, bool) {
+	var chosen ids.UserID
+	for _, id := range pool {
+		if !mayTake(id) {
+			continue
+		}
+		if chosen.IsZero() || held[id] < held[chosen] {
+			chosen = id
+		}
+	}
+	return chosen, !chosen.IsZero()
 }
 
 // RouteLead runs one routing decision for an unowned lead and persists

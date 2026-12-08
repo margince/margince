@@ -20033,6 +20033,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "inquiry.pausedConversionWarning":
     "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Nếu lưu ở trạng thái tạm dừng, yêu cầu mới sẽ chưa có việc tự động cho đến khi bạn bật kế hoạch.",
   "inquiry.savePaused": "Lưu và tạm dừng",
+  "chatplan.menu": "Xử lý cuộc trò chuyện",
+  "chatplan.defaultName": "Xử lý cuộc trò chuyện · {name}",
+  "chatplan.mode": "Ai xử lý cuộc trò chuyện mới?",
+  "chatplan.keepOwner":
+    "Nếu khách hàng đã được giao cho một đồng nghiệp đọc tài khoản này, đồng nghiệp đó giữ các cuộc trò chuyện. Khách hàng chưa được giao sẽ được giao cho đồng nghiệp đã chọn.",
+  "chatplan.coordinatorHint":
+    "Nhận việc trả lời khi không đồng nghiệp đã chọn nào nhận được.",
+  "chatplan.dueDays": "Số ngày lịch sau tin nhắn",
+  "chatplan.readersOnly": "Chỉ chọn được thành viên của nhóm đọc {team}.",
+  "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",
   "inquiry.enable": "Bật cách xử lý này",
   "inquiry.futureOnly":
     "Yêu cầu hiện có được giữ nguyên. Cách này áp dụng cho các lần gửi được tiếp nhận từ nay.",

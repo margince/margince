@@ -45,6 +45,7 @@ func StarterWorkflows(ex Executors) []workflow.Handler {
 		renewalReminder{ex: ex},
 		routeLeadCreateTask{ex: ex},
 		websiteInquiry{ex: ex},
+		chatConversation{ex: ex},
 	}, listRuleWorkflows(ex)...)
 }
 

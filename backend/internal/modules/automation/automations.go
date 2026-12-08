@@ -41,6 +41,7 @@ type AutomationStore struct {
 	// lists answers whether the lists a list rule names exist for its author.
 	lists            Lists
 	inquiries        InquiryRouting
+	chats            ChatConversations
 	stages           StageLookup
 	quiet            QuietPopulationScan
 	previewAuthority authz.Resolver

@@ -20600,6 +20600,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "inquiry.pausedConversionWarning":
     "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Mit „Pausiert speichern“ bleibt der Plan aus: Neue Anfragen erhalten erst nach dem Einschalten automatisch eine Aufgabe.",
   "inquiry.savePaused": "Pausiert speichern",
+  "chatplan.menu": "Gesprächsbearbeitung",
+  "chatplan.defaultName": "Gesprächsbearbeitung · {name}",
+  "chatplan.mode": "Wer bearbeitet neue Gespräche?",
+  "chatplan.keepOwner":
+    "Wer einen Kunden betreut und dieses Konto liest, behält seine Gespräche. Ein Kunde ohne Inhaber bekommt das gewählte Teammitglied als Inhaber.",
+  "chatplan.coordinatorHint":
+    "Bekommt die Antwortaufgabe, wenn kein gewähltes Teammitglied sie übernehmen kann.",
+  "chatplan.dueDays": "Kalendertage nach der Nachricht",
+  "chatplan.readersOnly":
+    "Nur Mitglieder des Leserkreises {team} sind wählbar.",
+  "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":
     "Bestehende Anfragen bleiben unverändert. Dies gilt für künftig angenommene Einsendungen.",

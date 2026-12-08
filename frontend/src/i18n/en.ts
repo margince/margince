@@ -20343,6 +20343,17 @@ export const en = {
   "inquiry.pausedConversionWarning":
     "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
   "inquiry.savePaused": "Save paused",
+  "chatplan.menu": "Conversation handling",
+  "chatplan.defaultName": "Conversation handling · {name}",
+  "chatplan.mode": "Who handles new conversations?",
+  "chatplan.keepOwner":
+    "A customer’s owner who reads this account keeps their conversations. A customer with no owner gets the chosen colleague as owner.",
+  "chatplan.coordinatorHint":
+    "Gets the reply task when no chosen colleague can take it.",
+  "chatplan.dueDays": "Calendar days after the message",
+  "chatplan.readersOnly":
+    "Only members of the reader team {team} can be picked.",
+  "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":
     "Existing inquiries stay as they are. This handles future accepted submissions.",

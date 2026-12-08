@@ -62,6 +62,11 @@ import {
   useCaptureToggle,
   useConnectionWriting,
 } from "./connectors.channelrows";
+import {
+  ConversationHandlingDialog,
+  type PlanAccount,
+  planOpener,
+} from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
 import { WhatsAppSignupLanding } from "./connectors.whatsappsignup";
@@ -154,6 +159,7 @@ function BusinessAccountsBody({
   const [settingUp, setSettingUp] = useState<BusinessAccount | null>(null);
   const [replacing, setReplacing] = useState<BusinessAccount | null>(null);
   const [changing, setChanging] = useState<BusinessAccount | null>(null);
+  const [planning, setPlanning] = useState<PlanAccount | null>(null);
   const [disconnecting, setDisconnecting] = useState<BusinessAccount | null>(
     null,
   );
@@ -206,6 +212,9 @@ function BusinessAccountsBody({
               const canManage =
                 canChange &&
                 ["connected", "reauth_required"].includes(account.status);
+              const teamName =
+                teams.find((team) => team.id === account.readerTeamId)?.name ??
+                t("sharedMailboxes.unknownTeam");
               return (
                 <BusinessAccountRow
                   key={account.id}
@@ -230,11 +239,15 @@ function BusinessAccountsBody({
                   onCredentials={
                     canManage ? () => setReplacing(account) : undefined
                   }
-                  teamName={
-                    teams.find((team) => team.id === account.readerTeamId)
-                      ?.name ?? t("sharedMailboxes.unknownTeam")
-                  }
+                  teamName={teamName}
                   onReaders={canManage ? () => setChanging(account) : undefined}
+                  onPlan={planOpener(
+                    canManage,
+                    account,
+                    account.name,
+                    teamName,
+                    setPlanning,
+                  )}
                   onDisconnect={
                     canDisconnect && account.status !== "disconnected"
                       ? () => {
@@ -287,6 +300,12 @@ function BusinessAccountsBody({
         teams={teams}
         onDone={refresh}
       />
+      {planning && (
+        <ConversationHandlingDialog
+          account={planning}
+          onClose={() => setPlanning(null)}
+        />
+      )}
       {changing && (
         <BusinessReadersDialog
           teams={teams}
@@ -347,6 +366,7 @@ function BusinessAccountRow({
   capture,
   teamName,
   onReaders,
+  onPlan,
   onDisconnect,
   onSetup,
   checkable,
@@ -364,6 +384,8 @@ function BusinessAccountRow({
   capture?: CaptureToggle;
   teamName: string;
   onReaders?: () => void;
+  /** Opens the account's conversation handling. */
+  onPlan?: () => void;
   onDisconnect?: () => void;
   onSetup: () => void;
   /** The provider offers Check setup, which asks Meta about the number again. */
@@ -437,6 +459,11 @@ function BusinessAccountRow({
             {onReaders && (
               <Button aria-haspopup="dialog" onClick={onReaders}>
                 {t("connectors.tgbiz.changeReaders")}
+              </Button>
+            )}
+            {onPlan && (
+              <Button aria-haspopup="dialog" onClick={onPlan}>
+                {t("chatplan.menu")}
               </Button>
             )}
             {onCredentials && !credentialsFirst && (
