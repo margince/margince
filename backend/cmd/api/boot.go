@@ -28,13 +28,10 @@ import (
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/deployconfig"
-	"github.com/margince/margince/backend/internal/platform/events"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/platform/licensecheck"
 	"github.com/margince/margince/backend/internal/platform/netguard"
-	"github.com/margince/margince/backend/internal/platform/providerhealthstore"
-	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/platform/replayguard"
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/buildinfo"
@@ -300,59 +297,6 @@ func declaredSurfaceOptions(ctx context.Context, cfg apiConfig, bootstrap deploy
 	return opts, reset, nil
 }
 
-// sharedRedisClient opens the ONE raw-Redis handle this role holds, plus the
-// close func the caller defers for the process lifetime. Two surfaces share it:
-// the agent volume meter and the non-production data reset, which purges the
-// streams and announces itself over the same connection. A second client would
-// be a second connection to the same server for no gain. It is not the inline
-// relay's client, which a split deployment (--inline-relay=false) does not
-// build at all.
-//
-// A LAZY client (no boot ping): a split-deployment api that cannot reach Redis
-// must still boot. A reset then reports the unreachable bus as the error it is,
-// which is not a hard boot dependency. Reachability is /readyz's job, and the
-// inline relay's own client is the one that must ping — a stranded outbox row
-// is a lost fact.
-func sharedRedisClient(cfg apiConfig, logger *slog.Logger) (*redis.Client, func()) {
-	// Through the bus's own parser, so this client honours a `host:port/N`
-	// logical database exactly as the relay's does. Two spellings would let
-	// one of them keep landing on db 0 while the other moved, which is the
-	// event-stealing bug this suffix exists to prevent.
-	//
-	// A malformed suffix degrades to the bare address rather than refusing to
-	// boot, because this client is deliberately lazy (see above) and the relay
-	// — which parses the same string and DOES refuse — is the one that reports
-	// it. Two hard failures on one typo would be one too many; none would be
-	// silent.
-	redisOpts, err := events.ClientOptions(cfg.redisAddr, cfg.redisPassword)
-	if err != nil {
-		logger.Warn("the redis address names no usable logical database; using its host as given",
-			"addr", cfg.redisAddr, "err", err)
-		redisOpts = &redis.Options{Addr: cfg.redisAddr, Password: cfg.redisPassword}
-	}
-	rdb := redis.NewClient(redisOpts)
-	return rdb, func() {
-		if err := rdb.Close(); err != nil {
-			logger.Warn("closing the shared redis client", "err", err)
-		}
-	}
-}
-
-// agentVolumeOptions binds the MCP-SESS-* counters to the shared Redis. The
-// meter is built by the caller rather than here, because the model path needs
-// the same pointer to charge MCP-SESS-COST against — two meters would count one
-// agent's spend in two windows, neither of them the one the gate reads.
-// newVolumeMeter is the meter judged by the allowances an admin saved, counted
-// in rdb. A role whose rdb is nil gets the fail-closed meter New builds.
-func newVolumeMeter(rdb *redis.Client, pool *pgxpool.Pool) *agentvolume.Meter {
-	return agentvolume.New(rdb, agentvolume.Limits{}, agentvolume.DefaultWindow).
-		WithPolicySource(compose.NewAgentAllowanceSource(pool)).WithCompany(compose.AgentVolumeCompany(pool))
-}
-
-func agentVolumeOptions(volumeMeter *agentvolume.Meter) []compose.Option {
-	return []compose.Option{compose.WithAgentVolume(volumeMeter)}
-}
-
 // inlineRelayLane runs the outbox relay in this process unless the deployment
 // split it out to cmd/worker (--inline-relay=false). The returned stop is a
 // no-op in that split case, so the caller stops one lane either way.
@@ -491,11 +435,4 @@ func workerHandoffOptions(
 	opts = append(opts, embedReindex)
 	opts = append(opts, enqueueOpts...)
 	return opts, nil
-}
-
-// shareThroughRedis hands the Redis client to the two process-wide registries
-// that coordinate this process with the others: rate limits and provider health.
-func shareThroughRedis(ctx context.Context, rdb *redis.Client) {
-	ratelimit.ShareProcess(rdb)
-	ai.ShareProviderHealth(ctx, providerhealthstore.New(rdb))
 }
