@@ -336,7 +336,7 @@ export interface paths {
         put?: never;
         /**
          * Prove who you are again on this session.
-         * @description An admin act on a session whose member last proved who they are more than 15 minutes ago is refused with 403 and `code: recent_sign_in_required`. The admin acts are changes to roles, members and teams, setting up a connection's credentials, and minting a passport by hand. This call takes the current password or a current authenticator or recovery code, and renews the time of the proof on this session only. The session keeps its lifetime. Wrong answers count toward the same limits as a password change and a second-factor sign-in. Audited.
+         * @description An admin act on a session whose member last proved who they are more than 15 minutes ago is refused with 403 and `code: recent_sign_in_required`. The admin acts are changes to roles, members and teams, saving or replacing a stored credential or secret, changing who may sign in and how, and minting a passport by hand. This call takes the current password or a current authenticator or recovery code, and renews the time of the proof on this session only. The session keeps its lifetime. Wrong answers count toward the same limits as a password change and a second-factor sign-in. Audited.
          */
         post: operations["reauthenticate"];
         delete?: never;
@@ -12943,9 +12943,9 @@ export interface paths {
         head?: never;
         /**
          * Choose how much Margince posts into a record's channel.
-         * @description `everything` posts every change, `important` (the default) the changes a team acts on,
-         *     `milestones` only stage, offer and contract steps, and `silent` posts nothing but keeps the
-         *     card current.
+         * @description `important` (the default) posts the changes a team acts on, `everything` (All updates) also
+         *     routine changes, and `silent` posts nothing but keeps the card current. An email or WhatsApp
+         *     message is posted only as a short summary of what happened, with a link to its History entry.
          */
         patch: operations["setChannelVerbosity"];
         trace?: never;
@@ -36022,13 +36022,11 @@ export interface components {
          * @enum {string}
          */
         ChannelLinkRecordType: "company" | "deal" | "project";
-        /** @enum {string} */
-        ChannelMessageDetail: "brief" | "full";
         /**
-         * @description How much Margince posts into a linked channel.
+         * @description How much Margince posts into a linked channel. `everything` is All updates.
          * @enum {string}
          */
-        ChannelVerbosity: "everything" | "important" | "milestones" | "silent";
+        ChannelVerbosity: "everything" | "important" | "silent";
         ChannelLinkState: {
             last_sync?: components["schemas"]["ChannelEndedSync"];
             sync?: components["schemas"]["ChannelSyncHealth"];
@@ -36083,7 +36081,6 @@ export interface components {
             pending_updates: number;
             excluded_updates: number;
             verbosity: components["schemas"]["ChannelVerbosity"];
-            message_detail: components["schemas"]["ChannelMessageDetail"];
         };
         ChannelProviderCopies: {
             retained_messages: number;
@@ -36138,7 +36135,6 @@ export interface components {
             channel_name: string;
             /** @description The channel's address in the chat. */
             channel_url: string;
-            message_detail?: components["schemas"]["ChannelMessageDetail"];
             verbosity: components["schemas"]["ChannelVerbosity"];
             /** @enum {string} */
             status: "active" | "channel_gone" | "identity_needs_review";
@@ -36249,7 +36245,6 @@ export interface components {
             expected_link_id?: string;
             /** Format: int64 */
             expected_version?: number;
-            message_detail?: components["schemas"]["ChannelMessageDetail"];
             verbosity?: components["schemas"]["ChannelVerbosity"];
             save_channel_updates?: boolean;
             send_crm_updates?: boolean;
@@ -91442,7 +91437,7 @@ export interface operations {
                     "application/json": components["schemas"]["ChannelLinkState"];
                 };
             };
-            /** @description The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` or `message_detail` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`). */
+            /** @description The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`). */
             400: {
                 headers: {
                     [name: string]: unknown;

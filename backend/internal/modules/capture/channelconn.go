@@ -375,6 +375,9 @@ func (s *ChannelStore) sealSecret(ctx context.Context, ws ids.UUID, what, secret
 	if secret == "" {
 		return "", nil
 	}
+	if err := auth.RequireRecentSignIn(ctx); err != nil {
+		return "", err
+	}
 	ref, err := s.vault.Put(ctx, ids.From[ids.WorkspaceKind](ws), []byte(secret))
 	if err != nil {
 		return "", fmt.Errorf("capture: sealing the %s: %w", what, err)

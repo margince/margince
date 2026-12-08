@@ -28,14 +28,14 @@ var (
 		Type:    config.Bool,
 		Default: config.Some(true),
 		Doc:     "AI tools may register their own OAuth client (DCR) for new sign-ins.",
-	}, config.Store{RBACObject: agentClientObject, AuditVerb: installationAuditVerb, SurvivesDataReset: true})
+	}, config.Store{RBACObject: agentClientObject, AuditVerb: installationAuditVerb, SignInRule: true, SurvivesDataReset: true})
 	MetadataDocumentClients = config.DefineStored(config.Spec[bool]{
 		Key:     "identity.oauth_metadata_documents",
 		Env:     "MARGINCE_IDENTITY_OAUTH_METADATA_DOCUMENTS",
 		Type:    config.Bool,
 		Default: config.Some(true),
 		Doc:     "AI tools may sign in with a client ID that is the URL of their metadata document (CIMD).",
-	}, config.Store{RBACObject: agentClientObject, AuditVerb: installationAuditVerb, SurvivesDataReset: true})
+	}, config.Store{RBACObject: agentClientObject, AuditVerb: installationAuditVerb, SignInRule: true, SurvivesDataReset: true})
 )
 
 // McpClientCheck turns on the admin-only check_client tool. The tool asks an AI

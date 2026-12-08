@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
@@ -51,6 +52,12 @@ func (s *Store) DeleteRawTx(ctx context.Context, tx pgx.Tx, key string) (bool, e
 	}
 	if err := def.CheckChange(ctx, tx, before, after); err != nil {
 		return false, err
+	}
+	// Removing a sealed secret takes authority away and asks for nothing.
+	if def.SignInRule() && string(before) != string(after) {
+		if err := auth.RequireRecentSignIn(ctx); err != nil {
+			return false, err
+		}
 	}
 	frozen, why, err := def.Frozen(ctx, tx)
 	if err != nil {

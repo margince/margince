@@ -20,7 +20,6 @@ const channel = {
   channel_url: "https://fixture.slack.com/archives/C_DELIVERY",
   status: "active",
   verbosity: "important",
-  message_detail: "full",
   created_at: "2026-06-01T00:00:00Z",
 };
 const meta = {
@@ -60,7 +59,6 @@ const meta = {
             pending_updates: 1,
             excluded_updates: 1,
             verbosity: "important",
-            message_detail: "full",
           }),
         [`GET /projects/${project}/handoff`]: () =>
           jsonResponse({

@@ -14,6 +14,7 @@ import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useProviderLabel } from "../../lib/channelproviders";
 import { type EntityKind, isEntityKind } from "../../lib/entity";
+import { useHistoryChange } from "../../lib/historyentry";
 import { historyFieldLabel } from "../../lib/historyfieldlabels";
 import type { HistoryValueCtx } from "../../lib/historyvalues";
 import { useViewerId } from "../../lib/session";
@@ -50,8 +51,12 @@ export function readsExchangesOnly(filter: TimelineFilter): boolean {
 export function useChronologyFilter(
   recordId: string,
 ): [TimelineFilter, (next: TimelineFilter) => void] {
-  // All by default: the conversation is what a reader opens History for.
-  const [filter, setFilter] = useState<TimelineFilter>("all");
+  // All by default: the conversation is what a reader opens History for. A
+  // link to one record change opens on Changes, where that change is drawn.
+  const change = useHistoryChange();
+  const [filter, setFilter] = useState<TimelineFilter>(
+    change ? "changes" : "all",
+  );
   const [filterFor, setFilterFor] = useState(recordId);
   if (filterFor !== recordId) {
     setFilterFor(recordId);

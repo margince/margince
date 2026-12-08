@@ -125,7 +125,7 @@ func TestAnEmailMovedOffTheRecordAndBackPostsOnItsChannelOnce(t *testing.T) {
 	t.Parallel()
 	for verbosity, line := range map[string]string{
 		chatlinks.VerbosityImportant:  "Email update",
-		chatlinks.VerbosityEverything: "New email: Re: Proposal",
+		chatlinks.VerbosityEverything: "Email update",
 	} {
 		t.Run(verbosity, func(t *testing.T) {
 			r := newMaterialRig(t, "slack", verbosity)
