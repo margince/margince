@@ -277,8 +277,7 @@ func messagingRules() []messaging.Rules {
 		}},
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
-			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -345,7 +344,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "1fd9372349df1cdc032e10e454fba42d2a01b686f12d8f60f228e20c0a512950",
+		Digest: "93fef7d6f883bb3124ee21bd5448777d560cece60c33e6ba617c750ffd0911dd",
 	}, {
 		Jurisdiction: "cy",
 		Version:      1,

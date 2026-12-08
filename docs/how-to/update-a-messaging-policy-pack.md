@@ -263,7 +263,8 @@ How the refresh reads a source:
 [`backend/internal/platform/messagingpolicy/refresh.go`](../../backend/internal/platform/messagingpolicy/refresh.go)
 does this. It sets `source-checked` on a layer when it read every instrument of the layer, or the
 instrument is checked by hand. The date is the day of the run, or the oldest `checked-by-hand` of
-the layer when that is earlier. A layer with an instrument it could not read keeps its old date.
+the layer when that is earlier. A layer keeps its old date, or stays without one, while one of its
+instruments was not read or has no source.
 
 The refresh changes those lines and leaves every other line of the file as it is. It needs the
 instruments as a block list, with one `- name:` item for each instrument, as above.

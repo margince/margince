@@ -102,9 +102,14 @@ compares the hash of that text with the one the layer records, and prints one li
 | `by hand` | Read the source again, and set `checked-by-hand` to the day you did and `checked-by` to your name. |
 
 The command then writes each hash and `source-checked` into the layers, and builds each unit's
-`messagingrules_gen.go` again. Open one pull request with those files and merge it. If you cannot
-read a `changed` source before the tag, restore its layer from `main` and open an issue for it. The
-layer then keeps its old hash and date, so the next run reports it as `changed` again.
+`messagingrules_gen.go` again. Open one pull request with those files and merge it.
+
+If you cannot read a `changed` source before the tag, restore its layer from `main` and open an
+issue for it. Then run `go run ./tools/gen-messaging-rules -root ..` in `backend/`, the last step of
+`make policy-refresh`, so each `messagingrules_gen.go` is built from the restored layer. Then
+`make messaging-rules-drift` passes. The layer keeps its old hash and date, so the next run reports
+it as `changed` again.
+
 `make policy-refresh REPORT=1` prints the same lines and writes nothing. The keys are in
 [Sources and the refresh](update-a-messaging-policy-pack.md#sources-and-the-refresh).
 

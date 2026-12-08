@@ -2,7 +2,6 @@
 jurisdiction: bg
 version: 1
 created: 2026-11-19
-source-checked: 2026-12-08
 instruments:
   - name: "Закон за електронната търговия (Electronic Commerce Act)"
     provision: "чл. 6"
