@@ -281,11 +281,9 @@ type Server struct {
 	// into one, a scrape reading the other, and both looking correct.
 	httpMetrics *httpserver.HTTPMetrics
 
-	// bootstrapSeeds are the deployment file's `seeds`, carried here so a
-	// CLAIM lays down the same module defaults a configured bootstrap would.
-	// Injected by WithBootstrapSeeds; the zero value seeds the built-in
-	// defaults, which is what an installation with no `seeds` section gets on
-	// either path.
+	// bootstrapSeeds are the deployment file's `seeds` (WithBootstrapSeeds), so a
+	// CLAIM lays down the defaults a configured bootstrap would. The zero value
+	// seeds the built-in defaults, as an installation with no `seeds` gets.
 	bootstrapSeeds deployconfig.Seeds
 
 	// busReady is the /readyz bus probe, injected only by the process
