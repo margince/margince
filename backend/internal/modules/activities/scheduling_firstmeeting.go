@@ -75,7 +75,7 @@ func (s *Store) fileFirstMeetingPrepTx(ctx context.Context, tx pgx.Tx, row invit
 // firstMeetingWith says no meeting with the guest's record starts before this
 // one and still stands. A booked meeting starts when its appointment now says,
 // even while a move is still on its way to the calendar. A meeting being
-// canceled no longer stands.
+// canceled no longer stands, even when that cancel waits on attention.
 func firstMeetingWith(ctx context.Context, tx pgx.Tx, target linkTarget, record ids.UUID, row invitationRow) (bool, error) {
 	var met bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity_link l JOIN activity e ON e.id = l.activity_id
@@ -83,9 +83,9 @@ func firstMeetingWith(ctx context.Context, tx pgx.Tx, target linkTarget, record 
 		WHERE `+target.linkedSQL("l", 1)+` AND e.id <> $2 AND e.kind = $3 AND e.archived_at IS NULL
 		  AND e.meeting_status IS DISTINCT FROM $4
 		  AND CASE WHEN i.activity_id IS NULL THEN `+occurredday.BeforeSQL("e", "$5")+`
-		      ELSE i.status <> ALL($6) AND (i.appointment->>'Start')::timestamptz < $5 END)`,
+		      ELSE i.status <> ALL($6) AND i.command <> $7 AND (i.appointment->>'Start')::timestamptz < $5 END)`,
 		record, row.ID, KindMeeting, invitationCanceled, row.Appointment.Start,
-		[]string{invitationCanceling, invitationCanceled, invitationErased}).Scan(&met)
+		[]string{invitationCanceling, invitationCanceled, invitationErased}, invitationCancel).Scan(&met)
 	if err != nil {
 		return false, fmt.Errorf("activities: reading earlier meetings with the guest: %w", err)
 	}

@@ -144,7 +144,7 @@ repeated request does not tell twice. The class is mailed as it lands by default
 worker sends it only while the reader can still open the guest's record.
 
 A reader who may not open it when the notice is written gets one that says "A guest". It leaves
-out the meeting's title, which often names the guest too. It opens no record and is not mailed.
+out the meeting's title, which often names the guest too. It opens no record and is not mailed on its own, but a daily digest may list it.
 
 No meeting with the guest's contact or lead may start before this one and still stand. Then the
 booking also files a task for the host, with source system `first_meeting_prep`. A meeting still being

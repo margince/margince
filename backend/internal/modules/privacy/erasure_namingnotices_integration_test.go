@@ -16,6 +16,20 @@ import (
 
 func TestErasingAGuestTakesBackTheBookingNoticeThatNamesThem(t *testing.T) {
 	t.Parallel()
+	takesBackTheNoticeNaming(t, func(env *sarIdentifierEnv, tx pgx.Tx) error {
+		return retractNoticesNaming(env.ctx, tx, env.contact.UUID, nil, "erasure test", causeContactErasure)
+	})
+}
+
+func TestAnonymizingAGuestTakesBackTheBookingNoticeThatNamesThem(t *testing.T) {
+	t.Parallel()
+	takesBackTheNoticeNaming(t, func(env *sarIdentifierEnv, tx pgx.Tx) error {
+		return anonymizeContactRecord(env.ctx, tx, env.contact.UUID, &Eraser{})
+	})
+}
+
+func takesBackTheNoticeNaming(t *testing.T, act func(*sarIdentifierEnv, pgx.Tx) error) {
+	t.Helper()
 	env := setupSARIdentifiers(t)
 	ctx := context.Background()
 	host, named, other := ids.NewV7(), ids.NewV7(), ids.NewV7()
@@ -25,9 +39,7 @@ func TestErasingAGuestTakesBackTheBookingNoticeThatNamesThem(t *testing.T) {
  VALUES ($1, $2, 'booking_made', 'Sara Subject booked “Intro” with you', 'It starts soon.', 'system:test', 'contact', $3)`, id, host, target)
 	}
 
-	if err := env.db.Tx(env.ctx, func(tx pgx.Tx) error {
-		return retractNoticesNaming(env.ctx, tx, env.contact.UUID, nil, "erasure test", causeContactErasure)
-	}); err != nil {
+	if err := env.db.Tx(env.ctx, func(tx pgx.Tx) error { return act(env, tx) }); err != nil {
 		t.Fatal(err)
 	}
 

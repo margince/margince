@@ -159,9 +159,11 @@ Only you change your team link. A colleague on it can choose **Leave** at any ti
 
 ### What tells me a guest booked, moved or canceled?
 <!-- opens: settings/notifications -->
-Margince sends you a notice each time a guest books, moves or cancels a meeting on your booking page. Each colleague on a team link gets one too. The notice names the guest and when the meeting starts on your own clock, and opens the guest's record. If you may not open that record, the notice says only that a guest booked, moved or canceled a meeting with you. It comes only in Margince. If you may, it also comes as an email, unless you change the row **Bookings on booking pages and team links** under Settings → **Notifications**.
+Margince sends you a notice each time a guest books, moves or cancels a meeting on your booking page. Each colleague on a team link gets one too. The notice names the guest and when the meeting starts on your own clock, and opens the guest's record. If you may open that record, the notice also comes as an email. To change that, use the row **Bookings on booking pages and team links** under Settings → **Notifications**.
 
-A guest's first meeting also puts a task on your Worklist: "Prepare for your first meeting with" and the guest's name. It is due when the meeting starts. That holds when Margince has no earlier meeting with the guest on record that still stands. A canceled meeting does not count.
+If you may not open it, the notice leaves out the guest and the title of the meeting, and still says when it starts. It is not sent as an email by itself, but your daily digest may list it.
+
+A guest's first meeting also gives you a task: "Prepare for your first meeting with" and the guest's name. It is due when the meeting starts. It shows in your Worklist within 14 days of it, and on the guest's record before then; see [Where are tasks due later?](your-day.md#where-are-tasks-due-later). That holds when Margince has no earlier meeting with the guest on record that still stands. A canceled meeting does not count.
 
 If the meeting moves, in Margince or in your calendar, an open task moves with it. If the meeting is canceled, the task closes.
 Also called: booking notification, new booking alert, someone booked a meeting.

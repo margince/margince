@@ -134,7 +134,35 @@ func TestALaterMeetingWithTheGuestDoesNotMakeTheirFirstOneARepeat(t *testing.T) 
 
 func TestAMeetingBeingCanceledNoLongerCountsAsMet(t *testing.T) {
 	t.Parallel()
-	f := newInvitationFixture(t)
+	for name, parked := range map[string]bool{"on its way": false, "waiting on attention": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := newInvitationFixture(t)
+			first := f.canceledMeeting(t)
+			if parked {
+				// The state a cancel the calendar refused too often is left in.
+				if err := f.store.tx(f.ctx, func(tx pgx.Tx) error {
+					_, err := tx.Exec(f.ctx, `UPDATE meeting_invitation SET status = $2 WHERE activity_id = $1`, first, invitationNeedsAttention)
+					return err
+				}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			f.request.Start, f.request.End = f.request.Start.Add(2*time.Hour), f.request.End.Add(2*time.Hour)
+
+			meeting := ids.UUID(f.bookThroughThePage(t, invitationIntent{}).Id)
+
+			if _, filed := f.prepTaskFor(t, meeting); !filed {
+				t.Fatal("a meeting being canceled in the calendar made the guest count as met")
+			}
+		})
+	}
+}
+
+// canceledMeeting books one meeting, delivers it, and asks the calendar to
+// cancel it.
+func (f *invitationFixture) canceledMeeting(t *testing.T) ids.UUID {
+	t.Helper()
 	first, err := f.store.CreateInvitation(f.ctx, f.request)
 	if err != nil {
 		t.Fatal(err)
@@ -145,16 +173,10 @@ func TestAMeetingBeingCanceledNoLongerCountsAsMet(t *testing.T) {
 	if first, err = f.store.Invitation(f.ctx, ids.UUID(first.Id)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(first.Id), crmcontracts.MeetingInvitationChange{Action: "cancel", Version: first.Version}); err != nil {
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(first.Id), crmcontracts.MeetingInvitationChange{Action: crmcontracts.MeetingInvitationChangeActionCancel, Version: first.Version}); err != nil {
 		t.Fatal(err)
 	}
-	f.request.Start, f.request.End = f.request.Start.Add(2*time.Hour), f.request.End.Add(2*time.Hour)
-
-	meeting := ids.UUID(f.bookThroughThePage(t, invitationIntent{}).Id)
-
-	if _, filed := f.prepTaskFor(t, meeting); !filed {
-		t.Fatal("a meeting still being canceled in the calendar made the guest count as met")
-	}
+	return ids.UUID(first.Id)
 }
 
 func TestAMoveOrCancelInTheCalendarFollowsThePreparationTask(t *testing.T) {
