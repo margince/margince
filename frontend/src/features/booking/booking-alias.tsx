@@ -155,8 +155,8 @@ export function AliasChangeConfirm({
 
 /**
  * The short address as the link drawer edits it. Only a typed address is
- * held: an untouched field follows the saved one, so a Replace address made in
- * the drawer is not undone by Save link.
+ * held, and an untouched field follows the saved one. Save link then never
+ * undoes a Replace address made in the drawer.
  */
 export function useShortAddress(profile: Profile) {
   const current = profile.alias ?? "";
