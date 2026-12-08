@@ -458,7 +458,11 @@ describe("an account approved before that waits for approval again", () => {
   it("ignores a dated sentence once the account is approved", () => {
     expect(
       businessAccountProgress(
-        { ...waiting, status: "connected", lastReceivedAt: "2026-11-04T08:00:00Z" },
+        {
+          ...waiting,
+          status: "connected",
+          lastReceivedAt: "2026-11-04T08:00:00Z",
+        },
         t,
         (instant) => instant,
         { reapproval: "stale" },
