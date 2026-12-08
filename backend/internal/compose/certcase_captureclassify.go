@@ -213,7 +213,6 @@ const (
 	classifySettledLabeled  = "labeled"
 	classifySettledUnsure   = "unsure"
 	classifySettledDeclined = "declined"
-	classifySettledDelayed  = "delayed"
 	classifySettledOpen     = "open"
 )
 
@@ -275,6 +274,10 @@ func (b *classifyBacklog) MarkCaptureLabelDeclined(_ context.Context, id ids.UUI
 func (b *classifyBacklog) MarkCaptureLabelUnsure(_ context.Context, id ids.UUID, _ string, _ int64) (bool, error) {
 	return b.settle(id, classifyOutcome{Settled: classifySettledUnsure})
 }
+
+// classifySettledDelayed is a message whose call failed. The run already ends
+// on that failure (classifyRecorder), so no graded outcome is ever delayed.
+const classifySettledDelayed = "delayed"
 
 func (b *classifyBacklog) DelayCaptureLabel(_ context.Context, id ids.UUID, _ int64, _ time.Duration) (bool, error) {
 	return b.settle(id, classifyOutcome{Settled: classifySettledDelayed})
