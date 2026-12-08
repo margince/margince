@@ -65,6 +65,21 @@ export function polledRecently(
   return Boolean(bot.lastPolledAt) && !pollStopped(bot);
 }
 
+/** Why a connected bot is silent: when it last polled, that its first poll is
+ *  on its way, or that it never polled within the grace. */
+export function notPolledReason(
+  bot: Readonly<{ lastPolledAt?: string | null; pollingStopped?: boolean }>,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+): string {
+  if (bot.lastPolledAt) {
+    return t("connectors.telegramNotPolled", { date: date(bot.lastPolledAt) });
+  }
+  return pollStopped(bot)
+    ? t("connectors.telegramNeverPolled")
+    : t("connectors.telegramFirstPoll");
+}
+
 /** Whether deliveries naming the account fail their signature check. A stored
  *  message sets the server's count back to zero, so any count is current. */
 export function deliveriesRefused(account: BusinessHealth): boolean {

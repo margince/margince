@@ -138,6 +138,18 @@ export function useTelegramSetupCheck(connectionId: string) {
   });
 }
 
+/** Asks Telegram again, and reads the bots again: whether Margince polls a bot
+ *  is on its row, not in the check. */
+export function useCheckAgain(
+  check: Pick<ReturnType<typeof useTelegramSetupCheck>, "refetch">,
+): () => void {
+  const qc = useQueryClient();
+  return () => {
+    void check.refetch();
+    void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
+  };
+}
+
 /** What the check found, one step per answer, and the press that asks again. */
 export function TelegramSetupChecklist({
   check,
@@ -155,7 +167,7 @@ export function TelegramSetupChecklist({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const qc = useQueryClient();
+  const checkAgain = useCheckAgain(check);
   const steps = check.data
     ? telegramSetupSteps(check.data, stopReason, silentNote)
     : [];
@@ -183,14 +195,7 @@ export function TelegramSetupChecklist({
       )}
       <ErrorLine error={!check.isFetching && check.isError && check.error} />
       <div>
-        <Button
-          pending={check.isFetching}
-          onClick={() => {
-            void check.refetch();
-            // Whether Margince polls the bot is on its row, not in the check.
-            void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
-          }}
-        >
+        <Button pending={check.isFetching} onClick={checkAgain}>
           {t("connectors.telegramSetup.checkAgain")}
         </Button>
       </div>

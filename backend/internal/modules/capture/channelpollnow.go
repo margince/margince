@@ -11,8 +11,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// PollNow queues one bot's poll in the caller's transaction, so a bot that
-// connects or takes a new token is read before the next poll sweep.
+// PollNow queues one bot's poll in the caller's transaction. A bot that connects
+// or takes a new token is then read before the next poll sweep.
 type PollNow func(ctx context.Context, tx pgx.Tx, connection ids.UUID) error
 
 // WithPollNow returns a copy that queues a Telegram bot's poll as it connects

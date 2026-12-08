@@ -10,7 +10,6 @@ import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import { throwProblem } from "../../lib/problem";
@@ -23,12 +22,12 @@ import {
   type StepNav,
   useBaseline,
 } from "./connectors.addchannel.parts";
-import { polledRecently } from "./connectors.businesshealth";
 import {
-  botStopReason,
   notPolledReason,
-  useChannelConnections,
-} from "./connectors.telegram";
+  polledRecently,
+  pollStopped,
+} from "./connectors.businesshealth";
+import { botStopReason, useChannelConnections } from "./connectors.telegram";
 import {
   TelegramSetupChecklist,
   useTelegramSetupCheck,
@@ -42,11 +41,17 @@ type TraceEntry = components["schemas"]["CaptureTraceEntry"];
 // more often here than on the panels.
 export const LISTEN_MS = 5000;
 
-// Saving a bot queues its first poll, which Telegram answers at once. Until it
-// lands, the step reads the bot often, and for the first minute calls the wait
-// normal rather than a stopped worker.
+// Saving a bot queues its first poll, which Telegram answers at once.
 const FIRST_POLL_MS = 2000;
-const FIRST_POLL_GRACE_MS = 60_000;
+
+/** Reads a bot often while its first poll is on its way, so its setup goes on
+ *  as soon as it lands. Once the server calls the bot stopped, it stops. */
+export function useFirstPollRefetch(
+  bot: Pick<ChannelConnection, "lastPolledAt" | "pollingStopped">,
+) {
+  const waiting = !bot.lastPolledAt && !pollStopped(bot);
+  useChannelConnections(waiting ? FIRST_POLL_MS : false);
+}
 
 export function useTelegramBot() {
   const query = useChannelConnections();
@@ -163,13 +168,7 @@ function BotChecks({
   const stopReason = botStopReason(bot.status);
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const firstPoll = !bot.lastPolledAt;
-  useChannelConnections(firstPoll ? FIRST_POLL_MS : false);
-  const now = useNow(firstPoll ? FIRST_POLL_MS : 0);
-  const justSaved =
-    firstPoll &&
-    bot.updatedAt !== undefined &&
-    now - Date.parse(bot.updatedAt) < FIRST_POLL_GRACE_MS;
+  useFirstPollRefetch(bot);
   // A parked or silent poller stops messages outright. A backlog and Business
   // Mode do not stop a test message from arriving.
   const polls =
@@ -190,11 +189,9 @@ function BotChecks({
         answer?.tokenAccepted === true &&
         answer.webhookRegistered !== true && (
           <p>
-            {justSaved
-              ? t("connectors.telegramFirstPoll")
-              : notPolledReason(bot, t, (instant) =>
-                  formatDateTime(instant, locale, zone),
-                )}
+            {notPolledReason(bot, t, (instant) =>
+              formatDateTime(instant, locale, zone),
+            )}
           </p>
         )}
       {(stopReason || answer?.tokenAccepted === false) && (

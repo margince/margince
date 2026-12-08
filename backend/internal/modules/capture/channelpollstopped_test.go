@@ -15,19 +15,20 @@ func TestPollingStoppedIsJudgedOnTheServerClock(t *testing.T) {
 		name     string
 		provider string
 		status   string
-		created  time.Time
+		changed  time.Time
 		polled   *time.Time
 		want     bool
 	}{
 		{"fresh poll", ProviderTelegram, channelStatusConnected, *ago(time.Hour), ago(30 * time.Second), false},
 		{"stale poll", ProviderTelegram, channelStatusConnected, *ago(time.Hour), ago(3 * time.Minute), true},
-		{"never polled, just connected", ProviderTelegram, channelStatusConnected, *ago(time.Minute), nil, false},
-		{"never polled, connected long ago", ProviderTelegram, channelStatusConnected, *ago(time.Hour), nil, true},
+		{"never polled, just changed", ProviderTelegram, channelStatusConnected, *ago(time.Minute), nil, false},
+		{"never polled, changed long ago", ProviderTelegram, channelStatusConnected, *ago(time.Hour), nil, true},
+		{"token just replaced on an old bot", ProviderTelegram, channelStatusConnected, *ago(time.Minute), nil, false},
 		{"stale but parked", ProviderTelegram, "reauth_required", *ago(time.Hour), ago(time.Hour), false},
 		{"not a polled provider", "whatsapp", channelStatusConnected, *ago(time.Hour), nil, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			c := ChannelConnection{Provider: tc.provider, Status: tc.status, CreatedAt: tc.created, LastPolledAt: tc.polled}
+			c := ChannelConnection{Provider: tc.provider, Status: tc.status, CreatedAt: now.Add(-24 * time.Hour), UpdatedAt: tc.changed, LastPolledAt: tc.polled}
 			if got := c.PollingStopped(now); got != tc.want {
 				t.Fatalf("PollingStopped = %v, want %v", got, tc.want)
 			}

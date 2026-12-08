@@ -20,8 +20,9 @@ import (
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 )
 
-// A bot's setup waits for its first poll, so that poll asks Telegram to answer
-// at once. Every later poll holds the long poll.
+// A bot's setup waits for its first poll, so that poll asks Telegram to answer at
+// once. It holds the long poll only once that answer is empty; every later poll
+// holds it from the start.
 func TestABotsFirstPollDoesNotWaitAndItsNextPollHolds(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -37,7 +38,7 @@ func TestABotsFirstPollDoesNotWaitAndItsNextPollHolds(t *testing.T) {
 		}
 	}
 
-	if got, want := api.pollWaits(), []int{0, telegramPollTimeoutSeconds}; !slices.Equal(got, want) {
+	if got, want := api.pollWaits(), []int{0, telegramPollTimeoutSeconds, telegramPollTimeoutSeconds}; !slices.Equal(got, want) {
 		t.Fatalf("the polls asked Telegram to hold %v seconds, want %v", got, want)
 	}
 }
@@ -60,14 +61,14 @@ func TestAReplacedTokensFirstPollDoesNotWait(t *testing.T) {
 		t.Fatalf("the poll after the swap: %v", err)
 	}
 
-	if got, want := api.pollWaits(), []int{0, 0}; !slices.Equal(got, want) {
+	if got, want := api.pollWaits(), []int{0, telegramPollTimeoutSeconds, 0, telegramPollTimeoutSeconds}; !slices.Equal(got, want) {
 		t.Fatalf("the polls asked Telegram to hold %v seconds, want %v", got, want)
 	}
 }
 
-// Connecting a bot queues its poll in the connect's own transaction, and
-// replacing its token while that poll waits queues no second one: two polls of
-// one bot would take each other's updates.
+// Connecting a bot queues its poll in the connect's own transaction. Replacing
+// its token while that poll waits queues no second one, because two polls of one
+// bot would take each other's updates.
 func TestConnectingABotQueuesItsPollOnce(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)

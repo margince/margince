@@ -17,6 +17,7 @@ import {
   bot,
   button,
   copy,
+  type FakeServer,
   fakeServer,
   findButton,
   healthySetup,
@@ -36,6 +37,10 @@ afterEach(() => {
 const botConnected = copy("addChannel.bot.connected", {
   username: bot.channelLabel,
 });
+
+// How often the flow read the bots, which is where Margince's polls show.
+const botReads = (server: FakeServer) =>
+  server.readPaths.filter((path) => path === "/channel-connections").length;
 
 describe("connecting a Telegram bot", () => {
   it("takes the token in the existing connect dialog", async () => {
@@ -86,51 +91,46 @@ describe("connecting a Telegram bot", () => {
     expect(nextButton()).toBeDisabled();
   });
 
-  it("calls a just-saved bot's wait for its first poll normal, and goes on once Check again finds it polled", async () => {
-    const saved = {
-      ...bot,
-      lastPolledAt: null,
-      updatedAt: new Date().toISOString(),
-    };
-    const server = fakeServer({ bots: [saved] });
-    const { user } = mountDialog(server, "bot");
+  it("calls the wait for a bot's first poll normal while the server does", async () => {
+    const { user } = mountDialog(
+      fakeServer({
+        bots: [{ ...bot, lastPolledAt: null, pollingStopped: false }],
+      }),
+      "bot",
+    );
     await user.click(await screen.findByText(botConnected).then(nextButton));
     expect(
       await screen.findByText(en["connectors.telegramFirstPoll"]),
     ).toBeVisible();
     expect(screen.queryByText(en["connectors.telegramNeverPolled"])).toBeNull();
     expect(nextButton()).toBeDisabled();
-    server.bots = [{ ...saved, lastPolledAt: new Date().toISOString() }];
-    await user.click(button("connectors.telegramSetup.checkAgain"));
-    await waitFor(() => expect(nextButton()).toBeEnabled());
   });
 
-  it("asks for the worker once a minute has passed with no first poll", async () => {
-    const saved = new Date(Date.now() - 2 * 60_000).toISOString();
-    const server = fakeServer({
-      bots: [{ ...bot, lastPolledAt: null, updatedAt: saved }],
-    });
+  it("asks for the worker once the server calls the first poll late, and reads the bot again on Check again", async () => {
+    const late = { ...bot, lastPolledAt: null, pollingStopped: true };
+    const server = fakeServer({ bots: [late] });
     const { user } = mountDialog(server, "bot");
     await user.click(await screen.findByText(botConnected).then(nextButton));
     expect(
       await screen.findByText(en["connectors.telegramNeverPolled"]),
     ).toBeVisible();
     expect(nextButton()).toBeDisabled();
+    const before = botReads(server);
+    server.bots = [{ ...bot, pollingStopped: false }];
+    await user.click(button("connectors.telegramSetup.checkAgain"));
+    await waitFor(() => expect(botReads(server)).toBeGreaterThan(before));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
   });
 
   it("reads a bot waiting for its first poll again within seconds", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      const saved = {
-        ...bot,
-        lastPolledAt: null,
-        updatedAt: new Date().toISOString(),
-      };
-      const server = fakeServer({ bots: [saved] });
+      const waiting = { ...bot, lastPolledAt: null, pollingStopped: false };
+      const server = fakeServer({ bots: [waiting] });
       const { user } = mountDialog(server, "bot");
       await user.click(await screen.findByText(botConnected).then(nextButton));
       await screen.findByText(en["connectors.telegramFirstPoll"]);
-      server.bots = [{ ...saved, lastPolledAt: new Date().toISOString() }];
+      server.bots = [{ ...bot, pollingStopped: false }];
       await act(() => vi.advanceTimersByTimeAsync(2500));
       await waitFor(() => expect(nextButton()).toBeEnabled());
     } finally {
@@ -402,6 +402,61 @@ describe("before a Telegram account links the bot", () => {
     ).toBeVisible();
     expect(screen.getByText(/has not polled this bot since/)).toBeVisible();
     expect(nextButton()).toBeDisabled();
+  });
+
+  it("calls the wait for a bot's first poll normal before the account links it", async () => {
+    mountDialog(
+      fakeServer({
+        bots: [{ ...bot, lastPolledAt: null, pollingStopped: false }],
+      }),
+      "account",
+    );
+    expect(
+      await screen.findByText(en["connectors.telegramFirstPoll"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  it("reads the bot again when Check again is pressed before the account links it", async () => {
+    const server = fakeServer({
+      bots: [{ ...bot, lastPolledAt: null, pollingStopped: true }],
+    });
+    const { user } = mountDialog(server, "account");
+    expect(
+      await screen.findByText(en["connectors.telegramNeverPolled"]),
+    ).toBeVisible();
+    const before = botReads(server);
+    server.bots = [{ ...bot, pollingStopped: false }];
+    const [botCheck] = screen.getAllByRole("button", {
+      name: en["connectors.telegramSetup.checkAgain"],
+    });
+    await user.click(botCheck);
+    await waitFor(() => expect(botReads(server)).toBeGreaterThan(before));
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.botOk", { username: bot.channelLabel }),
+      ),
+    ).toBeVisible();
+  });
+
+  it("reads a bot waiting for its first poll again within seconds before the account links it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const server = fakeServer({
+        bots: [{ ...bot, lastPolledAt: null, pollingStopped: false }],
+      });
+      mountDialog(server, "account");
+      await screen.findByText(en["connectors.telegramFirstPoll"]);
+      server.bots = [{ ...bot, pollingStopped: false }];
+      await act(() => vi.advanceTimersByTimeAsync(2500));
+      expect(
+        await screen.findByText(
+          copy("addChannel.account.botOk", { username: bot.channelLabel }),
+        ),
+      ).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("asks for Business Mode and checks it again on request", async () => {

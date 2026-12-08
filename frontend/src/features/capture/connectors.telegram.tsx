@@ -31,7 +31,7 @@ import {
   channelConnectionsNotConfigured,
 } from "./channelconfiguration";
 import { BotEntity } from "./connectors.botentity";
-import { pollStopped } from "./connectors.businesshealth";
+import { notPolledReason, pollStopped } from "./connectors.businesshealth";
 import {
   ChannelSetUpRow,
   ChannelUnavailableRow,
@@ -79,17 +79,6 @@ export function botStopReason(
   status: ChannelConnection["status"],
 ): MessageKey | undefined {
   return TELEGRAM_STOP_REASON[status];
-}
-
-/** Why a connected bot is silent: when it last polled, or that it never has. */
-export function notPolledReason(
-  bot: Pick<ChannelConnection, "lastPolledAt">,
-  t: ReturnType<typeof useT>,
-  date: (instant: string) => string,
-): string {
-  return bot.lastPolledAt
-    ? t("connectors.telegramNotPolled", { date: date(bot.lastPolledAt) })
-    : t("connectors.telegramNeverPolled");
 }
 
 const BOT_MARK: Readonly<Record<BotProvider, LucideIcon>> = {

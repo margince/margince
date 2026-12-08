@@ -104,6 +104,8 @@ export type FakeServer = {
   activity: TraceEntry[];
   /** "METHOD /path" of every write, in order. */
   writes: string[];
+  /** The path of every read, in order. */
+  readPaths: string[];
 };
 
 export const ZALO_OA_NAME = "Demo Shop";
@@ -123,6 +125,7 @@ export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
     zaloWebhook: `${WEBHOOK}/zalo-oa`,
     activity: [],
     writes: [],
+    readPaths: [],
     ...overrides,
   };
 }
@@ -240,6 +243,7 @@ export function installServer(server: FakeServer) {
     vi.fn(async (request: Request) => {
       const path = new URL(request.url).pathname.replace(/^\/v1/, "");
       if (request.method === "GET") {
+        server.readPaths.push(path);
         return reads(server, path) ?? refused(404, "not_found");
       }
       server.writes.push(`${request.method} ${path}`);
