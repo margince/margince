@@ -182,6 +182,10 @@ func Groups() []Group {
 		// claim's change. Its own group because it writes on both sides, and a
 		// projection's backlog must not leave a kept commitment reading as owed.
 		{Name: "cg:commitment-settle", Streams: forEntities(activityStreamEntity, contactStreamEntity), Types: CommitmentSettleTypes},
+		// Wakes calendar delivery the moment a booking, move or cancel commits,
+		// while someone waits on the meeting page. Its own group so no other
+		// activity consumer's backlog can hold that page on "being cancelled".
+		{Name: "cg:meeting-delivery-wake", Streams: forEntities(activityStreamEntity), Types: MeetingDeliveryWakeTypes},
 		// The AI-activity projection (ai_task_run): what the rail and the
 		// activity feed read. Its own group because a projection backlog must
 		// not be able to stall anything that spends money or moves a record,

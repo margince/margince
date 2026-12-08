@@ -372,7 +372,7 @@ test("meeting settings shows the reusable link, saves hours, and previews a paus
   // Berlin, so it runs past the 31-day bound and takes two.
   await expect.poll(() => availability.length).toBe(3);
   const slot = page
-    .locator(".bookguest-times .meeting-day-times button")
+    .locator(".bookguest-times .meeting-day-parts button")
     .first();
   await expect(slot).toBeVisible();
   expect(availability).toEqual([

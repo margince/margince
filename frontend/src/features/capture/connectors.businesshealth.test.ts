@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { translate, translatePlural, type useT } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
+  awaitingFirstPoll,
   businessAccountProgress,
   businessAccountState,
   deliveriesRefused,
   filingDelayed,
+  notPolledReason,
   polledRecently,
   pollStopped,
   refusalReason,
@@ -278,6 +280,35 @@ describe("bot poll health", () => {
   it("never calls a bot polled that has no poll on record", () => {
     expect(polledRecently({ pollingStopped: false })).toBe(false);
     expect(pollStopped({})).toBe(false);
+  });
+  it("waits for a first poll only while the bot is connected and the server calls the wait normal", () => {
+    const fresh = { status: "connected", lastPolledAt: null };
+    expect(awaitingFirstPoll({ ...fresh, pollingStopped: false })).toBe(true);
+    expect(awaitingFirstPoll({ ...fresh, pollingStopped: true })).toBe(false);
+    expect(awaitingFirstPoll({ ...fresh, status: "reauth_required" })).toBe(
+      false,
+    );
+    expect(
+      awaitingFirstPoll({ ...fresh, lastPolledAt: "2026-01-01T00:00:00Z" }),
+    ).toBe(false);
+  });
+
+  it("says why a bot is silent: its last poll, a first poll on its way, or none", () => {
+    const say: ReturnType<typeof useT> = (key, params) =>
+      translate("en", key, params);
+    expect(
+      notPolledReason(
+        { lastPolledAt: "then", pollingStopped: true },
+        say,
+        String,
+      ),
+    ).toBe(en["connectors.telegramNotPolled"].replace("{date}", "then"));
+    expect(notPolledReason({ pollingStopped: false }, say, String)).toBe(
+      en["connectors.telegramFirstPoll"],
+    );
+    expect(notPolledReason({ pollingStopped: true }, say, String)).toBe(
+      en["connectors.telegramNeverPolled"],
+    );
   });
 });
 

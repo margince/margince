@@ -7,6 +7,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -144,6 +145,26 @@ func TestListFoldersDescendsIntoChildFolders(t *testing.T) {
 	}
 	if byID["inbox"] != "Posteingang" || byID["sent"] != "Gesendet" {
 		t.Fatalf("root folders = %+v, want them offered unqualified", byID)
+	}
+}
+
+// ListChildFolders starts at the folder it is given and names each folder by
+// its path below it, so nothing outside that folder is listed.
+func TestListChildFoldersWalksFromTheFolderItIsGiven(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/me/mailFolders/archive/childFolders", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]any{"value": []map[string]any{{"id": "y", "displayName": "2024", "childFolderCount": 1}}})
+	})
+	mux.HandleFunc("/me/mailFolders/y/childFolders", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, map[string]any{"value": []map[string]any{{"id": "c", "displayName": "Clients"}}})
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	got, partial, err := NewAPI(srv.Client(), srv.URL).ListChildFolders(context.Background(), "access-1", "archive")
+	want := []connector.NamedContainer{{ID: "y", Name: "2024"}, {ID: "c", Name: "2024/Clients"}}
+	if err != nil || partial || !slices.Equal(got, want) {
+		t.Fatalf("got %+v, partial %v, %v; want %+v, complete", got, partial, err, want)
 	}
 }
 

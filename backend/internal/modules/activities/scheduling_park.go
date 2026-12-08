@@ -65,7 +65,7 @@ func isCalendarNotConnected(err error) bool {
 func pendingFor(command string) string {
 	switch command {
 	case invitationUpdate:
-		return "rescheduling"
+		return invitationRescheduling
 	case invitationCancel:
 		return invitationCanceling
 	}

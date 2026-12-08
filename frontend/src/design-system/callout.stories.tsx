@@ -268,6 +268,19 @@ export const Prose: Story = {
   ),
 };
 
+/** Work still running elsewhere: the turning mark in place of the glyph.
+ * The body says what is happening, so a long wait reads as progress. */
+export const Busy: Story = {
+  render: () => (
+    <Callout tone="info" kind="event" busy title="Canceling your meeting…">
+      <p>
+        Margince is removing it from your calendar and telling your guest. This
+        usually takes a few seconds.
+      </p>
+    </Callout>
+  ),
+};
+
 /** Three paragraphs deep, where the icon has to stay on the heading's first
  * line rather than drifting to the middle of the box as the body grows. */
 export const LongContent: Story = {

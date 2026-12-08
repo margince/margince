@@ -51,6 +51,7 @@ var returningRow = regexp.MustCompile(`(?i)\bRETURNING\b`)
 // right not to look, each saying why. A reason describes the act, not the
 // missing check.
 var declinedWriteIsSilent = gatekit.Waive(map[string]string{
+	"backend/internal/modules/capture/channelpoll.go:RecordChannelPoll":                          "stamping a poll time only while the row names the token that was polled: no match means the token was replaced mid-poll, and the new token must not read as polled until a poll of it lands",
 	"backend/internal/modules/capture/chatasker.go:ask":                                          "a sent question clears only its obsolete permission error; no match means the error was already cleared or another error replaced it, and the accepted question remains sent",
 	"backend/internal/compose/weekly/weeklymovement.go:freezeMovement":                           "freezing a week's bars once (outlook_movement IS NULL): a retried job finds the bars the first run froze and keeps them, because a second write would replace a record the review has already shown",
 	"backend/internal/modules/approvals/failureack.go:AcknowledgeEffectFailure":                  "writing the lapse a sweep has not yet recorded, only for a decider's own unredeemed row past its window: a row already marked, or not lapsed, is the common case, and the locked read that follows decides what the caller is told",
