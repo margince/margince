@@ -180,15 +180,13 @@ export function PlanRun({
   ]);
   const questionCites = firstCitations(plan.questions.map((q) => q.evidence));
   const opens = { onOpenRecord, onOpenEmail };
-  let step = 0;
-  const number = () => {
-    step += 1;
-    return (
-      <span className="mb-n" aria-hidden="true">
-        {formatNumber(step, locale)}
-      </span>
-    );
-  };
+  // Steps count from the opening, which is first when the plan has one.
+  const first = plan.opening ? 2 : 1;
+  const number = (step: number) => (
+    <span className="mb-n" aria-hidden="true">
+      {formatNumber(step, locale)}
+    </span>
+  );
   return (
     <section>
       <Heading size="small" as="h3" className="mb-h">
@@ -197,7 +195,7 @@ export function PlanRun({
       <ol className="mb-run" data-by={plan.generated_by}>
         {plan.opening && (
           <li>
-            {number()}
+            {number(1)}
             <div>
               <Mark tone={tone} as="h4">
                 {t("contact.meeting.openWith")}
@@ -211,7 +209,7 @@ export function PlanRun({
         )}
         {plan.questions.map((question, index) => (
           <li key={question.ask}>
-            {number()}
+            {number(first + index)}
             <div>
               {index === 0 && (
                 <Mark tone={tone} as="h4">
@@ -235,7 +233,7 @@ export function PlanRun({
         ))}
         {plan.top_risk && (
           <li>
-            {number()}
+            {number(first + plan.questions.length)}
             <div>
               {/* A composed plan's watch-out takes the warning ink; a model's
                   keeps the writer's, like every other label it wrote. */}
