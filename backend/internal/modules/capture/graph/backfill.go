@@ -14,6 +14,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 
 	"golang.org/x/sync/semaphore"
@@ -83,15 +84,20 @@ func (c *Connector) EstimateBackfill(ctx context.Context, auth connector.Auth, a
 		return connector.BackfillEstimate{}, err
 	}
 	return authorized(ctx, c, st, func(refreshed oauthflow.TokenRefresh) (connector.BackfillEstimate, error) {
-		present, err := c.historyFolderIDs(ctx, refreshed.AccessToken)
+		folders, err := c.historyFolderRefs(ctx, refreshed.AccessToken)
 		if err != nil {
 			return connector.BackfillEstimate{}, err
 		}
-		count, err := c.api.EstimateAfter(ctx, refreshed.AccessToken, after, c.presentNames(present))
-		if err != nil {
-			return connector.BackfillEstimate{}, err
+		var est connector.BackfillEstimate
+		for _, folder := range folders {
+			count, err := c.api.CountAfter(ctx, refreshed.AccessToken, after, folder.ID)
+			if err != nil {
+				return connector.BackfillEstimate{}, err
+			}
+			est.Messages += count
+			est.Folders = append(est.Folders, connector.FolderCount{Name: folderLabel(folder.Name), Count: count})
 		}
-		return connector.BackfillEstimate{Messages: count}, nil
+		return est, nil
 	})
 }
 
@@ -189,13 +195,14 @@ func (c *Connector) historyFolderList() []string {
 	return c.historyFolders
 }
 
-// historyFolderIDs maps each history folder's opaque id to its well-known name.
-// An extra folder the mailbox lacks is left out. A missing synced folder stops
-// the page, because Sent Items is the proof the owner sent mail.
-func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[string]string, error) {
-	list := c.historyFolderList()
-	out := make(map[string]string, len(list))
-	for _, folder := range list {
+// historyFolderRefs lists the folders the preview counts and the walk reads, in
+// history order, each as its opaque id and its well-known name. Archive's
+// subfolders follow it under their path, because Graph files a message in the
+// subfolder, not in Archive. An extra folder the mailbox lacks is left out.
+// A missing synced folder stops the page, since Sent Items proves the owner sent mail.
+func (c *Connector) historyFolderRefs(ctx context.Context, access string) ([]connector.NamedContainer, error) {
+	var out []connector.NamedContainer
+	for _, folder := range c.historyFolderList() {
 		id, err := c.api.FolderID(ctx, access, folder)
 		if errors.Is(err, errFolderAbsent) && !slices.Contains(syncedFolders[:], folder) {
 			continue
@@ -203,23 +210,66 @@ func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[st
 		if err != nil {
 			return nil, err
 		}
-		out[id] = folder
+		out = append(out, connector.NamedContainer{ID: id, Name: folder})
+		if folder != FolderArchive {
+			continue
+		}
+		children, err := c.archiveChildren(ctx, access, id)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, children...)
 	}
 	return out, nil
 }
 
-// presentNames lists the history folders found, in history order.
-func (c *Connector) presentNames(found map[string]string) []string {
-	var out []string
-	for _, folder := range c.historyFolderList() {
-		for _, name := range found {
-			if name == folder {
-				out = append(out, folder)
-				break
-			}
+// archiveChildren finds the descendants of the Archive folder in the mailbox's
+// folder tree, named by their path below it.
+func (c *Connector) archiveChildren(ctx context.Context, access, archiveID string) ([]connector.NamedContainer, error) {
+	all, _, err := c.api.ListFolders(ctx, access)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(all, func(f connector.NamedContainer) bool { return f.ID == archiveID })
+	if i < 0 {
+		return nil, nil
+	}
+	prefix := all[i].Name + "/"
+	var out []connector.NamedContainer
+	for _, f := range all {
+		if rest, ok := strings.CutPrefix(f.Name, prefix); ok {
+			out = append(out, connector.NamedContainer{ID: f.ID, Name: FolderArchive + "/" + rest})
 		}
 	}
-	return out
+	return out, nil
+}
+
+// folderLabel is what the preview calls a folder: the well-known names read as
+// the owner knows them, and a subfolder keeps its path.
+func folderLabel(name string) string {
+	switch name {
+	case folderInbox:
+		return "Inbox"
+	case folderSent:
+		return "Sent Items"
+	}
+	if rest, ok := strings.CutPrefix(name, FolderArchive); ok {
+		return "Archive" + rest
+	}
+	return name
+}
+
+// historyFolderIDs maps each history folder's opaque id to its name.
+func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[string]string, error) {
+	list, err := c.historyFolderRefs(ctx, access)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(list))
+	for _, folder := range list {
+		out[folder.ID] = folder.Name
+	}
+	return out, nil
 }
 
 // backfillOne settles one listed message from its fetched MIME. Its bool is the

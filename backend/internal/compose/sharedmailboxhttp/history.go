@@ -81,6 +81,7 @@ func (h History) Preview(w http.ResponseWriter, r *http.Request, id crmcontracts
 			EstimatedMessages: counted.Messages,
 			ComputedAt:        time.Now().UTC(),
 			AfterDate:         &types.Date{Time: counted.AfterDate},
+			Folders:           costestimate.FolderCounts(counted.Folders),
 		}
 		if counted.Floor {
 			floor := true

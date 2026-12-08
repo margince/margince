@@ -40722,6 +40722,14 @@ type AvailableModelList struct {
 // AvailableModelListUnavailable Why the list is empty, when it is. Absent means the vendor answered. `no_key`: the vendor takes a credential and holds none. `profile_forbids`: the deployment profile does not permit reaching this vendor, so asking would be the egress the profile exists to prevent. `not_published`: this adapter, or the decision endpoint's host, publishes no list. `unreachable`: the vendor was asked and did not answer. `no_endpoint`: the provider has no host set, so there is no address to ask; or, for a `model` probe, the location does not serve that model.
 type AvailableModelListUnavailable string
 
+// BackfillFolderCount defines model for BackfillFolderCount.
+type BackfillFolderCount struct {
+	Count int `json:"count"`
+
+	// Name The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`.
+	Name string `json:"name"`
+}
+
 // BackfillPreview The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.
 type BackfillPreview struct {
 	// AfterDate Calendar day of the preview query boundary; time within that day remains provider-specific. Omitted for none. Starting later recalculates the rolling window.
@@ -40745,6 +40753,9 @@ type BackfillPreview struct {
 
 	// EstimatedMessages Provider-side message count for the window. Read `estimate_is_floor` before presenting it: the two providers answer different KINDS of number.
 	EstimatedMessages int `json:"estimated_messages"`
+
+	// Folders The provider folders this count covers, each with its own count; the counts add up to `estimated_messages`. Absent where the provider counts the mailbox as a whole.
+	Folders *[]BackfillFolderCount `json:"folders,omitempty"`
 
 	// InternalMail A separate internal-mail import is allowed only within this administrator-authorized scope and only after the mailbox owner explicitly selects it when starting.
 	InternalMail *InternalMailHistoryPreview `json:"internal_mail,omitempty"`
