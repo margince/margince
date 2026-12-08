@@ -15804,6 +15804,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "auto.template.post_meeting_recap.name": "Soạn email tiếp theo sau cuộc họp",
   "auto.template.post_meeting_recap.description":
     "Soạn email tiếp theo khi cuộc họp với khách hàng đã diễn ra và có ghi chú dùng được. Bản nháp chờ một đồng nghiệp và quy tắc không bao giờ tự gửi.",
+  "auto.template.chat_conversation.name": "Phân công cuộc trò chuyện mới",
+  "auto.template.chat_conversation.description":
+    "Giao mỗi cuộc trò chuyện mới của tài khoản nhắn tin doanh nghiệp cho một thành viên nhóm đọc có thể nhận, kèm hạn xử lý. Cuộc trò chuyện không ai nhận được sẽ ở hàng chưa giao, không có hạn. Thiết lập từ dòng của tài khoản.",
+  "auto.param.chatAccount": "Tài khoản nhắn tin",
   "auto.template.website_inquiry.name": "Xử lý yêu cầu từ trang web",
   "auto.template.website_inquiry.description":
     "Chuyển các yêu cầu đã tiếp nhận từ trang web và giao cho một đồng nghiệp một việc để trả lời mỗi yêu cầu.",
@@ -20040,6 +20044,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "inquiry.pausedConversionWarning":
     "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Nếu lưu ở trạng thái tạm dừng, yêu cầu mới sẽ chưa có việc tự động cho đến khi bạn bật kế hoạch.",
   "inquiry.savePaused": "Lưu và tạm dừng",
+  "chatplan.menu": "Xử lý cuộc trò chuyện",
+  "chatplan.defaultName": "Xử lý cuộc trò chuyện · {name}",
+  "chatplan.mode": "Ai xử lý cuộc trò chuyện mới?",
+  "chatplan.keepOwner":
+    "Nếu khách hàng đã được giao cho một đồng nghiệp đọc tài khoản này và nhận được việc, đồng nghiệp đó giữ các cuộc trò chuyện. Khách hàng chưa được giao sẽ được giao cho đồng nghiệp đã chọn khi đồng nghiệp đó nhận việc trả lời.",
+  "chatplan.coordinatorHint":
+    "Nhận việc trả lời khi cả đồng nghiệp phụ trách khách hàng lẫn các đồng nghiệp đã chọn đều không nhận được. Nếu điều phối viên cũng không nhận được, việc sẽ ở hàng chưa giao.",
+  "chatplan.dueDays": "Số ngày lịch sau tin nhắn",
+  "chatplan.readersOnly": "Chỉ chọn được thành viên của nhóm đọc {team}.",
+  "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",
   "inquiry.enable": "Bật cách xử lý này",
   "inquiry.futureOnly":
     "Yêu cầu hiện có được giữ nguyên. Cách này áp dụng cho các lần gửi được tiếp nhận từ nay.",

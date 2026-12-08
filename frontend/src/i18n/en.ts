@@ -16140,6 +16140,10 @@ export const en = {
   "auto.template.post_meeting_recap.name": "Draft a follow-up after a meeting",
   "auto.template.post_meeting_recap.description":
     "Drafts a follow-up once a customer meeting is held and has usable notes. The draft waits for a colleague and is never sent by the rule.",
+  "auto.template.chat_conversation.name": "Hand out new chat conversations",
+  "auto.template.chat_conversation.description":
+    "Gives each new conversation of a business messaging account to a reader of the account who can take it, with a due date. A conversation nobody can take waits unassigned, with no due date. Set it up from the account’s row.",
+  "auto.param.chatAccount": "Messaging account",
   "auto.template.website_inquiry.name": "Handle website inquiries",
   "auto.template.website_inquiry.description":
     "Routes accepted website inquiries and gives a colleague one task to answer each request.",
@@ -20350,6 +20354,17 @@ export const en = {
   "inquiry.pausedConversionWarning":
     "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
   "inquiry.savePaused": "Save paused",
+  "chatplan.menu": "Conversation handling",
+  "chatplan.defaultName": "Conversation handling · {name}",
+  "chatplan.mode": "Who handles new conversations?",
+  "chatplan.keepOwner":
+    "A customer’s owner who reads this account and can take the task keeps their conversations. A customer with no owner gets the chosen colleague as owner when that colleague takes the task.",
+  "chatplan.coordinatorHint":
+    "Gets the reply task when neither the customer’s owner nor a chosen colleague can take it. If the coordinator cannot take it either, it waits unassigned.",
+  "chatplan.dueDays": "Calendar days after the message",
+  "chatplan.readersOnly":
+    "Only members of the reader team {team} can be picked.",
+  "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":
     "Existing inquiries stay as they are. This handles future accepted submissions.",

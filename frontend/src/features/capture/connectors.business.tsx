@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type UseMutationResult,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type LucideIcon, MessageCircle, MessagesSquare } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
-import { ConfirmModal } from "../../design-system/confirmmodal";
 import { OverflowMenu } from "../../design-system/overflowmenu";
 import {
   Panel,
@@ -27,7 +22,6 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
-import { problemMessageOf } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { AddChannelDialog, useSetUpFocus } from "./connectors.addchannel";
 import type { CustomerChannel } from "./connectors.addchannel.model";
@@ -43,6 +37,7 @@ import {
 import {
   BusinessCredentialsDialog,
   BusinessReadersDialog,
+  DisconnectAccountDialog,
 } from "./connectors.businessdialogs";
 import {
   businessAccountProgress,
@@ -62,6 +57,11 @@ import {
   useCaptureToggle,
   useConnectionWriting,
 } from "./connectors.channelrows";
+import {
+  ConversationHandlingDialog,
+  type PlanAccount,
+  planOpener,
+} from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
 import { WhatsAppSignupLanding } from "./connectors.whatsappsignup";
@@ -154,6 +154,7 @@ function BusinessAccountsBody({
   const [settingUp, setSettingUp] = useState<BusinessAccount | null>(null);
   const [replacing, setReplacing] = useState<BusinessAccount | null>(null);
   const [changing, setChanging] = useState<BusinessAccount | null>(null);
+  const [planning, setPlanning] = useState<PlanAccount | null>(null);
   const [disconnecting, setDisconnecting] = useState<BusinessAccount | null>(
     null,
   );
@@ -206,6 +207,9 @@ function BusinessAccountsBody({
               const canManage =
                 canChange &&
                 ["connected", "reauth_required"].includes(account.status);
+              const teamName =
+                teams.find((team) => team.id === account.readerTeamId)?.name ??
+                t("sharedMailboxes.unknownTeam");
               return (
                 <BusinessAccountRow
                   key={account.id}
@@ -230,11 +234,15 @@ function BusinessAccountsBody({
                   onCredentials={
                     canManage ? () => setReplacing(account) : undefined
                   }
-                  teamName={
-                    teams.find((team) => team.id === account.readerTeamId)
-                      ?.name ?? t("sharedMailboxes.unknownTeam")
-                  }
+                  teamName={teamName}
                   onReaders={canManage ? () => setChanging(account) : undefined}
+                  onPlan={planOpener(
+                    canManage,
+                    account,
+                    account.name,
+                    teamName,
+                    setPlanning,
+                  )}
                   onDisconnect={
                     canDisconnect && account.status !== "disconnected"
                       ? () => {
@@ -287,6 +295,12 @@ function BusinessAccountsBody({
         teams={teams}
         onDone={refresh}
       />
+      {planning && (
+        <ConversationHandlingDialog
+          account={planning}
+          onClose={() => setPlanning(null)}
+        />
+      )}
       {changing && (
         <BusinessReadersDialog
           teams={teams}
@@ -306,40 +320,6 @@ function BusinessAccountsBody({
   );
 }
 
-function DisconnectAccountDialog({
-  account,
-  disconnect,
-  returnFocusTo,
-  onClose,
-}: Readonly<{
-  account: BusinessAccount | null;
-  disconnect: UseMutationResult<unknown, Error, BusinessAccount>;
-  returnFocusTo: () => HTMLElement | null;
-  onClose: () => void;
-}>) {
-  const t = useT();
-  return (
-    <ConfirmModal
-      open={account !== null}
-      // A removed account takes its row and menu with it once the list reloads.
-      returnFocusTo={returnFocusTo}
-      onClose={onClose}
-      title={t("connectors.business.disconnectTitle", {
-        name: account?.name ?? "",
-      })}
-      confirmLabel={t("connectors.disconnect")}
-      confirmVariant="danger"
-      pending={disconnect.isPending}
-      error={disconnect.isError ? problemMessageOf(disconnect.error, t) : null}
-      onConfirm={() => {
-        if (account) disconnect.mutate(account);
-      }}
-    >
-      <p>{t("connectors.business.disconnectHelp")}</p>
-    </ConfirmModal>
-  );
-}
-
 function BusinessAccountRow({
   account,
   mark,
@@ -347,6 +327,7 @@ function BusinessAccountRow({
   capture,
   teamName,
   onReaders,
+  onPlan,
   onDisconnect,
   onSetup,
   checkable,
@@ -364,6 +345,8 @@ function BusinessAccountRow({
   capture?: CaptureToggle;
   teamName: string;
   onReaders?: () => void;
+  /** Opens the account's conversation handling. */
+  onPlan?: () => void;
   onDisconnect?: () => void;
   onSetup: () => void;
   /** The provider offers Check setup, which asks Meta about the number again. */
@@ -437,6 +420,11 @@ function BusinessAccountRow({
             {onReaders && (
               <Button aria-haspopup="dialog" onClick={onReaders}>
                 {t("connectors.tgbiz.changeReaders")}
+              </Button>
+            )}
+            {onPlan && (
+              <Button aria-haspopup="dialog" onClick={onPlan}>
+                {t("chatplan.menu")}
               </Button>
             )}
             {onCredentials && !credentialsFirst && (

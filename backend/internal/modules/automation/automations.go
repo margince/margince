@@ -41,6 +41,7 @@ type AutomationStore struct {
 	// lists answers whether the lists a list rule names exist for its author.
 	lists            Lists
 	inquiries        InquiryRouting
+	chats            ChatConversations
 	stages           StageLookup
 	quiet            QuietPopulationScan
 	previewAuthority authz.Resolver
@@ -241,6 +242,7 @@ func (s *AutomationStore) Create(ctx context.Context, in CreateAutomationInput) 
 	if err := entry.Validate(in.Params); err != nil {
 		return Automation{}, err
 	}
+	in.Params = canonicalChatAccount(in.Key, in.Params)
 	if err := s.validateRefs(ctx, entry, in.Params); err != nil {
 		return Automation{}, err
 	}
@@ -259,6 +261,9 @@ func (s *AutomationStore) Create(ctx context.Context, in CreateAutomationInput) 
 
 	var a Automation
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := claimChatAccountTx(ctx, tx, in.Key, in.Params); err != nil {
+			return err
+		}
 		setter, err := agentSetterOf(ctx, tx)
 		if err != nil {
 			return err
@@ -372,7 +377,7 @@ func (s *AutomationStore) checkedUpdate(ctx context.Context, tx pgx.Tx, before A
 	var paramsJSON []byte
 	if in.Params != nil {
 		var err error
-		if paramsJSON, err = json.Marshal(in.Params); err != nil {
+		if paramsJSON, err = json.Marshal(canonicalChatAccount(before.Key, in.Params)); err != nil {
 			return nil, nil, err
 		}
 	}
