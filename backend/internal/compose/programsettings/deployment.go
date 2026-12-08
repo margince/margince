@@ -52,7 +52,7 @@ var (
 	MCPUnusedClientLimit = config.Define(config.Spec[int]{
 		Key: "mcp.client_registration.unused_limit", Env: "MARGINCE_MCP_CLIENT_REGISTRATION_UNUSED_LIMIT", Type: config.Int,
 		Default: config.Some(identity.DefaultUnusedDynamicClientCap), Validate: atLeastOne, Roles: apiOnly,
-		Doc: "Most clients that AI tools made themselves (at /oauth/register or by a metadata document) and that no sign-in has used yet; a new one past it removes the oldest such client.",
+		Doc: "Most clients that AI tools made themselves (at /oauth/register or by a metadata document) and that no sign-in has used yet; a new one past it removes the oldest such client over an hour old. While none is that old, up to twice this many may wait, and a further one is refused with 429.",
 	})
 	MCPUnusedClientRetention = config.Define(config.Spec[time.Duration]{
 		Key: "mcp.client_registration.unused_retention", Env: "MARGINCE_MCP_CLIENT_REGISTRATION_UNUSED_RETENTION", Type: config.Duration,

@@ -23,8 +23,8 @@ export const PublicSlotsOfferedDark: Story = {
   ...PublicSlotsOffered,
   globals: { theme: "dark" },
 };
-// A whole working day at 15-minute steps, the length that made one button per
-// row run far below the month: the times sit in Morning and Afternoon groups.
+// A whole working day at 15-minute steps. One button per row ran far below the
+// month at this length, so the times sit in Morning and Afternoon groups.
 const fullDay = Array.from({ length: 33 }, (_, step) => {
   const start = Date.parse("2026-10-05T09:00:00Z") + step * 15 * 60000;
   return {

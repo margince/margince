@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -106,6 +107,11 @@ func (h Handlers) oauthRegister(w http.ResponseWriter, r *http.Request) {
 	err = h.svc.db.Tx(ctx, func(tx pgx.Tx) error {
 		return insertDynamicClient(ctx, tx, h.unusedDynamicClientLimit(), clientID, req)
 	})
+	if errors.Is(err, errSelfMadeClientsFull) {
+		w.Header().Set("Retry-After", strconv.Itoa(selfMadeClientsFullRetryAfter))
+		oauthError(w, http.StatusTooManyRequests, oauthErrTemporarilyUnavailable, selfMadeClientsFullDescription)
+		return
+	}
 	if errors.Is(err, database.ErrNoWorkspace) {
 		// Registration is per tenant; the request's host resolved to none.
 		oauthError(w, http.StatusBadRequest, "invalid_request", "no workspace resolved for this request")
@@ -202,7 +208,9 @@ func (h Handlers) validateAuthorize(r *http.Request, q url.Values) (authorizeReq
 	if !methods.MetadataDocument && cimdClientID(req.ClientID) == nil {
 		return authorizeRequest{}, oauthErrUnauthorizedClient, refusedMethodDescription
 	}
-	if err := h.svc.resolveCIMDClient(ctx, req.ClientID, h.unusedDynamicClientLimit()); err != nil && !errors.Is(err, errNotCIMD) {
+	if err := h.svc.resolveCIMDClient(ctx, req.ClientID, h.unusedDynamicClientLimit()); errors.Is(err, errSelfMadeClientsFull) {
+		return authorizeRequest{}, oauthErrTemporarilyUnavailable, selfMadeClientsFullDescription
+	} else if err != nil && !errors.Is(err, errNotCIMD) {
 		return authorizeRequest{}, oauthErrInvalidClient, "unknown client_id"
 	}
 	err = h.svc.db.Tx(ctx, func(tx pgx.Tx) error {
@@ -399,6 +407,14 @@ var (
 const refusedMethodDescription = "an admin has turned off this way of registering a client"
 
 // oauthError is the RFC 6749 §5.2 error shape.
+// selfMadeClientsFullDescription answers a registration refused at the ceiling
+// on unused self-made clients, which clears as their sign-in windows pass.
+const selfMadeClientsFullDescription = "too many new clients are waiting for their first sign-in; try again later"
+
+// selfMadeClientsFullRetryAfter is the wait, in seconds, a refused registration
+// is told to take. Room appears once the oldest waiting client leaves its window.
+const selfMadeClientsFullRetryAfter = 60
+
 func oauthError(w http.ResponseWriter, status int, code, description string) {
 	w.Header().Set("Cache-Control", "no-store")
 	httperr.WriteJSON(w, status, map[string]string{oauthParamError: code, "error_description": description})

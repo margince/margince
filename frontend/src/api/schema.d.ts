@@ -12125,7 +12125,9 @@ export interface paths {
          *     token. When another address already receives the account's events, for example another
          *     installation that shares the Meta app, the signup is refused before anything is written
          *     with `409` and `code: whatsapp_account_received_elsewhere`, because Meta keeps one such
-         *     address per account. A number that is neither a coexistence signup nor already on the Cloud API
+         *     address per account. An account the app is subscribed to with no override sends its events to
+         *     the app's own callback, read from `GET /{app-id}/subscriptions` with the app's token, and is
+         *     refused the same way when that callback is not this installation's. A number that is neither a coexistence signup nor already on the Cloud API
          *     (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes for that
          *     call only and does not keep. A number whose two-step PIN was set elsewhere answers
          *     `code: whatsapp_two_step_pin_set`. When a step on Meta's side fails, the connection is
@@ -12160,7 +12162,9 @@ export interface paths {
          *     connection is not changed, whatever Meta answers, so a failed check never takes a working
          *     number offline; run it again after fixing the cause. Admin only, in a signed-in session.
          *     A refusal answers `422` or `502` with a `code`: those of the number lookup,
-         *     `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`.
+         *     `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
+         *     `override_callback_uri` names another address, another installation's later signup took the
+         *     account over, and the check answers `409` with `code: whatsapp_account_taken_over`.
          */
         post: operations["checkWhatsAppConnectionSetup"];
         delete?: never;
@@ -89782,6 +89786,15 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
             404: components["responses"]["NotFound"];
+            /** @description Another installation now receives the account's events (`code: whatsapp_account_taken_over`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationError"];
             /** @description Meta could not be reached, or did not list a subscription it accepted; retry. Meta may keep a subscription it accepted. */
             502: {
@@ -114491,7 +114504,7 @@ export interface operations {
                      *     outcome is `not_covered`. Absent or empty, every document is searched. The value
                      *     narrows this search only and decides no access, so a reader of the corpus may also ask
                      *     with no audience. Listing and downloading documents take the separate document read
-                     *     grant, and a document whose ingest failed keeps no file to download.
+                     *     grant, and a document whose ingest failed cannot be downloaded.
                      */
                     audiences?: string[];
                 };
