@@ -211,3 +211,17 @@ func isAuthoredSentence(text string) bool {
 	}
 	return false
 }
+
+// A shape that publishes a sentinel's class still counts as one series.
+func TestEveryCoreClassIsListedOnce(t *testing.T) {
+	seen := map[string]bool{}
+	for _, class := range CoreFailureClasses() {
+		if seen[class] {
+			t.Errorf("class %q is listed twice, so the series bound counts one series twice", class)
+		}
+		seen[class] = true
+	}
+	if !seen["provider_unusable"] {
+		t.Error("provider_unusable is missing from the core classes")
+	}
+}

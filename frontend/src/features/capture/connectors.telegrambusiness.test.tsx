@@ -868,6 +868,32 @@ describe("why a Telegram Business account is held up", () => {
     ).toBeVisible();
   });
 
+  it("dates the change and counts what the wait cost", async () => {
+    stubApi({
+      accounts: [
+        {
+          ...pending,
+          readerTeamId: team.id,
+          linkChangedAt: "2026-03-04T09:30:00Z",
+          heldForApproval: 2,
+        },
+      ],
+    });
+    render();
+
+    const row = await screen.findByTestId("telegram-business-connection");
+    expect(
+      within(row).getByText("Since then, 2 new messages were not kept.", {
+        exact: false,
+      }),
+    ).toBeVisible();
+    expect(
+      within(row).queryByText(englishCopy["connectors.tgbiz.approveAgain"], {
+        exact: false,
+      }),
+    ).toBeNull();
+  });
+
   it("keeps the first-approval text for an account never approved", async () => {
     stubApi({ accounts: [pending] });
     render();

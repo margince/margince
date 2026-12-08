@@ -10,6 +10,7 @@ import {
   notPolledReason,
   polledRecently,
   pollStopped,
+  reapprovalReason,
   refusalReason,
 } from "./connectors.businesshealth";
 
@@ -381,5 +382,62 @@ describe("the status word of an account", () => {
     const state = businessAccountState(account, { now });
     expect(state.tone).toBe(tone);
     expect(en[state.label]).toBe(word);
+  });
+});
+
+describe("an account approved before that waits for approval again", () => {
+  const t: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+  const plural = (
+    base: Parameters<typeof translatePlural>[1],
+    count: number,
+    params?: Record<string, string>,
+  ) => translatePlural("en", base, count, params);
+  const waiting = {
+    status: "pending_approval",
+    readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+    linkChangedAt: "2026-11-03T08:00:00Z",
+  };
+  const reason = (account: Parameters<typeof reapprovalReason>[0]) =>
+    reapprovalReason(account, { t, plural }, String, (instant) => instant);
+
+  it("says when the link changed and how many new messages were not kept", () => {
+    expect(reason({ ...waiting, heldForApproval: 4 })).toBe(
+      "Telegram sent this link again on 2026-11-03T08:00:00Z: the owner changed which chats the bot may see, or linked the bot again. Since then, 4 new messages were not kept. Approve it again to keep the next ones.",
+    );
+  });
+
+  it("gives the date alone while nothing was lost", () => {
+    expect(reason({ ...waiting, heldForApproval: 0 })).toBe(
+      t("connectors.tgbiz.changedOn", { date: waiting.linkChangedAt }),
+    );
+  });
+
+  it.each([
+    { ...waiting, status: "connected" },
+    { ...waiting, readerTeamId: null },
+    { ...waiting, linkChangedAt: null },
+  ])("leaves the undated sentence in place: %o", (account) => {
+    expect(reason(account)).toBeNull();
+  });
+
+  it("replaces the undated sentence on the row, and only that one", () => {
+    const dated = reason({ ...waiting, heldForApproval: 1 });
+    const row = businessAccountProgress(
+      { ...waiting, heldForApproval: 1 },
+      t,
+      (instant) => instant,
+      { reapproval: dated },
+    );
+    expect(row).toBe(dated);
+    expect(row).not.toContain(en["connectors.tgbiz.approveAgain"]);
+    expect(
+      businessAccountProgress(
+        { status: "pending_approval" },
+        t,
+        (instant) => instant,
+        { reapproval: dated },
+      ),
+    ).toBe(en["connectors.tgbiz.approveBeforeTest"]);
   });
 });

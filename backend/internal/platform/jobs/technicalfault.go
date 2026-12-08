@@ -132,7 +132,7 @@ var technicalFaults = []technicalFault{
 		remedy:   systemtext.Literal("jobs.site_page_unreadable.remedy"),
 	},
 	{
-		// LAST: an outage a connector named that no shape above recognised, such
+		// Last: an outage a connector named that no shape above recognised, such
 		// as a reset connection. It is the condition apperrors.ErrProviderUnusable
 		// names, so it reads as that class and not as a second one.
 		match:    isProviderUnreachable,

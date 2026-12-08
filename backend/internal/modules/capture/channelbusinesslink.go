@@ -26,7 +26,8 @@ import (
 // approved link of this bot. Otherwise the caller stores nothing, not even the
 // update, for an account no admin has accepted.
 func AdmitTelegramUpdateTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, update []byte) (string, *time.Time, bool, error) {
-	connectionID, occurredAt, isBusiness, err := telegram.BusinessDeliveryOf(update)
+	delivery, isBusiness, err := telegram.BusinessDeliveryOf(update)
+	connectionID, occurredAt := delivery.ConnectionID, delivery.At
 	if err != nil {
 		return "", nil, false, err
 	}
@@ -45,6 +46,9 @@ func AdmitTelegramUpdateTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, update 
 		pgx.NamedArgs{sqlArgProvider: telegram.BusinessProvider, sqlArgChannel: connectionID, "bot": bot}).
 		Scan(&linkID, &window.ResumedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
+		if delivery.NewMessage {
+			return "", nil, false, countHeldForApprovalTx(ctx, tx, bot, connectionID)
+		}
 		return "", nil, false, nil
 	}
 	if err != nil {
@@ -57,6 +61,23 @@ func AdmitTelegramUpdateTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, update 
 		return "", nil, false, err
 	}
 	return linkID.String(), window.ResumedAt, true, nil
+}
+
+// countHeldForApprovalTx counts a new message refused because its account waits
+// for approval again, on the seat that approval reuses. A link never approved has
+// no seat yet and nothing to count against.
+func countHeldForApprovalTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, connectionID string) error {
+	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, held_for_approval)
+ SELECT seat, 1 FROM (SELECT `+businessReadersSeat+` AS seat FROM channel_connection
+  WHERE provider=@provider AND channel_id=@channel AND parent_connection_id=@bot
+    AND status=@status AND archived_at IS NULL) waiting
+ WHERE seat IS NOT NULL
+ ON CONFLICT (connection_id) DO UPDATE SET held_for_approval=least(capture_sync_state.held_for_approval, 2147483646)+1`,
+		pgx.NamedArgs{sqlArgProvider: telegram.BusinessProvider, sqlArgChannel: connectionID, "bot": bot, columnStatus: channelStatusPendingApproval})
+	if err != nil {
+		return fmt.Errorf("capture: counting a message held for approval: %w", err)
+	}
+	return nil
 }
 
 const connectedChatAccount = `status IN ('connected','reauth_required') AND seat_id IS NOT NULL AND archived_at IS NULL`

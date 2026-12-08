@@ -169,6 +169,22 @@ export const ApprovalNeededAgain: Story = {
   ]),
 };
 
+// The same wait, dated, after customers wrote: the row counts what it cost.
+export const ApprovalNeededAgainWithMessagesNotKept: Story = {
+  render: accountsStory([
+    {
+      ...base,
+      id: "018f3a1b-0000-7000-8000-0000000000b4",
+      ownerLabel: "Jonas Weiss",
+      status: "pending_approval",
+      captureEnabled: true,
+      readerTeamId: TEAM_ID,
+      linkChangedAt: "2026-03-04T09:30:00Z",
+      heldForApproval: 3,
+    },
+  ]),
+};
+
 // Capture paused on an approved account: Resume capture leads the row, and the
 // menu keeps only who reads it and Disconnect.
 export const CaptureOff: Story = {

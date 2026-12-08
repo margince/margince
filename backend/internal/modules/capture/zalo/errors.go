@@ -28,8 +28,8 @@ var (
 	ErrRejected = errors.New("zalo: the request was refused")
 	// ErrUnreachable reports a call whose outcome is unknown: transport failure,
 	// a 5xx or an unreadable answer. A send that ends here may have been
-	// delivered, so it is not safe to repeat blindly. It is the shared connector
-	// outage, so a job and a sync read it as weather.
+	// delivered, so it is not safe to repeat blindly. As the shared connector
+	// outage, a job and a sync read it as weather.
 	ErrUnreachable = fmt.Errorf("zalo: no usable answer: %w", connector.ErrUnreachable)
 	// ErrMediaTooLarge reports an attachment over the caller's size limit.
 	ErrMediaTooLarge = errors.New("zalo: the attachment exceeds the size limit")

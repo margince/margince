@@ -14388,6 +14388,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft.",
   "connectors.tgbiz.approveAgain":
     "Telegram hat diese Verknüpfung erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
+  "connectors.tgbiz.changedOn":
+    "Telegram hat diese Verknüpfung am {date} erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
+  "connectors.tgbiz.changedHeld_one":
+    "Telegram hat diese Verknüpfung am {date} erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Seitdem wurde {count} neue Nachricht nicht gespeichert. Gib sie erneut frei, damit die nächsten gespeichert werden.",
+  "connectors.tgbiz.changedHeld_other":
+    "Telegram hat diese Verknüpfung am {date} erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Seitdem wurden {count} neue Nachrichten nicht gespeichert. Gib sie erneut frei, damit die nächsten gespeichert werden.",
   "connectors.tgbiz.offReason":
     "Diese Verknüpfung wurde in Telegram ausgeschaltet. Es wird nichts Neues erfasst. Wird der Bot erneut verknüpft, wartet das Konto wieder auf Freigabe.",
   "connectors.tgbiz.approve": "Freigeben",

@@ -8,14 +8,9 @@ package gates
 // Every capture connector's "could not reach the provider" error is the shared
 // connector outage.
 //
-// A sync reads connector.ErrUnreachable as weather and a job reads it as a
-// provider that gave no usable answer. A connector whose outage error is a bare
-// errors.New is neither: its blip reaches the job list as a failure nobody could
-// classify, and the sync records it as an internal fault.
-//
-// The corpus is every package-level Err…Unreachable under the capture module,
-// so a new connector is judged the day it lands. An alias of another judged
-// sentinel (`ErrUnreachable = graph.ErrUnreachable`) passes through that one.
+// A sync reads connector.ErrUnreachable as weather, and a job as a provider with
+// no usable answer. A bare errors.New outage reads as unclassified and internal.
+// The corpus is every package-level Err…Unreachable under the capture module.
 
 import (
 	"go/ast"
@@ -41,8 +36,8 @@ var outageSentinelsOutsideConnector = gatekit.Waive(map[string]string{
 		"its own wire code; a bot check returns it, and no job or sync reads it",
 })
 
-// wantMinimumOutageSentinels is the census floor: eleven ship today, and a walk
-// that found fewer has lost the tree it judges.
+// wantMinimumOutageSentinels is the census floor, the declarations that ship. A
+// walk that finds fewer has lost the tree it judges.
 const wantMinimumOutageSentinels = 11
 
 type outageSentinel struct {

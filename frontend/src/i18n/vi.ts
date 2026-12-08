@@ -14000,6 +14000,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động.",
   "connectors.tgbiz.approveAgain":
     "Telegram đã gửi lại liên kết này: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
+  "connectors.tgbiz.changedOn":
+    "Telegram đã gửi lại liên kết này vào {date}: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
+  "connectors.tgbiz.changedHeld_one":
+    "Telegram đã gửi lại liên kết này vào {date}: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Từ đó, {count} tin nhắn mới không được lưu. Hãy phê duyệt lại để lưu các tin nhắn tiếp theo.",
+  "connectors.tgbiz.changedHeld_other":
+    "Telegram đã gửi lại liên kết này vào {date}: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Từ đó, {count} tin nhắn mới không được lưu. Hãy phê duyệt lại để lưu các tin nhắn tiếp theo.",
   "connectors.tgbiz.offReason":
     "Chủ tài khoản đã tắt liên kết này trong Telegram. Không có gì mới được ghi nhận. Nếu họ liên kết lại bot, tài khoản sẽ lại chờ phê duyệt.",
   "connectors.tgbiz.approve": "Phê duyệt",
