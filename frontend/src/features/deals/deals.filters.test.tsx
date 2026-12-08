@@ -31,6 +31,14 @@ const TWO_PIPELINES = [
   { id: "pl2", name: "Renewals", is_default: false, position: 1, stages },
 ];
 
+// The pipeline picker leads the toolbar, named for the pipeline it shows.
+async function openPipelines(user: UserEvent, showing = "Sales") {
+  await user.click(
+    await screen.findByRole("button", { name: `Pipeline: ${showing}` }),
+  );
+  return screen.findByRole("group", { name: "Pipeline" });
+}
+
 describe("DealsScreen filters", () => {
   it("switching pipeline scopes the deals fetch to that pipeline_id", async () => {
     const user = userEvent.setup();
@@ -45,7 +53,7 @@ describe("DealsScreen filters", () => {
     render(<DealsScreen />);
     await screen.findByText("Fleet retrofit");
     await user.click(
-      within(await openViewStep(user, "Pipeline")).getByRole("radio", {
+      within(await openPipelines(user)).getByRole("radio", {
         name: "Renewals",
       }),
     );
@@ -54,19 +62,19 @@ describe("DealsScreen filters", () => {
     );
   });
 
-  it("offers View no Pipeline row while the workspace has one pipeline", async () => {
+  it("offers no pipeline picker while the workspace has one pipeline", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", stubBackend([deal({})]));
     render(<DealsScreen />);
     await screen.findByText("Fleet retrofit");
     expect(await screen.findByText("1 deal in Sales")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Pipeline:/ })).toBeNull();
     const panel = within(await openView(user));
-
     expect(panel.getByRole("button", { name: "Table" })).toBeInTheDocument();
     expect(panel.queryByRole("button", { name: /^Pipeline,/ })).toBeNull();
   });
 
-  it("marks the Pipeline row while a pipeline other than the default shows", async () => {
+  it("names the pipeline the board shows on its picker, and switches it", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
@@ -74,19 +82,11 @@ describe("DealsScreen filters", () => {
     );
     render(<DealsScreen />);
     await screen.findByText("Fleet retrofit");
-    const panel = within(await openView(user));
-    for (const name of ["Board", "Table", "Pipeline, Sales"]) {
-      expect(panel.getByRole("button", { name })).toBeInTheDocument();
-    }
-
-    const step = within(await openViewStep(user, "Pipeline"));
+    const step = within(await openPipelines(user));
     expect(step.getByRole("radio", { name: "Sales" })).toBeChecked();
-    expect(step.getByRole("radio", { name: "Renewals" })).toBeVisible();
     await user.click(step.getByRole("radio", { name: "Renewals" }));
-    await user.click(step.getByRole("button", { name: /^Pipeline/ }));
-
     expect(
-      await panel.findByRole("button", { name: "Pipeline, Renewals, changed" }),
+      await screen.findByRole("button", { name: "Pipeline: Renewals" }),
     ).toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe("DealsScreen filters", () => {
     render(<DealsScreen />);
     await screen.findByText("Fleet retrofit");
 
-    const pipelines = await openViewStep(user, "Pipeline");
+    const pipelines = await openPipelines(user);
     expect(
       within(pipelines)
         .getAllByRole("radio")

@@ -11,7 +11,7 @@ import {
   useTagChips,
 } from "../../components/listquery";
 import { useOwnerChips } from "../../components/ownerdials";
-import { mineEmptyLine, standardViews } from "../../components/recordlist";
+import { mineEmptyLine } from "../../components/recordlist";
 import { RefusedFiltersNote } from "../../components/refusedfiltersnote";
 import { ErrorLine } from "../../design-system/errorline";
 import { useRowSelection } from "../../design-system/listselection";
@@ -59,6 +59,7 @@ import { DealCreateAction, useCreateRefusal } from "./deals.createaction";
 import {
   dealRowSelection,
   dealViewDials,
+  dealViews,
   railDealView,
   savableDealQuery,
   useDealChips,
@@ -209,7 +210,7 @@ export function DealsScreen({
   const pipelineId = effectivePipeline?.id ?? "";
   // The board/table switch and the pipeline picker are shared, so the reader
   // sees the same dials either way.
-  const { layout, viewRows } = dealViewDials({
+  const { layout, lead } = dealViewDials({
     view,
     setView,
     pipelines: pipelinesQuery.data ?? [],
@@ -285,7 +286,7 @@ export function DealsScreen({
           </>
         }
         layout={layout}
-        viewRows={viewRows}
+        lead={lead}
         saveView={saveView}
         notice={<SavedViewsFailure resource="deals" />}
         body={boardBody}
@@ -309,7 +310,7 @@ export function DealsScreen({
         dataViews={savedViews.map((view) => railDealView(view, pipelineId))}
         selection={rowSelection}
         chips={surfaceChips}
-        views={[...standardViews(viewerId, { sort: "" })]}
+        views={dealViews(viewerId)}
         {...(refusal
           ? {
               emptyNote: (

@@ -22,7 +22,7 @@ export const HOVERS_ON_A_BUTTON: Readonly<Record<string, number>> = {
   ".": 0,
   app: 12,
   components: 3,
-  "design-system": 60,
+  "design-system": 59,
   features: 31,
   "mcp-apps": 1,
   offline: 0,
