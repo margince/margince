@@ -10,6 +10,7 @@ import { usePasswordReveal } from "../design-system/passwordreveal";
 import { MfaCodeField } from "../features/sign-in/mfacode";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import { writeFailureKey } from "../lib/connectivity";
 import { problemCode } from "../lib/problem";
 import { onReauthentication } from "../lib/reauthentication";
 
@@ -74,15 +75,20 @@ export function ReauthenticationPrompt() {
   const submit = async () => {
     setPending(true);
     const body = proof === "password" ? { password: value } : { code: value };
-    const { response, error } = await api.POST("/auth/reauthenticate", {
-      body,
-    });
-    setPending(false);
-    if (response.ok) {
-      finish(true);
-      return;
+    try {
+      const { response, error } = await api.POST("/auth/reauthenticate", {
+        body,
+      });
+      if (response.ok) {
+        finish(true);
+        return;
+      }
+      setRefusal(reauthRefusalKey(response.status, problemCode(error), proof));
+    } catch (failure) {
+      setRefusal(writeFailureKey(failure) ?? "password.errorGeneric");
+    } finally {
+      setPending(false);
     }
-    setRefusal(reauthRefusalKey(response.status, problemCode(error), proof));
   };
 
   const switchProof = () => {

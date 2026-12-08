@@ -4,7 +4,6 @@
 package identity
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
@@ -30,11 +29,15 @@ func DefaultSessionLifetimes() SessionLifetimes {
 	return SessionLifetimes{Idle: DefaultSessionIdle, Absolute: DefaultSessionAbsolute}
 }
 
+// minimumSessionIdle keeps an idle window well above stampInterval. A session in
+// use records that use once per stampInterval, so a shorter window ends it.
+const minimumSessionIdle = 5 * time.Minute
+
 // Fault refuses lifetimes that cannot hold together. An idle window longer than
 // the absolute lifetime would never end a session.
 func (l SessionLifetimes) Fault() error {
-	if l.Idle <= 0 || l.Absolute <= 0 || l.AdminIdle < 0 {
-		return errors.New("session lifetimes must be positive durations")
+	if l.Idle < minimumSessionIdle || l.Absolute < minimumSessionIdle || (l.AdminIdle != 0 && l.AdminIdle < minimumSessionIdle) {
+		return fmt.Errorf("session lifetimes must be at least %s", minimumSessionIdle)
 	}
 	if l.Idle > l.Absolute {
 		return fmt.Errorf("the session idle lifetime %s is longer than the absolute lifetime %s", l.Idle, l.Absolute)
