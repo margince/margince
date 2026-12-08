@@ -2,7 +2,7 @@
 jurisdiction: au
 version: 1
 created: 2026-11-19
-source-checked: 2026-11-25
+source-checked: 2026-12-08
 instruments:
   - name: Spam Act 2003 (Cth)
     effective: 2004-04-10
@@ -10,13 +10,17 @@ instruments:
     source-url: https://www.legislation.gov.au/C2004A01214/latest/text
     text-url: https://www.legislation.gov.au/C2004A01214/2016-03-10/2016-03-10/text/original/epub/OEBPS/document_1/document_1.html
     text-digest: 013e7d926da51b0284bd80138e13247344f07c7a32057b79b39acdd3b1bf019b
-    text-fetched: 2026-11-25
+    text-fetched: 2026-12-08
   - name: Spam Regulations 2021 (Cth)
     source-url: https://www.legislation.gov.au/F2021L00285/latest/text
+    text-digest: 33b490707eb088f69aec316e35f68ac188d33c466f7696ab4b265b384386a638
+    text-fetched: 2026-12-08
   - name: "Privacy Act 1988 (Cth), Schedule 1"
     effective: 2014-03-12
     provision: "APP 7"
     source-url: https://www.legislation.gov.au/C2004A03712/latest/text
+    text-digest: 3b9202fd4b89b5c5d2f1918496d25a7ac67435af7c8f78b91061c69f0fd514ba
+    text-fetched: 2026-12-08
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions:

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -17,6 +18,10 @@ import (
 // state no source. The compiler reads only Markdown, so it is no layer.
 const UnsourcedWaiverFile = "unsourced.txt"
 
+// trackingIssue finds the issue a waiver's reason names, so every waived
+// instrument has a place where someone owns finding its source.
+var trackingIssue = regexp.MustCompile(`#[0-9]+\b`)
+
 // waiverFields are the parts of one waiver line: the layer, the instrument and
 // the reason it has no source yet.
 const waiverFields = 3
@@ -24,13 +29,19 @@ const waiverFields = 3
 // CheckSourced refuses an instrument of the unit that names neither a
 // source-url nor a check by hand. A line in the waiver file excuses one.
 // It also refuses a waiver that names no such instrument, so the list only
-// shrinks as sources are found.
+// shrinks as sources are found. A waiver whose reason names no issue fails too.
 func CheckSourced(fsys fs.FS, unit Unit) error {
 	waived, err := UnsourcedWaivers(fsys)
 	if err != nil {
 		return err
 	}
 	var failures []error
+	for _, key := range slices.Sorted(maps.Keys(waived)) {
+		if !trackingIssue.MatchString(waived[key]) {
+			failures = append(failures, fmt.Errorf("%s waives %q with no issue in its reason; "+
+				"name the issue that tracks its source as #<number>", UnsourcedWaiverFile, key))
+		}
+	}
 	for _, name := range layerNames(unit) {
 		unsourced, err := UnsourcedIn(fsys, name)
 		if err != nil {
@@ -38,7 +49,7 @@ func CheckSourced(fsys fs.FS, unit Unit) error {
 		}
 		for _, instrument := range unsourced {
 			key := waiverKey(name, instrument)
-			if waived[key] {
+			if _, ok := waived[key]; ok {
 				delete(waived, key)
 				continue
 			}
@@ -75,16 +86,17 @@ func waiverKey(layer, instrument string) string {
 }
 
 // UnsourcedWaivers answers the instruments the policy folder fsys waives, each
-// as `<layer> | <instrument>`. A missing file waives nothing.
-func UnsourcedWaivers(fsys fs.FS) (map[string]bool, error) {
+// as `<layer> | <instrument>` mapped to its reason. A missing file waives
+// nothing.
+func UnsourcedWaivers(fsys fs.FS) (map[string]string, error) {
 	raw, err := fs.ReadFile(fsys, UnsourcedWaiverFile)
 	if errors.Is(err, fs.ErrNotExist) {
-		return map[string]bool{}, nil
+		return map[string]string{}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	waived := map[string]bool{}
+	waived := map[string]string{}
 	for n, line := range strings.Split(string(raw), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -95,10 +107,10 @@ func UnsourcedWaivers(fsys fs.FS) (map[string]bool, error) {
 			return nil, fmt.Errorf("%s:%d: write `<layer> | <instrument> | <reason>`", UnsourcedWaiverFile, n+1)
 		}
 		key := waiverKey(fields[0], fields[1])
-		if waived[key] {
+		if _, ok := waived[key]; ok {
 			return nil, fmt.Errorf("%s:%d waives %q a second time", UnsourcedWaiverFile, n+1, key)
 		}
-		waived[key] = true
+		waived[key] = fields[2]
 	}
 	return waived, nil
 }
