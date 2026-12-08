@@ -27,7 +27,7 @@ func WithChannelSurface() Option {
 // WithChannelSurface.
 func WithTelegramPollNow(inserter *jobs.Runner) Option {
 	return func(s *Server, _ *pgxpool.Pool) {
-		s.channelHandlers = s.channelHandlers.WithPollNow(telegramPollNow(inserter))
+		s.channelHandlers = s.WithPollNow(telegramPollNow(inserter))
 	}
 }
 
