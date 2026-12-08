@@ -283,7 +283,7 @@ To capture a company's Telegram Business account, connect the company's bot in M
 6. To test it, write to the account from another Telegram account. The message and its contact appear in **History**.
 Messages received before approval are not kept and cannot be imported later. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**. Staff keep replying in Telegram, because Margince has no reply box for these chats.
 
-A waiting account is saved and audited but keeps no messages; a first approval makes it **Held**, read only by the team you chose. Check with the owner which chats they selected before you approve. A new choice under **Chat Automation** returns the account to **Waiting for approval**, and turning the bot off there shows **Disconnected**. The account's row warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** in the row's **…** menu moves the account to another team later.
+A waiting account is saved and audited but keeps no messages; a first approval makes it **Held**, read only by the team you chose. Check with the owner which chats they selected before you approve. A new choice under **Chat Automation** returns the account to **Waiting for approval**, and turning the bot off there shows **Disconnected**. An account approved before then says on which date Telegram sent the link again, and how many new messages were not kept since. Approving it sets that count back to zero. The account's row warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** in the row's **…** menu moves the account to another team later.
 Also called: Telegram Business bot, approve a Telegram account, connect a business account.
 
 ### Who reads a Telegram Business account's messages?
@@ -307,7 +307,7 @@ Find what the account's row under **Telegram Business accounts** shows in the ta
 | You see | It means | Do this |
 |---|---|---|
 | No account row, only a **Telegram Business** row with **Set up** | The owner has not linked the bot yet, or no message has arrived since | Ask the owner to link the bot. A missed link shows as **Waiting for approval** after a later message from it, and messages before approval are not kept |
-| **Waiting for approval** | Not approved yet, or Telegram sent the link again because the owner changed the chats the bot may see or linked the bot again. The account keeps its row, but its messages are not kept until you approve it again | Approve the account again |
+| **Waiting for approval** | Not approved yet, or Telegram sent the link again because the owner changed the chats the bot may see or linked the bot again. The account keeps its row, but its messages are not kept until you approve it again. The row gives the date of the change and how many new messages were not kept since | Approve the account again |
 | **Waiting for first message** | The account is approved, but no message has arrived yet | Send a test message from another Telegram account, as the row says |
 | **Paused** | Someone chose **Pause capture**, so new messages stay in Telegram | Choose **Resume capture** on the row |
 | **Bot stopped** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: its row says why it stopped. When it says **Not polling**, ask whoever runs Margince to check the background worker. For any other cause, choose **Replace token** on the bot's row or in its **…** menu |
