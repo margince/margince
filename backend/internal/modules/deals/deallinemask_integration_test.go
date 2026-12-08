@@ -183,3 +183,85 @@ func TestAMaskedReaderGetsNoNumberOfAnOffer(t *testing.T) {
 		t.Fatalf("a reader of the amount lost the offer's money: %+v (%v)", open, err)
 	}
 }
+
+// maskedCurrencySeller reads the amounts and not the currency they are in.
+func (e *reviewEnv) maskedCurrencySeller() context.Context {
+	return principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:" + e.admin.String(), UserID: e.admin,
+		Permissions: principal.Permissions{
+			RoleKeys: []string{"sales"}, RowScope: principal.RowScopeOwn,
+			Objects: map[string]principal.ObjectGrant{
+				"deal": {Read: true, Update: true}, "product": {Read: true}, "offer": {Read: true},
+			},
+			FieldMasks: []principal.FieldMask{{Object: "deal", Field: "currency", Condition: principal.MaskAlways}},
+		},
+	})
+}
+
+// A mask on the currency alone leaves the figures readable and withholds the
+// code on every read of them: the lines and the products.
+func TestACurrencyMaskWithholdsTheCodeFromTheLinesAndProducts(t *testing.T) {
+	t.Parallel()
+	e := setupReviewEnv(t)
+	dealID, _, _ := twoStagePipeline(t, e.configEnv)
+	bananas := seedPricedProduct(t, e, "Bananas", 200, "EUR")
+	addProductLine(t, e, dealID, 0, bananas, "100")
+
+	open, err := e.store.GetDealLines(e.productCtx(), dealID)
+	if err != nil || open.Currency == nil || *open.Currency != "EUR" || open.Lines[0].Currency != "EUR" {
+		t.Fatalf("the unmasked reader: %+v, %v; want the currency on the state and its line", open, err)
+	}
+	state, err := e.store.GetDealLines(e.maskedCurrencySeller(), dealID)
+	if err != nil {
+		t.Fatalf("the masked read: %v", err)
+	}
+	if state.MoneyWithheld || state.Currency != nil || state.Lines[0].Currency != "" || state.Lines[0].LineNetMinor == nil {
+		t.Fatalf("the masked state is %+v, want the figures kept and no currency", state)
+	}
+	products, err := e.store.ListDealProducts(e.maskedCurrencySeller(), dealID)
+	if err != nil {
+		t.Fatalf("the masked products read: %v", err)
+	}
+	if products[0].Currency != nil || products[0].AmountMinor == nil {
+		t.Fatalf("a product row is %+v, want its amount kept and no currency", products[0])
+	}
+}
+
+// A correction receipt shows the currency of the amount it moved only to a
+// reader who may read the currency, and keeps the receipt itself for the rest.
+func TestACurrencyMaskWithholdsTheCodeFromACorrectionReceipt(t *testing.T) {
+	t.Parallel()
+	e := setupReviewEnv(t)
+	dealID, _, _ := twoStagePipeline(t, e.configEnv)
+	if _, err := e.store.UpdateDeal(e.productCtx(), dealID, UpdateDealInput{AmountMinor: new(int64(100_000)), Currency: new("EUR")}); err != nil {
+		t.Fatalf("typing an estimate: %v", err)
+	}
+	amount, currency := int64(100_000), "EUR"
+	applied, err := e.store.ApplyVerdict(e.productCtx(), VerdictInput{
+		DealID: dealID, Owner: e.admin,
+		Seen:          VerdictValues{AmountMinor: &amount, Currency: &currency},
+		Changes:       []VerdictChange{{Correction: VerdictAmountCorrection, AmountMinor: 120_000, NewestCitedAt: clocktest.Now(t).Add(time.Hour)}},
+		AsOwner:       func(context.Context, pgx.Tx) (context.Context, error) { return e.productCtx(), nil },
+		Allowed:       func(context.Context, pgx.Tx, string) (bool, error) { return true, nil },
+		EvidenceHolds: func(context.Context, pgx.Tx) (bool, error) { return true, nil },
+		Record: func(ctx context.Context, tx pgx.Tx, _ []VerdictChange) (ids.UUID, error) {
+			note := ids.NewV7()
+			_, err := tx.Exec(ctx, `INSERT INTO activity (id, kind, subject, body, source, captured_by)
+				VALUES ($1, 'note', 'Margince changed the deal', 'a correction', 'manual', 'human:test')`, note)
+			return note, err
+		},
+	})
+	if err != nil || len(applied.Outcomes) != 1 || applied.Outcomes[0] != VerdictApplied {
+		t.Fatalf("applying the verdict: %+v, %v", applied, err)
+	}
+
+	since := clocktest.Now(t).Add(-24 * time.Hour)
+	open, err := e.store.RecentCorrectionsOwnedBy(e.productCtx(), since, 20)
+	if err != nil || len(open) != 1 || open[0].Currency == nil || *open[0].Currency != "EUR" {
+		t.Fatalf("the unmasked owner: %+v, %v; want one receipt in EUR", open, err)
+	}
+	masked, err := e.store.RecentCorrectionsOwnedBy(e.maskedCurrencySeller(), since, 20)
+	if err != nil || len(masked) != 1 || masked[0].Currency != nil || masked[0].AfterAmount == nil {
+		t.Fatalf("the currency-masked owner: %+v, %v; want the receipt with its amount and no currency", masked, err)
+	}
+}

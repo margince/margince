@@ -39,7 +39,7 @@ const dealBaseAmount = "amount_minor_base"
 // to notice, which is the one way it may not fail.
 var notMoneyFields = gatekit.Waive(map[string]string{
 	"company_id":         "which account a deal hangs off, a pointer rather than a figure. It reaches a reader through the company the deal is listed under, so the read that has to withhold it is the one serving that name — and the same foreign key sits on a dozen other tables, which this census's compound subject cannot tell apart from the deal's own",
-	"currency":           "the unit the money is quoted in. It never travels alone: auth's mask groups take the currency out with the amount, so a statement rendering the figure through the mask has already dropped it, and one that names the currency beside no figure discloses nothing about the size of the deal",
+	"currency":           "the unit the money is quoted in. It never travels alone: auth's mask groups take the currency out with the amount, so a statement rendering the figure through the mask has already dropped it. A mask on the currency alone is the readers' own: each one that returns the code beside a figure (the lines, the products, the correction receipts, a receipt's typed changes) reads it through the currency mask",
 	"partner_company_id": "which partner is credited on the deal. The margin that makes the credit worth withholding is the partner's own field on its own object, and the pointer is a join key here in the same way company_id is",
 	"project_id":         "which delivery the deal rolls up to, a pointer the filing and lock paths follow rather than a figure a surface prints. A reader who may not see the project does not reach it through this column: the project's own reads carry that gate",
 })
