@@ -67,11 +67,35 @@ import (
 // grants moving.
 const activityEntity = datasource.EntityType("activity")
 
-// handsWorkOnlyToReaders names the handlers this gate does not ask about the
-// owner. Their Apply writes only to a colleague who reads the subject, and
-// checks that per write. A chat plan's admin need not read a held account to
-// say who answers it, and the plan still shows nobody else the conversation.
-var handsWorkOnlyToReaders = map[string]bool{ChatConversationRecipe: true}
+// readsAsTeam is a handler whose automation reads as a team rather than as its
+// owner. A chat conversation plan reads as its account's reader team, so the
+// admin who saved it need not read the account. TeamReaders names the team's
+// live members; the subject must be readable by one of them.
+type readsAsTeam interface {
+	TeamReaders(ctx context.Context, ev workflow.Event) ([]ids.UUID, error)
+}
+
+const reasonNoTeamReader = "no member of the team this automation reads as can read the message it fired on"
+
+// checkSubjectAudience is the audience gate for every automation. It asks the
+// owner, or the team a handler reads as, whether the subject is readable.
+func checkSubjectAudience(ctx context.Context, db *database.DB, resolver authz.Resolver, h workflow.Handler, ev workflow.Event) (gateDecision, error) {
+	team, asTeam := h.(readsAsTeam)
+	if !asTeam || ev.Entity.Type != activityEntity || ev.Entity.ID.IsZero() {
+		return checkOwnerCanReadSubject(ctx, db, resolver, ev)
+	}
+	readers, err := team.TeamReaders(ctx, ev)
+	if err != nil {
+		return gateDecision{}, fmt.Errorf("automation: reading the team this automation reads as: %w", err)
+	}
+	for _, reader := range readers {
+		decision, err := checkMemberCanReadSubject(ctx, db, resolver, reader, ev.Entity.ID)
+		if err != nil || !decision.blocked {
+			return decision, err
+		}
+	}
+	return gateDecision{blocked: true, reason: reasonNoTeamReader}, nil
+}
 
 // checkOwnerCanReadSubject refuses a firing whose subject the automation's
 // owner may not read.
@@ -99,7 +123,13 @@ func checkOwnerCanReadSubject(ctx context.Context, db *database.DB, resolver aut
 	if ev.OwnerID == ids.Nil {
 		return checkOwnerlessSubject(ctx, db, ev)
 	}
-	ownerCtx, err := ownerContext(ctx, resolver, ev.OwnerID)
+	return checkMemberCanReadSubject(ctx, db, resolver, ev.OwnerID, ev.Entity.ID)
+}
+
+// checkMemberCanReadSubject asks one member's live authority whether they may
+// read the activity, as the owner check and the team check both do.
+func checkMemberCanReadSubject(ctx context.Context, db *database.DB, resolver authz.Resolver, member, subject ids.UUID) (gateDecision, error) {
+	ownerCtx, err := ownerContext(ctx, resolver, member)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		// A gone, archived or suspended owner is a real denial, not an
 		// outage — the same honest hard case the object gate handles.
@@ -128,7 +158,7 @@ func checkOwnerCanReadSubject(ctx context.Context, db *database.DB, resolver aut
 		return gateDecision{}, fmt.Errorf("automation: checking the owner's read grant: %w", err)
 	}
 	err = db.Tx(ctx, func(tx pgx.Tx) error {
-		return auth.EnsureActivityContentVisibleLive(ownerCtx, tx, ev.Entity.ID)
+		return auth.EnsureActivityContentVisibleLive(ownerCtx, tx, subject)
 	})
 	switch {
 	case err == nil:
