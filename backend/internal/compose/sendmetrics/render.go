@@ -19,9 +19,9 @@ type snapshot struct {
 	decisions                 map[string]httpserver.Histogram
 }
 
-// snapshot copies the collector under its lock, so a slow scrape never holds
+// snapshot copies the Collector under its lock, so a slow scrape never holds
 // the mutex every Send takes.
-func (c *collector) snapshot() snapshot {
+func (c *Collector) snapshot() snapshot {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	out := snapshot{
@@ -34,7 +34,7 @@ func (c *collector) snapshot() snapshot {
 	return out
 }
 
-func (c *collector) writePrometheus(w io.Writer) {
+func (c *Collector) writePrometheus(w io.Writer) {
 	snap := c.snapshot()
 	writeCounters(w, counterHeader(w, "margince_email_send_outcomes_total",
 		"Distinct first Sends of a human in the email composer since process start, by outcome. Repeat presses and Send anyway confirmations are not first Sends."),

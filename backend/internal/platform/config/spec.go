@@ -62,6 +62,9 @@ type Store struct {
 	// SecretReference stores a Secret's value sealed in the key vault: the row
 	// holds the vault's ref, Save seals and StoredVal opens.
 	SecretReference bool
+	// SignInRule marks a setting that decides who may sign in, or how. A change
+	// to it needs a recent sign-in, as sealing a secret does.
+	SignInRule bool
 	// SurvivesDataReset keeps the row through a data reset: the installation's
 	// own identity, which a reset of its records must not take with them.
 	SurvivesDataReset bool
@@ -108,6 +111,9 @@ func DefineStored[T any](s Spec[T], st Store) *Setting[T] {
 	}
 	if st.Cacheable {
 		row = row.AsCacheable()
+	}
+	if st.SignInRule {
+		row = row.AsSignInRule()
 	}
 	if st.Changed != nil {
 		row = row.WithChanged(st.Changed)
