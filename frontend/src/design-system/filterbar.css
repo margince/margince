@@ -90,6 +90,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
+/* Every value in a chip, a typed date too, takes its height from the chip. */
+.filter-bar[data-labels="inside"] .field .input {
+  padding-block: 0;
+}
 .filter-bar[data-labels="inside"] .field > .input {
   inline-size: auto;
   min-block-size: 0;

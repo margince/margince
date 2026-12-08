@@ -9663,6 +9663,7 @@ export const en = {
   "analytics.doNext.open": "Open",
   "analytics.doNext.openNamed": "Open {title}",
   "analytics.overview.team": "Team prospecting",
+  "analytics.overview.views": "Overview view",
   "analytics.team.chooseTeam": "Choose a team",
   "analytics.team.chooseTeamBody":
     "Team prospecting reviews a team or the whole company. Choose one in the scope above; one colleague’s work is in My prospecting.",

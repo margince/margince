@@ -9446,6 +9446,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.doNext.open": "Mở",
   "analytics.doNext.openNamed": "Mở {title}",
   "analytics.overview.team": "Tìm khách của nhóm",
+  "analytics.overview.views": "Chế độ xem tổng quan",
   "analytics.team.chooseTeam": "Chọn một nhóm",
   "analytics.team.chooseTeamBody":
     "Tìm khách của nhóm xem một nhóm hoặc cả công ty. Hãy chọn ở phạm vi phía trên; công việc của một thành viên nằm trong Tìm khách của tôi.",

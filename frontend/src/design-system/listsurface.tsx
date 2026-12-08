@@ -301,15 +301,22 @@ export function ViewTabs({
   views,
   activeView,
   onViewChange,
+  label,
 }: Readonly<{
   views: readonly ListView[];
   activeView: number;
   onViewChange?: (index: number) => void;
+  /** Names the set for a screen reader where the page's name does not. */
+  label?: string;
 }>) {
-  const rail = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLFieldSetElement>(null);
   const edges = useClippedEdges(rail);
   return (
-    <div className={clippedClass("lt-views", edges)} ref={rail}>
+    <fieldset
+      className={clippedClass("lt-views", edges)}
+      ref={rail}
+      aria-label={label}
+    >
       {views.map((view, index) =>
         view.link ? (
           <AppLink
@@ -333,7 +340,7 @@ export function ViewTabs({
           </button>
         ),
       )}
-    </div>
+    </fieldset>
   );
 }
 

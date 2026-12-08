@@ -15,8 +15,8 @@ import { SETUP_LABEL, type SetupSection } from "./analytics.tabs";
 /** Where an Overview's own views stand: beside the page's name. */
 export const AnalyticsViewsSlot = createPortalSlot();
 
-/** The head beside the page's name: the views of the page, then the saved
- * reports and the Setup menu at the row's end, as a list page holds its verbs. */
+/** The head beside the page's name: first the page's views. The saved reports
+ * and the Setup menu close the row, as a list page holds its verbs. */
 export function PageHeadVerbs({
   library,
   setup,

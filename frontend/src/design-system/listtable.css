@@ -71,6 +71,10 @@
 .lt-views {
   display: flex;
   gap: var(--space-1);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .lt-vtab {
@@ -217,6 +221,7 @@
 .lt-tools input.input {
   width: auto;
   min-block-size: var(--controlHeight);
+  padding-block: 0;
 }
 
 /* EVERY CARET ON THIS SURFACE, at one size: the product's other carets are
@@ -2004,6 +2009,8 @@
 @media (pointer: coarse) {
   .lt-search,
   .lt-vtrigger,
+  .lt-tools .select-control.input,
+  .lt-tools input.input,
   .lt-vpanel :is(.lt-mi, .lt-mback),
   .lt-vfoot .btn {
     min-block-size: max(var(--controlHeight), 44px);

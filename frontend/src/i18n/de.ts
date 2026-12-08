@@ -9722,6 +9722,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.doNext.open": "Öffnen",
   "analytics.doNext.openNamed": "{title} öffnen",
   "analytics.overview.team": "Team-Akquise",
+  "analytics.overview.views": "Ansicht im Überblick",
   "analytics.team.chooseTeam": "Wähle ein Team",
   "analytics.team.chooseTeamBody":
     "Die Team-Akquise zeigt ein Team oder das ganze Unternehmen. Wähle eines oben im Bereich; die Arbeit eines Mitglieds steht unter Meine Akquise.",

@@ -28,10 +28,13 @@ function chips(selection: ReportingSelection) {
 const base = reportingStoryEvaluation.selection;
 
 describe("the profile chip", () => {
-  it("leaves a scope unnamed, since Record scope names it", () => {
-    chips({ ...base, scope: { kind: "workspace" } });
-    expect(document.querySelector(".badge")).toBeNull();
-  });
+  it.each(["workspace", "team", "owner"] as const)(
+    "leaves a %s scope unnamed, since Record scope names it",
+    (kind) => {
+      chips({ ...base, scope: { kind } });
+      expect(document.querySelector(".badge")).toBeNull();
+    },
+  );
 
   it("names an initiative or a product before the scope", () => {
     chips({ ...base, scope: { kind: "owner" }, initiative_id: "i-dach" });

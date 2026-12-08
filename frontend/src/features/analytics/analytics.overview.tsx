@@ -127,6 +127,7 @@ function OverviewBoard({
       <ViewTabs
         views={offered.map((id) => ({ id, label: viewLabels[id] }))}
         activeView={offered.indexOf(view)}
+        label={t("analytics.overview.views")}
         onViewChange={(index) => {
           const next = offered[index];
           if (next) chooseView(account, next);
