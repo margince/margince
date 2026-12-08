@@ -150,8 +150,9 @@ GATES_GOMEMLIMIT ?= 4GiB
 TEST_EXEC_FLAGS = $(if $(TEST_EXEC),-count=1 -exec $(TEST_EXEC))
 
 # The flags of every instrumented `go test`: the integration lane's and
-# UNIT_COVERDIR's. One spelling, because pods of two modes do not merge.
-COVER_FLAGS := -cover -coverpkg=./... -covermode=atomic
+# UNIT_COVERDIR's. One spelling, because pods of two modes do not merge. Sonar
+# reads only whether a line ran, which `set` records without an atomic add per block.
+COVER_FLAGS := -cover -coverpkg=./... -covermode=set
 
 # UNIT_COVERDIR=<dir> runs test-cached's ./... pass and test-solo with
 # COVER_FLAGS and writes their binary coverage pods into <dir>, for Sonar to

@@ -287,7 +287,7 @@ at most. A suite that runs in order stays whole, and the axe sweeps reach all th
 reporter that `frontend/playwright.config.ts` sets prints each test's time in the log.
 
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
-- The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. On `redis-test`, each test leases a Redis database of its own.
+- The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. A test process gets no package database of its own unless its tests read the package DSN, because each copy costs two checkpoints. On `redis-test`, each test leases a Redis database of its own.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
 
 Integration starts once `deterministic-gates` and `backend-lint` pass. The `integration build`

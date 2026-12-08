@@ -20,7 +20,7 @@ import (
 // test that copied and dropped its own database inline sat idle through all
 // three. So the next copy is made while the current test runs. A finished
 // test's database is dropped behind it. When a process exits, the lane's
-// drop-db removes any copy it left, along with the package's clone.
+// drop-db removes any copy it left, along with the package database.
 
 // AdminConnsEnv is how many admin connections the lane budgeted for each
 // package process. One makes the copies, and the rest drop finished tests'

@@ -369,3 +369,24 @@ lane_discover() { # untagged module-dir...
     }
   ' | LC_ALL=C sort
 }
+
+# lane_package_db_readers PACKAGES — print the `moduledir|package` lines of
+# PACKAGES whose lane tests read the package DSN themselves, so the lane copies
+# a package database only for them. Every other test reaches Postgres through
+# testdb, which takes only the name and credentials from that DSN.
+#
+# A lane file is one whose constraint is exactly `integration`: lane_discover
+# fails on any other constraint it would compile. A reader this misses fails
+# its first connect, because its database does not exist.
+lane_package_db_readers() { # packages-file
+  local dir rel file
+  while IFS='|' read -r dir rel; do
+    for file in "$dir/$rel"/*_test.go; do
+      [[ -f "$file" ]] || continue
+      if grep -qx '//go:build integration' "$file" && grep -qE '"MARGINCE_TEST_(APP_)?DSN"' "$file"; then
+        printf '%s|%s\n' "$dir" "$rel"
+        break
+      fi
+    done
+  done < "$1"
+}

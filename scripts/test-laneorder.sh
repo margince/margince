@@ -21,7 +21,8 @@
 #   6. the wall-clock report reads the critical part's own seconds;
 #   7. a shard starts its heaviest part first, by the weights it split by;
 #   8. discovery finds the tests `go test -tags=integration` runs, and fails on
-#      a file it cannot decide.
+#      a file it cannot decide;
+#   9. a package database goes only to a package whose lane tests read it.
 set -euo pipefail
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -366,6 +367,17 @@ expect_fail "a test name outside ASCII must fail" \
   "outside ASCII" "$mod/c/u_test.go" '//go:build integration\n\npackage c\n\nfunc Test\xc3\x89crit(t *testing.T) {}\n'
 expect_fail "a Fuzz function in a tagged file must fail discovery" \
   "Fuzz or Example" "$mod/c/fuzz_test.go" '//go:build integration\n\npackage c\n\nfunc FuzzC(f *testing.F) {}\n'
+
+# 9. The packages whose lane tests read the package DSN themselves get a
+# package database; a reader the lane does not compile gives none.
+printf 'dsn := os.Getenv("MARGINCE_TEST_DSN")\n' >> "$mod/a/a_test.go"
+printf 'dsn := os.Getenv("MARGINCE_TEST_APP_DSN")\n' >> "$mod/c/bench_test.go"
+printf '%s|./a\n%s|./b\n%s|./c\n' "$mod" "$mod" "$mod" > "$work/packages"
+expect_order "only a package whose lane tests read the package DSN gets a database" \
+  "$mod|./a" "$(lane_package_db_readers "$work/packages")"
+printf 'app := os.Getenv("MARGINCE_TEST_APP_DSN")\n' >> "$mod/c/c_test.go"
+expect_order "the app DSN reads as the package database too" \
+  "$(printf '%s\n' "$mod|./a" "$mod|./c")" "$(lane_package_db_readers "$work/packages")"
 
 # The committed shard timing has to be readable by assign_shard: four fields,
 # a number last. A line it cannot read silently weighs its test at the mean.

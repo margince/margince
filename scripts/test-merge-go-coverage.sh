@@ -42,7 +42,7 @@ func main() {
 	}
 }
 EOF
-(cd "$work/prog" && GOWORK=off GOFLAGS= go build -cover -covermode=atomic -o "$work/prog/bin" .)
+(cd "$work/prog" && GOWORK=off GOFLAGS= go build -cover -covermode=set -o "$work/prog/bin" .)
 pod() { mkdir -p "$1" && GOCOVERDIR="$1" "$work/prog/bin" "$2"; }
 
 # covers PROFILE FUNC: the profile counts the body of FUNC as run.
@@ -79,7 +79,7 @@ expect_fail() {
 # 1. Every producer sent its pods: one profile, holding each producer's function.
 artifacts "$work/whole" 2 unit solo
 "$MERGE" "$work/whole" "$work/whole.out" > "$work/whole.log" || fail "a complete set did not merge: $(cat "$work/whole.log")"
-[[ "$(head -1 "$work/whole.out")" == 'mode: atomic' ]] || fail "the profile does not start with its mode line"
+[[ "$(head -1 "$work/whole.out")" == 'mode: set' ]] || fail "the profile does not start with its mode line"
 for producer in shard1 shard2 unit solo; do
   covers "$work/whole.out" "$producer" || fail "the merged profile does not count $producer as run, so its pod was dropped"
 done

@@ -37,7 +37,8 @@ const TemplateEnv = "MARGINCE_TEST_TEMPLATE"
 const InPlaceEnv = "MARGINCE_TEST_IN_PLACE"
 
 // Owner and app DSNs of the lane's package database. A test's own database
-// takes their credentials and host, and only the database name changes.
+// takes their credentials and host, and only the database name changes. The
+// lane creates that database only for a package whose tests connect to it.
 const (
 	ownerDSNEnv = "MARGINCE_TEST_DSN"
 	appDSNEnv   = "MARGINCE_TEST_APP_DSN"

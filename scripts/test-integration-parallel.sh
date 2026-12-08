@@ -9,8 +9,9 @@
 #
 # This runner removes the shared-state constraint instead of the serialization.
 # Each package gets private throwaway state, so concurrent packages share nothing:
-#   Postgres — its own empty clone db (the Go harness migrates it once, then
-#              resets the data between tests — see internal/platform/testdb).
+#   Postgres — every test copies the migrated template into a database of its
+#              own (internal/platform/testdb). A package whose tests read the
+#              package DSN themselves also gets a copy under that name.
 #   MinIO    — a private bucket (MARGINCE_TEST_BLOBSTORE_BUCKET=<base>-p<idx>),
 #              auto-created by the blobstore store.
 #   Redis    — the redis-test server, where each TEST leases a logical db of
@@ -71,7 +72,8 @@
 #   MARGINCE_TEST_DSN / MARGINCE_TEST_APP_DSN   owner + app DSNs (Makefile defaults)
 #
 # Each package process also gets MARGINCE_TEST_TEMPLATE: every test copies that
-# template into a database of its own (testdb.New), named after the slot's clone.
+# template into a database of its own (testdb.New), named after the slot's
+# package database.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -262,7 +264,7 @@ GO_DIRS=(backend)
 
 LANE_PKGS="$(mktemp)" WORK="$(mktemp)"
 DISCOVERY="$(mktemp)" ASSIGNED="$(mktemp)" RAN="$(mktemp)" UNTAGGED="$(mktemp)"
-TIMING="$(mktemp)" TEST_TIMING="$(mktemp)" WALLCLOCK="$(mktemp)" FAILED_PKGS="$(mktemp)"
+TIMING="$(mktemp)" TEST_TIMING="$(mktemp)" WALLCLOCK="$(mktemp)" FAILED_PKGS="$(mktemp)" DB_READERS="$(mktemp)"
 # The packages go test KILLED for exceeding the budget. Kept apart from
 # FAILED_PKGS because a timeout explains something no other failure does: every
 # one of that package's assigned tests is missing from the run, and the
@@ -281,7 +283,7 @@ TIMEDOUT="$(mktemp)"
 # sub-second clock would mean a Perl or Python dependency the lane does not
 # otherwise have.
 LANE_T0="$(date +%s)"
-export LANE_T0 WALLCLOCK
+export LANE_T0 WALLCLOCK DB_READERS
 OUTDIR="$(mktemp -d)"
 # Each package process appends the large statements it sends here; the lane
 # checks them for a repeated content gate once every package passed.
@@ -293,7 +295,7 @@ export MARGINCE_SQL_CENSUS_DIR="$OUTDIR/sql-census"
 # needs the evidence, because the re-run that would reproduce it usually passes.
 # A green run still cleans up: nobody wants a temp dir per passing run.
 KEEP_LOGS=""
-trap 'rm -f "$LANE_PKGS" "$WORK" "$DISCOVERY" "$ASSIGNED" "$RAN" "$UNTAGGED" "$TIMING" "$TEST_TIMING" "$WALLCLOCK" "$FAILED_PKGS" ${GROUPED:+"$GROUPED"} ${PART_GROUPS:+"$PART_GROUPS" "$CLAIMED" "$DONE_GROUPS"}; [[ -n "$KEEP_LOGS" ]] || rm -rf "$OUTDIR"; rm -rf ${REGEX_DIR:+"$REGEX_DIR"}' EXIT
+trap 'rm -f "$LANE_PKGS" "$WORK" "$DISCOVERY" "$ASSIGNED" "$RAN" "$UNTAGGED" "$TIMING" "$TEST_TIMING" "$WALLCLOCK" "$FAILED_PKGS" "$DB_READERS" ${GROUPED:+"$GROUPED"} ${PART_GROUPS:+"$PART_GROUPS" "$CLAIMED" "$DONE_GROUPS"}; [[ -n "$KEEP_LOGS" ]] || rm -rf "$OUTDIR"; rm -rf ${REGEX_DIR:+"$REGEX_DIR"}' EXIT
 prepare_test_extension_manifest "$OUTDIR"
 
 # Static discovery of every top-level Test function of every integration-TAGGED
@@ -315,6 +317,9 @@ NTESTS=$(wc -l < "$DISCOVERY" | tr -d ' ')
 # test being handed a clone, and it cannot drift from what discovery found.
 cut -d'|' -f1,2 "$DISCOVERY" | LC_ALL=C sort -u > "$LANE_PKGS"
 NPKGS_DISCOVERED=$(wc -l < "$LANE_PKGS" | tr -d ' ')
+# A package database costs two checkpoints to copy, and most packages never
+# connect to it.
+lane_package_db_readers "$LANE_PKGS" > "$DB_READERS"
 
 # Untagged tests this lane no longer schedules — counted only inside packages it
 # actually visits, since a package with no tagged test was never its business.
@@ -459,9 +464,10 @@ else
   echo "test-integration-parallel: $NPKGS packages in $NPARTS processes, up to $JOBS concurrent (template db=$TEMPLATE_NAME)"
 fi
 
-# One job = clone an empty db + own a private MinIO bucket, run that package
-# against them, drop the clone. In shard mode REGEX_DIR/<idx> holds the
-# package's -run slice filter.
+# One job = own a private MinIO bucket (and a package database when its tests
+# read one), run that package, then drop the package database and every test
+# copy the process left. In shard mode REGEX_DIR/<idx> holds the package's -run
+# slice filter.
 run_one() {
   local line="$1" idx="$2" outdir="$3"
   # Offsets from lane start, so the report can say when this package OCCUPIED a
@@ -491,7 +497,7 @@ run_one() {
   [[ -z "${BIN_DIR:-}" ]] || test_cmd=(run_binary "$rel" "$COVERDIR/$idx" "${run_args[@]+"${run_args[@]}"}")
   {
     echo "=== integration $d $rel (db=$db bucket=$bucket${runre:+ sliced}) ==="
-    make_clone "$db"
+    if grep -qxF "$d|$rel" "$DB_READERS"; then make_clone "$db"; fi
     local st=0
     ( cd "$d" \
         && MARGINCE_ENV=dev \
@@ -501,7 +507,7 @@ run_one() {
            MARGINCE_TEST_BLOBSTORE_BUCKET="$bucket" \
         "${test_cmd[@]}" ) || st=$?
     if ! drop_clone "$db"; then
-      echo "FAIL: clone db $db was not dropped — leaked on the test cluster"
+      echo "FAIL: package database $db or a test copy named after it was not dropped — leaked on the test cluster"
       if [[ "$st" -eq 0 ]]; then st=1; fi
     fi
     echo "EXIT $st"
