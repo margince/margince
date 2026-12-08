@@ -4,7 +4,14 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -12,7 +19,9 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { BusinessAccountsPanel } from "./connectors.business";
-import { TelegramBusinessPanel } from "./connectors.telegrambusiness";
+import { useConnectionWriting } from "./connectors.channelrows";
+import { useRetryEvents } from "./connectors.retryevents";
+import { TelegramBusinessRows } from "./connectors.telegrambusiness";
 
 const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
 const json = (body: unknown, status = 200) =>
@@ -89,6 +98,14 @@ it("draws a WhatsApp Business retry result in the retried account's row", async 
 });
 
 it("draws a Telegram Business retry result in the retried account's row", async () => {
+  const bot = {
+    id: "018f3a1b-0000-7000-8000-0000000000d1",
+    provider: "telegram",
+    channelId: "555000111",
+    channelLabel: "demo_sales_bot",
+    status: "connected",
+    version: 1,
+  } as const;
   const base = {
     status: "connected",
     captureEnabled: true,
@@ -117,19 +134,6 @@ it("draws a Telegram Business retry result in the retried account's row", async 
     vi.fn(async (request: Request) => {
       const { pathname } = new URL(request.url);
       const key = `${request.method} ${pathname.replace(/^.*\/channel-connections/, "")}`;
-      if (key === "GET ")
-        return json({
-          data: [
-            {
-              id: "018f3a1b-0000-7000-8000-0000000000d1",
-              provider: "telegram",
-              channelId: "555000111",
-              channelLabel: "demo_sales_bot",
-              status: "connected",
-              version: 1,
-            },
-          ],
-        });
       if (pathname.endsWith("/me"))
         return json(
           meFixture({
@@ -144,7 +148,7 @@ it("draws a Telegram Business retry result in the retried account's row", async 
       return json({ data: [] });
     }),
   );
-  host(<TelegramBusinessPanel />);
+  host(<TelegramBusinessRows bot={bot} />);
   const user = userEvent.setup({ delay: null });
   await user.click(
     await screen.findByRole("button", { name: "Actions for Ana Costa" }),
@@ -154,4 +158,39 @@ it("draws a Telegram Business retry result in the retried account's row", async 
   );
   await screen.findByText(/^Queued 3 retained events/);
   expectInRowOf("Ana Costa", "Jonas Weiss");
+});
+
+it("marks the connection as writing until the retry lands, then marks its list stale", async () => {
+  let answer: (response: Response) => void = () => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    ),
+  );
+  const listKey = ["business-accounts", "whatsapp"];
+  const client = new QueryClient();
+  client.setQueryData(listKey, { data: [] });
+  const { result } = renderHook(
+    () => ({
+      retry: useRetryEvents(listKey),
+      writing: useConnectionWriting("wa-1"),
+      other: useConnectionWriting("wa-2"),
+    }),
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+  act(() => result.current.retry.mutate("wa-1"));
+  await waitFor(() => expect(result.current.writing).toBe(true));
+  expect(result.current.other).toBe(false);
+  expect(client.getQueryState(listKey)?.isInvalidated).toBe(false);
+  act(() => answer(json({ retried: 1 })));
+  await waitFor(() => expect(result.current.writing).toBe(false));
+  expect(client.getQueryState(listKey)?.isInvalidated).toBe(true);
 });

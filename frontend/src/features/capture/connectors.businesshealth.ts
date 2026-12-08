@@ -116,7 +116,7 @@ export function businessAccountState(
   if (filingDelayed(account, context.now))
     return { tone: "warning", label: "connectors.business.delayed" };
   return {
-    tone: "default",
+    tone: account.lastReceivedAt ? "success" : "default",
     label: account.lastReceivedAt
       ? "connectors.business.receiving"
       : "connectors.business.awaiting",
@@ -143,9 +143,11 @@ function progressExplanation(
   if (deliveriesRefused(account)) return undefined;
   if (!paused && context.botStopped) return "connectors.tgbiz.botStopped";
   if (paused) return undefined;
-  return filingDelayed(account, context.now)
-    ? "connectors.business.delayedHelp"
-    : "connectors.business.testSetup";
+  if (filingDelayed(account, context.now))
+    return "connectors.business.delayedHelp";
+  // The hint is for a row that has had no message yet. After one, the row
+  // reports health; the full test stays in the setup guide.
+  return account.lastReceivedAt ? undefined : "connectors.business.testSetup";
 }
 
 export function businessAccountProgress(
@@ -157,21 +159,25 @@ export function businessAccountProgress(
   if (account.status === "disconnected") return t("connectors.tgbiz.offReason");
   const paused = account.captureEnabled === false;
   const explanation = progressExplanation(account, paused, context);
-  return [
+  const sentences = [
     paused ? t("connectors.business.captureOffReason") : null,
     context.refusal ?? null,
     explanation ? t(explanation) : null,
+  ];
+  // The filed time differs from the received one only while filing lags.
+  const times = [
     account.lastReceivedAt
       ? t("connectors.business.lastReceived", {
           date: date(account.lastReceivedAt),
         })
       : null,
-    account.lastProcessedAt
+    account.lastProcessedAt && filingDelayed(account, context.now)
       ? t("connectors.business.lastProcessed", {
           date: date(account.lastProcessedAt),
         })
       : null,
-  ]
+  ];
+  return [...sentences, times.filter(Boolean).join(" · ")]
     .filter(Boolean)
-    .join(" · ");
+    .join(" ");
 }

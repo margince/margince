@@ -1,111 +1,35 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  cleanup,
-  render as rtlRender,
-  screen,
-  within,
-} from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
-import { pickOption } from "../../design-system/select-testing";
-import { LocaleProvider } from "../../i18n";
+import { Panel } from "../../design-system/panel";
+import { ProviderList } from "../../design-system/providerrow";
 import { en as englishCopy } from "../../i18n/en";
 import { useMe } from "../../lib/session";
 import { meFixture } from "../../testing/mefixture";
-import { WorkspaceBotPanel } from "./connectors.telegram";
+import { DispactBotRows, useChannelConnections } from "./connectors.telegram";
+import {
+  botManager,
+  type ChannelConnection,
+  DispactRows,
+  menuItem,
+  openActions,
+  render,
+  type StubOpts,
+  stubApi,
+  type User,
+} from "./connectors.telegram.testkit";
+import { TelegramChannelPanel } from "./connectors.telegramchannel";
 
-type ChannelConnection = components["schemas"]["ChannelConnection"];
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-type StubOpts = {
-  channels?: ChannelConnection[];
-  /** Answer with the 503 of a deployment that serves no messaging channels. */
-  channelsNotConfigured?: boolean;
-  /** The session GET /me answers; unset, an admin holding no object grants. */
-  me?: components["schemas"]["MeResponse"];
-  /** Answer the list with a server error, as a failed refresh does. */
-  channelsFail?: boolean;
-  /** What GET /channel-connections/{id}/setup answers. */
-  setup?: components["schemas"]["TelegramBotSetup"];
-  /** What POST /channel-connections/{id}/retry answers; the ids it was asked for land in `retried`. */
-  retry?: { retried: number; asked: string[] };
-  /** What GET /legal-entities answers. */
-  entities?: components["schemas"]["LegalEntity"][];
-  /** The path and body of each PUT /channel-connections/{id}/legal-entity. */
-  chosenEntities?: unknown[];
-};
-
-function stubApi(opts: StubOpts) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (request: Request) => {
-      const path = new URL(request.url).pathname;
-      if (path.endsWith("/channel-connections") && request.method === "GET") {
-        if (opts.channelsFail) {
-          return jsonResponse({ code: "internal" }, 500);
-        }
-        if (opts.channelsNotConfigured) {
-          return jsonResponse(
-            { code: "channel_connections_not_configured" },
-            503,
-          );
-        }
-        return jsonResponse({ data: opts.channels ?? [] });
-      }
-      if (path.endsWith("/retry") && opts.retry) {
-        opts.retry.asked.push(path);
-        return jsonResponse({ retried: opts.retry.retried });
-      }
-      if (path.endsWith("/setup") && opts.setup) {
-        return jsonResponse(opts.setup);
-      }
-      if (path.endsWith("/legal-entities") && opts.entities) {
-        return jsonResponse({ data: opts.entities });
-      }
-      if (path.endsWith("/legal-entity") && request.method === "PUT") {
-        const body = await request.json();
-        opts.chosenEntities?.push({ path, ...body });
-        return jsonResponse({
-          ...opts.channels?.[0],
-          legalEntityId: body.legalEntityId,
-        });
-      }
-      if (path.endsWith("/me") && request.method === "GET") {
-        return jsonResponse(opts.me ?? meFixture({}));
-      }
-      throw new Error(`unstubbed: ${request.method} ${path}`);
-    }),
-  );
-}
-
-function render(ui: ReactNode) {
-  return rtlRender(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
-    </QueryClientProvider>,
-  );
-}
-
-// Shares the panel's cache entry, so it appears only once the grants it reads
-// have arrived.
-function SessionSettled() {
-  return useMe().isSuccess ? <span>session settled</span> : null;
+// Shares the rows' cache entries, so it appears only once the grants and the
+// bot list they read have both arrived.
+function Settled() {
+  const me = useMe();
+  const channels = useChannelConnections();
+  return me.isSuccess && channels.isSuccess ? <span>settled</span> : null;
 }
 
 afterEach(() => {
@@ -114,10 +38,9 @@ afterEach(() => {
 });
 
 // A workspace may hold more than one live bot, since nothing in the API forbids
-// connecting a second one. A send refuses outright while it does. This panel is
-// the only surface that can take one away again, so it has to show every one it
-// is handed.
-describe("the Telegram connector panel", () => {
+// connecting a second one. A send refuses outright while it does. These rows
+// are the only surface that can take one away again, so they show every one.
+describe("the workspace bot rows", () => {
   const salesBot: ChannelConnection = {
     id: "018f3a1b-0000-7000-8000-0000000000d1",
     provider: "telegram",
@@ -133,66 +56,155 @@ describe("the Telegram connector panel", () => {
     channelLabel: "acme_support_bot",
     status: "pending_approval",
   };
-  const botManager = meFixture({
-    allow: { channel_connection: ["read", "create", "update", "delete"] },
-  });
+  const chatBot: ChannelConnection = {
+    ...salesBot,
+    id: "018f3a1b-0000-7000-8000-0000000000d3",
+    provider: "dispact",
+    channelId: "team-acme",
+    channelLabel: "margince",
+    address: "https://chat.example.com",
+  };
 
-  it("draws no panel for a provider with no bot when asked to draw only a bot that exists", async () => {
+  it("draws no row for a provider with no bot when not asked to offer setup", async () => {
     stubApi({ channels: [salesBot], me: botManager });
     render(
       <>
-        <WorkspaceBotPanel provider="dispact" onlyWhenConnected />
-        <SessionSettled />
+        <DispactRows />
+        <Settled />
       </>,
     );
-    await screen.findByText("session settled");
-    expect(screen.queryByRole("region", { name: "Dispact bot" })).toBeNull();
+    await screen.findByText("settled");
+    expect(screen.queryByTestId("dispact-connection")).toBeNull();
+    expect(
+      screen.queryByText(englishCopy["connectors.tile.notSetUp"]),
+    ).toBeNull();
   });
 
-  it("draws the panel of a left-over bot when asked to draw only a bot that exists", async () => {
+  it("keeps a left-over bot removable when not asked to offer setup", async () => {
+    const user = userEvent.setup();
     stubApi({
-      channels: [{ ...salesBot, provider: "dispact", channelLabel: "old" }],
+      channels: [{ ...chatBot, channelLabel: "old" }],
       me: botManager,
     });
-    render(<WorkspaceBotPanel provider="dispact" onlyWhenConnected />);
-    expect(
-      await screen.findByRole("button", { name: "Disconnect" }),
-    ).toBeVisible();
+    render(<DispactRows />);
+    await openActions(user, "old");
+    expect(await menuItem("Disconnect")).toBeVisible();
   });
 
   it("lists every connected bot, each with its own Disconnect", async () => {
+    const user = userEvent.setup();
     stubApi({ channels: [salesBot, supportBot], me: botManager });
-    render(<WorkspaceBotPanel provider="telegram" />);
+    render(<TelegramChannelPanel />);
 
-    // One SettingRow per bot. The roster is a list of decisions now. A bot is
-    // identified by its own row rather than by an <li> from the list wrapper.
     const rows = await screen.findAllByTestId("telegram-connection");
-    expect(rows.length).toBe(2);
-    expect(within(rows[0]).getByText("@acme_sales_bot")).toBeTruthy();
-    expect(within(rows[1]).getByText("@acme_support_bot")).toBeTruthy();
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText("@acme_sales_bot")).toBeVisible();
+    expect(within(rows[1]).getByText("@acme_support_bot")).toBeVisible();
     // One shared Disconnect for two bots could only ever remove one of them,
     // which is the state an admin is here to escape.
-    for (const row of rows) {
-      expect(
-        within(row).getByRole("button", { name: "Disconnect" }),
-      ).toBeTruthy();
-    }
+    await openActions(user, "acme_support_bot");
+    await user.click(await menuItem("Disconnect"));
+    const dialog = await screen.findByRole("dialog", {
+      name: englishCopy["connectors.telegramDisconnectTitle"],
+    });
+    expect(dialog).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await openActions(user, "acme_sales_bot");
+    expect(await menuItem("Disconnect")).toBeVisible();
   });
 
-  it("opens the replace-token form on the bot whose row was clicked", async () => {
+  it("removes only the bot whose Disconnect was confirmed", async () => {
+    const user = userEvent.setup();
     stubApi({ channels: [salesBot, supportBot], me: botManager });
-    render(<WorkspaceBotPanel provider="telegram" />);
+    render(<TelegramChannelPanel />);
 
-    const rows = await screen.findAllByTestId("telegram-connection");
-    await userEvent.click(
-      within(rows[1]).getByRole("button", {
-        name: englishCopy["connectors.telegramEditToken"],
-      }),
+    await openActions(user, "acme_support_bot");
+    await user.click(await menuItem("Disconnect"));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Disconnect" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(screen.getAllByTestId("telegram-connection")).toHaveLength(1),
+    );
+    expect(screen.getByText("@acme_sales_bot")).toBeVisible();
+  });
+
+  it("lands focus on the card's title once the bot is disconnected", async () => {
+    const user = userEvent.setup();
+    stubApi({ channels: [salesBot], me: botManager });
+    render(<TelegramChannelPanel />);
+
+    await openActions(user, "acme_sales_bot");
+    await user.click(await menuItem("Disconnect"));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Disconnect" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", {
+          name: englishCopy["connectors.channel.telegram"],
+        }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("returns focus to the bot's menu when the disconnect is cancelled", async () => {
+    const user = userEvent.setup();
+    stubApi({ channels: [salesBot], me: botManager });
+    render(<TelegramChannelPanel />);
+
+    await openActions(user, "acme_sales_bot");
+    await user.click(await menuItem("Disconnect"));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Actions for @acme_sales_bot" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("opens the replace-token form on the bot whose menu was used", async () => {
+    const user = userEvent.setup();
+    stubApi({ channels: [salesBot, supportBot], me: botManager });
+    render(<TelegramChannelPanel />);
+
+    await openActions(user, "acme_support_bot");
+    await user.click(
+      await menuItem(englishCopy["connectors.telegramEditToken"]),
     );
     // The second bot is the pending one. The form showing its status proves it
     // bound to that row and not to the first.
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/^Pending/)).toBeTruthy();
+  });
+
+  it("leads with Replace token once Telegram refuses the token", async () => {
+    const user = userEvent.setup();
+    stubApi({
+      channels: [{ ...salesBot, status: "reauth_required" }],
+      me: botManager,
+    });
+    render(<TelegramChannelPanel />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    expect(
+      within(row).getByRole("button", {
+        name: englishCopy["connectors.telegramEditToken"],
+      }),
+    ).toBeVisible();
+    await openActions(user, "acme_sales_bot");
+    await menuItem(englishCopy["connectors.telegramSetup.check"]);
+    expect(
+      screen.getAllByRole("button", {
+        name: englishCopy["connectors.telegramEditToken"],
+      }),
+    ).toHaveLength(1);
   });
 
   it.each([
@@ -201,11 +213,13 @@ describe("the Telegram connector panel", () => {
   ] as const)(
     "says whether disconnecting the %s bot unlinks linked accounts",
     async (provider, unlinks) => {
-      stubApi({ channels: [{ ...salesBot, provider }], me: botManager });
       const user = userEvent.setup();
-      render(<WorkspaceBotPanel provider={provider} />);
-      const [row] = await screen.findAllByTestId(`${provider}-connection`);
-      await user.click(within(row).getByRole("button", { name: "Disconnect" }));
+      stubApi({ channels: [{ ...salesBot, provider }], me: botManager });
+      render(
+        provider === "telegram" ? <TelegramChannelPanel /> : <DispactRows />,
+      );
+      await openActions(user, "acme_sales_bot");
+      await user.click(await menuItem("Disconnect"));
       const dialog = await screen.findByRole("dialog");
       const warning = within(dialog).queryByText(
         englishCopy["connectors.telegramDisconnectUnlinks"],
@@ -214,134 +228,296 @@ describe("the Telegram connector panel", () => {
     },
   );
 
-  const readOnlyNote =
-    "Only an administrator or operations user can connect or change the bot.";
-
-  it("offers the connect verb to a reader who holds channel_connection:create", async () => {
-    stubApi({
-      me: meFixture({ allow: { channel_connection: ["read", "create"] } }),
-    });
-    render(<WorkspaceBotPanel provider="telegram" />);
-    expect(await screen.findByTestId("telegram-connect")).toBeTruthy();
-    expect(screen.queryByText(readOnlyNote)).toBeNull();
-  });
-
-  // The seeded rep reads the bot and may change none of it. Three buttons the
-  // server would refuse are withheld, and the line says who can act instead.
-  it("gives a reader without write grants the roster and the reason, no verbs", async () => {
-    stubApi({
-      channels: [salesBot],
-      me: meFixture({
-        roles: ["rep"],
-        allow: { channel_connection: ["read"] },
-      }),
-    });
-    render(<WorkspaceBotPanel provider="telegram" />);
-    expect(await screen.findByText(readOnlyNote)).toBeTruthy();
-    const row = screen.getByTestId("telegram-connection");
-    expect(within(row).getByText("@acme_sales_bot")).toBeTruthy();
-    expect(within(row).queryByRole("button")).toBeNull();
-    expect(row.querySelector(".provider-row-actions")).toBeNull();
-  });
-
-  it("tells a reader with no bot and no way to connect one who can", async () => {
-    stubApi({
-      me: meFixture({
-        roles: ["rep"],
-        allow: { channel_connection: ["read"] },
-      }),
-    });
-    render(<WorkspaceBotPanel provider="telegram" />);
-    // The panel is its own tab, so a blank one would read as a broken page.
-    expect(await screen.findByText(readOnlyNote)).toBeTruthy();
+  it("opens the Dispact token form from its Set up row", async () => {
+    const user = userEvent.setup();
+    stubApi({ channels: [salesBot], me: botManager });
+    render(<DispactRows offerSetUp />);
+    await user.click(
+      await screen.findByRole("button", { name: "Set up Dispact bot" }),
+    );
     expect(
-      await screen.findByText(englishCopy["connectors.telegramEmptyTitle"]),
-    ).toBeTruthy();
-    expect(screen.queryByTestId("telegram-connect")).toBeNull();
+      await screen.findByRole("dialog", {
+        name: englishCopy["connectors.bot.dispactModalTitle"],
+      }),
+    ).toBeVisible();
   });
 
-  it("withholds every verb from a read seat even when the role grants them", async () => {
-    stubApi({
-      channels: [salesBot],
-      me: meFixture({
-        seat: "read",
-        allow: { channel_connection: ["read", "create", "update", "delete"] },
+  it("lands focus on the card's title once a bot connects from its Set up row", async () => {
+    const user = userEvent.setup();
+    stubApi({ channels: [], connects: chatBot, me: botManager });
+    render(
+      <Panel title="Company bots">
+        <DispactRows offerSetUp />
+      </Panel>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Set up Dispact bot" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText("Chat address *"),
+      "https://chat.example.com",
+    );
+    await user.type(within(dialog).getByLabelText("Bot token *"), "gwapp_x");
+    await user.click(within(dialog).getByRole("button", { name: "Connect" }));
+    await screen.findByTestId("dispact-connection");
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: englishCopy["webhooks.secret.done"],
       }),
-    });
-    render(<WorkspaceBotPanel provider="telegram" />);
-    expect(await screen.findByText(readOnlyNote)).toBeTruthy();
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Company bots" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("keeps a bot the server created through a failed refresh", async () => {
+    const user = userEvent.setup();
+    const server: StubOpts = {
+      channels: [],
+      connects: chatBot,
+      me: botManager,
+      refreshFailsAfterWrite: true,
+    };
+    stubApi(server);
+    render(<DispactRows offerSetUp />);
+    await user.click(
+      await screen.findByRole("button", { name: "Set up Dispact bot" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText("Chat address *"),
+      "https://chat.example.com",
+    );
+    await user.type(within(dialog).getByLabelText("Bot token *"), "gwapp_x");
+    await user.click(within(dialog).getByRole("button", { name: "Connect" }));
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: englishCopy["webhooks.secret.done"],
+      }),
+    );
+    // The refresh after the write has failed before the row is judged.
+    await waitFor(() => expect(server.failedReads).toBeGreaterThan(0));
+    expect(await screen.findByTestId("dispact-connection")).toBeVisible();
     expect(
-      within(screen.getByTestId("telegram-connection")).queryByRole("button"),
+      screen.queryByRole("button", { name: "Set up Dispact bot" }),
     ).toBeNull();
   });
 
-  it("gates each row verb on its own grant", async () => {
+  it("keeps a token the server accepted through a failed refresh", async () => {
+    const user = userEvent.setup();
+    stubApi({
+      channels: [{ ...salesBot, status: "reauth_required" }],
+      renews: salesBot,
+      me: botManager,
+      refreshFailsAfterWrite: true,
+    });
+    render(<TelegramChannelPanel />);
+    const row = await screen.findByTestId("telegram-connection");
+    const replace = { name: englishCopy["connectors.telegramEditToken"] };
+    await user.click(within(row).getByRole("button", replace));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Bot token *"), "123:new");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["connectors.telegramReplaceCta"],
+      }),
+    );
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: englishCopy["webhooks.secret.done"],
+      }),
+    );
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(within(row).queryByRole("button", replace)).toBeNull();
+  });
+
+  it("shows the bot a replacement token names through a failed refresh", async () => {
+    const user = userEvent.setup();
+    stubApi({
+      channels: [{ ...salesBot, status: "reauth_required" }],
+      renews: {
+        ...salesBot,
+        channelId: "555000999",
+        channelLabel: "acme_new_bot",
+      },
+      me: botManager,
+      refreshFailsAfterWrite: true,
+    });
+    render(<TelegramChannelPanel />);
+    const row = await screen.findByTestId("telegram-connection");
+    await user.click(
+      within(row).getByRole("button", {
+        name: englishCopy["connectors.telegramEditToken"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText("Bot token *"),
+      "555000999:new",
+    );
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["connectors.telegramReplaceCta"],
+      }),
+    );
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: englishCopy["webhooks.secret.done"],
+      }),
+    );
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(within(row).getByText(/acme_new_bot/)).toBeVisible();
+    expect(within(row).queryByText(/acme_sales_bot/)).toBeNull();
+  });
+
+  it("shows the Set up row without its verb to a reader who may not create", async () => {
+    stubApi({
+      me: meFixture({
+        allow: { channel_connection: ["read", "update", "delete"] },
+      }),
+    });
+    render(
+      <>
+        <DispactRows offerSetUp />
+        <Settled />
+      </>,
+    );
+    expect(
+      await screen.findByText(englishCopy["connectors.bot.dispactEmptyNote"]),
+    ).toBeVisible();
+    await screen.findByText("settled");
+    expect(screen.queryByRole("button", { name: /^Set up/ })).toBeNull();
+  });
+
+  // The seeded rep reads the bot and may change none of it. The row stays, and
+  // the menu is withheld because the server would refuse every item.
+  it.each([
+    [
+      "a reader without write grants",
+      meFixture({ roles: ["rep"], allow: { channel_connection: ["read"] } }),
+    ],
+    [
+      "a read seat whose role grants every verb",
+      meFixture({
+        seat: "read",
+        allow: { channel_connection: ["read", "create", "update", "delete"] },
+      }),
+    ],
+  ])("gives %s the roster and no verbs", async (_, me) => {
+    stubApi({ channels: [chatBot], me });
+    render(
+      <>
+        <DispactRows />
+        <Settled />
+      </>,
+    );
+    const row = await screen.findByTestId("dispact-connection");
+    await screen.findByText("settled");
+    expect(within(row).getByText("@margince")).toBeVisible();
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(
+      screen.getByText(englishCopy["connectors.telegramReadOnly"]),
+    ).toBeVisible();
+  });
+
+  it("gates each menu item on its own grant", async () => {
+    const user = userEvent.setup();
     stubApi({
       channels: [salesBot],
       me: meFixture({ allow: { channel_connection: ["read", "update"] } }),
     });
-    render(<WorkspaceBotPanel provider="telegram" />);
-    const row = await screen.findByTestId("telegram-connection");
+    render(<TelegramChannelPanel />);
+    await openActions(user, "acme_sales_bot");
     expect(
-      await within(row).findByRole("button", {
-        name: englishCopy["connectors.telegramEditToken"],
+      await menuItem(englishCopy["connectors.telegramEditToken"]),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
       }),
-    ).toBeTruthy();
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
     expect(
-      within(row).queryByRole("button", { name: "Disconnect" }),
+      screen.queryByText(englishCopy["connectors.telegramReadOnly"]),
     ).toBeNull();
-    expect(screen.queryByText(readOnlyNote)).toBeNull();
   });
 
-  // No channels on this deployment withholds the verbs from an admin too. The
-  // seat is then not the reason, and the read-only line would misdirect a rep.
-  it("lets the not-configured notice speak alone when neither applies", async () => {
+  it("says why a Set up row offers nothing to a reader who may not create a bot", async () => {
     stubApi({
-      channelsNotConfigured: true,
+      channels: [],
       me: meFixture({
-        roles: ["rep"],
-        allow: { channel_connection: ["read"] },
+        allow: { channel_connection: ["read", "update", "delete"] },
       }),
     });
     render(
       <>
-        <WorkspaceBotPanel provider="telegram" />
-        <SessionSettled />
+        <TelegramChannelPanel />
+        <Settled />
+      </>,
+    );
+    await screen.findByText("settled");
+    expect(screen.queryByRole("button", { name: /^Set up/ })).toBeNull();
+    expect(
+      await screen.findByText(englishCopy["connectors.telegramReadOnly"]),
+    ).toBeVisible();
+  });
+
+  // No channels on this deployment withholds the verbs from an admin too: the
+  // row says the installation is the reason, not the reader's grants.
+  it("marks the bot not available on an installation without channels", async () => {
+    stubApi({ channelsNotConfigured: true, me: botManager });
+    render(
+      <>
+        <DispactRows offerSetUp />
+        <Settled />
       </>,
     );
     expect(
-      await screen.findByText(englishCopy["connectors.telegramNotConfigured"]),
-    ).toBeTruthy();
+      await screen.findByText(englishCopy["connectors.channel.unavailable"]),
+    ).toBeVisible();
+    expect(
+      screen.getByText(englishCopy["connectors.channel.unavailableReason"]),
+    ).toBeVisible();
     // Absence proves nothing while /me is in flight, when every grant is false.
-    await screen.findByText("session settled");
-    expect(screen.queryByText(readOnlyNote)).toBeNull();
+    await screen.findByText("settled");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("draws each bot in its own provider's panel", async () => {
-    const chatBot: ChannelConnection = {
-      ...salesBot,
-      id: "018f3a1b-0000-7000-8000-0000000000d3",
-      provider: "dispact",
-      channelId: "team-acme",
-      channelLabel: "margince",
-      address: "https://chat.example.com",
-    };
+  it("shows the Dispact card's failed first read of the bots, with Retry", async () => {
+    stubApi({ channelsFail: true, me: botManager });
+    render(
+      <ProviderList>
+        <DispactBotRows setUpFacts="connectors.bot.dispactEmptyNote" />
+      </ProviderList>,
+    );
+    expect(
+      await screen.findByRole("button", { name: englishCopy["common.retry"] }),
+    ).toBeVisible();
+    expect(screen.getByRole("alert")).toBeVisible();
+  });
+
+  it("draws each bot among its own provider's rows", async () => {
     stubApi({ channels: [salesBot, chatBot], me: botManager });
     render(
       <>
-        <WorkspaceBotPanel provider="telegram" />
-        <WorkspaceBotPanel provider="dispact" />
+        <TelegramChannelPanel />
+        <DispactRows offerSetUp />
       </>,
     );
     const telegramRow = await screen.findByTestId("telegram-connection");
     const dispactRow = await screen.findByTestId("dispact-connection");
-    expect(within(telegramRow).getByText("@acme_sales_bot")).toBeTruthy();
-    expect(within(dispactRow).getByText("@margince")).toBeTruthy();
+    expect(within(telegramRow).getByText("@acme_sales_bot")).toBeVisible();
+    expect(within(dispactRow).getByText("@margince")).toBeVisible();
     expect(
       within(dispactRow).getByText("https://chat.example.com"),
-    ).toBeTruthy();
+    ).toBeVisible();
     expect(screen.getAllByTestId("telegram-connection")).toHaveLength(1);
-    expect(screen.queryByTestId("dispact-connect")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Set up Dispact bot" }),
+    ).toBeNull();
   });
 });
 
@@ -354,9 +530,21 @@ describe("a stopped Telegram bot", () => {
     status: "connected",
     version: 1,
   };
-  const botManager = meFixture({
-    allow: { channel_connection: ["read", "create", "update", "delete"] },
-  });
+  const setup = {
+    tokenAccepted: true,
+    botUsername: "acme_bot",
+    businessMode: true,
+    webhookRegistered: false,
+    pendingUpdates: 0,
+  };
+
+  async function openCheck(user: User) {
+    await openActions(user, "acme_bot");
+    await user.click(
+      await menuItem(englishCopy["connectors.telegramSetup.check"]),
+    );
+    return screen.findByRole("dialog");
+  }
 
   it.each([
     ["error", "connectors.telegramRivalReason"],
@@ -365,7 +553,7 @@ describe("a stopped Telegram bot", () => {
     "says why a %s bot stopped and what to do",
     async (status, reason) => {
       stubApi({ channels: [{ ...bot, status }], me: botManager });
-      render(<WorkspaceBotPanel provider="telegram" />);
+      render(<TelegramChannelPanel />);
 
       const row = await screen.findByTestId("telegram-connection");
       expect(within(row).getByText(englishCopy[reason])).toBeVisible();
@@ -374,7 +562,7 @@ describe("a stopped Telegram bot", () => {
 
   it("gives a polling bot no reason line", async () => {
     stubApi({ channels: [bot], me: botManager });
-    render(<WorkspaceBotPanel provider="telegram" />);
+    render(<TelegramChannelPanel />);
 
     const row = await screen.findByTestId("telegram-connection");
     expect(
@@ -382,19 +570,22 @@ describe("a stopped Telegram bot", () => {
     ).toBeNull();
   });
 
-  it("gives a Dispact bot no Telegram reason", async () => {
+  it("gives a Dispact bot no Telegram reason and no setup check", async () => {
+    const user = userEvent.setup();
     stubApi({
       channels: [{ ...bot, provider: "dispact", status: "error" }],
       me: botManager,
     });
-    render(<WorkspaceBotPanel provider="dispact" />);
+    render(<DispactRows />);
 
     const row = await screen.findByTestId("dispact-connection");
     expect(
       within(row).queryByText(englishCopy["connectors.telegramRivalReason"]),
     ).toBeNull();
+    await openActions(user, "acme_bot");
+    await menuItem("Disconnect");
     expect(
-      within(row).queryByRole("button", {
+      screen.queryByRole("button", {
         name: englishCopy["connectors.telegramSetup.check"],
       }),
     ).toBeNull();
@@ -405,23 +596,11 @@ describe("a stopped Telegram bot", () => {
     stubApi({
       channels: [{ ...bot, status: "error" }],
       me: botManager,
-      setup: {
-        tokenAccepted: true,
-        botUsername: "acme_bot",
-        businessMode: true,
-        webhookRegistered: true,
-        pendingUpdates: 0,
-      },
+      setup: { ...setup, webhookRegistered: true },
     });
-    render(<WorkspaceBotPanel provider="telegram" />);
+    render(<TelegramChannelPanel />);
 
-    const row = await screen.findByTestId("telegram-connection");
-    await user.click(
-      await within(row).findByRole("button", {
-        name: englishCopy["connectors.telegramSetup.check"],
-      }),
-    );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openCheck(user);
     expect(
       await within(dialog).findByText(
         englishCopy["connectors.telegramSetup.webhookSet"],
@@ -442,36 +621,14 @@ describe("a stopped Telegram bot", () => {
 
   it("leads with the reason once the poller parks the bot during the check", async () => {
     const user = userEvent.setup();
-    const opts: StubOpts = {
-      channels: [bot],
-      me: botManager,
-      setup: {
-        tokenAccepted: true,
-        botUsername: "acme_bot",
-        businessMode: true,
-        webhookRegistered: false,
-        pendingUpdates: 0,
-      },
-    };
+    const opts: StubOpts = { channels: [bot], me: botManager, setup };
     stubApi(opts);
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    rtlRender(
-      <QueryClientProvider client={client}>
-        <LocaleProvider initial="en">
-          <WorkspaceBotPanel provider="telegram" />
-        </LocaleProvider>
-      </QueryClientProvider>,
-    );
+    render(<TelegramChannelPanel />, client);
 
-    const row = await screen.findByTestId("telegram-connection");
-    await user.click(
-      await within(row).findByRole("button", {
-        name: englishCopy["connectors.telegramSetup.check"],
-      }),
-    );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openCheck(user);
     await within(dialog).findByText(
       englishCopy["connectors.telegramSetup.webhookNone"],
     );
@@ -495,33 +652,15 @@ describe("a stopped Telegram bot", () => {
     const opts: StubOpts = {
       channels: [{ ...bot, status: "error" }],
       me: botManager,
-      setup: {
-        tokenAccepted: true,
-        botUsername: "acme_bot",
-        businessMode: true,
-        webhookRegistered: false,
-        pendingUpdates: 0,
-      },
+      setup,
     };
     stubApi(opts);
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    rtlRender(
-      <QueryClientProvider client={client}>
-        <LocaleProvider initial="en">
-          <WorkspaceBotPanel provider="telegram" />
-        </LocaleProvider>
-      </QueryClientProvider>,
-    );
+    render(<TelegramChannelPanel />, client);
 
-    const row = await screen.findByTestId("telegram-connection");
-    await user.click(
-      await within(row).findByRole("button", {
-        name: englishCopy["connectors.telegramSetup.check"],
-      }),
-    );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openCheck(user);
     await within(dialog).findByText(
       englishCopy["connectors.telegramRivalReason"],
     );
@@ -530,232 +669,10 @@ describe("a stopped Telegram bot", () => {
     await act(() =>
       client.refetchQueries({ queryKey: ["channel-connections"] }),
     );
-    expect(await screen.findByText(englishCopy["common.error"])).toBeVisible();
+    expect(await screen.findByRole("alert")).toBeVisible();
     expect(screen.getByRole("dialog")).toBeVisible();
     expect(
       within(dialog).getByText(englishCopy["connectors.telegramRivalReason"]),
     ).toBeVisible();
-  });
-
-  it("offers no Check setup to a reader who may not change the bot", async () => {
-    stubApi({
-      channels: [bot],
-      me: meFixture({ allow: { channel_connection: ["read", "delete"] } }),
-    });
-    render(<WorkspaceBotPanel provider="telegram" />);
-
-    const row = await screen.findByTestId("telegram-connection");
-    await within(row).findByRole("button", { name: "Disconnect" });
-    expect(
-      within(row).queryByRole("button", {
-        name: englishCopy["connectors.telegramSetup.check"],
-      }),
-    ).toBeNull();
-  });
-});
-
-describe("a Telegram bot that stopped polling", () => {
-  const minutesAgo = (minutes: number) =>
-    new Date(Date.now() - minutes * 60_000).toISOString();
-  const bot: ChannelConnection = {
-    id: "018f3a1b-0000-7000-8000-0000000000e9",
-    provider: "telegram",
-    channelId: "555000444",
-    channelLabel: "quiet_bot",
-    status: "connected",
-    version: 1,
-    createdAt: minutesAgo(600),
-  };
-  const botManager = meFixture({
-    allow: { channel_connection: ["read", "create", "update", "delete"] },
-  });
-
-  it("shows when it last polled and saw an update, with no warning", async () => {
-    stubApi({
-      channels: [
-        { ...bot, lastPolledAt: minutesAgo(1), lastUpdateAt: minutesAgo(30) },
-      ],
-      me: botManager,
-    });
-    render(<WorkspaceBotPanel provider="telegram" />);
-
-    const row = await screen.findByTestId("telegram-connection");
-    expect(within(row).getByText(/Last polled/)).toBeVisible();
-    expect(within(row).getByText(/Last update/)).toBeVisible();
-    expect(
-      within(row).queryByText(englishCopy["connectors.telegramNotPolling"]),
-    ).toBeNull();
-  });
-
-  it("warns that it has not polled since the last poll", async () => {
-    stubApi({
-      channels: [
-        { ...bot, lastPolledAt: minutesAgo(45), pollingStopped: true },
-      ],
-      me: botManager,
-    });
-    render(<WorkspaceBotPanel provider="telegram" />);
-
-    const row = await screen.findByTestId("telegram-connection");
-    expect(
-      within(row).getByText(englishCopy["connectors.telegramNotPolling"]),
-    ).toBeVisible();
-    expect(
-      within(row).getByText(/has not polled this bot since/),
-    ).toBeVisible();
-  });
-
-  it("says a bot that never polled has not polled yet", async () => {
-    stubApi({ channels: [{ ...bot, pollingStopped: true }], me: botManager });
-    render(<WorkspaceBotPanel provider="telegram" />);
-
-    const row = await screen.findByTestId("telegram-connection");
-    expect(
-      within(row).getByText(englishCopy["connectors.telegramNeverPolled"]),
-    ).toBeVisible();
-  });
-
-  it("leads the setup check with the same silence the row reports", async () => {
-    stubApi({
-      channels: [
-        { ...bot, lastPolledAt: minutesAgo(45), pollingStopped: true },
-      ],
-      me: botManager,
-      setup: {
-        tokenAccepted: true,
-        webhookRegistered: false,
-        pendingUpdates: 0,
-      },
-    });
-    render(<WorkspaceBotPanel provider="telegram" />);
-
-    const row = await screen.findByTestId("telegram-connection");
-    await userEvent.setup().click(
-      await within(row).findByRole("button", {
-        name: englishCopy["connectors.telegramSetup.check"],
-      }),
-    );
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      await within(dialog).findByText(/has not polled this bot since/),
-    ).toBeVisible();
-  });
-
-  it("offers no retry for a bot the endpoint would refuse", async () => {
-    stubApi({
-      channels: [{ ...bot, status: "error", lastPolledAt: minutesAgo(1) }],
-      me: botManager,
-    });
-    render(<WorkspaceBotPanel provider="telegram" />);
-
-    const row = await screen.findByTestId("telegram-connection");
-    await within(row).findByRole("button", { name: "Disconnect" });
-    expect(
-      within(row).queryByRole("button", {
-        name: englishCopy["connectors.business.retryEvents"],
-      }),
-    ).toBeNull();
-  });
-
-  it("retries the failed events of the bot and reports how many", async () => {
-    const retry = { retried: 2, asked: [] as string[] };
-    stubApi({
-      channels: [{ ...bot, lastPolledAt: minutesAgo(1) }],
-      me: botManager,
-      retry,
-    });
-    render(<WorkspaceBotPanel provider="telegram" />);
-
-    const row = await screen.findByTestId("telegram-connection");
-    await userEvent.setup().click(
-      within(row).getByRole("button", {
-        name: englishCopy["connectors.business.retryEvents"],
-      }),
-    );
-    expect(await screen.findByText(/Queued 2 retained events/)).toBeVisible();
-    expect(retry.asked).toEqual([`/v1/channel-connections/${bot.id}/retry`]);
-  });
-});
-
-describe("the Telegram bot's legal entity", () => {
-  const entity = (
-    id: string,
-    name: string,
-    isDefault: boolean,
-  ): components["schemas"]["LegalEntity"] => ({
-    id,
-    is_default: isDefault,
-    display_name: name,
-    address: {},
-    member_count: 0,
-    version: 1,
-    created_at: "2026-01-01T00:00:00Z",
-    updated_at: "2026-01-01T00:00:00Z",
-  });
-  const acme = entity("018f3a1b-0000-7000-8000-0000000000e1", "Acme", true);
-  const wien = entity(
-    "018f3a1b-0000-7000-8000-0000000000e2",
-    "Acme Wien",
-    false,
-  );
-  const bot: ChannelConnection = {
-    id: "018f3a1b-0000-7000-8000-0000000000d1",
-    provider: "telegram",
-    channelId: "555000111",
-    channelLabel: "acme_sales_bot",
-    status: "connected",
-    version: 1,
-    legalEntityId: acme.id,
-  };
-  const admin = meFixture({
-    allow: {
-      channel_connection: ["read", "create", "update", "delete"],
-      legal_entity: ["read"],
-    },
-  });
-
-  it("is chosen on the bot's row once the company has two entities", async () => {
-    const chosenEntities: unknown[] = [];
-    stubApi({
-      channels: [bot],
-      me: admin,
-      entities: [acme, wien],
-      chosenEntities,
-    });
-    const user = userEvent.setup();
-    render(<WorkspaceBotPanel provider="telegram" />);
-
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Change Legal entity of Telegram Acme",
-      }),
-    );
-    await pickOption(
-      user,
-      await screen.findByRole("combobox", { name: "Legal entity of Telegram" }),
-      "Acme Wien",
-    );
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() =>
-      expect(chosenEntities).toEqual([
-        {
-          path: `/v1/channel-connections/${bot.id}/legal-entity`,
-          legalEntityId: wien.id,
-        },
-      ]),
-    );
-  });
-
-  it("is not shown while the company has one entity", async () => {
-    stubApi({ channels: [bot], me: admin, entities: [acme] });
-    render(
-      <>
-        <WorkspaceBotPanel provider="telegram" />
-        <SessionSettled />
-      </>,
-    );
-    await screen.findByTestId("telegram-connection");
-    await screen.findByText("session settled");
-    expect(screen.queryByText(/Legal entity of/)).toBeNull();
   });
 });

@@ -60,6 +60,7 @@ describe("connecting a Telegram bot", () => {
     expect(await screen.findByText(botConnected)).toBeVisible();
     expect(server.writes).toEqual(["POST /channel-connections"]);
     expect(nextButton()).toBeEnabled();
+    expect(await findButton("connectors.telegramEditToken")).toHaveFocus();
   });
 
   it("goes on once Telegram says the bot can poll", async () => {
@@ -231,13 +232,15 @@ describe("the bot's first message", () => {
       bots: [bot],
       grants: { channel_connection: ["read", "create", "update"] },
     });
-    const { user, onClose } = await toFirstMessage(server);
+    const { user, onClose, onDone } = await toFirstMessage(server);
     expect(
       await screen.findByText(en["addChannel.bot.noActivityAccess"]),
     ).toBeVisible();
     expect(nextButton()).toBeEnabled();
     expect(server.writes).toEqual([]);
+    expect(onDone).not.toHaveBeenCalled();
     await user.click(nextButton());
+    expect(onDone).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
     expect(
       screen.queryByText(
