@@ -26,6 +26,7 @@ import {
   StepActions,
   type StepNav,
   useBaseline,
+  useNamedGone,
   type WebhookCheckCopy,
   WebhookCheckStep,
 } from "./connectors.addchannel.parts";
@@ -81,8 +82,7 @@ export function useConnectDialog(
 
 /** The account the address names, once the provider's list has it. The one
  *  this flow just created stays until a read names it, which may come later.
- *  A list read since this step opened that lacks it means it went, and
- *  `onGone` runs; a cached list may predate another tab's connect. */
+ *  A read without it means it went (see `useNamedGone`), and `onGone` runs. */
 export function useFlowAccount(
   provider: BusinessProvider,
   flow: Readonly<{
@@ -104,15 +104,11 @@ export function useFlowAccount(
   const [listed, setListed] = useState<string>();
   if (row && listed !== row.id) setListed(row.id);
   const unlisted = created !== undefined && listed !== created.id;
-  const missing = Boolean(flow.id) && list.isSuccess && !row && !unlisted;
-  const gone = missing && list.isFetchedAfterMount && !list.isFetching;
+  const gone = useNamedGone(list, flow.id, row !== undefined || unlisted);
   const { onGone } = flow;
-  const { refetch } = list;
-  const confirm = missing && !list.isFetchedAfterMount && !list.isFetching;
   useEffect(() => {
     if (gone) onGone();
-    else if (confirm) void refetch();
-  }, [gone, confirm, onGone, refetch]);
+  }, [gone, onGone]);
   return { list, row, created, id: gone ? undefined : flow.id };
 }
 
@@ -155,7 +151,7 @@ export function ZaloFlow({
                 caption={t("addChannel.zalo.secretKeyHelp")}
               />
               <WebhookReached
-                loaded={list.isSuccess}
+                read={list.isSuccess && !list.data.webhookReachedUnread}
                 reachedAt={list.data?.webhookReachedAt}
               />
             </>
@@ -368,18 +364,20 @@ export const ZALO_CHECK: WebhookCheckCopy = {
  * serves every Official Account, so an older check may be another setup's:
  * only one other than the step's first read counts. That read is kept in the
  * address, so a close and reopen does not take a newer check as the start.
+ * `read` is false until a list answered with the moment readable. A moment
+ * that was there all along then never counts as new once it reads again.
  */
 function WebhookReached({
-  loaded,
+  read,
   reachedAt,
-}: Readonly<{ loaded: boolean; reachedAt?: string | null }>) {
+}: Readonly<{ read: boolean; reachedAt?: string | null }>) {
   const { since, keepSince } = useFlowAddress();
-  const first = loaded && since === undefined;
+  const first = read && since === undefined;
   useEffect(() => {
     if (first) keepSince(reachedAt ?? NOTHING_SINCE);
   }, [first, reachedAt, keepSince]);
   const baseline = since === NOTHING_SINCE ? null : since;
   const at = reachedAt ?? null;
-  const fresh = since !== undefined && at !== null && at !== baseline;
+  const fresh = read && since !== undefined && at !== null && at !== baseline;
   return <WebhookCheckStep at={fresh ? at : null} copy={ZALO_CHECK} />;
 }

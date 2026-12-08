@@ -77,30 +77,32 @@ func (c SetupChecks) mark(ctx context.Context, key string) {
 	}
 }
 
-// lastOf answers nil for no mark and, for every key, when the marks could not
-// be read. The step then waits as if the check had not come yet.
-func (c SetupChecks) lastOf(ctx context.Context, keys []string) []*time.Time {
-	moments := make([]*time.Time, len(keys))
+// lastOf answers nil for no mark, and for every key when the marks could not be
+// read. read is false only then. A role with no store holds no mark at all.
+func (c SetupChecks) lastOf(ctx context.Context, keys []string) (moments []*time.Time, read bool) {
+	moments = make([]*time.Time, len(keys))
 	if c.marks == nil || len(keys) == 0 {
-		return moments
+		return moments, true
 	}
 	store := c.marks()
 	if store == nil {
-		return moments
+		return moments, true
 	}
 	held, err := store.LastOf(ctx, keys)
 	if err != nil || len(held) != len(keys) {
 		c.log.WarnContext(ctx, "capture: the setup checks could not be read", "marks", len(keys), "err", err)
-		return moments
+		return moments, false
 	}
 	for i, at := range held {
 		if !at.IsZero() {
 			moments[i] = &at
 		}
 	}
-	return moments
+	return moments, true
 }
 
-func (c SetupChecks) last(ctx context.Context, key string) *time.Time {
-	return c.lastOf(ctx, []string{key})[0]
+// zaloReached is the installation's one Zalo mark, and whether it could be read.
+func (c SetupChecks) zaloReached(ctx context.Context) (*time.Time, bool) {
+	moments, read := c.lastOf(ctx, []string{zaloReachedKey})
+	return moments[0], read
 }

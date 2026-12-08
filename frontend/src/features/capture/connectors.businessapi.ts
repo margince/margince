@@ -132,12 +132,13 @@ export function businessAccountsKey(provider: BusinessProvider) {
 
 /** An installation's accounts of one provider. `webhookUrl` is Zalo's, which
  *  the list gives before any account is connected, with when a check last
- *  reached it. */
+ *  reached it, or that the moment could not be read. */
 export type BusinessAccountList = Readonly<{
   notConfigured: boolean;
   data: BusinessAccount[];
   webhookUrl?: string;
   webhookReachedAt?: string | null;
+  webhookReachedUnread?: boolean;
 }>;
 
 /** One provider's accounts, under the key every reader of them shares.
@@ -184,6 +185,7 @@ async function readBusinessAccounts(
     data: list.data.map((row) => ({ ...row, name: row.displayName })),
     webhookUrl: list.webhookUrl,
     webhookReachedAt: list.webhookReachedAt,
+    webhookReachedUnread: list.webhookReachedUnread,
   };
 }
 

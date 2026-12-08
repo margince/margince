@@ -142,9 +142,12 @@ func (h ChannelHandlers) ListZaloOAConnections(w http.ResponseWriter, r *http.Re
 	for _, c := range conns {
 		data = append(data, h.wireZaloOAConnection(c))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOAConnectionListResponse{
-		Data: data, WebhookUrl: h.webhookURL(zaloWebhookPath), WebhookReachedAt: h.setup.last(r.Context(), zaloReachedKey),
-	})
+	reached, read := h.setup.zaloReached(r.Context())
+	list := crmcontracts.ZaloOAConnectionListResponse{Data: data, WebhookUrl: h.webhookURL(zaloWebhookPath), WebhookReachedAt: reached}
+	if unread := !read; unread {
+		list.WebhookReachedUnread = &unread
+	}
+	httperr.WriteJSON(w, http.StatusOK, list)
 }
 
 // UpdateZaloOAConnectionVisibility sets who may read the Official Account's messages.

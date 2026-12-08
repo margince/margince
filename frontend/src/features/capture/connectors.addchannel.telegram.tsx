@@ -22,6 +22,7 @@ import {
   StepActions,
   type StepNav,
   useBaseline,
+  useNamedGone,
 } from "./connectors.addchannel.parts";
 import {
   awaitingFirstPoll,
@@ -111,8 +112,11 @@ export function BotFlow({
   const replace = () => botForm.open(bot);
   // A reload or a shared address may name a later step after its bot went,
   // even when another bot has replaced it.
-  const gone =
-    step > 0 && query.isSuccess && (!bot || bot.id !== place.account);
+  const gone = useNamedGone(
+    query,
+    step > 0 ? place.account : undefined,
+    bot !== undefined && bot.id === place.account,
+  );
   const { lost } = nav;
   useEffect(() => {
     if (gone) lost();

@@ -106,6 +106,8 @@ export type FakeServer = {
   zaloWebhook: string | null;
   /** When an unsigned request last reached the Zalo webhook. */
   zaloReachedAt?: string;
+  /** The mark store failed, so the list answers no moment and says so. */
+  zaloUnread?: boolean;
   activity: TraceEntry[];
   /** "METHOD /path" of every write, in order. */
   writes: string[];
@@ -163,6 +165,16 @@ function businessList(accounts: BusinessAccounts): Response {
   return accounts === "off" ? notConfigured() : page(accounts);
 }
 
+/** Zalo's list, with the webhook's mark as the fake store holds it. */
+function zaloList(server: FakeServer, accounts: unknown[]): Response {
+  return json({
+    data: accounts,
+    webhookUrl: server.zaloWebhook ?? undefined,
+    webhookReachedAt: server.zaloUnread ? undefined : server.zaloReachedAt,
+    webhookReachedUnread: server.zaloUnread || undefined,
+  });
+}
+
 function reads(server: FakeServer, path: string): Response | undefined {
   if (path === "/me") return json(meFixture({ allow: server.grants }));
   if (path === "/channel-connections")
@@ -175,11 +187,7 @@ function reads(server: FakeServer, path: string): Response | undefined {
     return businessList(server.whatsapp);
   if (path === "/channel-connections/zalo-oa")
     return Array.isArray(server.zalo)
-      ? json({
-          data: server.zalo,
-          webhookUrl: server.zaloWebhook ?? undefined,
-          webhookReachedAt: server.zaloReachedAt,
-        })
+      ? zaloList(server, server.zalo)
       : businessList(server.zalo);
   if (path.endsWith("/verification"))
     return json({ verifyToken: "demo-verification-again" });

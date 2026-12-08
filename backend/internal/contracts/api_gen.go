@@ -79575,8 +79575,11 @@ type ZaloOAConnectionStatus string
 type ZaloOAConnectionListResponse struct {
 	Data []ZaloOAConnection `json:"data"`
 
-	// WebhookReachedAt When an unsigned empty request or Zalo's unsigned registration sample, the checks a URL gets when it is saved, last reached `webhookUrl`. Anyone can send an empty request, so this says the URL is reachable, not who called it. The URL serves every Official Account, so this is one moment for the installation. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
+	// WebhookReachedAt When an unsigned empty request or Zalo's unsigned registration sample, the checks a URL gets when it is saved, last reached Margince's Zalo webhook route. The route does not check which host the request was sent to, and anyone can send an empty request, so this says a request reached the route, not that `webhookUrl` is reachable or who called it. The route serves every Official Account, so this is one moment for the installation. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
 	WebhookReachedAt *time.Time `json:"webhookReachedAt,omitempty"`
+
+	// WebhookReachedUnread True when the moment could not be read for this answer, so an absent `webhookReachedAt` says nothing about whether a check came. Absent when it was read.
+	WebhookReachedUnread *bool `json:"webhookReachedUnread,omitempty"`
 
 	// WebhookUrl Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`

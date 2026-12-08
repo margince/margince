@@ -28,6 +28,7 @@ import {
   StepActions,
   type StepNav,
   useBaseline,
+  useNamedGone,
 } from "./connectors.addchannel.parts";
 import {
   LISTEN_MS,
@@ -60,7 +61,18 @@ export function AccountFlow({
   const botForm = useBotForm();
   const [picked, setPicked] = useState<string>();
   const link = links.data?.find((candidate) => candidate.id === place.account);
-  useLostStep(step, query.isSuccess && !bot, links.isSuccess && !link, nav);
+  // The company has one bot, so the steps name it by its role.
+  const botGone = useNamedGone(
+    query,
+    step >= 1 ? "bot" : undefined,
+    bot !== undefined,
+  );
+  const linkGone = useNamedGone(
+    links,
+    step >= 2 ? place.account : undefined,
+    link !== undefined,
+  );
+  useLostStep(step, botGone, linkGone, nav);
   let body = null;
   if (step === 0) {
     const before = {

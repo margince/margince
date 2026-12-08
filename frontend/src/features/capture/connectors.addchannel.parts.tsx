@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
@@ -55,6 +55,39 @@ export function StepActions({
       <Button onClick={nav.back}>{t("addChannel.back")}</Button>
     </ActionRow>
   );
+}
+
+/** The parts of a list query a lost check reads. */
+type ListRead = Readonly<{
+  isSuccess: boolean;
+  isFetching: boolean;
+  refetch: () => Promise<unknown>;
+}>;
+
+/**
+ * Whether `named`, what the address names, is gone from `list`. A cached list
+ * may predate it, so a list that lacks it is read again first, once per name.
+ * Only a read made after that says it went.
+ */
+export function useNamedGone(
+  list: ListRead,
+  named: string | undefined,
+  found: boolean,
+): boolean {
+  const [confirmed, setConfirmed] = useState<string>();
+  const missing = named !== undefined && list.isSuccess && !found;
+  const { refetch } = list;
+  useEffect(() => {
+    if (!missing || confirmed === named) return;
+    let current = true;
+    void refetch().then(() => {
+      if (current) setConfirmed(named);
+    });
+    return () => {
+      current = false;
+    };
+  }, [missing, named, confirmed, refetch]);
+  return missing && confirmed === named && !list.isFetching;
 }
 
 /**

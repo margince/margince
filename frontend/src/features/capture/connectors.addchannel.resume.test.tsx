@@ -299,6 +299,27 @@ describe("Zalo's webhook check", () => {
     ).toBeVisible();
   });
 
+  it("takes no start from a read that could not see the check, so an old check never ticks", async () => {
+    const server = fakeServer({
+      zaloReachedAt: "2026-03-04T09:00:00Z",
+      zaloUnread: true,
+    });
+    const { poll } = mountAt(server, ON_ZALO_WEBHOOK);
+    expect(await screen.findByText(`${WEBHOOK}/zalo-oa`)).toBeVisible();
+    expect(globalThis.location.hash).not.toContain("add_since");
+    server.zaloUnread = false;
+    await poll();
+    await waitFor(() => {
+      expect(globalThis.location.hash).toContain("add_since=2026-03-04");
+    });
+    expect(screen.getByText(en["addChannel.zalo.waitReach"])).toBeVisible();
+    server.zaloReachedAt = "2026-03-04T09:30:00Z";
+    await poll();
+    expect(
+      await screen.findByText(/^A check reached the webhook URL on /),
+    ).toBeVisible();
+  });
+
   it("waits while no check has reached it at all", async () => {
     const { poll } = mountAt(fakeServer(), ON_ZALO_WEBHOOK);
     expect(await screen.findByText(`${WEBHOOK}/zalo-oa`)).toBeVisible();

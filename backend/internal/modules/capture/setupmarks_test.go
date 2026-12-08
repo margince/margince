@@ -141,6 +141,20 @@ func TestAStalledStoreDoesNotHoldTheZaloAnswer(t *testing.T) {
 	}
 }
 
+func TestAnUnreadMarkIsToldApartFromNoMark(t *testing.T) {
+	read := ChannelHandlers{}.WithSetupChecks(checksOver(&memoryMarks{at: map[string]time.Time{}}, &bytes.Buffer{}))
+	if at, ok := read.setup.zaloReached(t.Context()); at != nil || !ok {
+		t.Errorf("a store holding no mark answered %v read=%t, want none read=true", at, ok)
+	}
+	down := ChannelHandlers{}.WithSetupChecks(checksOver(&memoryMarks{failing: errors.New("redis down")}, &bytes.Buffer{}))
+	if at, ok := down.setup.zaloReached(t.Context()); at != nil || ok {
+		t.Errorf("a store that failed answered %v read=%t, want none read=false", at, ok)
+	}
+	if _, ok := (ChannelHandlers{}).setup.zaloReached(t.Context()); !ok {
+		t.Error("a role without a store answered read=false, want its lack of marks read as none")
+	}
+}
+
 func TestARoleWithoutAStoreAnswersNoMoment(t *testing.T) {
 	events := NewWhatsAppEventHandlers(&recordingWhatsAppReceiver{connection: ids.NewV7()})
 	if rec := serveWhatsApp(events, http.MethodGet, "/x?hub.challenge=c", "", ""); rec.Code != http.StatusOK {
@@ -186,7 +200,7 @@ func TestOnlyZalosOwnChecksMarkTheWebhookReached(t *testing.T) {
 				req.Header.Set(zalo.SignatureHeader, test.signature)
 			}
 			events.ReceiveZaloOAWebhook(httptest.NewRecorder(), req)
-			got := ChannelHandlers{}.WithSetupChecks(checks).setup.last(t.Context(), zaloReachedKey)
+			got, _ := ChannelHandlers{}.WithSetupChecks(checks).setup.zaloReached(t.Context())
 			if (got != nil) != test.reached || (got != nil && !got.Equal(setupCheckedAt)) {
 				t.Errorf("webhookReachedAt %v, want reached %t at %v", got, test.reached, setupCheckedAt)
 			}

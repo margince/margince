@@ -176,7 +176,8 @@ func (h ChannelHandlers) wireWhatsAppConnections(ctx context.Context, conns []Wh
 	for i, c := range conns {
 		keys[i] = whatsappVerifiedKey(c.ID)
 	}
-	verified := h.setup.lastOf(ctx, keys)
+	// Any mark of a number's own token counts, so an unread one waits as none.
+	verified, _ := h.setup.lastOf(ctx, keys)
 	wired := make([]crmcontracts.WhatsAppConnection, len(conns))
 	for i, c := range conns {
 		wired[i] = h.wireWhatsAppNumber(c, verified[i])
