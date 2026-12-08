@@ -14,6 +14,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -48,6 +49,7 @@ type pagedAPI struct {
 	next          map[string]string   // pageToken -> next token
 	listErr       error
 	estimateFloor bool
+	queries       []string
 }
 
 func (p *pagedAPI) EstimateAfter(context.Context, string, string) (int, bool, error) {
@@ -57,7 +59,8 @@ func (p *pagedAPI) EstimateAfter(context.Context, string, string) (int, bool, er
 	return p.estimate, p.estimateFloor, nil
 }
 
-func (p *pagedAPI) ListAfter(_ context.Context, _ string, _ string, pageToken string, _ int) ([]string, string, error) {
+func (p *pagedAPI) ListAfter(_ context.Context, _ string, query string, pageToken string, _ int) ([]string, string, error) {
+	p.queries = append(p.queries, query)
 	if p.listErr != nil {
 		return nil, "", p.listErr
 	}
@@ -70,10 +73,50 @@ func (s failingSink) Upsert(context.Context, connector.NormalizedRecord) (dataso
 	return datasource.EntityRef{}, s.err
 }
 
-func TestAfterQueryRendersGmailDateOperator(t *testing.T) {
-	after := time.Date(2026, time.January, 5, 23, 30, 0, 0, time.UTC)
-	if got := afterQuery(after); got != "after:2026/01/05" {
-		t.Fatalf("afterQuery = %q, want after:2026/01/05", got)
+// A window starts at its instant, not at midnight in the mailbox's timezone.
+func TestAfterQueryRendersAnInstant(t *testing.T) {
+	after := time.Date(2026, time.January, 5, 0, 0, 0, 0, time.UTC)
+	if got := afterQuery(after); got != "after:1767571200" {
+		t.Fatalf("afterQuery = %q, want after:1767571200", got)
+	}
+}
+
+// A gap's listing is bounded in epoch seconds on both sides, so its edges are
+// exact where a date would shift by the mailbox's timezone.
+func TestAGapPageListsOnlyTheGap(t *testing.T) {
+	api := &pagedAPI{
+		pages: map[string][]string{"": {"m1@mail.gmail.com"}},
+	}
+	api.raws = map[string][]byte{"m1@mail.gmail.com": rawMsg("m1@mail.gmail.com", "alice@acme.com")}
+	c := New(fakeOAuth{access: "access-1"}, api)
+	from := time.Date(2026, time.June, 1, 9, 0, 0, 0, time.UTC)
+	to := time.Date(2026, time.June, 14, 9, 6, 0, 0, time.UTC)
+
+	res, err := c.BackfillGapPage(context.Background(), authBytes(t), from, to, "", &recordingSink{})
+	if err != nil {
+		t.Fatalf("gap page: %v", err)
+	}
+	want := fmt.Sprintf("after:%d before:%d", from.Unix(), to.Unix())
+	if len(api.queries) != 1 || api.queries[0] != want {
+		t.Fatalf("listed with %q, want %q", api.queries, want)
+	}
+	if res.Scanned != 1 || res.Captured != 1 || res.NextToken != "" {
+		t.Fatalf("gap page = %+v, want its one message captured and no next page", res)
+	}
+}
+
+// A span ending part-way through a second lists up to the next whole second,
+// so mail in that last fraction is inside it.
+func TestAGapQueryKeepsTheLastFractionOfASecond(t *testing.T) {
+	from := time.Date(2026, time.June, 1, 9, 0, 0, 500_000_000, time.UTC)
+	to := time.Date(2026, time.June, 14, 9, 6, 0, 250_000_000, time.UTC)
+	want := fmt.Sprintf("after:%d before:%d", from.Unix(), to.Unix()+1)
+	if got := gapQuery(from, to); got != want {
+		t.Fatalf("gapQuery = %q, want %q", got, want)
+	}
+	whole := to.Truncate(time.Second)
+	if got, want := gapQuery(from, whole), fmt.Sprintf("after:%d before:%d", from.Unix(), whole.Unix()); got != want {
+		t.Fatalf("gapQuery on a whole second = %q, want %q", got, want)
 	}
 }
 

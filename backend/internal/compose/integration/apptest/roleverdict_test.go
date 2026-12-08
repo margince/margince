@@ -33,6 +33,10 @@ func TestTheRoleSweepReadsTheDispatchersRefusalsByStatus(t *testing.T) {
 	if got := VerdictOf(refused, []string{"tag.create"}); got != VerdictRefused {
 		t.Errorf("VerdictOf(%q) = %v, want VerdictRefused", refused.Text, got)
 	}
+	attach := MCPResult{Text: agents.AuthorityRefusal(&auth.AttachAuthorityError{Kind: "contact"}), IsError: true}
+	if got := VerdictOf(attach, []string{"contact.update"}); got != VerdictRefused {
+		t.Errorf("VerdictOf(%q) = %v, want an attach refusal read as VerdictRefused", attach.Text, got)
+	}
 	rejected := agents.RunRefusal(httperr.Validation("owner_id", "permission_denied", "pick an owner you may assign"))
 	if AnswerRefused(rejected) {
 		t.Errorf("AnswerRefused(%q) = true, want a 422 with a field code read as no 403", rejected)

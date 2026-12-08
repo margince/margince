@@ -2217,6 +2217,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.changeTime": "Đổi giờ",
   "scheduling.confirmAt": "Xác nhận {day}, {time}",
   "scheduling.suggestedTimes": "Giờ đề xuất",
+  "book.dayMorning": "Buổi sáng",
+  "book.dayAfternoon": "Buổi chiều",
+  "book.dayEvening": "Buổi tối",
   "book.noTimesDay": "Ngày này không còn giờ trống. Chọn ngày khác.",
   "book.noTimesMonth": "Tháng này không còn giờ trống. Thử tháng sau.",
   "book.noTimes": "Không còn giờ trống trong khoảng này. Thử ngày khác.",
@@ -6499,9 +6502,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.statusDisqualified": "Đã loại",
   "lead.disqualified": "Đã loại",
   "lead.merged": "Đã gộp",
-  "lead.status.new": "Mới",
-  "lead.status.contacted": "Đã liên hệ",
-  "lead.status.engaged": "Đang trao đổi",
   "lead.scoreOverridden": "Ghi đè thủ công: {reason}",
   "lead.machineScore": "Điểm mô hình: {score}",
   "lead.overrideScore": "Ghi đè điểm",
@@ -12036,6 +12036,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureHealth.unreadPeriod": "{from} đến {to}",
   "captureHealth.unreadPeriodFolded":
     "Thư từ {from} đến {to} chưa được đọc. Hãy bắt đầu nhập với khoảng thời gian lấy lại được tới {from}.",
+  "captureHealth.unreadPeriodRecovering":
+    "Thư từ {from} đến {to} có thể đã bị bỏ sót và đang được đọc.",
   "captureHealth.col.owner": "Chủ hộp thư",
   "captureHealth.col.contacts": "Liên hệ đang chờ",
   "captureHealth.col.threads": "Chuỗi thư đang chờ",
@@ -18620,6 +18622,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.svc.imported": "Đã nhập",
   "connectors.svc.stopped": "Đã dừng",
   "connectors.svc.mailMissing": "Thiếu thư",
+  "connectors.svc.recovering": "Đang lấy lại thư",
   "connectors.svc.unreadPeriod":
     "Có thể thiếu thư từ {from} đến {to}. Hãy nhập email cũ hơn với khoảng thời gian lấy lại được tới {from}.",
   "connectors.svc.calendar": "Lịch",

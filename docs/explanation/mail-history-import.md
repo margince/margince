@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/capture/backfill.go backend/internal/modules/capture/backfillpager.go backend/internal/modules/capture/backfillcheckpoint.go backend/internal/modules/capture/backfillyields.go backend/internal/modules/capture/gmail/backfill.go backend/internal/modules/capture/graph/backfill.go backend/internal/compose/costestimate backend/internal/compose/backfilltransport.go frontend/src/features/capture/backfill.tsx backend/internal/modules/capture/mailcoverage.go backend/internal/modules/capture/syncstate.go backend/internal/modules/capture/syncsnapshot.go backend/internal/modules/capture/registry.go backend/internal/modules/capture/registry_connections.go backend/internal/compose/mailcapturecoverageseam.go backend/internal/compose/mailcoverage/coverage.go backend/internal/modules/capture/backfillaccount.go backend/internal/modules/capture/backfillresume.go backend/internal/modules/capture/internalmailhistorystart.go backend/internal/modules/capture/registry_grant.go backend/internal/compose/capturesettings.go backend/internal/shared/ports/connector/backfilltuning.go -->
+<!-- describes: backend/internal/modules/capture/backfill.go backend/internal/modules/capture/backfillpager.go backend/internal/modules/capture/backfillcheckpoint.go backend/internal/modules/capture/backfillyields.go backend/internal/modules/capture/gmail/backfill.go backend/internal/modules/capture/graph/backfill.go backend/internal/compose/costestimate backend/internal/compose/backfilltransport.go frontend/src/features/capture/backfill.tsx backend/internal/modules/capture/mailcoverage.go backend/internal/modules/capture/syncstate.go backend/internal/modules/capture/syncsnapshot.go backend/internal/modules/capture/registry.go backend/internal/modules/capture/registry_connections.go backend/internal/compose/mailcapturecoverageseam.go backend/internal/compose/mailcoverage/coverage.go backend/internal/modules/capture/backfillaccount.go backend/internal/modules/capture/backfillresume.go backend/internal/modules/capture/internalmailhistorystart.go backend/internal/modules/capture/registry_grant.go backend/internal/modules/capture/backfillrecovery.go backend/internal/modules/capture/syncanchor.go backend/internal/compose/capturesettings.go backend/internal/shared/ports/connector/backfilltuning.go -->
 # Mail history import: the capped scan back in time and its cost
 
 Connecting a mailbox starts *standing sync*: from then on, new mail comes in. A new connection is also
@@ -282,12 +282,26 @@ unread span (`unread_from`, `unread_to`). The owner's connection row serves it a
 `unread_period`, beside `last_success_at` and the import's `done`, so neither reads as a complete
 mailbox. Connecting the same account again keeps the cursor and replays nothing.
 
-The recovery is a new history import whose window reaches back over the span. It reads the window
-through the same Sink as a sync. A message already captured lands on its provider key and writes no
+After the sync that records the span commits, it queues a recovery: a history import over the span
+alone (`queueGapRecoveryTx`). It queues none while another import is queued or running. The span then
+stays marked without a recovery, and a later sync asks again.
+
+A recovery has no window (`window_months` is null). It reads from `recovers_from`
+to `recovers_to` through the connector's `GapBackfiller`, so it reads neither the mail after the
+gap nor any before it. The owner's status, widest window and the failed run a new start picks up leave
+it out (`chosenWindowRun`). The connection row reports it as `unread_period.recovering`.
+
+A span gets one recovery. When that one stops or fails a message, the span waits for the owner's
+own import, whose window reaches back over it. A span that grows at its end is a new span. An import the owner starts stops a live recovery.
+A recovery reaches no further back than the installation's import cap, and the older part stays
+unread. Gmail and Graph both implement `GapBackfiller`.
+
+Either run reads through the same Sink as a sync. A message already captured lands on its provider key and writes no
 second activity, link, import row or audit row. Sender blocks, thread holds and audiences apply as
-on a first capture. A finished import that failed no message and reaches back over the span clears
-it (`settleUnreadPeriodTx`). `TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut` holds
-this through the real Gmail connector.
+on a first capture. A finished run that failed no message and reaches over the span clears it
+(`settleUnreadPeriodTx`). `TestASyncThatLostItsCursorRecoversTheMailItLeftOut` holds the recovery
+and `TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut` the owner's import, both through
+the real Gmail connector.
 
 A calendar connection supplies no mail history. A reader who cannot read connections gets no claim of complete history.
 

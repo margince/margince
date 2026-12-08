@@ -72,7 +72,7 @@ describe("leadStanding", () => {
         [],
       );
       expect(standing).toEqual({
-        word: "lead.status.new",
+        word: "lead.statusNew",
         sentence: "lead.standing.noResponse",
         tone: "neutral",
       });
@@ -149,7 +149,7 @@ describe("leadStanding", () => {
       [],
     );
     expect(engaged).toEqual({
-      word: "lead.status.engaged",
+      word: "lead.statusEngaged",
       sentence: "lead.standing.engagedBecause",
       tone: "warning",
     });
