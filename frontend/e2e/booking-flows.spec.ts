@@ -371,7 +371,9 @@ test("meeting settings shows the reusable link, saves hours, and previews a paus
   // September takes one window. October gains an hour at the clock change in
   // Berlin, so it runs past the 31-day bound and takes two.
   await expect.poll(() => availability.length).toBe(3);
-  const slot = page.locator(".bookguest-times .meeting-slots button").first();
+  const slot = page
+    .locator(".bookguest-times .meeting-day-times button")
+    .first();
   await expect(slot).toBeVisible();
   expect(availability).toEqual([
     "2026-09-27T06:00:00.000Z",
