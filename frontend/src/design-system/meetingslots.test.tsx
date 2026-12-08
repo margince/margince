@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { MeetingSlots, MeetingWeek } from "./meetingslots";
+import { MeetingDayParts, MeetingSlots, MeetingWeek } from "./meetingslots";
 
 afterEach(cleanup);
 it("returns only the chosen interval, keeping display text out of booking requests", async () => {
@@ -114,4 +114,35 @@ it("will not press a blocked time, and keeps a chosen one pressable", () => {
   expect(
     screen.getByRole("button", { name: "Monday 5 October, 09:00" }),
   ).toBeEnabled();
+});
+
+it("puts each part of a day's times in a group named by its caption", async () => {
+  const user = userEvent.setup();
+  const onSelect = vi.fn();
+  const start = "2026-12-10T06:00:00Z";
+  const end = "2026-12-10T06:30:00Z";
+  render(
+    <MeetingDayParts
+      parts={[
+        {
+          key: "morning",
+          name: "Morning",
+          slots: [{ start, end, time: "13:00" }],
+        },
+        { key: "afternoon", name: "Afternoon", slots: [] },
+      ]}
+      onSelect={onSelect}
+      empty="No times"
+    />,
+  );
+  const morning = screen.getByRole("group", { name: "Morning" });
+  const slot = screen.getByRole("button", { name: "13:00" });
+  expect(morning.contains(slot)).toBe(true);
+  await user.click(slot);
+  expect(onSelect).toHaveBeenCalledExactlyOnceWith({ start, end });
+});
+
+it("says the day is empty when no part has a time", () => {
+  render(<MeetingDayParts parts={[]} onSelect={vi.fn()} empty="No times" />);
+  expect(screen.getByText("No times")).toBeTruthy();
 });
