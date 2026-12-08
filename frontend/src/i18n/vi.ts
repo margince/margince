@@ -2627,6 +2627,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.capture_part_slim_worker": "Dọn dẹp dữ liệu thư đã lưu",
   "systemJob.business_chat_reply": "Việc trả lời tin nhắn doanh nghiệp",
   "systemJob.chat_clarification": "Câu hỏi về tin nhắn chuyển tiếp",
+  "systemJob.channel_credential_reap": "Dọn dẹp thông tin xác thực kênh chat",
   "systemJob.capture_trace_sweep": "Dọn dẹp dấu vết thư",
   "systemJob.capture_which_deal": "Câu hỏi về cơ hội từ thư",
   "systemJob.close_date": "Kiểm tra ngày chốt",
@@ -14014,7 +14015,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botStopped":
     "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động.",
   "connectors.tgbiz.approveAgain":
-    "Telegram đã gửi lại liên kết này: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
+    "Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
+  "connectors.tgbiz.changedOn":
+    "Đang chờ phê duyệt lại từ {date}: Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại tài khoản.",
+  "connectors.tgbiz.changedHeld_one":
+    "Đang chờ phê duyệt lại từ {date}: Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Từ đó, {count} tin nhắn mới không được lưu. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại tài khoản.",
+  "connectors.tgbiz.changedHeld_other":
+    "Đang chờ phê duyệt lại từ {date}: Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Từ đó, {count} tin nhắn mới không được lưu. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại tài khoản.",
   "connectors.tgbiz.offReason":
     "Chủ tài khoản đã tắt liên kết này trong Telegram. Không có gì mới được ghi nhận. Nếu họ liên kết lại bot, tài khoản sẽ lại chờ phê duyệt.",
   "connectors.tgbiz.approve": "Phê duyệt",

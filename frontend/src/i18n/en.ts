@@ -2606,6 +2606,7 @@ export const en = {
   "systemJob.capture_part_slim_worker": "Mail storage cleanup",
   "systemJob.business_chat_reply": "Business message reply task",
   "systemJob.chat_clarification": "Question about forwarded messages",
+  "systemJob.channel_credential_reap": "Chat credential cleanup",
   "systemJob.capture_trace_sweep": "Mail trace cleanup",
   "systemJob.capture_which_deal": "Deal question from mail",
   "systemJob.close_date": "Close date check",
@@ -14286,7 +14287,13 @@ export const en = {
   "connectors.tgbiz.botStopped":
     "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs.",
   "connectors.tgbiz.approveAgain":
-    "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
+    "Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve it again.",
+  "connectors.tgbiz.changedOn":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve the account again.",
+  "connectors.tgbiz.changedHeld_one":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new message was not kept. Messages are not kept until you approve the account again.",
+  "connectors.tgbiz.changedHeld_other":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new messages were not kept. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.offReason":
     "The owner switched this link off in Telegram. Nothing new is captured. If they link the bot again, the account waits for approval again.",
   "connectors.tgbiz.approve": "Approve",
