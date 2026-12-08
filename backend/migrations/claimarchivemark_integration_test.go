@@ -19,9 +19,6 @@ import (
 	"github.com/margince/margince/backend/migrations"
 )
 
-// archivedClaimsTask deletes the duplicate claims that migration 1791101875 archived.
-const archivedClaimsTask = "core/1795851263_archived_claims_deleted"
-
 // claimIndexesWiden is the first migration that stops reading the claim mark.
 const claimIndexesWiden = "1796663682"
 
@@ -44,6 +41,7 @@ func TestTheClaimMarkGoesOnlyAfterTheArchivedDuplicatesAreDeleted(t *testing.T) 
 		t.Fatal(err)
 	}
 	custom := customNamespace(t)
+	task := claimMarkTask(t, core)
 	if _, err := dbmigrate.Up(ctx, conn, namespaceBeforeVersion(t, core, claimIndexesWiden), custom); err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +55,7 @@ func TestTheClaimMarkGoesOnlyAfterTheArchivedDuplicatesAreDeleted(t *testing.T) 
 	}
 	var deferred []string
 	for _, d := range first.Deferred {
-		if d.Task == archivedClaimsTask {
+		if d.Task == task {
 			deferred = append(deferred, d.Version)
 		}
 	}
@@ -85,7 +83,7 @@ func TestTheClaimMarkGoesOnlyAfterTheArchivedDuplicatesAreDeleted(t *testing.T) 
 		WHERE indexrelid = 'conversation_claim_evidence_key'::regclass AND indisunique AND indisvalid AND indpred IS NULL`); n != 1 {
 		t.Fatal("conversation_claim_evidence_key is not a valid unique index over every claim")
 	}
-	assertTaskIdleWithoutMark(t)
+	assertTaskIdleWithoutMark(t, task)
 }
 
 func seedArchivedClaimPair(t *testing.T, conn *pgx.Conn) (kept, archived string) {
@@ -113,15 +111,15 @@ func seedArchivedClaimPair(t *testing.T, conn *pgx.Conn) (kept, archived string)
 
 // assertTaskIdleWithoutMark runs the task's estimate and a batch on the schema
 // without the mark, as an installation built after the drop runs them.
-func assertTaskIdleWithoutMark(t *testing.T) {
+func assertTaskIdleWithoutMark(t *testing.T, task string) {
 	t.Helper()
 	ownerDSN, _ := dsns(t)
 	ctx := principal.SystemActing(context.Background(), "system:migrations-test")
 	conn := connect(t, ownerDSN)
 	catalog := compose.DataTasks()
-	at := slices.IndexFunc(catalog, func(task datatask.Task) bool { return task.ID == archivedClaimsTask })
+	at := slices.IndexFunc(catalog, func(held datatask.Task) bool { return held.ID == task })
 	if at < 0 {
-		t.Fatalf("the worker's catalog does not hold %s", archivedClaimsTask)
+		t.Fatalf("the worker's catalog does not hold %s", task)
 	}
 	step := catalog[at].Steps[0]
 	if err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
@@ -152,4 +150,18 @@ func countRows(t *testing.T, conn *pgx.Conn, sql string, args ...any) int {
 		t.Fatalf("counting: %v", err)
 	}
 	return n
+}
+
+// claimMarkTask is the data task the first gated claim migration names.
+func claimMarkTask(t *testing.T, core dbmigrate.Namespace) string {
+	t.Helper()
+	at := slices.IndexFunc(core.Migrations, func(m dbmigrate.Migration) bool { return m.Version == claimMarkGated[0] })
+	if at < 0 {
+		t.Fatalf("no core migration has version %s", claimMarkGated[0])
+	}
+	task, err := core.Migrations[at].AfterDataTask()
+	if err != nil || task == "" {
+		t.Fatalf("migration %s waits for no data task (%v)", claimMarkGated[0], err)
+	}
+	return task
 }
