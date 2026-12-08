@@ -80,6 +80,12 @@ func TestTheEarliestExclusionWins(t *testing.T) {
 	if got != pipelinetrace.ReasonTransportNotRead {
 		t.Errorf("classifyReason() = %q, want the transport exclusion to win", got)
 	}
+	// A message whose labelling call failed waits; the trace says so rather
+	// than "waiting for the next batch", which it is not.
+	got = classifyReason(classifySubject{kind: "email", capturedBy: "connector:gmail", delayed: true})
+	if got != pipelinetrace.ReasonLabelCallFailed {
+		t.Errorf("classifyReason() = %q for a delayed message, want %q", got, pipelinetrace.ReasonLabelCallFailed)
+	}
 }
 
 func TestEveryClassifyReasonIsOneTheRegistryClosed(t *testing.T) {
@@ -99,6 +105,7 @@ func TestEveryClassifyReasonIsOneTheRegistryClosed(t *testing.T) {
 		classifyReason(classifySubject{kind: "email", capturedBy: "human:x"}),
 		classifyReason(classifySubject{kind: "email", capturedBy: "connector:gmail", archived: true}),
 		classifyReason(classifySubject{kind: "email", capturedBy: "connector:gmail", senderUndecided: true}),
+		classifyReason(classifySubject{kind: "email", capturedBy: "connector:gmail", delayed: true}),
 		classifyReason(classifySubject{kind: "email", capturedBy: "connector:gmail"}),
 	} {
 		if !closed[produced] {
@@ -116,6 +123,7 @@ func TestTheBacklogPredicateIsTheOneTheReaderAsks(t *testing.T) {
 	for _, clause := range []string{
 		"capture_label IS NULL", "captured_by LIKE 'connector:%'", "kind IN ('email', 'message')",
 		"archived_at IS NULL", "capture_pending_counterparty", "capture_label_declined_ruleset",
+		"capture_label_retry_at",
 	} {
 		if !strings.Contains(ClassifyBacklogPredicate("$1"), clause) {
 			t.Errorf("the shared predicate no longer contains %q — if the backlog's "+

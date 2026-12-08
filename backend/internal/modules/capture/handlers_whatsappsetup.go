@@ -99,6 +99,9 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 	case SetupAccountReceivedElsewhere:
 		writeSetupProblem(w, r, http.StatusConflict, SetupAccountReceivedElsewhere,
 			"Another installation receives this WhatsApp Business Account's events, and only one can. Connect the number there, or pick a number of another account. Nothing was connected.")
+	case SetupAccountTakenOver:
+		writeSetupProblem(w, r, http.StatusConflict, SetupAccountTakenOver,
+			"Another installation now receives this WhatsApp Business Account's events, so its numbers get no messages here. Decide which installation keeps it, and disconnect its numbers in the other.")
 	case SetupTwoStepPINSet:
 		writeSetupProblem(w, r, unprocessable, SetupTwoStepPINSet,
 			"This number already has a two-step verification PIN. Turn off two-step verification for the number in WhatsApp Manager, then connect it again. Nothing stays connected.")
