@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { MessengerAccountActions } from "../../components/messenger/messenger.account";
+import {
+  MessengerAccountActions,
+  showsDispactConnect,
+} from "../../components/messenger/messenger.account";
 import {
   MESSENGER_PROVIDERS,
   type MessengerProvider,
@@ -73,6 +76,8 @@ function ParticipantRow({
   const identity = useMessengerIdentity(provider, Boolean(seat), seat);
   const setup = useMessengerSetup(provider);
   const value = identity.data;
+  // The Dispact connect form says itself when the app is missing.
+  const dispactFormShown = showsDispactConnect(provider, value?.state);
   return (
     <ProviderRow
       mark={<ProviderMark providerKey={provider} />}
@@ -87,7 +92,7 @@ function ParticipantRow({
         />
       </QueryStates>
       <QueryStates query={setup} pendingLabel={t("messenger.loading")}>
-        {setup.data && (
+        {setup.data && !(dispactFormShown && !setup.data.configured) && (
           <p>
             {t(
               setup.data.configured
