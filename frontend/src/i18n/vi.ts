@@ -12036,6 +12036,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureHealth.unreadPeriod": "{from} đến {to}",
   "captureHealth.unreadPeriodFolded":
     "Thư từ {from} đến {to} chưa được đọc. Hãy bắt đầu nhập với khoảng thời gian lấy lại được tới {from}.",
+  "captureHealth.unreadPeriodRecovering":
+    "Thư từ {from} đến {to} có thể đã bị bỏ sót và đang được đọc.",
   "captureHealth.col.owner": "Chủ hộp thư",
   "captureHealth.col.contacts": "Liên hệ đang chờ",
   "captureHealth.col.threads": "Chuỗi thư đang chờ",
@@ -18610,6 +18612,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.svc.imported": "Đã nhập",
   "connectors.svc.stopped": "Đã dừng",
   "connectors.svc.mailMissing": "Thiếu thư",
+  "connectors.svc.recovering": "Đang lấy lại thư",
   "connectors.svc.unreadPeriod":
     "Có thể thiếu thư từ {from} đến {to}. Hãy nhập email cũ hơn với khoảng thời gian lấy lại được tới {from}.",
   "connectors.svc.calendar": "Lịch",

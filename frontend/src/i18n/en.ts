@@ -12316,6 +12316,8 @@ export const en = {
   "captureHealth.unreadPeriod": "{from} to {to}",
   "captureHealth.unreadPeriodFolded":
     "Mail from {from} to {to} was never read. Start an import with a window that reaches back to {from}.",
+  "captureHealth.unreadPeriodRecovering":
+    "Mail from {from} to {to} may have been missed and is being read now.",
   "captureHealth.col.owner": "Mailbox owner",
   "captureHealth.col.contacts": "Contacts waiting",
   "captureHealth.col.threads": "Threads waiting",
@@ -18926,6 +18928,7 @@ export const en = {
   "connectors.svc.imported": "Imported",
   "connectors.svc.stopped": "Stopped",
   "connectors.svc.mailMissing": "Mail missing",
+  "connectors.svc.recovering": "Recovering mail",
   "connectors.svc.unreadPeriod":
     "Some mail from {from} to {to} may be missing. Import older email with a window that reaches back to {from}.",
   "connectors.svc.calendar": "Calendar",

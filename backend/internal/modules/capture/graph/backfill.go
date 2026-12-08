@@ -12,8 +12,11 @@ package graph
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,6 +31,8 @@ import (
 // backfillPageSize bounds one BackfillPage call ($top); the engine commits
 // cursor and counters between pages, so this is also the resume granularity.
 const backfillPageSize = 100
+
+var _ connector.GapBackfiller = (*Connector)(nil)
 
 // maxBackfillFetchWorkers is Microsoft's limit of concurrent requests per
 // mailbox. Live sync and a send need requests of their own, so the built-in
@@ -106,18 +111,39 @@ func (c *Connector) EstimateBackfill(ctx context.Context, auth connector.Auth, a
 // provider's own @odata.nextLink (the client refuses one that points off the
 // Graph API).
 func (c *Connector) BackfillPage(ctx context.Context, auth connector.Auth, after time.Time, pageToken string, sink connector.Sink) (connector.BackfillPageResult, error) {
+	return c.readPage(ctx, auth, func(ctx context.Context, access, token string, size int) ([]MessageRef, string, error) {
+		return c.api.ListAfter(ctx, access, after, token, size)
+	}, pageToken, sink)
+}
+
+// BackfillGapPage pulls one page of the mail received from after up to before,
+// through the same walk as BackfillPage.
+func (c *Connector) BackfillGapPage(
+	ctx context.Context, auth connector.Auth, after, before time.Time, pageToken string, sink connector.Sink,
+) (connector.BackfillPageResult, error) {
+	return c.readPage(ctx, auth, func(ctx context.Context, access, token string, size int) ([]MessageRef, string, error) {
+		return c.api.ListBetween(ctx, access, after, before, token, size)
+	}, pageToken, sink)
+}
+
+// pageLister lists one page of what a run reads.
+type pageLister func(ctx context.Context, access, pageToken string, pageSize int) ([]MessageRef, string, error)
+
+func (c *Connector) readPage(
+	ctx context.Context, auth connector.Auth, list pageLister, pageToken string, sink connector.Sink,
+) (connector.BackfillPageResult, error) {
 	st, err := graphconn.Read(connectorName, auth)
 	if err != nil {
 		return connector.BackfillPageResult{}, err
 	}
 	return authorized(ctx, c, st, func(refreshed oauthflow.TokenRefresh) (connector.BackfillPageResult, error) {
-		return c.backfillPageWith(ctx, refreshed.AccessToken, st.Owner, after, pageToken, sink)
+		return c.backfillPageWith(ctx, refreshed.AccessToken, st.Owner, list, pageToken, sink)
 	})
 }
 
-// backfillPageWith is one BackfillPage under one access token.
+// backfillPageWith is one page of list under one access token.
 func (c *Connector) backfillPageWith(
-	ctx context.Context, access, owner string, after time.Time, pageToken string, sink connector.Sink,
+	ctx context.Context, access, owner string, list pageLister, pageToken string, sink connector.Sink,
 ) (connector.BackfillPageResult, error) {
 	// The listing spans the whole mailbox, so the page resolves the history
 	// folders' opaque ids first and steps over mail filed anywhere else. Sent
@@ -130,7 +156,7 @@ func (c *Connector) backfillPageWith(
 	pageSize, walk := c.walk()
 	skipIDs := connector.BackfillSkipFrom(ctx)
 	walk.Halts = func(err error) bool { return !errors.Is(err, connector.ErrSkip) && !stalledFault(err, skipIDs) }
-	msgs, next, err := c.api.ListAfter(ctx, access, after, pageToken, pageSize)
+	msgs, next, err := list(ctx, access, pageToken, pageSize)
 	if err != nil {
 		return connector.BackfillPageResult{}, err
 	}
@@ -308,4 +334,50 @@ var backfillWalk = orderedfetch.Walk[[]byte]{
 	// Every fetch error but a refused message ends the page (backfillOne).
 	// So none is worth the rest of the look-ahead, a rate limit least of all.
 	Halts: func(err error) bool { return !errors.Is(err, connector.ErrSkip) },
+}
+
+func (a *httpAPI) ListAfter(ctx context.Context, accessToken string, after time.Time, pageToken string, pageSize int) ([]MessageRef, string, error) {
+	return a.listFiltered(ctx, accessToken, receivedAfterFilter(after), pageToken, pageSize)
+}
+
+func (a *httpAPI) ListBetween(ctx context.Context, accessToken string, after, before time.Time, pageToken string, pageSize int) ([]MessageRef, string, error) {
+	return a.listFiltered(ctx, accessToken, receivedBetweenFilter(after, before), pageToken, pageSize)
+}
+
+// listFiltered pages /messages under filter. A nextLink already carries it.
+func (a *httpAPI) listFiltered(ctx context.Context, accessToken, filter, pageToken string, pageSize int) ([]MessageRef, string, error) {
+	u := pageToken
+	if u == "" {
+		q := url.Values{
+			paramFilter: {filter},
+			paramSelect: {"id,parentFolderId,receivedDateTime"},
+			paramTop:    {strconv.Itoa(a.pageSize(pageSize))},
+		}
+		u = a.root() + "/messages?" + q.Encode()
+	} else if err := a.sameMailbox(u); err != nil {
+		return nil, "", err
+	}
+	var out struct {
+		Value []struct {
+			ID             string    `json:"id"`
+			ParentFolderID string    `json:"parentFolderId"`   //nolint:tagliatelle // Microsoft's wire format; must match to decode
+			ReceivedAt     time.Time `json:"receivedDateTime"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+		} `json:"value"`
+		NextLink string `json:"@odata.nextLink"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+	}
+	if _, err := a.get(ctx, accessToken, u, nil, &out); err != nil {
+		return nil, "", err
+	}
+	msgs := make([]MessageRef, 0, len(out.Value))
+	for _, m := range out.Value {
+		if m.ParentFolderID == "" {
+			// Every Graph message lives in a folder, so a listed one naming none
+			// is a truncated answer. A guess either way is wrong. Attested, an
+			// empty id would match an unresolved folder. Unattested, its natural
+			// key would discard for good evidence the owner did produce.
+			return nil, "", fmt.Errorf("graph: message %s listed without a parent folder: %w", m.ID, ErrUnreachable)
+		}
+		msgs = append(msgs, MessageRef{ID: m.ID, ParentFolderID: m.ParentFolderID, ReceivedAt: m.ReceivedAt.UTC()})
+	}
+	return msgs, out.NextLink, nil
 }

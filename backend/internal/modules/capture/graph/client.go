@@ -18,7 +18,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
@@ -176,6 +175,9 @@ type API interface {
 	// instant; pageToken is the @odata.nextLink of the prior page ("" starts
 	// the walk).
 	ListAfter(ctx context.Context, accessToken string, after time.Time, pageToken string, pageSize int) (msgs []MessageRef, next string, err error)
+	// ListBetween is ListAfter closed at the top: messages received from after
+	// up to, and not at, before.
+	ListBetween(ctx context.Context, accessToken string, after, before time.Time, pageToken string, pageSize int) (msgs []MessageRef, next string, err error)
 	// FolderID returns the opaque id of one well-known folder, against which a
 	// listed message's ParentFolderID says where Graph filed it.
 	FolderID(ctx context.Context, accessToken, wellKnown string) (string, error)
@@ -419,45 +421,6 @@ func (a *httpAPI) GetMIME(ctx context.Context, accessToken, folderID, msgID stri
 
 func (a *httpAPI) CountAfter(ctx context.Context, accessToken string, after time.Time, folder string) (int, error) {
 	return a.countInFolder(ctx, accessToken, folder, receivedAfterFilter(after))
-}
-
-func (a *httpAPI) ListAfter(ctx context.Context, accessToken string, after time.Time, pageToken string, pageSize int) ([]MessageRef, string, error) {
-	u := pageToken
-	if u == "" {
-		q := url.Values{
-			paramFilter: {receivedAfterFilter(after)},
-			paramSelect: {"id,parentFolderId,receivedDateTime"},
-			paramTop:    {strconv.Itoa(a.pageSize(pageSize))},
-		}
-		u = a.root() + "/messages?" + q.Encode()
-	} else if err := a.sameMailbox(u); err != nil {
-		return nil, "", err
-	}
-	var out struct {
-		Value []struct {
-			ID             string    `json:"id"`
-			ParentFolderID string    `json:"parentFolderId"`   //nolint:tagliatelle // Microsoft's wire format; must match to decode
-			ReceivedAt     time.Time `json:"receivedDateTime"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
-		} `json:"value"`
-		NextLink string `json:"@odata.nextLink"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
-	}
-	if _, err := a.get(ctx, accessToken, u, nil, &out); err != nil {
-		return nil, "", err
-	}
-	msgs := make([]MessageRef, 0, len(out.Value))
-	for _, m := range out.Value {
-		if m.ParentFolderID == "" {
-			// Every Graph message lives in a folder, so a listed one naming none
-			// is a truncated answer, not a message outside the hierarchy. It
-			// cannot be captured on a guess in EITHER direction: attested, an
-			// empty id would match an unresolved folder; un-attested, the
-			// activity natural key would permanently discard evidence the owner
-			// really did produce. Refusing the page keeps both off the table.
-			return nil, "", fmt.Errorf("graph: message %s listed without a parent folder: %w", m.ID, ErrUnreachable)
-		}
-		msgs = append(msgs, MessageRef{ID: m.ID, ParentFolderID: m.ParentFolderID, ReceivedAt: m.ReceivedAt.UTC()})
-	}
-	return msgs, out.NextLink, nil
 }
 
 // FolderID resolves a folder by its well-known name, which Graph accepts in

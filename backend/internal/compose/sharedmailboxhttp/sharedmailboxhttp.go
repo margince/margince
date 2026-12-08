@@ -218,7 +218,7 @@ func sharedMailboxOnWire(v capture.SharedMailboxView) crmcontracts.SharedMailbox
 		backup := openapi_types.UUID(*v.BackupOwner)
 		out.BackupOwnerId = &backup
 	}
-	out.UnreadPeriod = capturehealth.UnreadPeriodOf(v.UnreadFrom, v.UnreadTo)
+	out.UnreadPeriod = capturehealth.UnreadPeriodOf(v.UnreadFrom, v.UnreadTo, v.Recovering)
 	out.HistoryNarrowing = capturehealth.HistoryNarrowingOf(v.HistoryNarrowing)
 	return out
 }

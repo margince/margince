@@ -269,9 +269,9 @@ describe("the connected-inboxes card", () => {
     const calls = stubApi([{ ...gmailConnected, backfill: { state: "none" } }]);
     render(<ConnectorsCard />);
     const pastEmail = await screen.findByTestId("connector-gmail-past-email");
-    expect(
-      within(pastEmail).getByText(en["connectors.svc.notImported"]),
-    ).toBeInTheDocument();
+    expect(within(pastEmail).getByRole("status")).toHaveTextContent(
+      en["connectors.svc.notImported"],
+    );
     expect(
       within(pastEmail).getByRole("button", {
         name: en["connectFlow.importLabel"],
@@ -656,9 +656,9 @@ describe("the OAuth return outcome", () => {
     });
     render(<ConnectorsCard />);
     const pastEmail = await screen.findByTestId("connector-gmail-past-email");
-    expect(
-      within(pastEmail).getByText(en["connectors.svc.notImported"]),
-    ).toBeInTheDocument();
+    expect(within(pastEmail).getByRole("status")).toHaveTextContent(
+      en["connectors.svc.notImported"],
+    );
     expect(
       within(pastEmail).queryByRole("button", {
         name: en["backfill.startCta"],
