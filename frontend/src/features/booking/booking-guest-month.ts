@@ -138,7 +138,7 @@ export type DayPart = "morning" | "afternoon" | "evening";
 
 /**
  * A day's times split where a guest thinks of the day turning, in the zone
- * the page shows them in, so a long day reads as a few short groups. Parts
+ * the page shows them in. A long day then reads as a few short groups. Parts
  * with no time are left out; the order of the times is kept.
  */
 export function partsOfDay(

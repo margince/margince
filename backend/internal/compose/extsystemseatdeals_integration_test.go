@@ -7,7 +7,7 @@ package compose
 
 // The seat-bound deal, authority and directory reads over real Postgres, from a
 // subscription delivery. Each answers as the unit's service member sees the
-// app, where the old form answers as the system actor.
+// app.
 
 import (
 	"context"
@@ -39,23 +39,12 @@ func TestASeatBoundDealReadAnswersOnlyWhatTheSeatMayOpen(t *testing.T) {
 	s := setupSystemRead(t)
 	seat := s.serviceSeat(t, seatNoDealGrants)
 	as := extension.UserID(seat.String())
-	var (
-		old                  extension.DealSummary
-		getAs, responsibleAs error
-	)
+	var getAs, responsibleAs error
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
-		var err error
-		//nolint:staticcheck // the deprecated system-actor form, to show what the seat-bound one withholds
-		if old, err = rt.Deals().Get(ctx, s.deal.String()); err != nil {
-			return err
-		}
 		_, getAs = rt.Deals().GetAs(ctx, as, s.deal.String())
 		_, responsibleAs = rt.Deals().ResponsibleAs(ctx, as, s.deal.String())
 		return nil
 	})
-	if old.Name != "Fleet renewal" {
-		t.Errorf("the system actor's Get = %+v, want the deal", old)
-	}
 	for read, err := range map[string]error{"GetAs": getAs, "ResponsibleAs": responsibleAs} {
 		if !errors.Is(err, extension.ErrForbidden) {
 			t.Errorf("%s by a seat with no deal read: err = %v, want ErrForbidden", read, err)

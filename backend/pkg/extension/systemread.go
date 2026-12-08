@@ -3,11 +3,11 @@
 
 package extension
 
-// System reads for a job tick or a bus delivery. Every read has a form that
-// takes actAs and runs as the unit's service member, under that seat's own
-// grants, row scope and field masks. Deals.Get, Deals.Responsible and
-// Directory.Emails answer as the system actor and are deprecated. CanRead and
-// CanWrite answer only a signed-in human about themselves.
+// System reads for a job tick or a bus delivery. Every read takes actAs and
+// runs as the unit's service member, under that seat's own grants, row scope
+// and field masks. A unit asks Authority().CanReadAs before it shows a
+// colleague anything. Authority.CanRead and CanWrite answer only a signed-in
+// human about themselves, so a route can check its caller.
 
 import (
 	"context"
@@ -59,8 +59,8 @@ func (r SystemRead) Validate() error {
 		SystemReadCompanies, SystemReadMailContent, SystemReadMailAttachments)
 }
 
-// MaxResponsible bounds what Deals().Responsible answers and how many users one
-// Directory().Emails call takes, so the second always fits what the first gave.
+// MaxResponsible bounds what Deals().ResponsibleAs answers and how many users
+// one Directory().EmailsAs call takes, so the second always fits the first.
 const MaxResponsible = 400
 
 // DealSummary is one deal as a background reader sees it, archived or not.
@@ -102,31 +102,19 @@ type Responsible struct {
 
 // Deals reads the installation's deals for a job tick or a bus delivery.
 type Deals interface {
-	// Get reads one deal. A deal that does not exist, or was erased, answers
-	// ErrNotFound; an id that is not a canonical UUID answers ErrInvalid.
-	//
-	// Deprecated: use GetAs. Get answers as the system actor, so no grant,
-	// row scope or field mask narrows it.
-	Get(ctx context.Context, dealID string) (DealSummary, error)
-
-	// GetAs is Get as actAs, the unit's service member, sees the deal in the
-	// app. A deal outside the seat's row scope answers ErrNotFound. A masked
-	// amount leaves AmountMinor, Currency and AmountDisplay empty. Another
-	// member as actAs answers ErrForbidden.
+	// GetAs reads one deal as actAs, the unit's service member, sees it in the
+	// app. A deal that does not exist, was erased or is out of the seat's scope
+	// answers ErrNotFound. An id that is not a canonical UUID answers ErrInvalid.
+	// A masked amount leaves the amount fields empty. Another member as actAs
+	// answers ErrForbidden.
 	GetAs(ctx context.Context, actAs UserID, dealID string) (DealSummary, error)
 
-	// Responsible answers the colleagues a deal names: its owner, the users
-	// assigned to it, and the members of the teams assigned to it. Agents,
-	// members who cannot sign in, archived assignments and archived teams are
-	// left out. The owner comes first, then the rest by email, and the list
-	// stops at MaxResponsible.
-	//
-	// Deprecated: use ResponsibleAs. Responsible answers as the system actor
-	// about any deal.
-	Responsible(ctx context.Context, dealID string) ([]Responsible, error)
-
-	// ResponsibleAs is Responsible for a deal actAs may open. A seat with no
-	// deal read answers ErrForbidden, and a deal outside its scope ErrNotFound.
+	// ResponsibleAs answers the colleagues of a deal actAs may open. They are
+	// its owner, its assigned users and the members of its assigned teams.
+	// Agents, members who cannot sign in and archived assignments or teams are
+	// left out. The owner comes first, then the rest by email, up to
+	// MaxResponsible. A seat with no deal read answers ErrForbidden, and a deal
+	// outside its scope ErrNotFound.
 	ResponsibleAs(ctx context.Context, actAs UserID, dealID string) ([]Responsible, error)
 }
 
@@ -165,17 +153,11 @@ type Authority interface {
 
 // Directory reads colleagues' details for a job tick or a bus delivery.
 type Directory interface {
-	// Emails answers the address of each active human member among users. An
-	// agent seat, or a user who does not exist or cannot sign in, is absent. More than
-	// MaxResponsible users, or an id that is not a canonical UUID, answers
-	// ErrInvalid.
-	//
-	// Deprecated: use EmailsAs. Emails answers as the system actor.
-	Emails(ctx context.Context, users []UserID) (map[UserID]string, error)
-
-	// EmailsAs is Emails as actAs, the unit's service member, reads the
-	// app's member list. A seat that may not open that list answers
-	// ErrForbidden.
+	// EmailsAs answers the address of each active human member among users, as
+	// actAs, the unit's service member, reads the app's member list. An agent
+	// seat, or a user who does not exist or cannot sign in, is absent. More
+	// than MaxResponsible users, or an id that is not a canonical UUID, answers
+	// ErrInvalid. A seat that may not open that list answers ErrForbidden.
 	EmailsAs(ctx context.Context, actAs UserID, users []UserID) (map[UserID]string, error)
 
 	// ByRole answers the active human members who hold at least one of roles,

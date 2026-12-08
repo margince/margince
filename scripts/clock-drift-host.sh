@@ -154,6 +154,18 @@ finish_run() {
 # runner still answers, so its job log says it ran out of time.
 SLICE_BUDGET=10m
 
+# keep_build_cache dates Go's last build-cache trim at the moved instant.
+#
+# Go trims at most once a day, dropping every entry untouched for five days,
+# and keeps the last trim's time in trim.txt. At the moved clock the first go
+# command would trim, and every entry compiled at the real date reads as 200
+# days old, so the slice would compile the lane again inside its budget.
+keep_build_cache() {
+	local cache
+	cache="${GOCACHE:-$(go env GOCACHE)}"
+	printf '%s\n' "$(($(date -u +%s) + $1 * 86400))" >"$cache/trim.txt"
+}
+
 # run_shifted runs ONE slice at the moved clock and puts the clock back.
 run_shifted() {
 	local offset="$1" slice="$2" status=0 window
@@ -170,6 +182,7 @@ run_shifted() {
 	trap "finish_run \"\$?\" $offset" EXIT
 	trap 'exit 130' INT
 	trap 'exit 143' TERM
+	keep_build_cache "$offset"
 	move "$offset"
 	# A relative timer survives wall-clock changes.
 	BACKEND_CLOCK_SLICE="$slice" timeout --signal=TERM --kill-after=30s "$SLICE_BUDGET" make backend-clock-drift || status=$?

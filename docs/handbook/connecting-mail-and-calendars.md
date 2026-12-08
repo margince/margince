@@ -238,7 +238,7 @@ To connect the Telegram bot, create a bot with BotFather, then press **Set up** 
 1. In Telegram, write to @BotFather, send `/newbot`, and copy the token it gives you.
 2. In Margince, open **Settings → Integrations → Messaging accounts** and press **Set up** on the **Telegram bot** row. The steps of **Add customer channel** open at the bot.
 3. Press **Paste bot token**, paste the token into **Bot token** and press **Connect**.
-You then see "Connected as @yourbot." and a **Done** button. The bot starts reading messages within a minute. The next steps check the bot with Telegram and wait for a test message.
+You then see "Connected as @yourbot." and a **Done** button. The bot most often starts reading messages within a few seconds, while the worker runs. The next steps check the bot with Telegram and wait for a test message.
 
 If your role may connect the bot but not change it, **Set up** opens **Connect Telegram bot** at once. It has a **Bot token** field and no **Paste bot token** button. Paste the token and press **Connect**. You see "Connected as @yourbot." and **Done**, and no checks or test message follow.
 

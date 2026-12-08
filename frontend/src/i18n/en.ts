@@ -2142,6 +2142,22 @@ export const en = {
   "scheduling.rescheduling": "Rescheduling your meeting…",
   "scheduling.canceling": "Canceling your meeting…",
   "scheduling.canceled": "Meeting canceled",
+  "scheduling.progress.pending":
+    "Margince is putting the meeting in your calendar and sending your guest the invitation. This usually takes a few seconds.",
+  "scheduling.progress.rescheduling":
+    "Margince is moving the meeting in your calendar and sending your guest the new time. This usually takes a few seconds.",
+  "scheduling.progress.canceling":
+    "Margince is removing the meeting from your calendar and telling your guest. This usually takes a few seconds.",
+  "scheduling.progress.slow":
+    "This is taking longer than usual. You can leave this page: Margince keeps going, and the meeting updates here once your calendar answers.",
+  "book.progress.pending":
+    "The host’s calendar is sending your invitation. This usually takes a few seconds.",
+  "book.progress.rescheduling":
+    "The host’s calendar is sending the new time. This usually takes a few seconds.",
+  "book.progress.canceling":
+    "The host’s calendar is sending the cancellation. This usually takes a few seconds.",
+  "book.progress.slow":
+    "This is taking longer than usual. You can close this page: the calendar email reaches you once it is sent.",
   "scheduling.deliveryHelp":
     "Calendar confirmation does not mean the guest has accepted. Their response arrives through your connected calendar.",
   "scheduling.openCalendar": "Open in calendar",
@@ -2647,6 +2663,7 @@ export const en = {
   "systemJob.waiting_horizon_refresh": "Reply time measurement",
   "systemJob.evidence_authorship": "Deal evidence author check",
   "systemJob.meeting_delivery": "Calendar delivery",
+  "jobs.kind.meeting_delivery_wake": "Calendar delivery right after a change",
   "systemJob.merge": "Record merge",
   "systemJob.notice_case_open": "Privacy request intake",
   "systemJob.notification_digest": "Notification digest",
@@ -14118,6 +14135,8 @@ export const en = {
     "That phone number is not in this WhatsApp Business Account. Find the numbers again and pick one from the list.",
   "connectors.business.refused.accountReceivedElsewhere":
     "Another installation receives this WhatsApp Business Account’s events, and only one can. Connect the number there, or pick a number of another account.",
+  "connectors.business.refused.accountTakenOver":
+    "Another installation now receives this WhatsApp Business Account’s events, so its numbers get no messages here. Decide which installation keeps it, and disconnect its numbers in the other.",
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta accepted the subscription but does not list it yet. Try again in a minute.",
   "connectors.business.refused.metaUnreachable":
@@ -14199,6 +14218,8 @@ export const en = {
   "connectors.telegramNotPolling": "Not polling",
   "connectors.telegramNotPolled":
     "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Ask your system operator to check the worker.",
+  "connectors.telegramFirstPoll":
+    "Margince has not polled this bot yet. Its first poll usually comes within a few seconds.",
   "connectors.telegramNeverPolled":
     "Margince has not polled this bot yet. Messages stay with Telegram until it does. Ask your system operator to check the worker.",
   "connectors.telegramLastPolled": "Last polled {date}",
@@ -14342,6 +14363,8 @@ export const en = {
     "An account links to the company’s bot. Connect the bot first.",
   "addChannel.account.connectBot": "Connect bot",
   "addChannel.account.botStopped": "Bot @{username} does not read messages",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} is connected and waits for its first poll",
   "addChannel.account.businessUnchecked":
     "Business Mode is checked once the bot is connected",
   "addChannel.account.businessUnread": "Business Mode was not checked",

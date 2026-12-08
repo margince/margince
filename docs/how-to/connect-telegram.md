@@ -71,9 +71,13 @@ This surface does **not** need or read any of these:
 
 ## What connect does
 
-The `telegram_poll_sweep` dispatcher of the worker runs every `30s`. On its next turn it picks the
-binding up, and starts a long poll on it. The cursor starts at `0` ("whatever Telegram still holds"), so
-a new bot gets the messages that already wait for it.
+Connect queues the first `telegram_poll` of the binding in its own transaction, and so does a new token.
+A poll of the old token that still runs or retries holds that job back. Its retry reads the new token, and so does a sweep turn after it ends.
+
+That first poll asks Telegram with no wait, so the bot shows as polled within seconds while the worker runs.
+If the answer is empty, the same job then holds a long poll, so a test message need not wait for the sweep.
+After it, the `telegram_poll_sweep` dispatcher of the worker runs every `30s` and starts a long poll on each turn.
+The cursor starts at `0` ("whatever Telegram still holds"), so a new bot gets the messages that already wait for it.
 
 **A failed connect leaves no part done.** Connect runs in a fixed order:
 
@@ -290,8 +294,8 @@ file notes and colleague questions using [the live procedure](qualify-business-m
   `Backfiller`; capture starts when you connect.
 - **Messages wait up to one dispatcher turn.** `telegram_poll_sweep` runs every `30s`, and
   queues one `telegram_poll` job for each live binding. Each job holds a long poll open for 25 seconds.
-  The time limit of a `telegram_poll` job is `2m`, which must be more than the long poll plus some time
-  for the client.
+  A first poll asks once with no wait before that. The time limit of a `telegram_poll` job is `2m`, which
+  must be more than both asks plus some time for the client.
 - A poll that comes back *with* updates ends its job. So when many messages wait, they clear at one Bot API
   answer per turn. Telegram allows one reader per bot. The rule that keeps one job per bot is declared on
   the type of the job values (`TelegramPollArgs.InsertOpts`). So no code that adds a job can leave it out.
@@ -307,10 +311,8 @@ file notes and colleague questions using [the live procedure](qualify-business-m
   A bot in a group runs in the default privacy mode of Telegram, and would see only parts of the chat. A
   reply finds who gets it through the *private* chat of the sender. So a message filed from a group could
   never be answered where it started.
-- **Margince names media; it does not get files.** The body carries the text or the
-  `caption`. A message
-  with no words reads as `[photo]` / `[document]` / `[attachment]`. To get the file itself is out of
-  scope.
+- **Margince names media; it does not get files.** The body carries the text or the `caption`. A message
+  with no words reads as `[photo]` / `[document]` / `[attachment]`. To get the file itself is out of scope.
 - **A reply goes to the whole chat.** So a channel delivery that goes out is staged on
   its own. It does not guess at how the capture provider keys its messages.
 
@@ -338,10 +340,6 @@ file notes and colleague questions using [the live procedure](qualify-business-m
 
 ## Where to go next
 
-- The seam for messages that come in (the one Sink, the one place that finds copies, how the credential is
-  kept): [explanation/capture-connectors.md](../explanation/capture-connectors.md).
-- The side that sends (the staging row, the seat and consent gates, the dispatcher, at most once):
-  [explanation/outbound-messaging.md](../explanation/outbound-messaging.md).
 - To connect a mailbox in place of a bot (Gmail, IMAP, Graph, Calendar):
   [how-to/connect-a-mailbox.md](connect-a-mailbox.md).
 - The consent model that the reply gate reads:

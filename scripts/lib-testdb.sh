@@ -135,6 +135,9 @@ run_test_migrate() {
 db_admin() {
   ( cd backend && MARGINCE_OWNER_DSN="${O_PREFIX}/postgres${O_QUERY:+?$O_QUERY}" run_test_migrate "$@" )
 }
+# The lane's workers are fresh bash processes under xargs, which see only
+# exported functions, and every clone they make goes through these two.
+export -f run_test_migrate db_admin
 
 # ---------------------------------------------------------------------------
 # The lane's CONNECTION budget, and it is a product the way the lock budget in
@@ -552,6 +555,19 @@ check_repeated_gates() { # census-dir seen-out
 }
 stale_repeated_gates() { # seen-file...
   ( cd "$ROOT/backend" && go run ./tools/sql-census stale -allow "$REPEATED_GATES_ALLOW" "$@" )
+}
+
+# settle_repeated_gates SEEN SHARD_TOTAL SHARD_OUT — staleness needs every
+# statement of the lane. A shard with a fan-in hands its seen senders on; a
+# shard without one saw a slice, so it judges nothing and says so.
+settle_repeated_gates() {
+  if [[ -n "$3" ]]; then
+    cp "$1" "$3/repeated-gates.txt"
+  elif (( $2 > 0 )); then
+    echo "test-integration-parallel: a shard with no fan-in does not judge stale repeated-gate entries"
+  else
+    stale_repeated_gates "$1"
+  fi
 }
 
 # run_integration_packages WORK JOBS OUTDIR — run each line of WORK as

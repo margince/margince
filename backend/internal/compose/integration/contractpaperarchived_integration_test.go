@@ -15,6 +15,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -266,6 +267,50 @@ func TestAFilingQueuedBehindAMoveOfItsContractIsJudgedOnTheNewDeal(t *testing.T)
 		t.Errorf("the filing behind the move: err = %v, want permission denied on the new deal", filed)
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND contract_id IS NULL`, ids.UUID(doc.Id)); n != 1 {
+		t.Errorf("the refused filing still put the document on the agreement")
+	}
+}
+
+// A filing queued behind a move of its document onto an activity is judged on
+// the activity. The editor may change the company the document left, holds no
+// grant on activities, and so does not find the moved document.
+func TestAFilingQueuedBehindAMoveOfItsDocumentIsJudgedOnTheNewParent(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	f := paperDeal(t, e, agreementState{signed: true, active: true})
+	doc := ids.UUID(f.upload(t, e, "", nil).Id)
+	activity := logNote(t, e, "Chat reading", time.Date(2026, 3, 2, 9, 0, 0, 0, time.UTC),
+		activities.ActivityLinkInput{EntityType: "company", EntityID: f.company})
+	editor := e.As(e.Rep1, []ids.UUID{e.Team1}, paperEditor(true))
+	ctx := context.Background()
+	holder, err := e.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("opening the holding transaction: %v", err)
+	}
+	defer rollbackHolder(t, holder)
+	var holderPID int32
+	if err := holder.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&holderPID); err != nil {
+		t.Fatalf("reading the holder's backend: %v", err)
+	}
+	// The row change refileAttachment makes when a chat filing takes the file.
+	if _, err := holder.Exec(ctx, `UPDATE attachment SET entity_type = 'activity', entity_id = $2 WHERE id = $1`,
+		doc, activity); err != nil {
+		t.Fatalf("moving the document: %v", err)
+	}
+	filed, returned := make(chan error, 1), make(chan struct{}, 1)
+	go func() {
+		_, err := f.files.SetAttachmentContract(editor, doc, &f.contract)
+		filed <- err
+		returned <- struct{}{}
+	}()
+	testdb.AwaitQueuedBehind(t, OwnerConn(t), holderPID, 1, returned, "the filing")
+	if err := holder.Commit(ctx); err != nil {
+		t.Fatalf("committing the move: %v", err)
+	}
+	if err := <-filed; !errors.Is(err, apperrors.ErrNotFound) {
+		t.Errorf("the filing behind the move: err = %v, want not found on the activity", err)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND contract_id IS NULL`, doc); n != 1 {
 		t.Errorf("the refused filing still put the document on the agreement")
 	}
 }

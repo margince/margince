@@ -4098,6 +4098,7 @@
   "connectors.business.refused.accountNotReadable": "Mã truy cập này không đọc được tài khoản WhatsApp Business đó. Kiểm tra ID tài khoản, và mã có thuộc doanh nghiệp sở hữu tài khoản không.",
   "connectors.business.refused.numberNotInAccount": "Số điện thoại đó không thuộc tài khoản WhatsApp Business này. Tìm lại các số và chọn một số trong danh sách.",
   "connectors.business.refused.accountReceivedElsewhere": "Một bản cài đặt khác đang nhận sự kiện của Tài khoản WhatsApp Business này, và chỉ một bản được nhận. Hãy kết nối số ở đó, hoặc chọn số của tài khoản khác.",
+  "connectors.business.refused.accountTakenOver": "Một bản cài đặt khác hiện nhận sự kiện của Tài khoản WhatsApp Business này, nên không có tin nhắn đến đây. Hãy chọn bản cài đặt giữ tài khoản và ngắt kết nối các số ở bản còn lại.",
   "connectors.business.refused.subscriptionUnconfirmed": "Meta đã nhận đăng ký nhưng chưa liệt kê. Thử lại sau một phút.",
   "connectors.business.refused.metaUnreachable": "Không thể kết nối Meta, và Meta có thể vẫn giữ đăng ký đã nhận trước đó. Thử lại sau một phút.",
   "connectors.business.refused.metaRefused": "Meta từ chối yêu cầu. Kiểm tra ID tài khoản và quyền của mã, rồi thử lại.",

@@ -114,6 +114,8 @@ var companyExempt = gatekit.Waive(map[string]string{
 	"docs/plain-words-project.txt": "a plain word list holds every word its pages use, " +
 		"and a page that quotes a word to avoid puts it here; the pages themselves are checked",
 	"sbom-schemas": "a vendored SPDX schema, not ours to rename",
+	"docs/compliance/cra/README.md": "the BSI's own page paths hold Unternehmen-und-Organisationen; " +
+		"the links name the authority's published channel and must stay as it spells them",
 	"MAINTAINERS.md": "github.com/orgs/ is GitHub's own path to the public roadmap project; " +
 		"the README links this page instead of the project, so only here does the path appear",
 	"backend/internal/modules/capture/graphcal/data/README.md": "unicode-org is the GitHub owner of " +

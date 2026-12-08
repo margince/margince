@@ -83,8 +83,9 @@ func sendSeries(t *testing.T, c *consentEnv, series string) int {
 // A Send the engine refuses opens one review, however often it is pressed. Send
 // anyway on that review sends the message once, and the send families count
 // one first Send and one confirmation.
+//
+//testdb:serial the send counters are one per process, and a parallel test's Send moves the deltas this asserts
 func TestARefusedSendResolvesOnceThroughItsReview(t *testing.T) {
-	t.Parallel()
 	c := setupScrapedConsent(t)
 	c.useReviewableMarketingProfile(t)
 
