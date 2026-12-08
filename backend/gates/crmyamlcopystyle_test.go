@@ -18,7 +18,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -45,73 +44,15 @@ type contractCopy struct {
 
 func readCopyContract(t *testing.T) *yaml.Node {
 	t.Helper()
-	root, err := decodedCopyContract()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return copyYAMLNode(root, map[*yaml.Node]*yaml.Node{})
-}
-
-// decodedCopyContract is the contract decoded once. readCopyContract hands out
-// copies, because a plant case writes into the tree it is given.
-var decodedCopyContract = sync.OnceValues(func() (*yaml.Node, error) {
 	raw, err := gatekit.ReadFile(copyContract)
 	if err != nil {
-		return nil, fmt.Errorf("reading %s: %w", copyContract, err)
+		t.Fatalf("reading %s: %v", copyContract, err)
 	}
 	var root yaml.Node
 	if err := unmarshalYAML(raw, &root); err != nil {
-		return nil, fmt.Errorf("parsing %s: %w", copyContract, err)
+		t.Fatalf("parsing %s: %v", copyContract, err)
 	}
-	return &root, nil
-})
-
-// copyYAMLNode copies a tree. An alias in the copy points at the copy of its
-// anchor, so the copy shares nothing with the original.
-func copyYAMLNode(node *yaml.Node, copies map[*yaml.Node]*yaml.Node) *yaml.Node {
-	if node == nil {
-		return nil
-	}
-	if done, ok := copies[node]; ok {
-		return done
-	}
-	out := *node
-	copies[node] = &out
-	out.Alias = copyYAMLNode(node.Alias, copies)
-	out.Content = make([]*yaml.Node, len(node.Content))
-	for i, child := range node.Content {
-		out.Content[i] = copyYAMLNode(child, copies)
-	}
-	return &out
-}
-
-// judgedCopy is one member as the style judge reads it: where it is and what it says.
-type judgedCopy struct{ where, text string }
-
-// copyJudgments holds what the judge said of each member. Every plant case
-// judges the whole contract again, and only the planted member differs.
-var copyJudgments sync.Map // judgedCopy -> []string
-
-// judgeContractCopy reports what langcopytest.EnglishMarkdown says of text.
-func judgeContractCopy(t testing.TB, where, text string) {
-	t.Helper()
-	for _, message := range contractCopyFindings(t, where, text) {
-		t.Errorf("%s", message)
-	}
-}
-
-func contractCopyFindings(t testing.TB, where, text string) []string {
-	t.Helper()
-	key := judgedCopy{where: where, text: text}
-	if held, ok := copyJudgments.Load(key); ok {
-		if messages, isMessages := held.([]string); isMessages {
-			return messages
-		}
-	}
-	findings := &parityFindings{TB: t}
-	langcopytest.EnglishMarkdown(findings, where, text)
-	copyJudgments.Store(key, findings.messages)
-	return findings.messages
+	return &root
 }
 
 // contractCopyCensus is read from the decoded contract, without the walk's code.
@@ -295,8 +236,13 @@ func checkContractCopy(t testing.TB, root *yaml.Node, census contractCopyCensus)
 	for _, short := range contractCopyShort(census, copies) {
 		t.Errorf("%s", short)
 	}
+	judgeContractCopy(t, copies)
+}
+
+func judgeContractCopy(t testing.TB, copies []contractCopy) {
+	t.Helper()
 	for _, said := range copies {
-		judgeContractCopy(t, fmt.Sprintf("%s:%d %s", copyContract, said.Line, said.Path), said.Text)
+		langcopytest.EnglishMarkdown(t, fmt.Sprintf("%s:%d %s", copyContract, said.Line, said.Path), said.Text)
 	}
 }
 
@@ -403,8 +349,11 @@ func TestTheContractCopyWalkReportsWhatItIsGiven(t *testing.T) {
 			if !ok {
 				t.Fatalf("the contract has no passing %s to plant in", tc.name)
 			}
+			// The walk still reads the whole planted contract; only the copy at
+			// the plant is judged, since every other copy passes the real gate.
+			planted := slices.DeleteFunc(walkContractCopy(root, "", nil), func(said contractCopy) bool { return said.Path != path })
 			findings := &parityFindings{TB: t}
-			checkContractCopy(findings, root, census)
+			judgeContractCopy(findings, planted)
 			var at []string
 			for _, message := range findings.messages {
 				if strings.Contains(message, " "+path+" ") {
@@ -477,7 +426,9 @@ func plantContractCopy(t testing.TB, root *yaml.Node, at func(string) bool, plan
 		if !at(said.Path) {
 			continue
 		}
-		if len(contractCopyFindings(t, said.Path, said.Text)) == 0 {
+		findings := &parityFindings{TB: t}
+		langcopytest.EnglishMarkdown(findings, said.Path, said.Text)
+		if len(findings.messages) == 0 {
 			said.node.Value += plant
 			return said.Path, true
 		}

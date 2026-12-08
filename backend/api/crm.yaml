@@ -690,6 +690,48 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/reauthenticate:
+    post:
+      tags: [Identity]
+      operationId: reauthenticate
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Prove who you are again on this session.
+      description: >
+        An admin act on a session whose member last proved who they are more than 15 minutes ago
+        is refused with 403 and `code: recent_sign_in_required`. The admin acts are changes to
+        roles, members and teams, saving or replacing a stored credential or secret, changing
+        who may sign in and how, and minting a passport by hand. This call takes the current password or a current authenticator or recovery code,
+        and renews the time of the proof on this session only. The session keeps its lifetime.
+        Wrong answers count toward the same limits as a password change and a second-factor
+        sign-in. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReauthenticateRequest' }
+      responses:
+        '204': { description: 'Proved; an admin act on this session is allowed for the next 15 minutes.' }
+        '401':
+          description: >
+            No session, or a refused proof. The machine `code` separates them:
+            `current_password_invalid` (the password is wrong), `account_locked` (the lockout is in
+            force, and waiting is the remedy) and `mfa_code_invalid` (the code is wrong or used).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '403':
+          description: 'The caller has no user behind it.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429':
+          description: 'Too many wrong answers for this account.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /admin/reset-data:
     post:
       tags: [Identity]
@@ -20319,9 +20361,9 @@ paths:
       x-mcp-tool: { verb: set_channel_verbosity, router: change_capture, action: set_channel_verbosity, tier: auto_execute, scope: write, served_by: route }
       summary: Choose how much Margince posts into a record's channel.
       description: |
-        `everything` posts every change, `important` (the default) the changes a team acts on,
-        `milestones` only stage, offer and contract steps, and `silent` posts nothing but keeps the
-        card current.
+        `important` (the default) posts the changes a team acts on, `everything` (All updates) also
+        routine changes, and `silent` posts nothing but keeps the card current. An email or WhatsApp
+        message is posted only as a short summary of what happened, with a link to its History entry.
       requestBody:
         required: true
         content:
@@ -20334,7 +20376,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ChannelLinkState' }
         '400':
-          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` or `message_detail` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
+          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -40345,8 +40387,8 @@ paths:
         housekeeping: dropping them silently would leave the lead who wrote them believing they
         had been read.
 
-        `email` is accepted for `approval_pending` and `website_lead`. Other classes
-        answer `422` and can reach a mailbox through `digest`.
+        `email` is accepted for `approval_pending`, `website_lead` and `meeting_booking`. Other
+        classes answer `422` and can reach a mailbox through `digest`.
       requestBody:
         required: true
         content:
@@ -46693,6 +46735,13 @@ components:
         otpauth_uri:
           type: string
           description: The otpauth:// URI the same app scans as a QR code.
+    ReauthenticateRequest:
+      type: object
+      additionalProperties: false
+      description: Exactly one of the current password or an authenticator or recovery code.
+      properties:
+        password: { type: string, minLength: 1, maxLength: 256 }
+        code: { type: string, minLength: 1, maxLength: 64 }
     TotpConfirmRequest:
       type: object
       additionalProperties: false
@@ -51552,6 +51601,8 @@ components:
           enum: [held, shared, classified, null]
           x-extensible-enum: true
           description: What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.
+        linkChangedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.' }
+        heldForApproval: { type: [integer, 'null'], minimum: 0, readOnly: true, description: 'New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved.' }
     ApproveTelegramBusinessConnectionRequest:
       type: object
       properties:
@@ -52188,15 +52239,11 @@ components:
       type: string
       enum: [company, deal, project]
       description: The kind of record a chat channel is linked to.
-    ChannelMessageDetail:
-      type: string
-      enum: [brief, full]
-      x-extensible-enum: true
     ChannelVerbosity:
       type: string
-      enum: [everything, important, milestones, silent]
+      enum: [everything, important, silent]
       x-extensible-enum: true
-      description: How much Margince posts into a linked channel.
+      description: How much Margince posts into a linked channel. `everything` is All updates.
     ChannelLinkState:
       type: object
       additionalProperties: false
@@ -52246,7 +52293,7 @@ components:
     ChannelDeliveryPreview:
       type: object
       additionalProperties: false
-      required: [link_id, version, provider, workspace, channel_name, audience, overview_text, update_text, pending_updates, excluded_updates, verbosity, message_detail]
+      required: [link_id, version, provider, workspace, channel_name, audience, overview_text, update_text, pending_updates, excluded_updates, verbosity]
       properties:
         link_id: { type: string, format: uuid }
         version: { type: integer, format: int64 }
@@ -52260,7 +52307,6 @@ components:
         pending_updates: { type: integer, minimum: 0 }
         excluded_updates: { type: integer, minimum: 0 }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
-        message_detail: { $ref: '#/components/schemas/ChannelMessageDetail' }
     ChannelProviderCopies:
       type: object
       additionalProperties: false
@@ -52318,7 +52364,6 @@ components:
         channel_slug: { type: string }
         channel_name: { type: string }
         channel_url: { type: string, description: The channel's address in the chat. }
-        message_detail: { $ref: '#/components/schemas/ChannelMessageDetail' }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
         status: { type: string, enum: [active, channel_gone, identity_needs_review], x-extensible-enum: true }
         company_id: { type: [string, 'null'], format: uuid }
@@ -52454,7 +52499,6 @@ components:
       properties:
         expected_link_id: { type: string, format: uuid }
         expected_version: { type: integer, format: int64 }
-        message_detail: { $ref: '#/components/schemas/ChannelMessageDetail' }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
         save_channel_updates: { type: boolean }
         send_crm_updates: { type: boolean }
@@ -53372,7 +53416,7 @@ components:
         than the notice kinds: a reader who muted "an automation fired" has not muted "somebody
         is waiting on your approval", so the choice is made per class and every kind the product
         raises is placed in one of them.
-      enum: [automation, lead_sla, approval_pending, website_lead, capture, coach, system, project_health]
+      enum: [automation, lead_sla, approval_pending, website_lead, meeting_booking, capture, coach, system, project_health]
       x-extensible-enum: true
     NotificationDelivery:
       type: string
@@ -53380,7 +53424,11 @@ components:
         Where a class of notification reaches its reader.
 
         `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-        sends a message as each one lands for `approval_pending` and `website_lead`.
+        sends a message as each one lands for `approval_pending`, `website_lead` and
+        `meeting_booking`.
+        A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+        checked when it is written and again when it is sent; one written for a reader who may
+        not is kept in the app without the guest and is never mailed on its own.
         Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
         following morning, and is accepted for every class.
 

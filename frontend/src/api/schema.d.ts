@@ -325,6 +325,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/reauthenticate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prove who you are again on this session.
+         * @description An admin act on a session whose member last proved who they are more than 15 minutes ago is refused with 403 and `code: recent_sign_in_required`. The admin acts are changes to roles, members and teams, saving or replacing a stored credential or secret, changing who may sign in and how, and minting a passport by hand. This call takes the current password or a current authenticator or recovery code, and renews the time of the proof on this session only. The session keeps its lifetime. Wrong answers count toward the same limits as a password change and a second-factor sign-in. Audited.
+         */
+        post: operations["reauthenticate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/reset-data": {
         parameters: {
             query?: never;
@@ -12923,9 +12943,9 @@ export interface paths {
         head?: never;
         /**
          * Choose how much Margince posts into a record's channel.
-         * @description `everything` posts every change, `important` (the default) the changes a team acts on,
-         *     `milestones` only stage, offer and contract steps, and `silent` posts nothing but keeps the
-         *     card current.
+         * @description `important` (the default) posts the changes a team acts on, `everything` (All updates) also
+         *     routine changes, and `silent` posts nothing but keeps the card current. An email or WhatsApp
+         *     message is posted only as a short summary of what happened, with a link to its History entry.
          */
         patch: operations["setChannelVerbosity"];
         trace?: never;
@@ -27028,8 +27048,8 @@ export interface paths {
          *     housekeeping: dropping them silently would leave the lead who wrote them believing they
          *     had been read.
          *
-         *     `email` is accepted for `approval_pending` and `website_lead`. Other classes
-         *     answer `422` and can reach a mailbox through `digest`.
+         *     `email` is accepted for `approval_pending`, `website_lead` and `meeting_booking`. Other
+         *     classes answer `422` and can reach a mailbox through `digest`.
          */
         put: operations["saveNotificationPreference"];
         post?: never;
@@ -31173,6 +31193,11 @@ export interface components {
             secret: string;
             /** @description The otpauth:// URI the same app scans as a QR code. */
             otpauth_uri: string;
+        };
+        /** @description Exactly one of the current password or an authenticator or recovery code. */
+        ReauthenticateRequest: {
+            password?: string;
+            code?: string;
         };
         TotpConfirmRequest: {
             /** @description The caller's current password, which authorizes the confirmation. */
@@ -35572,6 +35597,13 @@ export interface components {
              * @enum {string|null}
              */
             mailVisibility?: "held" | "shared" | "classified" | null;
+            /**
+             * Format: date-time
+             * @description When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.
+             */
+            readonly linkChangedAt?: string | null;
+            /** @description New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved. */
+            readonly heldForApproval?: number | null;
         };
         ApproveTelegramBusinessConnectionRequest: {
             /**
@@ -35997,13 +36029,11 @@ export interface components {
          * @enum {string}
          */
         ChannelLinkRecordType: "company" | "deal" | "project";
-        /** @enum {string} */
-        ChannelMessageDetail: "brief" | "full";
         /**
-         * @description How much Margince posts into a linked channel.
+         * @description How much Margince posts into a linked channel. `everything` is All updates.
          * @enum {string}
          */
-        ChannelVerbosity: "everything" | "important" | "milestones" | "silent";
+        ChannelVerbosity: "everything" | "important" | "silent";
         ChannelLinkState: {
             last_sync?: components["schemas"]["ChannelEndedSync"];
             sync?: components["schemas"]["ChannelSyncHealth"];
@@ -36058,7 +36088,6 @@ export interface components {
             pending_updates: number;
             excluded_updates: number;
             verbosity: components["schemas"]["ChannelVerbosity"];
-            message_detail: components["schemas"]["ChannelMessageDetail"];
         };
         ChannelProviderCopies: {
             retained_messages: number;
@@ -36113,7 +36142,6 @@ export interface components {
             channel_name: string;
             /** @description The channel's address in the chat. */
             channel_url: string;
-            message_detail?: components["schemas"]["ChannelMessageDetail"];
             verbosity: components["schemas"]["ChannelVerbosity"];
             /** @enum {string} */
             status: "active" | "channel_gone" | "identity_needs_review";
@@ -36224,7 +36252,6 @@ export interface components {
             expected_link_id?: string;
             /** Format: int64 */
             expected_version?: number;
-            message_detail?: components["schemas"]["ChannelMessageDetail"];
             verbosity?: components["schemas"]["ChannelVerbosity"];
             save_channel_updates?: boolean;
             send_crm_updates?: boolean;
@@ -37060,12 +37087,16 @@ export interface components {
          *     raises is placed in one of them.
          * @enum {string}
          */
-        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "capture" | "coach" | "system" | "project_health";
+        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "meeting_booking" | "capture" | "coach" | "system" | "project_health";
         /**
          * @description Where a class of notification reaches its reader.
          *
          *     `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-         *     sends a message as each one lands for `approval_pending` and `website_lead`.
+         *     sends a message as each one lands for `approval_pending`, `website_lead` and
+         *     `meeting_booking`.
+         *     A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+         *     checked when it is written and again when it is sent; one written for a reader who may
+         *     not is kept in the app without the guest and is never mailed on its own.
          *     Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
          *     following morning, and is accepted for every class.
          *
@@ -69539,6 +69570,56 @@ export interface operations {
             };
         };
     };
+    reauthenticate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReauthenticateRequest"];
+            };
+        };
+        responses: {
+            /** @description Proved; an admin act on this session is allowed for the next 15 minutes. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No session, or a refused proof. The machine `code` separates them: `current_password_invalid` (the password is wrong), `account_locked` (the lockout is in force, and waiting is the remedy) and `mfa_code_invalid` (the code is wrong or used). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The caller has no user behind it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            /** @description Too many wrong answers for this account. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     resetData: {
         parameters: {
             query?: never;
@@ -91363,7 +91444,7 @@ export interface operations {
                     "application/json": components["schemas"]["ChannelLinkState"];
                 };
             };
-            /** @description The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` or `message_detail` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`). */
+            /** @description The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`). */
             400: {
                 headers: {
                     [name: string]: unknown;

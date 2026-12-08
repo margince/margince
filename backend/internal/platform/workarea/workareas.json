@@ -1833,6 +1833,7 @@
     "readRecordReferences": "search",
     "readTranscriptForNextSteps": "activities",
     "reassignHandoff": "leads",
+    "reauthenticate": "own_security",
     "receiveDispactChannelEvent": "provider_notices",
     "receiveSlackChannelEvent": "provider_notices",
     "receiveTeamsBotActivity": "provider_notices",

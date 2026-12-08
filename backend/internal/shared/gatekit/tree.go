@@ -14,7 +14,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"unsafe"
 )
 
 // The tree the gates read, held once per test binary. ReadFile, ReadDir and
@@ -101,6 +100,7 @@ type heldBody struct {
 
 var (
 	files    = holder[string, heldBody]{entries: map[string]*held[heldBody]{}}
+	texts    = holder[string, string]{entries: map[string]*held[string]{}}
 	dirs     = holder[string, []fs.DirEntry]{entries: map[string]*held[[]fs.DirEntry]{}}
 	bodySeed = maphash.MakeSeed()
 )
@@ -126,18 +126,22 @@ func ReadFile(path string) ([]byte, error) {
 	return body.bytes, err
 }
 
-// ReadText is ReadFile as a string, with no copy. A conversion copied each file
-// once per gate. Over the whole tree, the copies and their collection cost more
-// CPU than any one gate.
-//
-// The string views the bytes ReadFile shares, which no gate may modify:
-// CheckSharedBytes fails a run in which one did.
+// ReadText is ReadFile as a string, converted once per version of the file.
+// The gates that read one file as text share one copy of it.
 func ReadText(path string) (string, error) {
-	body, err := ReadFile(path)
-	if len(body) == 0 {
-		return "", err
+	if !holdable(path) {
+		body, err := os.ReadFile(path) // #nosec G304 -- a gate names the files of its own tree or fixture
+		return string(body), err
 	}
-	return unsafe.String(&body[0], len(body)), err // #nosec G103 -- the bytes are never written; CheckSharedBytes holds that
+	entry, err := texts.at(path, path, treeFixed.Load())
+	if err != nil || !entry.info.Mode().IsRegular() {
+		body, readErr := os.ReadFile(path) // #nosec G304 -- the os error is the answer a caller already handles
+		return string(body), readErr
+	}
+	return entry.fill(func() (string, error) {
+		body, readErr := ReadFile(path)
+		return string(body), readErr
+	})
 }
 
 // ReadDir is os.ReadDir, listed from the disk once per version of the

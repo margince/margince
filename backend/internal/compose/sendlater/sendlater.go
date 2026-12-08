@@ -112,7 +112,7 @@ func (s Service) Serve(
 	if err == nil {
 		scheduled, err = s.DecideAndSchedule(r.Context(), reviewID, in, *sched)
 	}
-	sendmetrics.ObserveSendAnywayLater(err)
+	sendmetrics.ObserveSendAnywayLater(r.Context(), err)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return true

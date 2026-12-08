@@ -34,8 +34,10 @@ const deliverySenderWaiver = "internal/platform/mailrole/vocabulary.go"
 var foldedDeliveryNames = map[string]bool{"mailerdaemon": true, "postmaster": true}
 
 func foldSeparators(s string) string {
-	return strings.NewReplacer(".", "", "-", "", "_", "").Replace(strings.ToLower(strings.TrimSpace(s)))
+	return deliverySeparators.Replace(strings.ToLower(strings.TrimSpace(s)))
 }
+
+var deliverySeparators = strings.NewReplacer(".", "", "-", "", "_", "")
 
 // deliveryNameLiterals returns the string literals in a file that spell a
 // delivery-system name once folded.

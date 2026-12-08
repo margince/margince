@@ -25,6 +25,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -54,72 +55,73 @@ var declaredWithoutFamily = []string{writesNoTask, writesCallerSource, writesFor
 
 // taskSourceWriters is each writer's declaration, keyed by file:function.
 var taskSourceWriters = map[string][]string{
-	"modules/activities/businesschatwork.go:openBusinessChatTask":         {provenance.BusinessReplyTaskSource},
-	"compose/assurancebundletask.go:mintBundleTask":                       {provenance.AssuranceTaskSource},
-	"compose/decisionseam.go:Record":                                      {provenance.AnalyticsDecisionSource},
-	"compose/leadsla.go:Plan":                                             {provenance.LeadSLATaskSource},
-	"compose/requesttask/requesttask.go:OpenRequestTaskTx":                {provenance.PrivacyRequestTaskSource},
-	"compose/commitmenttask.go:writeCommitmentTask":                       {provenance.CommitmentTaskSource},
-	"compose/leadsla.go:Apply":                                            {provenance.LeadSLATaskSource},
-	"compose/reconcile.go:followUpTaskInput":                              {provenance.OvernightReconcileSource},
-	"compose/reconcile.go:followUpConfirmEffect":                          {provenance.OvernightReconcileSource},
-	"modules/activities/requesttask.go:emailRequestTaskInput":             {provenance.EmailRequestSource},
-	"modules/automation/taskeffect.go:taskCreateEffectFor":                provenance.EngineTaskSources(),
-	"compose/csvactivityfields.go:activityCreateFrom":                     {writesCallerSource},
-	"modules/activities/mapping.go:logActivityInput":                      {writesCallerSource},
-	"modules/capture/sinkactivity.go:capturedActivityInsert":              {writesCallerSource},
-	"modules/activities/activityinsert.go:insertLoggedActivityRow":        {writesForItsCaller},
-	"modules/activities/activityinitialaudience.go:recordInitialActivity": {writesForItsCaller},
-	"modules/activities/activity.go:activityCapturedPayload":              {writesForItsCaller},
-	"modules/activities/followuptask.go:preparePatchedTaskSource":         {writesForItsCaller},
-	"compose/csvcontactfields.go:contactCreateFrom":                       {writesNoTask},
-	"modules/contacts/handlers_company.go:ListCompanies":                  {writesNoTask},
-	"modules/deals/handlers_deal.go:ListDeals":                            {writesNoTask},
-	"compose/dealroomtimeline.go:write":                                   {writesNoTask},
-	"compose/chatsync/summary.go:fileNote":                                {writesNoTask},
-	"compose/jobs_dealbackfill.go:recordOfferedBack":                      {writesNoTask},
-	"compose/dealcloselost.go:recordOnTimeline":                           {writesNoTask},
-	"compose/dealscoutopen.go:recordOnTimeline":                           {writesNoTask},
-	"compose/dealscoutrevive.go:recordRevivalOnTimeline":                  {writesNoTask},
-	"compose/dealverdictjudge.go:recordOnTimeline":                        {writesNoTask},
-	"compose/webformlead/webformlead.go:land":                             {writesNoTask},
-	"platform/database/storekit/sourcechanges.go:auditSourceChange":       {writesNoTask},
-	"platform/database/storekit/sourcechanges.go:sourceImage":             {writesNoTask},
-	"platform/database/storekit/sourceevents.go:emitSourceChange":         {writesNoTask},
-	"platform/database/storekit/sourceevents.go:stageSourceChange":        {writesNoTask},
-	"compose/assurancebundletask.go:writeBundleTask":                      {provenance.AssuranceTaskSource},
-	"compose/leadworktasks.go:repliedTaskInput":                           {provenance.LeadRepliedSource},
-	"compose/leadworktasks.go:arrivalTaskInput":                           {provenance.LeadForContactSource},
-	"compose/leadworktasks.go:logTaskOrUnassignedTx":                      {writesForItsCaller},
-	"modules/activities/emailrequesttasks.go:captureEmailRequest":         {provenance.EmailRequestSource},
-	"modules/activities/requesttask.go:takeEmailRequest":                  {provenance.EmailRequestSource},
-	"compose/bulkrecordverbs.go:applyTask":                                {writesHumanTask},
-	"compose/partnersteps/partnersteps.go:WriteTx":                        {writesHumanTask},
-	"modules/activities/handlers_activity.go:LogActivity":                 {writesHumanTask},
-	"modules/activities/handlers_task.go:CreateTask":                      {writesHumanTask},
-	"modules/activities/handlers_task.go:TaskInputFrom":                   {writesHumanTask},
-	"modules/activities/recommendation.go:checkTaskRecommendation":        {provenance.AcceptedRecommendationSource},
-	"compose/taskrecommendationseam.go:taskRecommendationFrom":            {writesHumanTask},
-	"modules/activities/requesttask.go:emailRequestTask":                  {provenance.EmailRequestSource},
-	"compose/csvactivitywriter.go:createActivity":                         {writesCallerSource},
-	"compose/extcore.go:Create":                                           {writesCallerSource},
-	"modules/activities/provider.go:Create":                               {writesCallerSource},
-	"modules/activities/activity.go:logActivityAndReadTranscript":         {writesForItsCaller},
-	"modules/activities/channelreply.go:stageChannelReplyTx":              {writesNoTask},
-	"modules/activities/dealfiling.go:fileUpdatedActivity":                {writesCallerSource},
-	"modules/activities/sendcore.go:SendPreparedTx":                       {writesNoTask},
-	"compose/controllermail.go:QueueConfirmationTx":                       {writesNoTask},
-	"compose/extractionaccept.go:auditAcceptedFieldsTx":                   {writesNoTask},
-	"modules/activities/chatcapture.go:writeChatActivity":                 {writesNoTask},
-	"modules/activities/channelsend.go:activity":                          {writesNoTask},
-	"modules/activities/extraction.go:RequestAttachmentAccess":            {writesNoTask},
-	"modules/activities/reviewresponse.go:WriteOutcomeReviewTx":           {writesNoTask},
-	"modules/activities/scheduling_invitation.go:insertInvitation":        {writesNoTask},
-	"modules/activities/scheduling_proposal.go:CreateProposal":            {writesNoTask},
-	"modules/activities/outboundmessage.go:activity":                      {writesNoTask},
-	"modules/activities/meetingnotesrepair.go:connectMeetingNotesTx":      {writesNoTask},
-	"modules/activities/meetingnotes.go:LandMeetingNotesTx":               {writesNoTask},
-	"modules/activities/meetingnotesmail.go:LandMeetingNotesMailTx":       {writesNoTask},
+	"modules/activities/businesschatwork.go:openBusinessChatTask":          {provenance.BusinessReplyTaskSource},
+	"compose/assurancebundletask.go:mintBundleTask":                        {provenance.AssuranceTaskSource},
+	"compose/decisionseam.go:Record":                                       {provenance.AnalyticsDecisionSource},
+	"compose/leadsla.go:Plan":                                              {provenance.LeadSLATaskSource},
+	"compose/requesttask/requesttask.go:OpenRequestTaskTx":                 {provenance.PrivacyRequestTaskSource},
+	"compose/commitmenttask.go:writeCommitmentTask":                        {provenance.CommitmentTaskSource},
+	"compose/leadsla.go:Apply":                                             {provenance.LeadSLATaskSource},
+	"compose/reconcile.go:followUpTaskInput":                               {provenance.OvernightReconcileSource},
+	"compose/reconcile.go:followUpConfirmEffect":                           {provenance.OvernightReconcileSource},
+	"modules/activities/requesttask.go:emailRequestTaskInput":              {provenance.EmailRequestSource},
+	"modules/automation/taskeffect.go:taskCreateEffectFor":                 provenance.EngineTaskSources(),
+	"compose/csvactivityfields.go:activityCreateFrom":                      {writesCallerSource},
+	"modules/activities/mapping.go:logActivityInput":                       {writesCallerSource},
+	"modules/capture/sinkactivity.go:capturedActivityInsert":               {writesCallerSource},
+	"modules/activities/activityinsert.go:insertLoggedActivityRow":         {writesForItsCaller},
+	"modules/activities/activityinitialaudience.go:recordInitialActivity":  {writesForItsCaller},
+	"modules/activities/activity.go:activityCapturedPayload":               {writesForItsCaller},
+	"modules/activities/followuptask.go:preparePatchedTaskSource":          {writesForItsCaller},
+	"compose/csvcontactfields.go:contactCreateFrom":                        {writesNoTask},
+	"modules/contacts/handlers_company.go:ListCompanies":                   {writesNoTask},
+	"modules/deals/handlers_deal.go:ListDeals":                             {writesNoTask},
+	"compose/dealroomtimeline.go:write":                                    {writesNoTask},
+	"compose/chatsync/summary.go:fileNote":                                 {writesNoTask},
+	"compose/jobs_dealbackfill.go:recordOfferedBack":                       {writesNoTask},
+	"compose/dealcloselost.go:recordOnTimeline":                            {writesNoTask},
+	"compose/dealscoutopen.go:recordOnTimeline":                            {writesNoTask},
+	"compose/dealscoutrevive.go:recordRevivalOnTimeline":                   {writesNoTask},
+	"compose/dealverdictjudge.go:recordOnTimeline":                         {writesNoTask},
+	"compose/webformlead/webformlead.go:land":                              {writesNoTask},
+	"platform/database/storekit/sourcechanges.go:auditSourceChange":        {writesNoTask},
+	"platform/database/storekit/sourcechanges.go:sourceImage":              {writesNoTask},
+	"platform/database/storekit/sourceevents.go:emitSourceChange":          {writesNoTask},
+	"platform/database/storekit/sourceevents.go:stageSourceChange":         {writesNoTask},
+	"compose/assurancebundletask.go:writeBundleTask":                       {provenance.AssuranceTaskSource},
+	"compose/leadworktasks.go:repliedTaskInput":                            {provenance.LeadRepliedSource},
+	"modules/activities/scheduling_firstmeeting.go:fileFirstMeetingPrepTx": {provenance.FirstMeetingPrepSource},
+	"compose/leadworktasks.go:arrivalTaskInput":                            {provenance.LeadForContactSource},
+	"compose/leadworktasks.go:logTaskOrUnassignedTx":                       {writesForItsCaller},
+	"modules/activities/emailrequesttasks.go:captureEmailRequest":          {provenance.EmailRequestSource},
+	"modules/activities/requesttask.go:takeEmailRequest":                   {provenance.EmailRequestSource},
+	"compose/bulkrecordverbs.go:applyTask":                                 {writesHumanTask},
+	"compose/partnersteps/partnersteps.go:WriteTx":                         {writesHumanTask},
+	"modules/activities/handlers_activity.go:LogActivity":                  {writesHumanTask},
+	"modules/activities/handlers_task.go:CreateTask":                       {writesHumanTask},
+	"modules/activities/handlers_task.go:TaskInputFrom":                    {writesHumanTask},
+	"modules/activities/recommendation.go:checkTaskRecommendation":         {provenance.AcceptedRecommendationSource},
+	"compose/taskrecommendationseam.go:taskRecommendationFrom":             {writesHumanTask},
+	"modules/activities/requesttask.go:emailRequestTask":                   {provenance.EmailRequestSource},
+	"compose/csvactivitywriter.go:createActivity":                          {writesCallerSource},
+	"compose/extcore.go:Create":                                            {writesCallerSource},
+	"modules/activities/provider.go:Create":                                {writesCallerSource},
+	"modules/activities/activity.go:logActivityAndReadTranscript":          {writesForItsCaller},
+	"modules/activities/channelreply.go:stageChannelReplyTx":               {writesNoTask},
+	"modules/activities/dealfiling.go:fileUpdatedActivity":                 {writesCallerSource},
+	"modules/activities/sendcore.go:SendPreparedTx":                        {writesNoTask},
+	"compose/controllermail.go:QueueConfirmationTx":                        {writesNoTask},
+	"compose/extractionaccept.go:auditAcceptedFieldsTx":                    {writesNoTask},
+	"modules/activities/chatcapture.go:writeChatActivity":                  {writesNoTask},
+	"modules/activities/channelsend.go:activity":                           {writesNoTask},
+	"modules/activities/extraction.go:RequestAttachmentAccess":             {writesNoTask},
+	"modules/activities/reviewresponse.go:WriteOutcomeReviewTx":            {writesNoTask},
+	"modules/activities/scheduling_invitation.go:insertInvitation":         {writesNoTask},
+	"modules/activities/scheduling_proposal.go:CreateProposal":             {writesNoTask},
+	"modules/activities/outboundmessage.go:activity":                       {writesNoTask},
+	"modules/activities/meetingnotesrepair.go:connectMeetingNotesTx":       {writesNoTask},
+	"modules/activities/meetingnotes.go:LandMeetingNotesTx":                {writesNoTask},
+	"modules/activities/meetingnotesmail.go:LandMeetingNotesMailTx":        {writesNoTask},
 }
 
 // openTaskReadersElsewhere is each reader of open tasks that does not apply
@@ -181,13 +183,24 @@ type taskCensus struct {
 }
 
 // internalTaskCensuses holds the census of internal/ once per test binary: two
-// tests read it.
-var internalTaskCensuses sharedCensus[taskCensus]
+// tests read it. built stays false when a walk fails, so the next caller fails
+// the same way.
+var internalTaskCensuses struct {
+	sync.Mutex
+	built  bool
+	census taskCensus
+}
 
 // internalTaskCensus answers the shared census of internal/, read-only.
 func internalTaskCensus(t *testing.T) taskCensus {
 	t.Helper()
-	return internalTaskCensuses.get(t, func() taskCensus { return scanTaskCensus(t, "internal", nil) })
+	internalTaskCensuses.Lock()
+	defer internalTaskCensuses.Unlock()
+	if !internalTaskCensuses.built {
+		internalTaskCensuses.census = scanTaskCensus(t, "internal", nil)
+		internalTaskCensuses.built = true
+	}
+	return internalTaskCensuses.census
 }
 
 // scanTaskCensus reads every hand-written Go file under root, plus any

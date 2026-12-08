@@ -73,13 +73,13 @@ func TestOnlyMailIdentitySpellsTheCorrespondenceLockKey(t *testing.T) {
 			if walkErr != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") {
 				return walkErr
 			}
-			source, readErr := gatekit.ReadFile(path) // #nosec G304 -- a *.go path from the trusted source tree
+			source, readErr := gatekit.ReadText(path) // #nosec G304 -- a *.go path from the trusted source tree
 			if readErr != nil {
 				return readErr
 			}
 			judged++
 			rel := filepath.ToSlash(path)
-			if !strings.Contains(string(source), call) {
+			if !strings.Contains(source, call) {
 				return nil
 			}
 			if rel == lockKeyOwner {

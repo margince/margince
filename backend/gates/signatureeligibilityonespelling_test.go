@@ -102,12 +102,12 @@ func TestSignatureEligibilityHasOneSpelling(t *testing.T) {
 		// the fragment's OWN declaration is exempt, so the rest of that file is
 		// held to the same rule as every other reader.
 		if name == signatureEligibilityOwner {
-			body, err := gatekit.ReadFile(filepath.Join(dir, name))
+			body, err := gatekit.ReadText(filepath.Join(dir, name))
 			if err != nil {
 				t.Fatalf("reading %s: %v", name, err)
 			}
 			scanned++
-			if outside := withoutGoLineComments(withoutFragmentDeclaration(string(body))); audienceWorkspaceTest.MatchString(outside) {
+			if outside := withoutGoLineComments(withoutFragmentDeclaration(body)); audienceWorkspaceTest.MatchString(outside) {
 				t.Errorf("%s spells the signature source rule a SECOND time, outside "+
 					"SignatureSourceEligible's own declaration.\n"+
 					"  The fragment exists so selection and application cannot drift; a rival\n"+

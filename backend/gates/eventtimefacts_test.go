@@ -33,14 +33,9 @@ var (
 
 // productSources are the hand-written, non-test Go files of the backend tree,
 // keyed by path. Three gates read them, and none may modify the map.
-func productSources(t *testing.T) map[string]string {
-	t.Helper()
-	return productSourceCensus.get(t, func() map[string]string { return readProductSources(t) })
-}
+var productSources = onceForTheRun(readProductSources)
 
-var productSourceCensus sharedCensus[map[string]string]
-
-func readProductSources(t *testing.T) map[string]string {
+func readProductSources(t testing.TB) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	root := gatekit.ModuleRoot(t)

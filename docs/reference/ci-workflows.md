@@ -1,8 +1,8 @@
 <!-- prose:plain -->
 # The workflows next to the merge gate
 
-`ci.yml` is the merge gate, and `_lane-integration.yml` / `_lane-frontend.yml` are part of it:
-`ci.yml` calls them, and nothing else starts them (see
+`ci.yml` is the merge gate, and the `_lane-*.yml` workflows are part of it.
+`ci.yml` calls them, `main-health.yml` calls the integration lanes, and nothing else starts them (see
 [Two lanes are called](../explanation/ci-pipeline.md#two-lanes-are-called-not-inlined)). Every other
 workflow is outside the gate:
 
@@ -195,8 +195,8 @@ A cron line every six hours remains for a quiet `main`, when no push comes.
 Each run covers these lanes, the SPA lane in the CI image if one can be pulled:
 
 - the backend gate;
-- the real-Postgres lane and the SPA lane, called through `uses:` `_lane-integration.yml` and
-  `_lane-frontend.yml`;
+- the real-Postgres lane and the SPA lane, called through `uses:` `_lane-integration-build.yml`,
+  `_lane-integration.yml` and `_lane-frontend.yml`;
 - the `uat` lane, screen acceptance against a mocked API;
 - the SonarCloud analysis of `main`, published from the coverage reports of the backend gate, the
   real-Postgres lane and the SPA lane. The `uat` lane makes no coverage report.

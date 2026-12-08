@@ -12,7 +12,6 @@ export const CHANNEL: components["schemas"]["ChannelLink"] = {
   channel_url: "https://fixture.slack.com/archives/C_PILOT",
   status: "active",
   verbosity: "important",
-  message_detail: "full",
   created_at: "2026-06-01T00:00:00Z",
 };
 export const PREVIEW: components["schemas"]["ChannelDeliveryPreview"] = {
@@ -28,5 +27,4 @@ export const PREVIEW: components["schemas"]["ChannelDeliveryPreview"] = {
   pending_updates: 2,
   excluded_updates: 1,
   verbosity: "important",
-  message_detail: "full",
 };

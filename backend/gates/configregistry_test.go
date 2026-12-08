@@ -12,12 +12,12 @@ package gates
 
 import (
 	"go/ast"
-	"go/parser"
 	"go/token"
 	"maps"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
@@ -132,23 +132,34 @@ func legacySettingKeys(t *testing.T) map[string]string {
 }
 
 // configCensuses holds the census once per test binary: two tests read it.
-var configCensuses sharedCensus[configCensus]
+// built stays false when a walk fails, so the next caller fails the same way.
+var configCensuses struct {
+	sync.Mutex
+	built  bool
+	census configCensus
+}
 
 // takeConfigCensus answers the shared census, read-only.
 func takeConfigCensus(t *testing.T) configCensus {
 	t.Helper()
-	return configCensuses.get(t, func() configCensus { return buildConfigCensus(t) })
+	configCensuses.Lock()
+	defer configCensuses.Unlock()
+	if !configCensuses.built {
+		configCensuses.census = buildConfigCensus(t)
+		configCensuses.built = true
+	}
+	return configCensuses.census
 }
 
 func buildConfigCensus(t *testing.T) configCensus {
 	t.Helper()
 	var census configCensus
 	fset := gatekit.SourceFileSet()
-	walkHandWrittenGoFiles(t, ".", func(path, text string) {
+	walkHandWrittenGoFiles(t, ".", func(path, _ string) {
 		if strings.HasSuffix(path, "_test.go") || strings.HasPrefix(path, "internal/contracts/") {
 			return
 		}
-		file, err := parser.ParseFile(fset, path, text, parser.SkipObjectResolution)
+		file, err := gatekit.ParseFile(path, 0)
 		if err != nil {
 			t.Fatalf("parsing %s: %v", path, err)
 		}

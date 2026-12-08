@@ -825,10 +825,10 @@ class PanelReadersTest(unittest.TestCase):
 
     def test_a_deals_channel_and_how_much_it_posts(self):
         linked = {("read_details", "channel_link"): lambda a: {
-            "state": "linked", "link": {"channel_name": "reply-renewal", "verbosity": "milestones"}}
+            "state": "linked", "link": {"channel_name": "reply-renewal", "verbosity": "important"}}
             if a.get("record_type") == "deal" else {}}
         self.assertEqual(self.read(linked, ['deal "Rheinufer Netzmodernisierung" channel=reply-renewal',
-                                            'deal "Rheinufer Netzmodernisierung" channel_verbosity=milestones']), [])
+                                            'deal "Rheinufer Netzmodernisierung" channel_verbosity=important']), [])
         self.assertEqual(self.read(linked, ['deal "Rheinufer Netzmodernisierung" channel=lobby']),
                          ['ended with deal "Rheinufer Netzmodernisierung" channel=reply-renewal, wanted lobby'])
         paused = {("read_details", "channel_link"): {"state": "paused", "link": {"channel_name": "reply-renewal"}}}

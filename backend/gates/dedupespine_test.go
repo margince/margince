@@ -200,17 +200,19 @@ func TestOnlyTheMergePathRetiresARecord(t *testing.T) {
 // whole module.
 func goSourceFiles(t *testing.T, root string) []string {
 	t.Helper()
-	held, _ := goSourceListings.LoadOrStore(filepath.Clean(root), &sharedCensus[[]string]{})
-	listing, ok := held.(*sharedCensus[[]string])
+	held, _ := goSourceListings.LoadOrStore(filepath.Clean(root), onceForTheRun(func(t testing.TB) []string {
+		return listGoSourceFiles(t, root)
+	}))
+	listing, ok := held.(func(*testing.T) []string)
 	if !ok {
 		t.Fatalf("the listing of %s is held as %T", root, held)
 	}
-	return listing.get(t, func() []string { return listGoSourceFiles(t, root) })
+	return listing(t)
 }
 
-var goSourceListings sync.Map // clean root -> *sharedCensus[[]string]
+var goSourceListings sync.Map // clean root -> func(*testing.T) []string
 
-func listGoSourceFiles(t *testing.T, root string) []string {
+func listGoSourceFiles(t testing.TB, root string) []string {
 	t.Helper()
 	var out []string
 	err := gatekit.WalkDir(root, func(path string, d fs.DirEntry, err error) error {

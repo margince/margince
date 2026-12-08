@@ -157,26 +157,21 @@ func clientMadeSites(scans map[string]*problemFileScan) (vouched map[problemMock
 }
 
 // frontendProblemMocks reads every tracked frontend module, its extensions'
-// included, and answers the Problem codes they answer.
+// included, and answers the Problem codes they answer. The scan runs once for
+// all four gates that read it; each reports what the scan reported. The answer
+// is shared: read it, never change it.
 func frontendProblemMocks(t *testing.T) ([]problemMock, map[string]*problemFileScan) {
 	t.Helper()
-	read := problemMockCensus.get(t, func() problemMockRead {
-		mocks, scans := readFrontendProblemMocks(t)
-		return problemMockRead{mocks: slices.Clip(mocks), scans: scans}
-	})
-	return read.mocks, read.scans
+	scanned := frontendProblemScan(t)
+	return scanned.mocks, scanned.scans
 }
 
-// problemMockRead is the frontend's Problem mocks and the file scans that
-// found them. Four gates judge them, and the scan does not change between them.
-type problemMockRead struct {
+type frontendProblemScanned struct {
 	mocks []problemMock
 	scans map[string]*problemFileScan
 }
 
-var problemMockCensus sharedCensus[problemMockRead]
-
-func readFrontendProblemMocks(t *testing.T) ([]problemMock, map[string]*problemFileScan) {
+var frontendProblemScan = onceForTheRun(func(t testing.TB) frontendProblemScanned {
 	t.Helper()
 	takers := problemTakers(t)
 	moduleFile := frontendModuleFile(t)
@@ -202,8 +197,8 @@ func readFrontendProblemMocks(t *testing.T) ([]problemMock, map[string]*problemF
 		}
 		scans[file.path] = scanProblemFile(file.path, source, tree, takers)
 	}
-	return collectMocks(scans), scans
-}
+	return frontendProblemScanned{mocks: collectMocks(scans), scans: scans}
+})
 
 // collectMocks reads each file's calls of helpers other files export, then
 // answers every file's mocks in path and line order.
@@ -223,7 +218,7 @@ func collectMocks(scans map[string]*problemFileScan) []problemMock {
 }
 
 // frontendModuleFile reads MODULE_FILE from the module that declares it.
-func frontendModuleFile(t *testing.T) *regexp.Regexp {
+func frontendModuleFile(t testing.TB) *regexp.Regexp {
 	t.Helper()
 	raw, err := gatekit.ReadFile(filepath.Join(repoRoot, moduleFileOwner))
 	if err != nil {
@@ -277,7 +272,7 @@ func exports(scan *problemFileScan, name string) bool {
 
 // problemTakers reads the functions and classes the frontend's Problem module
 // exports whose first parameter is named `problem`.
-func problemTakers(t *testing.T) map[string]bool {
+func problemTakers(t testing.TB) map[string]bool {
 	t.Helper()
 	takers := map[string]bool{}
 	for _, owner := range problemTakerOwners {

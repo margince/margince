@@ -336,10 +336,7 @@ type upsertStatement struct {
 // catalog, a statement that was correct when it ran would read as a mismatch.
 func everyUpsertInTheTree(t *testing.T) ([]upsertStatement, int) {
 	t.Helper()
-	census := upsertCensus.get(t, func() upsertRead {
-		statements, read := readEveryUpsert(t)
-		return upsertRead{statements: slices.Clip(statements), read: read}
-	})
+	census := upsertCensus(t)
 	return census.statements, census.read
 }
 
@@ -349,9 +346,12 @@ type upsertRead struct {
 	read       int
 }
 
-var upsertCensus sharedCensus[upsertRead]
+var upsertCensus = onceForTheRun(func(t testing.TB) upsertRead {
+	statements, read := readEveryUpsert(t)
+	return upsertRead{statements: slices.Clip(statements), read: read}
+})
 
-func readEveryUpsert(t *testing.T) ([]upsertStatement, int) {
+func readEveryUpsert(t testing.TB) ([]upsertStatement, int) {
 	t.Helper()
 	root := gatekit.ModuleRoot(t)
 	// Absolute, unlike root: the .sql walk compares paths across the module
@@ -388,7 +388,7 @@ func readEveryUpsert(t *testing.T) ([]upsertStatement, int) {
 // apiece. A script is not parsed into statements: an upsert's INSERT and its ON
 // CONFLICT sit together, so matching the pair within the file finds them without a
 // parser, and a file holding several is covered by the first mismatch it carries.
-func sqlScriptsBelow(t *testing.T, tree, root string) []upsertStatement {
+func sqlScriptsBelow(t testing.TB, tree, root string) []upsertStatement {
 	t.Helper()
 	migrations := absolutePath(t, filepath.Join(root, "migrations"))
 	var found []upsertStatement
@@ -420,7 +420,7 @@ func sqlScriptsBelow(t *testing.T, tree, root string) []upsertStatement {
 	return found
 }
 
-func relativeToTree(t *testing.T, tree, path string) string {
+func relativeToTree(t testing.TB, tree, path string) string {
 	t.Helper()
 	rel, err := filepath.Rel(tree, absolutePath(t, path))
 	if err != nil {
@@ -429,7 +429,7 @@ func relativeToTree(t *testing.T, tree, path string) string {
 	return rel
 }
 
-func absolutePath(t *testing.T, path string) string {
+func absolutePath(t testing.TB, path string) string {
 	t.Helper()
 	abs, err := filepath.Abs(path)
 	if err != nil {

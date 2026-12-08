@@ -2,6 +2,7 @@ import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { useLocale, useT } from "../i18n";
+import { useHistoryEntry } from "../lib/historyentry";
 import { Button } from "./atoms";
 import { EmailEntry } from "./emailentry";
 import { Eyebrow } from "./eyebrow";
@@ -133,7 +134,11 @@ function BulkGroupRow({
 }>) {
   const { locale } = useLocale();
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const linked = useHistoryEntry();
+  // A group opens when the address names one of its copies.
+  const [open, setOpen] = useState(() =>
+    group.entries.some((entry) => entry.id === linked),
+  );
   const [newest] = group.entries;
   if (newest === undefined) {
     return null;
@@ -304,7 +309,7 @@ export function TimelineRow({
   // call as a note.
   if (entry.kind === "email" && entry.emailSummary) {
     return (
-      <li className={rowClass}>
+      <li className={rowClass} data-entry={entry.id} tabIndex={-1}>
         <TimelineWhen entry={entry} zone={zone} repeatsDay={repeatsDay} />
         <span className="tl-rail" aria-hidden="true">
           <span className={dotClass(entry)} />
@@ -330,7 +335,7 @@ export function TimelineRow({
     );
   }
   return (
-    <li className={rowClass}>
+    <li className={rowClass} data-entry={entry.id} tabIndex={-1}>
       {/* The date leads the row, in its own gutter. A chronology is read down
           the dates — a reader looking for "what happened in August" scans one
           column rather than the end of every line. */}

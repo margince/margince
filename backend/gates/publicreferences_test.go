@@ -223,25 +223,30 @@ func TestMayHoldFoldedNeverSkipsTextACaseInsensitiveWordMatches(t *testing.T) {
 	}
 }
 
-func TestMayHoldFoldedFindsAWordInAnyCase(t *testing.T) {
+// The runes strings.ToLower turns into ASCII are derived from the case tables
+// Go ships. The check without a lowered copy then answers what one with it does.
+func TestMayHoldFoldedAnswersWhatTheLoweredTextHolds(t *testing.T) {
 	t.Parallel()
+	for r := rune(utf8.RuneSelf); r <= unicode.MaxRune; r++ {
+		lowered := strings.ContainsFunc(strings.ToLower(string(r)), func(c rune) bool { return c < utf8.RuneSelf })
+		if lowered != lowersToASCII(r) {
+			t.Errorf("strings.ToLower turns U+%04X into ASCII: %v, and lowersToASCII says %v", r, lowered, lowersToASCII(r))
+		}
+	}
 	for _, tc := range []struct {
 		text, word string
 		want       bool
 	}{
-		{"DELETE FROM contact", "delete", true},
-		{"Delete one row", "from", false},
-		{"naïve DeLeTe", "delete", true},
-		{"naïve Delete", "from", false},
-		{"", "delete", false},
+		{"SELECT Lower(email)", "lower", true},
+		{"no such word", "lower", false},
+		{"\u212Aey", "key", true},
+		{"L\u0130ST", "list", true},
+		{"STRA\u00DFE", "stra\u00DFe", true},
+		{"Gr\u00FC\u00DFe", "gr\u00FCsse", false},
+		{"Word", "Word", false},
 	} {
 		if got := mayHoldFolded(tc.text, tc.word); got != tc.want {
 			t.Errorf("mayHoldFolded(%q, %q) = %v, want %v", tc.text, tc.word, got, tc.want)
-		}
-	}
-	for _, text := range []string{"SELECT — Ω", "Kİ", "broken \xff UTF-8", ""} {
-		if got, want := string(appendLower(nil, text)), strings.ToLower(text); got != want {
-			t.Errorf("appendLower(%q) = %q, strings.ToLower answers %q", text, got, want)
 		}
 	}
 }

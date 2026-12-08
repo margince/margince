@@ -29,9 +29,11 @@ var (
 	nonProductionWords  = regexp.MustCompile(`(?i)non[- ]production|nicht[- ]produktiv[a-z]*`)
 )
 
+var markdownEmphasis = strings.NewReplacer("`", "", "*", "", "_", "")
+
 func productionSeatPromise(paragraph string) bool {
 	text := strings.Join(strings.Fields(paragraph), " ")
-	text = strings.NewReplacer("`", "", "*", "", "_", "").Replace(text)
+	text = markdownEmphasis.Replace(text)
 	text = nonProductionWords.ReplaceAllString(text, "")
 	return freeProductionWords.MatchString(text) && freeGrantWords.MatchString(text) && seatAllowanceWords.MatchString(text)
 }

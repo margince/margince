@@ -51,6 +51,24 @@ func workspaceStatementsInGo(t *testing.T, name, src string) []string {
 	if err != nil {
 		t.Fatalf("parsing %s: %v", name, err)
 	}
+	return workspaceStatementsOf(file)
+}
+
+// workspaceStatementsInFile is workspaceStatementsInGo for a file of the tree.
+// A file with no qualified key to rewrite is read from the tree gates share.
+func workspaceStatementsInFile(t *testing.T, path, body string) []string {
+	t.Helper()
+	if qualifiedCompanyKey.MatchString(body) {
+		return workspaceStatementsInGo(t, path, body)
+	}
+	file, err := gatekit.ParseFile(path, 0)
+	if err != nil {
+		t.Fatalf("parsing %s: %v", path, err)
+	}
+	return workspaceStatementsOf(file)
+}
+
+func workspaceStatementsOf(file *ast.File) []string {
 	consts := map[string]string{"InstallationCompanyKey": companyKeyName}
 	ast.Inspect(file, func(n ast.Node) bool {
 		spec, ok := n.(*ast.ValueSpec)
@@ -116,7 +134,7 @@ func TestNothingReadsOrWritesTheDroppedWorkspaceTable(t *testing.T) {
 			read++
 			var found []string
 			if isGo {
-				found = workspaceStatementsInGo(t, path, body)
+				found = workspaceStatementsInFile(t, path, body)
 			} else {
 				found = workspaceStatementsInSQL(body)
 			}

@@ -16,7 +16,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -79,11 +78,7 @@ func tellWebsiteLeadOwner(ctx context.Context, db *database.DB, formID, source i
 			if err != nil || delivery != notices.DeliveryEmail {
 				return err
 			}
-			queue, err := jobs.NewTxInserter(slog.Default())
-			if err != nil {
-				return err
-			}
-			return queue.EnqueueTx(bound, tx, SendNotificationEmailArgs{NoticeID: noticeID.String()}, notificationMailOpts())
+			return stageNoticeMailTx(bound, tx, noticeID)
 		})
 	})
 }

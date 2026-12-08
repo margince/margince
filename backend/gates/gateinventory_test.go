@@ -216,7 +216,7 @@ func readGateDeclarations(t *testing.T) (gates []gate, untagged []string) {
 		if readErr != nil {
 			t.Fatalf("reading %s: %v", path, readErr)
 		}
-		parsed := parseGateFile(t, path, source)
+		parsed := parseGateFile(t, path)
 		if !declaresATest(parsed) {
 			continue
 		}
@@ -254,9 +254,9 @@ func readGateDeclarations(t *testing.T) (gates []gate, untagged []string) {
 
 // parseGateFile reads one test file with its comments kept, which is what makes
 // the prose below an import block reachable.
-func parseGateFile(t *testing.T, path string, source []byte) *ast.File {
+func parseGateFile(t *testing.T, path string) *ast.File {
 	t.Helper()
-	file, err := parser.ParseFile(gatekit.SourceFileSet(), path, source, parser.ParseComments)
+	file, err := gatekit.ParseFile(path, parser.ParseComments)
 	if err != nil {
 		t.Fatalf("parsing %s: %v", path, err)
 	}

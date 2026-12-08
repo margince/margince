@@ -176,11 +176,15 @@ func readLifecycleEvidence(t *testing.T) lifecycleEvidence {
 			case !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || isIntegrationTagged(path):
 				return nil
 			}
+			file, err := gatekit.ParseFile(path, 0)
+			if err != nil {
+				return err
+			}
 			dir := filepath.Dir(path)
 			if _, ok := packages[dir]; !ok {
 				packages[dir] = newLifecycleEvidence()
 			}
-			found := packages[dir].noteGoFile(t, path, packageConstants)
+			found := packages[dir].noteGoFile(t, path, file, packageConstants)
 			marks[dir] = packageMarks{
 				increments: marks[dir].increments || found.increments,
 				archives:   marks[dir].archives || found.archives,
@@ -212,15 +216,15 @@ func readLifecycleEvidence(t *testing.T) lifecycleEvidence {
 
 // noteGoFile reads one Go file's statements and storekit row writers into its
 // package's evidence, and reports the SET items the file keeps apart.
-func (e lifecycleEvidence) noteGoFile(t *testing.T, path string, packageConstants map[string]map[string]string) packageMarks {
+func (e lifecycleEvidence) noteGoFile(t *testing.T, path string, file *ast.File, packageConstants map[string]map[string]string) packageMarks {
 	t.Helper()
 	var found packageMarks
-	for _, sql := range gatekit.SQLStatementsAt(t, path) {
+	for _, sql := range gatekit.SQLStatementsOf(file) {
 		e.note(sql)
 		found.increments = found.increments || versionIncrement.MatchString(sql)
 		found.archives = found.archives || archiveAssignment.MatchString(sql)
 	}
-	e.noteRowWritingCalls(t, path, packageConstants)
+	e.noteRowWritingFile(file, packageStringConstants(t, filepath.Dir(path), packageConstants))
 	return found
 }
 
@@ -254,18 +258,9 @@ func noteFunctionBodies(path string, note func(string)) error {
 	return nil
 }
 
-// noteRowWritingCalls records the table a storekit row writer is handed, as a
+// noteRowWritingFile records the table a storekit row writer is handed, as a
 // literal or as a constant the package declares. A file that also sets
 // archived_at on a patch assigns it on each table it writes.
-func (e lifecycleEvidence) noteRowWritingCalls(t *testing.T, path string, packageConstants map[string]map[string]string) {
-	t.Helper()
-	file, err := gatekit.ParseFile(path, 0)
-	if err != nil {
-		t.Fatalf("parsing %s: %v", path, err)
-	}
-	e.noteRowWritingFile(file, packageStringConstants(t, filepath.Dir(path), packageConstants))
-}
-
 func (e lifecycleEvidence) noteRowWritingFile(file *ast.File, constants map[string]string) {
 	var written []string
 	archives := false

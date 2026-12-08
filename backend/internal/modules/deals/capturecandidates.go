@@ -227,28 +227,18 @@ func openDealsStaked(ctx context.Context, tx pgx.Tx, company *ids.UUID, contacts
 	return collectCandidates(ctx, tx, query, args...)
 }
 
-// maxOfferedDeals bounds the deals one deal question records as offered.
+// maxOfferedDeals bounds the deals one project's deal question offers.
 const maxOfferedDeals = 50
 
-// OfferedDeals answers the open deals a deal question offers. They are the
-// project's when it names one, else the company's. With neither, they are the
-// deals the question's stakeholder contacts hold a seat on.
-func (s *Store) OfferedDeals(ctx context.Context, tx pgx.Tx, projectID, companyID ids.UUID, stakeholders []ids.UUID) ([]ids.UUID, error) {
-	if len(stakeholders) > 0 && projectID.IsZero() && companyID.IsZero() {
-		return s.OpenDealsOfStakeholders(ctx, tx, stakeholders, maxOfferedDeals)
-	}
+// OfferedProjectDeals answers the open deals a deal question about a project
+// offers. A question about a company or a stakeholder's seats carries its own
+// set, the one capture's topic check weighs.
+func (s *Store) OfferedProjectDeals(ctx context.Context, tx pgx.Tx, projectID ids.UUID) ([]ids.UUID, error) {
 	if denied, err := candidateReadDenied(ctx); denied || err != nil {
 		return nil, err
 	}
-	var args []any
-	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
-	owner := `d.company_id = ` + arg(companyID)
-	if !projectID.IsZero() {
-		args = nil
-		owner = `d.project_id = ` + arg(projectID)
-	}
-	query := `SELECT d.id FROM deal d WHERE ` + owner + ` AND ` + openDealSQL + ` ORDER BY d.id LIMIT ` + arg(maxOfferedDeals)
-	return collectCandidates(ctx, tx, query, args...)
+	query := `SELECT d.id FROM deal d WHERE d.project_id = $1 AND ` + openDealSQL + ` ORDER BY d.id LIMIT $2`
+	return collectCandidates(ctx, tx, query, projectID, maxOfferedDeals)
 }
 
 // candidateReadDenied answers whether the caller may not read deals at all. A

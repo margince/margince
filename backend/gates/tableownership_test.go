@@ -87,8 +87,8 @@ func isIntegrationTagged(path string) bool {
 	if err != nil {
 		return false
 	}
-	for line := range bytes.Lines(body) {
-		line = bytes.TrimSpace(line)
+	for raw := range bytes.Lines(body) {
+		line := bytes.TrimSpace(raw)
 		if string(line) == "//go:build integration" {
 			return true
 		}

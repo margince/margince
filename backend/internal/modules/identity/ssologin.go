@@ -388,7 +388,7 @@ func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, pro
 		fail(ctx, "resolve/link account", err)
 		return
 	}
-	setSessionCookie(w, token)
+	setSessionCookie(w, token, h.svc.sessionLifetimes().Absolute)
 	http.Redirect(w, r, h.oidcRoutes.landingURL(st.ReturnToConsent), http.StatusFound)
 }
 

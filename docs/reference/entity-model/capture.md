@@ -726,13 +726,14 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_sync_state
 
-11 columns · primary key `(connection_id)` · referenced by 0 foreign keys
+12 columns · primary key `(connection_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `connection_id` | `uuid` | yes | Points at `capture_connection.id`. |
 | `consecutive_failures` | `integer`, default `0` | yes |  |
 | `failing_since` | `timestamp with time zone` |  |  |
+| `held_for_approval` | `integer` |  |  |
 | `last_delivery_at` | `timestamp with time zone` |  |  |
 | `last_error_class` | `text` |  | One of `rate_limited`, `unreachable`, `auth`, `history_gone`, `forbidden`, `internal`. |
 | `last_refused_at` | `timestamp with time zone` |  |  |
@@ -885,7 +886,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## channel_connection
 
-26 columns · primary key `(id)` · referenced by 4 foreign keys
+27 columns · primary key `(id)` · referenced by 4 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -900,6 +901,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `channel_label` | `text` | yes |  |
 | `connected_by` | `uuid` | yes | Points at `app_user.id`. |
 | `credential_ref` | `text` | yes |  |
+| `credentials_destroyed_at` | `timestamp with time zone` |  |  |
 | `events_credential_ref` | `text` |  |  |
 | `last_polled_at` | `timestamp with time zone` |  |  |
 | `last_update_at` | `timestamp with time zone` |  |  |
@@ -951,7 +953,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `home_read_fence_business_connection`: `AFTER UPDATE FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
-- `trg_channel_connection_updated`: `BEFORE UPDATE FOR EACH ROW WHEN ((((((to_jsonb(old.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') - 'legal_entity_id') IS DISTINCT FROM ((((to_jsonb(new.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') - 'legal_entity_id'))) EXECUTE FUNCTION set_updated_at_bump_version()`
+- `trg_channel_connection_updated`: `BEFORE UPDATE FOR EACH ROW WHEN (((((((to_jsonb(old.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') - 'legal_entity_id') - 'credentials_destroyed_at') IS DISTINCT FROM (((((to_jsonb(new.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') - 'legal_entity_id') - 'credentials_destroyed_at'))) EXECUTE FUNCTION set_updated_at_bump_version()`
 
 ## raw_capture
 

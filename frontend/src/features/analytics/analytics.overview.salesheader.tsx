@@ -21,9 +21,10 @@ import type {
 type Pipeline = components["schemas"]["Pipeline"];
 
 /**
- * Sales review's controls. The view, scope and period stand beside the page's
- * name. The pipeline, the close window and the filters sit behind View. A set
- * filter shows as a chip on the line that says what the figures cover.
+ * Sales review's controls. Its views stand beside the page's name; scope,
+ * period and View stand above the figures. The pipeline, the close window and
+ * the filters sit behind View. A set filter shows as a chip on the line that
+ * says what the figures cover.
  */
 export function SalesHeader({
   selection,
@@ -72,33 +73,37 @@ export function SalesHeader({
           </>
         }
         caption={
-          <span className="analytics-chips">
-            <DimensionChips
-              selection={selection}
-              productLabel={evaluation?.context.product_label}
-              initiativeLabel={evaluation?.context.initiative_label}
-              onChange={onChange}
-            />
-            {caption != null && <span>{caption}</span>}
-          </span>
-        }
-      />
-      <OverviewViewMenu
-        rows={rows}
-        filterCount={dimensionCount(selection)}
-        footer={
-          <>
-            <OverviewSaveActions selection={saved} scope={scope} />
-            <Suspense fallback={null}>
-              <ReviewDecisionsAction />
-            </Suspense>
-            {evaluation && !charts?.isPending && (
-              <ReportingExportButton
-                evaluation={evaluation}
-                charts={charts?.data}
+          caption != null || dimensionCount(selection) > 0 ? (
+            <span className="analytics-chips">
+              <DimensionChips
+                selection={selection}
+                productLabel={evaluation?.context.product_label}
+                initiativeLabel={evaluation?.context.initiative_label}
+                onChange={onChange}
               />
-            )}
-          </>
+              {caption != null && <span>{caption}</span>}
+            </span>
+          ) : undefined
+        }
+        view={
+          <OverviewViewMenu
+            rows={rows}
+            filterCount={dimensionCount(selection)}
+            footer={
+              <>
+                <OverviewSaveActions selection={saved} scope={scope} />
+                <Suspense fallback={null}>
+                  <ReviewDecisionsAction />
+                </Suspense>
+                {evaluation && !charts?.isPending && (
+                  <ReportingExportButton
+                    evaluation={evaluation}
+                    charts={charts?.data}
+                  />
+                )}
+              </>
+            }
+          />
         }
       />
     </>

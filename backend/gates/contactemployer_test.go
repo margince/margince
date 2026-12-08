@@ -32,7 +32,11 @@ func TestEveryContactInsertResolvesItsEmployer(t *testing.T) {
 		if isGenerated(path, body) {
 			continue
 		}
-		count, missing := contactEmployerWriters(t, body)
+		file, err := gatekit.ParseFile(path, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		count, missing := contactEmployerWritersIn(t, file)
 		writers += count
 		for _, name := range missing {
 			t.Errorf("%s: %s inserts a contact without checking resolveCreatedEmployer", path, name)
@@ -68,6 +72,11 @@ func contactEmployerWriters(t *testing.T, body string) (int, []string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return contactEmployerWritersIn(t, file)
+}
+
+func contactEmployerWritersIn(t *testing.T, file *ast.File) (int, []string) {
+	t.Helper()
 	count := 0
 	var missing []string
 	for _, decl := range file.Decls {

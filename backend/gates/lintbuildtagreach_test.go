@@ -43,8 +43,10 @@ package gates
 // file can be linted and still be wrong, which is what the linters are for.
 
 import (
+	"bytes"
 	"fmt"
 	"go/build"
+	"io"
 	"maps"
 	"os"
 	"os/exec"
@@ -86,7 +88,18 @@ func (p compilingPass) admits(dir, name string) (bool, error) {
 	ctx.GOARCH = "amd64"
 	ctx.BuildTags = p.tags
 	ctx.CgoEnabled = p.cgo
+	ctx.OpenFile = openShared
 	return ctx.MatchFile(dir, name)
+}
+
+// openShared serves go/build the bytes gatekit holds, so asking every pass of
+// every file reads each file from the disk once.
+func openShared(path string) (io.ReadCloser, error) {
+	body, err := gatekit.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return io.NopCloser(bytes.NewReader(body)), nil
 }
 
 // mergeGatePasses are the assignments under which the merge gate compiles this

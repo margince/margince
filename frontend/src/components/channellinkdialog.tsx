@@ -24,15 +24,10 @@ export type Verbosity = components["schemas"]["ChannelVerbosity"];
 const VERBOSITY_LABEL: Readonly<Record<Verbosity, MessageKey>> = {
   everything: "channelLink.verbosity.everything",
   important: "channelLink.verbosity.important",
-  milestones: "channelLink.verbosity.milestones",
   silent: "channelLink.verbosity.silent",
 };
-const VERBOSITIES: readonly Verbosity[] = [
-  "everything",
-  "important",
-  "milestones",
-  "silent",
-];
+// The order the pickers offer them in, the default first.
+const VERBOSITIES: readonly Verbosity[] = ["important", "everything", "silent"];
 const DEFAULT_VERBOSITY: Verbosity = "important";
 
 export function isVerbosity(value: string): value is Verbosity {
@@ -167,10 +162,7 @@ export function LinkExistingDialog({
             <Select
               id={control.id}
               aria-describedby={control["aria-describedby"]}
-              options={verbosityOptions(t).filter(
-                (option) =>
-                  option.value === "important" || option.value === "silent",
-              )}
+              options={verbosityOptions(t)}
               value={verbosity}
               onChange={(value) => {
                 if (isVerbosity(value)) setVerbosity(value);

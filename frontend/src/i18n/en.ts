@@ -2606,6 +2606,7 @@ export const en = {
   "systemJob.capture_part_slim_worker": "Mail storage cleanup",
   "systemJob.business_chat_reply": "Business message reply task",
   "systemJob.chat_clarification": "Question about forwarded messages",
+  "systemJob.channel_credential_reap": "Chat credential cleanup",
   "systemJob.capture_trace_sweep": "Mail trace cleanup",
   "systemJob.capture_which_deal": "Deal question from mail",
   "systemJob.close_date": "Close date check",
@@ -2631,6 +2632,7 @@ export const en = {
   "systemJob.client_check_read": "AI tool check switch read",
   "systemJob.client_registration_read": "AI tool registration read",
   "systemJob.erasure_replay": "Erasure replay after a restore",
+  "systemJob.first_meeting_prep": "Moving a first meeting’s preparation task",
   "systemJob.privacy_review": "Privacy review after an erasure",
   "systemJob.extension_inventory": "Extension inventory",
   "systemJob.extension_privacy": "Extension privacy check",
@@ -9568,6 +9570,8 @@ export const en = {
   "tasks.origin.website_inquiry": "This task follows a website inquiry.",
   "tasks.origin.lead_for_contact":
     "Created because a new lead arrived for this contact. No lead was made; the task says what arrived and where from.",
+  "tasks.origin.first_meeting_prep":
+    "Created because a guest booked a first meeting on a booking page: Margince has no earlier meeting with them on record that still stands. Read up on them before it starts. Moving the meeting moves this task while it is open, and canceling it closes the task.",
   "tasks.origin.lead_replied":
     "Created because this lead wrote in or booked a meeting. A reply converts nobody: qualify the lead when they are ready.",
   "tasks.origin.assurance":
@@ -9600,7 +9604,6 @@ export const en = {
   "analytics.sectionForecast": "Forecast",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Overview",
-  "analytics.overview.views": "Overview view",
   "analytics.overview.sales": "Sales review",
   "analytics.overview.prospecting": "My prospecting",
   "analytics.overview.readings": "Opening readings",
@@ -9697,6 +9700,7 @@ export const en = {
   "analytics.doNext.open": "Open",
   "analytics.doNext.openNamed": "Open {title}",
   "analytics.overview.team": "Team prospecting",
+  "analytics.overview.views": "Overview view",
   "analytics.team.chooseTeam": "Choose a team",
   "analytics.team.chooseTeamBody":
     "Team prospecting reviews a team or the whole company. Choose one in the scope above; one colleague’s work is in My prospecting.",
@@ -14284,7 +14288,13 @@ export const en = {
   "connectors.tgbiz.botStopped":
     "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs.",
   "connectors.tgbiz.approveAgain":
-    "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
+    "Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve it again.",
+  "connectors.tgbiz.changedOn":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve the account again.",
+  "connectors.tgbiz.changedHeld_one":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new message was not kept. Messages are not kept until you approve the account again.",
+  "connectors.tgbiz.changedHeld_other":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new messages were not kept. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.offReason":
     "The owner switched this link off in Telegram. Nothing new is captured. If they link the bot again, the account waits for approval again.",
   "connectors.tgbiz.approve": "Approve",
@@ -14526,10 +14536,9 @@ export const en = {
   "channelLink.verbosityHint":
     "The card in the channel stays current at every level.",
   "channelLink.verbosityFailed": "Setting not saved",
-  "channelLink.verbosity.everything": "Everything",
+  "channelLink.verbosity.everything": "All updates",
   "channelLink.verbosity.important": "Important changes",
-  "channelLink.verbosity.milestones": "Milestones only",
-  "channelLink.verbosity.silent": "Overview card only",
+  "channelLink.verbosity.silent": "Posts off (overview card only)",
   "channelLink.open": "Open {name} in the team chat",
   "channelLink.copy": "Copy channel link",
   "channelLink.copied": "Channel link copied",
@@ -15447,6 +15456,14 @@ export const en = {
   "mfa.tooManyPasswords":
     "Too many wrong passwords. Wait a minute, then retry.",
   "mfa.passwordHint": "Your Margince password, not a Google or Microsoft one.",
+  "reauth.title": "Confirm it is you",
+  "reauth.body":
+    "This needs a recent sign-in. Confirm it is you, and Margince sends your request again.",
+  "reauth.confirm": "Confirm",
+  "reauth.useCode": "Use a code from the app",
+  "reauth.usePassword": "Use your password",
+  "reauth.providerHint":
+    "Signed in with Google or Microsoft and have no Margince password? Sign out, sign in again, then repeat the change.",
   "mfa.confirmFailedTitle": "Two-step sign-in not turned on",
   "mfa.onTitle": "Two-step sign-in on",
   "mfa.onBody": "All other devices were signed out.",
@@ -20199,6 +20216,10 @@ export const en = {
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
     "An accepted website form post on a lead or contact you own.",
+  "notifications.class.meeting_booking.label":
+    "Bookings on booking pages and team links",
+  "notifications.class.meeting_booking.help":
+    "A guest booked, moved or canceled a meeting with you.",
   "webForms.field.consentRequired":
     "Require consent before a submission is taken",
   "webForms.field.consentWording": "Consent wording",
@@ -25510,8 +25531,6 @@ export const en = {
   "review.onlyType": "Showing only: {finding}.",
   "review.showAll": "Show every finding",
   "review.readOnly": "Read only",
-  "analytics.hero.attainment": "Sales won against the quarter’s goal",
-  "analytics.hero.attained": "{percent}% of the {target} goal",
   "analytics.hero.remaining": "{amount} still to win",
   "analytics.hero.shortfall": "Projected shortfall {amount}",
   "analytics.hero.surplus": "Projected surplus {amount}",
@@ -25526,9 +25545,13 @@ export const en = {
   "analytics.trajectory.projection": "{amount} projected",
   "analytics.trajectory.range": "Modeled finish",
   "analytics.trajectory.pace": "Even pace",
+  "analytics.overview.chartTabs": "Charts",
+  "analytics.lead.share": "{percent}% of goal",
+  "analytics.lead.meter":
+    "{won} won and {landing} with {basis}, of the {target} goal",
+  "analytics.lead.meterUnknown":
+    "{won} won and {landing} expected, of the {target} goal",
   "analytics.hero.chart.won": "Sales won through the period",
-  "analytics.hero.chart.forecast": "Where the quarter can finish",
-  "analytics.hero.chart.range": "Modeled quarter finish",
   "analytics.hero.key.won": "Sales won",
   "analytics.hero.key.goal": "Goal",
   "analytics.hero.openForecast": "Open forecast",
@@ -25573,9 +25596,6 @@ export const en = {
   "analytics.overview.chipCountry": "Country: {name}",
   "analytics.overview.chipIndustry": "Industry: {name}",
   "analytics.overview.chipBasis": "Value: {basis}",
-  "analytics.overview.profileCompany": "Company sales",
-  "analytics.overview.profileTeam": "Team sales",
-  "analytics.overview.profileSeller": "Seller sales",
   "analytics.overview.profileProduct": "Product sales",
   "analytics.overview.removeFilter": "Remove {filter}",
   "analytics.intervention.scope":
@@ -26410,8 +26430,6 @@ export const en = {
   "messenger.externalMember": "External account",
   "messenger.inactiveMember": "Inactive account",
   "messenger.accountMenu": "Messaging account",
-  "channelLink.detailBrief": "Brief",
-  "channelLink.detailFull": "Full",
   "channelLink.coverageThrough": "Channel checked through {at}.",
   "channelLink.syncDetails": "Sync details",
   "channelLink.notificationsDelayed": "Channel updates are delayed",
@@ -26475,7 +26493,7 @@ export const en = {
   "channelPreview.channel": "Updates will go into this channel.",
   "channelPreview.audience": "Who can read this now",
   "channelPreview.settings":
-    "Frequency: {frequency}. Message detail: {detail}.",
+    "Posts: {frequency}. An email or WhatsApp message is posted only as a short summary with a link to its History entry.",
   "channelPreview.overview": "Current overview card",
   "channelPreview.updates": "Updates ready to post",
   "channelPreview.noUpdates":

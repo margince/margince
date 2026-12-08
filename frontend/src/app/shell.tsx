@@ -43,6 +43,7 @@ import { type NavCounts, type NavSection, RAIL_LESS_SCREENS } from "./nav";
 import { NavWalkProvider, useNavWalk } from "./navlevel";
 import { usePagePath, withoutRecord } from "./pagemeta";
 import { isRecordPage, readingColumn } from "./readingcolumn";
+import { ReauthenticationPrompt } from "./reauthprompt";
 import { usePublishedScrollerHeight } from "./scrollerheight";
 import { TopBar } from "./topbar";
 import "./shell.css";
@@ -257,6 +258,7 @@ export function Shell({
             {/* Mounted from the start: it holds the outage watcher, and a
                 known offline state shows in the first paint. */}
             <ConnectivityBanner />
+            <ReauthenticationPrompt />
             <ShellBanners scroller={scroller} />
             {/* The import's gauge, floating bottom-centre of this column for as
             long as mail is arriving. Inside `.main` rather than beside the

@@ -117,24 +117,33 @@ func businessOwnerLabel(user businessUser) string {
 	return textcut.Runes(name, businessLabelLimit)
 }
 
-// BusinessDeliveryOf identifies a business message, edit, or deletion and
-// includes the event time when Telegram supplies one.
-func BusinessDeliveryOf(update []byte) (id string, at time.Time, business bool, err error) {
+// BusinessDelivery is the business connection a business update names, with the
+// event time when Telegram supplies one.
+type BusinessDelivery struct {
+	ConnectionID string
+	At           time.Time
+	// NewMessage is a message written now, as against an edit or a deletion of
+	// an earlier one.
+	NewMessage bool
+}
+
+// BusinessDeliveryOf identifies a business message, edit, or deletion.
+func BusinessDeliveryOf(update []byte) (delivery BusinessDelivery, business bool, err error) {
 	var env struct {
 		BusinessMessage       *telegramMessage         `json:"business_message"`
 		EditedBusinessMessage *telegramMessage         `json:"edited_business_message"`
 		DeletedBusiness       *deletedBusinessMessages `json:"deleted_business_messages"`
 	}
 	if err := json.Unmarshal(update, &env); err != nil {
-		return "", time.Time{}, false, fmt.Errorf("telegram: decoding the update to find its business connection: %w", err)
+		return BusinessDelivery{}, false, fmt.Errorf("telegram: decoding the update to find its business connection: %w", err)
 	}
 	switch {
 	case env.BusinessMessage != nil:
-		return env.BusinessMessage.BusinessConnectionID, time.Unix(env.BusinessMessage.Date, 0), true, nil
+		return BusinessDelivery{env.BusinessMessage.BusinessConnectionID, time.Unix(env.BusinessMessage.Date, 0), true}, true, nil
 	case env.EditedBusinessMessage != nil:
-		return env.EditedBusinessMessage.BusinessConnectionID, time.Unix(env.EditedBusinessMessage.EditDate, 0), true, nil
+		return BusinessDelivery{ConnectionID: env.EditedBusinessMessage.BusinessConnectionID, At: time.Unix(env.EditedBusinessMessage.EditDate, 0)}, true, nil
 	case env.DeletedBusiness != nil:
-		return env.DeletedBusiness.BusinessConnectionID, time.Time{}, true, nil
+		return BusinessDelivery{ConnectionID: env.DeletedBusiness.BusinessConnectionID}, true, nil
 	}
-	return "", time.Time{}, false, nil
+	return BusinessDelivery{}, false, nil
 }

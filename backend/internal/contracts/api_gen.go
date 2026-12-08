@@ -5500,24 +5500,6 @@ func (e ChannelLinkStateState) Valid() bool {
 	}
 }
 
-// Defines values for ChannelMessageDetail.
-const (
-	ChannelMessageDetailBrief ChannelMessageDetail = "brief"
-	ChannelMessageDetailFull  ChannelMessageDetail = "full"
-)
-
-// Valid indicates whether the value is a known member of the ChannelMessageDetail enum.
-func (e ChannelMessageDetail) Valid() bool {
-	switch e {
-	case ChannelMessageDetailBrief:
-		return true
-	case ChannelMessageDetailFull:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ChannelProviderEntryCredentialModel.
 const (
 	ChannelProviderEntryCredentialModelPerMember    ChannelProviderEntryCredentialModel = "per_member"
@@ -5636,7 +5618,6 @@ func (e ChannelUncertainDeliveryState) Valid() bool {
 const (
 	ChannelVerbosityEverything ChannelVerbosity = "everything"
 	ChannelVerbosityImportant  ChannelVerbosity = "important"
-	ChannelVerbosityMilestones ChannelVerbosity = "milestones"
 	ChannelVerbositySilent     ChannelVerbosity = "silent"
 )
 
@@ -5646,8 +5627,6 @@ func (e ChannelVerbosity) Valid() bool {
 	case ChannelVerbosityEverything:
 		return true
 	case ChannelVerbosityImportant:
-		return true
-	case ChannelVerbosityMilestones:
 		return true
 	case ChannelVerbositySilent:
 		return true
@@ -19883,6 +19862,7 @@ const (
 	NotificationClassCapture         NotificationClass = "capture"
 	NotificationClassCoach           NotificationClass = "coach"
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
+	NotificationClassMeetingBooking  NotificationClass = "meeting_booking"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
 	NotificationClassSystem          NotificationClass = "system"
 	NotificationClassWebsiteLead     NotificationClass = "website_lead"
@@ -19900,6 +19880,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassCoach:
 		return true
 	case NotificationClassLeadSla:
+		return true
+	case NotificationClassMeetingBooking:
 		return true
 	case NotificationClassProjectHealth:
 		return true
@@ -42644,14 +42626,13 @@ type ChannelDeliveryPreview struct {
 	ChannelName     string                 `json:"channel_name"`
 	ExcludedUpdates int                    `json:"excluded_updates" minimum:"0"`
 	LinkId          openapi_types.UUID     `json:"link_id"`
-	MessageDetail   ChannelMessageDetail   `json:"message_detail"`
 	OverviewText    string                 `json:"overview_text"`
 	PendingUpdates  int                    `json:"pending_updates" minimum:"0"`
 	Provider        MessengerProvider      `json:"provider"`
 	RootId          *string                `json:"root_id,omitempty"`
 	UpdateText      string                 `json:"update_text"`
 
-	// Verbosity How much Margince posts into a linked channel.
+	// Verbosity How much Margince posts into a linked channel. `everything` is All updates.
 	Verbosity ChannelVerbosity `json:"verbosity"`
 	Version   int64            `json:"version"`
 	Workspace string           `json:"workspace"`
@@ -42711,13 +42692,12 @@ type ChannelLink struct {
 	ChannelSlug       string `json:"channel_slug"`
 
 	// ChannelUrl The channel's address in the chat.
-	ChannelUrl     string                `json:"channel_url"`
-	CompanyId      *openapi_types.UUID   `json:"company_id,omitempty"`
-	CreatedAt      time.Time             `json:"created_at"`
-	DealId         *openapi_types.UUID   `json:"deal_id,omitempty"`
-	HistoryProfile *SlackHistoryProfile  `json:"history_profile,omitempty"`
-	Id             openapi_types.UUID    `json:"id"`
-	MessageDetail  *ChannelMessageDetail `json:"message_detail,omitempty"`
+	ChannelUrl     string               `json:"channel_url"`
+	CompanyId      *openapi_types.UUID  `json:"company_id,omitempty"`
+	CreatedAt      time.Time            `json:"created_at"`
+	DealId         *openapi_types.UUID  `json:"deal_id,omitempty"`
+	HistoryProfile *SlackHistoryProfile `json:"history_profile,omitempty"`
+	Id             openapi_types.UUID   `json:"id"`
 
 	// NativeIdentity Whether this association uses an explicitly confirmed immutable provider channel identity.
 	NativeIdentity     *bool               `json:"native_identity,omitempty"`
@@ -42733,7 +42713,7 @@ type ChannelLink struct {
 	SendCrmUpdates *bool             `json:"send_crm_updates,omitempty"`
 	Status         ChannelLinkStatus `json:"status"`
 
-	// Verbosity How much Margince posts into a linked channel.
+	// Verbosity How much Margince posts into a linked channel. `everything` is All updates.
 	Verbosity ChannelVerbosity `json:"verbosity"`
 }
 
@@ -42757,9 +42737,6 @@ type ChannelLinkState struct {
 
 // ChannelLinkStateState `off`: no chat bot is connected. `none`: no channel yet. `linked`: posting and reading. `paused`: the channel is gone or the bot lost access.
 type ChannelLinkStateState string
-
-// ChannelMessageDetail defines model for ChannelMessageDetail.
-type ChannelMessageDetail string
 
 // ChannelPreviewMember defines model for ChannelPreviewMember.
 type ChannelPreviewMember struct {
@@ -42914,7 +42891,7 @@ type ChannelUncertainDelivery struct {
 // ChannelUncertainDeliveryState defines model for ChannelUncertainDelivery.State.
 type ChannelUncertainDeliveryState string
 
-// ChannelVerbosity How much Margince posts into a linked channel.
+// ChannelVerbosity How much Margince posts into a linked channel. `everything` is All updates.
 type ChannelVerbosity string
 
 // ChatCaptureRetryResponse defines model for ChatCaptureRetryResponse.
@@ -59891,7 +59868,7 @@ type LinkChannelRequest struct {
 	// SummarizeHistory For `existing`, required. True files up to five summaries of the talk so far.
 	SummarizeHistory *bool `json:"summarize_history,omitempty"`
 
-	// Verbosity How much Margince posts into a linked channel.
+	// Verbosity How much Margince posts into a linked channel. `everything` is All updates.
 	Verbosity *ChannelVerbosity `json:"verbosity,omitempty"`
 }
 
@@ -62794,7 +62771,11 @@ type NotificationClass string
 // NotificationDelivery Where a class of notification reaches its reader.
 //
 // `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-// sends a message as each one lands for `approval_pending` and `website_lead`.
+// sends a message as each one lands for `approval_pending`, `website_lead` and
+// `meeting_booking`.
+// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+// checked when it is written and again when it is sent; one written for a reader who may
+// not is kept in the app without the guest and is never mailed on its own.
 // Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 // following morning, and is accepted for every class.
 //
@@ -62901,7 +62882,11 @@ type NotificationPreference struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// sends a message as each one lands for `approval_pending`, `website_lead` and
+	// `meeting_booking`.
+	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+	// checked when it is written and again when it is sent; one written for a reader who may
+	// not is kept in the app without the guest and is never mailed on its own.
 	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
@@ -65679,6 +65664,12 @@ type ReadViewsCatalog struct {
 // one is parked or disconnected. `unreadable` means a calendar connection exists but needs
 // reauthorization, has errored, or its sync is failing. `connected` otherwise.
 type ReaderCalendar string
+
+// ReauthenticateRequest Exactly one of the current password or an authenticator or recovery code.
+type ReauthenticateRequest struct {
+	Code     *string `json:"code,omitempty"`
+	Password *string `json:"password,omitempty"`
+}
 
 // Receipt One completed act, and the record it was about.
 //
@@ -71419,9 +71410,8 @@ type SetChannelConnectionLegalEntityRequest struct {
 
 // SetChannelVerbosityRequest defines model for SetChannelVerbosityRequest.
 type SetChannelVerbosityRequest struct {
-	ExpectedLinkId  *openapi_types.UUID   `json:"expected_link_id,omitempty"`
-	ExpectedVersion *int64                `json:"expected_version,omitempty"`
-	MessageDetail   *ChannelMessageDetail `json:"message_detail,omitempty"`
+	ExpectedLinkId  *openapi_types.UUID `json:"expected_link_id,omitempty"`
+	ExpectedVersion *int64              `json:"expected_version,omitempty"`
 
 	// RootId Narrows a link that follows the whole channel to this one conversation of it, once.
 	// It needs `expected_link_id`. A link that already follows a conversation answers 409
@@ -71432,7 +71422,7 @@ type SetChannelVerbosityRequest struct {
 	SaveChannelUpdates *bool   `json:"save_channel_updates,omitempty"`
 	SendCrmUpdates     *bool   `json:"send_crm_updates,omitempty"`
 
-	// Verbosity How much Margince posts into a linked channel.
+	// Verbosity How much Margince posts into a linked channel. `everything` is All updates.
 	Verbosity *ChannelVerbosity `json:"verbosity,omitempty"`
 }
 
@@ -73553,8 +73543,11 @@ type TelegramBusinessConnection struct {
 	CaptureEnabled *bool `json:"captureEnabled,omitempty"`
 
 	// ConnectedAt When the owner first linked the bot.
-	ConnectedAt time.Time          `json:"connectedAt"`
-	Id          openapi_types.UUID `json:"id"`
+	ConnectedAt time.Time `json:"connectedAt"`
+
+	// HeldForApproval New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved.
+	HeldForApproval *int               `json:"heldForApproval,omitempty" minimum:"0"`
+	Id              openapi_types.UUID `json:"id"`
 
 	// LastErrorClass Class of a processing failure or retained failed work.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
@@ -73564,6 +73557,9 @@ type TelegramBusinessConnection struct {
 
 	// LastReceivedAt Most recent admitted business event.
 	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
+
+	// LinkChangedAt When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.
+	LinkChangedAt *time.Time `json:"linkChangedAt,omitempty"`
 
 	// MailVisibility What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.
 	MailVisibility *TelegramBusinessConnectionMailVisibility `json:"mailVisibility,omitempty"`
@@ -86180,7 +86176,11 @@ type SaveNotificationPreferenceJSONBody struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// sends a message as each one lands for `approval_pending`, `website_lead` and
+	// `meeting_booking`.
+	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+	// checked when it is written and again when it is sent; one written for a reader who may
+	// not is kept in the app without the guest and is never mailed on its own.
 	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
@@ -90005,6 +90005,9 @@ type LoginJSONRequestBody = LoginRequest
 
 // CompleteMfaChallengeJSONRequestBody defines body for CompleteMfaChallenge for application/json ContentType.
 type CompleteMfaChallengeJSONRequestBody = MfaLoginRequest
+
+// ReauthenticateJSONRequestBody defines body for Reauthenticate for application/json ContentType.
+type ReauthenticateJSONRequestBody = ReauthenticateRequest
 
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody ResetPasswordJSONBody
@@ -105875,6 +105878,9 @@ type ServerInterface interface {
 	// Begin federated sign-in with a configured OIDC provider.
 	// (GET /auth/oidc/{provider}/start)
 	StartOidcSignIn(w http.ResponseWriter, r *http.Request, provider StartOidcSignInParamsProvider, params StartOidcSignInParams)
+	// Prove who you are again on this session.
+	// (POST /auth/reauthenticate)
+	Reauthenticate(w http.ResponseWriter, r *http.Request)
 	// Redeem a reset token and set a new password.
 	// (POST /auth/reset-password)
 	ResetPassword(w http.ResponseWriter, r *http.Request)
@@ -110195,6 +110201,12 @@ func (_ Unimplemented) OidcSignInCallback(w http.ResponseWriter, r *http.Request
 // Begin federated sign-in with a configured OIDC provider.
 // (GET /auth/oidc/{provider}/start)
 func (_ Unimplemented) StartOidcSignIn(w http.ResponseWriter, r *http.Request, provider StartOidcSignInParamsProvider, params StartOidcSignInParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Prove who you are again on this session.
+// (POST /auth/reauthenticate)
+func (_ Unimplemented) Reauthenticate(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -126449,6 +126461,26 @@ func (siw *ServerInterfaceWrapper) StartOidcSignIn(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartOidcSignIn(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// Reauthenticate operation middleware
+func (siw *ServerInterfaceWrapper) Reauthenticate(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.Reauthenticate(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -170765,6 +170797,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/auth/oidc/{provider}/start", wrapper.StartOidcSignIn)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/reauthenticate", wrapper.Reauthenticate)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/reset-password", wrapper.ResetPassword)

@@ -110,6 +110,11 @@ func saveSealed[T any](ctx context.Context, c *Config, s *Setting[T], v T) error
 	if err := s.checkTyped(v); err != nil {
 		return settings.InvalidValue{Setting: s.Key(), Code: settings.CodeInvalidValue, Reason: err.Error()}
 	}
+	// Asked before the seal as well as at the write, so a refused session
+	// leaves no blob to retire.
+	if err := settings.RequireRecentSignInFor(ctx, s.sealed); err != nil {
+		return err
+	}
 	db, err := c.database(s.Key())
 	if err != nil {
 		return err

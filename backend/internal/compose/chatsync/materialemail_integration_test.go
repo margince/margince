@@ -64,6 +64,13 @@ func (m *materialModel) Complete(_ context.Context, request model.Request) (mode
 		return model.Response{}, m.fail
 	}
 	content := request.Messages[0].Content
+	if strings.Contains(request.System, "whatever it says") {
+		encoded, err := json.Marshal(map[string]any{"relevant": true, "reason": "shared", "title": "Update", "summary": "The customer asked about the check-in time.", "decisions": []string{}, "open_questions": []string{}})
+		if strings.Contains(content, "proposal deadline") {
+			encoded, err = json.Marshal(map[string]any{"relevant": true, "reason": "shared", "title": "Update", "summary": "The customer asks to move the proposal deadline to 14 March.", "decisions": []string{}, "open_questions": []string{}})
+		}
+		return model.Response{Text: string(encoded)}, err
+	}
 	if strings.Contains(content, "proposal deadline") && (!m.once || len(m.requests) <= 1) {
 		summary := "The customer asks to move the proposal deadline from 1 March to 14 March; legal review is the reason and no one has accepted yet."
 		if m.summary != "" {
@@ -131,7 +138,7 @@ func newMaterialRig(t *testing.T, provider, verbosity string) *materialRig {
 	if provider == "dispact" {
 		slug = dispacttest.ChannelID("acme")
 	}
-	e.exec(t, `UPDATE chat_link SET provider=$2,channel_slug=$4,message_detail='brief',verbosity=$3,native_identity=($2='dispact') WHERE id=$1`, e.link, provider, verbosity, slug)
+	e.exec(t, `UPDATE chat_link SET provider=$2,channel_slug=$4,verbosity=$3,native_identity=($2='dispact') WHERE id=$1`, e.link, provider, verbosity, slug)
 	var chat chatlinks.Chat
 	if provider == "dispact" {
 		e.chat.Native(dispacttest.Member{ID: "U_REP", Name: "Rita Rep", Email: "rep@chat.test", Token: "pat_rep"})
@@ -478,15 +485,35 @@ func TestImportantChangesLongAndShortEmailsFollowOneRule(t *testing.T) {
 
 func TestSavedPostingModesKeepTheirMeaning(t *testing.T) {
 	t.Parallel()
-	t.Run("everything keeps the legacy feed", func(t *testing.T) {
+	t.Run("all updates posts a routine email as a short summary", func(t *testing.T) {
 		r := newMaterialRig(t, "slack", chatlinks.VerbosityEverything)
 		routine := r.email(t, "Check-in", routineAsk)
 		r.captured(t, routine)
 		if err := r.flush(t); err != nil {
 			t.Fatal(err)
 		}
-		if got := r.updatesPosted(); len(got) != 1 || !strings.Contains(got[0], "Can we move our check-in") && !strings.Contains(got[0], "move our check-in") {
-			t.Fatalf("the legacy Everything mode lost its copy of the email: %q", got)
+		got := r.updatesPosted()
+		if len(got) != 1 || !strings.Contains(got[0], "Email update: The customer asked about the check-in time.") || strings.Contains(got[0], "Hi Alex") || strings.Contains(got[0], "Check-in") {
+			t.Fatalf("All updates posted the email text instead of its summary: %q", got)
+		}
+		if want := "Open in History: https://crm.test/#/deals/" + r.e.deal.String() + "?entry=" + routine.String(); !strings.Contains(got[0], want) {
+			t.Fatalf("the post does not link the History entry %q: %q", want, got)
+		}
+	})
+	t.Run("all updates holds an email it cannot summarize", func(t *testing.T) {
+		r := newMaterialRig(t, "slack", chatlinks.VerbosityEverything)
+		r.e.flusher.Lane = nil
+		quoted := r.email(t, "Re: Proposal", deadlineAsk)
+		r.captured(t, quoted)
+		var snooze *river.JobSnoozeError
+		if err := r.flush(t); err != nil && !errors.As(err, &snooze) {
+			t.Fatal(err)
+		}
+		if got := r.updatesPosted(); len(got) != 0 {
+			t.Fatalf("an email with no summary was posted: %q", got)
+		}
+		if _, consumed, waiting := r.itemStates(t, quoted); consumed != 0 || waiting != 1 {
+			t.Fatalf("consumed=%d waiting=%d; want the email held for a retry", consumed, waiting)
 		}
 	})
 	t.Run("overview card only posts no email", func(t *testing.T) {
@@ -623,7 +650,9 @@ func TestImportantChangesRechecksASkippedEmailThatChangesDuringItsJudgement(t *t
 	}
 }
 
-func TestImportantChangesRefusesAnOutcomeThatCarriesEmailText(t *testing.T) {
+// An outcome that carries the email's text is no usable summary: the email is
+// held for a retry and never posted.
+func TestImportantChangesHoldsAnOutcomeThatCarriesEmailText(t *testing.T) {
 	t.Parallel()
 	for name, summary := range map[string]string{
 		"address": "The proposal deadline moves to 14 March; write to carla@acme.example.",
@@ -636,14 +665,15 @@ func TestImportantChangesRefusesAnOutcomeThatCarriesEmailText(t *testing.T) {
 			r.lane.summary = summary
 			email := r.email(t, "Re: Proposal", deadlineAsk)
 			r.captured(t, email)
-			if err := r.flush(t); err != nil {
+			var snooze *river.JobSnoozeError
+			if err := r.flush(t); err != nil && !errors.As(err, &snooze) {
 				t.Fatal(err)
 			}
 			if got := r.updatesPosted(); len(got) != 0 {
 				t.Fatalf("an outcome with email text posted: %q", got)
 			}
-			if total, consumed, _ := r.itemStates(t, email); total != 1 || consumed != 1 {
-				t.Fatalf("the rejected outcome was not consumed: %d %d", total, consumed)
+			if total, consumed, waiting := r.itemStates(t, email); total != 1 || consumed != 0 || waiting != 1 {
+				t.Fatalf("the rejected outcome was not held for a retry: total=%d consumed=%d waiting=%d", total, consumed, waiting)
 			}
 		})
 	}

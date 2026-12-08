@@ -17,7 +17,11 @@ import { problemMessageOf, unwrap } from "../lib/problem";
 import { ChannelConversationPicker } from "./channelconversationpicker";
 import { ChannelDeliveryRecovery } from "./channeldeliveryreview";
 import { ChannelHistoryProfile } from "./channelhistoryprofile";
-import { isVerbosity, type Verbosity } from "./channellinkdialog";
+import {
+  isVerbosity,
+  type Verbosity,
+  verbosityOptions,
+} from "./channellinkdialog";
 import { ChannelOutboundPreview } from "./channeloutboundpreview";
 
 type Link = components["schemas"]["ChannelLink"];
@@ -204,21 +208,7 @@ function VerbositySetting({
         control={(control) => (
           <Select
             {...control}
-            options={[
-              ...(verbosity === "everything" || verbosity === "milestones"
-                ? [
-                    {
-                      value: verbosity,
-                      label: t(`channelLink.verbosity.${verbosity}`),
-                    },
-                  ]
-                : []),
-              {
-                value: "important",
-                label: t("channelLink.verbosity.important"),
-              },
-              { value: "silent", label: t("channelLink.verbosity.silent") },
-            ]}
+            options={verbosityOptions(t)}
             value={pendingVerbosity ?? verbosity}
             disabled={!canEdit || busy}
             aria-busy={pendingVerbosity !== undefined}

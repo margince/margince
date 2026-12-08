@@ -52,14 +52,21 @@ const MAIL_GUIDE =
  * `coach` may not be switched off — a colleague's words are not the product's
  * housekeeping to drop.
  *
- * `approval_pending` and `website_lead` may be set to `email`. They are the
- * classes with a sending leg; offering the word elsewhere would promise mail
+ * `approval_pending`, `website_lead` and `meeting_booking` may be set to
+ * `email`. They are the classes with a sending leg; offering the word elsewhere would promise mail
  * that was never going to arrive. `digest` reaches every class.
  *
  * With no mail on this installation, neither mailed choice is offered. The
  * stored and the drafted one stay listed. So the control still shows what the
  * row holds and what Save would write, even when mail goes away mid-draft.
  */
+/** The classes the server mails one notice at a time. */
+const MAILED_AS_THEY_LAND: readonly NotificationClass[] = [
+  "approval_pending",
+  "website_lead",
+  "meeting_booking",
+];
+
 function choicesFor(
   notificationClass: NotificationClass,
   mailSends: boolean,
@@ -69,9 +76,7 @@ function choicesFor(
     (choice) =>
       !(choice === "off" && notificationClass === "coach") &&
       !(
-        choice === "email" &&
-        notificationClass !== "approval_pending" &&
-        notificationClass !== "website_lead"
+        choice === "email" && !MAILED_AS_THEY_LAND.includes(notificationClass)
       ) &&
       (mailSends || !MAILED.includes(choice) || kept.includes(choice)),
   );
@@ -92,6 +97,10 @@ const CLASS_COPY: Readonly<
   website_lead: {
     label: "notifications.class.website_lead.label",
     help: "notifications.class.website_lead.help",
+  },
+  meeting_booking: {
+    label: "notifications.class.meeting_booking.label",
+    help: "notifications.class.meeting_booking.help",
   },
   project_health: {
     label: "notifications.class.project_health.label",

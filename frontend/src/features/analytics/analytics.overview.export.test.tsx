@@ -91,8 +91,13 @@ describe("Sales review's export", () => {
       });
     }) as typeof fetch;
     await readings();
-    await screen.findByRole("heading", {
-      name: englishCopy["reporting.stage_distribution"],
+    // The tray holds a tab for each board chart once the chart read answers.
+    await within(
+      await screen.findByRole("region", {
+        name: englishCopy["analytics.overview.chartTabs"],
+      }),
+    ).findByRole("button", {
+      description: englishCopy["reporting.stage_distribution"],
     });
 
     await user.click(

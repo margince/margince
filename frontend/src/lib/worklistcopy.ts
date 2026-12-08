@@ -234,8 +234,12 @@ function briefHref(item: WorklistItem): string | undefined {
   if (!meeting || !item.with_contact) {
     return undefined;
   }
-  const contact = routeHash(ENTITY.contact.route(item.with_contact));
-  return `${contact}?${BRIEF_PARAM}=${meeting}`;
+  return meetingBriefHref(item.with_contact, meeting);
+}
+
+/** The brief of one meeting, opened on the contact's record. */
+export function meetingBriefHref(contact: string, meeting: string): string {
+  return `${routeHash(ENTITY.contact.route(contact))}?${BRIEF_PARAM}=${meeting}`;
 }
 
 export function moveHref(item: WorklistItem): string | undefined {
