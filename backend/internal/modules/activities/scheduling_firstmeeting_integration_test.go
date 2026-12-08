@@ -7,6 +7,7 @@ package activities
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -85,6 +87,37 @@ func TestAGuestsFirstBookingAsksTheHostToPrepareAndFollowsTheMeeting(t *testing.
 	if canceled, _ := f.prepTaskFor(t, meeting); !canceled.done {
 		t.Fatal("the meeting was canceled and its preparation task stayed open")
 	}
+}
+
+func TestThePreparationTaskIsWorkOnlyUntilTheMeetingStarts(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	meeting := ids.UUID(f.bookThroughThePage(t, invitationIntent{}).Id)
+	task, filed := f.prepTaskFor(t, meeting)
+	if !filed {
+		t.Fatal("a guest's first booking filed no task to prepare")
+	}
+
+	if !f.isCurrentWork(t, task.id, f.request.Start.Add(-time.Hour)) {
+		t.Error("the preparation task is not work an hour before the meeting")
+	}
+	if f.isCurrentWork(t, task.id, f.request.Start.Add(time.Minute)) {
+		t.Error("the preparation task is still work after the meeting started")
+	}
+}
+
+// isCurrentWork asks the task reads' own current-work test of one task.
+func (f *invitationFixture) isCurrentWork(t *testing.T, task ids.UUID, asOf time.Time) bool {
+	t.Helper()
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	at := arg(task)
+	clause := storekit.CurrentTaskClause("a", asOf, "'{}'::jsonb", arg)
+	var current bool
+	if err := f.env.owner.QueryRow(f.ctx, fmt.Sprintf(`SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = $%d AND %s)`, at, clause), args...).Scan(&current); err != nil {
+		t.Fatal(err)
+	}
+	return current
 }
 
 func TestAGuestWithANameLongerThanALineStillBooksAndGetsATask(t *testing.T) {
