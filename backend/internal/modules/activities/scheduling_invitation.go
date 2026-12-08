@@ -39,9 +39,21 @@ const (
 	invitationCancel         = "cancel"
 	invitationUpdate         = "update"
 	invitationCanceling      = "canceling"
+	invitationRescheduling   = "rescheduling"
 	invitationErased         = "erased"
 	fieldDurationSeconds     = "duration_seconds"
 )
+
+// InvitationAwaitsCalendar reports a status the delivery pass still owes the
+// calendar. The claim query and the meeting_invitation_due index spell the same
+// list as SQL literals, because a partial index matches only a literal predicate.
+func InvitationAwaitsCalendar(status string) bool {
+	switch status {
+	case invitationPending, invitationRescheduling, invitationCanceling:
+		return true
+	}
+	return false
+}
 
 type invitationRow struct {
 	ID             ids.UUID

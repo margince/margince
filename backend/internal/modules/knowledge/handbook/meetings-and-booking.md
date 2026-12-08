@@ -16,7 +16,7 @@ The invitation goes out from your own calendar. You need a connected calendar th
 Also called: send an invite, book a call, schedule a meeting, calendar invite.
 
 ### What do the invitation states mean?
-A Margince meeting invitation shows one of three states on the meeting. **Creating your invitation…** means it has not reached your calendar yet. **Calendar invitation created** means your calendar provider accepted it and told the guests. **Invitation needs attention** means the calendar did not accept it, even after Margince tried again.
+A Margince meeting invitation shows one of three states on the meeting. **Creating your invitation…** means it has not reached your calendar yet. While it is on its way, a notice says what Margince is doing. **Calendar invitation created** means your calendar provider accepted it and told the guests. **Invitation needs attention** means the calendar did not accept it, even after Margince tried again.
 
 Calendar invitation created does not mean the guest said yes. The guest's reply comes through your connected calendar, as with any other invitation.
 Also called: pending, confirmed, invite failed, delivery status.

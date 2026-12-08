@@ -2170,6 +2170,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.rescheduling": "Đang đổi lịch cuộc họp…",
   "scheduling.canceling": "Đang hủy cuộc họp…",
   "scheduling.canceled": "Đã hủy cuộc họp",
+  "scheduling.progress.pending":
+    "Margince đang thêm cuộc họp vào lịch của bạn và gửi lời mời cho khách. Việc này thường chỉ mất vài giây.",
+  "scheduling.progress.rescheduling":
+    "Margince đang dời cuộc họp trong lịch của bạn và gửi giờ mới cho khách. Việc này thường chỉ mất vài giây.",
+  "scheduling.progress.canceling":
+    "Margince đang xóa cuộc họp khỏi lịch của bạn và báo cho khách. Việc này thường chỉ mất vài giây.",
+  "scheduling.progress.slow":
+    "Việc này lâu hơn bình thường. Bạn có thể rời trang này: Margince vẫn tiếp tục, và trang sẽ tự cập nhật khi lịch trả lời.",
+  "book.progress.pending":
+    "Lịch của bên tổ chức đang gửi lời mời. Việc này thường chỉ mất vài giây.",
+  "book.progress.rescheduling":
+    "Lịch của bên tổ chức đang gửi giờ mới. Việc này thường chỉ mất vài giây.",
+  "book.progress.canceling":
+    "Lịch của bên tổ chức đang gửi thông báo hủy. Việc này thường chỉ mất vài giây.",
+  "book.progress.slow":
+    "Việc này lâu hơn bình thường. Có thể đóng trang này: email lịch sẽ đến khi đã gửi xong.",
   "scheduling.deliveryHelp":
     "Xác nhận từ lịch không có nghĩa là khách đã chấp nhận. Phản hồi của khách sẽ đến qua lịch đã kết nối.",
   "scheduling.openCalendar": "Mở trong lịch",
@@ -2671,6 +2687,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.waiting_horizon_refresh": "Đo thời gian phản hồi",
   "systemJob.evidence_authorship": "Kiểm tra bên viết bằng chứng deal",
   "systemJob.meeting_delivery": "Gửi lời mời trên lịch",
+  "jobs.kind.meeting_delivery_wake":
+    "Gửi lời mời trên lịch ngay sau khi thay đổi",
   "systemJob.merge": "Gộp hồ sơ",
   "systemJob.notice_case_open": "Tiếp nhận yêu cầu về quyền riêng tư",
   "systemJob.notification_digest": "Bản tổng hợp thông báo",

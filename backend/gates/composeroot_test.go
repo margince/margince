@@ -222,7 +222,10 @@ const (
 	// tree in the merge.
 	// Raised by 23 for the mail worker's branch that sends a guest booking's
 	// notice alone; the notice writer itself lives in compose/bookingnotice.
-	composeRootProductionLines = 234_381
+	// Raised by 39 for the meeting delivery wake's job kind, worker and enqueue,
+	// which jobkinds_gen can only declare in this package. Its consumer is
+	// compose/meetingwake.
+	composeRootProductionLines = 234_420
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

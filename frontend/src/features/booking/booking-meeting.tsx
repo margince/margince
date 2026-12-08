@@ -19,10 +19,12 @@ import { Heading } from "../../design-system/heading";
 import { OffsiteLink } from "../../design-system/offsitelink";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
+import { useWaited } from "../../design-system/waited";
 import { formatDayFull, formatTimeRange } from "../../format/meetingtime";
 import { useLocale, useT } from "../../i18n";
 import { stepBackOutOf } from "../../lib/historydepth";
 import {
+  INVITATION_IN_FLIGHT,
   meetingInvitationKey,
   useMeetingInvitation,
 } from "../../lib/meeting-invitation-query";
@@ -120,7 +122,7 @@ export function BookingMeetingScreen({
               <div className={host ? "bookmeet bookmeet-host" : "bookmeet"}>
                 <Panel>
                   <PanelBody className="bookmeet-main">
-                    <MeetingHead meeting={meeting} />
+                    <MeetingHead meeting={meeting} host={host} />
                     <AttentionNotice
                       meeting={meeting}
                       host={host}
@@ -216,14 +218,25 @@ export function BookingMeetingScreen({
 }
 
 /** Where the invitation stands, then what the meeting is and when. */
-function MeetingHead({ meeting }: Readonly<{ meeting: Invitation }>) {
+function MeetingHead({
+  meeting,
+  host,
+}: Readonly<{ meeting: Invitation; host: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   return (
     <div className="bookmeet-head">
       <div role="status">
-        <InvitationBadge status={meeting.status} />
+        {INVITATION_IN_FLIGHT.has(meeting.status) ? (
+          <DeliveryProgress
+            key={meeting.status}
+            status={meeting.status}
+            host={host}
+          />
+        ) : (
+          <InvitationBadge status={meeting.status} />
+        )}
       </div>
       <Heading as="h1" size="large">
         {meeting.subject || t("contact.meetings.untitled")}
@@ -233,6 +246,49 @@ function MeetingHead({ meeting }: Readonly<{ meeting: Invitation }>) {
         {formatTimeRange(meeting.start, meeting.end, locale, zone)}
       </p>
     </div>
+  );
+}
+
+// Past this a wait is no longer the calendar's usual few seconds, and the
+// reader is told the work goes on without them. Keyed by status, so a new
+// change starts its own clock.
+const SLOW_DELIVERY_MS = 15_000;
+
+const PROGRESS_COPY = {
+  host: {
+    pending: "scheduling.progress.pending",
+    rescheduling: "scheduling.progress.rescheduling",
+    canceling: "scheduling.progress.canceling",
+    slow: "scheduling.progress.slow",
+  },
+  guest: {
+    pending: "book.progress.pending",
+    rescheduling: "book.progress.rescheduling",
+    canceling: "book.progress.canceling",
+    slow: "book.progress.slow",
+  },
+} as const;
+
+// While the calendar works, the page says what is happening and shows it is
+// moving. A small badge alone read as a page that had stopped.
+function DeliveryProgress({
+  status,
+  host,
+}: Readonly<{ status: Invitation["status"]; host: boolean }>) {
+  const t = useT();
+  const slow = useWaited(SLOW_DELIVERY_MS);
+  const copy = PROGRESS_COPY[host ? "host" : "guest"];
+  const line =
+    status === "canceling"
+      ? copy.canceling
+      : status === "rescheduling"
+        ? copy.rescheduling
+        : copy.pending;
+  return (
+    <Callout tone="info" busy title={t(`scheduling.${status}`)}>
+      <p>{t(line)}</p>
+      {slow && <p>{t(copy.slow)}</p>}
+    </Callout>
   );
 }
 

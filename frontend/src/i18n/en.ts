@@ -2142,6 +2142,22 @@ export const en = {
   "scheduling.rescheduling": "Rescheduling your meeting…",
   "scheduling.canceling": "Canceling your meeting…",
   "scheduling.canceled": "Meeting canceled",
+  "scheduling.progress.pending":
+    "Margince is putting the meeting in your calendar and sending your guest the invitation. This usually takes a few seconds.",
+  "scheduling.progress.rescheduling":
+    "Margince is moving the meeting in your calendar and sending your guest the new time. This usually takes a few seconds.",
+  "scheduling.progress.canceling":
+    "Margince is removing the meeting from your calendar and telling your guest. This usually takes a few seconds.",
+  "scheduling.progress.slow":
+    "This is taking longer than usual. You can leave this page: Margince keeps going, and the meeting updates here once your calendar answers.",
+  "book.progress.pending":
+    "The host’s calendar is sending your invitation. This usually takes a few seconds.",
+  "book.progress.rescheduling":
+    "The host’s calendar is sending the new time. This usually takes a few seconds.",
+  "book.progress.canceling":
+    "The host’s calendar is sending the cancellation. This usually takes a few seconds.",
+  "book.progress.slow":
+    "This is taking longer than usual. You can close this page: the calendar email reaches you once it is sent.",
   "scheduling.deliveryHelp":
     "Calendar confirmation does not mean the guest has accepted. Their response arrives through your connected calendar.",
   "scheduling.openCalendar": "Open in calendar",
@@ -2648,6 +2664,7 @@ export const en = {
   "systemJob.waiting_horizon_refresh": "Reply time measurement",
   "systemJob.evidence_authorship": "Deal evidence author check",
   "systemJob.meeting_delivery": "Calendar delivery",
+  "jobs.kind.meeting_delivery_wake": "Calendar delivery right after a change",
   "systemJob.merge": "Record merge",
   "systemJob.notice_case_open": "Privacy request intake",
   "systemJob.notification_digest": "Notification digest",

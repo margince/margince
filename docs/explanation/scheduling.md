@@ -156,7 +156,8 @@ the host, or in the provider calendar, which `reconcileInvitation` reads.
 
 Creating an invite commits one activity, its delivery command, and the audit and outbox rows, all
 together. The answer is `pending`. The worker creates the provider event and asks the provider to
-tell the guests. Only the provider's accept moves the state to `confirmed`. Confirmed proves the
+tell the guests. The outbox event for the write wakes a delivery pass at once
+(`cg:meeting-delivery-wake`); the `meeting_delivery` sweep every 15 seconds still sends any it missed. Only the provider's accept moves the state to `confirmed`. Confirmed proves the
 provider accepted the invite, not that the guest read it or agreed.
 
 Every write has to be safe to run again, because the worker cannot always tell whether the last
