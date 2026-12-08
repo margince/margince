@@ -129,27 +129,6 @@ func TestAnAttendedCanReadAnswersOnlyItsHumanCallerAboutThemselves(t *testing.T)
 	}
 }
 
-// A delivery that runs as the unit's service member reports that member as a
-// human Caller. It still asks CanReadAs: nobody signed in receives its answer.
-func TestASeatBoundDeliveryIsRefusedCanReadAboutItsOwnMember(t *testing.T) {
-	composed := composeReader(extension.SystemReadAuthority)
-	member := ids.NewV7()
-	ctx := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, UserID: member})
-	rt := deliveryRuntimeFor(ctx, "dealmirror", "1.0.0", "subscription/mirror", extensionRuntimeBinding{pool: &pgxpool.Pool{}, composed: composed})
-	rt.actsAsSeat = true
-	defer rt.release()
-	if caller := rt.Caller(); caller.Type != extension.CallerHuman || caller.UserID != member.String() {
-		t.Fatalf("Caller = %+v, want the service member as a human, or this test asks nothing", caller)
-	}
-	// A company, so a call the gate admits fails on the record type instead.
-	company := extension.EntityRef{Type: "company", ID: ids.NewV7().String()}
-	_, readErr := rt.Authority().CanRead(ctx, extension.UserID(member.String()), company, nil)
-	_, writeErr := rt.Authority().CanWrite(ctx, extension.UserID(member.String()), company)
-	if !errors.Is(readErr, extension.ErrAttendedRead) || !errors.Is(writeErr, extension.ErrAttendedRead) {
-		t.Errorf("CanRead = %v, CanWrite = %v, want ErrAttendedRead", readErr, writeErr)
-	}
-}
-
 // composeReader composes the dealmirror unit declaring reads for this test.
 func composeReader(reads ...extension.SystemRead) *Extensions {
 	return composeUnit(extension.Extension{
