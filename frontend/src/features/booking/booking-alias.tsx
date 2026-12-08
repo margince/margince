@@ -2,10 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Field, TextInput } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { WriteRefused } from "../../design-system/querystates";
 import { type Translator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import {
@@ -45,14 +47,14 @@ export function currentBookingAddress(profile: Profile, alias: string): string {
 }
 
 /** The server's refusal of an alias, in the reader's words, if it names the field. */
-export function aliasError(t: Translator, error: unknown): string | undefined {
+function aliasError(t: Translator, error: unknown): string | undefined {
   const problem = problemFieldErrorsOf(error).find((p) => p.field === "alias");
   if (!problem) return undefined;
   const key = ALIAS_ERRORS[problem.code];
   return key ? t(key) : faultSentenceFor(problem, t);
 }
 
-export function useSaveAlias() {
+function useSaveAlias() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (alias: string) =>
@@ -148,5 +150,83 @@ export function AliasChangeConfirm({
         })}
       </p>
     </ConfirmModal>
+  );
+}
+
+/**
+ * The short address as the link drawer edits it. Only a typed address is
+ * held: an untouched field follows the saved one, so a Replace address made in
+ * the drawer is not undone by Save link.
+ */
+export function useShortAddress(profile: Profile) {
+  const current = profile.alias ?? "";
+  const [typed, setTyped] = useState<string>();
+  const [confirming, setConfirming] = useState<{
+    alias: string;
+    then: () => void;
+  } | null>(null);
+  const save = useSaveAlias();
+  const write = (alias: string, then: () => void) => {
+    if (alias === current) {
+      then();
+      return;
+    }
+    save.mutate(alias, {
+      onSuccess: () => {
+        setTyped(undefined);
+        setConfirming(null);
+        then();
+      },
+      onError: () => setConfirming(null),
+    });
+  };
+  return {
+    profile,
+    value: typed ?? current,
+    setValue: setTyped,
+    save,
+    confirming: confirming?.alias ?? null,
+    pending: save.isPending,
+    cancel: () => setConfirming(null),
+    confirm: () => confirming && write(confirming.alias, confirming.then),
+    /**
+     * Saves a changed address, asking first when one is already set, and runs
+     * `then` once it is saved or unchanged. A refused address never runs it.
+     */
+    saveThen: (then: () => void) => {
+      const next = profile.slug ? normalizeAlias(typed ?? current) : current;
+      if (current !== "" && next !== current)
+        setConfirming({ alias: next, then });
+      else write(next, then);
+    },
+  };
+}
+
+/** The drawer's short address field, its refusal and its confirmation. */
+export function ShortAddress({
+  draft,
+}: Readonly<{ draft: ReturnType<typeof useShortAddress> }>) {
+  const t = useT();
+  const fieldError = aliasError(t, draft.save.error);
+  return (
+    <>
+      <BookingAliasField
+        profile={draft.profile}
+        value={draft.value}
+        onChange={draft.setValue}
+        error={fieldError}
+      />
+      <WriteRefused
+        titleKey="scheduling.aliasNotSaved"
+        error={fieldError ? null : draft.save.error}
+      />
+      <AliasChangeConfirm
+        profile={draft.profile}
+        alias={draft.confirming}
+        pending={draft.pending}
+        onClose={draft.cancel}
+        onConfirm={draft.confirm}
+      />
+    </>
   );
 }

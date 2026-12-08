@@ -32,13 +32,7 @@ import {
 } from "../../lib/booking-video";
 import { useConnectors } from "../../lib/connectors";
 import { usePatchSchedulingProfile } from "../../lib/scheduling-profile-query";
-import {
-  AliasChangeConfirm,
-  aliasError,
-  BookingAliasField,
-  normalizeAlias,
-  useSaveAlias,
-} from "./booking-alias";
+import { ShortAddress, useShortAddress } from "./booking-alias";
 import { HoursSummary, ReplaceAddressConfirm } from "./meeting-link-actions";
 import {
   lengthsProblem,
@@ -218,38 +212,11 @@ function LinkForm({
   const [draft, setDraft] = useState(() => draftOf(profile));
   const [replacing, setReplacing] = useState(false);
   const save = usePatchSchedulingProfile();
-  const currentAlias = profile.alias ?? "";
-  // Only a typed address is held: an untouched field follows the saved one,
-  // so a Replace address made in this drawer is not undone by Save link.
-  const [typedAlias, setAlias] = useState<string>();
-  const alias = typedAlias ?? currentAlias;
-  const saveAlias = useSaveAlias();
-  // The changes held while the host confirms a changed or removed address.
-  const [confirming, setConfirming] = useState<{
-    alias: string;
-    changes: Partial<Profile>;
-  } | null>(null);
-  const aliasFieldError = aliasError(t, saveAlias.error);
-  const pending = save.isPending || saveAlias.isPending;
+  const shortAddress = useShortAddress(profile);
+  const pending = save.isPending || shortAddress.pending;
   const saveProfile = (changes: Partial<Profile>) => {
     if (Object.keys(changes).length === 0) onClose();
     else save.mutate(changes, { onSuccess: onClose });
-  };
-  // The address goes first, and a refused one saves nothing else, so one
-  // click never half-saves behind the host's back.
-  const saveAll = (next: string, changes: Partial<Profile>) => {
-    if (next === currentAlias) {
-      saveProfile(changes);
-      return;
-    }
-    saveAlias.mutate(next, {
-      onSuccess: () => {
-        setAlias(undefined);
-        setConfirming(null);
-        saveProfile(changes);
-      },
-      onError: () => setConfirming(null),
-    });
   };
   const minutes = minutesOf(draft);
   const lengthError =
@@ -292,10 +259,8 @@ function LinkForm({
     )
       return;
     const changes = linkChanges(profile, submitted);
-    const next = profile.slug ? normalizeAlias(alias) : currentAlias;
-    if (currentAlias !== "" && next !== currentAlias)
-      setConfirming({ alias: next, changes });
-    else saveAll(next, changes);
+    // The address goes first; a refused one saves nothing else.
+    shortAddress.saveThen(() => saveProfile(changes));
   };
   return (
     <>
@@ -335,14 +300,7 @@ function LinkForm({
             )}
           </Field>
         )}
-        {profile.slug && (
-          <BookingAliasField
-            profile={profile}
-            value={alias}
-            onChange={setAlias}
-            error={aliasFieldError}
-          />
-        )}
+        {profile.slug && <ShortAddress draft={shortAddress} />}
         <Field label={t("scheduling.col.length")}>
           {(control) => (
             <Select
@@ -408,10 +366,6 @@ function LinkForm({
           notice={profile.notice_minutes}
           onChangeHours={onChangeHours}
         />
-        <WriteRefused
-          titleKey="scheduling.aliasNotSaved"
-          error={aliasFieldError ? null : saveAlias.error}
-        />
         <WriteRefused titleKey="scheduling.linkNotSaved" error={save.error} />
       </DrawerBody>
       <DrawerFoot className="actions">
@@ -425,15 +379,6 @@ function LinkForm({
       <ReplaceAddressConfirm
         open={replacing}
         onClose={() => setReplacing(false)}
-      />
-      <AliasChangeConfirm
-        profile={profile}
-        alias={confirming?.alias ?? null}
-        pending={saveAlias.isPending}
-        onClose={() => setConfirming(null)}
-        onConfirm={() =>
-          confirming && saveAll(confirming.alias, confirming.changes)
-        }
       />
     </>
   );
