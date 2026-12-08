@@ -6,7 +6,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity
 
-96 columns · primary key `(id)` · referenced by 53 foreign keys
+97 columns · primary key `(id)` · referenced by 53 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -30,6 +30,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `capture_label` | `text` |  | What this message turned out to be, from the batched capture classification. |
 | `capture_label_declined_at` | `timestamp with time zone` |  |  |
 | `capture_label_declined_ruleset` | `text` |  |  |
+| `capture_label_retry_at` | `timestamp with time zone` |  |  |
 | `capture_labeled_at` | `timestamp with time zone` |  |  |
 | `channel_provider` | `text` |  | Which transport carried this message: set on every `kind=message` row, null on every other kind. |
 | `claims_host_slot` | `boolean`, default `false` | yes |  |

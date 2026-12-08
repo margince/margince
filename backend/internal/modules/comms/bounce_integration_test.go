@@ -159,3 +159,80 @@ func TestRecordBounceRefusesWhatItCannotVerify(t *testing.T) {
 		t.Errorf("the report that lost the receipt race: marked=%v err=%v, want the pending row marked", marked, err)
 	}
 }
+
+// asSharedMailboxSync is who reports a bounce out of a shared mailbox: the
+// connector alone, with no member behind it.
+func (e *storeEnv) asSharedMailboxSync() context.Context {
+	ctx := principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalConnector, ID: "connector:graph",
+	})
+	return principal.WithCorrelationID(ctx, ids.NewV7())
+}
+
+// sentFromMailbox sends one delivery and records the mailbox it went out
+// from, as a member's reply as a shared mailbox is recorded. comms reads only
+// connection_id, so the mailbox row needs no shared mailbox setup.
+func (e *storeEnv) sentFromMailbox(t *testing.T, messageID string) (delivery, connection ids.UUID) {
+	t.Helper()
+	delivery = e.sentDelivery(t, messageID)
+	ctx := context.Background()
+	if err := e.owner.QueryRow(ctx, `INSERT INTO capture_connection (provider, user_id, status)
+		VALUES ('gmail', $1, 'connected') RETURNING id`, e.user).Scan(&connection); err != nil {
+		t.Fatalf("connecting the sending mailbox: %v", err)
+	}
+	if _, err := e.owner.Exec(ctx, `UPDATE comms_outbound SET connection_id = $1 WHERE id = $2`,
+		connection, delivery); err != nil {
+		t.Fatalf("recording the sending mailbox: %v", err)
+	}
+	return delivery, connection
+}
+
+// A shared mailbox has no owner. Its report is checked against the mailbox
+// the message went out from, where an owner check refused it and failed the
+// mailbox's whole sync.
+func TestRecordSharedMailboxBounceMarksMailSentFromThatMailbox(t *testing.T) {
+	t.Parallel()
+	e := setupStore(t)
+	id, connection := e.sentFromMailbox(t, "shared-reply@myco.test")
+	ctx := e.asSharedMailboxSync()
+
+	if _, err := e.store.RecordBounce(ctx, bounceFor("shared-reply@myco.test", connector.BounceHard, "x")); err == nil {
+		t.Fatal("RecordBounce accepted a report with no mailbox owner")
+	}
+	marked, err := e.store.RecordSharedMailboxBounce(ctx,
+		bounceFor("shared-reply@myco.test", connector.BounceHard, "550 5.1.1 user unknown"), connection)
+	if err != nil {
+		t.Fatalf("RecordSharedMailboxBounce: %v", err)
+	}
+	if !marked {
+		t.Fatal("the row sent from the shared mailbox was not marked")
+	}
+	if kind, reason, ok := e.bounceMark(t, id); !ok || kind != "hard" || reason != "550 5.1.1 user unknown" {
+		t.Errorf("mark = (%q, %q, %v), want (hard, 550 5.1.1 user unknown, true)", kind, reason, ok)
+	}
+}
+
+// The mailbox check still holds for a shared mailbox. A report in it records
+// nothing for a member's own mail, or for mail another mailbox sent.
+func TestRecordSharedMailboxBounceRefusesMailItDidNotSend(t *testing.T) {
+	t.Parallel()
+	e := setupStore(t)
+	own := e.sentDelivery(t, "own@myco.test")
+	fromShared, connection := e.sentFromMailbox(t, "from-shared@myco.test")
+	ctx := e.asSharedMailboxSync()
+
+	if marked, err := e.store.RecordSharedMailboxBounce(ctx, bounceFor("own@myco.test", connector.BounceHard, "x"), connection); err != nil || marked {
+		t.Errorf("a member's own mail: marked=%v err=%v, want false and nil", marked, err)
+	}
+	if marked, err := e.store.RecordSharedMailboxBounce(ctx, bounceFor("from-shared@myco.test", connector.BounceHard, "x"), ids.NewV7()); err != nil || marked {
+		t.Errorf("another mailbox's report: marked=%v err=%v, want false and nil", marked, err)
+	}
+	if _, err := e.store.RecordSharedMailboxBounce(ctx, bounceFor("from-shared@myco.test", connector.BounceHard, "x"), ids.UUID{}); err == nil {
+		t.Error("a report naming no mailbox was accepted")
+	}
+	for _, id := range []ids.UUID{own, fromShared} {
+		if _, _, ok := e.bounceMark(t, id); ok {
+			t.Errorf("a refused report left a mark on %s", id)
+		}
+	}
+}

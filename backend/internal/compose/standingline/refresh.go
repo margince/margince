@@ -5,6 +5,7 @@ package standingline
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -48,9 +50,13 @@ func NewRefresher(
 const listedActivities = RecentActivities + 3
 
 // Refresh checks the line of every contact, company and project the activity
-// is filed on.
+// is filed on. An archived or deleted activity has no line to check, so its
+// check is done; a retry would only find it gone again.
 func (r *Refresher) Refresh(ctx context.Context, activityID ids.ActivityID) error {
 	activity, err := r.activities.GetActivity(ctx, activityID, storekit.LiveOnly)
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}

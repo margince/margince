@@ -2276,6 +2276,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.changeTime": "Zeit ändern",
   "scheduling.confirmAt": "{day}, {time} bestätigen",
   "scheduling.suggestedTimes": "Vorgeschlagene Zeiten",
+  "book.dayMorning": "Vormittag",
+  "book.dayAfternoon": "Nachmittag",
+  "book.dayEvening": "Abend",
   "book.noTimesDay":
     "An diesem Tag sind keine Zeiten frei. Wählen Sie einen anderen Tag.",
   "book.noTimesMonth":
@@ -14224,6 +14227,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Telefonnummer ist nicht in diesem WhatsApp Business-Konto. Suche die Nummern erneut und wähle eine aus der Liste.",
   "connectors.business.refused.accountReceivedElsewhere":
     "Eine andere Installation empfängt die Ereignisse dieses WhatsApp-Business-Kontos, und das kann nur eine. Verbinde die Nummer dort oder wähle eine Nummer eines anderen Kontos.",
+  "connectors.business.refused.accountTakenOver":
+    "Eine andere Installation empfängt jetzt die Ereignisse dieses WhatsApp-Business-Kontos, daher kommen hier keine Nachrichten an. Entscheide, welche es behält, und trenne seine Nummern in der anderen.",
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta hat das Abonnement angenommen, listet es aber noch nicht. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaUnreachable":

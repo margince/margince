@@ -9,12 +9,12 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 
 | Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Google Gemini | closed | 31 | 6 | 1 | 0 | 11 | $0.0649 | 1.0× |
-| Anthropic Claude | closed | 31 | 4 | 3 | 0 | 11 | $0.2566 | 4.0× |
-| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 0 | 11 | $0.0470 | 0.7× |
-| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 28 | 8 | 2 | 0 | 11 | $0.0317 | 0.5× |
-| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 31 | 5 | 2 | 0 | 3 | $0.0453 | 0.7× |
-| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 0 | 11 | $0.0875 | 1.3× |
+| Google Gemini | closed | 31 | 6 | 1 | 0 | 12 | $0.0649 | 1.0× |
+| Anthropic Claude | closed | 31 | 4 | 3 | 0 | 12 | $0.2566 | 4.0× |
+| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 0 | 12 | $0.0470 | 0.7× |
+| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 28 | 8 | 2 | 0 | 12 | $0.0317 | 0.5× |
+| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 31 | 5 | 2 | 0 | 4 | $0.0453 | 0.7× |
+| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 0 | 12 | $0.0875 | 1.3× |
 
 Read the counts as a rough order. Each grade rests on one run, and an older record may be graded by another judge, so a gap of one or two features says little.
 
@@ -29,7 +29,7 @@ The standard is Google Gemini.
 | Reading what a company needs | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0006 | $0.0007 |
 | Agent reasoning loop | Usable with care · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`google/gemma-4-31b-it`) | $0.0192 | $0.0065 |
 | Morning brief ranking | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0008 | $0.0002 |
-| Message classification | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0003 | $0.0003 |
+| Message classification | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-26b-a4b-it`) | $0.0003 | $0.0003 |
 | Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0004 | $0.0003 |
 | First-time sender check | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0007 | $0.0004 |
 | Certification judging | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0006 | $0.0002 |
@@ -87,7 +87,7 @@ The standard is Google Gemini.
 | Reading what a company needs | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0005 |
 | Agent reasoning loop | Usable with care · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0192 | $0.0189 |
 | Morning brief ranking | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0008 | $0.0001 |
-| Message classification | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0002 |
+| Message classification | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0002 |
 | Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0004 | $0.0002 |
 | First-time sender check | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0004 |
 | Certification judging | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0001 |
@@ -143,7 +143,7 @@ The standard is Google Gemini.
 | Reading what a company needs | Ready · re-check pending (`gemini-3.1-flash-lite`) | Usable with care · re-check pending (`mistralai/mistral-small-2603`) | $0.0006 | $0.0003 |
 | Agent reasoning loop | Usable with care · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0192 | $0.0244 |
 | Morning brief ranking | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0008 | $0.0012 |
-| Message classification | Ready (`gemini-3.1-flash-lite`) | Usable with care (`mistralai/mistral-small-2603`) | $0.0003 | $0.0002 |
+| Message classification | Ready · re-check pending (`gemini-3.1-flash-lite`) | Usable with care · re-check pending (`mistralai/mistral-small-2603`) | $0.0003 | $0.0002 |
 | Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0004 | $0.0003 |
 | First-time sender check | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0007 | $0.0004 |
 | Certification judging | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0006 | $0.0016 |
@@ -181,7 +181,6 @@ The standard is Google Gemini.
 
 Gemini is Ready and this setup is not, on these features with current measurements:
 
-- Message classification
 - Thread confidentiality check
 - First-time sender check
 - Chat channel summary
@@ -201,6 +200,7 @@ Gemini is Ready and this setup is not, on these features with current measuremen
 Gemini is Ready and this setup is not, on these features that wait for a re-check:
 
 - Reading what a company needs
+- Message classification
 - Company fit assessment
 - Natural-language search
 - Rewriting
