@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package activities
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+)
+
+// A guest's first meeting with the host is the one booking with something to
+// do before it: nobody has met them yet. It files a task for the host, due when
+// the meeting starts. A move carries the task to the new start, and a cancel
+// closes it. A repeat meeting files nothing, so the Worklist stays quiet.
+
+// keepFirstMeetingPrepTx files, moves or closes the host's preparation task
+// for the meeting row holds.
+func (s *Store) keepFirstMeetingPrepTx(ctx context.Context, tx pgx.Tx, row invitationRow, change string) error {
+	switch change {
+	case GuestBooked:
+		return s.fileFirstMeetingPrepTx(ctx, tx, row)
+	case GuestMoved, GuestCanceled:
+		return s.followFirstMeetingPrepTx(ctx, tx, row, change)
+	default:
+		return nil
+	}
+}
+
+func (s *Store) fileFirstMeetingPrepTx(ctx context.Context, tx pgx.Tx, row invitationRow) error {
+	if invitationSource(ctx) != publicBookingSource || len(row.Appointment.Roster) == 0 {
+		return nil
+	}
+	guest := row.Appointment.Roster[0]
+	target, known := linkTargetOf(guest.Basis)
+	if !known || guest.ID.IsZero() {
+		return nil
+	}
+	first, err := firstMeetingWith(ctx, tx, target, guest.ID, row.ID)
+	if err != nil || !first {
+		return err
+	}
+	name := strings.TrimSpace(guest.Name)
+	if name == "" {
+		name = guest.Address
+	}
+	title := systemtext.Sentence("booking.first_meeting_prep", systemtext.Label(name))
+	subject := systemtext.Canonical(title, textlang.English)
+	source, key, meeting := provenance.FirstMeetingPrepSource, row.ID.String(), row.ID
+	due, assignee := row.Appointment.Start, row.Host
+	_, _, err = s.LogActivityTx(ctx, tx, LogActivityInput{
+		SystemText: &systemtext.Message{Version: 1, Subject: title},
+		Kind:       string(crmcontracts.ActivityKindTask), Subject: &subject, OccurredAt: &due, DueAt: &due, DueHasTime: true,
+		TaskType:     new(crmcontracts.TaskTypeDo),
+		SourceSystem: &source, SourceID: &key, SourceActivityID: &meeting,
+		Links:      []ActivityLinkInput{{EntityType: guest.Basis, EntityID: guest.ID}},
+		Source:     provenance.RecordSourceAutomation,
+		Origin:     OriginSystemRemediation,
+		AssigneeID: &assignee,
+	})
+	return err
+}
+
+// firstMeetingWith says no other meeting still stands with the guest's record.
+func firstMeetingWith(ctx context.Context, tx pgx.Tx, target linkTarget, record, meeting ids.UUID) (bool, error) {
+	var met bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity_link l JOIN activity e ON e.id = l.activity_id
+		WHERE `+target.linkedSQL("l", 1)+` AND e.id <> $2 AND e.kind = $3 AND e.archived_at IS NULL
+		  AND e.meeting_status IS DISTINCT FROM $4)`,
+		record, meeting, KindMeeting, invitationCanceled).Scan(&met)
+	if err != nil {
+		return false, fmt.Errorf("activities: reading earlier meetings with the guest: %w", err)
+	}
+	return !met, nil
+}
+
+// followFirstMeetingPrepTx moves the open preparation task to the meeting's
+// new start, or closes it once the meeting is canceled.
+func (s *Store) followFirstMeetingPrepTx(ctx context.Context, tx pgx.Tx, row invitationRow, change string) error {
+	var id ids.UUID
+	var version int64
+	err := tx.QueryRow(ctx, `SELECT id, version FROM activity
+		WHERE source_system = $1 AND source_id = $2 AND kind = $3 AND NOT is_done AND archived_at IS NULL
+		FOR UPDATE`, provenance.FirstMeetingPrepSource, row.ID.String(), crmcontracts.ActivityKindTask).Scan(&id, &version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("activities: reading the first meeting's preparation task: %w", err)
+	}
+	at := s.now()
+	in := UpdateActivityInput{IfVersion: &version, recordedAt: &at, recordZone: s.recordZone}
+	if change == GuestCanceled {
+		in.IsDone = new(true)
+	} else {
+		in.DueAt, in.DueHasTime = new(row.Appointment.Start), new(true)
+	}
+	_, err = updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), in)
+	return err
+}

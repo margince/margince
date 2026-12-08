@@ -88,6 +88,9 @@ func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id i
 			if err := s.tellOfGuestChange(ctx, tx, row, change); err != nil {
 				return err
 			}
+			if err := s.keepFirstMeetingPrepTx(ctx, tx, row, change); err != nil {
+				return err
+			}
 		}
 		// Read back as stored: the status trigger clears the reason a row
 		// that stops waiting no longer has.

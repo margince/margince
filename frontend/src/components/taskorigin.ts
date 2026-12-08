@@ -22,6 +22,7 @@ export const TASK_ORIGINS: Readonly<Record<string, MessageKey>> = {
   commitment: "tasks.origin.commitment",
   business_chat_reply: "tasks.origin.business_chat_reply",
   email_request: "tasks.origin.email_request",
+  first_meeting_prep: "tasks.origin.first_meeting_prep",
   lead_for_contact: "tasks.origin.lead_for_contact",
   lead_qualify: "tasks.origin.lead_qualify",
   lead_replied: "tasks.origin.lead_replied",

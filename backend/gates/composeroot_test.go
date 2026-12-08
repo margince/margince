@@ -220,7 +220,9 @@ const (
 	// resolves when a number lands.
 	// Raised by 3 production lines measured when main's newest commits met this
 	// tree in the merge.
-	composeRootProductionLines = 234_358
+	// Raised by 23 for the mail worker's branch that sends a guest booking's
+	// notice alone; the notice writer itself lives in compose/bookingnotice.
+	composeRootProductionLines = 234_381
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

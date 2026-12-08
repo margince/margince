@@ -9535,6 +9535,8 @@ export const en = {
   "tasks.origin.website_inquiry": "This task follows a website inquiry.",
   "tasks.origin.lead_for_contact":
     "Created because a new lead arrived for this contact. No lead was made; the task says what arrived and where from.",
+  "tasks.origin.first_meeting_prep":
+    "Created because a guest booked their first meeting with you on your booking page. Read up on them before it starts. Moving the meeting moves this task, and canceling it closes the task.",
   "tasks.origin.lead_replied":
     "Created because this lead wrote in or booked a meeting. A reply converts nobody: qualify the lead when they are ready.",
   "tasks.origin.assurance":

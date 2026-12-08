@@ -59,13 +59,10 @@ const (
 	ClassWebsiteLead = "website_lead"
 	// KindWebsiteLead announces one accepted website submission.
 	KindWebsiteLead = "website_lead"
-	// ClassMeetingBooking holds what a guest did on a booking page: booked,
-	// moved or canceled a meeting with the reader.
-	ClassMeetingBooking = "meeting_booking"
-	classLeadSLA        = "lead_sla"
-	classCapture        = "capture"
-	classCoach          = "coach"
-	classSystem         = "system"
+	classLeadSLA    = "lead_sla"
+	classCapture    = "capture"
+	classCoach      = "coach"
+	classSystem     = "system"
 	// classProjectHealth holds the readings the health job writes. Muting
 	// housekeeping is not asking to hear nothing when the product itself marks
 	// a project of yours at risk.
@@ -106,14 +103,6 @@ const KindMeetingInvitationAttention = "meeting_invitation_attention"
 
 // KindMeetingTeamRequest tells a colleague a host named them on a booking link.
 const KindMeetingTeamRequest = "meeting_team_request"
-
-// The three changes a guest makes on a booking page, each told to the host and
-// to every colleague the meeting holds time for.
-const (
-	KindBookingMade     = "booking_made"
-	KindBookingMoved    = "booking_moved"
-	KindBookingCanceled = "booking_canceled"
-)
 
 // KindDealValueNetBasis tells a deal's owner its value was re-stated without tax.
 const KindDealValueNetBasis = "deal_value_net_basis"
@@ -184,9 +173,9 @@ func classOf(kind string) (string, bool) {
 
 // DefaultDelivery is what the installation decides for a seat that never chose.
 //
-// An approval holds a colleague up until the reader answers, and a guest's
-// booking puts a meeting in the reader's diary, so both leave the product.
-// Everything else waits on the screen they are already looking at.
+// An approval holds a colleague up until the reader answers. A guest's booking
+// puts a meeting in the reader's diary. So both leave the product, and
+// everything else waits on the screen the reader is already looking at.
 func DefaultDelivery(class string) string {
 	if class == ClassApprovalPending || class == ClassMeetingBooking {
 		return DeliveryEmail
@@ -372,9 +361,6 @@ func deliverySeat(ctx context.Context, act string) (ids.UUID, error) {
 }
 
 // checkPreference refuses a choice outside the vocabulary.
-// mailedAsTheyLand is the classes a seat may have mailed one notice at a time.
-var mailedAsTheyLand = []string{ClassApprovalPending, ClassWebsiteLead, ClassMeetingBooking}
-
 func checkPreference(class, delivery string) error {
 	if !slices.Contains(noticeClasses, class) {
 		return &values.ParseError{

@@ -293,9 +293,9 @@ func TestASaveRefusesAChoiceTheVocabularyDoesNotHold(t *testing.T) {
 	}
 }
 
-// Immediate mail is for the classes a producer stages a message for. Taking the
-// word anywhere else would record a choice the product does not keep: the
-// reader would wait for mail nothing was ever going to send.
+// Immediate mail is for the classes a producer stages a message for. Anywhere
+// else the word records a choice the product does not keep. The reader would
+// wait for mail nothing was ever going to send.
 //
 // The refusal narrows the ROUTE and not the possibility, which the second half
 // holds: every class still reaches a mailbox through the daily batch.

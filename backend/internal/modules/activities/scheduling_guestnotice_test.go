@@ -36,7 +36,7 @@ func bookedByAGuest() invitationRow {
 	}
 }
 
-func TestAGuestChangeTellsTheMeetingsPeopleWhatTheGuestDid(t *testing.T) {
+func TestAGuestChangeTellsTheHostAndTeamWhatTheGuestDid(t *testing.T) {
 	t.Parallel()
 	heard := &heardGuestChanges{}
 	store := (&Store{}).WithGuestBookingNotice(heard)

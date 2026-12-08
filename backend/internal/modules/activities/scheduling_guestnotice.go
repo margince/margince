@@ -13,7 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// The changes a guest makes on a booking page. Each is one notice per person
+// The changes a guest makes on a booking page. Each is one notice per member
 // whose time the meeting holds.
 const (
 	GuestBooked   = "booked"

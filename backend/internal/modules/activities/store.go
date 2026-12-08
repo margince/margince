@@ -143,7 +143,7 @@ type Store struct {
 	invitationAttention InvitationAttention
 	// teamRequests tells a colleague named on a booking link; nil tells nobody.
 	teamRequests TeamRequestNotice
-	// guestBookings tells the people a meeting holds time for what its guest
+	// guestBookings tells the host and team colleagues what a meeting's guest
 	// did on the booking page; nil tells nobody.
 	guestBookings GuestBookingNotice
 }

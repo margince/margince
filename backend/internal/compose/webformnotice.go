@@ -16,7 +16,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -35,7 +34,7 @@ func tellWebsiteLeadOwner(ctx context.Context, db *database.DB, formID, source i
 		return nil
 	}
 	return database.WithWriteTx(ctx, db.Pool(), func(bound context.Context) error {
-		owner, err := leadOrContactOwner(bound, db, target)
+		owner, err := websiteNoticeOwner(bound, db, target)
 		if err != nil || owner == nil {
 			return err
 		}
@@ -43,7 +42,7 @@ func tellWebsiteLeadOwner(ctx context.Context, db *database.DB, formID, source i
 		if err != nil || !live {
 			return err
 		}
-		current, err := leadOrContactOwner(seat, db, target)
+		current, err := websiteNoticeOwner(seat, db, target)
 		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 			return nil
 		}
@@ -79,18 +78,14 @@ func tellWebsiteLeadOwner(ctx context.Context, db *database.DB, formID, source i
 			if err != nil || delivery != notices.DeliveryEmail {
 				return err
 			}
-			queue, err := jobs.NewTxInserter(slog.Default())
-			if err != nil {
-				return err
-			}
-			return queue.EnqueueTx(bound, tx, SendNotificationEmailArgs{NoticeID: noticeID.String()}, notificationMailOpts())
+			return stageNoticeMailTx(bound, tx, noticeID)
 		})
 	})
 }
 
-// leadOrContactOwner reads ownership through the same scoped record readers
+// websiteNoticeOwner reads ownership through the same scoped record readers
 // used by the API. A notice cannot give a seat facts their record hides.
-func leadOrContactOwner(ctx context.Context, db *database.DB, target notices.Target) (*ids.UUID, error) {
+func websiteNoticeOwner(ctx context.Context, db *database.DB, target notices.Target) (*ids.UUID, error) {
 	store := newContactsStore(db)
 	switch target.Type {
 	case "lead":
@@ -106,13 +101,13 @@ func leadOrContactOwner(ctx context.Context, db *database.DB, target notices.Tar
 		}
 		return new(ids.UUID(*contact.OwnerId)), nil
 	default:
-		return nil, fmt.Errorf("a notice about a lead or contact names the target %q", target.Type)
+		return nil, fmt.Errorf("website lead notice has unsupported target %q", target.Type)
 	}
 }
 
 // websiteNoticeStillOwned prevents a queued email reaching a former owner.
 func websiteNoticeStillOwned(ctx context.Context, db *database.DB, target notices.Target, recipient ids.UUID) (bool, error) {
-	owner, err := leadOrContactOwner(ctx, db, target)
+	owner, err := websiteNoticeOwner(ctx, db, target)
 	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return false, nil
 	}
