@@ -741,6 +741,7 @@ var Declared = map[string][]string{
 	"POST /v1/attention/bounces/{id}/send-again":                               {},
 	"POST /v1/auth/change-password":                                            {},
 	"POST /v1/auth/logout":                                                     {},
+	"POST /v1/auth/reauthenticate":                                             {},
 	"POST /v1/automations":                                                     {},
 	"POST /v1/automations/runs/{id}/retry":                                     {},
 	"POST /v1/automations/{id}/preview":                                        {},

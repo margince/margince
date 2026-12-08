@@ -15081,6 +15081,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Sai mật khẩu quá nhiều lần. Chờ một phút rồi thử lại.",
   "mfa.passwordHint":
     "Mật khẩu Margince của bạn, không phải mật khẩu Google hay Microsoft.",
+  "reauth.title": "Xác nhận đó là bạn",
+  "reauth.body":
+    "Thay đổi này cần đăng nhập gần đây. Xác nhận đó là bạn, rồi thay đổi sẽ được gửi lại.",
+  "reauth.confirm": "Xác nhận",
+  "reauth.useCode": "Dùng mã từ ứng dụng",
+  "reauth.usePassword": "Dùng mật khẩu",
+  "reauth.providerHint":
+    "Đăng nhập bằng Google hay Microsoft và không có mật khẩu Margince? Đăng xuất, đăng nhập lại, rồi thực hiện lại thay đổi.",
   "mfa.confirmFailedTitle": "Chưa bật đăng nhập hai bước",
   "mfa.onTitle": "Đã bật đăng nhập hai bước",
   "mfa.onBody": "Mọi thiết bị khác đã bị đăng xuất.",

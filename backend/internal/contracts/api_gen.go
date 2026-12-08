@@ -65660,6 +65660,12 @@ type ReadViewsCatalog struct {
 // reauthorization, has errored, or its sync is failing. `connected` otherwise.
 type ReaderCalendar string
 
+// ReauthenticateRequest Exactly one of the current password or an authenticator or recovery code.
+type ReauthenticateRequest struct {
+	Code     *string `json:"code,omitempty"`
+	Password *string `json:"password,omitempty"`
+}
+
 // Receipt One completed act, and the record it was about.
 //
 // `subject` is present only where the act named a record. Not every approval is
@@ -89986,6 +89992,9 @@ type LoginJSONRequestBody = LoginRequest
 // CompleteMfaChallengeJSONRequestBody defines body for CompleteMfaChallenge for application/json ContentType.
 type CompleteMfaChallengeJSONRequestBody = MfaLoginRequest
 
+// ReauthenticateJSONRequestBody defines body for Reauthenticate for application/json ContentType.
+type ReauthenticateJSONRequestBody = ReauthenticateRequest
+
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody ResetPasswordJSONBody
 
@@ -105825,6 +105834,9 @@ type ServerInterface interface {
 	// Begin federated sign-in with a configured OIDC provider.
 	// (GET /auth/oidc/{provider}/start)
 	StartOidcSignIn(w http.ResponseWriter, r *http.Request, provider StartOidcSignInParamsProvider, params StartOidcSignInParams)
+	// Prove who you are again on this session.
+	// (POST /auth/reauthenticate)
+	Reauthenticate(w http.ResponseWriter, r *http.Request)
 	// Redeem a reset token and set a new password.
 	// (POST /auth/reset-password)
 	ResetPassword(w http.ResponseWriter, r *http.Request)
@@ -110145,6 +110157,12 @@ func (_ Unimplemented) OidcSignInCallback(w http.ResponseWriter, r *http.Request
 // Begin federated sign-in with a configured OIDC provider.
 // (GET /auth/oidc/{provider}/start)
 func (_ Unimplemented) StartOidcSignIn(w http.ResponseWriter, r *http.Request, provider StartOidcSignInParamsProvider, params StartOidcSignInParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Prove who you are again on this session.
+// (POST /auth/reauthenticate)
+func (_ Unimplemented) Reauthenticate(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -126399,6 +126417,26 @@ func (siw *ServerInterfaceWrapper) StartOidcSignIn(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartOidcSignIn(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// Reauthenticate operation middleware
+func (siw *ServerInterfaceWrapper) Reauthenticate(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.Reauthenticate(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -170715,6 +170753,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/auth/oidc/{provider}/start", wrapper.StartOidcSignIn)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/reauthenticate", wrapper.Reauthenticate)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/reset-password", wrapper.ResetPassword)
