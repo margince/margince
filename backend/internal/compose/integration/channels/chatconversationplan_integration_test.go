@@ -302,3 +302,32 @@ func TestAChatPlanNamesOnlyReadersOfTheAccount(t *testing.T) {
 		t.Fatalf("a reader saved the account's plan: %v", err)
 	}
 }
+
+func TestAnAccountKeepsOneChatPlanAndAPausedEditNeverRuns(t *testing.T) {
+	t.Parallel()
+	p := newPlanEnv(t)
+	policy := p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1)
+	if err := p.save(t, policy); err != nil {
+		t.Fatalf("save the plan: %v", err)
+	}
+	if _, err := p.settings.Save(p.admin, p.link, crmcontracts.ChatConversationHandlingRequest{
+		Name: "second", Policy: policy, Enabled: true,
+	}); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("a second plan for one account: %v, want a conflict", err)
+	}
+	version := crmcontracts.RowVersion(*p.plan.Version)
+	saved, err := p.settings.Save(p.admin, p.link, crmcontracts.ChatConversationHandlingRequest{
+		Name: "paused", Policy: p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep2),
+		AutomationId: &p.plan.Id, AutomationVersion: &version,
+	})
+	if err != nil {
+		t.Fatalf("save the edit paused: %v", err)
+	}
+	if saved.Automation.Version == nil || *saved.Automation.Version != *p.plan.Version+1 || saved.Automation.Status != crmcontracts.AutomationStatusPaused {
+		t.Fatalf("the paused edit took more than one write or stayed on: %+v", saved.Automation)
+	}
+	p.write(t, "930001")
+	if c := p.conversation(t, "930001"); c.holder != nil {
+		t.Fatalf("a paused plan handed out a conversation to %s", *c.holder)
+	}
+}

@@ -48,6 +48,15 @@ const CHAT_WORDS = {
   dueDays: "chatplan.dueDays",
 } as const;
 
+/** Everything one save sends, taken when it is pressed. */
+type PlanDraft = Readonly<{
+  account: string;
+  automation?: Automation;
+  name: string;
+  policy: ChatPolicy;
+  enabled: boolean;
+}>;
+
 function planKey(account: string) {
   return ["conversation-handling", account];
 }
@@ -142,25 +151,25 @@ function ConversationPlanEditor({
   const [name, setName] = useState(initialName);
   const [attempted, setAttempted] = useState(false);
   const save = useMutation({
-    mutationFn: async (enabled: boolean) =>
+    mutationFn: async (draft: PlanDraft) =>
       unwrap(
         await api.PUT("/channel-connections/{id}/conversation-handling", {
-          params: { path: { id: account.id } },
+          params: { path: { id: draft.account } },
           body: {
-            name: name.trim(),
-            policy,
-            enabled,
-            ...(automation
+            name: draft.name,
+            policy: draft.policy,
+            enabled: draft.enabled,
+            ...(draft.automation
               ? {
-                  automation_id: automation.id,
-                  automation_version: requireVersion(automation.version),
+                  automation_id: draft.automation.id,
+                  automation_version: requireVersion(draft.automation.version),
                 }
               : {}),
           },
         }),
       ),
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: planKey(account.id) });
+    onSuccess: async (_, draft) => {
+      await client.invalidateQueries({ queryKey: planKey(draft.account) });
       await client.invalidateQueries({ queryKey: ["automations"] });
       onClose();
     },
@@ -183,7 +192,13 @@ function ConversationPlanEditor({
       setAttempted(true);
       return;
     }
-    save.mutate(enabled);
+    save.mutate({
+      account: account.id,
+      automation,
+      name: name.trim(),
+      policy,
+      enabled,
+    });
   };
   const dirty =
     name !== initialName || JSON.stringify(policy) !== JSON.stringify(initial);

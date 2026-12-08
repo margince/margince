@@ -58,10 +58,6 @@ func (s ChatSettings) Save(ctx context.Context, account ids.UUID, in crmcontract
 	if err != nil {
 		return crmcontracts.ChatConversationHandling{}, err
 	}
-	saved, err = s.policies.Update(ctx, saved.ID, automation.UpdateAutomationInput{Enabled: &in.Enabled, IfVersion: &saved.Version})
-	if err != nil {
-		return crmcontracts.ChatConversationHandling{}, err
-	}
 	return wireChatHandling(saved)
 }
 
@@ -74,7 +70,12 @@ func (s ChatSettings) savePlan(ctx context.Context, account ids.UUID, in crmcont
 		if found {
 			return automation.Automation{}, apperrors.ErrConflict
 		}
-		return s.policies.Create(ctx, automation.CreateAutomationInput{Key: automation.ChatConversationRecipe, Name: in.Name, Params: params})
+		// A new plan is created paused, so it runs only once it is turned on.
+		created, err := s.policies.Create(ctx, automation.CreateAutomationInput{Key: automation.ChatConversationRecipe, Name: in.Name, Params: params})
+		if err != nil || !in.Enabled {
+			return created, err
+		}
+		return s.policies.Update(ctx, created.ID, automation.UpdateAutomationInput{Enabled: &in.Enabled, IfVersion: &created.Version})
 	}
 	if !found || current.ID.UUID != ids.UUID(*in.AutomationId) {
 		return automation.Automation{}, apperrors.ErrConflict
@@ -83,7 +84,7 @@ func (s ChatSettings) savePlan(ctx context.Context, account ids.UUID, in crmcont
 		return automation.Automation{}, httperr.Validation("automation_version", "required", "the reviewed plan needs its version")
 	}
 	version := int64(*in.AutomationVersion)
-	return s.policies.Update(ctx, current.ID, automation.UpdateAutomationInput{Name: &in.Name, Params: params, IfVersion: &version})
+	return s.policies.Update(ctx, current.ID, automation.UpdateAutomationInput{Name: &in.Name, Params: params, Enabled: &in.Enabled, IfVersion: &version})
 }
 
 func wireChatHandling(plan automation.Automation) (crmcontracts.ChatConversationHandling, error) {

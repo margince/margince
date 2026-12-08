@@ -15,6 +15,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -169,6 +170,30 @@ func chatKeepsItsAccount(before Automation, in UpdateAutomationInput) error {
 	}
 	if oldPolicy.ChatAccountId != newPolicy.ChatAccountId {
 		return inquiryParamError("chat_account_id", "a conversation plan stays with its account")
+	}
+	return nil
+}
+
+// claimChatAccountTx refuses a second live plan for one account. The lock
+// makes two first saves of one account wait for each other.
+func claimChatAccountTx(ctx context.Context, tx pgx.Tx, key string, params map[string]any) error {
+	if key != ChatConversationRecipe {
+		return nil
+	}
+	account, ok := params["chat_account_id"].(string)
+	if !ok {
+		return inquiryParamError("chat_account_id", "must name a business messaging account")
+	}
+	if err := storekit.WaitThreadKeysTx(ctx, tx, []string{"chat-plan:" + account}); err != nil {
+		return err
+	}
+	var taken bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM automation
+		WHERE key = $1 AND archived_at IS NULL AND params->>'chat_account_id' = $2)`, key, account).Scan(&taken); err != nil {
+		return fmt.Errorf("automation: reading an account's conversation plans: %w", err)
+	}
+	if taken {
+		return apperrors.ErrConflict
 	}
 	return nil
 }
