@@ -37,6 +37,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 		credentialRef *string
 		authBytes     []byte
 		after         time.Time
+		until         *time.Time
 		cursor        []byte
 		status        string
 		generation    int
@@ -45,10 +46,11 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 	)
 	err = r.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
-			SELECT b.connection_id, b.after_date, b.cursor, b.status, c.provider, c.user_id, c.credential_ref, c.auth, c.generation, `+backfillMatchesAccount+`, b.folders
+			SELECT b.connection_id, `+runReadsFromSQL+`, b.recovers_to,
+			       b.cursor, b.status, c.provider, c.user_id, c.credential_ref, c.auth, c.generation, `+backfillMatchesAccount+`, b.folders
 			FROM capture_backfill b JOIN capture_connection c ON c.id = b.connection_id
 			WHERE b.id = $1 AND (c.user_id IS NOT NULL OR `+sharedMailboxLiveSQL+`)`, backfillID).
-			Scan(&connID, &after, &cursor, &status, &name, &grantedBy, &credentialRef, &authBytes, &generation, &sameAccount, &folders)
+			Scan(&connID, &after, &until, &cursor, &status, &name, &grantedBy, &credentialRef, &authBytes, &generation, &sameAccount, &folders)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true, false, 0, fmt.Errorf("this history import no longer exists: %w", apperrors.ErrNotFound)
@@ -71,7 +73,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 		// StartBackfill for the connection and never surfacing as failed.
 		return true, false, 0, errors.Join(err, r.failBackfill(ctx, backfillID, err))
 	}
-	if _, ok := supportsBackfill(c); !ok {
+	if _, ok := readerFor(c, until); !ok {
 		return true, false, 0, errors.Join(ErrBackfillUnsupported, r.failBackfill(ctx, backfillID, ErrBackfillUnsupported))
 	}
 	runCtx, err := r.runContext(ctx, name, grantedBy, connID)
@@ -83,7 +85,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 	if err != nil {
 		return true, false, 0, errors.Join(err, r.failBackfill(ctx, backfillID, err))
 	}
-	bf, ok := supportsBackfill(c)
+	readPage, ok := readerFor(c, until)
 	if !ok {
 		return true, false, 0, errors.Join(ErrBackfillUnsupported, r.failBackfill(ctx, backfillID, ErrBackfillUnsupported))
 	}
@@ -107,12 +109,11 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 		return true, false, 0, errors.Join(err, r.failBackfill(ctx, backfillID, err))
 	}
 
-	pageCtx, progress := withPageProgress(runCtx, r, backfillID, generation)
+	pageCtx, progress := withPageProgress(capturemetrics.ForProvider(runCtx, name), r, backfillID, generation)
 	if ids := backfillStalled(cursor); len(ids) > 0 {
 		pageCtx = connector.WithBackfillSkip(pageCtx, ids...)
 	}
-	pageCtx = capturemetrics.ForProvider(pageCtx, name)
-	res, pageErr := bf.BackfillPage(pageCtx, auth, after, pageToken, r.sink)
+	res, pageErr := readPage(pageCtx, auth, after, pageToken, r.sink)
 	capturemetrics.ObservePage(pageCtx, pageErr)
 	if pageErr != nil {
 		if pageToken != "" && classifySyncError(pageErr) == classHistoryGone {
@@ -340,6 +341,13 @@ func (r *Registry) commitBackfillPage(ctx context.Context, backfillID ids.UUID, 
 			terminal = ", completed_at = now()" + clearBackfillAdmission
 		} else {
 			cur = []byte(fmt.Sprintf(`{"page_token":%q}`, res.NextToken))
+		}
+		// The settle below writes the connection. An owner's start locks it before
+		// stopping a recovery, so the last page takes the same order.
+		if finishing {
+			if err := lockBackfillConnectionTx(ctx, tx, backfillID); err != nil {
+				return err
+			}
 		}
 		// A committed page clears the transient ladder, which is what makes the
 		// cap measure CONSECUTIVE failure: an import that limps through a flaky

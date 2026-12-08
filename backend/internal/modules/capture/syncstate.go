@@ -390,3 +390,41 @@ func parkForbiddenTx(ctx context.Context, tx pgx.Tx, connectionID ids.UUID) (tim
 	}
 	return time.Duration(interval) * time.Second, nil
 }
+
+// The cursor and successful health verdict commit under the same snapshot fence.
+// recoverGap, when the connector can read a closed span, queues the recovery of
+// an unread period in a transaction of its own. A failure there leaves the pull
+// recorded and the period marked, so the next sync asks again.
+func (r *Registry) commitSyncCursor(
+	ctx context.Context, snapshot syncSnapshot, next connector.Cursor, receivedAt *time.Time,
+	recoverGap func(pgx.Tx, ids.UUID, int) error,
+) (superseded bool, err error) {
+	var unread bool
+	err = r.db.Tx(ctx, func(tx pgx.Tx) error {
+		args := snapshot.args()
+		cur := cursorJSON(next)
+		args["next"] = cur
+		err := tx.QueryRow(ctx, `UPDATE capture_connection SET sync_cursor=@next, sync_revision=sync_revision+1
+			WHERE `+syncSnapshotMatch+` RETURNING unread_from IS NOT NULL`, args).Scan(&unread)
+		if errors.Is(err, pgx.ErrNoRows) {
+			superseded = true
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		// In the same transaction as the watermark. A cursor stored with the
+		// anchor still held leaves a stale lower bound, which a later
+		// re-anchor would read as a point somebody chose.
+		if len(cur) > 0 {
+			if err := releaseSyncAnchor(ctx, tx, snapshot.id, snapshot.generation); err != nil {
+				return err
+			}
+		}
+		return r.recordSyncSuccessTx(ctx, tx, snapshot.id, receivedAt)
+	})
+	if err != nil || superseded || !unread || recoverGap == nil {
+		return superseded, err
+	}
+	return false, r.db.Tx(ctx, func(tx pgx.Tx) error { return recoverGap(tx, snapshot.id, snapshot.generation) })
+}

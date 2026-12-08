@@ -14,14 +14,7 @@ import (
 
 // Refusal maps a backfill failure the caller can act on onto its problem
 // response. The second result is false for a failure that is the server's own.
-// The window offer and the unsupported-provider code come from the caller.
-func Refusal(err error, windowOffer, unsupportedCode string) (*httperr.DetailedError, bool) {
-	unprocessable := func(code, detail string) (*httperr.DetailedError, bool) {
-		return &httperr.DetailedError{Status: http.StatusUnprocessableEntity, Code: code, Detail: detail}, true
-	}
-	conflict := func(code, detail string) (*httperr.DetailedError, bool) {
-		return &httperr.DetailedError{Status: http.StatusConflict, Code: code, Detail: detail}, true
-	}
+func Refusal(err error, windowOffer string) (*httperr.DetailedError, bool) {
 	switch {
 	case errors.Is(err, apperrors.ErrNotFound):
 		return &httperr.DetailedError{
@@ -29,19 +22,40 @@ func Refusal(err error, windowOffer, unsupportedCode string) (*httperr.DetailedE
 			Detail: "No connected mailbox for this provider — connect it first.",
 		}, true
 	case errors.Is(err, capture.ErrWindowInvalid):
-		return unprocessable("window_invalid", "The window must be one of "+windowOffer+".")
+		return &httperr.DetailedError{
+			Status: http.StatusUnprocessableEntity, Code: "window_invalid",
+			Detail: "The window must be one of " + windowOffer + ".",
+		}, true
 	case errors.Is(err, capture.ErrBackfillFolderUnknown):
-		return unprocessable("folder_unknown", "A picked folder is not one this mailbox offers. List the folders again and pick from that list.")
+		return &httperr.DetailedError{
+			Status: http.StatusUnprocessableEntity, Code: "folder_unknown",
+			Detail: "A picked folder is not one this mailbox offers. List the folders again and pick from that list.",
+		}, true
 	case errors.Is(err, capture.ErrBackfillRunning):
-		return conflict("backfill_running", "A backfill is already running for this mailbox.")
+		return &httperr.DetailedError{
+			Status: http.StatusConflict, Code: "backfill_running",
+			Detail: "A backfill is already running for this mailbox.",
+		}, true
 	case errors.Is(err, capture.ErrWindowNarrowing):
-		return conflict("window_narrowing", "A wider window already ran; the window can only widen.")
+		return &httperr.DetailedError{
+			Status: http.StatusConflict, Code: "window_narrowing",
+			Detail: "A wider window already ran; the window can only widen.",
+		}, true
 	case errors.Is(err, capture.ErrBackfillUnsupported):
-		return unprocessable(unsupportedCode, "This provider cannot enumerate a mailbox backward from a date.")
+		return &httperr.DetailedError{
+			Status: http.StatusUnprocessableEntity, Code: "connector_unsupported",
+			Detail: "This provider cannot enumerate a mailbox backward from a date.",
+		}, true
 	case errors.Is(err, capture.ErrInternalMailHistoryPreviewChanged):
-		return conflict("internal_mail_preview_changed", "Preview the internal-mail scope again. If it remains unavailable, ask an administrator to review the source.")
+		return &httperr.DetailedError{
+			Status: http.StatusConflict, Code: "internal_mail_preview_changed",
+			Detail: "Preview the internal-mail scope again. If it remains unavailable, ask an administrator to review the source.",
+		}, true
 	case errors.Is(err, apperrors.ErrConflict):
-		return conflict("not_running", "There is no running backfill to cancel.")
+		return &httperr.DetailedError{
+			Status: http.StatusConflict, Code: "not_running",
+			Detail: "There is no running backfill to cancel.",
+		}, true
 	}
 	return nil, false
 }

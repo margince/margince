@@ -143,6 +143,8 @@ type fakeAPI struct {
 	listNext      string
 	listCalls     int
 	seenPageToken string
+	listedAfter   time.Time
+	listedBefore  time.Time
 }
 
 func (f *fakeAPI) Profile(context.Context, string) (string, error) { return f.email, nil }
@@ -332,8 +334,14 @@ func (f *fakeAPI) CountAfter(_ context.Context, _ string, after time.Time, folde
 	return 0, nil
 }
 
-func (f *fakeAPI) ListAfter(_ context.Context, _ string, _ time.Time, pageToken string, _ int) ([]MessageRef, string, error) {
+func (f *fakeAPI) ListBetween(ctx context.Context, access string, after, before time.Time, pageToken string, size int) ([]MessageRef, string, error) {
+	f.listedBefore = before
+	return f.ListAfter(ctx, access, after, pageToken, size)
+}
+
+func (f *fakeAPI) ListAfter(_ context.Context, _ string, after time.Time, pageToken string, _ int) ([]MessageRef, string, error) {
 	f.listCalls++
+	f.listedAfter = after
 	f.seenPageToken = pageToken
 	msgs := make([]MessageRef, 0, len(f.listIDs))
 	for _, id := range f.listIDs {

@@ -161,9 +161,8 @@ Under the account, each part (**New mail**, **Past email**, **Calendar**,
 
 You also see its last good sync. A failed check does not move that time.
 
-**Past email** says **Mail missing** when no sync read some of your mail, even
-after a good sync or a finished import. The row names the dates: "Some mail from
-{from} to {to} may be missing."
+**Past email** says **Recovering mail** while Margince reads mail a sync missed. While your own import runs, or after it stopped, it shows that import instead. It says **Mail missing**
+when that did not bring the mail back, even after a good sync or a finished import. If you never imported past email, it says **Not imported** instead. Either way the row names the dates: "Some mail from {from} to {to} may be missing."
 
 ### Does a record show all my mail?
 
@@ -173,9 +172,10 @@ A connection problem shows on **Settings → Connections**.
 A task you kept stays even when some mail is missing.
 
 ### How do I bring back mail Margince missed?
-Reconnecting the same account does not bring back mail. Import it again instead.
+A Gmail or Outlook sync that misses mail reads only the missed dates again by itself, once no other import is running. Your own import window stays as you chose it. It reads no further back than the oldest import window your workspace offers. Mail older than that stays missing, and an import cannot reach it either.
+If the dates stay after that, under **Mail missing** or **Not imported**, reconnecting the same account does not bring back mail. Import it again instead.
 1. Open **Settings → Connections** and choose **Import older email** in the account's menu.
-2. Choose **Start a new import** and pick a window that reaches back to the first missing date.
+2. If you imported before, choose **Start a new import**. Pick a window that reaches back to the first missing date.
 3. Press **Start import**.
 Mail already on record is not added twice. Mail you excluded and threads held as private stay as they were.
 When the import reaches back over the dates and no message failed, **Mail missing** goes away. Home then stops asking for a follow-up you sent.
@@ -328,8 +328,8 @@ To import your old emails into Margince, pick a window under **Import past email
 1. When you connect, pick a window from **3 months** to **10 years**, or **None**. 6 months is the default.
 2. Once you are signed in, a small import starts on its own. The **Past email** row shows how far it is.
 3. A larger one waits for you. The row says **Waiting for you**, shows how many emails it covers, and offers **Start import**.
-4. Later, choose **Import older email** in the account's menu and pick **How far back**. Read the email count and the AI cost, and press **Start import**.
-On Outlook, where an administrator allows it, the dialog also lists your own folders under **Extra folders**. Tick the ones to include. Inbox and Sent Items are always read, and the email count follows your choice. **Stop** keeps what was imported so far. IMAP mailboxes have no past email import, and the window can only be widened later.
+4. Later, choose **Import older email** in the account's menu and pick **How far back**. Read the email count and the AI cost, and press **Start import**. On Outlook, tick **Extra folders** to add your own.
+**Stop** keeps what was imported so far. IMAP mailboxes have no past email import, and the window can only be widened later.
 Also called: backfill, import past mail, sync old emails, email history.
 
 ### How do I stop old mail from suggesting commitments?

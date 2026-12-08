@@ -431,7 +431,7 @@ func (h backfillHandlers) writeBackfillError(w http.ResponseWriter, r *http.Requ
 		httperr.Write(w, r, err)
 		return
 	}
-	if refusal, ok := backfillwire.Refusal(err, windowOffer, codeConnectorUnsupported); ok {
+	if refusal, ok := backfillwire.Refusal(err, windowOffer); ok {
 		httperr.Write(w, r, refusal)
 		return
 	}

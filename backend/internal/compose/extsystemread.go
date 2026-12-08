@@ -55,11 +55,11 @@ func (r *callRuntime) systemRead(ctx context.Context, read extension.SystemRead)
 	return r.gatedRead(ctx, read, r.systemReads)
 }
 
-// authorityRead is systemRead for CanRead and CanWrite. They also answer a
-// signed-in human about themselves. That answer is what their own grants already show
-// them, so it hands the caller nothing they could not open.
+// authorityRead is the gate of CanRead and CanWrite. They answer only a
+// signed-in human about themselves: what their own grants already show them.
+// A job tick or a bus delivery asks CanReadAs, under the unit's own seat.
 func (r *callRuntime) authorityRead(ctx context.Context, user extension.UserID) (context.Context, error) {
-	return r.gatedRead(ctx, extension.SystemReadAuthority, r.systemReads || r.asksAboutItself(user))
+	return r.gatedRead(ctx, extension.SystemReadAuthority, r.asksAboutItself(user))
 }
 
 // asksAboutItself reports whether user is the human this call runs as. An agent
@@ -70,6 +70,11 @@ func (r *callRuntime) asksAboutItself(user extension.UserID) bool {
 	id, err := unitID(string(user), "user")
 	if err != nil {
 		return true
+	}
+	// A delivery bound to a service member names that member as a human
+	// Caller, yet nobody signed in receives the answer.
+	if r.unattended {
+		return false
 	}
 	caller := r.Caller()
 	return caller.Type == extension.CallerHuman && !caller.IsAgent && caller.UserID == id.String()

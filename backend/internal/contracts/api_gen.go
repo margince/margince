@@ -42561,6 +42561,9 @@ type CaptureUnreadPeriod struct {
 	// From The first moment nobody read.
 	From time.Time `json:"from"`
 
+	// Recovering A recovery is queued or running: a history import over this span alone, which the sync that recorded the span asked for. It reads no further back than the installation's import cap, so a span that starts before the cap is read only from the cap on. A recovery counts only when it reaches the span's end. Where the span joins several connections, true only when each of them has one. So false does not say nothing reads the span: one of the connections, or an earlier part of a span that grew since, can still be in recovery.
+	Recovering bool `json:"recovering"`
+
 	// To The moment reading resumed.
 	To time.Time `json:"to"`
 }
@@ -85295,7 +85298,10 @@ type AskCorpusJSONBody struct {
 	// Audiences Optional. When present and not empty, only documents whose `meta.audience` is one
 	// of these values are searched and cited. Values compare with no case, no accents and
 	// `đ` as `d`. A document with no audience is left out. When no document matches, the
-	// outcome is `not_covered`. Absent or empty, every document is searched.
+	// outcome is `not_covered`. Absent or empty, every document is searched. The value
+	// narrows this search only and decides no access, so a reader of the corpus may also ask
+	// with no audience. Listing and downloading documents take the separate document read
+	// grant, and a document whose ingest failed keeps no file to download.
 	Audiences *[]string `json:"audiences,omitempty"`
 	Question  string    `json:"question"`
 }
