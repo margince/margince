@@ -14225,7 +14225,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.accountReceivedElsewhere":
     "Eine andere Installation empfängt die Ereignisse dieses WhatsApp-Business-Kontos, und das kann nur eine. Verbinde die Nummer dort oder wähle eine Nummer eines anderen Kontos.",
   "connectors.business.refused.accountTakenOver":
-    "Eine andere Installation empfängt jetzt die Ereignisse dieses WhatsApp-Business-Kontos, daher kommen hier keine Nachrichten seiner Nummern an. Nur eine Installation kann sie empfangen: Entscheide, welche das Konto behält, und trenne seine Nummern in der anderen.",
+    "Eine andere Installation empfängt jetzt die Ereignisse dieses WhatsApp-Business-Kontos, daher kommen hier keine Nachrichten an. Entscheide, welche es behält, und trenne seine Nummern in der anderen.",
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta hat das Abonnement angenommen, listet es aber noch nicht. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaUnreachable":

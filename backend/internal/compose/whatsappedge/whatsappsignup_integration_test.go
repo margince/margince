@@ -14,11 +14,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"net/http"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
@@ -261,16 +263,34 @@ func TestTheSetupCheckReportsAnAccountAnotherInstallationTookOver(t *testing.T) 
 	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, conn.ID, signupWebhook); err != nil {
 		t.Fatalf("checking a number this installation receives got %v, want it confirmed", err)
 	}
-	ours := graph.Overrides["w1"]
-	graph.Overrides["w1"] = whatsapp.Webhook{CallbackURL: "https://other.example/v1/channel-events/whatsapp", VerifyToken: "other-token"}
+	takeover := whatsapp.Webhook{CallbackURL: "https://other.example/v1/channel-events/whatsapp", VerifyToken: "other-token"}
+	graph.Overrides["w1"] = takeover
+	before, subscribes := e.connectionState(t, conn.ID), graph.Subscriptions("w1")
 
 	_, _, err = e.store.CheckWhatsAppSetup(e.admin, conn.ID, signupWebhook)
 	if got := setupCode(err); got != capture.SetupAccountTakenOver {
 		t.Fatalf("checking a number another installation took over got %v (code %q), want %q", err, got, capture.SetupAccountTakenOver)
 	}
-	if graph.Overrides["w1"].CallbackURL == ours.CallbackURL || e.liveWhatsApp(t) != 1 {
-		t.Errorf("the check took the account back or removed the number: events go to %q, %d live numbers", graph.Overrides["w1"].CallbackURL, e.liveWhatsApp(t))
+	if graph.Overrides["w1"] != takeover || graph.Subscriptions("w1") != subscribes {
+		t.Errorf("the check changed Meta's side: events go to %+v after %d more subscribe calls, want %+v untouched",
+			graph.Overrides["w1"], graph.Subscriptions("w1")-subscribes, takeover)
 	}
+	if after := e.connectionState(t, conn.ID); after != before {
+		t.Errorf("the check changed the connection: %s before, %s after", before, after)
+	}
+}
+
+// connectionState is a connection's version, archive time and audit row
+// count, so a check that rewrote, archived or recreated it shows.
+func (e *env) connectionState(t *testing.T, id ids.UUID) string {
+	t.Helper()
+	var version, audits int
+	var archived *time.Time
+	if err := e.owner.QueryRow(context.Background(), `SELECT version, archived_at, (SELECT count(*) FROM audit_log WHERE entity_id = $1)
+		 FROM channel_connection WHERE id = $1`, id).Scan(&version, &archived, &audits); err != nil {
+		t.Fatal(err)
+	}
+	return fmt.Sprint(version, "/", archived, "/", audits)
 }
 
 func TestANumberDisconnectedAfterSignupConnectsAgainWithoutANewPIN(t *testing.T) {
