@@ -14483,6 +14483,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Öffne den Kontakt, der die Nachricht gesendet hat, und prüfe den Verlauf.",
   "addChannel.notFiled": "Empfangen {time}, nicht abgelegt",
   "addChannel.waitMessage": "Fertig, sobald die Testnachricht abgelegt ist",
+  "addChannel.echo.title": "Antwort aus der App",
+  "addChannel.echo.filed": "Antwort gesendet {time} und abgelegt",
+  "addChannel.echo.filedHelp":
+    "Antworten, die das Team aus der App sendet, landen im Verlauf des Kunden, im selben Gespräch.",
+  "addChannel.echo.notFiled": "Keine Antwort aus der App abgelegt",
+  "addChannel.whatsapp.echoAsk":
+    "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sendet Antworten aus der App nur, wenn der Webhook der Meta-App smb_message_echoes abonniert. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und antworte dann erneut.",
+  "addChannel.zalo.echoAsk": "Antworte im OA-Admin-Chat auf die Testnachricht.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sendet Antworten aus OA Admin nur, wenn der Webhook der Zalo-App die Ereignisse für Nachrichten des OA hat, etwa oa_send_text. Schalte sie in Zalo for Developers unter Webhook ein und antworte dann erneut.",
   "addChannel.bot.choice":
     "Kunden schreiben an den Telegram-Bot des Unternehmens. Mitglieder, die den Kontakt öffnen können, lesen die Nachrichten und antworten in Margince.",
   "addChannel.bot.tokenHelp":

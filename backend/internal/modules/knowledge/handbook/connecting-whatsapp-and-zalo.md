@@ -25,6 +25,10 @@ Where a step has links, one opens the page for the step, such as **Open Zalo API
 
 The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed. **Done** then closes the steps and confirms that the channel is set up and captures new messages. If the message arrived but was not filed, the step says why. For the Telegram bot, only a role that can read capture activity sees the test message arrive here. Without it, **Done** is on without that confirmation, and you check that contact's **History** yourself.
 
+For **WhatsApp Business** and **Zalo Official Account**, the step then adds the line **Reply from the app**. Reply to the test message in the WhatsApp Business app or in OA Admin chat. Once the provider sends the reply back and Margince files it, the line shows when you sent it. After 3 minutes with no reply filed, the line says what to turn on. For WhatsApp, the Meta app's webhook needs the field `smb_message_echoes` on; for Zalo, the webhook needs the events for messages the OA sends. A reply that comes later still ticks the line.
+
+**Done** does not wait for the reply, because a number that is not in the WhatsApp Business app has no app to reply from. Without that reply, replies staff send from the app are missing from **History**.
+
 **Connect with Meta** leaves Margince for the Meta login. When you come back, the steps open again on the **WhatsApp Business** card, where you pick the number. They then skip the webhook step and go on to the test message.
 
 If you close the steps before you pick, opening them again shows the numbers again. **Cancel** leaves the pick and goes back to the ways to connect. Margince holds a Meta login for 10 minutes. After that the step says so and shows **Connect with Meta** to log in again.

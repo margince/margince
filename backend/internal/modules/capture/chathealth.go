@@ -57,6 +57,20 @@ var chatHealthColumns = `, capture_enabled,
  (SELECT refused_since FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  (SELECT last_refused_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
 
+// ChatEcho is the newest reply staff wrote in the provider's own app that the
+// provider sent back and the account filed. It proves the provider sends them.
+type ChatEcho struct {
+	// LastEchoAt is when that reply was sent. Nil until one is filed.
+	LastEchoAt *time.Time
+}
+
+// chatEchoColumn reads ChatEcho after chatHealthColumns. A message Margince
+// itself wrote into the chat is not captured, so it never counts as an echo.
+const chatEchoColumn = `,
+ (SELECT max(a.occurred_at) FROM activity a WHERE a.business_chat_link_id = channel_connection.id
+ AND a.kind = '` + ChatMessageKind + `' AND a.direction = '` + connector.DirectionOutbound + `'
+ AND a.archived_at IS NULL AND a.captured_by LIKE 'connector:%')`
+
 // RecordChatDeliveryTx records receipt independently of filing; queued work can still fail.
 func RecordChatDeliveryTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
 	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, last_delivery_at)

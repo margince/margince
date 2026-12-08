@@ -125,6 +125,34 @@ export function accountArrival(
   return { state: "received", at: received };
 }
 
+/** Where the reply from the provider's own app stands, asked for once the
+ *  test message is filed. `late` has waited past `ECHO_WAIT_MS` with none
+ *  filed, and still listens. */
+export type ReplyEcho =
+  | Readonly<{ state: "listening" }>
+  | Readonly<{ state: "late" }>
+  | Readonly<{ state: "filed"; at: string }>;
+
+/** Typing the reply takes the admin a minute or two, and the provider and
+ *  the filing take seconds. Past this, the step says why none came. */
+export const ECHO_WAIT_MS = 3 * 60_000;
+
+/**
+ * The account's app reply after `baseline`, its echo time read when the
+ * listening began. Like `accountArrival`, it compares the times the server
+ * wrote; only `waitedMs`, measured on the browser's own clock, ends the wait.
+ */
+export function replyEcho(
+  lastEchoAt: string | null | undefined,
+  baseline: string | null,
+  waitedMs: number,
+): ReplyEcho {
+  if (lastEchoAt && lastEchoAt !== baseline) {
+    return { state: "filed", at: lastEchoAt };
+  }
+  return waitedMs >= ECHO_WAIT_MS ? { state: "late" } : { state: "listening" };
+}
+
 /**
  * The newest message the company bot carried that was not in the capture
  * activity when the listening began. `seen` holds the ids read then.

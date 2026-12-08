@@ -14364,6 +14364,18 @@ export const en = {
   "addChannel.filedHelp": "Open the sender’s contact and check History.",
   "addChannel.notFiled": "Received {time}, not filed",
   "addChannel.waitMessage": "Done once the test message is filed",
+  "addChannel.echo.title": "Reply from the app",
+  "addChannel.echo.filed": "Reply sent {time} and filed",
+  "addChannel.echo.filedHelp":
+    "Replies staff send from the app reach the customer’s History, in the same conversation.",
+  "addChannel.echo.notFiled": "No reply from the app filed",
+  "addChannel.whatsapp.echoAsk":
+    "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sends replies from the app only when the Meta app’s webhook subscribes to smb_message_echoes. Subscribe it under WhatsApp, Configuration in the App Dashboard, then reply again.",
+  "addChannel.zalo.echoAsk": "In OA Admin chat, reply to the test message.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sends replies from OA Admin only when the Zalo app’s webhook has the events for messages the OA sends, such as oa_send_text. Turn them on under Webhook in Zalo for Developers, then reply again.",
   "addChannel.bot.choice":
     "Customers write to the company’s Telegram bot. Colleagues who can open the contact read the messages and reply in Margince.",
   "addChannel.bot.tokenHelp":

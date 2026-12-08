@@ -24,9 +24,14 @@ import {
   ZaloFlow,
   ZaloValuesChecked,
 } from "./connectors.addchannel.business";
-import type { CustomerChannel } from "./connectors.addchannel.model";
+import type {
+  Arrival,
+  CustomerChannel,
+  ReplyEcho,
+} from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
+  ReplyEchoStep,
   type StepNav,
   WebhookCheckStep,
 } from "./connectors.addchannel.parts";
@@ -330,6 +335,39 @@ function FirstMessageStates() {
 export const FirstMessage: Story = {
   render: stepStory({}, "connectors.telegramTitle", () => (
     <FirstMessageStates />
+  )),
+};
+
+/** After the test message is filed, the reply from the WhatsApp Business
+ *  app: listening, past the wait with the reason, and filed. */
+function AppReplyStates() {
+  const t = useT();
+  const send = t("addChannel.whatsapp.send", { number: "+1 555 000 1111" });
+  const ask = t("addChannel.whatsapp.echoAsk");
+  const missing = t("addChannel.whatsapp.echoMissing");
+  const filed: Arrival = { state: "filed", at: RECEIVED_AT };
+  const echoes: readonly ReplyEcho[] = [
+    { state: "listening" },
+    { state: "late" },
+    { state: "filed", at: "2026-03-04T09:31:00Z" },
+  ];
+  return (
+    <>
+      {echoes.map((echo) => (
+        <ArrivalSteps
+          key={echo.state}
+          arrival={filed}
+          send={send}
+          after={<ReplyEchoStep echo={echo} ask={ask} missing={missing} />}
+        />
+      ))}
+    </>
+  );
+}
+
+export const ReplyFromTheApp: Story = {
+  render: stepStory({}, "connectors.business.whatsapp", () => (
+    <AppReplyStates />
   )),
 };
 

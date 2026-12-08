@@ -12,6 +12,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import type {
   Arrival,
   ConnectedVia,
+  ReplyEcho,
   StepId,
 } from "./connectors.addchannel.model";
 
@@ -120,10 +121,13 @@ export function ArrivalSteps({
   failure,
   filedNote,
   before,
+  after,
 }: Readonly<{
   arrival: Arrival;
   /** A step already done on the way here, listed first. */
   before?: ReactNode;
+  /** A step that follows the arrival, listed last. */
+  after?: ReactNode;
   /** Who sends what to where, for the test. */
   send: string;
   /** Why an arrival was not filed, and what to do. */
@@ -180,8 +184,50 @@ export function ArrivalSteps({
             caption={failure}
           />
         )}
+        {after}
       </Checklist>
     </div>
+  );
+}
+
+/** The line after a filed test message: a reply typed in the provider's own
+ *  app, which the provider sends back to be filed in the same conversation.
+ *  `ask` says where to reply, and `missing` why no reply may have come. */
+export function ReplyEchoStep({
+  echo,
+  ask,
+  missing,
+}: Readonly<{ echo: ReplyEcho; ask: string; missing: string }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  if (echo.state === "filed") {
+    return (
+      <ChecklistStep
+        state="done"
+        title={t("addChannel.echo.filed", {
+          time: formatDateTime(echo.at, locale, zone),
+        })}
+        caption={t("addChannel.echo.filedHelp")}
+      />
+    );
+  }
+  if (echo.state === "late") {
+    return (
+      <ChecklistStep
+        state="current"
+        title={t("addChannel.echo.notFiled")}
+        caption={`${ask} ${missing}`}
+      />
+    );
+  }
+  return (
+    <ChecklistStep
+      state="waiting"
+      waitingLabel={t("addChannel.listening")}
+      title={t("addChannel.echo.title")}
+      caption={ask}
+    />
   );
 }
 

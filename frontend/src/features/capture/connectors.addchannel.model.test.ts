@@ -6,9 +6,11 @@ import {
   botArrival,
   CHANNEL_STEPS,
   CUSTOMER_CHANNELS,
+  ECHO_WAIT_MS,
   linkChoices,
   needsAccount,
   pendingLinks,
+  replyEcho,
   settledAnswer,
   skippedSteps,
   stepAfterConnect,
@@ -96,6 +98,29 @@ describe("an account's first message", () => {
         null,
       ),
     ).toEqual({ state: "failed", at: AFTER });
+  });
+});
+
+describe("the reply from the provider's app", () => {
+  it("is awaited while the echo time is the one read at the start", () => {
+    expect(replyEcho(BEFORE, BEFORE, 0)).toEqual({ state: "listening" });
+    expect(replyEcho(null, null, 0)).toEqual({ state: "listening" });
+    expect(replyEcho(undefined, null, ECHO_WAIT_MS - 1)).toEqual({
+      state: "listening",
+    });
+  });
+
+  it("is filed once the account reports a newer echo", () => {
+    expect(replyEcho(AFTER, BEFORE, 0)).toEqual({ state: "filed", at: AFTER });
+    expect(replyEcho(AFTER, null, ECHO_WAIT_MS * 2)).toEqual({
+      state: "filed",
+      at: AFTER,
+    });
+  });
+
+  it("is late once the wait ran out with no newer echo", () => {
+    expect(replyEcho(BEFORE, BEFORE, ECHO_WAIT_MS)).toEqual({ state: "late" });
+    expect(replyEcho(null, null, ECHO_WAIT_MS)).toEqual({ state: "late" });
   });
 });
 
