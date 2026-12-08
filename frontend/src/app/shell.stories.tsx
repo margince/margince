@@ -20,8 +20,8 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { PageHeadAction } from "../components/pageheadaction";
 import { Button, Card } from "../design-system/atoms";
-import { ViewTabs } from "../design-system/listsurface";
 import { SlotFill } from "../design-system/portalslot";
+import { ViewTabs } from "../design-system/viewtabs";
 import {
   AnalyticsViewsSlot,
   PageHeadVerbs,

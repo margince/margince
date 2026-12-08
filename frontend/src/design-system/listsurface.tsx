@@ -1,4 +1,3 @@
-import { ArrowUpRight } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
@@ -12,7 +11,6 @@ import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import type { Locale } from "../i18n/locale";
 import { useNarrowViewport } from "../lib/viewport";
-import { AppLink } from "./applink";
 import { OverflowMenu } from "./atoms";
 import { useCloseOnEscape, useCloseOnOutsideClick } from "./listmenu";
 import {
@@ -27,8 +25,8 @@ import { ArchivedSwitch, Toolbar, VIEW_MENU } from "./listtoolbar";
 import type { ViewRow, ViewToggle } from "./listviewmenu";
 import "./listtable.css";
 import { Heading } from "./heading";
-import { clippedClass, useClippedEdges } from "./scrollregion";
 import { useTruncationTooltip } from "./tooltip";
+import { ViewTabs } from "./viewtabs";
 
 // The list surface's shell: header, caption and toolbar. It knows nothing of
 // columns, density, paging or rows, so the pipeline board reuses it too.
@@ -293,58 +291,6 @@ export function ListSurface({
 
       {footer}
     </div>
-  );
-}
-
-/**
- * The view tabs: the one way a page offers other views of itself, beside its
- * name. Where the head is too narrow they scroll sideways with no bar, and an
- * end that hides tabs fades, as a record's tab strip does.
- */
-export function ViewTabs({
-  views,
-  activeView,
-  onViewChange,
-  label,
-}: Readonly<{
-  views: readonly ListView[];
-  activeView: number;
-  onViewChange?: (index: number) => void;
-  /** Names the set for a screen reader where the page's name does not. */
-  label?: string;
-}>) {
-  const rail = useRef<HTMLFieldSetElement>(null);
-  const edges = useClippedEdges(rail);
-  return (
-    <fieldset
-      className={clippedClass("lt-views", edges)}
-      ref={rail}
-      aria-label={label}
-    >
-      {views.map((view, index) =>
-        view.link ? (
-          <AppLink
-            key={view.id ?? view.label}
-            className="lt-vtab lt-vtab-link"
-            href={view.link.href}
-            aria-label={view.link.name}
-          >
-            {view.label}
-            <ArrowUpRight strokeWidth={1.5} aria-hidden="true" />
-          </AppLink>
-        ) : (
-          <button
-            type="button"
-            key={view.id ?? view.label}
-            className={`lt-vtab${index === activeView ? " on" : ""}`}
-            aria-pressed={index === activeView}
-            onClick={() => onViewChange?.(index)}
-          >
-            {view.label}
-          </button>
-        ),
-      )}
-    </fieldset>
   );
 }
 

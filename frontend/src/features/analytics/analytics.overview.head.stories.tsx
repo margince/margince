@@ -4,8 +4,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Field } from "../../design-system/atoms";
-import { ViewTabs } from "../../design-system/listsurface";
 import { Select } from "../../design-system/select";
+import { ViewTabs } from "../../design-system/viewtabs";
 import { StoryProviders } from "../../testing/story-utils";
 import { AnalyticsViewsSlot, PageHeadVerbs } from "./analytics.headverbs";
 import { OverviewHead } from "./analytics.overview.head";
