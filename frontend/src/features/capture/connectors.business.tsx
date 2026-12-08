@@ -274,6 +274,7 @@ function BusinessAccountsBody({
         <AddChannelDialog
           startWith={PROVIDER_CHANNEL[provider]}
           returnFocusTo={setUpFocus.target}
+          onDone={setUpFocus.done}
           onClose={() => {
             setUpFocus.closed();
             setConnecting(false);

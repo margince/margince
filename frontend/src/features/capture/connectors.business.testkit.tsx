@@ -101,7 +101,7 @@ function listAnswer(path: string, options: ServerOptions) {
 
 function changeReaders(
   path: string,
-  asked: { mail_visibility?: string },
+  asked: { readerTeamId?: string; mail_visibility?: string },
   options: ServerOptions,
 ) {
   const at = (options.accounts ?? []).findIndex((account) =>
@@ -114,7 +114,11 @@ function changeReaders(
     account === null
   )
     return problem(404, "not_found");
-  const changed = { ...account, mailVisibility: asked.mail_visibility };
+  const changed = {
+    ...account,
+    mailVisibility: asked.mail_visibility,
+    ...(asked.readerTeamId ? { readerTeamId: asked.readerTeamId } : {}),
+  };
   options.accounts = options.accounts.with(at, changed);
   return json(changed);
 }

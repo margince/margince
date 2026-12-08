@@ -16,7 +16,7 @@ Send a test customer message, as the row says. The row stops showing that line o
 Also called: connected but no WhatsApp messages, Zalo not receiving.
 
 ### Why does an account say Deliveries refused?
-**Deliveries refused** means deliveries naming the account reach Margince, but Margince cannot check their signature with the saved secret. Margince turns them away and keeps nothing of them, and the row counts them since the first one. Most often the app secret of WhatsApp or the secret key of Zalo changed at the provider. If it did, choose **Replace credentials**, the row's own button, and enter the current secret. The count clears once a message from the account is stored, even if filing it fails later.
+**Deliveries refused** means deliveries naming the account reach Margince, but Margince cannot check their signature with the saved secret. Margince turns them away and keeps nothing of them, and the row counts the refusals it recorded since the first one. Most often the app secret of WhatsApp or the secret key of Zalo changed at the provider. If it did, choose **Replace credentials**, the row's own button, and enter the current secret. The count clears once a message from the account is stored, even if filing it fails later.
 
 A count alone does not prove the saved secret wrong, because anyone can send a delivery that names the account. Send a test message. If it is stored, the count clears and deliveries work now, but that does not say where the earlier refusals came from.
 
@@ -59,7 +59,7 @@ Also called: renew Zalo token, new WhatsApp credentials.
 To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the **…** menu on the account's row. The menu offers it only to a role that may change messaging accounts, and only on these rows:
 - the **Telegram bot** row while it shows **Capturing**, **Not polling** or **Needs reconnect**, but not **Sync error**;
 - a Telegram Business row that is approved and not **Disconnected**, while its capture is on. An account in **Waiting for approval** has no retry;
-- a WhatsApp or Zalo row that is connected or whose access needs renewing, while its capture is on. A **Disconnected** row or one in any other state has no retry.
+- a WhatsApp or Zalo row that is connected or whose access needs renewing, while its capture is on. That includes a row showing **Needs attention** or **Deliveries refused**. A **Disconnected** row or one in any other state has no retry.
 
 Retry takes only events that failed since capture last resumed. So retry before you pause an account. Seeing it does not mean that failed events wait. A line on that row then says how many events were queued again, which may be none.
 

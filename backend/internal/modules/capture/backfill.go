@@ -297,6 +297,9 @@ func (r *Registry) openConnectionBackfillTx(ctx context.Context, tx pgx.Tx, conn
 	if err := lockConnectionTx(ctx, tx, connID); err != nil {
 		return run, err
 	}
+	if err := cancelLiveRecoveryTx(ctx, tx, connID); err != nil {
+		return run, err
+	}
 	// Only the current account binding's history bounds this import.
 	widest, err := widestWindowTx(ctx, tx, connID)
 	if err != nil {
@@ -375,7 +378,7 @@ func latestBackfill(ctx context.Context, tx pgx.Tx, connID ids.UUID) (*BackfillR
 		       b.started_at, b.completed_at, b.updated_at, b.last_error_class,
 		       `+resumableRunPredicate+`, b.window_restarts, b.consecutive_failures
 		FROM capture_backfill b JOIN capture_connection c ON c.id = b.connection_id
-		WHERE b.connection_id = $1
+		WHERE b.connection_id = $1 AND b.`+chosenWindowRun+`
 		ORDER BY b.created_at DESC LIMIT 1`, connID)
 	var b BackfillRun
 	err := row.Scan(&b.ID, &b.ConnectionID, &b.WindowMonths, &b.AfterDate, &b.Status, &b.Cursor, &b.Estimate, &b.EstimateIsFloor,
@@ -401,7 +404,7 @@ func (r *Registry) CancelBackfill(ctx context.Context, mailbox Mailbox, userID i
 		}
 		tag, err := tx.Exec(ctx, `
 			UPDATE capture_backfill SET status = 'cancelled', completed_at = now()`+clearBackfillAdmission+resetInflightProgress+`
-			WHERE connection_id = $1 AND status IN ('queued','running')`, connID)
+			WHERE connection_id = $1 AND status IN ('queued','running') AND `+chosenWindowRun, connID)
 		if err != nil {
 			return err
 		}

@@ -28,8 +28,8 @@ func FoldAudience(s string) string {
 	return strings.ToLower(strings.TrimSpace(out))
 }
 
-// audienceMatcher is the set of folded audiences a caller may read. A nil
-// matcher is "no filter".
+// audienceMatcher is the set of folded audiences the caller asked to search.
+// It narrows that ask only and decides no access. A nil matcher is "no filter".
 type audienceMatcher map[string]bool
 
 // newAudienceMatcher answers nil when the caller named no audience, so the ask

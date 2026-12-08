@@ -12387,6 +12387,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureHealth.unreadPeriod": "{from} bis {to}",
   "captureHealth.unreadPeriodFolded":
     "E-Mails von {from} bis {to} wurden nicht gelesen. Starte den Import mit einem Zeitraum, der bis {from} zurückreicht.",
+  "captureHealth.unreadPeriodRecovering":
+    "E-Mails von {from} bis {to} wurden möglicherweise verpasst und werden jetzt gelesen.",
   "captureHealth.col.owner": "Postfach",
   "captureHealth.col.contacts": "Wartende Kontakte",
   "captureHealth.col.threads": "Wartende Threads",
@@ -13583,6 +13585,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} E-Mail oder mehr. Weiter wurde nicht gezählt.",
   "backfill.estimateMessagesAtLeast_other":
     "{count} E-Mails oder mehr. Weiter wurde nicht gezählt.",
+  "backfill.estimateFolders": "Gezählte Ordner: {folders}.",
   "backfill.estimateCost": "KI-Kosten: etwa {cost}.",
   "backfill.estimateRate": "KI-Kosten pro 1.000 E-Mails: etwa {rate}.",
   "backfill.estimateRateUnder": "KI-Kosten pro 1.000 E-Mails: unter {rate}.",
@@ -14256,7 +14259,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.channel.botFact":
     "Kunden schreiben dem Bot. Antworten gehen von ihm aus.",
   "connectors.channel.businessFact":
-    "Eigene Chats eines Teammitglieds in Telegram Business, mit dem Bot verknüpft",
+    "Mit dem Bot verknüpfte eigene Chats eines Teammitglieds in Telegram Business",
   "connectors.channel.businessLocked": "Richte zuerst den Telegram-Bot ein.",
   "connectors.channel.businessGroup": "Konten von Telegram Business",
   "connectors.channel.whatsappIntro":
@@ -19142,6 +19145,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.svc.imported": "Importiert",
   "connectors.svc.stopped": "Gestoppt",
   "connectors.svc.mailMissing": "E-Mails fehlen",
+  "connectors.svc.recovering": "E-Mails werden nachgeholt",
   "connectors.svc.unreadPeriod":
     "E-Mails von {from} bis {to} fehlen möglicherweise. Importiere ältere E-Mails mit einem Zeitraum, der bis {from} zurückreicht.",
   "connectors.svc.calendar": "Kalender",

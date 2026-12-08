@@ -33852,6 +33852,11 @@ export interface components {
             /** Format: date-time */
             received_after: string;
         };
+        BackfillFolderCount: {
+            /** @description The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`. */
+            name: string;
+            count: number;
+        };
         /** @description The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task. */
         BackfillPreview: {
             internal_mail?: components["schemas"]["InternalMailHistoryPreview"];
@@ -33872,6 +33877,8 @@ export interface components {
             estimate_quality?: "observed" | "heuristic";
             /** @description ISO-4217; "USD" in v1. */
             currency?: string;
+            /** @description The provider folders this count covers, each with its own count; the counts add up to `estimated_messages`. Absent where the provider counts the mailbox as a whole. */
+            folders?: components["schemas"]["BackfillFolderCount"][];
             /**
              * Format: date
              * @description Calendar day of the preview query boundary; time within that day remains provider-specific. Omitted for none. Starting later recalculates the rolling window.
@@ -56094,6 +56101,8 @@ export interface components {
              * @description The moment reading resumed.
              */
             to: string;
+            /** @description A recovery is queued or running: a history import over this span alone, which the sync that recorded the span asked for. It reads no further back than the installation's import cap, so a span that starts before the cap is read only from the cap on. A recovery counts only when it reaches the span's end. Where the span joins several connections, true only when each of them has one. So false does not say nothing reads the span: one of the connections, or an earlier part of a span that grew since, can still be in recovery. */
+            recovering: boolean;
         };
         CaptureOwnerReview: {
             /** Format: uuid */
@@ -114479,7 +114488,10 @@ export interface operations {
                      * @description Optional. When present and not empty, only documents whose `meta.audience` is one
                      *     of these values are searched and cited. Values compare with no case, no accents and
                      *     `đ` as `d`. A document with no audience is left out. When no document matches, the
-                     *     outcome is `not_covered`. Absent or empty, every document is searched.
+                     *     outcome is `not_covered`. Absent or empty, every document is searched. The value
+                     *     narrows this search only and decides no access, so a reader of the corpus may also ask
+                     *     with no audience. Listing and downloading documents take the separate document read
+                     *     grant, and a document whose ingest failed keeps no file to download.
                      */
                     audiences?: string[];
                 };

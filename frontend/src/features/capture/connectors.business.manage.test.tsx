@@ -127,6 +127,9 @@ it("sends a newly chosen reader team without changing the account's visibility",
     confirm: true,
     readerTeamId: nextTeam.id,
   });
+  expect(
+    await screen.findByText(new RegExp(`Read by ${nextTeam.name}`)),
+  ).toBeVisible();
 });
 
 const liveNumber = {
