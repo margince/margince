@@ -42948,6 +42948,48 @@ type ChatCaptureRetryResponse struct {
 	Retried int `json:"retried" minimum:"0"`
 }
 
+// ChatConversationHandling defines model for ChatConversationHandling.
+type ChatConversationHandling struct {
+	// Automation A configured automation instance (feedback/14).
+	Automation *Automation `json:"automation,omitempty"`
+
+	// ReaderIds The live members of the account's reader team who can hold work, the only colleagues a plan can name.
+	ReaderIds []openapi_types.UUID `json:"reader_ids"`
+}
+
+// ChatConversationHandlingRequest defines model for ChatConversationHandlingRequest.
+type ChatConversationHandlingRequest struct {
+	AutomationId *openapi_types.UUID `json:"automation_id,omitempty"`
+
+	// AutomationVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	AutomationVersion *RowVersion            `json:"automation_version,omitempty" minimum:"1"`
+	Enabled           bool                   `json:"enabled"`
+	Name              string                 `json:"name" singleline:"true"`
+	Policy            ChatConversationPolicy `json:"policy"`
+}
+
+// ChatConversationPolicy defines model for ChatConversationPolicy.
+type ChatConversationPolicy struct {
+	// ChatAccountId The Telegram Business, WhatsApp or Zalo OA account the plan belongs to.
+	ChatAccountId openapi_types.UUID `json:"chat_account_id"`
+
+	// CoordinatorId Reader-team member who gets the reply task when no colleague of the plan can take it.
+	CoordinatorId openapi_types.UUID `json:"coordinator_id"`
+
+	// DueInDays Calendar days after the message; due at the end of that day in timezone.
+	DueInDays int `json:"due_in_days" maximum:"30" minimum:"1"`
+
+	// Mode Keep an eligible existing owner; otherwise route through selected colleagues or coordinator review.
+	Mode    WebsiteInquiryMode `json:"mode"`
+	Routing LeadRoutingConfig  `json:"routing"`
+
+	// Timezone Saved IANA timezone for calendar-day deadlines.
+	Timezone string `json:"timezone"`
+}
+
 // ChatEpisode The source metadata of a channel recap. Source URLs are withheld from ordinary activity reads;
 // obtain a short-lived authorized link through the chat-source endpoint.
 type ChatEpisode struct {
@@ -90162,6 +90204,9 @@ type ReplaceChannelTokenJSONRequestBody = ReplaceChannelTokenRequest
 // UpdateBusinessChatCaptureJSONRequestBody defines body for UpdateBusinessChatCapture for application/json ContentType.
 type UpdateBusinessChatCaptureJSONRequestBody = UpdateBusinessChatCaptureRequest
 
+// SaveChatConversationHandlingJSONRequestBody defines body for SaveChatConversationHandling for application/json ContentType.
+type SaveChatConversationHandlingJSONRequestBody = ChatConversationHandlingRequest
+
 // SetChannelConnectionLegalEntityJSONRequestBody defines body for SetChannelConnectionLegalEntity for application/json ContentType.
 type SetChannelConnectionLegalEntityJSONRequestBody = SetChannelConnectionLegalEntityRequest
 
@@ -106223,6 +106268,12 @@ type ServerInterface interface {
 	// Turn capture off or on for a connected business messaging account.
 	// (PATCH /channel-connections/{id}/capture)
 	UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id)
+	// Read how a business messaging account hands out new conversations.
+	// (GET /channel-connections/{id}/conversation-handling)
+	GetChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id)
+	// Save who handles new conversations of a business messaging account.
+	// (PUT /channel-connections/{id}/conversation-handling)
+	SaveChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id)
 	// Choose the legal entity a bot connection speaks for.
 	// (PUT /channel-connections/{id}/legal-entity)
 	SetChannelConnectionLegalEntity(w http.ResponseWriter, r *http.Request, id Id)
@@ -110828,6 +110879,18 @@ func (_ Unimplemented) ReplaceChannelToken(w http.ResponseWriter, r *http.Reques
 // Turn capture off or on for a connected business messaging account.
 // (PATCH /channel-connections/{id}/capture)
 func (_ Unimplemented) UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Read how a business messaging account hands out new conversations.
+// (GET /channel-connections/{id}/conversation-handling)
+func (_ Unimplemented) GetChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Save who handles new conversations of a business messaging account.
+// (PUT /channel-connections/{id}/conversation-handling)
+func (_ Unimplemented) SaveChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129778,6 +129841,70 @@ func (siw *ServerInterfaceWrapper) UpdateBusinessChatCapture(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateBusinessChatCapture(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChatConversationHandling operation middleware
+func (siw *ServerInterfaceWrapper) GetChatConversationHandling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChatConversationHandling(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveChatConversationHandling operation middleware
+func (siw *ServerInterfaceWrapper) SaveChatConversationHandling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveChatConversationHandling(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -171142,6 +171269,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/{id}/capture", wrapper.UpdateBusinessChatCapture)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/{id}/conversation-handling", wrapper.GetChatConversationHandling)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/channel-connections/{id}/conversation-handling", wrapper.SaveChatConversationHandling)
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/channel-connections/{id}/legal-entity", wrapper.SetChannelConnectionLegalEntity)

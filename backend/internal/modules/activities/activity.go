@@ -46,6 +46,10 @@ func activityCapturedPayload(ctx context.Context, in LogActivityInput) (crmcontr
 			p.HandlingAutomationId = &id
 		}
 	}
+	// A business account's conversation plan hands out the reply task it names.
+	if in.Kind == string(crmcontracts.ActivityKindTask) && in.SourceSystem != nil && *in.SourceSystem == provenance.BusinessReplyTaskSource {
+		p.SourceSystem = in.SourceSystem
+	}
 	// An import's activities are history, so consumers that react to new work
 	// read the mark and skip them.
 	p.Imported, p.ImportRunId = storekit.ImportMark(ctx)

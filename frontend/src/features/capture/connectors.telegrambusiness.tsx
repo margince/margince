@@ -43,6 +43,11 @@ import {
   useCaptureToggle,
   useConnectionWriting,
 } from "./connectors.channelrows";
+import {
+  ConversationHandlingDialog,
+  type PlanAccount,
+  planOpener,
+} from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { botStopped } from "./connectors.telegram";
 import {
@@ -127,6 +132,7 @@ function BusinessRow({
   capture,
   onApprove,
   onVisibility,
+  onPlan,
   onDisconnect,
   onRetry,
   retryOutcome,
@@ -141,6 +147,8 @@ function BusinessRow({
   capture?: CaptureToggle;
   onApprove?: () => void;
   onVisibility?: () => void;
+  /** Opens the account's conversation handling. */
+  onPlan?: () => void;
   onDisconnect?: () => void;
   onRetry?: () => void;
   retryOutcome: ReactNode;
@@ -166,6 +174,7 @@ function BusinessRow({
   const approve = connection.status === "pending_approval" && onApprove;
   const readBy = readers(connection, teamName, t);
   const changeReaders = connected && connection.readerTeamId && onVisibility;
+  const plan = connected && onPlan;
   const toggle = connected ? capture : undefined;
   const capturing = connection.captureEnabled !== false;
   const menuLabel = t("table.rowActions", { name: connection.ownerLabel });
@@ -201,11 +210,16 @@ function BusinessRow({
         reason={businessAccountProgress(connection, t, date, health)}
         action={action}
         menu={
-          (changeReaders || pause || onRetry || onDisconnect) && (
+          (changeReaders || plan || pause || onRetry || onDisconnect) && (
             <OverflowMenu label={menuLabel} pending={writing}>
               {changeReaders && (
                 <Button aria-haspopup="dialog" onClick={onVisibility}>
                   {t("connectors.tgbiz.changeReaders")}
+                </Button>
+              )}
+              {plan && (
+                <Button aria-haspopup="dialog" onClick={onPlan}>
+                  {t("chatplan.menu")}
                 </Button>
               )}
               {pause && (
@@ -266,6 +280,7 @@ export function TelegramBusinessRows({
   const focus = usePanelFocusAfterWrite(() => document.getElementById(titleId));
   const [approving, setApproving] = useState<BusinessConnection | null>(null);
   const [changing, setChanging] = useState<BusinessConnection | null>(null);
+  const [planning, setPlanning] = useState<PlanAccount | null>(null);
   const [disconnecting, setDisconnecting] = useState<BusinessConnection | null>(
     null,
   );
@@ -338,6 +353,13 @@ export function TelegramBusinessRows({
                   setApproving(connection);
                 }}
                 onVisibility={() => setChanging(connection)}
+                onPlan={planOpener(
+                  true,
+                  connection,
+                  connection.ownerLabel,
+                  teamName(connection.readerTeamId),
+                  setPlanning,
+                )}
                 onDisconnect={
                   canDisconnect
                     ? () => {
@@ -379,6 +401,12 @@ export function TelegramBusinessRows({
             });
             void refresh();
           }}
+        />
+      )}
+      {planning && (
+        <ConversationHandlingDialog
+          account={planning}
+          onClose={() => setPlanning(null)}
         />
       )}
       {changing && (

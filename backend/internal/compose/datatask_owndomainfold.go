@@ -37,6 +37,21 @@ func ownDomainFoldDataTask() datatask.Task {
 	}
 }
 
+// bookedOrganizersDataTask writes the host's address on the organizer row of a
+// meeting booked before the booking wrote it. Without it the meeting's organizer
+// is on no domain, and the meeting-notes read never opens its Docs.
+func bookedOrganizersDataTask() datatask.Task {
+	return datatask.Task{
+		ID: "core/1796735071_booked_organizers_addressed", Version: 1,
+		Title:    systemtext.Literal("datatask.title.core.1796735071_booked_organizers_addressed"),
+		Requires: []string{"core/1790401807", "core/1792909145"},
+		Steps: []datatask.Step{
+			foldStep("address_booked_organizers", "the booking writes the same host address on the organizer row it inserts, without a separate audit",
+				activities.AddressBookedOrganizersTx, activities.CountUnaddressedBookedOrganizers),
+		},
+	}
+}
+
 // foldStep runs one owning module's fold as a cursor-paged step.
 func foldStep(
 	name, unaudited string,

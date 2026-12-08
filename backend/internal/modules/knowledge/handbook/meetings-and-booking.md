@@ -76,7 +76,7 @@ A colleague's meeting that you were in but cannot change shows as **No outcome y
 Also called: mark a meeting held, meeting outcome, no-show, meeting happened.
 
 ### Where do my Google Meet notes and transcripts go?
-Margince links the notes and transcript that Google Meet adds to a calendar event to that meeting in Margince. Google adds them after the call, so they appear after the next calendar sync. A file someone attached to the event by hand is not linked. The history of the meeting shows **Meeting notes linked from the calendar**.
+Margince links the notes and transcript that Google Meet adds to a calendar event to that meeting in Margince. Google adds them after the call, so they appear after the next calendar sync. A file someone attached to the event by hand is not linked. This works the same for a meeting a guest booked on your booking page. The history of the meeting shows **Meeting notes linked from the calendar**.
 Also called: Gemini notes, meeting recording, Meet transcript, call notes.
 
 ### How do I see every meeting with a company?

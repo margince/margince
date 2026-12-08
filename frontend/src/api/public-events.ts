@@ -972,7 +972,7 @@ export interface components {
             kind: string;
             /** @description Which transport carried the message. Present when kind is `message`, and absent otherwise. Without this field a consumer could not tell a Telegram message from any other. Before ADR-0107 the `kind` field told them that. The envelope is additionalProperties:false, so the field must be named here to be sent at all. */
             channel_provider?: string;
-            /** @description The originating source system for capture ingestion or a trusted website note; absent on other direct logs. */
+            /** @description The originating source system for capture ingestion, a trusted website note or a business chat's reply task; absent on other direct logs. */
             source_system?: string;
             /** @description Canonical accepted website submission key, carried only by a website note. Consumers verify its stored provenance before routing. Contains no submission content. */
             website_submission_key?: string;

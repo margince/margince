@@ -225,7 +225,9 @@ const (
 	// Raised by 39 for the meeting delivery wake's job kind, worker and enqueue,
 	// which jobkinds_gen can only declare in this package. Its consumer is
 	// compose/meetingwake.
-	composeRootProductionLines = 234_420
+	// Raised by 27 where the disconnect retry's job and the chat reader
+	// handover, which both add wiring here, first meet.
+	composeRootProductionLines = 234_447
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

@@ -131,7 +131,7 @@ func (e *WorkflowEngine) gateAndApply(ctx context.Context, h workflow.Handler, e
 		// claiming a terminal run row over an infrastructure blip.
 		return err
 	}
-	if !decision.blocked {
+	if !decision.blocked && !handsWorkOnlyToReaders[h.Spec().Name] {
 		// The match-time AUDIENCE gate (audiencegate.go). The check above asks
 		// whether the owner's grants permit the action; this asks whether they
 		// may read the record it fired on, which no grant answers — an activity
