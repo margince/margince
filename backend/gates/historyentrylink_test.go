@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+//gate:kind parity H1
+
 package gates
 
 // A channel post links to one History entry by a query parameter. The server
@@ -17,6 +19,7 @@ import (
 const frontendHistoryEntry = "../frontend/src/lib/historyentry.ts"
 
 func TestTheHistoryEntryParametersAreSpelledAlikeOnBothSides(t *testing.T) {
+	t.Parallel()
 	source := readFiscalSource(t, frontendHistoryEntry)
 	for name, server := range map[string]string{"ENTRY_PARAM": mailcopy.HistoryEntryParam, "CHANGE_PARAM": mailcopy.HistoryChangeParam} {
 		found := regexp.MustCompile(`export const ` + name + ` = "([^"]+)"`).FindStringSubmatch(source)
