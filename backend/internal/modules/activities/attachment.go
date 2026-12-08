@@ -163,14 +163,16 @@ func changeableAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID) (st
 	return entityType, auth.RefuseArchived(ctx, tx, "attachment", id)
 }
 
-// lockLiveAttachment locks a file and answers Archived for one archived since
-// changeableAttachmentParent read it.
-func lockLiveAttachment(ctx context.Context, tx pgx.Tx, id ids.UUID) (storekit.RowLock, error) {
+// lockChangeableAttachment locks a file and admits the change again under the
+// lock. A chat filing may have moved the file to another record since the first
+// check, so the gates, the write and its event all take the locked parent.
+func lockChangeableAttachment(ctx context.Context, tx pgx.Tx, id ids.UUID) (storekit.RowLock, string, error) {
 	lock, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.IncludeArchived)
 	if err != nil {
-		return storekit.RowLock{}, err
+		return storekit.RowLock{}, "", err
 	}
-	return lock, auth.RefuseArchived(ctx, tx, "attachment", id)
+	entityType, err := changeableAttachmentParent(ctx, tx, id)
+	return lock, entityType, err
 }
 
 func resolveParentOf(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action, held bool) (string, error) {
