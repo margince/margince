@@ -232,10 +232,10 @@ func (r *sendMessageResolver) Guards(ctx context.Context, cmd SendMessageCommand
 			Guidance: "reply on the channel the conversation was held on",
 		}
 	}
-	// A linked business account's chat is read here and answered in the
-	// provider's app. The send refuses it at execution, which costs the approval.
-	if err := connector.RefuseCaptureOnlyThread(anchor.ChannelProvider, anchor.ThreadKey); err != nil {
-		return &BadArgsError{Cause: err, Guidance: "reply in the provider's own app, since this conversation belongs to a linked business account"}
+	// An agent never writes as a business account: it drafts, and a member of
+	// the reader team sends. The send refuses it too, which would cost the approval.
+	if err := connector.AllowChannelSend(connector.PurposeReply, anchor.ChannelProvider, anchor.ThreadKey, connector.SendStanding{}); err != nil {
+		return &BadArgsError{Cause: err, Guidance: businessChatGuidance(err)}
 	}
 	// Refused HERE rather than at execution, and the timing is the point: this
 	// runs before staging, and staging costs the human the one-shot approval
@@ -250,4 +250,13 @@ func (r *sendMessageResolver) Guards(ctx context.Context, cmd SendMessageCommand
 		}
 	}
 	return nil
+}
+
+// businessChatGuidance tells the agent what it may still do about a business
+// conversation it may not send into.
+func businessChatGuidance(refusal error) string {
+	if _, readOnly := errors.AsType[*connector.CaptureOnlyConversationError](refusal); readOnly {
+		return "reply in the provider's own app, since this conversation belongs to a linked business account"
+	}
+	return "draft the reply for the user; a member of the account's reader team sends it from Margince"
 }

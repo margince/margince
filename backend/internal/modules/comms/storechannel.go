@@ -54,6 +54,9 @@ type StageChannelInput struct {
 	// mail's RFC822 anchor because both name the message being replied to, each
 	// in the vocabulary of its own transport.
 	ReplyTo string
+	// ConnectionID is the business account's seat a reply goes out as; zero
+	// sends from the workspace's own bot.
+	ConnectionID ids.UUID
 }
 
 // ErrNoChannelRecipient marks a channel delivery staged with nobody to reach.
@@ -99,13 +102,16 @@ func (s *Store) StageChannelTx(ctx context.Context, tx pgx.Tx, in StageChannelIn
 		  (id, activity_id, user_id, provider, channel_user_id,
 		   body, consent_purpose, in_reply_to,
 		   message_id, recipients, cc, subject, references_chain,
-		   status, created_at, attachments)
-		VALUES ($1, $2, $3, $4, $5,
-		        $6, $7, NULLIF($8,''),
+		   status, created_at, attachments, connection_id)
+		VALUES (@id, @activity, @user, @provider, @recipient,
+		        @body, @purpose, NULLIF(@reply_to, ''),
 		        NULL, NULL, NULL, NULL, NULL,
-		        'pending', $9, $10)`,
-		id, in.ActivityID, userID, in.Provider, in.Recipient.ChannelUserID,
-		in.Body, in.ConsentPurpose, in.ReplyTo, s.now().UTC(), files); err != nil {
+		        'pending', @created, @files, @connection)`,
+		pgx.StrictNamedArgs{
+			"id": id, "activity": in.ActivityID, "user": userID, "provider": in.Provider,
+			"recipient": in.Recipient.ChannelUserID, "body": in.Body, "purpose": in.ConsentPurpose,
+			"reply_to": in.ReplyTo, "created": s.now().UTC(), "files": files, "connection": nullableID(in.ConnectionID),
+		}); err != nil {
 		return ids.UUID{}, fmt.Errorf("comms: staging channel delivery: %w", err)
 	}
 	return id, nil

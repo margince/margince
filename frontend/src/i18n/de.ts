@@ -8929,6 +8929,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "whoCanSee.emails.company":
     "E-Mails zu diesem Unternehmen haben ihre eigene Zielgruppe. Öffne eine E-Mail im Verlauf, um zu sehen, wer sie lesen kann.",
   "compose.reply": "Antworten",
+  "compose.businessReply.not_reader":
+    "Nur das Team, das dieses Geschäftskonto liest, kann als dieses Konto antworten.",
+  "compose.businessReply.needs_human":
+    "Ein Assistent kann diese Antwort entwerfen, senden muss sie ein Mensch.",
+  "compose.businessReply.no_reply_right":
+    "Der Kontoinhaber erlaubt keine Antworten von hier. Antworte in der Messaging-App.",
+  "compose.businessReply.window_closed":
+    "Die Zeit für eine Antwort von hier ist abgelaufen. Antworte in der Messaging-App.",
+  "compose.businessReply.account_offline":
+    "Dieses Geschäftskonto ist nicht verbunden, daher kann keine Antwort in seinem Namen gesendet werden.",
   "invitation.answer.label": "Auf die Einladung antworten",
   "invitation.answer.accepted": "Zusagen",
   "invitation.answer.tentative": "Vielleicht",

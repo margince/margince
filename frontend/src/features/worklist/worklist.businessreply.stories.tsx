@@ -46,3 +46,20 @@ export const LatestCustomerMessage: Story = {
   },
   render: ({ item }) => <BusinessReplyLine item={item} href={rowHref(item)} />,
 };
+
+export const TelegramReplyWindowClosed: Story = {
+  args: {
+    item: {
+      ...LatestCustomerMessage.args.item,
+      business_reply: {
+        provider: "telegram",
+        account: "Sales desk",
+        received_at: "2026-11-28T09:15:00Z",
+        thread_key: "telegram:biz:880001:990001",
+        preview: "Can we move the delivery to Thursday?",
+        reply: { anchor_id: "demo-message", refusal: "window_closed" },
+      },
+    },
+  },
+  render: ({ item }) => <BusinessReplyLine item={item} href={rowHref(item)} />,
+};

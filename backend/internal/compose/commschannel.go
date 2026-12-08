@@ -36,6 +36,7 @@ import (
 // *capture.Registry is the only implementation the product ships.
 type channelSenders interface {
 	ChannelSenderFor(ctx context.Context, provider string) (connector.MessageSender, connector.Auth, error)
+	BusinessReplySenderFor(ctx context.Context, user ids.UserID, network string, seat ids.UUID) (connector.MessageSender, connector.Auth, error)
 }
 
 var _ channelSenders = (*capture.Registry)(nil)
@@ -63,7 +64,27 @@ func (r commsResolver) ResolveChannel(ctx context.Context, userID ids.UserID, pr
 	if transport, supplied := r.composed.unitTransport(provider); supplied {
 		return r.resolveUnitChannel(ctx, userID, transport)
 	}
-	sender, auth, err := r.channels.ChannelSenderFor(ctx, provider)
+	return channelAnswer(r.channels.ChannelSenderFor(ctx, provider))
+}
+
+// ResolveBusinessChannel resolves the business account a reply goes out as.
+// A sender who left the account's reader team since staging is the shared
+// mailbox's refusal, and parks the reply.
+//
+//nolint:ireturn // implements comms.BusinessChannelResolver, whose contract returns the optional connector.MessageSender seam
+func (r commsResolver) ResolveBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID) (connector.MessageSender, connector.Auth, error) {
+	sender, auth, err := r.channels.BusinessReplySenderFor(ctx, userID, provider, seat)
+	if errors.Is(err, capture.ErrNotAccountReader) {
+		return nil, nil, fmt.Errorf("%w: %w", comms.ErrNotMailboxReader, err)
+	}
+	return channelAnswer(sender, auth, err)
+}
+
+// channelAnswer translates capture's three deployment facts into the
+// delivery's; every other error is a failure to get an answer.
+//
+//nolint:ireturn // passes through the optional connector.MessageSender seam
+func channelAnswer(sender connector.MessageSender, auth connector.Auth, err error) (connector.MessageSender, connector.Auth, error) {
 	switch {
 	case errors.Is(err, capture.ErrNoConnection):
 		return nil, nil, fmt.Errorf("%w: %w", comms.ErrNoMailbox, err)

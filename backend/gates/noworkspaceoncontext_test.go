@@ -93,14 +93,15 @@ func workspaceOnContextFindings(fset *token.FileSet, file *ast.File, waived func
 // contextIDReaders are the functions that legitimately read an id from a
 // context: the trace ids of one operation. None of them names a company.
 var contextIDReaders = gatekit.Waive(map[string]string{
-	"CorrelationID":   "the trace id of one operation",
-	"CausationEvent":  "the event that caused one operation",
-	"AgentRunID":      "the agent run an operation belongs to",
-	"SendingHuman":    "the human a send acts for",
-	"ReleasedBy":      "the approver who released a staged change",
-	"chatSeatOf":      "the seat a chat call acts for",
-	"seatMailboxTx":   "the mailbox of a seat, read from a context the caller built",
-	"sharedMailboxOf": "the shared mailbox a call acts on",
+	"CorrelationID":        "the trace id of one operation",
+	"CausationEvent":       "the event that caused one operation",
+	"AgentRunID":           "the agent run an operation belongs to",
+	"SendingHuman":         "the human a send acts for",
+	"ReleasedBy":           "the approver who released a staged change",
+	"chatSeatOf":           "the seat a chat call acts for",
+	"adoptedBusinessReply": "the sent reply one capture's message was found to copy",
+	"seatMailboxTx":        "the mailbox of a seat, read from a context the caller built",
+	"sharedMailboxOf":      "the shared mailbox a call acts on",
 })
 
 var companyWords = []string{"workspace", "company", "installation", "tenant"}

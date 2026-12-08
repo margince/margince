@@ -15,18 +15,22 @@ import (
 
 func TestAReplyIntoABusinessAccountsChatIsRefusedBeforeItIsStaged(t *testing.T) {
 	id := ids.NewV7()
-	reply := func(threadKey string) error {
-		fields := `{"kind":"message","channel_provider":"telegram","thread_key":"` + threadKey + `"}`
+	reply := func(provider, threadKey string) error {
+		fields := `{"kind":"message","channel_provider":"` + provider + `","thread_key":"` + threadKey + `"}`
 		call := NewSendMessageCall(oneRecord(datasource.EntityActivity, id, fields, 1),
-			channelProviderSet{"telegram": true}, nil, SendMessageCommand{ActivityID: id, Body: "hello"})
+			channelProviderSet{"telegram": true, "whatsapp": true}, nil, SendMessageCommand{ActivityID: id, Body: "hello"})
 		return call.Guards(context.Background())
 	}
 
-	var refused *connector.CaptureOnlyConversationError
-	if err := reply("telegram:biz:880001:990001"); !errors.As(err, &refused) {
-		t.Fatalf("a reply on a business account's thread is refused with %v, want the capture-only conversation error", err)
+	var needsHuman *connector.BusinessReplyRefusedError
+	if err := reply("telegram", "telegram:biz:880001:990001"); !errors.As(err, &needsHuman) || needsHuman.Reason != connector.BusinessReplyNeedsHuman {
+		t.Fatalf("an agent's reply into a Telegram Business chat is refused with %v, want the needs-a-person refusal", err)
 	}
-	if err := reply("telegram:42:990001"); err != nil {
+	var readOnly *connector.CaptureOnlyConversationError
+	if err := reply("whatsapp", "whatsapp:biz:880001:990001"); !errors.As(err, &readOnly) {
+		t.Fatalf("a reply into a WhatsApp business chat is refused with %v, want the capture-only conversation error", err)
+	}
+	if err := reply("telegram", "telegram:42:990001"); err != nil {
 		t.Fatalf("a reply on the bot's own thread is refused: %v", err)
 	}
 }

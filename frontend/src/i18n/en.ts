@@ -8895,6 +8895,16 @@ export const en = {
   "whoCanSee.emails.company":
     "Emails filed to this company have their own audience. Open an email in the timeline to see who can read it.",
   "compose.reply": "Reply",
+  "compose.businessReply.not_reader":
+    "Only the team that reads this business account can reply as it.",
+  "compose.businessReply.needs_human":
+    "An assistant can draft this reply, but a member of the account’s team sends it.",
+  "compose.businessReply.no_reply_right":
+    "The account owner has not allowed replies from here. Answer in the messaging app.",
+  "compose.businessReply.window_closed":
+    "The time to reply from here has run out. Answer in the messaging app.",
+  "compose.businessReply.account_offline":
+    "This business account is not connected, so no reply can go out as it.",
   "invitation.answer.label": "Answer the invitation",
   "invitation.answer.accepted": "Accept",
   "invitation.answer.tentative": "Maybe",

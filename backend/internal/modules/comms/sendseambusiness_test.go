@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package comms
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+)
+
+// credentialSender is the channel provider boundary, recording the credential each message went out with.
+type credentialSender struct{ sentWith []string }
+
+func (c *credentialSender) SendMessage(_ context.Context, auth connector.Auth, _ connector.ChannelMessage) (connector.SendReceipt, error) {
+	c.sentWith = append(c.sentWith, string(auth))
+	return connector.SendReceipt{ProviderMessageID: channelReceiptID}, nil
+}
+
+// businessResolver sends as a linked account and records which one it was asked for.
+type businessResolver struct {
+	fakeResolver
+	asked ids.UUID
+}
+
+func (b *businessResolver) ResolveBusinessChannel(_ context.Context, _ ids.UserID, _ string, seat ids.UUID) (connector.MessageSender, connector.Auth, error) {
+	b.asked = seat
+	return b.channel, connector.Auth("account-link"), nil
+}
+
+func sendThrough(t *testing.T, d *Dispatcher, del Delivery) {
+	t.Helper()
+	seam, err := d.channelSeam(context.Background(), del)
+	if err != nil {
+		t.Fatal(err)
+	}
+	direct := func(ctx context.Context, send func(context.Context) (connector.SendReceipt, error)) (connector.SendReceipt, error) {
+		return send(ctx)
+	}
+	if _, err := seam.transmit(context.Background(), nil, direct); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAReplyNamingAnAccountGoesOutAsThatAccount(t *testing.T) {
+	seat := ids.NewV7()
+	wire := &credentialSender{}
+	res := &businessResolver{fakeResolver: fakeResolver{channel: wire}}
+	d := &Dispatcher{resolver: res}
+	sendThrough(t, d, Delivery{Provider: "telegram", ConnectionID: &seat})
+	sendThrough(t, d, Delivery{Provider: "telegram"})
+	if res.asked != seat || len(wire.sentWith) != 2 || wire.sentWith[0] != "account-link" || wire.sentWith[1] != "bot-token" {
+		t.Fatalf("sent with %q for account %s, want the account's link for %s and then the bot", wire.sentWith, res.asked, seat)
+	}
+}
+
+func TestAnInstallationThatSendsAsNoAccountParksTheReply(t *testing.T) {
+	seat := ids.NewV7()
+	d := &Dispatcher{resolver: fakeResolver{channel: &credentialSender{}}}
+	_, err := d.channelSeam(context.Background(), Delivery{Provider: "telegram", ConnectionID: &seat})
+	if !errors.Is(err, ErrCannotSend) {
+		t.Fatalf("resolve = %v, want ErrCannotSend rather than the bot", err)
+	}
+}

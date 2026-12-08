@@ -70,6 +70,9 @@ func FileChatMessage(
 	if err != nil {
 		return datasource.EntityRef{}, err
 	}
+	if !route.held && isBusinessReplyMessage(binding, route.msg) {
+		ctx = withBusinessEcho(ctx, binding, route.msg, rec.ThreadKey)
+	}
 	ref, err := sink.Upsert(ctx, rec)
 	if err != nil {
 		return ref, err

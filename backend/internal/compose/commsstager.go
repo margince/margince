@@ -293,6 +293,7 @@ func (s commsStager) StageChannelTx(ctx context.Context, tx pgx.Tx, in activitie
 		Body:           in.Body,
 		Attachments:    commsFiles(in.Attachments),
 		ConsentPurpose: in.ConsentPurpose,
+		ConnectionID:   in.Account,
 	})
 	if err != nil {
 		return err

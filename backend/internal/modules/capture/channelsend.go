@@ -26,6 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -277,4 +278,44 @@ func (r *Registry) liveChannelBindings(ctx context.Context, provider string) ([]
 		return nil, fmt.Errorf("capture: resolving the sending channel connection: %w", err)
 	}
 	return bindings, nil
+}
+
+// ErrNotAccountReader refuses a send as a business account by a seat that is
+// no longer a live member of the account's reader team.
+var ErrNotAccountReader = errors.New("capture: the sender no longer reads this business account")
+
+// businessReplyLinks are the link providers a reply into a network's business
+// conversation goes out through.
+var businessReplyLinks = map[string]string{"telegram": telegram.BusinessProvider}
+
+// BusinessReplySenderFor resolves the sender of a reply into a business
+// conversation of network, as the account seat holds. It asks again whether
+// user reads the account, because a team change may have committed since the
+// reply was staged.
+//
+//nolint:ireturn // half of comms.BusinessChannelResolver, whose contract returns the optional connector.MessageSender seam
+func (r *Registry) BusinessReplySenderFor(ctx context.Context, user ids.UserID, network string, seat ids.UUID) (connector.MessageSender, connector.Auth, error) {
+	linkProvider, ok := businessReplyLinks[network]
+	if !ok {
+		return nil, nil, fmt.Errorf("capture: %s business conversations take no reply: %w", network, ErrConnectorCannotSend)
+	}
+	var link ids.UUID
+	var reader bool
+	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT link.id, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`
+			FROM channel_connection link JOIN capture_connection seat ON seat.id = link.seat_id
+			WHERE link.seat_id = @seat AND link.provider = @link_provider AND link.archived_at IS NULL
+			ORDER BY link.created_at DESC, link.id DESC LIMIT 1`,
+			pgx.StrictNamedArgs{"user": user.UUID, "seat": seat, "link_provider": linkProvider}).Scan(&link, &reader)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, fmt.Errorf("capture: the business account has no link: %w", ErrNoConnection)
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("capture: reading the business account a reply goes out as: %w", err)
+	}
+	if !reader {
+		return nil, nil, ErrNotAccountReader
+	}
+	return r.ChatSenders().For(ctx, linkProvider, link)
 }

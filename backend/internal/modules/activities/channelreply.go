@@ -93,6 +93,9 @@ func (s *Store) prepareChannelReply(
 	if err != nil {
 		return outboundChannelMessage{}, err
 	}
+	if conversation.business != nil {
+		entity = conversation.business.entity
+	}
 	// Files resolve to snapshots under the sender's own read gate. One that
 	// cannot be resolved refuses the whole reply, so none goes with fewer files.
 	files, err := s.PreviewSendAttachments(ctx, in.AttachmentIDs)
@@ -115,11 +118,18 @@ func (s *Store) stageChannelReplyTx(
 	if err := auth.EnsureActivityContentVisible(ctx, tx, message.anchorID.UUID); err != nil {
 		return crmcontracts.Activity{}, err
 	}
+	business := message.conversation.business
+	if err := business.lockLinkTx(ctx, tx); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	sent, _, err := logActivityInTx(ctx, tx, message.activity())
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	return sent, stager.StageChannelTx(ctx, tx, message.delivery(ids.From[ids.ActivityKind](ids.UUID(sent.Id))))
+	if err := stager.StageChannelTx(ctx, tx, message.delivery(ids.From[ids.ActivityKind](ids.UUID(sent.Id)))); err != nil {
+		return crmcontracts.Activity{}, err
+	}
+	return sent, s.settleBusinessReplyTx(ctx, tx, business, ids.UUID(sent.Id), sent.OccurredAt)
 }
 
 // answerChannelRefusal is answerRefusal for a channel reply. A consent refusal

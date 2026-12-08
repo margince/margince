@@ -314,7 +314,7 @@ Find what the account's row under **Telegram Business accounts** shows in the ta
 | **Delayed** | Messages arrive but nothing has been filed for 10 minutes. The background worker may not be running | Check **System health**. Received messages wait until the worker runs |
 | "already reads this account" when you approve | The account was approved before with another team | Approve with that team, then use **Change who reads** |
 | **Withheld** or "Content for participants only" on a message | You are not in the team that reads the account | Join that team, or change who reads |
-| No reply box on a business chat | Margince only reads these chats | Reply in the Telegram app |
+| **Reply** is off on a business chat | It says why: you are not in the reader team, the owner gave the bot no right to reply, or the customer last wrote more than 24 hours ago | Reply in the Telegram app, or see [Can I reply from Margince?](connecting-whatsapp-and-zalo.md#can-i-reply-from-margince) |
 
 Also called: Telegram Business not working, messages missing, account not showing.
 

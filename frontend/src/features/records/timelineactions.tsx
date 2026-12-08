@@ -111,6 +111,7 @@ export function RowAnswerActions({
         contact={contact}
         contentWithheld={activity.content_state === "withheld"}
         invitation={activity.email_summary?.calendar_invitation}
+        businessReply={activity.business_reply}
       />
       {activity.invitation_status && activity.content_state !== "withheld" && (
         <Button

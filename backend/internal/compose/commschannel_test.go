@@ -32,6 +32,10 @@ func (s stubChannelSenders) ChannelSenderFor(context.Context, string) (connector
 	return s.sender, connector.Auth("bot-token"), s.err
 }
 
+func (s stubChannelSenders) BusinessReplySenderFor(context.Context, ids.UserID, string, ids.UUID) (connector.MessageSender, connector.Auth, error) {
+	return s.sender, connector.Auth("bot-token"), s.err
+}
+
 type stubChannelSender struct{}
 
 func (stubChannelSender) SendMessage(context.Context, connector.Auth, connector.ChannelMessage) (connector.SendReceipt, error) {
@@ -73,6 +77,26 @@ func TestChannelResolverTranslatesOnlyTheDeploymentFacts(t *testing.T) {
 				t.Fatalf("a fault was translated into a parking sentinel: %v", err)
 			}
 		})
+	}
+}
+
+func TestABusinessReplyFromASeatThatLeftTheReaderTeamParks(t *testing.T) {
+	for _, tc := range []struct {
+		from, want error
+	}{
+		{capture.ErrNotAccountReader, comms.ErrNotMailboxReader},
+		{capture.ErrNoConnection, comms.ErrNoMailbox},
+		{capture.ErrConnectorCannotSend, comms.ErrCannotSend},
+	} {
+		r := commsResolver{channels: stubChannelSenders{err: tc.from}}
+		_, _, err := r.ResolveBusinessChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram, ids.NewV7())
+		if !errors.Is(err, tc.want) || !errors.Is(err, tc.from) {
+			t.Errorf("ResolveBusinessChannel on %v = %v, want %v carrying its cause", tc.from, err, tc.want)
+		}
+	}
+	r := commsResolver{channels: stubChannelSenders{sender: stubChannelSender{}}}
+	if sender, _, err := r.ResolveBusinessChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram, ids.NewV7()); err != nil || sender == nil {
+		t.Fatalf("a reader's business reply resolved %v, %v", sender, err)
 	}
 }
 

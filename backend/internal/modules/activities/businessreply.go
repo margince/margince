@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package activities
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+)
+
+// businessReplyWindow is how long after the customer's last message the
+// network still takes a reply sent for a business account.
+const businessReplyWindow = 24 * time.Hour
+
+// businessReply is what a reply sent as a linked business account needs
+// beyond an ordinary channel reply. It names the link the reply goes out
+// through, the seat whose team may use it, and the customer.
+type businessReply struct {
+	provider, threadKey            string
+	link, seat, readerTeam, entity ids.UUID
+	customerKeys                   []string
+	// held is a seat whose messages only its reader team reads.
+	held        bool
+	live        bool
+	mayReply    bool
+	reader      bool
+	lastInbound *time.Time
+}
+
+// windowClosesAt is when the network stops taking a reply, nil when the
+// customer never wrote into this conversation.
+func (b businessReply) windowClosesAt() *time.Time {
+	if b.lastInbound == nil {
+		return nil
+	}
+	return new(b.lastInbound.Add(businessReplyWindow))
+}
+
+// standing is this reply's side of connector.AllowChannelSend.
+func (b businessReply) standing(sender principal.Principal, now time.Time) connector.SendStanding {
+	closes := b.windowClosesAt()
+	return connector.SendStanding{
+		SenderIsHuman:      sender.Type == principal.PrincipalHuman,
+		SenderReadsAccount: b.reader,
+		AccountLive:        b.live,
+		AccountMayReply:    b.mayReply,
+		WindowOpen:         closes != nil && now.Before(*closes),
+	}
+}
+
+// noID stands in for a link, seat or team the conversation has none of.
+const noID = "'00000000-0000-0000-0000-000000000000'::uuid"
+
+// businessReplyFactsSQL reads one business conversation's link through the
+// message that names it, or else the latest message of its thread that does.
+// A thread filed before links were recorded names none: its account reads as
+// not connected.
+var businessReplyFactsSQL = `
+	WITH anchor AS (
+	  SELECT coalesce(m.business_chat_link_id, (SELECT t.business_chat_link_id FROM activity t
+	           WHERE t.thread_key = m.thread_key AND t.business_chat_link_id IS NOT NULL AND t.kind = 'message'
+	           ORDER BY t.occurred_at DESC, t.id DESC LIMIT 1)) AS link_id, m.thread_key, m.channel_provider
+	    FROM activity m WHERE m.id = @anchor_id)
+	SELECT coalesce(anchor.channel_provider, ''), coalesce(anchor.thread_key, ''),
+	       coalesce(account.id, ` + noID + `), coalesce(seat.id, ` + noID + `), coalesce(seat.reader_team_id, ` + noID + `),
+	       coalesce(` + storekit.ChannelEntitySQL("account") + `, ` + noID + `),
+	       coalesce((SELECT k.business_chat_customer_keys FROM activity k
+	          WHERE k.thread_key = anchor.thread_key AND k.business_chat_link_id = account.id
+	            AND k.business_chat_customer_keys IS NOT NULL AND k.kind = 'message'
+	          ORDER BY (k.direction = 'inbound') DESC, k.occurred_at DESC, k.id DESC LIMIT 1), '{}'),
+	       seat.mail_posture IS DISTINCT FROM 'shared',
+	       coalesce(account.status = 'connected' AND account.archived_at IS NULL, false),
+	       coalesce(account.business_can_reply IS DISTINCT FROM false, false),
+	       %s,
+	       (SELECT max(i.occurred_at) FROM activity i
+	         WHERE i.thread_key = anchor.thread_key AND i.kind = 'message' AND i.direction = 'inbound')
+	  FROM anchor LEFT JOIN channel_connection account ON account.id = anchor.link_id
+	  LEFT JOIN capture_connection seat ON seat.id = account.seat_id`
+
+// readBusinessReplyTx reads the business conversation an anchor belongs to,
+// and sender's standing in it. A missing anchor reads as no conversation.
+func readBusinessReplyTx(ctx context.Context, tx pgx.Tx, anchor ids.UUID, sender ids.UUID) (businessReply, error) {
+	var b businessReply
+	query := fmt.Sprintf(businessReplyFactsSQL, auth.SeatReadsSharedMailboxSQL("seat", "@sender::uuid"))
+	err := tx.QueryRow(ctx, query, pgx.StrictNamedArgs{"anchor_id": anchor, "sender": sender}).Scan(
+		&b.provider, &b.threadKey, &b.link, &b.seat, &b.readerTeam, &b.entity, &b.customerKeys,
+		&b.held, &b.live, &b.mayReply, &b.reader, &b.lastInbound)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return businessReply{}, nil
+	}
+	if err != nil {
+		return businessReply{}, fmt.Errorf("activities: reading the business account a reply goes out as: %w", err)
+	}
+	return b, nil
+}
+
+// resolveBusinessConversation answers who a reply into a business thread
+// goes to and through which link, or why it may not go. The customer is the
+// conversation itself: the network addresses the chat, not a contact.
+func (s *Store) resolveBusinessConversation(ctx context.Context, tx pgx.Tx, anchorID ids.ActivityID, provider string, out *channelConversation) error {
+	sender, err := storekit.Actor(ctx)
+	if err != nil {
+		return err
+	}
+	reply, err := readBusinessReplyTx(ctx, tx, anchorID.UUID, sender.UserID)
+	if err != nil {
+		return err
+	}
+	if err := connector.AllowChannelSend(connector.PurposeReply, provider, out.threadKey, reply.standing(sender, s.now())); err != nil {
+		return err
+	}
+	_, customer, _ := connector.BusinessConversation(provider, out.threadKey)
+	out.recipient = connector.ChannelIdentity{Provider: provider, ChannelUserID: customer}
+	out.business = &reply
+	return nil
+}
+
+func (b *businessReply) linkID() *ids.UUID {
+	if b == nil {
+		return nil
+	}
+	return &b.link
+}
+
+func (b *businessReply) keys() []string {
+	if b == nil {
+		return nil
+	}
+	return b.customerKeys
+}
+
+func (b *businessReply) seatID() ids.UUID {
+	if b == nil {
+		return ids.Nil
+	}
+	return b.seat
+}
+
+// audience keeps a reply as private as the conversation it answers: a held
+// seat's messages are read by its reader team alone.
+func (b *businessReply) audience() []AudienceMember {
+	if b == nil || !b.held || b.readerTeam.IsZero() {
+		return nil
+	}
+	return []AudienceMember{{SubjectType: "team", SubjectID: b.readerTeam}}
+}
+
+// lockLinkTx holds the account's link connected while the reply is written:
+// a disconnect closes the account's work and waits for this transaction.
+func (b *businessReply) lockLinkTx(ctx context.Context, tx pgx.Tx) error {
+	if b == nil {
+		return nil
+	}
+	var live bool
+	err := tx.QueryRow(ctx, `SELECT status = 'connected' AND archived_at IS NULL FROM channel_connection
+		WHERE id = @chat_link FOR SHARE`, pgx.StrictNamedArgs{businessChatLinkArg: b.link}).Scan(&live)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("activities: locking the business account a reply goes out as: %w", err)
+	}
+	if !live {
+		return &connector.BusinessReplyRefusedError{Reason: connector.BusinessReplyAccountOffline}
+	}
+	return nil
+}
+
+// settleBusinessReplyTx closes the conversation's reply task in the
+// transaction that records the reply. SettleBusinessChat does the same for a
+// reply the account's owner sent from the provider's app.
+func (s *Store) settleBusinessReplyTx(ctx context.Context, tx pgx.Tx, b *businessReply, sent ids.UUID, at time.Time) error {
+	if b == nil || len(b.customerKeys) == 0 {
+		return nil
+	}
+	if err := storekit.WaitThreadKeysTx(ctx, tx, []string{businessReplyLockKey(b.link)}); err != nil {
+		return err
+	}
+	msg := businessChatMessage{link: b.link, id: sent, keys: b.customerKeys, direction: connector.DirectionOutbound, at: at}
+	if err := readBusinessCustomerAliases(ctx, tx, &msg); err != nil {
+		return err
+	}
+	return s.settleBusinessChatTx(principal.SystemActing(ctx, businessReplyActor), tx, msg)
+}
+
+// AdoptBusinessReplyEchoTx files a sent business reply under the natural key
+// of the account's own copy of it. The copy then replays onto the reply, and
+// the conversation holds the message once. It answers whether the reply holds
+// that key.
+func AdoptBusinessReplyEchoTx(ctx context.Context, tx pgx.Tx, reply ids.ActivityID, key connector.NaturalKey) (bool, error) {
+	var held string
+	err := tx.QueryRow(ctx, `SELECT coalesce(source_system || ':' || source_id, '') FROM activity
+		WHERE id = @reply_id AND kind = 'message' AND direction = 'outbound' AND business_chat_link_id IS NOT NULL
+		  AND archived_at IS NULL AND restricted_at IS NULL
+		FOR UPDATE`, pgx.StrictNamedArgs{"reply_id": reply}).Scan(&held)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("activities: reading the business reply a copy belongs to: %w", err)
+	}
+	if held != "" {
+		return held == key.SourceSystem+":"+key.SourceID, nil
+	}
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	if _, err := sp.Exec(ctx, `UPDATE activity SET source_system = @echo_system, source_id = @echo_id WHERE id = @reply_id AND archived_at IS NULL`,
+		pgx.StrictNamedArgs{"reply_id": reply, "echo_system": key.SourceSystem, "echo_id": key.SourceID}); err != nil {
+		if rbErr := sp.Rollback(ctx); rbErr != nil {
+			return false, errors.Join(err, rbErr)
+		}
+		// The copy was filed first: it keeps the key, and the reply stays as sent.
+		if storekit.IsUniqueViolation(err) {
+			return false, nil
+		}
+		return false, fmt.Errorf("activities: filing a business reply under its copy's key: %w", err)
+	}
+	if err := sp.Commit(ctx); err != nil {
+		return false, err
+	}
+	return true, auditIdentityReKey(ctx, tx, reply, "", key.SourceID)
+}

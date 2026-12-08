@@ -249,6 +249,14 @@ type ReplyRechecker interface {
 	RecheckReply(ctx context.Context, userID ids.UserID, connection ids.UUID) error
 }
 
+// BusinessChannelResolver is the optional half of a ConnectionResolver that
+// sends as a linked business account. It answers only while userID is in the
+// account's reader team and the account's link may still reply. A user who
+// left the team since staging gets ErrNotMailboxReader.
+type BusinessChannelResolver interface {
+	ResolveBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID) (connector.MessageSender, connector.Auth, error)
+}
+
 // consentRecipients is every subject this delivery reaches, in the vocabulary
 // the suppression gate answers about. It is the ONE place a delivery's shape is
 // read on the way to that gate, which is what lets the dispatcher ask the same

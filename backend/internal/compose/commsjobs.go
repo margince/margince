@@ -233,7 +233,10 @@ type commsResolver struct {
 	composed *Extensions
 }
 
-var _ comms.ConnectionResolver = commsResolver{}
+var (
+	_ comms.ConnectionResolver      = commsResolver{}
+	_ comms.BusinessChannelResolver = commsResolver{}
+)
 
 //nolint:ireturn // implements comms.ConnectionResolver, whose contract returns the optional connector.EmailSender seam
 func (r commsResolver) Resolve(ctx context.Context, userID ids.UserID, provider string, connection *ids.UUID) (connector.EmailSender, connector.Auth, []string, error) {

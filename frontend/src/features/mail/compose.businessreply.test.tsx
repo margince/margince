@@ -1,0 +1,97 @@
+/** @vitest-environment happy-dom */
+import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { en as englishCopy } from "../../i18n/en";
+import { ChannelReplyAction } from "./compose";
+import {
+  type Activity,
+  activity202,
+  jsonResponse,
+  render,
+  stubRoutes,
+} from "./compose.testkit";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+type BusinessReply = NonNullable<Activity["business_reply"]>;
+
+const CHAT: Activity = {
+  ...activity202,
+  id: "a-chat",
+  kind: "message",
+  channel_provider: "telegram",
+  thread_key: "telegram:biz:880001:990001",
+  direction: "inbound",
+  body: "Do you deliver on Saturday?",
+  links: [{ entity_type: "contact", entity_id: "p-1" }],
+};
+
+function requested(): string[] {
+  return vi
+    .mocked(fetch)
+    .mock.calls.map(([input]) =>
+      String(input instanceof Request ? input.url : input),
+    );
+}
+
+function draw(rowId: string, businessReply: BusinessReply) {
+  stubRoutes({
+    "GET /activities/a-chat": () => jsonResponse(CHAT),
+  });
+  return render(
+    <ChannelReplyAction
+      activityId={rowId}
+      kind={rowId === CHAT.id ? "message" : "task"}
+      channelProvider="telegram"
+      entityType="contact"
+      entityId="p-1"
+      contactId="p-1"
+      businessReply={businessReply}
+    />,
+  );
+}
+
+describe("a reply into a linked business chat", () => {
+  it.each([
+    "not_reader",
+    "needs_human",
+    "no_reply_right",
+    "window_closed",
+    "account_offline",
+  ] as const)(
+    "stays visible and says why when it is refused: %s",
+    async (refusal) => {
+      draw(CHAT.id, { anchor_id: CHAT.id, refusal });
+
+      const reply = await screen.findByRole("button", { name: "Reply" });
+      expect(reply.hasAttribute("disabled")).toBe(true);
+      expect(
+        screen.getByText(englishCopy[`compose.businessReply.${refusal}`]),
+      ).toBeTruthy();
+    },
+  );
+
+  it("offers the reply without asking whether the bot reaches the customer, and anchors it on the offered message", async () => {
+    const user = userEvent.setup();
+    draw("a-task", { anchor_id: CHAT.id });
+
+    const reply = await screen.findByRole("button", { name: "Reply" });
+    expect(requested().some((url) => url.includes("/contacts/p-1"))).toBe(
+      false,
+    );
+    await user.click(reply);
+
+    await screen.findByRole("dialog");
+    expect(requested().some((url) => url.includes("/activities/a-chat"))).toBe(
+      true,
+    );
+    expect(requested().some((url) => url.includes("/activities/a-task"))).toBe(
+      false,
+    );
+  });
+});
