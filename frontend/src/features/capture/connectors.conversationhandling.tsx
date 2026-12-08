@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import { api } from "../../api/client";
+import type { components } from "../../api/schema";
+import { requireVersion } from "../../api/version";
+import { useTeamOwnerOptions } from "../../components/assigneepicker";
+import { useUnsavedGuard } from "../../components/unsaved";
+import {
+  HandlingDueFields,
+  HandlingRecipientFields,
+} from "../../components/websiteinquiryfields";
+import { Badge, Button, Field, TextInput } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
+import { QueryStates, WriteRefused } from "../../design-system/querystates";
+import { RecordFormDialog } from "../../design-system/recordformdialog";
+import { useT } from "../../i18n";
+import { unwrap } from "../../lib/problem";
+
+type Automation = components["schemas"]["Automation"];
+type ChatPolicy = components["schemas"]["ChatConversationPolicy"];
+
+/** The account a plan belongs to, as its row knows it. */
+export type PlanAccount = Readonly<{
+  id: string;
+  name: string;
+  readerTeamId: string;
+  teamName: string;
+}>;
+
+/** The row's opener of the plan, for a reader who manages the account. An
+ *  account without a reader team has nobody a plan could name. */
+export function planOpener(
+  manages: boolean,
+  account: Readonly<{ id: string; readerTeamId?: string | null }>,
+  name: string,
+  teamName: string,
+  open: (account: PlanAccount) => void,
+): (() => void) | undefined {
+  const team = account.readerTeamId;
+  if (!manages || !team) return undefined;
+  return () => open({ id: account.id, name, readerTeamId: team, teamName });
+}
+
+const CHAT_WORDS = {
+  mode: "chatplan.mode",
+  keepOwner: "chatplan.keepOwner",
+  coordinatorHint: "chatplan.coordinatorHint",
+  dueDays: "chatplan.dueDays",
+} as const;
+
+/** Everything one save sends, taken when it is pressed. */
+type PlanDraft = Readonly<{
+  account: string;
+  automation?: Automation;
+  name: string;
+  policy: ChatPolicy;
+  enabled: boolean;
+}>;
+
+function planKey(account: string) {
+  return ["conversation-handling", account];
+}
+
+/** Conversation handling of one business messaging account: who answers a new
+ *  conversation, and by when. Admin only; the server refuses anyone else. */
+export function ConversationHandlingDialog({
+  account,
+  onClose,
+}: Readonly<{ account: PlanAccount; onClose: () => void }>) {
+  const t = useT();
+  const plan = useQuery({
+    queryKey: planKey(account.id),
+    gcTime: 0,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/channel-connections/{id}/conversation-handling", {
+          params: { path: { id: account.id } },
+        }),
+      ),
+  });
+  if (plan.data) {
+    return (
+      <ConversationPlanEditor
+        account={account}
+        automation={plan.data.automation}
+        onClose={onClose}
+      />
+    );
+  }
+  return (
+    <RecordFormDialog
+      open
+      title={t("chatplan.menu")}
+      onClose={onClose}
+      fieldCount={1}
+      actions={<Button onClick={onClose}>{t("deals.cancel")}</Button>}
+      form={
+        <QueryStates query={plan} pendingLabel={t("chatplan.menu")}>
+          {null}
+        </QueryStates>
+      }
+    />
+  );
+}
+
+// The saved params, read field by field: the automation answers them untyped.
+function savedPolicy(account: string, automation?: Automation): ChatPolicy {
+  const params = automation?.params ?? {};
+  const text = (key: string) => {
+    const value = params[key];
+    return typeof value === "string" ? value : "";
+  };
+  const mode = params.mode;
+  const routing = params.routing;
+  const owners =
+    typeof routing === "object" &&
+    routing !== null &&
+    "owners" in routing &&
+    Array.isArray(routing.owners)
+      ? routing.owners.filter((id): id is string => typeof id === "string")
+      : [];
+  return {
+    chat_account_id: account,
+    mode: mode === "rotate" || mode === "coordinator" ? mode : "one_colleague",
+    routing: mode === "coordinator" ? {} : { owners },
+    coordinator_id: text("coordinator_id"),
+    due_in_days:
+      typeof params.due_in_days === "number" ? params.due_in_days : 1,
+    timezone: text("timezone"),
+  };
+}
+
+function ConversationPlanEditor({
+  account,
+  automation,
+  onClose,
+}: Readonly<{
+  account: PlanAccount;
+  automation?: Automation;
+  onClose: () => void;
+}>) {
+  const t = useT();
+  const id = useId();
+  const client = useQueryClient();
+  const colleagues = useTeamOwnerOptions(account.readerTeamId);
+  const [initial] = useState(() => savedPolicy(account.id, automation));
+  const [policy, setPolicy] = useState(initial);
+  const [initialName] = useState(
+    () => automation?.name ?? t("chatplan.defaultName", { name: account.name }),
+  );
+  const [name, setName] = useState(initialName);
+  const [attempted, setAttempted] = useState(false);
+  const save = useMutation({
+    mutationFn: async (draft: PlanDraft) =>
+      unwrap(
+        await api.PUT("/channel-connections/{id}/conversation-handling", {
+          params: { path: { id: draft.account } },
+          body: {
+            name: draft.name,
+            policy: draft.policy,
+            enabled: draft.enabled,
+            ...(draft.automation
+              ? {
+                  automation_id: draft.automation.id,
+                  automation_version: requireVersion(draft.automation.version),
+                }
+              : {}),
+          },
+        }),
+      ),
+    onSuccess: async (_, draft) => {
+      await client.invalidateQueries({ queryKey: planKey(draft.account) });
+      await client.invalidateQueries({ queryKey: ["automations"] });
+      onClose();
+    },
+  });
+  // The fields a save cannot go ahead without, by label, in form order.
+  const missing = [
+    [name.trim() === "", t("auto.name")],
+    [
+      policy.mode !== "coordinator" &&
+        (policy.routing.owners?.length ?? 0) === 0,
+      t(policy.mode === "rotate" ? "inquiry.colleagues" : "inquiry.colleague"),
+    ],
+    [policy.coordinator_id === "", t("inquiry.coordinator")],
+    [policy.timezone === "", t("auto.deadlineTimezone")],
+  ]
+    .filter((need): need is [true, string] => need[0] === true)
+    .map(([, label]) => label);
+  const submit = (enabled: boolean) => {
+    if (missing.length > 0) {
+      setAttempted(true);
+      return;
+    }
+    save.mutate({
+      account: account.id,
+      automation,
+      name: name.trim(),
+      policy,
+      enabled,
+    });
+  };
+  const dirty =
+    name !== initialName || JSON.stringify(policy) !== JSON.stringify(initial);
+  useUnsavedGuard(dirty);
+  const enabled = automation?.status === "enabled";
+  return (
+    <RecordFormDialog
+      open
+      title={t("chatplan.menu")}
+      onClose={onClose}
+      fieldCount={7}
+      unsaved={dirty}
+      closeDisabled={save.isPending}
+      form={
+        <form
+          id={id}
+          className="form-stack"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit(true);
+          }}
+        >
+          {automation ? (
+            <Badge job="status" tone={enabled ? "success" : "warning"}>
+              {t(enabled ? "auto.statusEnabled" : "auto.statusPaused")}
+            </Badge>
+          ) : (
+            <Badge job="status" tone="warning">
+              {t("inquiry.needsSetup")}
+            </Badge>
+          )}
+          <p className="t-body">
+            {t("chatplan.readersOnly", { team: account.teamName })}
+          </p>
+          <Field label={t("auto.name")}>
+            {(control) => (
+              <TextInput
+                {...control}
+                required
+                maxLength={200}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            )}
+          </Field>
+          <HandlingRecipientFields
+            value={policy}
+            onChange={setPolicy}
+            colleagues={colleagues}
+            words={CHAT_WORDS}
+          />
+          <HandlingDueFields
+            value={policy}
+            onChange={setPolicy}
+            words={CHAT_WORDS}
+          />
+          {attempted && missing.length > 0 && (
+            <ErrorLine inline>
+              {t("inquiry.stillNeeded", { fields: missing.join(", ") })}
+            </ErrorLine>
+          )}
+          <WriteRefused titleKey="chatplan.notSaved" error={save.error} />
+        </form>
+      }
+      actions={
+        <>
+          <Button disabled={save.isPending} onClick={onClose}>
+            {t("deals.cancel")}
+          </Button>
+          <Button disabled={save.isPending} onClick={() => submit(false)}>
+            {t("inquiry.savePaused")}
+          </Button>
+          <Button
+            type="submit"
+            form={id}
+            variant="primary"
+            pending={save.isPending}
+          >
+            {t("inquiry.enable")}
+          </Button>
+        </>
+      }
+    />
+  );
+}

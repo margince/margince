@@ -1,0 +1,130 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import "@testing-library/jest-dom/vitest";
+import { cleanup, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
+import { renderWithQueryClient } from "../../testing/queryrender";
+import {
+  installFetchStub,
+  jsonResponse,
+  meRoute,
+} from "../../testing/story-utils";
+import { ConversationHandlingDialog } from "./connectors.conversationhandling";
+
+const originalFetch = globalThis.fetch;
+afterEach(() => {
+  cleanup();
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+});
+
+const account = {
+  id: "00000000-0000-4000-8000-0000000000a1",
+  name: "Shop OA",
+  readerTeamId: "00000000-0000-4000-8000-0000000000e1",
+  teamName: "Sales desk",
+};
+const reader = "00000000-0000-4000-8000-000000000001";
+const outsider = "00000000-0000-4000-8000-000000000002";
+const members = [
+  {
+    id: reader,
+    display_name: "Rita Reader",
+    status: "active",
+    is_agent: false,
+    can_own_records: true,
+    team_ids: [account.readerTeamId],
+  },
+  {
+    id: outsider,
+    display_name: "Otto Outside",
+    status: "active",
+    is_agent: false,
+    can_own_records: true,
+    team_ids: [],
+  },
+];
+const policy = {
+  chat_account_id: account.id,
+  mode: "coordinator",
+  routing: {},
+  coordinator_id: reader,
+  due_in_days: 2,
+  timezone: "Asia/Ho_Chi_Minh",
+};
+const plan = {
+  id: "00000000-0000-4000-8000-0000000000b1",
+  name: "Zalo conversations",
+  key: "chat_conversation",
+  status: "enabled",
+  owner_id: reader,
+  params: policy,
+  version: 3,
+  created_at: "2026-09-01T09:00:00Z",
+};
+
+function serve(saved?: object) {
+  const write = vi.fn((_body: unknown) => jsonResponse({ automation: plan }));
+  installFetchStub({
+    "GET /me": meRoute({
+      channel_connection: ["read", "update"],
+      automation: ["read", "create", "update"],
+    }),
+    "GET /users": () =>
+      jsonResponse({ data: members, page: { has_more: false } }),
+    "GET /users/names": () => jsonResponse({ data: members }),
+    [`GET /channel-connections/${account.id}/conversation-handling`]: () =>
+      jsonResponse(saved ? { automation: saved } : {}),
+    [`PUT /channel-connections/${account.id}/conversation-handling`]: write,
+  });
+  return write;
+}
+
+it("offers only the reader team and saves the plan against its version", async () => {
+  const write = serve(plan);
+  const closed = vi.fn();
+  const user = userEvent.setup();
+  renderWithQueryClient(
+    <ConversationHandlingDialog account={account} onClose={closed} />,
+  );
+  const coordinator = await screen.findByRole("combobox", {
+    name: new RegExp(en["inquiry.coordinator"]),
+  });
+  await user.click(coordinator);
+  expect(
+    await screen.findByRole("option", { name: "Rita Reader" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("option", { name: "Otto Outside" }),
+  ).not.toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByRole("button", { name: "Save paused" }));
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(write.mock.calls[0]?.[0]).toEqual({
+    name: plan.name,
+    policy,
+    enabled: false,
+    automation_id: plan.id,
+    automation_version: 3,
+  });
+  expect(closed).toHaveBeenCalledOnce();
+});
+
+it("names what a new plan still needs instead of saving it", async () => {
+  const write = serve();
+  const user = userEvent.setup();
+  renderWithQueryClient(
+    <ConversationHandlingDialog account={account} onClose={vi.fn()} />,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: en["inquiry.enable"] }),
+  );
+  expect(
+    await screen.findByText(/Required: Colleague, Coordinator/),
+  ).toBeVisible();
+  expect(write).not.toHaveBeenCalled();
+});

@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package inquiries
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/automation"
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// ChatRouting hands a business account's new conversation to a reader of the
+// account, the way Routing hands out a website inquiry. The customer's owner
+// keeps it, else the plan's colleagues get it, else its coordinator.
+type ChatRouting struct {
+	db       *database.DB
+	replies  *activities.Store
+	records  *contacts.Store
+	channels *capture.ChannelStore
+}
+
+// NewChatRouting writes reply tasks and contact owners through their modules,
+// and asks channels who reads an account.
+func NewChatRouting(db *database.DB, records *contacts.Store, channels *capture.ChannelStore) ChatRouting {
+	return ChatRouting{db: db, replies: activities.NewStore(db), records: records, channels: channels}
+}
+
+var _ automation.ChatConversations = ChatRouting{}
+
+// ReplyAccount is activities.Store.BusinessReplyAccount.
+func (r ChatRouting) ReplyAccount(ctx context.Context, task ids.UUID) (ids.UUID, error) {
+	return r.replies.BusinessReplyAccount(ctx, task)
+}
+
+// Validate refuses a plan that names a colleague outside the account's reader
+// team, whether the account is held or shared.
+func (r ChatRouting) Validate(ctx context.Context, policy crmcontracts.ChatConversationPolicy) error {
+	pool := chatPool(policy)
+	readers, err := r.channels.BusinessChatReaders(ctx, ids.UUID(policy.ChatAccountId), append(pool, ids.UUID(policy.CoordinatorId)))
+	if err != nil {
+		return err
+	}
+	for _, id := range pool {
+		if !readers[id] {
+			return &automation.ParamError{Field: "params.routing.owners", Reason: "must be members of the account's reader team who can hold work"}
+		}
+	}
+	if !readers[ids.UUID(policy.CoordinatorId)] {
+		return &automation.ParamError{Field: "params.coordinator_id", Reason: "must be a member of the account's reader team who can hold work"}
+	}
+	return nil
+}
+
+// HandOut gives the task its holder and due date, under the account's lock.
+// A customer with no owner gets a colleague the plan chose as owner; the
+// coordinator only reviews, so the customer stays unowned.
+func (r ChatRouting) HandOut(ctx context.Context, task ids.UUID, policy crmcontracts.ChatConversationPolicy) (automation.ChatHandOut, error) {
+	var out automation.ChatHandOut
+	run := func() error {
+		out = automation.ChatHandOut{}
+		return r.db.Tx(ctx, func(tx pgx.Tx) error {
+			reply, open, err := r.replies.LockBusinessReplyTx(ctx, tx, ids.UUID(policy.ChatAccountId), task)
+			if err != nil || !open {
+				out.Reason = automation.ChatHandOutUnavailable
+				return err
+			}
+			customer, err := r.lockCustomer(ctx, tx, reply.Contact)
+			if err != nil {
+				return err
+			}
+			candidates := append(chatPool(policy), ids.UUID(policy.CoordinatorId))
+			if customer.owner != nil {
+				candidates = append(candidates, *customer.owner)
+			}
+			takers, err := r.replies.BusinessReplyTakersTx(ctx, tx, reply, candidates)
+			if err != nil {
+				return err
+			}
+			out = chooseChatHolder(policy, customer.owner, takers)
+			if out.Holder.IsZero() {
+				return nil
+			}
+			return r.give(ctx, tx, policy, reply, customer, out)
+		})
+	}
+	return out, storekit.RetryLockCycles(ctx, run)
+}
+
+// chatCustomer is the live contact a reply task is filed on, locked for the
+// hand-out. A zero id means the task names no live contact.
+type chatCustomer struct {
+	id    ids.UUID
+	owner *ids.UUID
+}
+
+func (r ChatRouting) lockCustomer(ctx context.Context, tx pgx.Tx, contact ids.UUID) (chatCustomer, error) {
+	if contact.IsZero() {
+		return chatCustomer{}, nil
+	}
+	owner, live, err := r.records.LockContactOwnerTx(ctx, tx, contact)
+	if err != nil || !live {
+		return chatCustomer{}, err
+	}
+	return chatCustomer{id: contact, owner: owner}, nil
+}
+
+func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.ChatConversationPolicy, reply activities.BusinessReply, customer chatCustomer, out automation.ChatHandOut) error {
+	if out.Reason == chatReasonColleague && !customer.id.IsZero() && customer.owner == nil {
+		if _, err := r.records.OwnUnownedContactTx(ctx, tx, customer.id, out.Holder); err != nil {
+			return err
+		}
+	}
+	due, err := automation.ChatConversationDueAt(policy, reply.ReceivedAt)
+	if err != nil {
+		return err
+	}
+	return r.replies.AssignBusinessReplyTx(ctx, tx, reply, out.Holder, due)
+}
+
+const (
+	chatReasonOwner       = "existing_owner"
+	chatReasonColleague   = "plan_colleague"
+	chatReasonCoordinator = "coordinator_review"
+)
+
+// chooseChatHolder is the plan's order. First comes the customer's owner who
+// may take the task. Then comes the colleague of the pool who holds the fewest
+// open reply tasks of the account, then the coordinator. Someone who left the reader team or
+// the company is not a taker, so the next step is tried.
+func chooseChatHolder(policy crmcontracts.ChatConversationPolicy, owner *ids.UUID, takers map[ids.UUID]int) automation.ChatHandOut {
+	if owner != nil {
+		if _, takes := takers[*owner]; takes {
+			return automation.ChatHandOut{Holder: *owner, Reason: chatReasonOwner}
+		}
+	}
+	if policy.Mode != crmcontracts.WebsiteInquiryModeCoordinator {
+		pool := make([]ids.UserID, 0, len(chatPool(policy)))
+		held := map[ids.UserID]int{}
+		for _, id := range chatPool(policy) {
+			user := ids.From[ids.UserKind](id)
+			pool = append(pool, user)
+			held[user] = takers[id]
+		}
+		if chosen, ok := contacts.RoundRobin(pool, held, func(id ids.UserID) bool { _, takes := takers[id.UUID]; return takes }); ok {
+			return automation.ChatHandOut{Holder: chosen.UUID, Reason: chatReasonColleague}
+		}
+	}
+	if _, takes := takers[ids.UUID(policy.CoordinatorId)]; takes {
+		return automation.ChatHandOut{Holder: ids.UUID(policy.CoordinatorId), Reason: chatReasonCoordinator}
+	}
+	return automation.ChatHandOut{Reason: automation.ChatHandOutNoReader}
+}
+
+func chatPool(policy crmcontracts.ChatConversationPolicy) []ids.UUID {
+	if policy.Routing.Owners == nil {
+		return nil
+	}
+	pool := make([]ids.UUID, 0, len(*policy.Routing.Owners))
+	for _, id := range *policy.Routing.Owners {
+		pool = append(pool, ids.UUID(id))
+	}
+	return pool
+}

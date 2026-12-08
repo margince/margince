@@ -11771,6 +11771,39 @@ export interface paths {
         patch: operations["updateBusinessChatCapture"];
         trace?: never;
     };
+    "/channel-connections/{id}/conversation-handling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read how a business messaging account hands out new conversations.
+         * @description Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA accounts with a reader
+         *     team. `automation` is absent while the account has no plan; its `params` hold a
+         *     `ChatConversationPolicy`.
+         */
+        get: operations["getChatConversationHandling"];
+        /**
+         * Save who handles new conversations of a business messaging account.
+         * @description Admin only, audited. Saves the account's one plan as an automation. A new conversation's
+         *     reply task then goes to the contact's owner when that owner reads the account, else to the
+         *     plan's colleague, else to its coordinator. A contact with no owner gets the colleague as owner.
+         *     Only live members of the account's reader team can be named; anyone else answers `422`.
+         *     Send `automation_id` and `automation_version` to edit the saved plan; a second plan answers `409`.
+         */
+        put: operations["saveChatConversationHandling"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channel-connections/{id}/legal-entity": {
         parameters: {
             query?: never;
@@ -29796,6 +29829,38 @@ export interface components {
             target_type?: "lead" | "contact";
             /** Format: uuid */
             target_id?: string;
+        };
+        ChatConversationPolicy: {
+            /**
+             * Format: uuid
+             * @description The Telegram Business, WhatsApp or Zalo OA account the plan belongs to.
+             */
+            chat_account_id: string;
+            mode: components["schemas"]["WebsiteInquiryMode"];
+            routing: components["schemas"]["LeadRoutingConfig"];
+            /**
+             * Format: uuid
+             * @description Reader-team member who gets the reply task when no colleague of the plan can take it.
+             */
+            coordinator_id: string;
+            /**
+             * @description Calendar days after the message; due at the end of that day in timezone.
+             * @default 1
+             */
+            due_in_days: number;
+            /** @description Saved IANA timezone for calendar-day deadlines. */
+            timezone: string;
+        };
+        ChatConversationHandlingRequest: {
+            name: string;
+            policy: components["schemas"]["ChatConversationPolicy"];
+            enabled: boolean;
+            /** Format: uuid */
+            automation_id?: string;
+            automation_version?: components["schemas"]["RowVersion"];
+        };
+        ChatConversationHandling: {
+            automation?: components["schemas"]["Automation"];
         };
         WebsiteInquiryHandlingRequest: {
             name: string;
@@ -89173,6 +89238,83 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Messaging accounts are not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getChatConversationHandling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account's plan, if it has one. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatConversationHandling"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Messaging accounts are not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveChatConversationHandling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatConversationHandlingRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatConversationHandling"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             /** @description Messaging accounts are not configured. */
             503: {

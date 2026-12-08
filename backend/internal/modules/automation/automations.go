@@ -41,6 +41,7 @@ type AutomationStore struct {
 	// lists answers whether the lists a list rule names exist for its author.
 	lists            Lists
 	inquiries        InquiryRouting
+	chats            ChatConversations
 	stages           StageLookup
 	quiet            QuietPopulationScan
 	previewAuthority authz.Resolver
@@ -259,6 +260,9 @@ func (s *AutomationStore) Create(ctx context.Context, in CreateAutomationInput) 
 
 	var a Automation
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := claimChatAccountTx(ctx, tx, in.Key, in.Params); err != nil {
+			return err
+		}
 		setter, err := agentSetterOf(ctx, tx)
 		if err != nil {
 			return err

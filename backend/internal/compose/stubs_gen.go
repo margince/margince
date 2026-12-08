@@ -1259,6 +1259,14 @@ func (stubs) UpdateBusinessChatCapture(w nethttp.ResponseWriter, r *nethttp.Requ
 	httperr.NotImplemented(w, r, "UpdateBusinessChatCapture")
 }
 
+func (stubs) GetChatConversationHandling(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "GetChatConversationHandling")
+}
+
+func (stubs) SaveChatConversationHandling(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "SaveChatConversationHandling")
+}
+
 func (stubs) SetChannelConnectionLegalEntity(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "SetChannelConnectionLegalEntity")
 }

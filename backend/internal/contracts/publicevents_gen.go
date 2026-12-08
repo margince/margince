@@ -1127,7 +1127,7 @@ type PublicEventActivityCaptured struct {
 	// Kind The activity kind (email | call | meeting | note | task | message). Decoded by automation/handlers_event.go's post_meeting_recap trigger — this field's JSON key is a binding contract, not just documentation. Since ADR-0107/A158 the kind no longer names a messaging transport: every channel message is `message`, and channel_provider says what carried it.
 	Kind string `json:"kind"`
 
-	// SourceSystem The originating source system for capture ingestion or a trusted website note; absent on other direct logs.
+	// SourceSystem The originating source system for capture ingestion, a trusted website note or a business chat's reply task; absent on other direct logs.
 	SourceSystem *string `json:"source_system,omitempty"`
 
 	// WebsiteSubmissionKey Canonical accepted website submission key, carried only by a website note. Consumers verify its stored provenance before routing. Contains no submission content.
