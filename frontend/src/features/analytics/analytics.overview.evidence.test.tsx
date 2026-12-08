@@ -157,27 +157,23 @@ describe("one evidence interaction on Sales review", () => {
     ).toBeNull();
   });
 
-  it("shows each figure on the chart as its tab, with the chart's own door", async () => {
+  it("shows each chart from its tab in the tray, with the chart's own door", async () => {
     const user = userEvent.setup({ delay: null });
     openScenario("populated", "sales");
-    const strip = within(
+    const tray = within(
       await screen.findByRole("region", {
-        name: englishCopy["analytics.overview.readings"],
+        name: englishCopy["analytics.overview.chartTabs"],
       }),
     );
-    const won = strip.getByRole("button", { description: "Sales won" });
-    const forecast = strip.getByRole("button", {
-      description: englishCopy["forecast.basis.likely"],
+    const won = tray.getByRole("button", { description: "Sales won" });
+    const stage = tray.getByRole("button", {
+      description: englishCopy["reporting.stage_distribution"],
     });
     expect(won).toHaveAttribute("aria-pressed", "true");
-    expect(forecast).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(forecast);
-
-    expect(forecast).toHaveAttribute("aria-pressed", "true");
+    expect(stage).toHaveAttribute("aria-pressed", "false");
     const plot = within(
       screen.getByRole("region", {
-        name: englishCopy["analytics.hero.chart.forecast"],
+        name: englishCopy["analytics.hero.chart.won"],
       }),
     );
     expect(
@@ -185,9 +181,18 @@ describe("one evidence interaction on Sales review", () => {
         .getByRole("link", { name: englishCopy["analytics.hero.openForecast"] })
         .getAttribute("href"),
     ).toMatch(/^\/#\/analytics\/forecast/);
+
+    await user.click(stage);
+
+    expect(stage).toHaveAttribute("aria-pressed", "true");
     expect(
-      plot.queryByRole("button", {
-        name: englishCopy["reporting.viewRecords"],
+      screen.getByRole("heading", {
+        name: englishCopy["reporting.stage_distribution"],
+      }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("region", {
+        name: englishCopy["analytics.hero.chart.won"],
       }),
     ).toBeNull();
   });
@@ -195,15 +200,14 @@ describe("one evidence interaction on Sales review", () => {
   it("opens a measured zero as its explanation and an empty permitted population", async () => {
     const user = userEvent.setup({ delay: null });
     const asked = openScenario("trueZero", "sales");
-    // Sales won heads the chart, so its records open from the chart's foot.
-    const plot = within(
-      await screen.findByRole("region", {
-        name: englishCopy["analytics.hero.chart.won"],
-      }),
-    );
+    // Sales won leads the page, and its records open from the lead.
+    const strip = await readings();
 
     await user.click(
-      plot.getByRole("button", { name: englishCopy["reporting.viewRecords"] }),
+      strip.getByRole("button", {
+        name: englishCopy["reporting.viewRecords"],
+        description: "Sales won",
+      }),
     );
 
     const dialog = within(await screen.findByRole("dialog"));
@@ -219,15 +223,14 @@ describe("one evidence interaction on Sales review", () => {
   it("says why a failed figure has no records and offers a retry, asking for none", async () => {
     const user = userEvent.setup({ delay: null });
     const asked = openScenario("sourceUnavailable", "sales");
-    // Sales won heads the chart, so its records open from the chart's foot.
-    const plot = within(
-      await screen.findByRole("region", {
-        name: englishCopy["analytics.hero.chart.won"],
-      }),
-    );
+    // Sales won leads the page, and its records open from the lead.
+    const strip = await readings();
 
     await user.click(
-      plot.getByRole("button", { name: englishCopy["reporting.viewRecords"] }),
+      strip.getByRole("button", {
+        name: englishCopy["reporting.viewRecords"],
+        description: "Sales won",
+      }),
     );
 
     const dialog = within(await screen.findByRole("dialog"));

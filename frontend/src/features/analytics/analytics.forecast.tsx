@@ -9,10 +9,9 @@ import {
   SegmentedControl,
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
-import { EvidenceReceipt } from "../../design-system/evidencereceipt";
 import { FilterBar } from "../../design-system/filterbar";
 import { QueryGate } from "../../design-system/querystates";
-import { formatAnalyticsNumber, formatDayRange } from "../../format/format";
+import { formatDayRange } from "../../format/format";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { usePipelines } from "../../lib/pipelines.queries";
 import { unwrap } from "../../lib/problem";
@@ -22,15 +21,11 @@ import {
   replaceParams,
   useUrlParams,
 } from "../../lib/urlstate";
-import { AnalyticsBoard, AnalyticsSheet } from "./analytics.board";
 import { type AnalyticsSelection, writableScope } from "./analytics.context";
-import { ForecastAccuracy } from "./analytics.forecast.accuracy";
-import { ForecastAnswer, ForecastLanding } from "./analytics.forecast.answer";
+import { ForecastAnswer } from "./analytics.forecast.answer";
+import { ForecastBoard } from "./analytics.forecast.board";
 import { ForecastCallEditor } from "./analytics.forecast.calleditor";
-import { ForecastCallHistory } from "./analytics.forecast.callhistory";
-import { ForecastDeals, openForecastDeals } from "./analytics.forecast.deals";
 import { forecastFit, periodDial } from "./analytics.forecast.fit";
-import { ForecastReview } from "./analytics.forecast.review";
 import { actualsThrough, PeriodCaption } from "./analytics.period";
 import { sharePopulation } from "./analytics.sharelist";
 import {
@@ -38,8 +33,6 @@ import {
   type ForecastPeriod,
   useForecastReadings,
 } from "./forecast.queries";
-import { CallEditorProvider } from "./inputcheck.call";
-import { ReportingForecastGraphs } from "./reporting.forecast";
 import "./analytics.css";
 
 type Readings = components["schemas"]["ForecastReadings"];
@@ -145,97 +138,12 @@ export function ForecastView({
               />
             ) : null}
             {emptyNotice?.(data.scope_holds_deals)}
-            <AnalyticsBoard
-              railLabel={t("analytics.board.rail")}
-              main={
-                <AnalyticsSheet>
-                  <ForecastAnswer
-                    readings={data}
-                    locale={locale}
-                    period={period}
-                    landing={false}
-                    density="plate"
-                    callHistory={
-                      <ForecastCallHistory
-                        readings={data}
-                        period={period}
-                        locale={locale}
-                      />
-                    }
-                    onOpenDeals={openForecastDeals}
-                  />
-                  {/* What to check comes before the deals and charts: a
-                      manager with ten minutes reads what needs doing first. */}
-                  <CallEditorProvider
-                    editor={
-                      canCall
-                        ? {
-                            open: () => setEditing(true),
-                            scope: writableScope(selection.scope) ?? {
-                              scope_kind: "",
-                            },
-                            periodStart: data.period_start ?? "",
-                          }
-                        : null
-                    }
-                  >
-                    <ForecastReview scope={selection.scope} />
-                  </CallEditorProvider>
-                  <ForecastDeals scope={selection.scope} period={period} />
-                  <ReportingForecastGraphs
-                    scope={selection.scope}
-                    period={period}
-                    inSheet
-                  />
-                </AnalyticsSheet>
-              }
-              rail={
-                <>
-                  <ForecastLanding
-                    readings={data}
-                    locale={locale}
-                    period={period}
-                    density="plate"
-                    title={t("forecast.landingSection")}
-                    onOpenDeals={openForecastDeals}
-                  />
-                  <ForecastAccuracy />
-                  <EvidenceReceipt
-                    title={t("forecast.receipt")}
-                    counts={[
-                      {
-                        key: "eligible",
-                        term: t("forecast.eligible"),
-                        value: formatAnalyticsNumber(
-                          data.eligible_count,
-                          locale,
-                        ),
-                      },
-                      {
-                        key: "priced",
-                        term: t("forecast.priced"),
-                        value: formatAnalyticsNumber(data.priced_count, locale),
-                      },
-                      {
-                        key: "confirmed",
-                        term: t("forecast.confirmed"),
-                        value: formatAnalyticsNumber(
-                          data.confirmed_date_count,
-                          locale,
-                        ),
-                      },
-                      {
-                        key: "fx",
-                        term: t("forecast.fxMissing"),
-                        value: formatAnalyticsNumber(
-                          data.fx_missing_count,
-                          locale,
-                        ),
-                      },
-                    ]}
-                  />
-                </>
-              }
+            <ForecastBoard
+              readings={data}
+              scope={selection.scope}
+              period={period}
+              locale={locale}
+              onCall={canCall ? () => setEditing(true) : undefined}
             />
           </>
         )}
