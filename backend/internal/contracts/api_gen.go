@@ -19883,6 +19883,7 @@ const (
 	NotificationClassCapture         NotificationClass = "capture"
 	NotificationClassCoach           NotificationClass = "coach"
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
+	NotificationClassMeetingBooking  NotificationClass = "meeting_booking"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
 	NotificationClassSystem          NotificationClass = "system"
 	NotificationClassWebsiteLead     NotificationClass = "website_lead"
@@ -19900,6 +19901,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassCoach:
 		return true
 	case NotificationClassLeadSla:
+		return true
+	case NotificationClassMeetingBooking:
 		return true
 	case NotificationClassProjectHealth:
 		return true
@@ -51030,6 +51033,9 @@ type Deal struct {
 	// LostReasonCode The key from `/loss-reasons` this loss counts under. Set at the close, or later by an administrator's reviewed mapping of the note. Null on a deal that is not lost, and on a lost deal with only a note nobody has mapped yet.
 	LostReasonCode *string `json:"lost_reason_code,omitempty"`
 
+	// MainContact The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader may not read contacts or relationships.
+	MainContact *DealMainContact `json:"main_contact,omitempty"`
+
 	// MaskedFields The fields of THIS row withheld from the caller (a field mask, for example `amount_minor` for a rep on a deal they may read but not change), or pointing at a record they may not open. A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. Every withheld field is named, including one withheld only because another was: masking either money figure withholds both and the currency with them, and a withheld partner takes its attribution along. Sorting or filtering the list by any of them is refused (422).
 	MaskedFields *[]string `json:"masked_fields,omitempty"`
 
@@ -51211,6 +51217,9 @@ type DealAdvanced struct {
 
 	// LostReasonCode The key from `/loss-reasons` this loss counts under. Set at the close, or later by an administrator's reviewed mapping of the note. Null on a deal that is not lost, and on a lost deal with only a note nobody has mapped yet.
 	LostReasonCode *string `json:"lost_reason_code,omitempty"`
+
+	// MainContact The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader may not read contacts or relationships.
+	MainContact *DealMainContact `json:"main_contact,omitempty"`
 
 	// MaskedFields The fields of THIS row withheld from the caller (a field mask, for example `amount_minor` for a rep on a deal they may read but not change), or pointing at a record they may not open. A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. Every withheld field is named, including one withheld only because another was: masking either money figure withholds both and the currency with them, and a withheld partner takes its attribution along. Sorting or filtering the list by any of them is refused (422).
 	MaskedFields *[]string `json:"masked_fields,omitempty"`
@@ -51673,6 +51682,20 @@ type DealLineTaxCategory string
 type DealListResponse struct {
 	Data []Deal   `json:"data"`
 	Page PageInfo `json:"page"`
+}
+
+// DealMainContact The stakeholder `Deal.main_contact` names.
+type DealMainContact struct {
+	ContactId openapi_types.UUID `json:"contact_id"`
+
+	// Name The contact's full name; empty when none is recorded.
+	Name string `json:"name"`
+
+	// Others Other contacts on the committee the reader may see; a contact holding two roles counts once.
+	Others int `json:"others" minimum:"0"`
+
+	// Role The seat's buying role, as `Relationship.role` stores it. Null when the seat records none.
+	Role *string `json:"role,omitempty"`
 }
 
 // DealMarginceChanges defines model for DealMarginceChanges.
@@ -62774,7 +62797,11 @@ type NotificationClass string
 // NotificationDelivery Where a class of notification reaches its reader.
 //
 // `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-// sends a message as each one lands for `approval_pending` and `website_lead`.
+// sends a message as each one lands for `approval_pending`, `website_lead` and
+// `meeting_booking`.
+// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+// checked when it is written and again when it is sent; one written for a reader who may
+// not is kept in the app without the guest and is never mailed on its own.
 // Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 // following morning, and is accepted for every class.
 //
@@ -62881,7 +62908,11 @@ type NotificationPreference struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// sends a message as each one lands for `approval_pending`, `website_lead` and
+	// `meeting_booking`.
+	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+	// checked when it is written and again when it is sent; one written for a reader who may
+	// not is kept in the app without the guest and is never mailed on its own.
 	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
@@ -86160,7 +86191,11 @@ type SaveNotificationPreferenceJSONBody struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// sends a message as each one lands for `approval_pending`, `website_lead` and
+	// `meeting_booking`.
+	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+	// checked when it is written and again when it is sent; one written for a reader who may
+	// not is kept in the app without the guest and is never mailed on its own.
 	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
@@ -97417,6 +97452,14 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "lost_reason_code")
 	}
 
+	if raw, found := object["main_contact"]; found {
+		err = json.Unmarshal(raw, &a.MainContact)
+		if err != nil {
+			return fmt.Errorf("error reading 'main_contact': %w", err)
+		}
+		delete(object, "main_contact")
+	}
+
 	if raw, found := object["masked_fields"]; found {
 		err = json.Unmarshal(raw, &a.MaskedFields)
 		if err != nil {
@@ -97861,6 +97904,13 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["lost_reason_code"], err = json.Marshal(a.LostReasonCode)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'lost_reason_code': %w", err)
+		}
+	}
+
+	if a.MainContact != nil {
+		object["main_contact"], err = json.Marshal(a.MainContact)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'main_contact': %w", err)
 		}
 	}
 
@@ -98322,6 +98372,14 @@ func (a *DealAdvanced) UnmarshalJSON(b []byte) error {
 		delete(object, "lost_reason_code")
 	}
 
+	if raw, found := object["main_contact"]; found {
+		err = json.Unmarshal(raw, &a.MainContact)
+		if err != nil {
+			return fmt.Errorf("error reading 'main_contact': %w", err)
+		}
+		delete(object, "main_contact")
+	}
+
 	if raw, found := object["masked_fields"]; found {
 		err = json.Unmarshal(raw, &a.MaskedFields)
 		if err != nil {
@@ -98774,6 +98832,13 @@ func (a DealAdvanced) MarshalJSON() ([]byte, error) {
 		object["lost_reason_code"], err = json.Marshal(a.LostReasonCode)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'lost_reason_code': %w", err)
+		}
+	}
+
+	if a.MainContact != nil {
+		object["main_contact"], err = json.Marshal(a.MainContact)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'main_contact': %w", err)
 		}
 	}
 

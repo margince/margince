@@ -11,7 +11,8 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { DealsScreen } from "./deals";
+import { DealsScreen, type Pipeline } from "./deals";
+import { PipelinePicker } from "./deals.pipelinepicker";
 
 const meta: Meta = {
   title: "Records/Deals/Page",
@@ -281,16 +282,18 @@ export const BoardViewPanelPhone: Story = {
   play: boardPanelOpen,
 };
 
-// The Pipeline row's step: every pipeline, the one counted marked.
+// The toolbar's pipeline button: every pipeline, the one counted marked.
 export const PipelineStep: Story = {
   render: boardWithTwoPipelines,
   play: async ({ canvasElement }) => {
-    // state: the panel and its Pipeline step open on presses
-    const panel = within(await playOpenView(canvasElement));
+    // state: the pipeline panel opens on a press once the board has counted
+    await expectCountLine(canvasElement);
     await userEvent.click(
-      panel.getByRole("button", { name: "Pipeline, Sales" }),
+      within(canvasElement).getByRole("button", { name: "Pipeline: Sales" }),
     );
-    await panel.findByRole("group", { name: "Pipeline" });
+    await within(canvasElement.ownerDocument.body).findByRole("group", {
+      name: "Pipeline",
+    });
   },
 };
 
@@ -309,5 +312,32 @@ export const OnePipelineViewPanel: Story = {
     // state: the View panel opens on a press once the board has counted
     await expectCountLine(canvasElement);
     await playOpenView(canvasElement);
+  },
+};
+
+const PICKER_PIPELINES: Pipeline[] = [
+  { id: "pl", name: "Sales", is_default: true, position: 0, stages: [] },
+  { id: "pl2", name: "Renewals", is_default: false, position: 1, stages: [] },
+];
+
+// The pipeline button by itself, its panel open on the pipeline it names.
+export const PipelineButtonOpen: Story = {
+  render: () => (
+    <StoryProviders>
+      <PipelinePicker
+        pipelines={PICKER_PIPELINES}
+        pipelineId="pl"
+        onPick={() => undefined}
+      />
+    </StoryProviders>
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the panel opens on a press
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Pipeline: Sales" }),
+    );
+    await within(canvasElement.ownerDocument.body).findByRole("radio", {
+      name: "Renewals",
+    });
   },
 };

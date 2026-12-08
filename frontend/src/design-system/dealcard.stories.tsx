@@ -7,6 +7,7 @@ import { en as englishCopy } from "../i18n/en";
 import { lastEmailAgo } from "../testing/dealmail";
 import { Button } from "./button";
 import { DealCard } from "./dealcard";
+import { DealCardContact } from "./dealcardcontact";
 import { EmailReference } from "./emailreference";
 import { Eyebrow } from "./eyebrow";
 import type { BoardDeal } from "./pipelineboard";
@@ -311,4 +312,34 @@ export const CalendarAgeAgreement: StoryObj = {
       zone="Europe/Berlin"
     />
   ),
+};
+
+// The contact line alone: a champion with more on the committee, a contact with
+// no recorded role, and a reader who may not write mail.
+function ContactLines() {
+  return (
+    <div style={{ display: "grid", gap: "var(--space-3)", width: 280 }}>
+      <DealCardContact
+        deal={boardDeal({
+          mainContact: { name: "Lena Hoffmann", role: "champion", others: 2 },
+        })}
+        onEmail={() => undefined}
+      />
+      <DealCardContact
+        deal={boardDeal({
+          mainContact: { name: "Jonas Becker", role: null, others: 0 },
+        })}
+        onEmail={() => undefined}
+      />
+      <DealCardContact
+        deal={boardDeal({
+          mainContact: { name: "Mia Wolf", role: "economic_buyer", others: 1 },
+        })}
+      />
+    </div>
+  );
+}
+
+export const BoardCardContactLines: StoryObj = {
+  render: () => <ContactLines />,
 };

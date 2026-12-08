@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { listFetchLimit } from "../../components/listquery";
 import { pickOption } from "../../design-system/select-testing";
 import { stable } from "../../format/collate";
-import { formatMoneyCompact } from "../../format/format";
+import { formatMoneyWhole } from "../../format/format";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -428,11 +428,11 @@ describe("DealsScreen", () => {
     render(<DealsScreen />);
     await waitFor(() =>
       expect(
-        screen.getByText(formatMoneyCompact(9_999_999, "EUR", "en")),
+        screen.getByText(formatMoneyWhole(9_999_999, "EUR", "en")),
       ).toBeTruthy(),
     );
     expect(
-      screen.getByText(formatMoneyCompact(1_234_567, "EUR", "en")),
+      screen.getByText(formatMoneyWhole(1_234_567, "EUR", "en")),
     ).toBeTruthy();
     // The true stage count (250), not "1" (the single loaded card's count).
     const column = document.querySelector('[data-stage="s1"]') as HTMLElement;
@@ -586,7 +586,7 @@ describe("DealsScreen", () => {
     expect(screen.getByText(reason)).toBeTruthy();
     expect(screen.queryByText("250 deals")).toBeNull();
     expect(
-      screen.queryByText(formatMoneyCompact(9_999_999, "EUR", "en")),
+      screen.queryByText(formatMoneyWhole(9_999_999, "EUR", "en")),
     ).toBeNull();
   });
 
