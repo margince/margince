@@ -142,7 +142,7 @@ You can only pick members of the account's reader team, whether the account is *
 When a customer writes, Margince fills in the conversation's own reply task. It adds no second task. **Take it** and passing the task on work as before.
 
 1. If the customer's contact has an owner who reads the account, that owner gets the task and keeps the customer.
-2. Else a colleague of the plan gets the task. A customer with no owner gets that colleague as owner. This needs the plan's owner to still have the right to change contacts.
+2. Else a colleague of the plan gets the task. In the first two modes, a customer with no owner gets that colleague as owner. This needs the plan's owner to still have the right to change contacts.
 3. If none of them can take it, the **Coordinator** gets the task, and the customer keeps the owner they had.
 
 Someone who left the reader team or the company gets no new work: the next step is tried. If nobody can take the task, it waits for **Take it** with no due date. A task the plan hands out is due at the end of the day the plan sets. The days count from the customer's message, in the plan's time zone. **Save paused** keeps the plan without using it.
