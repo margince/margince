@@ -13220,6 +13220,7 @@ export interface paths {
          *     The form version and, for an edit, the automation version must still match the
          *     review. Enabling handles future accepted submissions; it does not scan old leads.
          *     A paused linked policy keeps legacy handling stopped. No outbound mail is sent.
+         *     A save without `If-Match` answers `422` with `missing_if_match`.
          */
         put: operations["saveWebFormHandling"];
         post?: never;
@@ -92094,8 +92095,15 @@ export interface operations {
     saveWebFormHandling: {
         parameters: {
             query?: never;
-            header: {
-                "If-Match": string;
+            header?: {
+                /**
+                 * @description Optional optimistic-concurrency precondition for a mutating request (PATCH/advance/merge):
+                 *     the last-seen entity `version`. If the row's current `version` differs, the write is
+                 *     rejected with `409 code: version_skew` (ErrVersionSkew) and no change is made; re-read,
+                 *     re-apply, retry. Omitting it is last-write-wins (discouraged for agent/automated writers).
+                 *     Accepted on every native (SoR-mode) mutating endpoint that returns a versioned entity.
+                 */
+                "If-Match"?: components["parameters"]["IfMatch"];
             };
             path: {
                 /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
