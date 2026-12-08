@@ -9,24 +9,30 @@ import {
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ProviderList } from "../../design-system/providerrow";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { ChannelInstallations } from "./channelinstallations";
 import { MessagingServiceSwitch } from "./messagingserviceswitch";
 import { OAuthProviderRow } from "./oauth-apps-card";
 
 /** The company's team messaging service: the selector, then the shared setup
- *  of the service it selects. The Dispact bot panel belongs to the capture
- *  feature, so the page passes it in. It is told whether Dispact is selected,
- *  because a bot left from another choice must stay removable. */
+ *  of the service it selects. The Dispact bot rows belong to the capture
+ *  feature, so the page passes them in. They offer Set up, with its note, only
+ *  while Dispact is selected; a bot left from another choice stays removable. */
 export function MessagingProvidersPanel({
   dispactBot,
-}: Readonly<{ dispactBot: (selected: boolean) => ReactNode }>) {
+}: Readonly<{ dispactBot: (setUpFacts?: MessageKey) => ReactNode }>) {
   const service = useMessengerService();
   const selected = messengerServiceInUse(service.data);
   return (
     <>
-      <MessagingServiceSwitch />
-      {dispactBot(selected === "dispact")}
+      <MessagingServiceSwitch>
+        {dispactBot(
+          selected === "dispact"
+            ? "connectors.bot.dispactEmptyNote"
+            : undefined,
+        )}
+      </MessagingServiceSwitch>
       {(selected === "slack" || selected === "teams") && (
         <SharedAppSetup provider={selected} />
       )}

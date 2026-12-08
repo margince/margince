@@ -25,8 +25,8 @@ const keyedTablesMigration = "core/1795796173"
 
 // copyAudit is the audit policy of both steps.
 var copyAudit = datatask.AuditPolicy{
-	Reason: "a copy restates the list proposal_ids already holds; storeSiteReadProposals and " +
-		"storeTranscriptReadProposals write the same rows beside the array with no audit row of their own",
+	Reason: "a copy restates a list the read already holds; storeSiteReadProposals and " +
+		"storeTranscriptReadProposals key a list with no audit row of their own",
 }
 
 // copier is one module's copy and count over the reads it owns.

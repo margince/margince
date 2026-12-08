@@ -27,6 +27,8 @@ const TAB_ALIASES: Partial<
     reviews: ["review questions"],
   },
   records: { roles: ["record roles"] },
+  // Rows inside the messaging cards, not panels, so no section names them.
+  integrations: { telegram: ["meta", "dispact"] },
 };
 
 /** The tab aliases of `page` this reader may open, as `[tab, word]` pairs. */

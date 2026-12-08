@@ -243,8 +243,8 @@ func waitingCardsStatement(slots waitingSlots, judged string) string {
 	newer := slices.Clone(slots.values)
 	newer[waitingResponsibilitySlot] = fmt.Sprintf("(%s) AND %s", newer[waitingResponsibilitySlot], waitingSameFoldNewerSQL)
 	newer[waitingKeysetSlot] = waitingNotMachineSQL
-	slots.values[waitingResponsibilitySlot] = fmt.Sprintf("(%s) AND a.id = ANY (%s)",
-		slots.values[waitingResponsibilitySlot], judged)
+	slots.values[waitingResponsibilitySlot] = fmt.Sprintf("(%s) AND %s",
+		slots.values[waitingResponsibilitySlot], messageAmongSQL(judged))
 	slots.values[waitingCapSlot] = fmt.Sprintf("cardinality(%s)", judged)
 	slots.values[waitingKeysetSlot] = waitingNotMachineSQL +
 		" AND NOT EXISTS (SELECT 1 FROM " + waitingCardOfSQL + " CROSS JOIN LATERAL (" +

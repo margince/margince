@@ -80,7 +80,7 @@ The first open after a restart is slower, because nothing is warmed up yet:
 
 | Moment | Rep | Manager | In plain words |
 |---|---|---|---|
-| A company's whole page | ⚪ About 2.8 seconds | ⚪ About 2.8 seconds | Measured only: no promise covers a history this long yet. |
+| A company's whole page | ⚪ About 2.9 seconds | ⚪ About 3 seconds | Measured only: no promise covers a history this long yet. |
 | A contact's whole story | ⚪ Under a second | ⚪ Under a second | Measured only: no promise covers a history this long yet. |
 | Search, then open the deal | ⚪ About 1.5 seconds | ⚪ About 1.4 seconds | Measured only: no promise covers a history this long yet. |
 | One long mail conversation | ⚪ Under a quarter of a second | ⚪ Under a quarter of a second | Measured only: no promise covers a history this long yet. |
@@ -97,7 +97,7 @@ Every rep and manager opens the app, the Worklist, Home and a few records at the
 
 | Moment | Whole team | In plain words |
 |---|---|---|
-| A small request while everyone starts | 🔴 About 0.2 seconds | Too slow, and nobody is working on it yet. We promise under 0.2 seconds. |
+| A small request while everyone starts | 🟢 Under a quarter of a second | Fast. |
 
 ## What else did we measure?
 

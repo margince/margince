@@ -106,3 +106,61 @@ it.each([false, true])(
     }
   },
 );
+
+it.each([
+  { who: "a reader", grants: { deal: ["read"] }, canConfirm: false },
+  { who: "an editor", grants: { deal: ["read", "update"] }, canConfirm: true },
+] as const)(
+  "tells $who how an unconfirmed channel gets confirmed",
+  async ({ grants, canConfirm }) => {
+    const legacy = "018f3a1b-0000-7000-8000-00000000c099";
+    installFetchStub({
+      "GET /messenger/service": () =>
+        jsonResponse({ providers: ["dispact"], active_provider: "dispact" }),
+      "GET /me": meRoute(grants as unknown as Parameters<typeof meRoute>[0], {
+        seat: "full",
+      }),
+      [`GET /channel-links/deal/${messengerScope.id}`]: () =>
+        jsonResponse({
+          state: "linked",
+          link: {
+            id: legacy,
+            provider: "dispact",
+            channel_slug: legacy,
+            channel_name: "Legacy channel",
+            status: "active",
+            verbosity: "important",
+            created_at: "2026-06-01T00:00:00Z",
+            native_identity: false,
+          },
+        }),
+    });
+    const user = userEvent.setup();
+    render(
+      <StoryProviders>
+        <RecordMessenger
+          recordType="deal"
+          recordId={messengerScope.id}
+          name="Pilot"
+        />
+      </StoryProviders>,
+    );
+    await user.click(screen.getByRole("button", { name: "Messenger" }));
+    expect(
+      await screen.findByText(en["channelLink.confirmHelp"]),
+    ).toBeVisible();
+    const confirm = screen.queryByRole("button", {
+      name: en["channelLink.confirmChannel"],
+    });
+    const needsEditor = screen.queryByText(
+      en["channelLink.confirmNeedsEditor"],
+    );
+    if (canConfirm) {
+      expect(confirm).not.toBeNull();
+      expect(needsEditor).toBeNull();
+    } else {
+      expect(confirm).toBeNull();
+      expect(needsEditor).toBeVisible();
+    }
+  },
+);

@@ -106,6 +106,8 @@ describe("settingsSearch", () => {
     ["fx", "company", "money"],
     ["probability", "deals", "pipelines"],
     ["exit criteria", "deals", "pipelines"],
+    ["meta", "integrations", "telegram"],
+    ["dispact", "integrations", "telegram"],
   ] as const)("opens %p on the tab that holds it", (query, page, tab) => {
     const hit = settingsSearch(query, ALL, t).find(
       (each) => each.page.id === page,

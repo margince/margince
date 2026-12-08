@@ -43,7 +43,7 @@ links to a moving branch cannot preserve the evidence.
 | Distributed bytes | Image digests by role and platform, bundle checksums and verified signatures | Release assessment pending |
 | Market placement | First Union supply date, distribution route and commercial basis, without customer identities | Manufacturer record pending |
 | Modification assessment | Changed purpose, interfaces, data flows and risks; new assessment or reason for reusing evidence | Release assessment pending |
-| Support | Expected-use assessment, period, end date and free upgrade compatibility | Five-year period [decided](support-period.md#support-period-and-end-date) on 30 November 2026; release record pending |
+| Support | Expected-use assessment, period, end date and free upgrade compatibility | Five-year period [decided](support-period.md#support-period-and-end-date) on 30 November 2026; a new declaration before the end date decided on 7 December 2026, its issue date not yet set; release record pending |
 | Approval | Assessor, reviewer, date, risk acceptance and signed declaration | Not approved |
 
 Article 13(13) requires the technical documentation and declaration for at least ten years after market placement,
@@ -77,8 +77,8 @@ Validation still needs the actual release's build, verification, monitoring and 
 This is the initial risk register under Article 13(2) and Annex VII 3. All listed risks require review for each
 assessed composition. Residual risk is unaccepted until the reviewer records a release-specific result.
 The matrix assesses the applicability of each Annex I requirement; an open applicability decision is not an exemption.
-The [applicability decisions](essential-requirements.md#applicability-decisions) of 30 November 2026 set the risk treatment
-for automatic updates and security monitoring. Legal counsel has not yet reviewed their wording.
+The [applicability decisions](essential-requirements.md#applicability-decisions) of 30 November and 7 December 2026 set the risk treatment
+for automatic updates, release notices and security monitoring. Legal counsel has not yet reviewed their wording.
 
 | Foreseeable event | Consequence | Controls and residual assessment |
 | --- | --- | --- |
@@ -89,8 +89,9 @@ for automatic updates and security monitoring. Legal counsel has not yet reviewe
 | Exhaustion or failed recovery | Loss of availability or data | [Restore drill](../../how-to/run-a-restore-drill.md); verify limits and recovery on demo data |
 | Incomplete erasure or unsafe transfer | Personal data remains or is disclosed | [Privacy controls](../../handbook/retention-exports-and-deletion.md), operator decommissioning; prove removal of backups and settings too |
 | Unsupported release or unsafe upgrade | Known vulnerabilities remain exposed | [Support policy](support-period.md); verify notices, free upgrade path and retained updates |
-| Operator delays a security upgrade | Known vulnerabilities stay exposed for longer | Upgrades stay operator-driven, because an unattended upgrade runs migrations unwatched ([decision](essential-requirements.md#updates-and-support)); the in-app notice and an advisory per fix are still to build |
-| Admin switches off security monitoring | Attacks on sign-in leave no record in the product | The domain audit trail, the account lock and the rate limits keep working ([decision](essential-requirements.md#logging-choice)); the switch is still to build |
+| Operator delays a security upgrade | Known vulnerabilities stay exposed for longer | Upgrades stay operator-driven, because an unattended upgrade runs migrations unwatched ([decision](essential-requirements.md#updates-and-support)); the in-app notice from a public, signed release feed and an advisory per fix are still to build |
+| Installation without outbound access, or with the release feed turned off | No in-app notice of a security release, so the operator can miss it | The operator subscribes to the releases and advisories of this repository ([decision](essential-requirements.md#updates-and-support)). Residual risk: an operator who does not subscribe runs a release with a known vulnerability without knowing it |
+| Admin switches off security monitoring | Sign-in attempts, the address and browser of a session, and the request lines of the access log leave no record in the product | The domain audit trail, the credential-change entries, the account lock and the rate limits keep working ([decision](essential-requirements.md#logging-choice)); the switch is still to build |
 
 ## Standards, test reports and declaration
 

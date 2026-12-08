@@ -25,7 +25,7 @@ import {
   businessAccountsKey,
   type CreatedBusinessAccount,
   checkWhatsAppSetup,
-  listBusinessAccounts,
+  useBusinessAccounts,
 } from "./connectors.businessapi";
 import { ConnectBusinessDialog } from "./connectors.businessdialogs";
 import { businessAccountProgress } from "./connectors.businesshealth";
@@ -163,10 +163,7 @@ export function ZaloFlow({
   const t = useT();
   const connect = useConnectDialog("zalo-oa");
   const { created } = connect;
-  const list = useQuery({
-    queryKey: businessAccountsKey("zalo-oa"),
-    queryFn: () => listBusinessAccounts("zalo-oa"),
-  });
+  const list = useBusinessAccounts("zalo-oa");
   const webhookUrl = list.data?.webhookUrl;
   let body = null;
   if (step === 0) {
@@ -347,11 +344,7 @@ function AccountFirstMessage({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const query = useQuery({
-    queryKey: businessAccountsKey(provider),
-    queryFn: () => listBusinessAccounts(provider),
-    refetchInterval: LISTEN_MS,
-  });
+  const query = useBusinessAccounts(provider, { refetchInterval: LISTEN_MS });
   const account = query.data?.data.find((row) => row.id === id);
   const baseline = useBaseline(
     account !== undefined,

@@ -397,6 +397,13 @@ export function isGone(err: unknown): boolean {
   return status === 404 || status === 410 || status === 422;
 }
 
+// Whether a read was refused for the reader: what it showed before is no
+// longer theirs to see.
+export function accessRefused(err: unknown): boolean {
+  const status = problemStatus(err);
+  return status === 401 || status === 403;
+}
+
 // The HTTP status out of a thrown RFC-7807 body, or 0 when the failure carried
 // none (a dropped connection throws no problem document at all).
 export function problemStatus(err: unknown): number {

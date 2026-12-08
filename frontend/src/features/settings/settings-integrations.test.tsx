@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import {
   afterEach,
   beforeAll,
@@ -52,6 +52,8 @@ function wiringSettingsBackend(opts: { roles: string[]; allow?: GrantSpec }) {
         user: { ...me.user, email: "ada@acme.test" },
       });
     }
+    if (url.endsWith("/v1/messenger/service"))
+      return jsonResponse({ providers: [] });
     const provider = new URL(url).pathname.split("/")[3];
     if (url.includes("/v1/messenger/") && url.endsWith("/identity"))
       return jsonResponse({ provider, state: "needs_consent" });
@@ -132,8 +134,12 @@ describe("SettingsScreen connections and integrations tabs", () => {
       }),
     ).toBeTruthy();
     // And nothing workspace-wide: a key everybody spends from, the
-    // subscriptions everybody's writes fire and the company's one bot.
-    for (const heading of ["Contact data", "Webhooks", "Telegram bot"]) {
+    // subscriptions everybody's writes fire and the company's messaging service.
+    for (const heading of [
+      "Contact data",
+      "Webhooks",
+      englishCopy["messenger.serviceChoice"],
+    ]) {
       expect(screen.queryByRole("heading", { name: heading })).toBeNull();
     }
     // What the mailbox did with mail is the Activity tab's, and the address in
@@ -197,7 +203,7 @@ describe("SettingsScreen connections and integrations tabs", () => {
 
   it.each([
     ["webhooks", "Webhooks"],
-    ["telegram", "Telegram bot"],
+    ["telegram", englishCopy["messenger.serviceChoice"]],
     ["shared-mailboxes", "Shared mailboxes"],
   ])("renders %s on its own Integrations tab", async (tab, heading) => {
     vi.stubGlobal(
@@ -211,5 +217,66 @@ describe("SettingsScreen connections and integrations tabs", () => {
         name: englishCopy["settings.part.integrations.contact"],
       }),
     ).toBeNull();
+  });
+});
+
+// The page hands the Dispact bot rows to the service card as children. They
+// sit outside that card's read, so a bot stays removable when the read fails.
+describe("SettingsScreen messaging accounts", () => {
+  const dispactBot = {
+    id: "018f3a1b-0000-7000-8000-0000000000d2",
+    provider: "dispact",
+    channelId: "777000222",
+    channelLabel: "acme_dispact_bot",
+    status: "connected",
+    version: 1,
+  };
+
+  it("keeps the Dispact bot row, with its menu, when the read of the messaging service fails", async () => {
+    const wiring = wiringSettingsBackend({
+      roles: ["admin"],
+      allow: {
+        ...WIRING_WRITES,
+        channel_connection: ["read", "update", "delete"],
+      },
+    });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const path = new URL(String(input instanceof Request ? input.url : input))
+        .pathname;
+      if (path === "/v1/messenger/service")
+        return jsonResponse(
+          {
+            status: 503,
+            code: "service_unavailable",
+            title: "Service unavailable",
+          },
+          503,
+        );
+      if (path === "/v1/channel-connections")
+        return jsonResponse({
+          data: [dispactBot],
+          page: { next_cursor: null, has_more: false },
+        });
+      return wiring(input);
+    });
+    renderSettings("integrations", "telegram");
+    const service = await screen.findByRole("region", {
+      name: englishCopy["messenger.serviceChoice"],
+    });
+    expect(
+      await within(service).findByRole("button", {
+        name: englishCopy["common.retry"],
+      }),
+    ).toBeTruthy();
+    const row = await within(service).findByTestId("dispact-connection");
+    expect(within(row).getByText("@acme_dispact_bot")).toBeTruthy();
+    expect(
+      within(row).getByRole("button", {
+        name: englishCopy["table.rowActions"].replace(
+          "{name}",
+          "@acme_dispact_bot",
+        ),
+      }),
+    ).toBeTruthy();
   });
 });
