@@ -56130,6 +56130,8 @@ export interface components {
              * @description The moment reading resumed.
              */
             to: string;
+            /** @description A recovery is queued or running: a history import over this span alone, which the sync that recorded the span asked for. It reads no further back than the installation's import cap, so a span that starts before the cap is read only from the cap on. A recovery counts only when it reaches the span's end. Where the span joins several connections, true only when each of them has one. So false does not say nothing reads the span: one of the connections, or an earlier part of a span that grew since, can still be in recovery. */
+            recovering: boolean;
         };
         CaptureOwnerReview: {
             /** Format: uuid */

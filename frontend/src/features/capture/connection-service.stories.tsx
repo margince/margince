@@ -63,6 +63,10 @@ export const ImportDoneWithMailUnread: Story = {
     last_success_at: "2026-08-24T12:00:00Z",
     last_sync_error_class: null,
     backfill: { state: "done", window: "3m" },
-    unread_period: { from: "2026-08-01T09:00:00Z", to: "2026-08-14T09:06:00Z" },
+    unread_period: {
+      from: "2026-08-01T09:00:00Z",
+      to: "2026-08-14T09:06:00Z",
+      recovering: false,
+    },
   }),
 };

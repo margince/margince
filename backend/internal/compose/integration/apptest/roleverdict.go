@@ -47,10 +47,22 @@ func answerRejected(text string) bool {
 }
 
 // AnswerRefused reports whether a tool answer is a 403: an explanation that
-// opens with the taxonomy's 403 code. A field code inside a 422 is not one.
+// opens with a 403 code. A field code inside a 422 is not one.
 func AnswerRefused(text string) bool {
-	return deniedDetail != "" && (strings.Contains(text, "("+deniedDetail) || strings.Contains(text, ": "+deniedDetail))
+	for _, opening := range []string{deniedDetail, attachDetail} {
+		if opening != "" && (strings.Contains(text, "("+opening) || strings.Contains(text, ": "+opening)) {
+			return true
+		}
+	}
+	return false
 }
+
+// attachDetail opens the 403 a row gate answers to an attach on a record the
+// caller can read but not change.
+var attachDetail = func() string {
+	code, _ := (&auth.AttachAuthorityError{}).MessageFault()
+	return code + ": "
+}()
 
 // deniedDetail is how a 403's explanation opens, read from the taxonomy that
 // owns the code. It is empty if the taxonomy does not know the sentinel.

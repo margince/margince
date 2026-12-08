@@ -78161,7 +78161,7 @@ components:
     CaptureUnreadPeriod:
       type: object
       additionalProperties: false
-      required: [from, to]
+      required: [from, to, recovering]
       description: >-
         The span between where a first sync was to read from and where it had to start
         instead. Both ends or neither: a start with no end is a period nobody can ask for
@@ -78169,6 +78169,16 @@ components:
       properties:
         from: { type: string, format: date-time, description: The first moment nobody read. }
         to: { type: string, format: date-time, description: The moment reading resumed. }
+        recovering:
+          type: boolean
+          description: >-
+            A recovery is queued or running: a history import over this span alone, which
+            the sync that recorded the span asked for. It reads no further back than the
+            installation's import cap, so a span that starts before the cap is read only from
+            the cap on. A recovery counts only when it reaches the span's end. Where the span
+            joins several connections, true only when each of them has one. So false does not
+            say nothing reads the span: one of the connections, or an earlier part of a span
+            that grew since, can still be in recovery.
 
     CaptureOwnerReview:
       type: object
