@@ -7,6 +7,7 @@ package channels
 
 import (
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -46,8 +47,8 @@ func TestAnApprovedAccountThatWaitsAgainCountsTheMessagesItDidNotKeep(t *testing
 	// A link never approved has no seat, so what it refuses is not counted.
 	c.deliverMessage(t, sub, message(6302, "bc-1"))
 	first := c.listedLink(t, row.id)
-	if first.LinkChangedAt == nil || first.HeldForApproval != 0 {
-		t.Fatalf("a first link reads changed=%v held=%d, want its link date and nothing counted", first.LinkChangedAt, first.HeldForApproval)
+	if first.LinkChangedAt != nil || first.HeldForApproval != 0 {
+		t.Fatalf("a first link reads changed=%v held=%d, want no date and nothing counted", first.LinkChangedAt, first.HeldForApproval)
 	}
 
 	if _, err := c.channelStore().ApproveBusinessConnection(c.adminCtx(t), ids.MustParse(row.id), team); err != nil {
@@ -61,8 +62,14 @@ func TestAnApprovedAccountThatWaitsAgainCountsTheMessagesItDidNotKeep(t *testing
 	if waiting.Status != "pending_approval" || waiting.HeldForApproval != 2 {
 		t.Fatalf("the relinked account is %q with %d held, want pending_approval with the 2 new messages counted", waiting.Status, waiting.HeldForApproval)
 	}
-	if waiting.LinkChangedAt == nil || !waiting.LinkChangedAt.After(*first.LinkChangedAt) {
-		t.Errorf("the change date is %v, want the second link's, after the first's %v", waiting.LinkChangedAt, first.LinkChangedAt)
+	if waiting.LinkChangedAt == nil {
+		t.Errorf("the relinked account has no change date")
+	}
+	renamed := link(6306, "bc-2")
+	renamed.firstName = "Ida B."
+	c.deliver(t, sub, renamed)
+	if still := c.listedLink(t, row.id); !equalTimes(still.LinkChangedAt, waiting.LinkChangedAt) || still.HeldForApproval != 2 {
+		t.Errorf("a resend during the wait reads changed=%v held=%d, want the wait's start %v and its 2 messages", still.LinkChangedAt, still.HeldForApproval, waiting.LinkChangedAt)
 	}
 	for _, update := range []int64{6304, 6305} {
 		if n := c.rawCaptures(t, update); n != 0 {
@@ -77,4 +84,43 @@ func TestAnApprovedAccountThatWaitsAgainCountsTheMessagesItDidNotKeep(t *testing
 	if approved.HeldForApproval != 0 || approved.LinkChangedAt != nil {
 		t.Errorf("approval answered held=%d changed=%v, want the count cleared and no pending date", approved.HeldForApproval, approved.LinkChangedAt)
 	}
+}
+
+func TestAWaitThatStartsAgainCountsFromZero(t *testing.T) {
+	t.Parallel()
+	c := setupTelegramConnected(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	link := func(id int64, connection string, enabled bool) businessUpdate {
+		return businessUpdate{updateID: id, connectionID: connection, ownerID: 880302, firstName: "Ola", enabled: enabled}
+	}
+	message := func(id int64, connection string) businessMessage {
+		return businessMessage{updateID: id, messageID: id, chatID: 770302, fromID: 770302, connection: connection, text: "hello"}
+	}
+
+	c.deliver(t, sub, link(6401, "bc-1", true))
+	row, _ := c.businessRow(t, "880302")
+	if _, err := c.channelStore().ApproveBusinessConnection(c.adminCtx(t), ids.MustParse(row.id), c.readerTeam(t)); err != nil {
+		t.Fatalf("approving: %v", err)
+	}
+	c.deliver(t, sub, link(6402, "bc-2", true))
+	c.deliverMessage(t, sub, message(6403, "bc-2"))
+	before := c.listedLink(t, row.id)
+	if before.HeldForApproval != 1 {
+		t.Fatalf("the first wait counted %d, want 1", before.HeldForApproval)
+	}
+
+	c.deliver(t, sub, link(6404, "bc-2", false))
+	c.deliver(t, sub, link(6405, "bc-2", true))
+	again := c.listedLink(t, row.id)
+	if again.Status != "pending_approval" || again.HeldForApproval != 0 {
+		t.Fatalf("the account switched off and on reads %q with %d held, want pending_approval counting from 0", again.Status, again.HeldForApproval)
+	}
+	if again.LinkChangedAt == nil || !again.LinkChangedAt.After(*before.LinkChangedAt) {
+		t.Errorf("the new wait is dated %v, want after the first wait's %v", again.LinkChangedAt, before.LinkChangedAt)
+	}
+}
+
+func equalTimes(a, b *time.Time) bool {
+	return (a == nil) == (b == nil) && (a == nil || a.Equal(*b))
 }

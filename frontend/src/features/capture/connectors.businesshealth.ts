@@ -97,18 +97,14 @@ export function notPolledReason(
 }
 
 /** When an account approved before waits again, the dated sentence that says
- *  what the wait has cost so far; null when the server gave no date. */
+ *  what the wait has cost so far. The server dates only such a wait. */
 export function reapprovalReason(
   account: BusinessHealth,
   words: Readonly<{ t: ReturnType<typeof useT>; plural: PluralTranslator }>,
   formatCount: (count: number) => string,
   date: (instant: string) => string,
 ): string | null {
-  if (
-    account.status !== "pending_approval" ||
-    !account.readerTeamId ||
-    !account.linkChangedAt
-  )
+  if (account.status !== "pending_approval" || !account.linkChangedAt)
     return null;
   const held = account.heldForApproval ?? 0;
   const on = date(account.linkChangedAt);
@@ -215,11 +211,17 @@ export function businessAccountProgress(
   const paused = account.captureEnabled === false;
   const explanation = progressExplanation(account, paused, context);
   const reapproval =
-    explanation === "connectors.tgbiz.approveAgain" ? context.reapproval : null;
+    account.status === "pending_approval" ? (context.reapproval ?? null) : null;
+  // The dated sentence says more than the plain approval one, so it replaces it.
+  const replaced =
+    reapproval !== null &&
+    (explanation === "connectors.tgbiz.approveAgain" ||
+      explanation === "connectors.tgbiz.approveBeforeTest");
   const sentences = [
     paused ? t("connectors.business.captureOffReason") : null,
     context.refusal ?? null,
-    reapproval ?? (explanation ? t(explanation) : null),
+    explanation && !replaced ? t(explanation) : null,
+    reapproval,
   ];
   // The filed time differs from the received one only while filing lags.
   const times = [

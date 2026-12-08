@@ -73535,7 +73535,7 @@ type TelegramBusinessConnection struct {
 	// ConnectedAt When the owner first linked the bot.
 	ConnectedAt time.Time `json:"connectedAt"`
 
-	// HeldForApproval New messages not kept while an account approved before waits for approval again. Approval sets it back to 0. Always 0 for an account never approved, which has nowhere to count them.
+	// HeldForApproval New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0. Always 0 for an account never approved.
 	HeldForApproval *int               `json:"heldForApproval,omitempty" minimum:"0"`
 	Id              openapi_types.UUID `json:"id"`
 
@@ -73548,7 +73548,7 @@ type TelegramBusinessConnection struct {
 	// LastReceivedAt Most recent admitted business event.
 	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
 
-	// LinkChangedAt While the account waits for approval, when Telegram sent the link it waits on: the first link, or the owner changing the chats the bot sees. Null once approved.
+	// LinkChangedAt When an account approved before started to wait for approval again, because the owner changed the chats the bot sees or linked the bot again. Null while approved, and for an account never approved.
 	LinkChangedAt *time.Time `json:"linkChangedAt,omitempty"`
 
 	// MailVisibility What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.

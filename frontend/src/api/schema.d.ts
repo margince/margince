@@ -35574,10 +35574,10 @@ export interface components {
             mailVisibility?: "held" | "shared" | "classified" | null;
             /**
              * Format: date-time
-             * @description While the account waits for approval, when Telegram sent the link it waits on: the first link, or the owner changing the chats the bot sees. Null once approved.
+             * @description When an account approved before started to wait for approval again, because the owner changed the chats the bot sees or linked the bot again. Null while approved, and for an account never approved.
              */
             readonly linkChangedAt?: string | null;
-            /** @description New messages not kept while an account approved before waits for approval again. Approval sets it back to 0. Always 0 for an account never approved, which has nowhere to count them. */
+            /** @description New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0. Always 0 for an account never approved. */
             readonly heldForApproval?: number;
         };
         ApproveTelegramBusinessConnectionRequest: {

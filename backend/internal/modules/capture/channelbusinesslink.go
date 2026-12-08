@@ -63,19 +63,26 @@ func AdmitTelegramUpdateTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, update 
 	return linkID.String(), window.ResumedAt, true, nil
 }
 
-// countHeldForApprovalTx counts a new message refused because its account waits
-// for approval again, on the seat that approval reuses. A link never approved has
-// no seat yet and nothing to count against.
+// countHeldForApprovalTx counts a new message refused because its link waits for
+// approval again, on the link's own seat. A link never approved has no seat and
+// counts nothing. The link is locked before the count, the order approval takes.
 func countHeldForApprovalTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, connectionID string) error {
 	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, held_for_approval)
- SELECT seat, 1 FROM (SELECT `+businessReadersSeat+` AS seat FROM channel_connection
+ SELECT seat_id, 1 FROM (SELECT seat_id FROM channel_connection
   WHERE provider=@provider AND channel_id=@channel AND parent_connection_id=@bot
-    AND status=@status AND archived_at IS NULL) waiting
- WHERE seat IS NOT NULL
+    AND status=@status AND archived_at IS NULL AND seat_id IS NOT NULL FOR UPDATE) waiting
  ON CONFLICT (connection_id) DO UPDATE SET held_for_approval=least(capture_sync_state.held_for_approval, 2147483646)+1`,
 		pgx.NamedArgs{sqlArgProvider: telegram.BusinessProvider, sqlArgChannel: connectionID, "bot": bot, columnStatus: channelStatusPendingApproval})
 	if err != nil {
 		return fmt.Errorf("capture: counting a message held for approval: %w", err)
+	}
+	return nil
+}
+
+// clearHeldForApprovalTx starts the count again, when a wait begins or ends.
+func clearHeldForApprovalTx(ctx context.Context, tx pgx.Tx, seat ids.UUID) error {
+	if _, err := tx.Exec(ctx, `UPDATE capture_sync_state SET held_for_approval=0 WHERE connection_id=$1 AND held_for_approval<>0`, seat); err != nil {
+		return fmt.Errorf("capture: clearing the messages held for approval: %w", err)
 	}
 	return nil
 }

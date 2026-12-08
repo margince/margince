@@ -415,7 +415,6 @@ describe("an account approved before that waits for approval again", () => {
 
   it.each([
     { ...waiting, status: "connected" },
-    { ...waiting, readerTeamId: null },
     { ...waiting, linkChangedAt: null },
   ])("leaves the undated sentence in place: %o", (account) => {
     expect(reason(account)).toBeNull();
@@ -431,13 +430,39 @@ describe("an account approved before that waits for approval again", () => {
     );
     expect(row).toBe(dated);
     expect(row).not.toContain(en["connectors.tgbiz.approveAgain"]);
+  });
+
+  it("dates a member's own account, which has no reader team", () => {
+    const member = { ...waiting, readerTeamId: null, heldForApproval: 2 };
+    const dated = reason(member);
+    expect(dated).toContain("2 new messages were not kept");
+    expect(
+      businessAccountProgress(member, t, (instant) => instant, {
+        reapproval: dated,
+      }),
+    ).toBe(dated);
+  });
+
+  it("keeps the reply warning first and still dates the wait", () => {
+    const dated = reason({ ...waiting, heldForApproval: 1 });
     expect(
       businessAccountProgress(
-        { status: "pending_approval" },
+        { ...waiting, canAskColleagues: false },
         t,
         (instant) => instant,
         { reapproval: dated },
       ),
-    ).toBe(en["connectors.tgbiz.approveBeforeTest"]);
+    ).toBe(`${en["connectors.tgbiz.replyPermissionMissing"]} ${dated}`);
+  });
+
+  it("ignores a dated sentence once the account is approved", () => {
+    expect(
+      businessAccountProgress(
+        { ...waiting, status: "connected", lastReceivedAt: "2026-11-04T08:00:00Z" },
+        t,
+        (instant) => instant,
+        { reapproval: "stale" },
+      ),
+    ).not.toContain("stale");
   });
 });
