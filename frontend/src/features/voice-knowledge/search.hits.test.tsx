@@ -296,6 +296,15 @@ describe("the search address", () => {
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
+  // A lone "All" offers no choice, so nothing found unnarrowed shows no pills.
+  it("shows no pills when the unnarrowed search finds nothing", async () => {
+    serve([]);
+    window.location.hash = "#/search/zzz";
+    render(<SearchScreen q="zzz" />);
+    expect(await screen.findByText("No matches for “zzz”.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "All" })).toBeNull();
+  });
+
   it("repeats a long term cut short, so the sentence stays a sentence", async () => {
     serve([]);
     const long = "x".repeat(400);

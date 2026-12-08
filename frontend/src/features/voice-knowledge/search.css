@@ -18,7 +18,9 @@
 /* One panel holds every group, each under its quiet heading, divided by a
    hairline rather than boxed: the palette's list, set on the page. */
 .search-panel {
-  padding: var(--space-2);
+  padding: var(
+    --space-2
+  ); /* ds:ignore its rows carry their own inset, as the palette list's do */
 }
 .search-group + .search-group,
 .search-group + .search-ask,
