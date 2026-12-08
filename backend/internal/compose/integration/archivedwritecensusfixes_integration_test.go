@@ -74,10 +74,11 @@ func (r *censusRequest) fields() AnyMap {
 	return body
 }
 
-// pathID is the id segment of the request path at index, counting /v1 as 0.
-func (r *censusRequest) pathID(index int) string {
+// pathRecord is the id of the record the request path starts with, the
+// segment after /v1 and its collection.
+func (r *censusRequest) pathRecord() string {
 	segments := strings.Split(strings.TrimPrefix(r.path, "/"), "/")
-	return segments[index]
+	return segments[2]
 }
 
 // bulkVerbOfPlace picks the verb that takes the field the census place is.
@@ -109,9 +110,9 @@ func policyOfPathForm(b *requestBuilder, req *censusRequest) {
 		return
 	}
 	if b.place.at == "policy.form_id" {
-		req.path = strings.Replace(req.path, req.pathID(2), b.archived, 1)
+		req.path = strings.Replace(req.path, req.pathRecord(), b.archived, 1)
 	}
-	policy["form_id"] = req.pathID(2)
+	policy["form_id"] = req.pathRecord()
 	policy["routing"] = AnyMap{"owners": []string{b.me}}
 }
 
@@ -141,7 +142,7 @@ func listOfCensusKind(b *requestBuilder, req *censusRequest) {
 		return
 	}
 	list := made(b.t, b.e, "/v1/lists", AnyMap{"name": "Census list " + b.kind, "entity_type": b.kind, "list_type": "static"})
-	req.path = strings.Replace(req.path, req.pathID(2), list.ID, 1)
+	req.path = strings.Replace(req.path, req.pathRecord(), list.ID, 1)
 	req.fields()["entity_type"] = b.kind
 }
 
@@ -188,7 +189,7 @@ func dealBesideStage(b *requestBuilder, req *censusRequest) {
 	}
 	pipeline, others := stagesBeside(b, b.archived)
 	deal := made(b.t, b.e, "/v1/deals", AnyMap{"name": "Census deal", "pipeline_id": pipeline, "stage_id": others[0], "source": "manual"})
-	req.path = strings.Replace(req.path, req.pathID(2), deal.ID, 1)
+	req.path = strings.Replace(req.path, req.pathRecord(), deal.ID, 1)
 }
 
 // dealStageOfPipeline names a stage of the deal's pipeline.

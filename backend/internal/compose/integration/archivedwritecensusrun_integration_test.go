@@ -343,7 +343,7 @@ func callKeepingBody(t *testing.T, e *apptest.AppEnv, method, path string, body 
 			req.Header.Set(name, value)
 		}
 	}
-	resp, err := e.Client.Do(req)
+	resp, err := e.Client.Do(req) //nolint:bodyclose // closed by apptest.CloseBody below; bodyclose only recognises a Close in the same package
 	if err != nil {
 		t.Fatalf("%s %s: %v", method, path, err)
 	}
