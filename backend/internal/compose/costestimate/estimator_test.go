@@ -648,6 +648,33 @@ func TestEstimateSkipsMessagesAlreadyStored(t *testing.T) {
 	}
 }
 
+// The stored count is the last run's total. A window it fully covers may still
+// hold unstored mail, so that $0 must not claim to be observed.
+func TestEstimateWindowEmptiedByTheStoredCountIsHeuristic(t *testing.T) {
+	served := ai.ServedTaskTotal{Tier: ai.TierLocalSmall, Provider: "ollama", ModelID: "gemma3", TokensIn: 300, Calls: 4, CompletedCalls: 4}
+	var rows []ai.ServedTaskTotal
+	for _, task := range backfillTasks {
+		row := served
+		row.Task = task
+		rows = append(rows, row)
+	}
+	ladder := fakeLadder{
+		tiers: map[ai.Tier]ai.ModelRef{ai.TierLocalSmall: {Provider: "ollama", Model: "gemma3"}},
+		ladders: map[ai.Task][]ai.Tier{
+			ai.TaskCaptureClassify: {ai.TierLocalSmall}, ai.TaskEnrich: {ai.TierLocalSmall}, ai.TaskEmbeddings: {ai.TierLocalSmall},
+		},
+	}
+	rates := fakeRates{rateKey("ollama", "gemma3"): pricedRate}
+	e := estimatorFor(&fakeTotals{rows: rows}, rates, ladder, fakeLabels(50), fakeYields{Scanned: 200, Captured: 200, ContactsCreated: 20})
+
+	if wider := mustEstimate(t, e, 100); wider.Quality != QualityObserved {
+		t.Fatalf("fixture: a window beyond the stored count is %s, want observed", wider.Quality)
+	}
+	if covered := mustEstimate(t, e, 0); covered.Quality != QualityHeuristic {
+		t.Fatalf("a window the stored count empties is %s at %d minor, want heuristic", covered.Quality, covered.CostMinor)
+	}
+}
+
 // A completed run that captured nothing says nothing about the next window, so
 // every task falls to its floor rather than an observed zero.
 func TestExpectedUnitsFloorWhenTheRunCapturedNothing(t *testing.T) {
