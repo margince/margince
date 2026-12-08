@@ -73572,7 +73572,7 @@ type TelegramBusinessConnection struct {
 	// ConnectedAt When the owner first linked the bot.
 	ConnectedAt time.Time `json:"connectedAt"`
 
-	// HeldForApproval New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0. 0 for an account never approved or approved now. Absent when the wait began before Margince counted these messages, so the count is not known.
+	// HeldForApproval New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved.
 	HeldForApproval *int               `json:"heldForApproval,omitempty" minimum:"0"`
 	Id              openapi_types.UUID `json:"id"`
 

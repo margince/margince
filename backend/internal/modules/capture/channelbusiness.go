@@ -62,7 +62,7 @@ type BusinessConnection struct {
 	// from its audit trail. Nil for a link that is approved or never was.
 	LinkChangedAt *time.Time
 	// HeldForApproval counts the new messages not kept during that wait; nil
-	// for a wait that began before Margince counted them.
+	// for a wait that began before Margince counted them, or one with no seat.
 	HeldForApproval *int
 }
 
@@ -79,7 +79,7 @@ var businessConnectionColumns = `id, account_id, channel_label, status, version,
 	 WHERE a.entity_type = '` + channelConnectionObject + `' AND a.entity_id = channel_connection.id
 	   AND a.after->>'status' = '` + channelStatusPendingApproval + `'
 	   AND a.before->>'status' IS DISTINCT FROM '` + channelStatusPendingApproval + `') END,
-	CASE WHEN status = '` + channelStatusPendingApproval + `' AND seat_id IS NOT NULL THEN
+	CASE WHEN status = '` + channelStatusPendingApproval + `' THEN
 	 (SELECT h.held_for_approval FROM capture_sync_state h WHERE h.connection_id = channel_connection.seat_id) ELSE 0 END`
 
 // businessTargets lines up with businessConnectionColumns, column for column.

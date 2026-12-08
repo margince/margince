@@ -51,8 +51,8 @@ func TestAnApprovedAccountThatWaitsAgainCountsTheMessagesItDidNotKeep(t *testing
 	// A link never approved has no seat, so what it refuses is not counted.
 	c.deliverMessage(t, sub, message(6302, "bc-1"))
 	first := c.listedLink(t, row.id)
-	if first.LinkChangedAt != nil || heldOf(first) != 0 {
-		t.Fatalf("a first link reads changed=%v held=%d, want no date and nothing counted", first.LinkChangedAt, heldOf(first))
+	if first.LinkChangedAt != nil || first.HeldForApproval != nil {
+		t.Fatalf("a first link reads changed=%v held=%d, want no date and no count", first.LinkChangedAt, heldOf(first))
 	}
 
 	if _, err := c.channelStore().ApproveBusinessConnection(c.adminCtx(t), ids.MustParse(row.id), team); err != nil {

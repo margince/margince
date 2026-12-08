@@ -35602,7 +35602,7 @@ export interface components {
              * @description When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.
              */
             readonly linkChangedAt?: string | null;
-            /** @description New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0. 0 for an account never approved or approved now. Absent when the wait began before Margince counted these messages, so the count is not known. */
+            /** @description New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved. */
             readonly heldForApproval?: number | null;
         };
         ApproveTelegramBusinessConnectionRequest: {
