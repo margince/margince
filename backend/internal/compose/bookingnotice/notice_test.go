@@ -27,7 +27,7 @@ func TestTheNoticeNamesTheGuestTheMeetingAndTheReadersClock(t *testing.T) {
 
 	line := Line(notices.KindBookingMoved, moved(guest), starts)
 
-	if line.Subject != "Ada Lovelace moved “Intro call”" {
+	if line.Subject != "Ada Lovelace asked to move “Intro call”" {
 		t.Errorf("subject %q, want the guest and the meeting", line.Subject)
 	}
 	if !strings.Contains(line.Body, "2026-12-15 10:30") {
