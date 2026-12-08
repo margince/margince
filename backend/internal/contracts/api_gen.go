@@ -42617,7 +42617,7 @@ type ChannelConnection struct {
 	// LegalEntityId The legal entity the bot speaks for: the one an admin chose with `setChannelConnectionLegalEntity`, else the default entity. Messages it files are recorded for this entity, and a reply through it goes out for it.
 	LegalEntityId *openapi_types.UUID `json:"legalEntityId,omitempty"`
 
-	// PollingStopped Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.
+	// PollingStopped Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider.
 	PollingStopped *bool                     `json:"pollingStopped,omitempty"`
 	Provider       ChannelConnectionProvider `json:"provider"`
 

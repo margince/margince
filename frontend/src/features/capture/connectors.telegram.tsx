@@ -31,7 +31,7 @@ import {
   channelConnectionsNotConfigured,
 } from "./channelconfiguration";
 import { BotEntity } from "./connectors.botentity";
-import { pollStopped } from "./connectors.businesshealth";
+import { notPolledReason, pollStopped } from "./connectors.businesshealth";
 import {
   ChannelSetUpRow,
   ChannelUnavailableRow,
@@ -81,17 +81,6 @@ export function botStopReason(
   return TELEGRAM_STOP_REASON[status];
 }
 
-/** Why a connected bot is silent: when it last polled, or that it never has. */
-export function notPolledReason(
-  bot: Pick<ChannelConnection, "lastPolledAt">,
-  t: ReturnType<typeof useT>,
-  date: (instant: string) => string,
-): string {
-  return bot.lastPolledAt
-    ? t("connectors.telegramNotPolled", { date: date(bot.lastPolledAt) })
-    : t("connectors.telegramNeverPolled");
-}
-
 const BOT_MARK: Readonly<Record<BotProvider, LucideIcon>> = {
   telegram: Send,
   dispact: MessagesSquare,
@@ -115,13 +104,15 @@ function checkedConnection(
   return result?.data.find((connection) => connection.id === id);
 }
 
-export function useChannelConnections() {
+/** The company's bots. `refetchMs` is how often this reader reads them again;
+ *  false leaves it to the other readers of the list. */
+export function useChannelConnections(refetchMs: number | false = 15000) {
   return useQuery({
     queryKey: CHANNEL_CONNECTIONS_KEY,
     // A worker can stop a bot at any time; its accounts show Paused only once
     // this list sees the new status. An install without messaging stays so.
     refetchInterval: (query) =>
-      query.state.data?.notConfigured ? false : 15000,
+      query.state.data?.notConfigured ? false : refetchMs,
     queryFn: async (): Promise<ChannelConnectionsResult> => {
       const { data, error, response } = await api.GET("/channel-connections");
       if (

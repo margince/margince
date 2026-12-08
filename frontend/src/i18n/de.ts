@@ -2226,6 +2226,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.rescheduling": "Dein Termin wird verschoben…",
   "scheduling.canceling": "Dein Termin wird abgesagt…",
   "scheduling.canceled": "Termin abgesagt",
+  "scheduling.progress.pending":
+    "Margince trägt den Termin in deinen Kalender ein und schickt deinem Gast die Einladung. Das dauert meist nur ein paar Sekunden.",
+  "scheduling.progress.rescheduling":
+    "Margince verschiebt den Termin in deinem Kalender und schickt deinem Gast die neue Zeit. Das dauert meist nur ein paar Sekunden.",
+  "scheduling.progress.canceling":
+    "Margince entfernt den Termin aus deinem Kalender und sagt deinem Gast Bescheid. Das dauert meist nur ein paar Sekunden.",
+  "scheduling.progress.slow":
+    "Das dauert länger als üblich. Du kannst die Seite verlassen: Margince macht weiter, und der Termin aktualisiert sich hier, sobald dein Kalender antwortet.",
+  "book.progress.pending":
+    "Der Kalender der organisierenden Person verschickt Ihre Einladung. Das dauert meist nur ein paar Sekunden.",
+  "book.progress.rescheduling":
+    "Der Kalender der organisierenden Person verschickt die neue Zeit. Das dauert meist nur ein paar Sekunden.",
+  "book.progress.canceling":
+    "Der Kalender der organisierenden Person verschickt die Absage. Das dauert meist nur ein paar Sekunden.",
+  "book.progress.slow":
+    "Das dauert länger als üblich. Sie können die Seite schließen: Die Kalender-E-Mail erreicht Sie, sobald sie verschickt ist.",
   "scheduling.deliveryHelp":
     "Die Kalenderbestätigung bedeutet nicht, dass dein Gast zugesagt hat. Die Antwort kommt über deinen verbundenen Kalender.",
   "scheduling.openCalendar": "Im Kalender öffnen",
@@ -2749,6 +2765,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.waiting_horizon_refresh": "Messung der Antwortzeiten",
   "systemJob.evidence_authorship": "Prüfung, wer Deal-Belege geschrieben hat",
   "systemJob.meeting_delivery": "Versand von Kalendereinladungen",
+  "jobs.kind.meeting_delivery_wake":
+    "Sofortiger Versand von Kalendereinladungen",
   "systemJob.merge": "Zusammenführung von Datensätzen",
   "systemJob.notice_case_open": "Aufnahme von Datenschutzanfragen",
   "systemJob.notification_digest": "Benachrichtigungsübersicht",
@@ -14312,6 +14330,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramNotPolling": "Fragt nicht ab",
   "connectors.telegramNotPolled":
     "Margince hat diesen Bot seit {date} nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage wieder läuft. Wende dich an die Systemadministration, damit sie den Worker prüft.",
+  "connectors.telegramFirstPoll":
+    "Margince hat diesen Bot noch nicht abgefragt. Die erste Abfrage kommt meist innerhalb weniger Sekunden.",
   "connectors.telegramNeverPolled":
     "Margince hat diesen Bot noch nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage läuft. Wende dich an die Systemadministration, damit sie den Worker prüft.",
   "connectors.telegramLastPolled": "Zuletzt abgefragt {date}",
@@ -14463,6 +14483,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein Konto wird mit dem Bot des Unternehmens verknüpft. Verbinde zuerst den Bot.",
   "addChannel.account.connectBot": "Bot verbinden",
   "addChannel.account.botStopped": "Bot @{username} liest keine Nachrichten",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} ist verbunden und wartet auf die erste Abfrage",
   "addChannel.account.businessUnchecked":
     "Business Mode wird geprüft, sobald der Bot verbunden ist",
   "addChannel.account.businessUnread": "Business Mode wurde nicht geprüft",
