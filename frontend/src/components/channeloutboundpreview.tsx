@@ -53,7 +53,6 @@ export function ChannelOutboundPreview({
       recordType,
       recordId,
       channel.id,
-      channel.message_detail,
       channel.verbosity,
     ],
     queryFn: async () =>
@@ -69,9 +68,7 @@ export function ChannelOutboundPreview({
     problemCodeOf(query.error) === "channel_members_consent_required";
   const preview = query.data;
   const current =
-    preview?.link_id === channel.id &&
-    preview.verbosity === channel.verbosity &&
-    preview.message_detail === (channel.message_detail ?? "brief");
+    preview?.link_id === channel.id && preview.verbosity === channel.verbosity;
   return (
     <ConfirmModal
       open
@@ -156,11 +153,6 @@ export function ChannelDeliveryPreviewContent({
             verbosityOptions(t).find(
               (option) => option.value === preview.verbosity,
             )?.label ?? preview.verbosity,
-          detail: t(
-            preview.message_detail === "full"
-              ? "channelLink.detailFull"
-              : "channelLink.detailBrief",
-          ),
         })}
       </p>
       <p>{t("channelPreview.overview")}</p>

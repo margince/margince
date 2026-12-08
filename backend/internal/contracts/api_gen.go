@@ -5500,24 +5500,6 @@ func (e ChannelLinkStateState) Valid() bool {
 	}
 }
 
-// Defines values for ChannelMessageDetail.
-const (
-	ChannelMessageDetailBrief ChannelMessageDetail = "brief"
-	ChannelMessageDetailFull  ChannelMessageDetail = "full"
-)
-
-// Valid indicates whether the value is a known member of the ChannelMessageDetail enum.
-func (e ChannelMessageDetail) Valid() bool {
-	switch e {
-	case ChannelMessageDetailBrief:
-		return true
-	case ChannelMessageDetailFull:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ChannelProviderEntryCredentialModel.
 const (
 	ChannelProviderEntryCredentialModelPerMember    ChannelProviderEntryCredentialModel = "per_member"
@@ -5636,7 +5618,6 @@ func (e ChannelUncertainDeliveryState) Valid() bool {
 const (
 	ChannelVerbosityEverything ChannelVerbosity = "everything"
 	ChannelVerbosityImportant  ChannelVerbosity = "important"
-	ChannelVerbosityMilestones ChannelVerbosity = "milestones"
 	ChannelVerbositySilent     ChannelVerbosity = "silent"
 )
 
@@ -5646,8 +5627,6 @@ func (e ChannelVerbosity) Valid() bool {
 	case ChannelVerbosityEverything:
 		return true
 	case ChannelVerbosityImportant:
-		return true
-	case ChannelVerbosityMilestones:
 		return true
 	case ChannelVerbositySilent:
 		return true
@@ -42644,14 +42623,13 @@ type ChannelDeliveryPreview struct {
 	ChannelName     string                 `json:"channel_name"`
 	ExcludedUpdates int                    `json:"excluded_updates" minimum:"0"`
 	LinkId          openapi_types.UUID     `json:"link_id"`
-	MessageDetail   ChannelMessageDetail   `json:"message_detail"`
 	OverviewText    string                 `json:"overview_text"`
 	PendingUpdates  int                    `json:"pending_updates" minimum:"0"`
 	Provider        MessengerProvider      `json:"provider"`
 	RootId          *string                `json:"root_id,omitempty"`
 	UpdateText      string                 `json:"update_text"`
 
-	// Verbosity How much Margince posts into a linked channel.
+	// Verbosity How much Margince posts into a linked channel. `everything` is All updates.
 	Verbosity ChannelVerbosity `json:"verbosity"`
 	Version   int64            `json:"version"`
 	Workspace string           `json:"workspace"`
@@ -42711,13 +42689,12 @@ type ChannelLink struct {
 	ChannelSlug       string `json:"channel_slug"`
 
 	// ChannelUrl The channel's address in the chat.
-	ChannelUrl     string                `json:"channel_url"`
-	CompanyId      *openapi_types.UUID   `json:"company_id,omitempty"`
-	CreatedAt      time.Time             `json:"created_at"`
-	DealId         *openapi_types.UUID   `json:"deal_id,omitempty"`
-	HistoryProfile *SlackHistoryProfile  `json:"history_profile,omitempty"`
-	Id             openapi_types.UUID    `json:"id"`
-	MessageDetail  *ChannelMessageDetail `json:"message_detail,omitempty"`
+	ChannelUrl     string               `json:"channel_url"`
+	CompanyId      *openapi_types.UUID  `json:"company_id,omitempty"`
+	CreatedAt      time.Time            `json:"created_at"`
+	DealId         *openapi_types.UUID  `json:"deal_id,omitempty"`
+	HistoryProfile *SlackHistoryProfile `json:"history_profile,omitempty"`
+	Id             openapi_types.UUID   `json:"id"`
 
 	// NativeIdentity Whether this association uses an explicitly confirmed immutable provider channel identity.
 	NativeIdentity     *bool               `json:"native_identity,omitempty"`
@@ -42733,7 +42710,7 @@ type ChannelLink struct {
 	SendCrmUpdates *bool             `json:"send_crm_updates,omitempty"`
 	Status         ChannelLinkStatus `json:"status"`
 
-	// Verbosity How much Margince posts into a linked channel.
+	// Verbosity How much Margince posts into a linked channel. `everything` is All updates.
 	Verbosity ChannelVerbosity `json:"verbosity"`
 }
 
@@ -42757,9 +42734,6 @@ type ChannelLinkState struct {
 
 // ChannelLinkStateState `off`: no chat bot is connected. `none`: no channel yet. `linked`: posting and reading. `paused`: the channel is gone or the bot lost access.
 type ChannelLinkStateState string
-
-// ChannelMessageDetail defines model for ChannelMessageDetail.
-type ChannelMessageDetail string
 
 // ChannelPreviewMember defines model for ChannelPreviewMember.
 type ChannelPreviewMember struct {
@@ -42914,7 +42888,7 @@ type ChannelUncertainDelivery struct {
 // ChannelUncertainDeliveryState defines model for ChannelUncertainDelivery.State.
 type ChannelUncertainDeliveryState string
 
-// ChannelVerbosity How much Margince posts into a linked channel.
+// ChannelVerbosity How much Margince posts into a linked channel. `everything` is All updates.
 type ChannelVerbosity string
 
 // ChatCaptureRetryResponse defines model for ChatCaptureRetryResponse.
@@ -59871,7 +59845,7 @@ type LinkChannelRequest struct {
 	// SummarizeHistory For `existing`, required. True files up to five summaries of the talk so far.
 	SummarizeHistory *bool `json:"summarize_history,omitempty"`
 
-	// Verbosity How much Margince posts into a linked channel.
+	// Verbosity How much Margince posts into a linked channel. `everything` is All updates.
 	Verbosity *ChannelVerbosity `json:"verbosity,omitempty"`
 }
 
@@ -71405,9 +71379,8 @@ type SetChannelConnectionLegalEntityRequest struct {
 
 // SetChannelVerbosityRequest defines model for SetChannelVerbosityRequest.
 type SetChannelVerbosityRequest struct {
-	ExpectedLinkId  *openapi_types.UUID   `json:"expected_link_id,omitempty"`
-	ExpectedVersion *int64                `json:"expected_version,omitempty"`
-	MessageDetail   *ChannelMessageDetail `json:"message_detail,omitempty"`
+	ExpectedLinkId  *openapi_types.UUID `json:"expected_link_id,omitempty"`
+	ExpectedVersion *int64              `json:"expected_version,omitempty"`
 
 	// RootId Narrows a link that follows the whole channel to this one conversation of it, once.
 	// It needs `expected_link_id`. A link that already follows a conversation answers 409
@@ -71418,7 +71391,7 @@ type SetChannelVerbosityRequest struct {
 	SaveChannelUpdates *bool   `json:"save_channel_updates,omitempty"`
 	SendCrmUpdates     *bool   `json:"send_crm_updates,omitempty"`
 
-	// Verbosity How much Margince posts into a linked channel.
+	// Verbosity How much Margince posts into a linked channel. `everything` is All updates.
 	Verbosity *ChannelVerbosity `json:"verbosity,omitempty"`
 }
 
