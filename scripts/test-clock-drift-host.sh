@@ -159,6 +159,14 @@ grep -Fq 'run: ./scripts/clock-drift-host.sh restore ' "$fixtures/job"
 # Without pipefail, `run ... | tee` takes tee's status, and a red slice reads as passed.
 grep -Fq 'set -o pipefail' "$fixtures/job"
 echo 'PASS: workflow keeps shift and recovery in one shell'
+# Built after the jump, the binaries and template take most of a slice's 10 minutes.
+built=$(grep -n -F 'make -C backend test-db-up' "$fixtures/job" | cut -d: -f1)
+shifted=$(grep -n -F './scripts/clock-drift-host.sh run ' "$fixtures/job" | cut -d: -f1)
+if [[ -z "$built" ]] || ((built > shifted)) || ! grep -Fq 'INTEGRATION_BIN_DIR=' "$fixtures/job"; then
+	echo 'an integration slice must build its test binaries and template before the clock moves' >&2
+	exit 1
+fi
+echo 'PASS: an integration slice builds before the clock moves'
 grep -Fq './scripts/backend-clock-drift.sh matrix' "$root/.github/workflows/scheduled.yml"
 grep -Fq './scripts/backend-clock-drift.sh verdict ' "$root/.github/workflows/scheduled.yml"
 echo 'PASS: the workflow takes its slices and its verdict from the slice script'

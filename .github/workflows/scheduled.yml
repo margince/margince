@@ -326,9 +326,10 @@ jobs:
     name: backend clock drift ${{ matrix.slice }} (main, +200 days)
     runs-on: ubuntu-latest
     # Setup at the real date, which a cold cache can stretch to fifteen minutes,
+    # an integration slice's binaries and template (up to about seventeen more),
     # then clock-drift-host.sh's slice budget, its kill grace, the restore and
     # the verdict upload.
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     strategy:
@@ -360,7 +361,26 @@ jobs:
       - name: Start the dev infra stack (compose + app role)
         run: make db-up
       - name: Compile the suites at the real date
+        if: startsWith(matrix.slice, 'unit-')
         run: make -C backend build
+      # An integration slice spends its moved-clock budget on tests alone: it
+      # runs the binaries built here and checks the template built here
+      # (INTEGRATION_BIN_DIR and INTEGRATION_TEMPLATE_READY in
+      # scripts/test-integration-parallel.sh), as a ci.yml shard does.
+      - name: Build the test binaries and the template at the real date
+        if: startsWith(matrix.slice, 'integration:')
+        env:
+          INTEGRATION_BUILD_OUT: ${{ runner.temp }}/integration-bin
+        run: |
+          make -C backend test-integration
+          export MARGINCE_MIGRATE_BIN="$INTEGRATION_BUILD_OUT/migrate"
+          make -C backend test-db-up
+          {
+            echo "MARGINCE_MIGRATE_BIN=$MARGINCE_MIGRATE_BIN"
+            echo "INTEGRATION_BIN_DIR=$INTEGRATION_BUILD_OUT"
+            echo "INTEGRATION_SHARD_OUT=$RUNNER_TEMP/shard-out"
+            echo "INTEGRATION_TEMPLATE_READY=1"
+          } >> "$GITHUB_ENV"
       # `build` reads no `_test.go`, so a module only a tagged test imports is
       # still missing here. It has to arrive while certificates verify: a runner
       # 200 days ahead trusts none, and the fetch fails as `[setup failed]` on a
