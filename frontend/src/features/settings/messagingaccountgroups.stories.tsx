@@ -21,13 +21,15 @@ const meta = {
   title: "Settings/Data/Integrations/Messaging account groups",
   component: MessagingAccountGroups,
   args: {
-    dispactBot: () => (
-      <ProviderRow
-        mark={<ProviderMark providerKey="dispact" />}
-        name="Dispact bot"
-        status={{ tone: "default", label: "Not set up" }}
-      />
-    ),
+    // As the capture rows do: Set up only when the page says Dispact is chosen.
+    dispactBot: (setUpFacts) =>
+      setUpFacts ? (
+        <ProviderRow
+          mark={<ProviderMark providerKey="dispact" />}
+          name="Dispact bot"
+          status={{ tone: "default", label: "Not set up" }}
+        />
+      ) : null,
     customerPanels: <section aria-label="Customer panels stand-in" />,
   },
   decorators: [

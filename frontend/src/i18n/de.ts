@@ -13583,6 +13583,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} E-Mail oder mehr. Weiter wurde nicht gezählt.",
   "backfill.estimateMessagesAtLeast_other":
     "{count} E-Mails oder mehr. Weiter wurde nicht gezählt.",
+  "backfill.estimateFolders": "Gezählte Ordner: {folders}.",
   "backfill.estimateCost": "KI-Kosten: etwa {cost}.",
   "backfill.estimateRate": "KI-Kosten pro 1.000 E-Mails: etwa {rate}.",
   "backfill.estimateRateUnder": "KI-Kosten pro 1.000 E-Mails: unter {rate}.",
@@ -14256,7 +14257,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.channel.botFact":
     "Kunden schreiben dem Bot. Antworten gehen von ihm aus.",
   "connectors.channel.businessFact":
-    "Eigene Chats eines Teammitglieds in Telegram Business, mit dem Bot verknüpft",
+    "Mit dem Bot verknüpfte eigene Chats eines Teammitglieds in Telegram Business",
   "connectors.channel.businessLocked": "Richte zuerst den Telegram-Bot ein.",
   "connectors.channel.businessGroup": "Konten von Telegram Business",
   "connectors.channel.whatsappIntro":

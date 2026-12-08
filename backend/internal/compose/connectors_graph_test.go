@@ -233,11 +233,8 @@ func registeredNames(descs []connector.Descriptor) map[string]bool {
 // resolver existing, not on it finding an app, so an empty store passes. The
 // environment is empty only to take that source away.
 //
-// That is the seam this ticket is about. The dispatcher walks
-// registry.Connectors(), so a vendor the worker never registered is a mailbox
-// that connects and is then never enumerated: an empty inbox rather than a
-// broken one. Microsoft was registered from environment credentials alone while
-// Google resolved a stored app, and nothing failed to say so.
+// A vendor the worker never registered connects and is never enumerated:
+// an empty inbox, not a broken one.
 //
 // Whether a resolver then RESOLVES is a different question, held elsewhere:
 // TestAStoredAppRegistersTheGoogleConnectors over appReachable's sources,
@@ -277,8 +274,7 @@ func TestTheWorkerRegistersNoVendorWithNeitherSource(t *testing.T) {
 	}
 }
 
-// historyGraphAPI answers each well-known folder by its own name and records
-// the folders a history estimate counts.
+// historyGraphAPI names each well-known folder by itself and records the folders counted.
 type historyGraphAPI struct {
 	graph.API
 	counted []string
@@ -288,8 +284,12 @@ func (a *historyGraphAPI) FolderID(_ context.Context, _, wellKnown string) (stri
 	return wellKnown, nil
 }
 
-func (a *historyGraphAPI) EstimateAfter(_ context.Context, _ string, _ time.Time, folders []string) (int, error) {
-	a.counted = folders
+func (a *historyGraphAPI) ListFolders(context.Context, string) ([]connector.NamedContainer, bool, error) {
+	return nil, false, nil
+}
+
+func (a *historyGraphAPI) CountAfter(_ context.Context, _ string, _ time.Time, folder string) (int, error) {
+	a.counted = append(a.counted, folder)
 	return 0, nil
 }
 

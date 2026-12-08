@@ -43112,7 +43112,10 @@ paths:
                     Optional. When present and not empty, only documents whose `meta.audience` is one
                     of these values are searched and cited. Values compare with no case, no accents and
                     `đ` as `d`. A document with no audience is left out. When no document matches, the
-                    outcome is `not_covered`. Absent or empty, every document is searched.
+                    outcome is `not_covered`. Absent or empty, every document is searched. The value
+                    narrows this search only and decides no access, so a reader of the corpus may also ask
+                    with no audience. Listing and downloading documents take the separate document read
+                    grant, and a document whose ingest failed keeps no file to download.
       responses:
         '200':
           description: The answer, or the refusal; `outcome` says which.
@@ -49938,6 +49941,12 @@ components:
 
         preview_token: { type: string }
         received_after: { type: string, format: date-time }
+    BackfillFolderCount:
+      type: object
+      required: [name, count]
+      properties:
+        name: { type: string, description: 'The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`.' }
+        count: { type: integer }
     BackfillPreview:
       type: object
       description: 'The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.'
@@ -49964,6 +49973,10 @@ components:
         estimated_cost_minor: { type: integer, description: 'USD minor units, estimated from observed ai_call history priced per served model at current ai_model_rate; absent when no rate applies (ADR-0068).' }
         estimate_quality: { type: string, enum: [observed, heuristic], x-extensible-enum: true, description: 'observed = priced from your company''s ai_call history; heuristic = cold-start work-shape floor or a defaulted ratio.' }
         currency: { type: string, description: 'ISO-4217; "USD" in v1.' }
+        folders:
+          type: array
+          description: 'The provider folders this count covers, each with its own count; the counts add up to `estimated_messages`. Absent where the provider counts the mailbox as a whole.'
+          items: { $ref: '#/components/schemas/BackfillFolderCount' }
         after_date: { type: string, format: date, description: 'Calendar day of the preview query boundary; time within that day remains provider-specific. Omitted for none. Starting later recalculates the rolling window.' }
         computed_at: { type: string, format: date-time }
     StartBackfillRequest:

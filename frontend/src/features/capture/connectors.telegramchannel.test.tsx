@@ -38,12 +38,16 @@ const businessList = "/channel-connections/telegram-business";
 describe("the Telegram channel card", () => {
   it("offers the bot first and locks Telegram Business behind it", async () => {
     mount(fakeServer());
-    expect(
-      await screen.findByRole("button", { name: "Set up Telegram bot" }),
-    ).toBeEnabled();
+    const bot = await screen.findByRole("button", {
+      name: "Set up Telegram bot",
+    });
+    expect(bot).toBeEnabled();
     const business = screen.getByRole("button", {
       name: "Set up Telegram Business",
     });
+    expect(
+      bot.compareDocumentPosition(business) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(business).toBeDisabled();
     expect(business).toHaveAccessibleDescription(
       copy("connectors.channel.businessLocked"),

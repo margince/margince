@@ -232,13 +232,15 @@ describe("the bot's first message", () => {
       bots: [bot],
       grants: { channel_connection: ["read", "create", "update"] },
     });
-    const { user, onClose } = await toFirstMessage(server);
+    const { user, onClose, onDone } = await toFirstMessage(server);
     expect(
       await screen.findByText(en["addChannel.bot.noActivityAccess"]),
     ).toBeVisible();
     expect(nextButton()).toBeEnabled();
     expect(server.writes).toEqual([]);
+    expect(onDone).not.toHaveBeenCalled();
     await user.click(nextButton());
+    expect(onDone).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
     expect(
       screen.queryByText(
