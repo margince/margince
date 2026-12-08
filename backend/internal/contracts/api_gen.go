@@ -19883,6 +19883,7 @@ const (
 	NotificationClassCapture         NotificationClass = "capture"
 	NotificationClassCoach           NotificationClass = "coach"
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
+	NotificationClassMeetingBooking  NotificationClass = "meeting_booking"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
 	NotificationClassSystem          NotificationClass = "system"
 	NotificationClassWebsiteLead     NotificationClass = "website_lead"
@@ -19900,6 +19901,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassCoach:
 		return true
 	case NotificationClassLeadSla:
+		return true
+	case NotificationClassMeetingBooking:
 		return true
 	case NotificationClassProjectHealth:
 		return true
@@ -62774,7 +62777,8 @@ type NotificationClass string
 // NotificationDelivery Where a class of notification reaches its reader.
 //
 // `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-// sends a message as each one lands for `approval_pending` and `website_lead`.
+// sends a message as each one lands for `approval_pending`, `website_lead` and
+// `meeting_booking`.
 // Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 // following morning, and is accepted for every class.
 //
@@ -62881,7 +62885,8 @@ type NotificationPreference struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// sends a message as each one lands for `approval_pending`, `website_lead` and
+	// `meeting_booking`.
 	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
@@ -86160,7 +86165,8 @@ type SaveNotificationPreferenceJSONBody struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// sends a message as each one lands for `approval_pending`, `website_lead` and
+	// `meeting_booking`.
 	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//

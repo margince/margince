@@ -353,6 +353,9 @@ func (s *Store) insertInvitation(ctx context.Context, row *invitationRow, in crm
 				return err
 			}
 		}
-		return auditInvitation(ctx, tx, nil, *row)
+		if err := auditInvitation(ctx, tx, nil, *row); err != nil {
+			return err
+		}
+		return s.tellOfGuestChange(ctx, tx, *row, GuestBooked)
 	})
 }

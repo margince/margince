@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/notification-settings.tsx frontend/src/features/settings/notifications.queries.ts backend/internal/modules/notices/preference.go backend/internal/modules/notices/centre.go backend/internal/modules/notices/handlers.go frontend/src/features/settings/settings.tsx frontend/src/features/brief/briefdelivery.tsx -->
+<!-- describes: frontend/src/features/settings/notification-settings.tsx frontend/src/features/settings/notifications.queries.ts backend/internal/modules/notices/preference.go backend/internal/compose/guestbookingnotice.go backend/internal/modules/notices/centre.go backend/internal/modules/notices/handlers.go frontend/src/features/settings/settings.tsx frontend/src/features/brief/briefdelivery.tsx -->
 # Notifications
 
 The **Notifications** page in Settings, under **You**, decides how each kind of notice reaches you. The choice is yours alone. No colleague, and no admin, can change it for you.
@@ -13,6 +13,7 @@ The page lists these kinds under **Delivery by kind**. Each row has a short note
 | Kind | What it tells you | Standing choice |
 |---|---|---|
 | **New website leads** | An accepted post from a website form on a lead or contact you own. The form admin must enable this notice. | **In the app** |
+| **Bookings on your booking page** | A guest booked, moved or canceled a meeting with you. Colleagues on a team link hear of it too. The notice names the guest and the start on your own clock. | **Email** |
 | **Approvals waiting on you** | Somebody needs your decision before their work can go on. A colleague who named you on one of their team links counts too. | **Email** |
 | **Project health set by the AI** | The AI marked a project of yours at risk, off track or back on track. | **In the app** |
 | **Automations that ran** | A rule your company set fired, or could not. | **In the app** |
@@ -31,7 +32,7 @@ The menu offers up to four choices:
 - **Daily digest**: the notices of this kind come in your daily digest.
 
 Not every row offers every choice. Margince leaves out a choice it cannot keep:
-- **Email** is on the menu for **Approvals waiting on you** and **New website leads**. Other kinds can reach you through the daily digest.
+- **Email** is on the menu for **Approvals waiting on you**, **New website leads** and **Bookings on your booking page**. Other kinds can reach you through the daily digest.
 - **Daily digest** is on the menu for every kind.
 - **Nudges from colleagues** has no **Off**. A colleague's words always reach you.
 

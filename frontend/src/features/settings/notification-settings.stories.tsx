@@ -38,6 +38,7 @@ function standingDefaults(): Preference[] {
   return [
     preference("approval_pending", "email", false),
     preference("website_lead", "in_app", false),
+    preference("meeting_booking", "email", false),
     preference("automation", "in_app", false),
     preference("lead_sla", "in_app", false),
     preference("project_health", "in_app", false),

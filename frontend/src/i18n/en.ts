@@ -20160,6 +20160,9 @@ export const en = {
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
     "An accepted website form post on a lead or contact you own.",
+  "notifications.class.meeting_booking.label": "Bookings on your booking page",
+  "notifications.class.meeting_booking.help":
+    "A guest booked, moved or canceled a meeting with you.",
   "webForms.field.consentRequired":
     "Require consent before a submission is taken",
   "webForms.field.consentWording": "Consent wording",

@@ -59,10 +59,13 @@ const (
 	ClassWebsiteLead = "website_lead"
 	// KindWebsiteLead announces one accepted website submission.
 	KindWebsiteLead = "website_lead"
-	classLeadSLA    = "lead_sla"
-	classCapture    = "capture"
-	classCoach      = "coach"
-	classSystem     = "system"
+	// ClassMeetingBooking holds what a guest did on a booking page: booked,
+	// moved or canceled a meeting with the reader.
+	ClassMeetingBooking = "meeting_booking"
+	classLeadSLA        = "lead_sla"
+	classCapture        = "capture"
+	classCoach          = "coach"
+	classSystem         = "system"
 	// classProjectHealth holds the readings the health job writes. Muting
 	// housekeeping is not asking to hear nothing when the product itself marks
 	// a project of yours at risk.
@@ -89,7 +92,7 @@ const (
 // screen reads them: the lanes that carry the most first, the housekeeping
 // last.
 var noticeClasses = []string{
-	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebsiteLead, classProjectHealth, classCapture, classCoach, classSystem,
+	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
 }
 
 // classByKind places every kind a system flow raises.
@@ -103,6 +106,14 @@ const KindMeetingInvitationAttention = "meeting_invitation_attention"
 
 // KindMeetingTeamRequest tells a colleague a host named them on a booking link.
 const KindMeetingTeamRequest = "meeting_team_request"
+
+// The three changes a guest makes on a booking page, each told to the host and
+// to every colleague the meeting holds time for.
+const (
+	KindBookingMade     = "booking_made"
+	KindBookingMoved    = "booking_moved"
+	KindBookingCanceled = "booking_canceled"
+)
 
 // KindDealValueNetBasis tells a deal's owner its value was re-stated without tax.
 const KindDealValueNetBasis = "deal_value_net_basis"
@@ -122,6 +133,9 @@ var classByKind = map[string]string{
 	KindMeetingInvitationAttention: classSystem,
 	KindApprovalPending:            ClassApprovalPending,
 	KindMeetingTeamRequest:         ClassApprovalPending,
+	KindBookingMade:                ClassMeetingBooking,
+	KindBookingMoved:               ClassMeetingBooking,
+	KindBookingCanceled:            ClassMeetingBooking,
 	KindExtension:                  classSystem,
 	KindDealValueNetBasis:          classSystem,
 	KindTaskTaken:                  classSystem,
@@ -170,12 +184,11 @@ func classOf(kind string) (string, bool) {
 
 // DefaultDelivery is what the installation decides for a seat that never chose.
 //
-// An approval is the one class whose notice asks the reader to DO something and
-// holds a colleague up until they do, so it leaves the product. Everything else
-// waits on the screen they are already looking at, which is where they will see
-// it without the product mailing them about its own housekeeping.
+// An approval holds a colleague up until the reader answers, and a guest's
+// booking puts a meeting in the reader's diary, so both leave the product.
+// Everything else waits on the screen they are already looking at.
 func DefaultDelivery(class string) string {
-	if class == ClassApprovalPending {
+	if class == ClassApprovalPending || class == ClassMeetingBooking {
 		return DeliveryEmail
 	}
 	return DeliveryInApp
@@ -359,6 +372,9 @@ func deliverySeat(ctx context.Context, act string) (ids.UUID, error) {
 }
 
 // checkPreference refuses a choice outside the vocabulary.
+// mailedAsTheyLand is the classes a seat may have mailed one notice at a time.
+var mailedAsTheyLand = []string{ClassApprovalPending, ClassWebsiteLead, ClassMeetingBooking}
+
 func checkPreference(class, delivery string) error {
 	if !slices.Contains(noticeClasses, class) {
 		return &values.ParseError{
@@ -372,11 +388,10 @@ func checkPreference(class, delivery string) error {
 			Message: "delivery is off, in_app, email or digest",
 		}
 	}
-	if delivery == DeliveryEmail && class != ClassApprovalPending && class != ClassWebsiteLead {
-		// Immediate delivery exists for approvals and website submissions only.
+	if delivery == DeliveryEmail && !slices.Contains(mailedAsTheyLand, class) {
 		return &values.ParseError{
 			Field: fieldDelivery, Code: "value_not_allowed",
-			Message: "only approvals and new website leads can be mailed as they land; " +
+			Message: "only approvals, new website leads and bookings can be mailed as they land; " +
 				"choose the daily digest to have this class reach you by mail",
 		}
 	}

@@ -84,6 +84,11 @@ func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id i
 		if err := auditInvitation(ctx, tx, &before, row); err != nil {
 			return err
 		}
+		if change := guestChangeOf(string(in.Action)); change != "" {
+			if err := s.tellOfGuestChange(ctx, tx, row, change); err != nil {
+				return err
+			}
+		}
 		// Read back as stored: the status trigger clears the reason a row
 		// that stops waiting no longer has.
 		result, err = readInvitation(ctx, tx, id, false)

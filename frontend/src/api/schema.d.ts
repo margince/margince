@@ -27024,8 +27024,8 @@ export interface paths {
          *     housekeeping: dropping them silently would leave the lead who wrote them believing they
          *     had been read.
          *
-         *     `email` is accepted for `approval_pending` and `website_lead`. Other classes
-         *     answer `422` and can reach a mailbox through `digest`.
+         *     `email` is accepted for `approval_pending`, `website_lead` and `meeting_booking`. Other
+         *     classes answer `422` and can reach a mailbox through `digest`.
          */
         put: operations["saveNotificationPreference"];
         post?: never;
@@ -37056,12 +37056,13 @@ export interface components {
          *     raises is placed in one of them.
          * @enum {string}
          */
-        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "capture" | "coach" | "system" | "project_health";
+        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "meeting_booking" | "capture" | "coach" | "system" | "project_health";
         /**
          * @description Where a class of notification reaches its reader.
          *
          *     `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-         *     sends a message as each one lands for `approval_pending` and `website_lead`.
+         *     sends a message as each one lands for `approval_pending`, `website_lead` and
+         *     `meeting_booking`.
          *     Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
          *     following morning, and is accepted for every class.
          *
