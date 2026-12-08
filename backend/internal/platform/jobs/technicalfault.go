@@ -131,6 +131,15 @@ var technicalFaults = []technicalFault{
 		sentence: systemtext.Literal("jobs.site_page_unreadable.sentence"),
 		remedy:   systemtext.Literal("jobs.site_page_unreadable.remedy"),
 	},
+	{
+		// LAST: an outage a connector named that no shape above recognised, such
+		// as a reset connection. It is the condition apperrors.ErrProviderUnusable
+		// names, so it reads as that class and not as a second one.
+		match:    isProviderUnreachable,
+		class:    "provider_unusable",
+		sentence: systemtext.Literal("jobs.provider_unusable.sentence"),
+		remedy:   systemtext.Literal("jobs.provider_unusable.remedy"),
+	},
 }
 
 // isInterrupted answers a job whose work context was cancelled under it — what
@@ -178,6 +187,11 @@ func isTimeout(err error) bool {
 	}
 	var timeout net.Error
 	return errors.As(err, &timeout) && timeout.Timeout()
+}
+
+// isProviderUnreachable reads the connector seam's shared outage sentinel.
+func isProviderUnreachable(err error) bool {
+	return errors.Is(err, connector.ErrUnreachable)
 }
 
 // providerStatusIn matches a typed provider failure carrying one of these
