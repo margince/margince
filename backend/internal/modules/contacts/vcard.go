@@ -106,6 +106,16 @@ const vcardMaxCards = 5000
 // looks small. The cap is what makes the fold linear in practice.
 const vcardMaxLines = 200_000
 
+// vcardMaxParams and vcardMaxComponents bound what one property line may fan
+// out into. The byte and line caps admit a single 4 MiB line, and a value is
+// decoded once per component against the whole parameter list, so unbounded
+// counts make the parse quadratic in the file size. Real cards carry a handful
+// of parameters, and the widest structured property (ADR) has seven components.
+const (
+	vcardMaxParams     = 16
+	vcardMaxComponents = 16
+)
+
 // TooManyCardsError refuses a file with more cards than one upload may carry.
 type TooManyCardsError struct{ Limit int }
 
@@ -141,6 +151,9 @@ func ParseVCards(r io.Reader) ([]VCardEntry, error) {
 	var current *VCardEntry
 	for _, line := range lines {
 		name, params, value := splitVCardLine(line)
+		if len(params) > vcardMaxParams {
+			return nil, fmt.Errorf("a property line carries more than %d parameters", vcardMaxParams)
+		}
 		switch strings.ToUpper(name) {
 		case "BEGIN":
 			// A DELIMITER NAMING SOMETHING ELSE is not a line to read past.
@@ -211,7 +224,9 @@ func splitVCardLine(line string) (name string, params []string, value string) {
 		return "", nil, ""
 	}
 	head, value := line[:colon], line[colon+1:]
-	parts := strings.Split(head, ";")
+	// One past the cap, so the caller can tell "too many" from "exactly the
+	// cap" without allocating a part per semicolon of a hostile line.
+	parts := strings.SplitN(head, ";", vcardMaxParams+2)
 	name = parts[0]
 	if dot := strings.LastIndex(name, "."); dot >= 0 {
 		name = name[dot+1:]
@@ -394,13 +409,15 @@ func unescapeVCardText(s string) string {
 func splitVCardComponents(params []string, raw string) []string {
 	var parts []string
 	start := 0
-	for i := 0; i < len(raw); i++ {
+	for i := 0; i < len(raw) && len(parts) < vcardMaxComponents; i++ {
 		if raw[i] == ';' && (i == 0 || raw[i-1] != '\\') {
 			parts = append(parts, raw[start:i])
 			start = i + 1
 		}
 	}
-	parts = append(parts, raw[start:])
+	if len(parts) < vcardMaxComponents {
+		parts = append(parts, raw[start:])
+	}
 	for i, p := range parts {
 		parts[i] = strings.TrimSpace(decodeVCardValue(params, p))
 	}
