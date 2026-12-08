@@ -7,6 +7,7 @@ import type { components } from "../../api/schema";
 import { EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { FilterPills } from "../../design-system/filterpills";
+import { Panel } from "../../design-system/panel";
 import {
   LoadMoreButton,
   QueryGate,
@@ -29,7 +30,7 @@ import {
 import { useUrlParams } from "../../lib/urlstate";
 import { echoedQuery } from "./searchecho";
 import { NothingFound } from "./searchnearmatches";
-import { SearchPanel } from "./searchpanel";
+import { AskRow, SearchPanel } from "./searchpanel";
 import { type OpenHit, useSearchPanels } from "./searchpanels";
 import "./search.css";
 
@@ -253,8 +254,13 @@ function GroupedResults({
               <Callout key={line} tone="warning" kind="outcome" title={line} />
             ))}
             {data.data.length === 0 ? (
-              timedOut.length === 0 && (
+              timedOut.length === 0 ? (
                 <NothingFound q={q} matches={data.near_matches} />
+              ) : (
+                // Every kind ran out of time: the words can still be asked.
+                <Panel className="search-panel">
+                  <AskRow q={q} />
+                </Panel>
               )
             ) : (
               <SearchPanel
