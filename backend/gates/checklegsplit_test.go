@@ -83,15 +83,85 @@ func TestTheTwoBackendJobsRunEveryCheckLeg(t *testing.T) {
 	}
 
 	ran := append(slices.Clone(testLegs), staticRan...)
+	parts := lintBaseParts(t, wf, staticLegsJob, "check-static", "STATIC_LEGS")
 	for _, leg := range all {
-		switch count := countOf(ran, leg); {
+		count := countOf(ran, leg)
+		switch {
 		case count == 0:
 			t.Errorf("CHECK_LEGS leg %q runs in a local `make check` but in neither %s (CHECK_LEGS=%q) nor %s (%v). "+
 				"Add it to one of them, or `ci` passes without it.", leg, testLegsJob, strings.Join(testLegs, " "), staticLegsJob, staticRan)
+		case leg == lintBaseLeg:
+			checkLintBaseParts(t, aggregateWorkflow, staticLegsJob, parts, count)
 		case count > 1:
 			t.Errorf("CHECK_LEGS leg %q runs on %d runners of %s and %s (%v); one run decides it, so the others only spend runner time",
 				leg, count, testLegsJob, staticLegsJob, ran)
 		}
+	}
+}
+
+// lintBaseLeg may run on several runners, each passing its own LINT_BASE_PART.
+const lintBaseLeg = "lint-base"
+
+// lintBaseParts answers the LINT_BASE_PART of each matrix entry of job whose
+// legs hold lint-base, "" for an entry that passes none.
+func lintBaseParts(t *testing.T, wf stepRuns, job, target, legsVar string) []string {
+	t.Helper()
+	include := wf.Jobs[job].Strategy.Matrix.Include
+	for _, step := range wf.Jobs[job].Steps {
+		legs, legsSet, found, err := legsOverride(step.Run, target, legsVar)
+		if err != nil {
+			t.Fatalf("job %q: %v", job, err)
+		}
+		if !found {
+			continue
+		}
+		part, partSet, _, err := legsOverride(step.Run, target, "LINT_BASE_PART")
+		if err != nil {
+			t.Fatalf("job %q: %v", job, err)
+		}
+		legsKey, partKey := matrixRef.FindStringSubmatch(legs), matrixRef.FindStringSubmatch(part)
+		if !legsSet || legsKey == nil {
+			return []string{""}
+		}
+		var parts []string
+		for _, entry := range include {
+			if !slices.Contains(strings.Fields(entry[legsKey[1]]), lintBaseLeg) {
+				continue
+			}
+			switch {
+			case !partSet:
+				parts = append(parts, "")
+			case partKey == nil:
+				parts = append(parts, part)
+			default:
+				parts = append(parts, entry[partKey[1]])
+			}
+		}
+		return parts
+	}
+	t.Fatalf("job %q has no `make %s` step", job, target)
+	return nil
+}
+
+// checkLintBaseParts fails unless the runners that run lint-base take either
+// the whole of it once, or each part 1/n to n/n once.
+func checkLintBaseParts(t *testing.T, path, job string, parts []string, runners int) {
+	t.Helper()
+	if len(parts) != runners {
+		t.Errorf("%s job %q: lint-base runs on %d runners, but %d of them pass a LINT_BASE_PART (%q)", path, job, runners, len(parts), parts)
+		return
+	}
+	if slices.Equal(parts, []string{""}) {
+		return
+	}
+	want := make([]string, len(parts))
+	for i := range want {
+		want[i] = fmt.Sprintf("%d/%d", i+1, len(parts))
+	}
+	got := slices.Sorted(slices.Values(parts))
+	if !slices.Equal(got, want) {
+		t.Errorf("%s job %q: the runners of lint-base pass LINT_BASE_PART %q, want each of %q once, "+
+			"or a part of the tree is linted on no runner or on two", path, job, got, want)
 	}
 }
 
@@ -207,6 +277,11 @@ func TestMainHealthSplitsTheCheckLegsAsCIDoes(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("%s job %q runs the legs on runners %q; ci.yml runs them on %q. Give main-health one matrix "+
 			"entry per ci.yml runner, or its legs share a runner and time out again.", mainHealthWorkflow, mainHealthGatesJob, got, want)
+	}
+	healthParts := lintBaseParts(t, health, mainHealthGatesJob, "check-backend", "CHECK_LEGS")
+	checkLintBaseParts(t, mainHealthWorkflow, mainHealthGatesJob, healthParts, len(healthParts))
+	if ciParts := lintBaseParts(t, ci, staticLegsJob, "check-static", "STATIC_LEGS"); !slices.Equal(slices.Sorted(slices.Values(healthParts)), slices.Sorted(slices.Values(ciParts))) {
+		t.Errorf("%s splits lint-base into parts %q; ci.yml into %q", mainHealthWorkflow, healthParts, ciParts)
 	}
 	trees, _ := legsRunBy(t, health, mainHealthGatesJob, "check-backend", "CHECK_TREE_GATES", []string{"on"})
 	if !slices.ContainsFunc(trees, func(v string) bool { return v != "off" }) {

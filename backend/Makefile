@@ -889,8 +889,19 @@ CHECK_BASE_REF ?= $(shell ../scripts/check-base-ref.sh)
 lint: lint-base lint-strict lint-untagged ## golangci-lint: repo-wide baseline, new-code strict set, and the files only the untagged build reads
 
 # Two targets so CI can run the passes on two runners; each loads the whole tree.
+#
+# golangci keys a package's cached result on every package it imports, so a
+# change low in the tree sends most of the baseline back to analysis. CI splits
+# it over runners: LINT_BASE_PART=<k>/<n> lints part k of n (tools/lint-parts),
+# and gates/checklegsplit_test.go fails unless the runners take each part once.
 lint-base: composition lint-tool
+ifdef LINT_BASE_PART
+	@patterns="$$($(GOWORK_ROOT) $(GO) run ./tools/lint-parts -part $(LINT_BASE_PART))" && \
+		echo "lint-base: part $(LINT_BASE_PART):" $$patterns && \
+		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run -v $$patterns
+else
 	$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run -v ./...
+endif
 
 # One golangci pass peaks near 10 GB on a cold cache, so when one make runs
 # both, the strict pass waits for the baseline. CI's strict leg runs it alone.
