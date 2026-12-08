@@ -70,6 +70,20 @@ func TestTheCopyHoldsWhatASnapshotOfTheTreeHolds(t *testing.T) {
 	}
 }
 
+func TestAGoWorkInTheTreeMovesIntoTheCopy(t *testing.T) {
+	for path, want := range map[string]string{
+		"/repo/go.work":         "/tmp/copy/go.work",
+		"/repo/build/c/go.work": "/tmp/copy/build/c/go.work",
+		"/elsewhere/go.work":    "/elsewhere/go.work",
+		"/repo-other/go.work":   "/repo-other/go.work",
+		"":                      "",
+	} {
+		if got := movedInto(path, "/repo", "/tmp/copy"); got != want {
+			t.Errorf("movedInto(%q) = %q, want %q", path, got, want)
+		}
+	}
+}
+
 func TestTwoRunsThatDisagreeInTheCopyFailAndTheTreeIsLeftAlone(t *testing.T) {
 	root := repository(t, map[string]string{"table_gen.txt": "committed\n", "count": "0"})
 	counter := shell("counter", "n=$(($(cat count) + 1)); printf $n > count; printf $n > table_gen.txt")

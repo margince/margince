@@ -50,19 +50,38 @@ func runInCopy(root string, gate func(root string) error) (err error) {
 		return fmt.Errorf("copying the tree: %w", err)
 	}
 	// Every git call of the gate and of the generators reads the copy's index,
-	// and the real one stays as the developer left it.
-	previous, wasSet := os.LookupEnv("GIT_INDEX_FILE")
-	if err := os.Setenv("GIT_INDEX_FILE", index); err != nil {
-		return err
-	}
-	defer func() {
-		if wasSet {
-			err = errors.Join(err, os.Setenv("GIT_INDEX_FILE", previous))
-		} else {
-			err = errors.Join(err, os.Unsetenv("GIT_INDEX_FILE"))
+	// and the real one stays as the developer left it. A go.work in the tree
+	// would build the generators' tests from the tree, so it moves too.
+	for name, value := range map[string]string{"GIT_INDEX_FILE": index, "GOWORK": movedInto(os.Getenv("GOWORK"), root, tree)} {
+		restore, swapErr := swapEnv(name, value)
+		if swapErr != nil {
+			return swapErr
 		}
-	}()
+		defer func() { err = errors.Join(err, restore()) }()
+	}
 	return gate(tree)
+}
+
+// movedInto answers path in the copy when it is under root, and path otherwise.
+func movedInto(path, root, tree string) string {
+	rel, err := filepath.Rel(root, path)
+	if path == "" || err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
+		return path
+	}
+	return filepath.Join(tree, rel)
+}
+
+// swapEnv sets name to value, or unsets it for an empty value, and answers
+// the function that puts back what was there.
+func swapEnv(name, value string) (func() error, error) {
+	set := func(value string, present bool) error {
+		if !present || value == "" {
+			return os.Unsetenv(name)
+		}
+		return os.Setenv(name, value)
+	}
+	old, present := os.LookupEnv(name)
+	return func() error { return set(old, present) }, set(value, true)
 }
 
 // copyTree copies the files a snapshot holds, tracked and untracked but not

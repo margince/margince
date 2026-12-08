@@ -11,13 +11,9 @@ workflows that run beside the gate have their own page:
 `make check` on its own runs only the lane with no database. So the fitness tests for tenant isolation
 and GDPR erasure (`//go:build integration`, which need a real Postgres) never block a PR locally. CI runs
 both lanes, plus the craftsmanship gate, the license gate and the frontend lane, inside the required
-`ci` check. So the merge fails, and nothing ships, for any of these:
-
-- a migration that makes a tenant boundary wider;
-- an erasure that misses a PII table;
-- a denied dependency license;
-- an error that code drops without a trace;
-- a UI regression.
+`ci` check. So the merge fails, and nothing ships, for a migration that makes a tenant boundary
+wider, an erasure that misses a PII table, a denied dependency license, an error that code drops
+without a trace, or a UI regression.
 
 Five lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget` and
 `repeat-changed-tests`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
@@ -290,7 +286,10 @@ reporter that `frontend/playwright.config.ts` sets prints each test's time in th
 - The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. On `redis-test`, each test leases a Redis database of its own.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
 
-Integration starts once `deterministic-gates` and `backend-lint` pass. The `integration build`
+Integration starts once `deterministic-gates` and `backend-lint` pass, so their slowest leg sets
+the start. `gates` runs `drift` and `solo` runs `generators-twice` (`CHECK_GENERATOR_GATES`). Two
+runners share the baseline golangci pass (`LINT_BASE_PART`): golangci keys each package on all it
+imports, so a change low in the tree sends most of the tree back to analysis. The `integration build`
 job links each package's test binary with the shards' flags and builds `cmd/migrate`. The shards
 start after the build passes, open its artifact and run their tests in the package directory.
 They use the packed migration command to build their templates and set up and clean test databases.
