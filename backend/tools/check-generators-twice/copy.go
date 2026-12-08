@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+)
+
+// copyDir is the folder a run with -copy works in. Go keys a compiled package
+// by its folder, so one path per checkout lets the next run reuse the build
+// cache this run fills.
+func copyDir(root string) string {
+	sum := sha256.Sum256([]byte(root))
+	return filepath.Join(os.TempDir(), "generators-twice-"+hex.EncodeToString(sum[:6]))
+}
+
+// runInCopy runs the gate on a copy of root, so the generators write nothing
+// another reader of root could see half-written. The copy is removed on exit
+// and on an interrupt.
+func runInCopy(root string, gate func(root string) error) (err error) {
+	dir := copyDir(root)
+	if err := os.RemoveAll(dir); err != nil {
+		return err
+	}
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(stop)
+	go func() {
+		<-stop
+		if err := os.RemoveAll(dir); err != nil {
+			fmt.Fprintf(os.Stderr, "check-generators-twice: removing %s: %v\n", dir, err)
+		}
+		os.Exit(1)
+	}()
+	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+	tree := filepath.Join(dir, "tree")
+	index := filepath.Join(dir, "index")
+	if err := copyTree(root, tree, index); err != nil {
+		return fmt.Errorf("copying the tree: %w", err)
+	}
+	// Every git call of the gate and of the generators reads the copy's index,
+	// and the real one stays as the developer left it.
+	previous, wasSet := os.LookupEnv("GIT_INDEX_FILE")
+	if err := os.Setenv("GIT_INDEX_FILE", index); err != nil {
+		return err
+	}
+	defer func() {
+		if wasSet {
+			err = errors.Join(err, os.Setenv("GIT_INDEX_FILE", previous))
+		} else {
+			err = errors.Join(err, os.Unsetenv("GIT_INDEX_FILE"))
+		}
+	}()
+	return gate(tree)
+}
+
+// copyTree copies the files a snapshot holds, tracked and untracked but not
+// ignored, from root to tree. Git ignores the installed frontend packages, and
+// the gen:* scripts need them, so each node_modules folder links to them.
+// A .git file points the copy at root's repository, and index is a copy of the
+// real index for the copy to write.
+func copyTree(root, tree, index string) error {
+	gitDir, err := gitOut(root, nil, "rev-parse", "--absolute-git-dir")
+	if err != nil {
+		return err
+	}
+	realIndex, err := gitOut(root, nil, "rev-parse", "--path-format=absolute", "--git-path", "index")
+	if err != nil {
+		return err
+	}
+	files, err := gitList(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	if err != nil {
+		return err
+	}
+	for _, path := range files {
+		if err := copyEntry(filepath.Join(root, path), filepath.Join(tree, path)); err != nil {
+			return err
+		}
+	}
+	ignored, err := gitList(root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory")
+	if err != nil {
+		return err
+	}
+	for _, path := range ignored {
+		path = strings.TrimSuffix(path, "/")
+		if filepath.Base(path) != "node_modules" {
+			continue
+		}
+		if err := linkEntries(filepath.Join(root, path), filepath.Join(tree, path)); err != nil {
+			return err
+		}
+	}
+	if err := copyFile(strings.TrimSpace(realIndex), index, 0o600); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(tree, ".git"), []byte("gitdir: "+strings.TrimSpace(gitDir)+"\n"), 0o600) // #nosec G703 -- a file in the gate's own copy
+}
+
+// linkEntries makes to a folder that links to each entry of from. A folder,
+// where a link to the whole of from is not, matches a `node_modules/` ignore
+// rule, so the copy's snapshot leaves it out as the tree's does.
+func linkEntries(from, to string) error {
+	entries, err := os.ReadDir(from)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(to, 0o750); err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if err := os.Symlink(filepath.Join(from, entry.Name()), filepath.Join(to, entry.Name())); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func gitList(root string, args ...string) ([]string, error) {
+	listed, err := gitOut(root, nil, args...)
+	if err != nil || listed == "" {
+		return nil, err
+	}
+	return strings.Split(strings.TrimSuffix(listed, "\x00"), "\x00"), nil
+}
+
+// copyEntry copies one listed path. A tracked file the developer deleted is
+// absent from a snapshot too, so it is left out.
+func copyEntry(from, to string) error {
+	info, err := os.Lstat(from)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(to), 0o750); err != nil {
+		return err
+	}
+	switch {
+	case info.Mode()&fs.ModeSymlink != 0:
+		target, err := os.Readlink(from)
+		if err != nil {
+			return err
+		}
+		return os.Symlink(target, to)
+	case info.IsDir():
+		return os.MkdirAll(to, 0o750)
+	default:
+		return copyFile(from, to, info.Mode().Perm())
+	}
+}
+
+func copyFile(from, to string, perm fs.FileMode) (err error) {
+	source, err := os.Open(from) // #nosec G304 -- a path git listed under the repository root
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, source.Close()) }()
+	target, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm) // #nosec G304 -- a path in the gate's own copy
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, target.Close()) }()
+	_, err = io.Copy(target, source)
+	return err
+}

@@ -193,17 +193,18 @@ help: ## List targets with their descriptions (the default goal)
 # internal/contracts/ and build/composition/ in place — a
 # write-under-reader race for any pass still compiling them.
 #
-# Under CHECK_WRITERS_RAN, which the root `make check` sets for its lanes,
-# drift and generators-twice are left out: that run did both before its lanes,
-# and here they would rewrite files that the frontend lane reads at the same
-# time.
+# CHECK_GENERATOR_GATES picks which of drift and generators-twice run here. CI
+# gives each to one runner, and gates/checklegsplit_test.go fails if one runs on
+# none or on two. Under CHECK_WRITERS_RAN, which the root `make check` sets for
+# its lanes, neither runs here: that run does both elsewhere, and here they
+# would rewrite files that the frontend lane reads at the same time.
 #
 # Each phase reports how long it took (scripts/phase-timer.sh). The ledger has
 # ONE owner per run: the root `check-backend` or `check` exports
 # PHASE_TIMER_OWNED and prints the table itself, covering its other phases and
-# these together (three under CHECK_WRITERS_RAN, five otherwise); run on its own
+# these together; run on its own
 # (`make check-go`, or here directly) this target is the owner instead and prints
-# its own five. Without that, a standalone run
+# its own. Without that, a standalone run
 # would leave its rows to be counted inside somebody else's table, and a
 # standalone run that FAILED would leave its open phase to abort the next one.
 #
@@ -217,6 +218,11 @@ help: ## List targets with their descriptions (the default goal)
 TEST_LEGS   := test-uncached test-cached test-solo test-extensions
 STATIC_LEGS := lint-base lint-strict lint-untagged lint-modules vet arch-lint
 CHECK_LEGS  := $(TEST_LEGS) $(STATIC_LEGS)
+GENERATOR_GATES := drift generators-twice
+CHECK_GENERATOR_GATES ?= $(GENERATOR_GATES)
+ifneq ($(filter-out $(GENERATOR_GATES),$(CHECK_GENERATOR_GATES)),)
+$(error CHECK_GENERATOR_GATES names $(filter-out $(GENERATOR_GATES),$(CHECK_GENERATOR_GATES)); it takes only $(GENERATOR_GATES))
+endif
 # How many legs run at once. Each leg already uses every core, so a machine that
 # runs them all, as cache-warm.yml's warm job does, runs fewer at once.
 CHECK_LEG_JOBS ?= 4
@@ -234,15 +240,19 @@ endif
 	# -k: one red leg does not stop the others, so a run names every finding.
 	$(MAKE) -k -j$(CHECK_LEG_JOBS) $(CHECK_LEGS)
 	@bash ../scripts/phase-timer.sh stop
-ifneq ($(CHECK_TREE_GATES),off)
 ifndef CHECK_WRITERS_RAN
+ifneq ($(filter drift,$(CHECK_GENERATOR_GATES)),)
 	@bash ../scripts/phase-timer.sh start "backend: contract drift"
 	$(MAKE) drift
 	@bash ../scripts/phase-timer.sh stop
+endif
+ifneq ($(filter generators-twice,$(CHECK_GENERATOR_GATES)),)
 	@bash ../scripts/phase-timer.sh start "backend: generators run twice"
 	$(MAKE) generators-twice
 	@bash ../scripts/phase-timer.sh stop
 endif
+endif
+ifneq ($(CHECK_TREE_GATES),off)
 	@bash ../scripts/phase-timer.sh start "backend: composition reproducibility"
 	$(MAKE) check-composition
 	@bash ../scripts/phase-timer.sh stop
@@ -1066,11 +1076,16 @@ drift: messaging-rules-drift ## Fail when a committed generated file drifted fro
 # generator it finds and can run twice and fails on any byte the two runs
 # disagree on; tools/check-generators-twice says how it finds them and which it
 # skips. It puts the work tree back, so it judges determinism and leaves
-# currency to drift.
-generators-twice: ## Fail when two runs of the generators found in the tree disagree in any byte
+# currency to drift. GENERATORS_IN_COPY=1 runs the generators in a copy of the
+# tree, so `make check` can run this beside the lanes that read the tree.
+generators-twice: ## Fail when two runs of the generators found in the tree disagree in any byte [GENERATORS_IN_COPY=1 runs them in a copy of the tree]
+ifdef GENERATORS_IN_COPY
+	$(GOWORK_ROOT) $(GO) run ./tools/check-generators-twice -root .. -copy
+else
 	@../scripts/keep-unchanged-mtimes.sh save ../.tmp/generators-twice-mtimes
 	$(GOWORK_ROOT) $(GO) run ./tools/check-generators-twice -root ..
 	@../scripts/keep-unchanged-mtimes.sh restore ../.tmp/generators-twice-mtimes
+endif
 
 # The MCP App admission vocabulary and the per-view action lists are AUTHORED in frontend/src/mcp-apps, where
 # the build-time validator imports it, and copied here because go:embed cannot
