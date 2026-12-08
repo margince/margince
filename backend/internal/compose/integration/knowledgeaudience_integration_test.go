@@ -6,10 +6,6 @@
 package integration
 
 // The audience filter of the corpus ask, over the real retrieval query.
-//
-// Not run when it was written: it needs the integration database, which the
-// author did not start. Run it with
-// `make test-it DIR=backend/internal/compose/integration RUN=Audience`.
 
 import (
 	"strings"
@@ -92,5 +88,32 @@ func TestAnAudienceFilterThatMatchesNothingIsNotCovered(t *testing.T) {
 	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
 	if len(passages) != 0 {
 		t.Fatalf("a filter matching nothing returned %d passages", len(passages))
+	}
+}
+
+// An audience narrows only the ask that names it. A rep with the seeded read
+// grants reaches every document, whatever its audience, through an ask that
+// names none, the document list and a download.
+func TestAnAudienceHidesNoDocumentFromAReader(t *testing.T) {
+	t.Parallel()
+	ie, emb, corpus := audienceEnv(t)
+	rep := ie.env.As(ie.env.Rep2, nil, corpusRepPerms)
+
+	_, passages, err := ie.store.RetrieveFor(rep, corpus, "anything", emb, nil)
+	if err != nil || len(passages) != 3 {
+		t.Fatalf("an ask naming no audience reached %d passages, err %v, want all 3", len(passages), err)
+	}
+	listed, err := ie.store.ListDocuments(rep, corpus)
+	if err != nil || len(listed) != 3 {
+		t.Fatalf("the list showed %d documents, err %v, want all 3", len(listed), err)
+	}
+	for _, doc := range listed {
+		_, body, err := ie.store.OpenForDownload(rep, ids.UUID(doc.Id))
+		if err != nil {
+			t.Fatalf("download %s: %v, want its bytes whatever its audience", doc.Filename, err)
+		}
+		if err := body.Close(); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

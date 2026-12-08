@@ -423,6 +423,24 @@ describe("the connect-time backfill payoff", () => {
     expect(screen.getByText("512")).toBeTruthy();
   });
 
+  it("names the folders the preview counted", async () => {
+    stubApi({
+      statuses: [statusNone],
+      preview: {
+        ...previewOf(8),
+        folders: [
+          { name: "Inbox", count: 5 },
+          { name: "Archive/Projects", count: 3 },
+        ],
+      },
+    });
+    render(<BackfillPanel onClose={noop} provider="gmail" />);
+
+    expect(
+      await screen.findByText("Counted: Inbox (5), Archive/Projects (3)."),
+    ).toBeTruthy();
+  });
+
   it("lets the user stop a running import and reflects the cancelled state", async () => {
     const calls = stubApi({
       statuses: [

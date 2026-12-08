@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import type { MessageKey } from "../../i18n/en";
@@ -132,6 +133,19 @@ export type BusinessAccountList = Readonly<{
   data: BusinessAccount[];
   webhookUrl?: string;
 }>;
+
+/** One provider's accounts, under the key every reader of them shares.
+ *  `refetchInterval` is the caller's: a list on screen polls, a check does not. */
+export function useBusinessAccounts(
+  provider: BusinessProvider,
+  options: Readonly<{ enabled?: boolean; refetchInterval?: number }> = {},
+) {
+  return useQuery({
+    queryKey: businessAccountsKey(provider),
+    queryFn: () => listBusinessAccounts(provider),
+    ...options,
+  });
+}
 
 export async function listBusinessAccounts(
   provider: BusinessProvider,
@@ -286,7 +300,7 @@ export async function changeBusinessVisibility(
   mail_visibility: "held" | "shared",
   readerTeamId?: string,
 ) {
-  unwrap(
+  return unwrap(
     await api.PATCH(
       provider === "whatsapp"
         ? "/channel-connections/whatsapp/{id}/visibility"

@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
+import { ProblemError } from "../lib/problem";
 import {
   installFetchStub,
   jsonResponse,
@@ -14,7 +15,7 @@ import {
 import { Button, Field, Modal, TextInput } from "./atoms";
 import { DrawerBody, DrawerFoot, DrawerHead } from "./drawerbands";
 import { Heading } from "./heading";
-import { QueryGate, WriteRefused } from "./querystates";
+import { QueryGate, QueryStates, WriteRefused } from "./querystates";
 
 // The two surfaces `querystates.tsx` renders for every screen. QueryGate is the
 // shared loading/error/empty/loaded ladder a detail read goes through.
@@ -107,6 +108,56 @@ export const Loaded: Story = {
       </StoryProviders>
     );
   },
+};
+
+/** `keep`: a read that answered once and then failed to refresh. The failure
+ *  is a line over the rows it already drew, so nothing the reader holds closes. */
+export const KeptThroughAFailedRefresh: Story = {
+  render: () => (
+    <StoryProviders>
+      <QueryStates
+        query={{
+          isPending: false,
+          isError: true,
+          error: new ProblemError({
+            status: 503,
+            detail: "The server did not answer.",
+          }),
+          data: { name: "Anna Weber" },
+          refetch: () => undefined,
+        }}
+        pendingLabel="Loading the section"
+        keep
+      >
+        <p>Anna Weber</p>
+      </QueryStates>
+    </StoryProviders>
+  ),
+};
+
+/** `keep` after a refresh the server refused with a 403: the rows go, because
+ *  the reader may no longer see them. */
+export const DroppedOnARefusedRefresh: Story = {
+  render: () => (
+    <StoryProviders>
+      <QueryStates
+        query={{
+          isPending: false,
+          isError: true,
+          error: new ProblemError({
+            status: 403,
+            detail: "You may no longer read these accounts.",
+          }),
+          data: { name: "Anna Weber" },
+          refetch: () => undefined,
+        }}
+        pendingLabel="Loading the section"
+        keep
+      >
+        <p>Anna Weber</p>
+      </QueryStates>
+    </StoryProviders>
+  ),
 };
 
 /** A refused write: the screen's claim as the heading, the server's cause under

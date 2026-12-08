@@ -5,13 +5,9 @@ package extension
 
 // System reads for a job tick or a bus delivery. Every read has a form that
 // takes actAs and runs as the unit's service member, under that seat's own
-// grants, row scope and field masks. The older Deals.Get, Deals.Responsible,
-// Authority.CanRead, Authority.CanWrite and Directory.Emails take no actAs and
-// answer as the system actor, so they are deprecated. Each answers
-// ErrAttendedRead wherever a user gets the result. That guards the call, not a
-// unit that stores what it read and serves it later. A unit asks
-// Authority().CanReadAs before it shows a colleague anything, and CanRead
-// answers a signed-in human about themselves on any call.
+// grants, row scope and field masks. Deals.Get, Deals.Responsible and
+// Directory.Emails answer as the system actor and are deprecated. CanRead and
+// CanWrite answer only a signed-in human about themselves.
 
 import (
 	"context"
@@ -145,21 +141,16 @@ type Authority interface {
 	// malformed id answers ErrInvalid; an agent seat or a user who cannot sign
 	// in, false.
 	//
-	// On a call a human makes, it answers only about that human. So a route
-	// can check its own caller before serving what the unit stored. An agent's
-	// or a connector's call, or a question about anyone else, answers
-	// ErrAttendedRead.
-	//
-	// Deprecated: on a job tick or a bus delivery use CanReadAs. CanRead
-	// answers there as the system actor about any deal and any colleague.
+	// It answers only on a call a human makes, and only about that human. So
+	// a route can check its own caller before serving what the unit stored. A
+	// job tick, a bus delivery, an agent's or a connector's call, or a
+	// question about anyone else, answers ErrAttendedRead; those use CanReadAs.
 	CanRead(ctx context.Context, user UserID, record EntityRef, fields []string) (bool, error)
 
 	// CanWrite reports whether user could change record now. It is live and
 	// they hold a full seat. Their own grants and the row's sharing let them
-	// update it. It answers on the same calls, about the same users, as CanRead.
-	//
-	// Deprecated: on a job tick or a bus delivery use CanWriteAs, for the
-	// reason CanRead gives.
+	// update it. It answers on the same calls, about the same users, as
+	// CanRead; elsewhere use CanWriteAs.
 	CanWrite(ctx context.Context, user UserID, record EntityRef) (bool, error)
 
 	// CanReadAs is CanRead asked by actAs, the unit's service member. A deal
@@ -259,7 +250,7 @@ var ErrAttachmentCapReached = errors.New("extension: this unit has opened as man
 // delivery.
 type Activities interface {
 	// Mail answers the emails of one deal as actAs may see the deal, under that
-	// member's own grants and row scope, the way Authority.CanRead answers. A
+	// member's own grants and row scope, the way Authority.CanReadAs answers. A
 	// deal actAs cannot open answers ErrNotFound. It answers the emails of the
 	// deal that the deal's team may read. An
 	// email private to its participants is left out, and so is one held back
@@ -408,7 +399,7 @@ const MaxMailBody = 8000
 // MailContents reads one email's words for a job tick or a bus delivery. It
 // answers as actAs, the unit's service member, under the same content rule the
 // product applies to that seat. A unit that keeps what it read asks
-// Authority().CanRead first. It asks before it shows the mail to a colleague.
+// Authority().CanReadAs first. It asks before it shows the mail to a colleague.
 type MailContents interface {
 	// Get reads one mail by id. No such mail answers ErrNotFound. So does a mail
 	// that is not an email or one the seat may not read. So does one private to

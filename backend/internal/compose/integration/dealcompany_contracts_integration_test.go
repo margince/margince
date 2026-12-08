@@ -157,8 +157,8 @@ func TestFilingAgainstALegacyAgreementUsesTheAgreementsCompany(t *testing.T) {
 	if err := e.Contracts.ArchiveContract(reader, agreement); err != nil {
 		t.Fatal(err)
 	}
-	if err := upload(); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("new filing against an archived agreement was accepted: %v", err)
+	if err := upload(); !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("new filing against an archived agreement → %v, want archived", err)
 	}
 }
 

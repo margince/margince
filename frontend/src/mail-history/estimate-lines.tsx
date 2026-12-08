@@ -59,6 +59,18 @@ export function EstimateLines({
           )}
         </p>
       )}
+      {preview?.folders && preview.folders.length > 0 && (
+        <p className="t-caption">
+          {t("backfill.estimateFolders", {
+            folders: preview.folders
+              .map(
+                (folder) =>
+                  `${folder.name} (${formatNumber(folder.count, locale)})`,
+              )
+              .join(", "),
+          })}
+        </p>
+      )}
       {preview && costMinor !== undefined && (
         <p className="t-caption">
           {t("backfill.estimateCost", {

@@ -19,6 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -26,8 +27,10 @@ import (
 // the run `b` and its connection `c`: it ended on an error, it still holds the
 // page it stopped at, and it read the account the connection holds now. A page
 // token belongs to one mailbox, so a run from before the connection was bound
-// to another account has nothing to continue.
+// to another account has nothing to continue. Nor does a run older than the
+// end of the unread period: it settles the period only up to its own start.
 const resumableRunPredicate = `b.status = 'error' AND b.cursor IS NOT NULL
+	AND (c.unread_to IS NULL OR c.unread_to <= b.created_at)
 	AND ` + backfillMatchesAccount
 
 const backfillMatchesAccount = `(c.account_bound_at IS NULL OR b.created_at >= c.account_bound_at)`
@@ -37,7 +40,8 @@ const backfillMatchesAccount = `(c.account_bound_at IS NULL OR b.created_at >= c
 // is none and the caller starts a new run.
 //
 // The caller holds the connection lock and has already refused a narrowing
-// start, so no other run is live and windowMonths is at least the widest run's.
+// start, so windowMonths is at least the widest run's. A run a sync revived can
+// still be live, and the live index then refuses this one as ErrBackfillRunning.
 // Only the newest run is considered: a later run that finished or was stopped
 // is the newer statement about this mailbox.
 //
@@ -90,7 +94,7 @@ func resumeFailedBackfillTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, win
 		 WHERE id = (
 		         SELECT b.id FROM capture_backfill b
 		           JOIN capture_connection c ON c.id = b.connection_id
-		          WHERE b.id = (SELECT id FROM capture_backfill WHERE connection_id = $1
+		          WHERE b.id = (SELECT id FROM capture_backfill WHERE connection_id = $1 AND `+chosenWindowRun+`
 		                         ORDER BY created_at DESC, id DESC LIMIT 1)
 		            AND b.window_months >= $2
 		            AND `+resumableRunPredicate+`)
@@ -104,6 +108,9 @@ func resumeFailedBackfillTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, win
 		&run.StartedAt, &run.UpdatedAt, &run.WindowRestarts)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil //nolint:nilnil // no resumable run is the ordinary answer: the caller starts a new one
+	}
+	if storekit.IsUniqueViolation(err) {
+		return nil, ErrBackfillRunning
 	}
 	if err != nil {
 		return nil, fmt.Errorf("capture: resuming the failed backfill: %w", err)

@@ -92,6 +92,22 @@ describe("BotConnectForm", () => {
     expect(onConnected).not.toHaveBeenCalled();
   });
 
+  it("counts closing the confirmation as leaving it connected", async () => {
+    installFetchStub({
+      "POST /channel-connections": () => jsonResponse(connectedConnection, 201),
+    });
+    const user = userEvent.setup();
+    const onConnected = vi.fn();
+    const onClose = vi.fn();
+    render(<BotConnectForm open onClose={onClose} onConnected={onConnected} />);
+    await user.type(screen.getByLabelText("Bot token *"), "555000111:AAG-x");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    await screen.findByText(/@acme_sales_bot/);
+    await user.keyboard("{Escape}");
+    expect(onConnected).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("shows the shape of a BotFather token under the token field", () => {
     render(<BotConnectForm open onClose={() => {}} onConnected={() => {}} />);
     expect(screen.getByLabelText("Bot token *")).toHaveAccessibleDescription(

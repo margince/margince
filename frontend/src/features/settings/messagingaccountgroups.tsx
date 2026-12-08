@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { Chapter } from "../../design-system/chapter";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { MessagingProvidersPanel } from "./messagingproviders";
 
 /** Admin → Integrations → Messaging accounts: the company's team messaging
@@ -15,7 +16,7 @@ export function MessagingAccountGroups({
   customerPanels,
   addCustomerChannel,
 }: Readonly<{
-  dispactBot: (selected: boolean) => ReactNode;
+  dispactBot: (setUpFacts?: MessageKey) => ReactNode;
   customerPanels: ReactNode;
   /** The one verb that adds an account customers write to. */
   addCustomerChannel?: ReactNode;

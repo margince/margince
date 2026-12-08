@@ -19,13 +19,13 @@ describe("business connection evidence", () => {
     });
   });
 
-  it("reports event receipt without attesting complete capture", () => {
+  it("reports a received message as capturing", () => {
     expect(
       businessAccountState({
         status: "connected",
         lastReceivedAt: "2026-11-01T10:00:00Z",
       }),
-    ).toEqual({ tone: "default", label: "connectors.business.receiving" });
+    ).toEqual({ tone: "success", label: "connectors.business.receiving" });
   });
 
   it.each([
@@ -228,7 +228,7 @@ describe("an account whose deliveries fail their signature check", () => {
       businessAccountProgress(refused, say, (instant) => instant, {
         refusal: sentence,
       }),
-    ).toBe(`${sentence} · Last event received 2026-11-01T10:00:00Z`);
+    ).toBe(`${sentence} Last event received 2026-11-01T10:00:00Z`);
   });
 
   it("counts one refusal in the singular, and a Zalo one names its key", () => {
@@ -278,5 +278,77 @@ describe("bot poll health", () => {
   it("never calls a bot polled that has no poll on record", () => {
     expect(polledRecently({ pollingStopped: false })).toBe(false);
     expect(pollStopped({})).toBe(false);
+  });
+});
+
+describe("the reason line of a capturing account", () => {
+  const say: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+  const lastMessage = (date: string) =>
+    en["connectors.business.lastReceived"].replace("{date}", date);
+  const lastFiled = (date: string) =>
+    en["connectors.business.lastProcessed"].replace("{date}", date);
+
+  it("offers the test hint before a first message", () => {
+    expect(
+      businessAccountProgress({ status: "connected" }, say, String, { now }),
+    ).toBe(en["connectors.business.testSetup"]);
+  });
+
+  it("drops the test hint and says when the last message came once one arrived", () => {
+    const filed = {
+      status: "connected",
+      lastReceivedAt: ago(30),
+      lastProcessedAt: ago(29),
+    };
+    expect(businessAccountProgress(filed, say, String, { now })).toBe(
+      lastMessage(ago(30)),
+    );
+  });
+
+  it("adds the filed time only while filing lags, after the explanation", () => {
+    const lagging = {
+      status: "connected",
+      lastReceivedAt: ago(20),
+      lastProcessedAt: ago(40),
+    };
+    expect(businessAccountProgress(lagging, say, String, { now })).toBe(
+      `${en["connectors.business.delayedHelp"]} ${lastMessage(ago(20))} · ${lastFiled(ago(40))}`,
+    );
+  });
+
+  it("joins the pause sentence and the last message with a space", () => {
+    const paused = {
+      status: "connected",
+      captureEnabled: false,
+      lastReceivedAt: ago(30),
+    };
+    expect(businessAccountProgress(paused, say, String, { now })).toBe(
+      `${en["connectors.business.captureOffReason"]} ${lastMessage(ago(30))}`,
+    );
+  });
+});
+
+describe("the status word of an account", () => {
+  it.each([
+    [{ status: "connected" }, "default", "Waiting for first message"],
+    [
+      {
+        status: "connected",
+        lastReceivedAt: ago(30),
+        lastProcessedAt: ago(29),
+      },
+      "success",
+      "Capturing",
+    ],
+    [
+      { status: "connected", captureEnabled: false, lastReceivedAt: ago(30) },
+      "default",
+      "Paused",
+    ],
+  ])("%o reads %s %s", (account, tone, word) => {
+    const state = businessAccountState(account, { now });
+    expect(state.tone).toBe(tone);
+    expect(en[state.label]).toBe(word);
   });
 });

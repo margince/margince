@@ -13,9 +13,9 @@ import (
 )
 
 func originalStorageHTTP(pool *pgxpool.Pool, blob blobstore.Store, next http.Handler) http.Handler {
-	db := InstallationDB(pool)
+	binder := originalstore.NewBinder(InstallationDB(pool), blob)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := originalstore.Bind(r.Context(), db, blob)
+		ctx := binder.Bind(r.Context())
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

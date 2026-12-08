@@ -169,9 +169,12 @@ type Identity struct {
 	// IndividualPerformance is the installation's switch, read once with the
 	// session so every check in the request answers alike.
 	IndividualPerformance bool
-	Roles                 []string
-	Teams                 []ids.TeamID
-	Permissions           principal.Permissions
+	// BaseLanguage is the installation's base language, read with the session.
+	// Empty when the admission did not read it.
+	BaseLanguage string
+	Roles        []string
+	Teams        []ids.TeamID
+	Permissions  principal.Permissions
 }
 
 // systemRoles is the seeded default role set (ADR-0110).
@@ -382,7 +385,7 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 		if err != nil {
 			return err
 		}
-		id.IndividualPerformance = applied.IndividualPerformance
+		id.IndividualPerformance, id.BaseLanguage = applied.IndividualPerformance, applied.BaseLanguage
 		// Provider sessions rely on the provider’s MFA policy, even when the
 		// same member also has a password session requiring enrolment.
 		if !providerAuthenticated && applied.RequireMFA {

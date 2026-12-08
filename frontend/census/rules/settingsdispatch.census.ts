@@ -44,7 +44,7 @@ export const CARDS_THE_REGISTER_REACHED = [
   "ProviderCard",
   "FinanceSourceCard",
   "WebhooksCard",
-  "WorkspaceBotPanel",
+  "DispactBotRows",
   "OwnDomainsCard",
   "CaptureSettingsCard",
   "ConsumerMailDomainsCard",
