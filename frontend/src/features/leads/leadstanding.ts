@@ -136,7 +136,7 @@ export function leadStanding(
     return {
       word: lead.first_response_at
         ? t("lead.standing.inMotion")
-        : t("lead.statusEngaged"),
+        : t(leadStatusLabel("engaged")),
       sentence: engagedSentence(lead, t, (at, precision) =>
         activityDay(at, precision, locale, record, formatDateAbbrev),
       ),
