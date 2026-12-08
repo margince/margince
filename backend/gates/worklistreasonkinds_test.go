@@ -101,11 +101,10 @@ func clientReasonCensus(t *testing.T) []string {
 		t.Fatalf("reading the client's reason census: %v", err)
 	}
 	const opener = "export const KNOWN_REASONS = {"
-	start := strings.Index(source, opener)
-	if start < 0 {
+	_, body, found := strings.Cut(source, opener)
+	if !found {
 		t.Fatalf("no %q in %s: this gate reads that literal and cannot judge what it cannot find", opener, frontendReasonCensus)
 	}
-	body := source[start+len(opener):]
 	if end := strings.Index(body, "\n}"); end >= 0 {
 		body = body[:end]
 	}

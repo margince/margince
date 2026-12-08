@@ -97,11 +97,10 @@ func surfacedSources(t *testing.T) []string {
 		t.Fatalf("reading the frontend kind table: %v", err)
 	}
 	const opener = "export const WORKLIST_KINDS = {"
-	start := strings.Index(source, opener)
-	if start < 0 {
+	_, body, found := strings.Cut(source, opener)
+	if !found {
 		t.Fatalf("no %s declaration in %s", opener, frontendAttentionMap)
 	}
-	body := source[start+len(opener):]
 	if end := strings.Index(body, "\n}"); end >= 0 {
 		body = body[:end]
 	}
