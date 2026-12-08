@@ -351,6 +351,10 @@
 .analytics-head .lt-views {
   flex: 1 1 20rem;
 }
+/* Before the head has drawn, the views stand in the body for a frame. */
+.analytics-views-inline {
+  display: flex;
+}
 .analytics-page-verbs {
   display: flex;
   align-items: center;

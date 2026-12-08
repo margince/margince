@@ -9618,7 +9618,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.sectionForecast": "Prognose",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Überblick",
-  "analytics.overview.views": "Ansicht im Überblick",
   "analytics.overview.sales": "Vertriebsüberblick",
   "analytics.overview.prospecting": "Meine Akquise",
   "analytics.overview.readings": "Wichtigste Kennzahlen",

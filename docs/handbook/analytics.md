@@ -27,7 +27,7 @@ Totals are the same for everyone. You can read a team's totals without being in 
 The **Deals** board itself also shows each stage's total and weighted total at the top of its column. Also called: pipeline report, sales pipeline, deals by stage, funnel report.
 
 ### What analytics sections are there?
-The Analytics tabs are **Overview**, **Performance**, **SDR outcomes**, **Leads**, **Partners**, **Forecast**, **Pipeline**, **Company coverage**, **My outcomes** and **Delivery**. At the end of the tab row, **Reports** opens the saved reports and the **Setup** menu holds **Targets**, **Metric definitions** and **Data coverage**. Access decides which tabs and menu entries you get. When the row is too narrow, the last tabs move into a **More** menu at its end. The tab you have open stays on the row. The date range and pipeline you choose stay set when you change tabs.
+The Analytics tabs are **Overview**, **Performance**, **SDR outcomes**, **Leads**, **Partners**, **Forecast**, **Pipeline**, **Company coverage**, **My outcomes** and **Delivery**. Beside the page name, **Reports** opens the saved reports and the **Setup** menu holds **Targets**, **Metric definitions** and **Data coverage**. Access decides which tabs and menu entries you get. When the row is too narrow, the last tabs move into a **More** menu at its end. The tab you have open stays on the row. The date range and pipeline you choose stay set when you change tabs.
 
 The **Forecast** section is where this period will land. The **Pipeline** section holds the pipeline reports. When you can see no deal yet, Performance, Pipeline and Forecast say **No deals to report on yet** and offer **Open Deals**. The **Performance** section shows outcome totals, target progress when targets are set, trends and pipeline charts. It also shows a **Needs your attention** list when forecast checks, unpriced deals or unread data sources need you.
 
@@ -72,7 +72,7 @@ To get deal rows out, open **Filters and views** → **New filter** → **Deals*
 
 ## The reporting sections
 
-When sales reporting is turned on, **Reports** and the **Setup** menu (**Targets** and **Metric definitions**) follow the Analytics tabs. The Performance, SDR outcomes, Leads and Partners tabs lead with graphs. Saving, scheduling and comparisons of editions are in [Sales reporting](sales-reporting.md).
+When sales reporting is turned on, **Reports** and the **Setup** menu (**Targets** and **Metric definitions**) stand beside the page name. The Performance, SDR outcomes, Leads and Partners tabs lead with graphs. Saving, scheduling and comparisons of editions are in [Sales reporting](sales-reporting.md).
 
 Two sections appear only for some seats. **My outcomes** is for a seat that sees only its own records, such as a rep. Under a wider view, this section counts one person’s own records. **Data coverage** is for a seat with permission to see it, even on a new installation where no check has run yet. The section is part of the address, so a link to one opens it.
 
@@ -80,7 +80,7 @@ Two sections appear only for some seats. **My outcomes** is for a seat that sees
 
 ## Overview
 
-Analytics opens on **Overview**. The opening view follows your work and the view you last chose. Its views sit beside the page name, with the record scope and **Date range** at the far end. **View**, at the end of the tab row, holds the rest. On Sales review that is the pipeline, the **Expected close window** and **Filters**, each with what it holds now. Under them are **Save view**, **Report templates** and **Export CSV**.
+Analytics opens on **Overview**. The opening view follows your work and the view you last chose. Its views sit beside the page name. Above the figures, the record scope, **Date range** and **View** stand in one row. **View** holds the rest. On Sales review that is the pipeline, the **Expected close window** and **Filters**, each with what it holds now. Under them are **Save view**, **Report templates** and **Export CSV**.
 
 **Sales review** opens with one card of readings: sales won, then the applicable forecast, the modeled range and pipeline due this quarter. Each reading has one short line under it, such as the target or how far the forecast falls short of it. The small **i** beside a reading opens what it rests on. Sales won carries its goal when a matching target or published sales goals are available, with a link to **Progress**. When its basis is recorded, the forecast’s label names it, such as **Manager’s call**, **Won + Likely deals** or **Won + weighted open deals**. A manager call shows its date.
 

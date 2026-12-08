@@ -9350,7 +9350,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.sectionForecast": "Dự báo",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Tổng quan",
-  "analytics.overview.views": "Chế độ xem tổng quan",
   "analytics.overview.sales": "Tổng kết bán hàng",
   "analytics.overview.prospecting": "Tìm khách của tôi",
   "analytics.overview.readings": "Chỉ số chính",

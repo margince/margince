@@ -301,23 +301,15 @@ export function ViewTabs({
   views,
   activeView,
   onViewChange,
-  label,
 }: Readonly<{
   views: readonly ListView[];
   activeView: number;
   onViewChange?: (index: number) => void;
-  /** Names the set aloud, where the page's name beside it does not. */
-  label?: string;
 }>) {
   const rail = useRef<HTMLDivElement>(null);
   const edges = useClippedEdges(rail);
   return (
-    <div
-      className={clippedClass("lt-views", edges)}
-      ref={rail}
-      role={label ? "group" : undefined}
-      aria-label={label}
-    >
+    <div className={clippedClass("lt-views", edges)} ref={rail}>
       {views.map((view, index) =>
         view.link ? (
           <AppLink

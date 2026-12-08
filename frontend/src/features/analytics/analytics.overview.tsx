@@ -125,7 +125,6 @@ function OverviewBoard({
   const switcher =
     offered.length > 1 ? (
       <ViewTabs
-        label={t("analytics.overview.views")}
         views={offered.map((id) => ({ id, label: viewLabels[id] }))}
         activeView={offered.indexOf(view)}
         onViewChange={(index) => {
