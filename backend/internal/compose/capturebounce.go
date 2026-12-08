@@ -71,15 +71,10 @@ func (b commsBounceSink) RecordBounce(ctx context.Context, report connector.Boun
 }
 
 // newBounceSink binds delivery reports to the comms store, exactly as the
-// send path constructs it.
-// newBounceSink binds delivery reports to the comms store, exactly as the
 // send path constructs it — plus the observer that stops the dead address.
-//
-// The observer is wired HERE and not on every comms store: this is the one
-// construction that receives delivery reports, so it is the only one whose
-// RecordBounce ever fires. A read-only store built elsewhere carrying a
-// suppression writer would be a capability nothing uses and everything has to
-// reason about.
+// The observer is wired HERE, not on every comms store: this is the one
+// construction that receives delivery reports, so the only one whose
+// RecordBounce ever fires.
 func newBounceSink(pool *pgxpool.Pool, blob blobstore.Store) commsBounceSink {
 	return commsBounceSink{store: comms.NewStore(
 		InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool)),
