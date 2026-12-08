@@ -93,6 +93,7 @@ export function ListSurface({
   displayToggles = NO_TOGGLES,
   changed = false,
   tools,
+  lead,
   saveView,
   notice,
   children,
@@ -176,6 +177,8 @@ export function ListSurface({
    * the toolbar row.
    */
   tools?: ReactNode;
+  /** A scope picker before the search (the deals pipeline); see `Toolbar`. */
+  lead?: ReactNode;
   /** Save view and Manage views, in the View panel's footer. */
   saveView?: ReactNode;
   /**
@@ -273,6 +276,7 @@ export function ListSurface({
           displayToggles={displayToggles}
           changed={changed}
           tools={tools}
+          lead={lead}
           saveView={saveView}
           notice={notice}
           openMenu={openMenu}

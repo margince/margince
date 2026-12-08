@@ -2,7 +2,6 @@ import {
   type Dispatch,
   type ReactNode,
   type SetStateAction,
-  useId,
   useMemo,
 } from "react";
 import { searchCompanies } from "../../components/filterreference";
@@ -15,12 +14,14 @@ import {
   mergeScreenDials,
   paramsFromListQuery,
   type SavedViewTab,
+  type ViewSpec,
   withListPage,
   withoutScreenDials,
 } from "../../components/listquery";
-import { Radio, SegmentedControl } from "../../design-system/atoms";
+import { standardViews } from "../../components/recordlist";
+import { SegmentedControl } from "../../design-system/atoms";
 import type { RowSelection } from "../../design-system/listselection";
-import type { ListChip, ViewRow } from "../../design-system/listsurface";
+import type { ListChip } from "../../design-system/listsurface";
 import type { ListSelection } from "../../design-system/listtable";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { AcquisitionSource } from "../../lib/acquisitionsources.queries";
@@ -47,6 +48,7 @@ import { DealBulkBar } from "./dealbulk";
 import { admittedDealFilters, useAppliedCompanyName } from "./dealdials";
 import type { Deal, Pipeline, Stage } from "./deals";
 import { DEAL_LIST_OPENING, dealFiltersOf } from "./deals.opening";
+import { PipelinePicker } from "./deals.pipelinepicker";
 import { dealRangeChips } from "./deals.rangefilters";
 import { useLinkTypes } from "./recordlinks.queries";
 
@@ -99,8 +101,19 @@ export function dealFilterChips(
   ];
 }
 
-// One pipeline is no choice, so it gets no row. The count line names it while
-// rows show.
+/**
+ * The Deals screen's view tabs: All and Mine, then Needs attention. Stalled is
+ * the one alarm the list can filter by, so it is what that tab narrows to.
+ */
+export function dealViews(viewerId: string | undefined): readonly ViewSpec[] {
+  return [
+    ...standardViews(viewerId, { sort: "" }),
+    { label: "deals.viewAttention", sort: "", filters: { stalled: "true" } },
+  ];
+}
+
+// One pipeline is no choice, so it gets no picker. Two or more lead the
+// toolbar as a button naming the pipeline the board is drawn for.
 export function dealViewDials({
   view,
   setView,
@@ -117,7 +130,7 @@ export function dealViewDials({
   setPipelineId: (id: string) => void;
   setQuery: Dispatch<SetStateAction<ListQuery>>;
   t: Translator;
-}>): { layout: ReactNode; viewRows: ViewRow[] } {
+}>): { layout: ReactNode; lead?: ReactNode } {
   const layout = (
     <SegmentedControl
       options={["board", "table"] as const}
@@ -130,7 +143,7 @@ export function dealViewDials({
     />
   );
   if (pipelines.length < 2) {
-    return { layout, viewRows: [] };
+    return { layout };
   }
   const pick = (next: string) => {
     // A stage belongs to one pipeline, so switching pipeline strands any
@@ -140,48 +153,14 @@ export function dealViewDials({
   };
   return {
     layout,
-    viewRows: [
-      {
-        key: "pipeline",
-        label: t("deals.pipeline"),
-        value: pipelines.find((each) => each.id === pipelineId)?.name ?? "",
-        changed: pipelineId !== defaultPipelineOf(pipelines)?.id,
-        step: () => (
-          <PipelineStep
-            pipelines={pipelines}
-            pipelineId={pipelineId}
-            onPick={pick}
-          />
-        ),
-      },
-    ],
+    lead: (
+      <PipelinePicker
+        pipelines={pipelines}
+        pipelineId={pipelineId}
+        onPick={pick}
+      />
+    ),
   };
-}
-
-function PipelineStep({
-  pipelines,
-  pipelineId,
-  onPick,
-}: Readonly<{
-  pipelines: Pipeline[];
-  pipelineId: string;
-  onPick: (id: string) => void;
-}>) {
-  const group = useId();
-  return (
-    <>
-      {pipelines.map((pipeline) => (
-        <Radio
-          key={pipeline.id}
-          className="lt-mi"
-          name={group}
-          checked={pipeline.id === pipelineId}
-          onChange={() => onPick(pipeline.id)}
-          label={pipeline.name}
-        />
-      ))}
-    </>
-  );
 }
 
 // Every dial on this screen, read from and written to the ADDRESS.
