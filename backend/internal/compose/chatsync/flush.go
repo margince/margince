@@ -211,13 +211,12 @@ func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, record chatRec
 			continue
 		}
 		if line := chatItemLine(item, shared); line != "" && (item.ActivityID != nil || !seenLines[line]) {
-			if item.ActivityID != nil {
-				line += w.historyLink(record, *item.ActivityID)
-			}
-			out = append(out, line)
 			if item.ActivityID == nil {
 				seenLines[line] = true
+				out = append(out, line+w.changeLink(record, item))
+				continue
 			}
+			out = append(out, line+w.historyLink(record, *item.ActivityID))
 		}
 	}
 	return out, unfiled, nil

@@ -209,6 +209,9 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 	}
 	line := chatItemLine(item, source)
 	if item.ActivityID == nil {
+		if line != "" {
+			line += w.changeLink(record, item)
+		}
 		return outboundLine{text: line, state: lineReady}, nil
 	}
 	summary, err := w.outboundSummary(ctx, link, record, item, source)
@@ -228,6 +231,21 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 // when the installation has no address to link to.
 func (w *Flusher) historyLink(record chatRecord, activity ids.UUID) string {
 	target := mailcopy.Destination(w.Origin, mailcopy.HistoryEntryFragment(record.kind, record.id.String(), activity.String()))
+	if target == "" {
+		return ""
+	}
+	return "\nOpen in History: " + target
+}
+
+// changeLink opens the change a record-change item recorded in its record's
+// History, or is empty for any other item. A deal's change posted into its
+// project's channel has no entry in the project's History, so it gets none.
+func (w *Flusher) changeLink(record chatRecord, item chatlinks.Item) string {
+	audit, _ := item.Detail[detailAudit].(string)
+	if audit == "" || changedKind[item.EventType] != record.kind {
+		return ""
+	}
+	target := mailcopy.Destination(w.Origin, mailcopy.HistoryChangeFragment(record.kind, record.id.String(), audit))
 	if target == "" {
 		return ""
 	}

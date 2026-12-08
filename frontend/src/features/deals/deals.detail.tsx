@@ -25,7 +25,7 @@ import { useLocale, useT } from "../../i18n";
 import { useTargetApprovals } from "../../lib/approvals.queries";
 import { useDeal } from "../../lib/dealread";
 import { usePipeline } from "../../lib/deals.queries";
-import { useHistoryEntry } from "../../lib/historyentry";
+import { useHistoryChange, useHistoryEntry } from "../../lib/historyentry";
 import { useLegalReviewAvailable } from "../../lib/legalreviews.queries";
 import { useDealChangesWhere } from "../../lib/marginchanges";
 import { fromHere } from "../../lib/navigatefrom";
@@ -136,7 +136,10 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
   const readOnlyReasonId = useId();
   // A channel post links to one History entry; the page then opens on History.
   const entry = useHistoryEntry();
-  const [tab, setTab] = useState<DealTab>(entry ? "history" : "overview");
+  const change = useHistoryChange();
+  const [tab, setTab] = useState<DealTab>(
+    entry || change ? "history" : "overview",
+  );
   // The tab lives in state, so no move of the address opens the new one at its
   // top. A door in a tab's body does that here; the strip keeps the place.
   const openTab = (next: DealTab) => {

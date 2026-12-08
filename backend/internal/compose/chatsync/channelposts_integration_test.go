@@ -6,6 +6,7 @@
 package chatsync
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -61,7 +62,7 @@ func TestAnEmailNotFiledOnTheDealPostsNothing(t *testing.T) {
 }
 
 // A deal rename reads as a sentence naming who renamed the deal and from what
-// to what, in both levels.
+// to what, in both levels, and links the change in the deal's History.
 func TestADealRenameReadsAsASentence(t *testing.T) {
 	t.Parallel()
 	for _, level := range []string{chatlinks.VerbosityImportant, chatlinks.VerbosityEverything} {
@@ -79,6 +80,37 @@ func TestADealRenameReadsAsASentence(t *testing.T) {
 			if len(got) != 1 || !strings.Contains(got[0], "Rita Rep renamed the deal from ‘Acme renewal’ to ‘Acme rollout’.") {
 				t.Fatalf("the rename did not read as a sentence: %q", got)
 			}
+			var audit ids.UUID
+			if err := r.e.owner.QueryRow(context.Background(), `SELECT id FROM audit_log WHERE entity_type = 'deal' AND entity_id = $1 AND action = 'update' ORDER BY occurred_at DESC LIMIT 1`, r.e.deal).Scan(&audit); err != nil {
+				t.Fatal(err)
+			}
+			if want := "/#/deals/" + r.e.deal.String() + "?change=" + audit.String(); !strings.Contains(got[0], want) {
+				t.Fatalf("the rename does not link its change %s: %q", want, got)
+			}
 		})
+	}
+}
+
+// In All updates an email posts once as its summary. Marking it done, filing it
+// again and a second capture after the post add no second post.
+func TestAllUpdatesPostsAnEmailOnceWhateverEventsFollow(t *testing.T) {
+	t.Parallel()
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityEverything)
+	id := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, id)
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 1 || !strings.Contains(got[0], "Email update: ") {
+		t.Fatalf("the email did not post once as its summary: %q", got)
+	}
+	r.done(t, id)
+	r.e.handle(t, "activity.updated", "activity", id, `{"changed_fields":{"relinked":true}}`)
+	r.captured(t, id)
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 1 {
+		t.Fatalf("a later event about a posted email posted again: %q", got)
 	}
 }

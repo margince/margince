@@ -6,7 +6,9 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import {
+  CHANGE_PARAM,
   ENTRY_PARAM,
+  useHistoryChange,
   useHistoryEntry,
   useScrollToHistoryEntry,
 } from "./historyentry";
@@ -49,4 +51,24 @@ it("ignores an entry that is not an id", () => {
   );
   render(<History drawn />);
   expect(document.activeElement).toBe(document.body);
+});
+
+function Changes() {
+  useScrollToHistoryEntry(useHistoryChange(), true);
+  return (
+    <ul>
+      <li data-entry={`change:${named}:name`} tabIndex={-1}>
+        The deal was renamed
+      </li>
+    </ul>
+  );
+}
+
+it("focuses the field row of the record change a channel post links to", () => {
+  navigate(
+    { screen: "deals", id: "018f3a1b-0000-7000-8000-0000000000d1" },
+    new Map([[CHANGE_PARAM, named]]),
+  );
+  render(<Changes />);
+  expect(screen.getByText("The deal was renamed")).toHaveFocus();
 });

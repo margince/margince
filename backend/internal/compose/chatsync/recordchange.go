@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,6 +26,7 @@ const (
 	detailActor  = "actor"
 	detailBefore = "before"
 	detailAfter  = "after"
+	detailAudit  = "audit_id"
 )
 
 // unnamedActor stands in for a colleague whose name cannot be read.
@@ -33,6 +35,9 @@ const unnamedActor = "Someone"
 // sentenceFields are the changed fields whose old and new values a sentence
 // names. The amount is left out: the channel's members may not see it.
 var sentenceFields = []string{fieldName, "expected_close_date", "target_end_date"}
+
+// changedKind is the record kind each record-change event changed.
+var changedKind = map[string]string{eventDealUpdated: chatlinks.RecordDeal, eventProjectUpdated: chatlinks.RecordProject}
 
 // changeImage reads one audit row's images, pinned to the record type the
 // event names, so it can never read an activity's content.
@@ -59,6 +64,9 @@ func recordChangeFacts(ctx context.Context, tx pgx.Tx, env events.Envelope, deta
 		}
 	}
 	detail[detailBefore], detail[detailAfter] = from, to
+	if !env.Trace.AuditLogID.IsZero() {
+		detail[detailAudit] = env.Trace.AuditLogID.String()
+	}
 	detail[detailActor], err = actorName(ctx, tx, env.Actor)
 	return err
 }

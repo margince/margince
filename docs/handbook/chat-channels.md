@@ -84,7 +84,7 @@ Other posts still go out.
 
 A change to the record reads as one sentence. It names who made the change, the old value and the new one.
 A renamed deal says the deal was renamed, never the channel. A changed amount
-is named without the amount.
+is named without the amount. The post links to the change in the record's History.
 
 An older Dispact link cannot see who is in the channel, so it shares no email or WhatsApp message.
 Notes, meetings, stage changes and the overview card work as before.
