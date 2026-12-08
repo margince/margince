@@ -107,7 +107,7 @@ const vcardMaxCards = 5000
 const vcardMaxLines = 200_000
 
 // vcardMaxParams and vcardMaxComponents bound what one property line may fan
-// out into. The byte and line caps admit a single 4 MiB line, and a value is
+// out into. The byte and line caps admit a single 4 MiB line. A value is
 // decoded once per component against the whole parameter list, so unbounded
 // counts make the parse quadratic in the file size. Real cards carry a handful
 // of parameters, and the widest structured property (ADR) has seven components.
@@ -224,8 +224,8 @@ func splitVCardLine(line string) (name string, params []string, value string) {
 		return "", nil, ""
 	}
 	head, value := line[:colon], line[colon+1:]
-	// One past the cap, so the caller can tell "too many" from "exactly the
-	// cap" without allocating a part per semicolon of a hostile line.
+	// One past the cap, so the caller can tell "too many" from "at the cap"
+	// without allocating a part per semicolon of a hostile line.
 	parts := strings.SplitN(head, ";", vcardMaxParams+2)
 	name = parts[0]
 	if dot := strings.LastIndex(name, "."); dot >= 0 {

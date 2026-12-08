@@ -527,10 +527,10 @@ func TestAMaskedColumnIsNotAskable(t *testing.T) {
 	}
 }
 
-// A hop back along a masked reference is a read of that reference: "the company
+// A hop back along a masked reference is a read of that reference. "The company
 // whose deal matches X" answers which company the deal hangs off, which is the
-// value the mask withholds. The inverse hop leaves with the field it runs on,
-// and every other hop stays, so the vocabulary is narrower for the right reason.
+// value the mask withholds. The inverse hop leaves with the field it runs on.
+// Every other hop stays.
 func TestAMaskedReferenceIsNotTraversableFromTheRecordItPointsAt(t *testing.T) {
 	resolver := NewVocabularyResolver()
 	targets := []string{"company", "project"}

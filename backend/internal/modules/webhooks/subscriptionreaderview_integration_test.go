@@ -5,8 +5,8 @@
 
 package webhooks
 
-// A receiver's address and body template can carry the receiver's credential, so
-// the subscription reads hand them only to a caller who could change the
+// A receiver's address and body template can carry the receiver's credential.
+// The subscription reads hand them only to a caller who could change the
 // subscription. Everyone else lists subscriptions by origin.
 
 import (

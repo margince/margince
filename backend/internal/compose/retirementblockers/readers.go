@@ -35,8 +35,8 @@ var readers = map[string]reader{
 	"deal_room.steward_user_id": {objects: []string{"deal_room", dealPage}, name: "b.title", rows: dealRoomRows, pageType: dealPage, pageID: "b.deal_id"},
 	"automation.owner_id":       {objects: []string{"automation"}, name: nameCol},
 	"web_form.owner_id":         {objects: []string{"integrations"}, name: nameCol},
-	// A target address can carry a credential in its user info, path or query,
-	// so only its origin names it, as webhooks.forReader shows it to a reader.
+	// A target address can carry a credential in its user info, path or query.
+	// Only its origin names it, as webhooks.forReader shows it to a reader.
 	"webhook_subscription.owner_id": {objects: []string{"webhook_subscription"}, name: `regexp_replace(b.target_url, '^([A-Za-z]+://)([^/?#@]*@)?([^/?#]*).*$', '\1\3')`},
 	"sales_initiative.owner_id":     {objects: []string{"sales_initiative"}, name: nameCol, rows: initiativeRows},
 	"report_definition.owner_id":    {objects: []string{"report_definition"}, name: nameCol, rows: reportRows("b.id")},

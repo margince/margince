@@ -410,8 +410,8 @@ func TestParseVCardsDropsARevisionNoZoneCanRender(t *testing.T) {
 	}
 }
 
-// A property line cannot fan out without bound: the byte cap admits one 4 MiB
-// line, so the parameter and component counts are what keep the parse linear.
+// A property line cannot fan out without bound. The byte cap admits one 4 MiB
+// line, so the parameter and component counts keep the parse linear.
 func TestParseVCardsRefusesAPropertyWithMoreParametersThanACardCarries(t *testing.T) {
 	atCap := "TEL" + strings.Repeat(";TYPE=CELL", vcardMaxParams) + ":+49 30 111"
 	if _, err := ParseVCards(strings.NewReader("BEGIN:VCARD\nFN:Ada\n" + atCap + "\nEND:VCARD\n")); err != nil {

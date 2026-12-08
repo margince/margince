@@ -106,8 +106,8 @@ func forecastSnapshotLens(
 }
 
 // dealSight is what the caller sees of one frozen deal: its live name, and
-// whether its money (the amount, the currency, or the base value) is masked
-// from them.
+// whether its money is masked from them. Money is the amount, the currency and
+// the base value.
 type dealSight struct {
 	name     string
 	withheld bool
@@ -139,8 +139,8 @@ func readableDeals(
 		scopeClause = sqlUnnarrowed
 	}
 	// The frozen figures are the amount and the base-currency value converted
-	// from it with the currency, so the caller reads them only where every input
-	// is readable; the mask decides, whatever the live row now holds.
+	// from it with the currency. The caller reads them only where every input is
+	// readable. The mask decides, whatever the live row now holds.
 	readableSQL, masked, err := auth.MaskDerivedExcludedClause(ctx, tx, tableDeal, "amount_minor_base", "d", arg)
 	if err != nil {
 		return nil, err

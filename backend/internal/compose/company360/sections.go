@@ -63,8 +63,8 @@ func scopeClause(ctx context.Context, object, alias string, arg func(any) int) (
 
 // companyDealScope is scopeClause for the deals read under one company, as
 // alias d. Such a read pairs each deal with the account through
-// deal.company_id, so a caller whose role masks that reference reads no deal
-// through the account: the pairing is what the mask withholds.
+// deal.company_id. A caller whose role masks that reference reads no deal
+// through the account, because the pairing is what the mask withholds.
 func companyDealScope(ctx context.Context, tx pgx.Tx, arg func(any) int) (string, error) {
 	scope, err := scopeClause(ctx, "deal", "d", arg)
 	if err != nil {

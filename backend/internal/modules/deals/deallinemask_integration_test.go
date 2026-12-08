@@ -228,7 +228,7 @@ func TestACurrencyMaskWithholdsTheCodeFromTheLinesAndProducts(t *testing.T) {
 }
 
 // A correction receipt shows the currency of the amount it moved only to a
-// reader who may read the currency, and keeps the receipt itself for the rest.
+// reader who may read the currency. The rest keep the receipt itself.
 func TestACurrencyMaskWithholdsTheCodeFromACorrectionReceipt(t *testing.T) {
 	t.Parallel()
 	e := setupReviewEnv(t)

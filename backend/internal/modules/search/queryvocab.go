@@ -298,9 +298,9 @@ func (r *VocabularyResolver) resolveTarget(ctx context.Context, schema *schemaRe
 // database error, which is the "published but unanswerable" case this whole
 // filter exists to remove, one level up from a field.
 //
-// A hop joins on the referring column, so it answers which target a masked
-// reference points at exactly as a predicate over that column would. The
-// forward hop leaves with the field; this drops the inverse for the same mask.
+// A hop joins on the referring column. Like a predicate over that column, it
+// answers which target a masked reference points at. The forward hop leaves
+// with the field. The inverse leaves for the same mask.
 func storedInverseRelations(ctx context.Context, schema *schemaReads, entity string, candidates []Relation) ([]Relation, error) {
 	var kept []Relation
 	for _, relation := range candidates {

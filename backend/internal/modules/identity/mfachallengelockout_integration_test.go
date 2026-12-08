@@ -122,10 +122,10 @@ func TestConcurrentWrongCodesCannotOutrunTheLockout(t *testing.T) {
 	}
 }
 
-// A browser that finished a second-factor sign-in holds a device proof, and a
+// A browser that finished a second-factor sign-in holds a device proof. A
 // locked account then lets that browser through the second step as it does the
 // first. A stranger's wrong codes locked the account, so the owner's browser is
-// not the one being refused; a code that is wrong from that browser still counts.
+// not the one being refused. A code that is wrong from that browser still counts.
 func TestADeviceThatCompletedASecondFactorPassesTheLockedChallenge(t *testing.T) {
 	t.Parallel()
 	e := setupRevocationEnv(t, "mfa-device-proof")
@@ -167,9 +167,9 @@ func TestADeviceThatCompletedASecondFactorPassesTheLockedChallenge(t *testing.T)
 	}
 }
 
-// Removing the factor asks for the same secret the challenge does, so a wrong
-// code there counts into the same durable lockout and a locked account cannot
-// remove its factor even with the right code.
+// Removing the factor asks for the same secret the challenge does. A wrong code
+// there counts into the same durable lockout. A locked account cannot remove its
+// factor even with the right code.
 func TestWrongCodesOnFactorRemovalLockTheAccount(t *testing.T) {
 	t.Parallel()
 	e := setupRevocationEnv(t, "mfa-disable-lockout")

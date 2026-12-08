@@ -5,8 +5,8 @@
 
 package integration
 
-// A deal reads under its account through deal.company_id, so a role that masks
-// that reference gets no deal through the account card, and a mask on another
+// A deal reads under its account through deal.company_id. A role that masks
+// that reference gets no deal through the account card. A mask on another
 // reference changes nothing there.
 
 import (

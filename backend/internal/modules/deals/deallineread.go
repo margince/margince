@@ -158,8 +158,8 @@ func dealAmountReadable(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (bool
 }
 
 // dealCurrencyReadable answers whether the caller may read this deal's currency.
-// A mask on the amount withholds the currency with it, and one on the currency
-// alone withholds only the code, so the money's own readers ask this beside
+// A mask on the amount withholds the currency with it. One on the currency
+// alone withholds only the code. The money's own readers ask this beside
 // dealAmountReadable.
 func dealCurrencyReadable(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (bool, error) {
 	return dealFieldReadable(ctx, tx, dealID, fieldmask.DealCurrency)
