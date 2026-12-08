@@ -41,10 +41,10 @@ func sharedMailboxOf(ctx context.Context) (ids.UUID, bool) {
 	return connection, ok && !connection.IsZero()
 }
 
-// SharedMailboxOf answers the shared mailbox connection a run syncs, when it
+// SyncedSharedMailbox answers the shared mailbox connection a run syncs, when it
 // syncs one. The bounce sink asks it. A report in a shared mailbox has no
 // owner, so it is checked against the mailbox the mail went out from.
-func SharedMailboxOf(ctx context.Context) (ids.UUID, bool) {
+func SyncedSharedMailbox(ctx context.Context) (ids.UUID, bool) {
 	return sharedMailboxOf(ctx)
 }
 

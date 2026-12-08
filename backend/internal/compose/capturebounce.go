@@ -64,7 +64,7 @@ func (b commsBounceSink) RecordBounce(ctx context.Context, report connector.Boun
 	// fault, so the connector only ever hears about real write failures.
 	// A shared mailbox has no owner to check the report against, so its
 	// reports are checked against the mailbox the message went out from.
-	if connection, shared := capture.SharedMailboxOf(ctx); shared {
+	if connection, shared := capture.SyncedSharedMailbox(ctx); shared {
 		_, err := b.store.RecordSharedMailboxBounce(ctx, report, connection)
 		return err
 	}

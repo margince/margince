@@ -69,7 +69,7 @@ func (s *Store) RecordBounce(ctx context.Context, report connector.BounceReport)
 	if actor.UserID.IsZero() {
 		return false, errors.New("comms: a bounce report carries no capturing mailbox owner")
 	}
-	return s.recordBounce(ctx, report, bounceMailbox{column: "user_id", id: actor.UserID})
+	return s.markBounce(ctx, report, bounceMailbox{column: "user_id", id: actor.UserID})
 }
 
 // RecordSharedMailboxBounce is RecordBounce for a shared mailbox. It has no
@@ -85,7 +85,7 @@ func (s *Store) RecordSharedMailboxBounce(
 	if _, err := storekit.Actor(ctx); err != nil {
 		return false, err
 	}
-	return s.recordBounce(ctx, report, bounceMailbox{column: "connection_id", id: connection})
+	return s.markBounce(ctx, report, bounceMailbox{column: "connection_id", id: connection})
 }
 
 // bounceMailbox is the mailbox a delivery report arrived in. column is the
@@ -102,7 +102,7 @@ func (m bounceMailbox) owns(param string) string {
 	return "(" + m.column + " = " + param + " OR sender_kind = 'controller')"
 }
 
-func (s *Store) recordBounce(ctx context.Context, report connector.BounceReport, mailbox bounceMailbox) (bool, error) {
+func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, mailbox bounceMailbox) (bool, error) {
 	if report.MessageID == "" || report.Recipient == "" {
 		return false, errors.New("comms: a bounce names no message or no recipient")
 	}
