@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StoryProviders } from "../../testing/story-utils";
 import {
   ContactCommitmentsCard,
-  ContactDealCard,
+  ContactRelatedDealsCard,
   ContactUnderstandingCard,
 } from "./contactcards";
 import { populated, withheld } from "./contactpage.fixtures";
@@ -39,7 +39,7 @@ export const Populated: Story = {
         firstName="Dana"
         onAllTasks={() => undefined}
       />
-      <ContactDealCard view={populated} firstName="Dana" onOpenDeals={() => undefined} />
+      <ContactRelatedDealsCard view={populated} onOpenDeals={() => undefined} />
       <ContactUnderstandingCard
         view={populated}
         firstName="Dana"
@@ -67,7 +67,7 @@ export const Empty: Story = {
           firstName="Dana"
           onAllTasks={() => undefined}
         />
-        <ContactDealCard view={empty} firstName="Dana" onOpenDeals={() => undefined} />
+        <ContactRelatedDealsCard view={empty} onOpenDeals={() => undefined} />
         <ContactUnderstandingCard
           view={empty}
           firstName="Dana"

@@ -17,6 +17,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -27,22 +28,23 @@ import (
 )
 
 func TestAConnectedUnitAppServesItsTokenAndKeepsItFromTheUnit(t *testing.T) {
+	t.Parallel()
 	e := setupExtRuntime(t)
 	v := &vendor{exchange: `{"access_token":"a1","refresh_token":"r1","expires_in":3600}`}
 	app := booksApp(v.serve(t).URL)
 	app.OnGrant = func(ctx context.Context, rt extension.Runtime, grant extension.OAuthGrant) error {
 		return rt.Secrets().Put(ctx, "company", []byte(grant.Params["realmId"]))
 	}
-	setComposedExtensions([]extension.Extension{{Name: "ledger", Version: "0.1.0", OAuthApps: []extension.OAuthApp{app}}})
-	t.Cleanup(func() { setComposedExtensions(nil) })
+	e.composed.units = []extension.Extension{{Name: "ledger", Version: "0.1.0", OAuthApps: []extension.OAuthApp{app}}}
 
 	system := e.callCtx(e.WS)
-	apps := capture.NewConnectorAppStore(NewSettingsStore(e.Pool), e.vault, nil).WithUnitApps(composedUnitApp)
+	apps := capture.NewConnectorAppStore(NewSettingsStore(e.Pool), e.vault, nil).WithUnitApps(e.composed.unitApp)
 	if err := apps.Set(system, "books", "ledgerly-client", "ledgerly-secret", ""); err != nil {
 		t.Fatalf("storing the unit's app: %v", err)
 	}
 
 	h := connectorHandlers{
+		extensions:    e.composed,
 		authority:     grantedAuthority{rbac: adminRBAC(), seat: principal.SeatFull},
 		signer:        newStateSigner([]byte(testStateKey)),
 		publicBaseURL: "https://app.test", apiBaseURL: "https://api.test",
@@ -82,11 +84,12 @@ func TestAConnectedUnitAppServesItsTokenAndKeepsItFromTheUnit(t *testing.T) {
 }
 
 func TestTheAppListNamesAUnitAppWithItsTitleUnitAndCallback(t *testing.T) {
+	t.Parallel()
 	e := setupExtRuntime(t)
-	setComposedExtensions([]extension.Extension{{Name: "ledger", Version: "0.1.0", OAuthApps: []extension.OAuthApp{booksApp("https://auth.ledgerly.test/token")}}})
-	t.Cleanup(func() { setComposedExtensions(nil) })
+	e.composed.units = []extension.Extension{{Name: "ledger", Version: "0.1.0", OAuthApps: []extension.OAuthApp{booksApp("https://auth.ledgerly.test/token")}}}
 	h := connectorAppHandlers{
-		store:               capture.NewConnectorAppStore(NewSettingsStore(e.Pool), e.vault, nil).WithUnitApps(composedUnitApp),
+		extensions:          e.composed,
+		store:               capture.NewConnectorAppStore(NewSettingsStore(e.Pool), e.vault, nil).WithUnitApps(e.composed.unitApp),
 		unitCallbackAPIBase: "https://api.test", unitCallbackPublicBase: "https://app.test",
 	}
 	if err := h.store.Set(e.callCtx(e.WS), "books", "ledgerly-client", "ledgerly-secret", ""); err != nil {
@@ -102,11 +105,11 @@ func TestTheAppListNamesAUnitAppWithItsTitleUnitAndCallback(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&list); err != nil {
 		t.Fatalf("decoding the list: %v", err)
 	}
-	var providers []string
+	var providers []capture.AppProvider
 	for _, app := range list.Data {
-		providers = append(providers, app.Provider)
+		providers = append(providers, capture.AppProvider(app.Provider))
 	}
-	if want := []string{"google", "microsoft", "slack", "books"}; !slices.Equal(providers, want) {
+	if want := []capture.AppProvider{"google", "meta", "microsoft", "slack", "books"}; !slices.Equal(providers, want) {
 		t.Fatalf("listed providers = %v, want the core vendors then the unit's app %v", providers, want)
 	}
 
@@ -126,6 +129,32 @@ func TestTheAppListNamesAUnitAppWithItsTitleUnitAndCallback(t *testing.T) {
 	}
 	if list.Data[0].Title != nil || list.Data[0].Unit != nil {
 		t.Fatalf("a core vendor carries a unit's title or unit: %+v", list.Data[0])
+	}
+}
+
+// A Meta app stored while a vault was configured cannot be unsealed once the
+// vault is gone. Starting a signup then answers the vault setup step, not a 500.
+func TestASignupWithAStoredMetaAppAndNoVaultAnswersTheVaultSetup(t *testing.T) {
+	t.Parallel()
+	e := setupExtRuntime(t)
+	sealed := capture.NewConnectorAppStore(NewSettingsStore(e.Pool), e.vault, nil)
+	if err := sealed.Store(e.callCtx(e.WS), capture.AppProviderMeta,
+		capture.AppInput{ClientID: "meta-client", ClientSecret: "meta-secret", ConfigID: "signup-config"}); err != nil {
+		t.Fatalf("storing the Meta app: %v", err)
+	}
+	var s Server
+	s.cfg = GraphConfig{StateKey: testStateKey, PublicBaseURL: "https://app.test"}
+	s.connectorAppHandlers.store = capture.NewConnectorAppStore(NewSettingsStore(e.Pool), nil, nil)
+
+	admin := principal.WithActor(t.Context(), principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:" + e.AdminUser.String(), UserID: e.AdminUser,
+		SeatType:    principal.SeatFull,
+		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"channel_connection": {Create: true}}},
+	})
+	rec := httptest.NewRecorder()
+	s.StartWhatsAppSignup(rec, httptest.NewRequest(http.MethodPost, "/v1/channel-connections/whatsapp/signup", strings.NewReader(`{}`)).WithContext(admin))
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "key vault") {
+		t.Fatalf("start = %d %s, want 503 naming the vault setup", rec.Code, rec.Body)
 	}
 }
 

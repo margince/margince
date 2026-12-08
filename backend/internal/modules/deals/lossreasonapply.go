@@ -157,7 +157,7 @@ func lossMappingCandidates(ctx context.Context, tx pgx.Tx, after ids.UUID, limit
 // deal the operator may not write is left as it is.
 func writeMappedLossReason(ctx context.Context, tx pgx.Tx, row lossMappingCandidate) (bool, error) {
 	err := auth.EnsureWritable(ctx, tx, dealTable, row.id)
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return false, nil
 	}
 	if err != nil {

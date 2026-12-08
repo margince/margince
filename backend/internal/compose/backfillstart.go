@@ -85,8 +85,19 @@ func (h backfillHandlers) importOnConnect() connectImport {
 
 func (h backfillHandlers) StartSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
 	if h.backfillWired(w, r, "StartSharedMailboxHistoryImport") {
-		sharedmailboxhttp.History{
-			Registry: h.registry, Months: windowMonths, Schedule: h.scheduled, Refuse: h.writeBackfillError, Accepted: h.statusPayload,
-		}.Start(w, r, id)
+		h.sharedHistory().Start(w, r, id)
+	}
+}
+
+func (h backfillHandlers) PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	if h.backfillWired(w, r, "PreviewSharedMailboxHistoryImport") {
+		h.sharedHistory().Preview(w, r, id)
+	}
+}
+
+func (h backfillHandlers) sharedHistory() sharedmailboxhttp.History {
+	return sharedmailboxhttp.History{
+		Registry: h.registry, Months: windowMonths, Schedule: h.scheduled, Refuse: h.writeBackfillError, Accepted: h.statusPayload,
+		Estimator: h.sharedEstimator, Log: h.log,
 	}
 }

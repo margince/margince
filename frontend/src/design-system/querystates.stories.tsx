@@ -6,14 +6,21 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
+import { ProblemError } from "../lib/problem";
 import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
 } from "../testing/story-utils";
 import { Button, Field, Modal, TextInput } from "./atoms";
+import { DrawerBody, DrawerFoot, DrawerHead } from "./drawerbands";
 import { Heading } from "./heading";
-import { LoadMoreButton, QueryGate, WriteRefused } from "./querystates";
+import {
+  LoadMoreButton,
+  QueryGate,
+  QueryStates,
+  WriteRefused,
+} from "./querystates";
 
 // The two surfaces `querystates.tsx` renders for every screen. QueryGate is the
 // shared loading/error/empty/loaded ladder a detail read goes through.
@@ -124,6 +131,31 @@ export const LoadMore: Story = {
   ),
 };
 
+/** `keep`: a read that answered once and then failed to refresh. The failure
+ *  is a line over the rows it already drew, so nothing the reader holds closes. */
+export const KeptThroughAFailedRefresh: Story = {
+  render: () => (
+    <StoryProviders>
+      <QueryStates
+        query={{
+          isPending: false,
+          isError: true,
+          error: new ProblemError({
+            status: 503,
+            detail: "The server did not answer.",
+          }),
+          data: { name: "Anna Weber" },
+          refetch: () => undefined,
+        }}
+        pendingLabel="Loading the section"
+        keep
+      >
+        <p>Anna Weber</p>
+      </QueryStates>
+    </StoryProviders>
+  ),
+};
+
 /** The same button while that page reads: pending, so it keeps focus, takes
  *  no second press and shows the turning mark. */
 export const LoadMoreFetchingNextPage: Story = {
@@ -136,6 +168,31 @@ export const LoadMoreFetchingNextPage: Story = {
           fetchNextPage: () => undefined,
         }}
       />
+    </StoryProviders>
+  ),
+};
+
+/** `keep` after a refresh the server refused with a 403: the rows go, because
+ *  the reader may no longer see them. */
+export const DroppedOnARefusedRefresh: Story = {
+  render: () => (
+    <StoryProviders>
+      <QueryStates
+        query={{
+          isPending: false,
+          isError: true,
+          error: new ProblemError({
+            status: 403,
+            detail: "You may no longer read these accounts.",
+          }),
+          data: { name: "Anna Weber" },
+          refetch: () => undefined,
+        }}
+        pendingLabel="Loading the section"
+        keep
+      >
+        <p>Anna Weber</p>
+      </QueryStates>
     </StoryProviders>
   ),
 };
@@ -238,4 +295,54 @@ export const RefusedInADialog: Story = {
       { timeout: 3000 },
     );
   },
+};
+
+function SignatureDrawer() {
+  const titleId = useId();
+  return (
+    <StoryProviders>
+      <Modal
+        open
+        onClose={() => undefined}
+        labelledBy={titleId}
+        intent="drawer"
+      >
+        <DrawerHead>
+          <Heading size="large" id={titleId} className="t-h2 modal-title">
+            Edit signature
+          </Heading>
+        </DrawerHead>
+        <DrawerBody>
+          <div className="form-stack">
+            {signatureFields.map((label) => (
+              <Field key={label} label={label}>
+                {(control) => <TextInput {...control} />}
+              </Field>
+            ))}
+            <WriteRefused
+              titleKey="settings.saveFailed"
+              message="That signature is longer than the 2000 characters allowed."
+            />
+          </div>
+        </DrawerBody>
+        <DrawerFoot className="actions">
+          <Button>Cancel</Button>
+          <Button variant="primary">Save</Button>
+        </DrawerFoot>
+      </Modal>
+    </StoryProviders>
+  );
+}
+
+/** In a drawer the refused save is the last thing in the body, right above the
+ *  foot that holds Save. */
+export const RefusedInADrawer: Story = {
+  name: "Refused inside a drawer",
+  render: () => <SignatureDrawer />,
+};
+
+export const RefusedInADrawerDark: Story = {
+  ...RefusedInADrawer,
+  name: "Refused inside a drawer, dark",
+  globals: { theme: "dark" },
 };

@@ -62,6 +62,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `contractadmission_test.go` | H3 | A route the contract declares `security: []` is reachable without a session. |
 | `contractdaycaps_test.go` | H3 | A day-count bound published in the contract and enforced in Go is one rule with two spellings, so it is held here. |
 | `contractfrontendlane_test.go` | H3 | A contract change owes three regenerations, and the one that strands the frontend types is enforced in two different places for two different readers. |
+| `contractretryafter_test.go` | H3 | A wait the contract promises in prose is a header a generated client can read. |
 | `contractvocabulary_test.go` | H3 | A membership set built from a generated enum's own constants must hold every member of that enum. |
 | `corepicklistcontract_test.go` | H3 | The core picklist value sets against the contract that owns them. |
 | `dealmoveargument_test.go` | H2 | Both readers share the kernel parser; this checks key precedence and typed operands across the access gate and the final wire projection. |
@@ -89,6 +90,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `frontendattentionsources_test.go` | H1 | Every source the Worklist can carry has a row in the frontend's kind table, or the client shows a reader the source's own identifier. |
 | `frontendaudiencereasons_test.go` | H3 | A held message says why it was held, or the reader cannot argue with the verdict. |
 | `frontendauditkinds_test.go` | H2 | Every record type an audit row names has words in the audit log, and the log's own map words no type that nothing writes. |
+| `frontendcacheplace_test.go` | H2 | The frontend cache's writer and its readers all run in a container, or all on the runner. |
 | `frontendcatalogwords_test.go` | H2 | The automation library reads in the reader's language. |
 | `frontendcollapsespace_test.go` | H3 | The viewer and the server must fold whitespace by the same set, or a citation opens a document with nothing marked. |
 | `frontenddatenotation_test.go` | H3 | A server-written brief and the app around it must write one day the same way, or the reader sees 16/11/2026 beside 2026-11-16 on one screen. |
@@ -168,6 +170,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `mailcopy_test.go` | H2 | The weekly message's labels are the weekly panel's labels. |
 | `mcpparityareas_test.go` | H2 | The work-area table offers the contract's WorkArea enum, and a limited passport reaches every verb. |
 | `mergedecidableauthority_test.go` | H2 | Who may settle a duplicate pair has one answer, and the card must ask the same thing the write asks. |
+| `migrationdatatask_test.go` | H3 | A migration that waits for a data task names a task the worker runs. |
 | `minorunitscale_test.go` | H3 | A currency's minor-unit scale (100 for EUR, 1000 for KWD, 1 for VND) is one fact, and the table that holds it lives in shared/kernel/values. |
 | `mockproblemcodes_test.go` | H2 | Every Problem a frontend test, story or fixture answers carries a code the server can send. |
 | `modelreplyfence_test.go` | H3 | A markdown fence around a model's JSON is presentation, and no site may read it as a malformed answer. |
@@ -207,6 +210,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `ratelimitreference_test.go` | H3 | TestRateLimitReferenceMatchesTheEnforcedConstructors derives the reference from every fixed-window limiter constructor and the configurable form defaults. |
 | `rbacvocabulary_test.go` | H3 | The RBAC vocabulary is declared in the contract and restated in Go, and the two must not drift. |
 | `recordkindopenlist_test.go` | H3 | A column that names a kind of record accepts an extension's kind only when a writer puts one there. |
+| `refusalfindings_test.go` | H3 | Every refusal the consent engine can return has its own sentence in the composer. |
 | `regionalformats_test.go` | H3 | The store validates through the generated read enum. |
 | `releasepublisheroption_test.go` | H2 | _(no doc comment)_ |
 | `reopenconditionparity_test.go` | H3 | What a snooze may wait for is spelled in four places, and all four must agree. |
@@ -663,11 +667,13 @@ The eight shapes, what each is for, and how each one silently passes:
 | `catalogvocabulary_test.go` | H2 | The tool catalog calls the record a company, and the other word for it fails here. |
 | `claimpickonce_test.go` | H2 | A claim query picks its rows once, in a MATERIALIZED CTE, and never in an IN subquery. |
 | `commentnamedtests_test.go` | H1 | A test named in a comment exists. |
+| `committedrecording_test.go` | H1 | A recording of the app is attached to its pull request, never committed. |
 | `companyvocabulary_test.go` | H1 | The record type is called company, and its retired name fails here. |
 | `connectoractor_test.go` | H1 | A connector's actor id is derived from the work, never written down. |
 | `constraintnameleak_test.go` | H2 | A constraint's name goes in the operator's log, never in the caller's refusal. |
 | `contactvocabulary_test.go` | H1 | The record is called a contact, and its retired name fails here. |
 | `contentionprobe_test.go` | H2 | A contention probe that cannot see the backend it is waiting for. |
+| `crmyamlcopystyle_test.go` | H2 | Every summary, description and prose x- member of api/crm.yaml is written in the English of ui-copy-style.md. |
 | `dealmoneypairwriters_test.go` | H2 | The deal money pairing rule is decided in one function, and this fails when a second place decides it. |
 | `dealvaluationspelling_test.go` | H2 | A frozen-only sum loses open foreign-currency and legacy won values. |
 | `docsplainwords_test.go` | H2 | A page whose first line is \<!-- prose:plain --> or \<!-- prose:plain max-words=N --> is written in plain words: short sentences and a vocabulary of fewer than 1,000 general words plus named technical terms, and with the optional limit, at most N words. |
@@ -689,7 +695,8 @@ The eight shapes, what each is for, and how each one silently passes:
 | `handlercheckarm_test.go` | H2 | A handler answers only the CHECK it names. |
 | `harnesstransport_test.go` | H2 | A harness transport stays in the harness: only the cert lane hands the router a client of its own, and only an allowlisted directory shells out. |
 | `individualperformancefloor_test.go` | H2 | The small-group floor of "Show individual performance" is compared in one function, belowFloor, and nowhere else. |
-| `integrationmigrateonce_test.go` | H2 | Every file the integration lane compiles migrates the schema once per test process and resets between tests, rather than migrating on every setup. |
+| `integrationmigrateonce_test.go` | H2 | No file the integration lane compiles migrates the schema itself. |
+| `integrationtestdb_test.go` | H2 | Every integration test reaches Postgres through a database of its own (testdb.New and testdb.For), and runs in parallel with its siblings. |
 | `jobargscontent_test.go` | H2 | Job args carry references, never content. |
 | `jobfleetscan_test.go` | H2 | The installation's company is read in one place. |
 | `jobqueuesupplied_test.go` | H2 | A job's queue is supplied from api/jobs.yaml, never written at the insert. |
@@ -716,6 +723,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `onecurrencyconversion_test.go` | H2 | Converting money to the base currency has one implementation. |
 | `onedomainfold_test.go` | H2 | One domain fold. |
 | `owndomainpredicate_test.go` | H2 | Every own-domain decision compares one folded form of a domain. |
+| `parallelglobalwrite_test.go` | H2 | A test that calls t.Parallel never assigns a package-level variable, its own package's or an imported one. |
 | `pipefailgrepq_test.go` | H2 | A shell gate does not decide its verdict through a pipe that can break. |
 | `promptexcerpt_test.go` | H2 | A prompt built from a crawled page is bounded by this product, not by the site. |
 | `promptfence_test.go` | H1 | No prompt may declare a data boundary the writer of that data can spell. |

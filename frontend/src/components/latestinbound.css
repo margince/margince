@@ -29,7 +29,7 @@
 .latest-line-button {
   cursor: pointer;
 }
-.latest-line-button:hover {
+.latest-line-button:hover:where(:not(:disabled, [aria-disabled="true"])) {
   border-color: var(--accentText);
 }
 .latest-line-button:focus-visible {

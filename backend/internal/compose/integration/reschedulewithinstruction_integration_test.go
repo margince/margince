@@ -68,6 +68,7 @@ func (p *preflightEnv) instructionStatus(t *testing.T) string {
 // A decision that still answers the refusal lets the message move, and
 // looking at it spends nothing.
 func TestRescheduleUnderAStandingInstructionIsAcceptedAndSpendsNothing(t *testing.T) {
+	t.Parallel()
 	p, id := scheduledByInstruction(t)
 	if status := p.moveStatus(t, id, clocktest.Now(t).Add(5*time.Hour)); status != http.StatusOK {
 		t.Fatalf("moving a message whose decision still answers → %d, want 200", status)
@@ -83,6 +84,7 @@ func TestRescheduleUnderAStandingInstructionIsAcceptedAndSpendsNothing(t *testin
 // A stop recorded after the decision means the decision no longer answers the
 // refusal. The move is refused, and the row stays as it was.
 func TestRescheduleRefusesADecisionAStopHasOvertaken(t *testing.T) {
+	t.Parallel()
 	p, id := scheduledByInstruction(t)
 	p.grantCorrespondenceConsent(t)
 	p.withdrawConsent(t)
@@ -101,6 +103,7 @@ func TestRescheduleRefusesADecisionAStopHasOvertaken(t *testing.T) {
 // A decision revoked or expired no longer stands over the message, so
 // the ordinary refusal applies to the move.
 func TestRescheduleRefusesARevokedOrExpiredDecision(t *testing.T) {
+	t.Parallel()
 	for name, change := range map[string]string{
 		"revoked": `UPDATE communication_instruction SET status = 'revoked', revoked_at = now(),
 			revoked_by = directed_by, revoked_reason = 'withdrawn by the test'`,

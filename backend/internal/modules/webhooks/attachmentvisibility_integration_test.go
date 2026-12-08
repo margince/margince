@@ -25,6 +25,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -44,6 +45,7 @@ func (e *contractVisEnv) seedFileOnCompany(t *testing.T) ids.UUID {
 }
 
 func TestAFileReachesWhoeverMayReadTheRecordItHangsOff(t *testing.T) {
+	t.Parallel()
 	e := setupContractVis(t)
 	attachment := e.seedFileOnCompany(t)
 
@@ -61,6 +63,7 @@ func TestAFileReachesWhoeverMayReadTheRecordItHangsOff(t *testing.T) {
 
 // The grant the file borrows. There is no attachment.read to hold instead.
 func TestAFileReachesNobodyWhoCannotReadThatRecord(t *testing.T) {
+	t.Parallel()
 	e := setupContractVis(t)
 	attachment := e.seedFileOnCompany(t)
 
@@ -81,6 +84,7 @@ func TestAFileReachesNobodyWhoCannotReadThatRecord(t *testing.T) {
 // the column is set, so requiring a live row would decline to deliver the very
 // event saying the file is gone, silently, which reads as nobody subscribing.
 func TestAnArchivedFileStillAnnouncesItsArchival(t *testing.T) {
+	t.Parallel()
 	e := setupContractVis(t)
 	attachment := e.seedFileOnCompany(t)
 	if _, err := e.owner.Exec(context.Background(),
@@ -102,6 +106,7 @@ func TestAnArchivedFileStillAnnouncesItsArchival(t *testing.T) {
 
 // A file whose row is gone resolves to nothing rather than to everyone.
 func TestAFileThatIsNotThereReachesNobody(t *testing.T) {
+	t.Parallel()
 	e := setupContractVis(t)
 
 	visible, err := e.store.entityVisibleTo(
@@ -121,6 +126,7 @@ func TestAFileThatIsNotThereReachesNobody(t *testing.T) {
 // attachment is filed on the activity, so this is the common shape in
 // production and the only arm that reaches EnsureActivityContentVisible.
 func TestAFileOnAnActivityFollowsThatActivitysContentVisibility(t *testing.T) {
+	t.Parallel()
 	e := setupContractVis(t)
 	attachment := e.seedFileOnActivity(t)
 
@@ -138,6 +144,7 @@ func TestAFileOnAnActivityFollowsThatActivitysContentVisibility(t *testing.T) {
 
 // And the same file reaches nobody without that read.
 func TestAFileOnAnActivityReachesNobodyWithoutActivityRead(t *testing.T) {
+	t.Parallel()
 	e := setupContractVis(t)
 	attachment := e.seedFileOnActivity(t)
 
@@ -172,4 +179,27 @@ func (e *contractVisEnv) seedFileOnActivity(t *testing.T) ids.UUID {
 		t.Fatalf("seeding the file on the activity: %v", err)
 	}
 	return attachment
+}
+
+// A held chat screenshot is nobody's to see until it is filed. Its upload
+// reaches no subscriber, whoever may read the record it hangs off.
+func TestAHeldChatScreenshotReachesNoSubscriber(t *testing.T) {
+	t.Parallel()
+	e := setupContractVis(t)
+	attachment := e.seedFileOnCompany(t)
+	if _, err := e.owner.Exec(context.Background(),
+		`UPDATE attachment SET source = $2, archived_at = now() WHERE id = $1`, attachment, storekit.HeldChatSource); err != nil {
+		t.Fatalf("holding the file: %v", err)
+	}
+
+	visible, err := e.store.entityVisibleTo(
+		e.asHolding(map[string]principal.ObjectGrant{"company": {Read: true}}),
+		"attachment.created", "attachment", attachment,
+	)
+	if err != nil {
+		t.Fatalf("probing the file's visibility: %v", err)
+	}
+	if visible {
+		t.Error("a held chat screenshot's upload reached a subscriber")
+	}
 }

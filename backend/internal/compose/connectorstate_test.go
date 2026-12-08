@@ -187,3 +187,16 @@ func TestASignedStateCarriesTheWorkspaceAnOlderReplicaRequires(t *testing.T) {
 		t.Fatalf("ws = %q (%v), want the company %s", wire.Workspace, err, company)
 	}
 }
+
+func TestASignupStateKeepsItsKindAndExpires(t *testing.T) {
+	signer := newStateSigner([]byte(strings.Repeat("s", 32)))
+	now := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
+	signed := signer.sign(connectState{User: ids.NewV7(), Provider: whatsappSignupProvider, Nonce: "n", Coexistence: true}, now.Add(connectStateTTL))
+	st, err := signer.verify(signed, now)
+	if err != nil || st.Provider != whatsappSignupProvider || !st.Coexistence {
+		t.Fatalf("verify = %+v, %v; want the signup state with its coexistence choice", st, err)
+	}
+	if _, err := signer.verify(signed, now.Add(connectStateTTL+time.Minute)); err == nil {
+		t.Error("an expired signup state verified")
+	}
+}

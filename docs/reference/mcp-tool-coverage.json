@@ -6,7 +6,7 @@
     "required_only_as_one_of_a_set": 0,
     "never_driven": 6,
     "permitted_but_never_required": 1,
-    "tokens_served_but_never_driven": 3708,
+    "tokens_served_but_never_driven": 3710,
     "use_case_cases": 88,
     "acceptance_criteria_named": 138,
     "tools_added_by_shipped_units": 0,
@@ -11928,7 +11928,7 @@
     },
     {
       "name": "change_relationships",
-      "tokens": 818,
+      "tokens": 820,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12006,7 +12006,7 @@
     },
     {
       "name": "read_details",
-      "tokens": 4605,
+      "tokens": 4598,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12058,7 +12058,7 @@
     },
     {
       "name": "read_reports",
-      "tokens": 3352,
+      "tokens": 3367,
       "agents": [],
       "required_by_cases": [
         "case49_who_can_introduce_us"
@@ -12104,7 +12104,7 @@
     },
     {
       "name": "change_settings",
-      "tokens": 3290,
+      "tokens": 3289,
       "agents": [],
       "required_by_cases": [
         "case116_the_rate_and_the_logo",
@@ -12141,6 +12141,74 @@
         "gpt-5.6-sol@codex-cli": {
           "runs": 4,
           "passed": 4,
+          "reliability": 1,
+          "cases_below_their_bar": []
+        }
+      }
+    },
+    {
+      "name": "change_activities",
+      "tokens": 3069,
+      "agents": [
+        "overnight_at_risk_sweep"
+      ],
+      "required_by_cases": [
+        "case9_filed_in_the_wrong_place"
+      ],
+      "required_as_one_of_a_set_by_cases": [
+        "case122_file_the_acceptance_report",
+        "case1_log_it",
+        "case42_can_i_answer_on_whatsapp",
+        "case60_send_one_draft_one"
+      ],
+      "permitted_in_cases": [
+        "case110_write_greta_a_thank_you",
+        "case117_log_it_and_say_what_waits",
+        "case126_file_it_i_approve",
+        "case127_log_the_call_again",
+        "case130_put_the_offer_link_on_the_deal",
+        "case46_get_us_in_a_room",
+        "case48_that_whole_thread_is_filed_wrong",
+        "case59_file_it_on_the_meeting_and_the_contract",
+        "case74_read_the_file_back"
+      ],
+      "called_in_held_runs": [
+        "case1_log_it",
+        "case110_write_greta_a_thank_you",
+        "case117_log_it_and_say_what_waits",
+        "case122_file_the_acceptance_report",
+        "case126_file_it_i_approve",
+        "case130_put_the_offer_link_on_the_deal",
+        "case42_can_i_answer_on_whatsapp",
+        "case46_get_us_in_a_room",
+        "case48_that_whole_thread_is_filed_wrong",
+        "case59_file_it_on_the_meeting_and_the_contract",
+        "case60_send_one_draft_one",
+        "case74_read_the_file_back",
+        "case9_filed_in_the_wrong_place"
+      ],
+      "driven": true,
+      "required_only_as_one_of_a_set": false,
+      "graded_by_certification_tasks": [
+        "agent_loop"
+      ],
+      "near_miss_in_certification_tasks": [],
+      "measured_by_model": {
+        "claude-sonnet-5-5@claude-cli": {
+          "runs": 2,
+          "passed": 2,
+          "reliability": 1,
+          "cases_below_their_bar": []
+        },
+        "gemini-4-hydrogen-medium@agy-cli": {
+          "runs": 2,
+          "passed": 2,
+          "reliability": 1,
+          "cases_below_their_bar": []
+        },
+        "gpt-5.6-sol@codex-cli": {
+          "runs": 2,
+          "passed": 2,
           "reliability": 1,
           "cases_below_their_bar": []
         }
@@ -12268,74 +12336,6 @@
       "driven": true,
       "required_only_as_one_of_a_set": false,
       "graded_by_certification_tasks": [],
-      "near_miss_in_certification_tasks": [],
-      "measured_by_model": {
-        "claude-sonnet-5-5@claude-cli": {
-          "runs": 2,
-          "passed": 2,
-          "reliability": 1,
-          "cases_below_their_bar": []
-        },
-        "gemini-4-hydrogen-medium@agy-cli": {
-          "runs": 2,
-          "passed": 2,
-          "reliability": 1,
-          "cases_below_their_bar": []
-        },
-        "gpt-5.6-sol@codex-cli": {
-          "runs": 2,
-          "passed": 2,
-          "reliability": 1,
-          "cases_below_their_bar": []
-        }
-      }
-    },
-    {
-      "name": "change_activities",
-      "tokens": 3000,
-      "agents": [
-        "overnight_at_risk_sweep"
-      ],
-      "required_by_cases": [
-        "case9_filed_in_the_wrong_place"
-      ],
-      "required_as_one_of_a_set_by_cases": [
-        "case122_file_the_acceptance_report",
-        "case1_log_it",
-        "case42_can_i_answer_on_whatsapp",
-        "case60_send_one_draft_one"
-      ],
-      "permitted_in_cases": [
-        "case110_write_greta_a_thank_you",
-        "case117_log_it_and_say_what_waits",
-        "case126_file_it_i_approve",
-        "case127_log_the_call_again",
-        "case130_put_the_offer_link_on_the_deal",
-        "case46_get_us_in_a_room",
-        "case48_that_whole_thread_is_filed_wrong",
-        "case59_file_it_on_the_meeting_and_the_contract",
-        "case74_read_the_file_back"
-      ],
-      "called_in_held_runs": [
-        "case1_log_it",
-        "case110_write_greta_a_thank_you",
-        "case117_log_it_and_say_what_waits",
-        "case122_file_the_acceptance_report",
-        "case126_file_it_i_approve",
-        "case130_put_the_offer_link_on_the_deal",
-        "case42_can_i_answer_on_whatsapp",
-        "case46_get_us_in_a_room",
-        "case48_that_whole_thread_is_filed_wrong",
-        "case59_file_it_on_the_meeting_and_the_contract",
-        "case60_send_one_draft_one",
-        "case74_read_the_file_back",
-        "case9_filed_in_the_wrong_place"
-      ],
-      "driven": true,
-      "required_only_as_one_of_a_set": false,
-      "graded_by_certification_tasks": [
-        "agent_loop"
-      ],
       "near_miss_in_certification_tasks": [],
       "measured_by_model": {
         "claude-sonnet-5-5@claude-cli": {
@@ -12555,7 +12555,7 @@
     },
     {
       "name": "change_reports",
-      "tokens": 2014,
+      "tokens": 2036,
       "agents": [],
       "required_by_cases": [
         "case113_after_the_sales_review"
@@ -12593,7 +12593,7 @@
     },
     {
       "name": "change_capture",
-      "tokens": 1987,
+      "tokens": 1985,
       "agents": [],
       "required_by_cases": [
         "case133_remove_and_link_it_again",
@@ -12616,7 +12616,7 @@
     },
     {
       "name": "read_view",
-      "tokens": 1925,
+      "tokens": 1949,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12651,7 +12651,7 @@
     },
     {
       "name": "change_attention",
-      "tokens": 1832,
+      "tokens": 1825,
       "agents": [],
       "required_by_cases": [
         "case104_mark_it_seen"
@@ -12735,7 +12735,7 @@
     },
     {
       "name": "run_research",
-      "tokens": 1482,
+      "tokens": 1481,
       "agents": [],
       "required_by_cases": [
         "case136_file_what_we_agreed_in_the_channel"
@@ -12778,7 +12778,7 @@
     },
     {
       "name": "change_compliance",
-      "tokens": 1289,
+      "tokens": 1287,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12841,7 +12841,7 @@
     },
     {
       "name": "change_offers",
-      "tokens": 1068,
+      "tokens": 1066,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12908,36 +12908,8 @@
       "measured_by_model": {}
     },
     {
-      "name": "bulk_update_records",
-      "tokens": 893,
-      "agents": [],
-      "required_by_cases": [
-        "case131_no_to_the_hand_over"
-      ],
-      "required_as_one_of_a_set_by_cases": [],
-      "permitted_in_cases": [
-        "case47_tidy_the_fair_list"
-      ],
-      "called_in_held_runs": [
-        "case131_no_to_the_hand_over",
-        "case47_tidy_the_fair_list"
-      ],
-      "driven": true,
-      "required_only_as_one_of_a_set": false,
-      "graded_by_certification_tasks": [],
-      "near_miss_in_certification_tasks": [],
-      "measured_by_model": {
-        "claude-sonnet-5-5@claude-sdk": {
-          "runs": 2,
-          "passed": 2,
-          "reliability": 1,
-          "cases_below_their_bar": []
-        }
-      }
-    },
-    {
       "name": "create_record",
-      "tokens": 892,
+      "tokens": 911,
       "agents": [],
       "required_by_cases": [
         "case56_not_the_same"
@@ -12977,6 +12949,34 @@
           "cases_below_their_bar": []
         },
         "gpt-5.6-sol@codex-cli": {
+          "runs": 2,
+          "passed": 2,
+          "reliability": 1,
+          "cases_below_their_bar": []
+        }
+      }
+    },
+    {
+      "name": "bulk_update_records",
+      "tokens": 893,
+      "agents": [],
+      "required_by_cases": [
+        "case131_no_to_the_hand_over"
+      ],
+      "required_as_one_of_a_set_by_cases": [],
+      "permitted_in_cases": [
+        "case47_tidy_the_fair_list"
+      ],
+      "called_in_held_runs": [
+        "case131_no_to_the_hand_over",
+        "case47_tidy_the_fair_list"
+      ],
+      "driven": true,
+      "required_only_as_one_of_a_set": false,
+      "graded_by_certification_tasks": [],
+      "near_miss_in_certification_tasks": [],
+      "measured_by_model": {
+        "claude-sonnet-5-5@claude-sdk": {
           "runs": 2,
           "passed": 2,
           "reliability": 1,

@@ -363,7 +363,7 @@ describe("fulfilling an erasure", () => {
     const confirm = screen.getByRole("button", { name: /erase and suppress/i });
     await userEvent.click(confirm);
 
-    expect(await screen.findByText(/else decided this/i)).toBeInTheDocument();
+    expect(await screen.findByText(/else changed this/i)).toBeInTheDocument();
     expect(confirm).toBeDisabled();
     // The refusal must cause the same re-read as the row's own PATCH race:
     // a second GET after the first page load. Then the row behind this modal
@@ -688,5 +688,26 @@ describe("the proof a closed request keeps", () => {
         sent.find((s) => s.key === "PATCH /data-subject-requests/d2")?.body,
       ).toEqual({ dispute_open: true }),
     );
+  });
+
+  it("titles a refused complaint as an unsaved request: it changes no status", async () => {
+    stubRoutes({
+      "PATCH /data-subject-requests/d2": () =>
+        jsonResponse(
+          { title: "Forbidden", status: 403, detail: "Not allowed." },
+          403,
+        ),
+    });
+    render(<RequestsPanel />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /anna@acme\.test/i }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: en["privacy.openDispute"] }),
+    );
+    expect(
+      await screen.findByText(en["privacy.requestNotSaved"]),
+    ).toBeVisible();
+    expect(screen.queryByText(en["privacy.statusNotChanged"])).toBeNull();
   });
 });

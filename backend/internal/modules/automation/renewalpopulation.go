@@ -25,7 +25,7 @@ func (s *TimeScanner) scanDateInstance(ctx context.Context, handler workflow.Han
 	if params.Recipient != "" {
 		var err error
 		reader, err = ownerContext(ctx, s.engine.resolver, instance.owner)
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return nil
 		}
 		if err != nil {

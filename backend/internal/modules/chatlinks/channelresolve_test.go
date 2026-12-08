@@ -59,7 +59,7 @@ func linkExisting(t *testing.T, chat Chat, provider, typed string) (chatwire.Cha
 	if err := validateLink(&req); err != nil {
 		t.Fatalf("validateLink(%q) = %v", typed, err)
 	}
-	return resolveChannel(context.Background(), chat, RecordDeal, ids.NewV7(), "Example deal", req)
+	return resolveChannel(context.Background(), chat, nil, RecordDeal, ids.NewV7(), "Example deal", req)
 }
 
 type chatCase struct {
@@ -99,6 +99,7 @@ func resolverCases() []chatCase {
 		{"dispact legacy", ProviderDispact, dispactChat(false, oneRoom), roomSlug, "https://chat.example.test/channels/" + roomSlug, roomName},
 		{"dispact native", ProviderDispact, dispactChat(true, oneRoom), dispacttest.ChannelID(roomSlug), "https://chat.example.test/channels/id:" + dispacttest.ChannelID(roomSlug), roomName},
 		{"slack", ProviderSlack, listChat(privateRoom("C0123ABC", roomName)), "C0123ABC", "https://slack.com/app_redirect?team=T1&channel=C0123ABC", roomName},
+		{"slack web client", ProviderSlack, listChat(privateRoom("C0123ABC", roomName)), "C0123ABC", "https://app.slack.com/client/T01ABC/C0123ABC", roomName},
 		{"teams", ProviderTeams, listChat(privateRoom("TEAM/19:abc@thread.tacv2", roomName)), "TEAM/19:abc@thread.tacv2", "https://teams.microsoft.com/l/channel/19:abc@thread.tacv2/Room?groupId=TEAM&tenantId=T", roomName},
 	}
 }
@@ -185,12 +186,13 @@ func (c unlistedChat) Channels(context.Context) ([]chatwire.Channel, error) {
 
 func TestAChannelLinkLinksWithoutReadingTheChannelList(t *testing.T) {
 	chat := unlistedChat{identityChat{list: []chatwire.Channel{privateRoom("C0123ABC", roomName), privateRoom("TEAM/19:abc", roomName)}}, t}
-	for provider, link := range map[string]string{
-		ProviderSlack: "https://acme.slack.com/archives/C0123ABC",
-		ProviderTeams: "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=TEAM",
+	for _, tc := range []struct{ provider, link, want string }{
+		{ProviderSlack, "https://acme.slack.com/archives/C0123ABC", "C0123ABC"},
+		{ProviderSlack, "https://acme.slack.com/archives/c0123abc", "C0123ABC"},
+		{ProviderTeams, "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=TEAM", "TEAM/19:abc"},
 	} {
-		if _, err := linkExisting(t, chat, provider, link); err != nil {
-			t.Errorf("%s link = %v, want linked", provider, err)
+		if ch, err := linkExisting(t, chat, tc.provider, tc.link); err != nil || ch.Slug != tc.want {
+			t.Errorf("%s = %q, %v; want linked as %q", tc.link, ch.Slug, err, tc.want)
 		}
 	}
 }
@@ -211,6 +213,11 @@ func TestACraftedChannelLinkIsNotTakenForAChannel(t *testing.T) {
 	}{
 		{ProviderSlack, "https://acme.slack.com/archives/C0123ABC/p1700", "C0123ABC", nil},
 		{ProviderSlack, "https://app.slack.com/archives/C0123ABC", "C0123ABC", nil},
+		{ProviderSlack, "https://app.slack.com/client/T01ABC/C0123ABC", "C0123ABC", nil},
+		{ProviderSlack, "https://app.slack.com/client/T01ABC/C0123ABC/thread/C0123ABC-1700", "C0123ABC", nil},
+		{ProviderSlack, "https://app.slack.com/client/T01ABC/C0123ABC?channel=C9999", "", ErrChannelNotFound},
+		{ProviderSlack, "https://acme.slack.com/client/T01ABC/C0123ABC", "https://acme.slack.com/client/T01ABC/C0123ABC", nil},
+		{ProviderSlack, "https://app.slack.com/client/T01ABC", "https://app.slack.com/client/T01ABC", nil},
 		{ProviderSlack, "https://acme.slack.com/archives/C0123ABC?channel=C9999", "", ErrChannelNotFound},
 		{ProviderSlack, "http://acme.slack.com/archives/C0123ABC", "http://acme.slack.com/archives/C0123ABC", nil},
 		{ProviderSlack, "https://evil.example/archives/C0123ABC", "https://evil.example/archives/C0123ABC", nil},

@@ -30,6 +30,8 @@ const draft: MailDraft = {
   body: "Dana, the walkthrough moves to Thursday.",
   version: 1,
   agent_drafted: false,
+  created_at: "2026-08-12T09:00:00Z",
+  updated_at: "2026-08-12T09:00:00Z",
 };
 
 export const SavedByTheReader: Story = {

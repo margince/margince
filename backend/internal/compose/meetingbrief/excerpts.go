@@ -25,13 +25,11 @@ import (
 	"fmt"
 	"slices"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -57,9 +55,9 @@ type ExcerptIn struct {
 	// Speaker is who wrote the message, from the activities module's author
 	// projection. Nil when the record names no author.
 	Speaker *contactbrief.Speaker
-	// RoomAuthor names the contact in this meeting's room who wrote the
-	// message, matched by contact id. Empty for anyone else.
-	RoomAuthor string
+	// BuyerAuthor names the buyer-side contact who wrote the message
+	// (buyerSide), matched by contact id. Empty for anyone else.
+	BuyerAuthor string
 }
 
 var excerptQuery = `
@@ -79,7 +77,7 @@ var excerptQuery = `
 // alone. A row that does not pass simply does not come back — pass one already
 // counted it, and the omission already says so.
 func (s *Service) readExcerpts(
-	ctx context.Context, tx pgx.Tx, wanted []string, room []ids.UUID,
+	ctx context.Context, tx pgx.Tx, wanted []string, speaks map[ids.UUID]bool,
 ) ([]ExcerptIn, error) {
 	if len(wanted) == 0 {
 		return nil, nil
@@ -135,9 +133,24 @@ func (s *Service) readExcerpts(
 			return nil, fmt.Errorf("excerpt id %q: %w", excerpts[i].ActivityID, err)
 		}
 		excerpts[i].Speaker = contactbrief.SpeakerFor(voices[id])
-		excerpts[i].RoomAuthor = roomAuthor(voices[id], room)
+		excerpts[i].BuyerAuthor = buyerAuthor(voices[id], speaks)
 	}
 	return excerpts, nil
+}
+
+// readBodiesAndCompany is the second evidence pass. It reads the bodies of the
+// threads the arc picked, with the buyer's side named, and what the company's
+// other contacts already received.
+func (s *Service) readBodiesAndCompany(
+	ctx context.Context, tx pgx.Tx, room meeting, scope *ids.ProjectID, zone *time.Location, history []HistoryIn,
+	speaks map[ids.UUID]bool,
+) ([]ExcerptIn, []CompanyTopicIn, int, error) {
+	excerpts, err := s.readExcerpts(ctx, tx, excerptTargets(clusterThreads(threadsOf(history), zone)), speaks)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	topics, withheld, err := s.companyHistory(ctx, tx, room, scope, s.now().UTC(), history)
+	return excerpts, topics, withheld, err
 }
 
 // excerptTargets picks which activities are worth a body read: the first and
@@ -201,17 +214,4 @@ func pickRows(current thread) []string {
 		current.IDs[last], // the oldest: how it opened
 		current.IDs[last-1],
 	}
-}
-
-// roomAuthor is the name of the room contact who wrote a message, or "" when
-// its author is not a contact record in the room.
-func roomAuthor(voice *crmcontracts.ActivityVoice, room []ids.UUID) string {
-	if voice == nil || voice.Author == nil || voice.Author.ContactId == nil ||
-		voice.Author.Kind != crmcontracts.ActivityAuthorKindContactRecord || voice.Author.DisplayName == nil {
-		return ""
-	}
-	if !slices.Contains(room, ids.UUID(*voice.Author.ContactId)) {
-		return ""
-	}
-	return strings.TrimSpace(*voice.Author.DisplayName)
 }

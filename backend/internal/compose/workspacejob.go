@@ -9,7 +9,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river/rivertype"
 
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 )
 
@@ -22,7 +21,7 @@ import (
 // when no company is live, and the job then does not run. The context comes back
 // unchanged, because a store that names the company asks its own handle.
 func bindInstallation(ctx context.Context, pool *pgxpool.Pool) (context.Context, error) {
-	if _, err := identity.NewService(pool).InstallationWorkspace(ctx); err != nil {
+	if _, err := IdentityService(pool).InstallationWorkspace(ctx); err != nil {
 		return nil, err
 	}
 	return ctx, nil

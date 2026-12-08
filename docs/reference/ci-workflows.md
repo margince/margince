@@ -50,15 +50,15 @@ for why it does not run on each push.
 
 It writes on `main` and on `develop`, so a pull request reads the entry of the branch it merges into.
 `integration` and `integration-timing` run on `main` only, and gate binaries are saved on `main` only.
-Its `prune` job then deletes the older entries of its own ref (`REF=<ref> scripts/reap-build-caches.sh`).
+Its `prune` job then deletes the older entries of its own ref (`REF=<ref> scripts/reap-build-caches.sh`). Its `plain` job runs all of `make check-backend` on one runner, so it runs two legs at a time (`CHECK_LEG_JOBS=2`).
 
 GitHub runs a cron only on the default branch, and drops some of those runs. So `pace.yml` starts it
 from a push to `main` or `develop` once that branch's newest run is three hours old. It does the same
 for `main-health.yml` on `main`. Why `ci.yml` saves neither lint cache: [The lint caches are saved on
 `main` and `develop`](../explanation/ci-pipeline.md#the-lint-caches-are-saved-on-main-and-develop).
 
-Its `ci-image` job builds the [CI image](../explanation/ci-image.md), and `plain` warms the caches of
-the runner and, if the image can be pulled, of the image. `lint-cache.yml` lints in it, or else on the runner.
+Its `ci-image` job builds the [CI image](../explanation/ci-image.md), and `plain` warms the caches of the runner and,
+if the image can be pulled, of the image. `frontend` runs only in the image, where `fe-quality` reads; with no image to pull, it writes nothing. `lint-cache.yml` lints in the image, or else on the runner.
 `integration-timing` saves the test times the integration shards split by (cache `integration-test-timing-<run>`), each test's mean over the five newest `test-timing-integration` artifacts.
 
 ## `merge-attest.yml`
@@ -192,7 +192,7 @@ workflow when the newest run is at least two hours old
 ([`scripts/pace-workflow.sh`](../../scripts/pace-workflow.sh), `make test-pace-workflow`).
 A cron line every six hours remains for a quiet `main`, when no push comes.
 
-Each run covers these lanes:
+Each run covers these lanes, the SPA lane in the CI image if one can be pulled:
 
 - the backend gate;
 - the real-Postgres lane and the SPA lane, called through `uses:` `_lane-integration.yml` and
@@ -238,7 +238,7 @@ asks "is this diff good?", and runs because a diff exists.
 | `govulncheck` | daily | Go packages against the vulnerability database | The database changes daily, so a scan per PR proves only the day it merged. |
 | SonarCloud quality gate | daily | The stored gate of `main`, read through the API (no new scan) | It is not a required PR check, so nothing else reads it. `main-health.yml` publishes the analysis. |
 | frontend clock drift | daily | The Vitest tests run as if it were 200 days from now, with the same result | A fixture whose fixed date a page part compares to `now` breaks on a calendar date, with no diff. |
-| every story renders | daily | `make fe-uat ARGS=--all-stories`, split into shards that each run on a runner of their own (`--shard 2/6` is the second of six): every story the Storybook build registers renders clean, and the shards render each one once and only once. Each shard builds Storybook and the MCP App documents some stories read, but not the app bundle | `make fe-uat` on a branch renders only the stories the diff reaches, unless the diff changes `frontend/.storybook/`, which makes it render every story. The `story-plays` job of `ci.yml` (`make fe-plays`) passes `--diff-only`. It runs only when the diff touches the `frontend` scope, on a ready pull request whose base is not `develop` or on a dispatch of `ci.yml`. It renders only the stories the diff reaches. Either way a story that fails on `main` stays hidden until a change reaches it. The `stories_only` input of a dispatch runs this job and skips every other check. On `main` the report job still runs, and it files or closes an issue for this job alone. |
+| every story renders | daily | `make fe-uat ARGS=--all-stories`, split into shards that each run on a runner of their own (`--shard 2/6` is the second of six): every story the Storybook build registers renders clean, and the shards render each one once and only once. Each shard builds Storybook and the MCP App documents some stories read, but not the app bundle | `make fe-uat` on a branch renders only the stories the diff reaches, unless the diff changes `frontend/.storybook/`, which makes it render every story. The `story-plays` job of `ci.yml` (`make fe-plays`) passes `--diff-only`. It always runs on the merge queue, which sets the `frontend` scope true. On a ready pull request whose base is not `develop`, or on a dispatch of `ci.yml`, it runs only when the diff touches that scope. It renders only the stories the diff reaches. Either way a story that fails on `main` stays hidden until a change reaches it. The `stories_only` input of a dispatch runs this job and skips every other check. On `main` the report job still runs, and it files or closes an issue for this job alone. |
 | backend clock drift | daily | The Go tests, unit and real-Postgres, run on a runner whose clock is 200 days later, with the same result | The same calendar break on the backend, where a test can read the clock of Go or the `now()` of Postgres. |
 | PERF-3/PERF-7 budgets | weekly | `make bench-perf BENCH_PERF_TIER=smb`: the budgets on the SMB tier (10,000 test contacts), writing a record | Weekly is enough for a budget that no merge needs. |
 | PERF-3/PERF-7, mid-market | weekly | `make bench-perf-check BENCH_PERF_CHECK_TIER=mid_market`: the same queries on the tier the `PERF-7` speed target is set for (250,000 test contacts), writing no record and failing when a `p95` goes over the same budgets as SMB | The speed target is set for this tier and no other job watches it. The `perf_measure` input of a dispatch measures the spread on five runners without enforcing, and the reporter then skips every PERF issue. |
@@ -254,7 +254,7 @@ Notes on the jobs:
 - The backend gate on `main` runs in `main-health.yml`, not as a daily job here. It runs the same `make check-backend` on every health check, so a daily copy would only repeat it.
 - No rule a scan can apply finds the next test that needs the clock. "A fixed date in a file that never pins the clock" matches 129 files, and nearly all of them do no harm. So the gate is a second run.
 - Many backend test files read the wall clock, and `backend/gates/testdata/wallclockfixtures.txt` holds the count. Many more compare against the `now()` of Postgres, so the change must reach both clocks. Moving the clock of the runner is the only change that does, and `scripts/clock-drift-host.sh` says why.
-- Downloads finish before the clock moves. Each suite slice is its own job: the unit passes and the integration shards, listed by `scripts/backend-clock-drift.sh slices`. A job moves the clock once, runs its slice for at most 30 minutes, and puts the clock back, on failure too. A runner whose clock is moved stops renewing its job lock. GitHub drops such a runner about an hour after the job started, so each job stops at 45 minutes.
+- Downloads finish before the clock moves. Each suite slice is its own job: the unit passes and the integration shards, listed by `scripts/backend-clock-drift.sh slices`. A job moves the clock once, runs its slice for at most 10 minutes, and puts the clock back, on failure too. A runner whose clock is moved stops renewing its job lock, and GitHub drops it about 15 minutes after the move. So the integration suite runs as 16 slices, and each job stops at 30 minutes, setup included.
 - Each slice keeps a verdict file, and the job `backend clock drift (main, +200 days)` reads them all (`scripts/backend-clock-drift.sh verdict`). Only a suite that failed at the moved clock files the calendar issue. A slice with no verdict files "the backend clock-drift lane could not complete". A `calendar` verdict from another slice wins over that, so a missing slice does not hide it. On a laptop, `BACKEND_CLOCK_SKEW=database:200 make backend-clock-drift` runs the lane with the weaker database applier. `backend/internal/shared/clockskew` says what each applier reaches.
 - The vendor live check needs the `SURFE_LIVE_KEY` secret. Without it, the job reports "not checked" and opens one issue that says so. That issue never closes the failure issue, because no call ran.
 
@@ -289,7 +289,7 @@ either. That is the same permission rule `sbom.yml` uses for signing.
 The MCP use cases, driven by a real model (`scripts/e2e-llm-sweep.sh`). Manual dispatch only: each run costs tokens, and its verdicts go stale as soon as the tool copy or the harness changes. Most sweeps run by hand in the pull request that changes them, which then publishes the verdicts ([the guide](../how-to/test-the-mcp-surface-end-to-end.md#8-publish-the-result)). It has its own file, so it starts nothing else and holds up no daily run. Its concurrency group is per branch, so a branch run never takes the place of one on `main`.
 
 - It skips, and does not fail, when `CLAUDE_CODE_OAUTH_TOKEN` is missing. A skipped job says "not set up" where a red one says "broken".
-- `llm-plan` deals the scenario folder into shards with `e2e/llm/shards.py` (the count is its argument in the workflow). Each shard runs the sweep on a stack bound to `config/presets/openrouter_mistral_eu.yaml`. Its key is the `OPENAI_COMPATIBLE_API_KEY` secret, so search ranks by meaning.
+- `llm-plan` deals the scenario folder into shards with `e2e/llm/shards.py` (the count is its argument in the workflow). When the `OPENAI_COMPATIBLE_API_KEY` secret is set, each shard runs the sweep on a stack bound to `config/presets/openrouter_mistral_eu.yaml`, and search ranks by meaning. Without it, the run falls back to `search=lexical`, ranks by word overlap, binds no preset, and `llm-collect` does not publish its verdicts.
 - The lane does not give the same result each time: it runs each scenario three times, and passes at two. It uploads each transcript, because only the transcript shows what the model did.
 - A shard's sweep step stops at 100 minutes, before its 120-minute job, so a cut-off still files its outcome. `scripts/e2e-llm-shard-outcome.sh` reads the logs. A run that ran some cases and not all is cut off, and one that ran none could not run. `llm-collect` uploads `e2e-llm-verdicts` only when every scenario has a fresh verdict by meaning, outcome `ok` or `scenario-failed`.
 - `records` calls `_records.yml` with the verdicts. It adds a table of the scenarios whose result moved (`e2e/llm/verdictdiff.py`) and, on `main`, opens the pull request.
@@ -346,7 +346,7 @@ What a run does, after the `version` job checks the tag:
    recently used. CI keeps the cache near that limit, so a release often starts cold.
 3. The images are pushed by digest, with no tag, to the target's registry. That is `registry.test.margince.com` or
    `registry.margince.com`, with the target's registry publisher token. The same builder bakes `bundle`. For each
-   Linux platform, `build-archive` packs the bundle tree of `scripts/release-bundle.sh` with three SBOMs.
+   Linux platform, `build-archive --release <version>` packs the tree of the `scripts/release-bundle.sh` bundle, with three SBOMs.
 4. `attach` waits for both, and adds the images and archives in one `add-artifacts --release <version>` call.
 5. `publish` publishes the release with `publish-release --release <version>`. The dist uploads use the target's dist
    publisher token. Each job with a token runs in the target's environment, `dist-test` or `dist-production`.

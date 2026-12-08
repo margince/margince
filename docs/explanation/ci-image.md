@@ -100,8 +100,8 @@ name. So `ci` is correct with or without the image, and only slower without it.
 
 `scripts/check-image-pins.sh` admits that one job output as a `container:`, read as it is or behind a
 condition that falls back to the empty string. A lane may take it as a `ci-image` input. That input is
-declared for `workflow_call` with no default but the empty one. A caller passes the job output, or
-nothing, as `main-health.yml` does, and then the lane runs on the runner. Each `pinned-image` output
+declared for `workflow_call` with no default but the empty one. A caller passes the job output, as
+`ci.yml` and `main-health.yml` do; given nothing, the lane runs on the runner. Each `pinned-image` output
 must come from the `ci-image` action.
 The action refuses to hand on a name that does not end in a digest.
 
@@ -119,6 +119,16 @@ pulled, again in it. `lint-cache.yml` lints in the image when it can, so its gol
 `backend-lint` reads.
 
 `.github/actions/go-module-cache` adds `in-image-` to its key the same way.
+
+`.github/actions/frontend-cache-key` adds no `in-image-`. The type check's cache names each file by its
+path from that cache, so one entry serves both places. The compiler lint's cache names each file by its
+full path. So the `frontend` job of `cache-warm.yml` writes it in the image, where `fe-quality` reads it.
+
+If `ci-image` fails, or finds no image a job can pull, that job does not run. An entry written on the
+runner would be the newest, and the readers in the image would load it and miss. With no new entry,
+they keep the last one made in the image.
+`backend/gates/frontendcacheplace_test.go` fails when a job that writes or reads this cache runs in a
+container and another does not. It also fails when a caller of the frontend lane does not pass it the image.
 
 ## Which jobs stay on the runner
 

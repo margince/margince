@@ -305,6 +305,7 @@ const dealAtRisk: View = {
   last_outbound_at: "2026-07-25T09:00:00Z",
   commercial: {
     role: "champion",
+    related_deals: [],
     deal: {
       deal_id: "d-1",
       title: "Fleet retrofit, 40 vehicles",
@@ -346,7 +347,7 @@ const thinContact: View = {
   network: { colleagues: [] },
   employments: { data: [], page },
   activities: { data: [], page },
-  commercial: { role: null, committee: [] },
+  commercial: { role: null, committee: [], related_deals: [] },
   next_meeting: undefined,
 };
 

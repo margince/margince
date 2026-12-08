@@ -48,7 +48,7 @@ const sparse: View = {
   activities: { data: [], page: { has_more: false } },
   next_steps: { data: [], page: { has_more: false } },
   network: { colleagues: [] },
-  commercial: { role: null, committee: [] },
+  commercial: { role: null, committee: [], related_deals: [] },
   claims: [],
   conversation_memory: [],
   moment: {

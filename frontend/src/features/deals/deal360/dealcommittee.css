@@ -76,7 +76,8 @@
   color: var(--textPrimary);
 }
 
-.dc-seat-open:hover .dc-row-name {
+.dc-seat-open:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .dc-row-name {
   color: var(--accentText);
 }
 

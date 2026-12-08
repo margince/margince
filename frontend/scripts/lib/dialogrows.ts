@@ -65,7 +65,7 @@ type Guest = {
   handed: Handed;
   key: string;
 };
-type Keys = { keys: ReadonlySet<string>; modal: string };
+export type Keys = { keys: ReadonlySet<string>; modal: string };
 type Gate = Keys & {
   owners: Owners;
   outer: Chain[];
@@ -107,8 +107,8 @@ const valuesOf = (e: ts.Node, name: string, outer?: Handed): Values => {
 };
 // The box classes a dialog element draws. Modal's are those of each value its
 // props can take; a wrapper's, those of the dialog it renders around them.
-function dialogBoxes(
-  g: Gate,
+export function dialogBoxes(
+  g: Keys,
   e: ts.Node,
   outer?: Handed,
   depth = 0,

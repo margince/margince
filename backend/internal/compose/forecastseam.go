@@ -73,13 +73,13 @@ func forecastDealsForPipeline(ctx context.Context, tx pgx.Tx, period forecasting
 	// row. A masked deal arrives with a null amount and forecasting.Compute
 	// already excludes an unpriced deal from the total while still counting it,
 	// so the number narrows and the population does not silently shrink.
-	amountSQL, err := auth.MaskedColumnSQL(ctx, tableDeal, "amount_minor", "d", "amount_minor", arg)
+	amountSQL, err := auth.MaskedColumnSQL(ctx, tx, tableDeal, "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
 		return nil, forecasting.Scope{}, false, err
 	}
 	// The converted figure is the SAME money under another column: Compute sums
 	// it, so leaving it unmasked would print the withheld amount in every total.
-	baseValue, err = auth.MaskedExpressionSQL(ctx, tableDeal, "amount_minor", "d", baseValue, arg)
+	baseValue, err = auth.MaskedDerivedSQL(ctx, tx, tableDeal, "amount_minor_base", "d", baseValue, arg)
 	if err != nil {
 		return nil, forecasting.Scope{}, false, err
 	}
@@ -141,7 +141,7 @@ func forecastPopulationNarrowed(ctx context.Context, tx pgx.Tx, period forecasti
 	if scopeClause != sqlUnnarrowed {
 		hidden = append(hidden, "NOT COALESCE(("+scopeClause+"), false)")
 	}
-	readable, masked, err := auth.MaskExcludedClause(ctx, tableDeal, "amount_minor", "d", arg)
+	readable, masked, err := auth.MaskDerivedExcludedClause(ctx, tx, tableDeal, "amount_minor_base", "d", arg)
 	if err != nil {
 		return false, err
 	}

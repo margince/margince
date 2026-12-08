@@ -303,7 +303,7 @@ func (p leadContactPair) fileContactPairs(ctx context.Context, tx pgx.Tx, by str
 func (p leadContactPair) rereadUnderLocks(ctx context.Context, tx pgx.Tx) (leadContactPair, bool, error) {
 	for _, contact := range p.ContactIDs {
 		if err := auth.EnsureWritableLive(ctx, tx, contactEntity, contact); err != nil {
-			if errors.Is(err, apperrors.ErrNotFound) {
+			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 				return leadContactPair{}, false, nil
 			}
 			return leadContactPair{}, false, err

@@ -17,7 +17,9 @@ import { EntityRef } from "./entityref";
  * resting on it or keyboard focus opens a card with its logo, its lifecycle and
  * what it does, so the details under the head need no company card.
  */
-export function CompanyPeekLink({ companyId }: Readonly<{ companyId: string }>) {
+export function CompanyPeekLink({
+  companyId,
+}: Readonly<{ companyId: string }>) {
   const t = useT();
   const company = useEmployerSummary(companyId).data;
   const name = company?.display_name;
@@ -38,15 +40,25 @@ export function CompanyPeekLink({ companyId }: Readonly<{ companyId: string }>) 
           {
             key: companyId,
             lead: (
-              <Avatar name={name} identity={companyId} src={company?.logo_url} />
+              <Avatar
+                name={name}
+                identity={companyId}
+                src={company?.logo_url}
+              />
             ),
             title: name,
             href,
             sub: facts.length > 0 ? facts.join(" · ") : undefined,
             right: company?.archived_at ? (
-              <Badge tone="warning">{t("record.archived")}</Badge>
+              <Badge job="status" tone="warning">
+                {t("record.archived")}
+              </Badge>
             ) : (
-              stage && <Badge wrap>{stage}</Badge>
+              stage && (
+                <Badge job="status" wrap>
+                  {stage}
+                </Badge>
+              )
             ),
           },
         ],

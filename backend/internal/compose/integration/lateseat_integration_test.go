@@ -44,6 +44,7 @@ func (s *seatChangeDuringPacing) Wait(context.Context, comms.Delivery) time.Dura
 }
 
 func TestASeatChangedBeforeTheWireStopsAPersonalSend(t *testing.T) {
+	t.Parallel()
 	cases := map[string]struct{ change, reason string }{
 		"deactivated": {`status = 'deactivated'`, "no longer active"},
 		"suspended":   {`status = 'suspended'`, "no longer active"},

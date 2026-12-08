@@ -10,7 +10,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"os"
 	"testing"
 	"time"
 
@@ -30,6 +29,7 @@ import (
 // installation_state is still found, by a caller whose context binds no
 // workspace.
 func TestAnOriginalStoredUnderTheCompanyIdIsStillFound(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	company, db, _ := seedCompanyDB(t)
 	blob := blobstore.NewMemory()
@@ -43,6 +43,7 @@ func TestAnOriginalStoredUnderTheCompanyIdIsStillFound(t *testing.T) {
 // An original under an archived company's id was refused while the database
 // bound the live company, and it still is.
 func TestAnArchivedCompanysOriginalIsStillRefused(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	_, db, _ := seedCompanyDB(t)
 	blob := blobstore.NewMemory()
@@ -55,6 +56,7 @@ func TestAnArchivedCompanysOriginalIsStillRefused(t *testing.T) {
 // The id is read when the store is bound. A read inside an open transaction on
 // a one-connection pool then needs no second connection.
 func TestAnOriginalReadInsideAnOpenTransactionTakesNoSecondConnection(t *testing.T) {
+	t.Parallel()
 	company, db, pool := seedCompanyDB(t)
 	blob := blobstore.NewMemory()
 	payload, ref := storeOriginal(t, blob, company)
@@ -79,12 +81,10 @@ func TestAnOriginalReadInsideAnOpenTransactionTakesNoSecondConnection(t *testing
 
 func seedCompanyDB(t *testing.T) (ids.UUID, *database.DB, *pgxpool.Pool) {
 	t.Helper()
-	ownerDSN, appDSN := os.Getenv("MARGINCE_TEST_DSN"), os.Getenv("MARGINCE_TEST_APP_DSN")
-	if ownerDSN == "" || appDSN == "" {
-		t.Fatal("MARGINCE_TEST_DSN / MARGINCE_TEST_APP_DSN not set — run `make db-up` (integration tests fail loudly, they never skip)")
-	}
+	test := testdb.New(t)
+	appDSN := test.AppDSN
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, ownerDSN)
+	owner, err := pgx.Connect(ctx, test.OwnerDSN)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,12 +93,6 @@ func seedCompanyDB(t *testing.T) (ids.UUID, *database.DB, *pgxpool.Pool) {
 			t.Errorf("closing owner connection: %v", err)
 		}
 	})
-	if err := testdb.EnsureSchema(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
-	if err := testdb.Reset(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
 	company := ids.NewV7()
 	if err := storekit.RecordInstallationTx(ctx, owner, company, clocktest.Now(t)); err != nil {
 		t.Fatal(err)

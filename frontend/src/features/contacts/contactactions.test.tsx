@@ -134,7 +134,6 @@ it.each([false, undefined])(
 );
 
 it("allows attaching to a readable contact even when its row cannot be edited", async () => {
-  const user = userEvent.setup();
   mountHeader({ ...reachable.contact, writable: false, attachable: true });
   await waitFor(() =>
     expect(

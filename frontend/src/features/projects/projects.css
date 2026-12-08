@@ -74,7 +74,7 @@
   cursor: pointer;
   text-decoration: none;
 }
-.project-rowlink:hover {
+.project-rowlink:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: underline;
 }
 .project-rowlink:focus-visible {

@@ -6,6 +6,7 @@ import { problemMessageOf } from "../lib/problem";
 import { Callout } from "./callout";
 import { PanelBody } from "./panel";
 import "./panel.css";
+import { RefusedCallout } from "./querystates";
 
 // Said once for the whole card rather than on each refused control.
 export function PanelNotices({
@@ -24,14 +25,11 @@ export function PanelNotices({
     <PanelBody className="panel-notices">
       {readOnly && <Callout kind="standing" title={readOnly} />}
       {refused !== undefined && (
-        <Callout
-          kind="outcome"
-          tone="danger"
+        <RefusedCallout
           title={refused.title}
+          cause={problemMessageOf(refused.error, t)}
           id={refused.id}
-        >
-          {problemMessageOf(refused.error, t)}
-        </Callout>
+        />
       )}
     </PanelBody>
   );

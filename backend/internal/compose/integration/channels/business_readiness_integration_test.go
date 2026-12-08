@@ -16,12 +16,16 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo/zalotest"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestWhatsAppCredentialsCanBeReplacedWithoutLosingWebhookVerification(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7011")
 	var verification crmcontracts.WhatsAppConnectionCreated
@@ -31,6 +35,8 @@ func TestWhatsAppCredentialsCanBeReplacedWithoutLosingWebhookVerification(t *tes
 	if verification.VerifyToken != n.verify {
 		t.Fatal("setup could not recover its verification token")
 	}
+	c.graph.Tokens["replacement-access"] = whatsapptest.Token{App: "app1", Accounts: []string{"WABA-7011"}, Secret: "replacement-secret"}
+	c.graph.Numbers["WABA-7011"] = []whatsapp.PhoneNumber{{ID: "7011", DisplayPhoneNumber: "+49 30 7011"}}
 	var updated crmcontracts.WhatsAppConnection
 	if status := c.Call(t, http.MethodPatch, "/v1/channel-connections/whatsapp/"+n.id+"/credentials",
 		integration.AnyMap{"accessToken": "replacement-access", "appSecret": "replacement-secret"}, nil, &updated); status != http.StatusOK {
@@ -49,6 +55,7 @@ func TestWhatsAppCredentialsCanBeReplacedWithoutLosingWebhookVerification(t *tes
 }
 
 func TestBusinessCaptureReportsReceiptSeparatelyFromProcessing(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7012")
 	read := func() crmcontracts.WhatsAppConnection {
@@ -82,6 +89,7 @@ func TestBusinessCaptureReportsReceiptSeparatelyFromProcessing(t *testing.T) {
 }
 
 func TestAReaderTeamCanTakeOverAnExistingBusinessAccount(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7013")
 	team := c.readerTeam(t)
@@ -97,6 +105,7 @@ func TestAReaderTeamCanTakeOverAnExistingBusinessAccount(t *testing.T) {
 }
 
 func TestATelegramBusinessAccountWithoutReplyPermissionCannotSendQuestions(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -122,6 +131,7 @@ func TestATelegramBusinessAccountWithoutReplyPermissionCannotSendQuestions(t *te
 }
 
 func TestErasingOneZaloCustomerDoesNotReachTheSameUserIDUnderAnotherOA(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -182,8 +192,10 @@ func TestErasingOneZaloCustomerDoesNotReachTheSameUserIDUnderAnotherOA(t *testin
 }
 
 func TestZaloCredentialsCanBeReplacedWithoutChangingTheOAOrReaders(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	oa := c.connectOA(t, "7033")
+	c.zaloGrants.Grant(zalotest.Grant{OAID: oa.oaID, AppID: zaloAppID, AppSecret: "replacement-app-secret"}, "replacement-access", "replacement-refresh")
 	var updated crmcontracts.ZaloOAConnection
 	if status := c.Call(t, http.MethodPatch, "/v1/channel-connections/zalo-oa/"+oa.id+"/credentials", integration.AnyMap{
 		"accessToken": "replacement-access", "refreshToken": "replacement-refresh", "appSecret": "replacement-app-secret", "oaSecretKey": "replacement-oa-secret",

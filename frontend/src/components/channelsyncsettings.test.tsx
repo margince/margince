@@ -11,8 +11,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
+import { pickOption } from "../design-system/select-testing";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { en } from "../i18n/en";
 import {
   installFetchStub,
@@ -22,6 +25,11 @@ import {
   StoryProviders,
 } from "../testing/story-utils";
 import { ChannelSyncSettings } from "./channelsyncsettings";
+import { MessengerStory } from "./messenger/messenger.stories.testkit";
+import {
+  messengerContext,
+  messengerScope,
+} from "./messenger/messenger.testkit";
 
 const record = "018f3a1b-0000-7000-8000-00000000a001";
 const link = "018f3a1b-0000-7000-8000-00000000a002";
@@ -57,7 +65,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mount(answer = preview) {
+function mount(answer = preview, shown = channel) {
   const patch = vi.fn((_body: unknown) =>
     jsonResponse({
       state: "linked",
@@ -76,7 +84,7 @@ function mount(answer = preview) {
   render(
     <StoryProviders>
       <ChannelSyncSettings
-        channel={channel}
+        channel={shown}
         recordType="deal"
         recordId={record}
         onClose={() => {}}
@@ -127,4 +135,196 @@ it("refuses an audience preview for a replaced channel association", async () =>
     within(dialog).getByRole("button", { name: en["channelPreview.enable"] }),
   ).toBeDisabled();
   expect(patch).not.toHaveBeenCalled();
+});
+
+const linkId = "018f3a1b-0000-7000-8000-00000000c002";
+
+function mountSlack(followed: string | undefined, answer?: () => Response) {
+  const slackChannel = {
+    ...channel,
+    id: linkId,
+    channel_slug: messengerContext.conversation.id,
+    native_identity: true,
+    root_id: followed,
+  };
+  const patch = vi.fn(
+    (_body: unknown) =>
+      answer?.() ??
+      jsonResponse({
+        state: "linked",
+        link: { ...slackChannel, root_id: "1" },
+      }),
+  );
+  render(
+    <MessengerStory
+      linked
+      routes={{ [`PATCH /channel-links/deal/${messengerScope.id}`]: patch }}
+    >
+      <ChannelSyncSettings
+        channel={slackChannel}
+        recordType="deal"
+        recordId={messengerScope.id}
+        onClose={() => {}}
+        onSaved={() => {}}
+      >
+        {null}
+      </ChannelSyncSettings>
+    </MessengerStory>,
+  );
+  return patch;
+}
+
+async function chooseFirstConversation(user: UserEvent) {
+  await user.click(
+    screen.getByRole("checkbox", { name: en["channelLink.followOne"] }),
+  );
+  const follow = screen.getByRole("button", {
+    name: en["channelLink.followConversation"],
+  });
+  expect(follow).toBeDisabled();
+  await user.click(
+    await screen.findByRole("combobox", {
+      name: en["channelLink.chooseConversation"],
+    }),
+  );
+  await user.click(
+    await screen.findByRole("option", { name: /buyer can start the pilot/ }),
+  );
+  await user.click(follow);
+}
+
+it("narrows a whole-channel link to a conversation the channel's list offers", async () => {
+  const user = userEvent.setup();
+  const patch = mountSlack(undefined);
+  expect(
+    screen.getByRole("checkbox", { name: en["channelLink.followOne"] }),
+  ).not.toBeChecked();
+  await chooseFirstConversation(user);
+  await waitFor(() =>
+    expect(patch.mock.calls[0]?.[0]).toEqual({
+      root_id: "1",
+      expected_link_id: linkId,
+    }),
+  );
+});
+
+it("says why a link that already follows a conversation keeps it", async () => {
+  const user = userEvent.setup();
+  mountSlack(undefined, () =>
+    jsonResponse(
+      {
+        code: "channel_conversation_already_chosen",
+        detail: "This link already follows one conversation.",
+      },
+      409,
+    ),
+  );
+  await chooseFirstConversation(user);
+  expect(
+    await screen.findByText(en["channelLink.verbosityFailed"]),
+  ).toBeVisible();
+  expect(
+    screen.getByText(en["channelLink.refused.conversationAlreadyChosen"]),
+  ).toBeVisible();
+});
+
+it("shows a link that follows one conversation and offers no second choice", () => {
+  mountSlack("1");
+  expect(screen.getByText(en["channelLink.oneConversation"])).toBeVisible();
+  expect(screen.getByText(en["channelLink.conversationChosen"])).toBeVisible();
+  expect(
+    screen.queryByRole("checkbox", { name: en["channelLink.followOne"] }),
+  ).toBeNull();
+});
+
+it("offers no conversation choice on a chat that reads no single conversation", () => {
+  mount(preview, { ...channel, provider: "dispact", native_identity: false });
+  expect(screen.queryByText(en["channelLink.conversation"])).toBeNull();
+});
+
+it("offers the conversation choice on a Dispact chat that reads single conversations", () => {
+  mount(preview, { ...channel, provider: "dispact", native_identity: true });
+  expect(
+    screen.getByRole("checkbox", { name: en["channelLink.followOne"] }),
+  ).not.toBeChecked();
+});
+
+it("writes the posting level with the replaced-link guard, holds Close while it saves, and says Saved", async () => {
+  const bodies: unknown[] = [];
+  let answer: (response: Response) => void = () => {};
+  installFetchStub(
+    {
+      "GET /me": meRoute({ deal: ["read", "update"] }),
+      [`PATCH /channel-links/deal/${record}`]: (body) => {
+        bodies.push(body);
+        return new Promise<Response>((resolve) => {
+          answer = resolve;
+        });
+      },
+    },
+    refuseUnrouted,
+  );
+  render(
+    <StoryProviders>
+      <ToastProvider>
+        <ToastRegion />
+        <ChannelSyncSettings
+          channel={channel}
+          recordType="deal"
+          recordId={record}
+          onClose={() => {}}
+          onSaved={() => {}}
+        >
+          {null}
+        </ChannelSyncSettings>
+      </ToastProvider>
+    </StoryProviders>,
+  );
+  const user = userEvent.setup();
+  const level = screen.getByRole("combobox", {
+    name: en["channelLink.verbosity"],
+  });
+  await pickOption(user, level, en["channelLink.verbosity.silent"]);
+  await waitFor(() => expect(level).toHaveAttribute("aria-busy", "true"));
+  expect(bodies).toEqual([{ verbosity: "silent", expected_link_id: link }]);
+  for (const close of screen.getAllByRole("button", {
+    name: en["common.close"],
+  })) {
+    expect(close).toBeDisabled();
+  }
+  answer(jsonResponse({ state: "linked", link: channel }));
+  expect(await screen.findByText(en["settings.saved"])).toBeVisible();
+});
+
+it("holds the posting level while a switch saves", async () => {
+  installFetchStub(
+    {
+      "GET /me": meRoute({ deal: ["read", "update"] }),
+      [`PATCH /channel-links/deal/${record}`]: () =>
+        new Promise<Response>(() => {}),
+    },
+    refuseUnrouted,
+  );
+  render(
+    <StoryProviders>
+      <ChannelSyncSettings
+        channel={channel}
+        recordType="deal"
+        recordId={record}
+        onClose={() => {}}
+        onSaved={() => {}}
+      >
+        {null}
+      </ChannelSyncSettings>
+    </StoryProviders>,
+  );
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("switch", { name: en["channelLink.readDirection"] }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("combobox", { name: en["channelLink.verbosity"] }),
+    ).toBeDisabled(),
+  );
 });

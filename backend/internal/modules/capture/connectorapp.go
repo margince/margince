@@ -62,6 +62,9 @@ const (
 	// and Outlook calendar.
 	AppProviderMicrosoft AppProvider = "microsoft"
 	AppProviderSlack     AppProvider = "slack"
+	// AppProviderMeta is the Meta app every customer authorizes through
+	// WhatsApp Embedded Signup. Its client id is the Meta app id.
+	AppProviderMeta AppProvider = "meta"
 )
 
 // GoogleAppKey, MicrosoftAppKey and SlackAppKey identify stored application credentials.
@@ -70,6 +73,7 @@ const (
 	GoogleAppKey    = "capture.google_app"
 	MicrosoftAppKey = "capture.microsoft_app"
 	SlackAppKey     = "capture.slack_app"
+	MetaAppKey      = "capture.meta_app"
 )
 
 // ConnectorApp is one installation's OAuth app for one provider, as stored.
@@ -98,6 +102,9 @@ type ConnectorApp struct {
 	// a field that silently does nothing is worse than an absent one, because
 	// an operator who fills it in believes they narrowed something.
 	Tenant string `json:"tenant,omitempty"`
+	// ConfigID is the Embedded Signup configuration a Meta app opens its login
+	// dialog with. Only a Meta app has one; validation refuses it elsewhere.
+	ConfigID string `json:"config_id,omitempty"`
 }
 
 // Configured reports whether both halves are present, which is the only state
@@ -128,6 +135,8 @@ type appVendor struct {
 	validateClientID func(appVendor, string) error
 	// directoryPinned reports whether Tenant means anything for this vendor.
 	directoryPinned bool
+	// signupConfigured reports whether ConfigID means anything for this vendor.
+	signupConfigured bool
 	// connectors names the capture connectors this one app authorizes. One
 	// Google project backs Gmail, Google Calendar and Google Docs. One Entra
 	// registration backs Outlook mail and calendar. So the app is keyed by
@@ -197,7 +206,10 @@ func (k appKind) writeTx(ctx context.Context, s *settings.Store, tx pgx.Tx, next
 }
 
 var (
-	slackVendor  = appVendor{name: "Slack", console: "the Slack app configuration", validateClientID: appVendor.validateOpaqueClientID}
+	slackVendor = appVendor{name: "Slack", console: "the Slack app configuration", validateClientID: appVendor.validateOpaqueClientID}
+	metaVendor  = appVendor{
+		name: "Meta", console: "the Meta App Dashboard", validateClientID: appVendor.validateOpaqueClientID, signupConfigured: true,
+	}
 	googleVendor = appVendor{
 		name:             "Google",
 		console:          "the Google Cloud console",
@@ -233,6 +245,7 @@ var (
 // out wholesale.
 var (
 	SlackAppSetting  = settings.Define[ConnectorApp](SlackAppKey, captureSettingsObject, "update", ConnectorApp{}, slackVendor.validate).AsInstallationIdentity().AsSecretReference()
+	MetaAppSetting   = settings.Define[ConnectorApp](MetaAppKey, captureSettingsObject, "update", ConnectorApp{}, metaVendor.validate).AsInstallationIdentity().AsSecretReference()
 	GoogleAppSetting = settings.Define[ConnectorApp](
 		GoogleAppKey, captureSettingsObject, "update", ConnectorApp{},
 		googleVendor.validate,
@@ -312,6 +325,7 @@ var appKinds = map[AppProvider]appKind{
 	AppProviderSlack:     {appVendor: slackVendor, entry: SlackAppSetting},
 	AppProviderGoogle:    {appVendor: googleVendor, entry: GoogleAppSetting},
 	AppProviderMicrosoft: {appVendor: microsoftVendor, entry: MicrosoftAppSetting},
+	AppProviderMeta:      {appVendor: metaVendor, entry: MetaAppSetting},
 }
 
 // ErrUnknownAppProvider is a provider nothing in this build serves. Returned
@@ -387,8 +401,11 @@ func (v appVendor) validate(app ConnectorApp) error {
 	// fields this validator can see: a settings write that reached the row by
 	// another road would otherwise store a value the store would have refused,
 	// and every read would hand it back.
-	if len(app.ClientID) > maxAppFieldBytes || len(app.Tenant) > maxAppFieldBytes {
-		return fmt.Errorf("capture: a %s client id and tenant are each at most %d bytes", v.name, maxAppFieldBytes)
+	if len(app.ClientID) > maxAppFieldBytes || len(app.Tenant) > maxAppFieldBytes || len(app.ConfigID) > maxAppFieldBytes {
+		return fmt.Errorf("capture: a %s client id, tenant and configuration id are each at most %d bytes", v.name, maxAppFieldBytes)
+	}
+	if app.ConfigID != "" && !v.signupConfigured {
+		return fmt.Errorf("capture: a %s app has no Embedded Signup configuration; the configuration id does nothing here", v.name)
 	}
 	if app.ClientSecretRef == "" {
 		return fmt.Errorf("capture: a %s app needs its client secret; the client id alone cannot refresh a token", v.name)

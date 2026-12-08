@@ -57,6 +57,41 @@ export function usePanelEdge(): RefObject<HTMLElement | null> | null {
   return useContext(PanelEdge);
 }
 
+/** The title of the `Panel` a dialog is drawn in, for its `returnFocusTo` when
+ *  the dialog's own write removes the row that opened it. */
+export function usePanelTitle(): () => HTMLElement | null {
+  const edge = useContext(PanelEdge);
+  return () => {
+    const id = edge?.current?.getAttribute("aria-labelledby");
+    return id ? document.getElementById(id) : null;
+  };
+}
+
+/** Focus for a dialog whose write may remove its opener: `after` (the panel
+ *  title by default) once `landed()` marks the write done, else the opener. A
+ *  ref, not the mutation's state: the dialog reads its target from a render
+ *  that state has not reached. */
+export function usePanelFocusAfterWrite(
+  after?: () => HTMLElement | null,
+): Readonly<{
+  landed: () => void;
+  opened: () => void;
+  target: () => HTMLElement | null;
+}> {
+  const panelTitle = usePanelTitle();
+  const title = after ?? panelTitle;
+  const wrote = useRef(false);
+  return {
+    landed: () => {
+      wrote.current = true;
+    },
+    opened: () => {
+      wrote.current = false;
+    },
+    target: () => (wrote.current ? title() : null),
+  };
+}
+
 // Panels set on one shared ground open with flat heads, as sections of a sheet
 // rather than cards. An agent's panel keeps its band: the band says who wrote it.
 const FlatHeads = createContext(false);

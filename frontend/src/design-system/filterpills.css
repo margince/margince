@@ -28,7 +28,7 @@
   cursor: pointer;
 }
 
-.filterpill:hover {
+.filterpill:hover:where(:not(:disabled, [aria-disabled="true"])) {
   border-color: var(--accent);
   background: var(--bgHover);
   color: var(--textPrimary);
@@ -68,7 +68,8 @@
   block-size: var(--controlHeight);
 }
 
-.filterpills-list > .filterpill:hover {
+.filterpills-list
+  > .filterpill:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
 }
 

@@ -32,6 +32,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -62,13 +63,15 @@ func setupWhatsApp(t *testing.T) *telegramEnv {
 	if err != nil {
 		t.Fatalf("jobs.NewInserter: %v", err)
 	}
+	graph, client := whatsapptest.New(t)
 	e := apptest.SetupAppWithOptions(t,
 		compose.WithChannelSurface(),
+		compose.WithChatProviderAPIsForTest(client, nil),
 		compose.WithKeyvault(vault),
 		compose.WithWhatsAppEdge(inserter),
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Admin")
-	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet}
+	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, graph: graph}
 	c.resolveActors(t)
 	return c
 }
@@ -93,10 +96,7 @@ func (c *telegramEnv) connectNumberFor(t *testing.T, phoneID, team string) waNum
 		}
 		VerifyToken string
 	}
-	status := c.Call(t, http.MethodPost, "/v1/channel-connections/whatsapp", integration.AnyMap{
-		"wabaId": n.waba, "phoneNumberId": phoneID, "displayPhoneNumber": "+49 30 " + phoneID,
-		"accessToken": "EAAG-" + phoneID, "appSecret": n.secret, "readerTeamId": n.team,
-	}, nil, &made)
+	status := c.Call(t, http.MethodPost, "/v1/channel-connections/whatsapp", waConnectBody(phoneID, team), nil, &made)
 	if status != http.StatusCreated {
 		t.Fatalf("connecting number %s → %d, want 201", phoneID, status)
 	}
@@ -105,6 +105,14 @@ func (c *telegramEnv) connectNumberFor(t *testing.T, phoneID, team string) waNum
 		t.Fatalf("a new number is %+v, want a held seat", made.Connection)
 	}
 	return n
+}
+
+// waConnectBody connects the number read by team.
+func waConnectBody(phoneID, team string) integration.AnyMap {
+	return integration.AnyMap{
+		"wabaId": "WABA-" + phoneID, "phoneNumberId": phoneID, "displayPhoneNumber": "+49 30 " + phoneID,
+		"accessToken": "EAAG-" + phoneID, "appSecret": "secret-" + phoneID, "readerTeamId": team,
+	}
 }
 
 func (n waNumber) sign(body []byte) string {
@@ -186,6 +194,7 @@ func awaitWA(t *testing.T, sub <-chan *river.Event) {
 }
 
 func TestAWhatsAppCustomerMessageAndTheBusinessAppEchoFileInOneThreadOnOneContact(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -283,6 +292,7 @@ func TestAWhatsAppCustomerMessageAndTheBusinessAppEchoFileInOneThreadOnOneContac
 }
 
 func TestAWhatsAppStatusNeverCreatesAnEntry(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, _ := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -298,6 +308,7 @@ func TestAWhatsAppStatusNeverCreatesAnEntry(t *testing.T) {
 }
 
 func TestABSUIDOnlyCustomerFilesUnderTheBusinessAccountScope(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -315,6 +326,7 @@ func TestABSUIDOnlyCustomerFilesUnderTheBusinessAccountScope(t *testing.T) {
 }
 
 func TestADisconnectBetweenStoringAndFilingLeavesNothing(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	n := c.connectNumber(t, "7004")
@@ -339,6 +351,7 @@ func TestADisconnectBetweenStoringAndFilingLeavesNothing(t *testing.T) {
 }
 
 func TestAHeldNumberKeepsMessagesFromColleaguesAndSharingOpensTheNextOne(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -371,6 +384,7 @@ func TestAHeldNumberKeepsMessagesFromColleaguesAndSharingOpensTheNextOne(t *test
 }
 
 func TestABusinessThreadOnWhatsAppCannotBeRepliedTo(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -414,6 +428,7 @@ func (c *telegramEnv) eraserCtx(t *testing.T) context.Context {
 }
 
 func TestErasingAWhatsAppContactDestroysTheRawRowOfItsMessageAndOfItsEdit(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -447,6 +462,7 @@ func TestErasingAWhatsAppContactDestroysTheRawRowOfItsMessageAndOfItsEdit(t *tes
 }
 
 func TestACustomerErasedBetweenStoringAndFilingLeavesNoOriginal(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	n := c.connectNumber(t, "7102")
@@ -455,7 +471,7 @@ func TestACustomerErasedBetweenStoringAndFilingLeavesNoOriginal(t *testing.T) {
 	}
 	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `INSERT INTO erasure_suppression (kind, value_hash) VALUES ('channel_identity', $1)`,
-			storekit.ChannelIdentityHash("whatsapp", "491701234567"))
+			storekit.ChannelIdentityHash(c.Ctx(context.Background()), "whatsapp", "491701234567"))
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -468,6 +484,7 @@ func TestACustomerErasedBetweenStoringAndFilingLeavesNoOriginal(t *testing.T) {
 }
 
 func TestAMessageNamingAPhoneAndABSUIDBindsBothAndErasureSuppressesBoth(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -511,6 +528,7 @@ func (c *telegramEnv) waBody(t *testing.T, wamid string) string {
 }
 
 func TestAReactionLeavesNoRowAndNoEntry(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -522,7 +540,50 @@ func TestAReactionLeavesNoRowAndNoEntry(t *testing.T) {
 	}
 }
 
+// The account list judges a filing delay from the newest receipt, so an item
+// handled by dropping it must count as processed too.
+func TestAReactionCountsAsProcessed(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	n := c.connectNumber(t, "7106")
+	c.deliverWA(t, n, waReaction(n.phoneID, "wamid.C2", "wamid.GONE"))
+	awaitWA(t, sub)
+	var connections crmcontracts.WhatsAppConnectionListResponse
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &connections); status != http.StatusOK || len(connections.Data) != 1 {
+		t.Fatalf("list accounts = %d, %d rows", status, len(connections.Data))
+	}
+	if got := connections.Data[0]; got.LastReceivedAt == nil || got.LastProcessedAt == nil {
+		t.Errorf("received %v, processed %v; want both set after a reaction", got.LastReceivedAt, got.LastProcessedAt)
+	}
+}
+
+func TestAReactionOnAPausedNumberIsNotProcessed(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	n := c.connectNumber(t, "7107")
+	c.deliverWA(t, n, waReaction(n.phoneID, "wamid.P2", "wamid.GONE"))
+	if status := c.Call(t, http.MethodPatch, "/v1/channel-connections/"+n.id+"/capture", integration.AnyMap{"enabled": false}, nil, nil); status != http.StatusNoContent {
+		t.Fatalf("pausing capture → %d, want 204", status)
+	}
+	startTelegramWorker(t, runner)
+	awaitWA(t, sub)
+	var connections crmcontracts.WhatsAppConnectionListResponse
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &connections); status != http.StatusOK || len(connections.Data) != 1 {
+		t.Fatalf("list accounts = %d, %d rows", status, len(connections.Data))
+	}
+	if got := connections.Data[0].LastProcessedAt; got != nil {
+		t.Errorf("processed %v, want unset: a paused number captured nothing", got)
+	}
+	if r := c.waRaw(t); r != 0 {
+		t.Errorf("%d raw rows, want the paused number's reaction dropped", r)
+	}
+}
+
 func TestAWhatsAppEditChangesTheFiledTextAndARevokeOnACompanyNumberKeepsIt(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -607,14 +668,7 @@ func assertWhatsAppCustomerPhoneAndUpgrade(t *testing.T, c *telegramEnv, contact
 	if err := rollback.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for range c.count(t, `SELECT count(*) FROM contact_channel_identity`) + 1 {
-		if _, err := rollback.Execute(ctx); err != nil {
-			t.Fatal(err)
-		}
-		if injected {
-			break
-		}
-	}
+	integration.DrainDataTask(ctx, t, rollback, &now, func() bool { return injected })
 	if !injected {
 		t.Fatal("the rollback probe never reached a phone write")
 	}
@@ -628,13 +682,7 @@ func assertWhatsAppCustomerPhoneAndUpgrade(t *testing.T, c *telegramEnv, contact
 	if err := engine.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	// One identity a run, so the runs the task needs depend on how many
-	// identities the other tests in this package left in the database.
-	for range c.count(t, `SELECT count(*) FROM contact_channel_identity`) + 2 {
-		if _, err := engine.Execute(ctx); err != nil {
-			t.Fatal(err)
-		}
-	}
+	integration.DrainDataTask(ctx, t, engine, &now, nil)
 	progress, err := engine.List(ctx)
 	if err != nil || len(progress) != 1 || progress[0].Status != "done" {
 		t.Fatalf("phone upgrade did not finish: %+v, %v", progress, err)

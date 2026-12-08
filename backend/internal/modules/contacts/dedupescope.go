@@ -130,6 +130,9 @@ func sideServable(entityType, alias, column, scopeClause string, mustBeLive bool
 // list to decidable pairs would hide a real duplicate from the contact best
 // placed to notice it.
 func dedupeSideWritableColumns(ctx context.Context, arg func(any) int, mustBeLive bool) (string, error) {
+	if readSeat(ctx) {
+		return "false AS left_writable, false AS right_writable", nil
+	}
 	left := make([]string, 0, len(dedupePairSides))
 	right := make([]string, 0, len(dedupePairSides))
 	for i, side := range dedupePairSides {
@@ -156,7 +159,7 @@ func dedupeSideWritableColumns(ctx context.Context, arg func(any) int, mustBeLiv
 // pairAuthority sets what the caller may decide from whether they may change
 // each end. Only an open pair is filed for a merge.
 func (r *DedupeCandidateRow) pairAuthority(writers PairWriters) {
-	r.CanDecide = writers.Left && writers.Right
+	r.CanDecide = MayDecidePair(writers)
 	offer := OfferMerge(r.LeftID, r.RightID, writers, r.Disposition == dispositionOpen)
 	r.CanMerge = offer.May && r.Disposition == dispositionOpen
 	r.KeepID = offer.Keep

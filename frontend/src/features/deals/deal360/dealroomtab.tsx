@@ -9,7 +9,7 @@
 // dialog; the room's page keeps them for a mailed link.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DoorOpen, ExternalLink, Settings2 } from "lucide-react";
+import { ExternalLink, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
@@ -21,19 +21,17 @@ import {
 } from "../../../components/dealroom";
 import {
   Button,
-  EmptyState,
   Field,
   Textarea,
   TextInput,
 } from "../../../design-system/atoms";
-import { ConfirmModal } from "../../../design-system/confirmmodal";
 import { ErrorLine } from "../../../design-system/errorline";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { QueryStates } from "../../../design-system/querystates";
 import { useFieldFaults } from "../../../design-system/savepage";
 import { useLocale, useT } from "../../../i18n";
-import { useCanWrite, useCanWriteRecord } from "../../../lib/capability";
-import { blankRequired, problemMessageOf, unwrap } from "../../../lib/problem";
+import { useCanWriteRecord } from "../../../lib/capability";
+import { blankRequired, unwrap } from "../../../lib/problem";
 import { TEXT_LIMITS } from "../../../lib/textlimits_gen";
 import { buyerLink, DealRoomAccess } from "../dealroomaccess";
 import { InviteDialog } from "../dealroomaccess.dialogs";
@@ -47,6 +45,7 @@ import {
   StewardNotice,
 } from "./dealroomdeck";
 import { ManageRoomDialog } from "./dealroommanage";
+import { OpenRoomCard } from "./dealroomopen";
 import "./dealroomtab.css";
 
 type DealRoom = components["schemas"]["DealRoom"];
@@ -83,7 +82,7 @@ export function DealRoomTab({
             onInvite={() => setInviting(true)}
           />
         ) : roomQuery.isSuccess && dealWritable ? (
-          <OpenRoomCard dealId={dealId} dealName={dealName} />
+          <OpenRoomCard key={dealId} dealId={dealId} dealName={dealName} />
         ) : null}
       </QueryStates>
       {room && mayWrite ? (
@@ -143,7 +142,7 @@ function RoomReading({
       {mayWrite && !finished ? (
         <RoomSetup room={room} onEditText={manage} onInvite={onInvite} />
       ) : null}
-      <RoomBrief roomId={room.id} />
+      <RoomBrief roomId={room.id} dealId={room.deal_id} />
       <DealRoomConversation room={room} refusal={refusal} layout="deck" />
       {/* Who may walk in, and the verbs that change it, ON the tab: the
           record's details pane is shut when a reader arrives. */}
@@ -247,102 +246,6 @@ export function RoomText({
           )}
         </div>
       </PanelBody>
-    </Panel>
-  );
-}
-
-// A deal with no room yet: the one control that opens one, and nothing else —
-// the room's own page draws everything a rep does once it exists.
-function OpenRoomCard({
-  dealId,
-  dealName,
-}: Readonly<{ dealId: string; dealName: string }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
-  const titleLabel = t("room.create.titleLabel");
-  const mayCreate = useCanWrite("deal_room", "create");
-  const queryClient = useQueryClient();
-  const [creating, setCreating] = useState(false);
-  const [title, setTitle] = useState(
-    t("room.create.defaultTitle", { deal: dealName }),
-  );
-  const create = useMutation({
-    mutationFn: async (roomTitle: string) => {
-      return unwrap(
-        await api.POST("/deal-rooms", {
-          body: { deal_id: dealId, title: roomTitle, source: "manual" },
-        }),
-        t,
-      );
-    },
-    // No navigation: the tab is already where a rep landed, and invalidating
-    // the room read is what turns this same tab into the reading it just
-    // opened, rather than sending the reader on to a page they did not ask
-    // for.
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["deal-rooms", dealId] });
-      setCreating(false);
-    },
-  });
-  if (!mayCreate) {
-    return null;
-  }
-  return (
-    <Panel title={t("room.card.title")}>
-      <PanelBody>
-        {/* The tab a reader opened on a deal with no room is a state, not a
-            missing card: it says what a room is for and carries the one verb
-            that opens one, the way every other empty surface on this product
-            invites the thing it lacks. */}
-        <EmptyState
-          title={t("room.create.open")}
-          action={
-            <Button onClick={() => setCreating(true)}>
-              <DoorOpen aria-hidden />
-              {t("room.create.open")}
-            </Button>
-          }
-        >
-          {t("room.create.sub")}
-        </EmptyState>
-      </PanelBody>
-      <ConfirmModal
-        open={creating}
-        onClose={() => {
-          setCreating(false);
-          faults.show(new Map());
-        }}
-        title={t("room.create.open")}
-        intent="form"
-        confirmLabel={t("room.create.confirm")}
-        bodyRef={faultsRoot}
-        pending={create.isPending}
-        error={create.isError ? problemMessageOf(create.error, t) : null}
-        onConfirm={() => {
-          const blank = blankRequired(locale, { title: [titleLabel, title] });
-          if (!faults.show(blank)) create.mutate(title.trim());
-        }}
-      >
-        <Field
-          label={titleLabel}
-          hint={t("room.create.titleHint")}
-          required
-          error={faults.of("title")}
-        >
-          {(control) => (
-            <TextInput
-              {...control}
-              value={title}
-              maxLength={TEXT_LIMITS.label}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                faults.edited("title");
-              }}
-            />
-          )}
-        </Field>
-      </ConfirmModal>
     </Panel>
   );
 }

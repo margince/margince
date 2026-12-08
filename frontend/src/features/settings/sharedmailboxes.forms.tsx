@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -19,11 +19,14 @@ import {
 import { Callout } from "../../design-system/callout";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { IMAP_PORT_DEFAULT, imapRefusal } from "../../lib/imapconnect";
 import { problemMessageOf, unwrap } from "../../lib/problem";
+import { EstimateLines } from "../../mail-history/estimate-lines";
 import { ImportWindowPicker } from "../../mail-history/window-picker";
 import {
   checkedFields,
@@ -192,7 +195,6 @@ export function ConnectSharedMailboxDialog({
       confirmLabel={t("sharedMailboxes.connect")}
       pending={connect.isPending}
       bodyRef={faultsRoot}
-      error={imapRefusal(connect.error, t, labels).rest}
       onConfirm={press}
     >
       <ChoiceList
@@ -222,6 +224,10 @@ export function ConnectSharedMailboxDialog({
         values={values}
         errorOf={faults.of}
         set={set}
+      />
+      <WriteRefused
+        titleKey="sharedMailboxes.notConnected"
+        message={imapRefusal(connect.error, t, labels).rest}
       />
     </ConfirmModal>
   );
@@ -343,6 +349,17 @@ export function SharedMailboxHistoryDialog({
   const t = useT();
   const invalidate = useInvalidateMailboxes();
   const [span, setSpan] = useState<ImportWindow>("6m");
+  const preview = useQuery({
+    queryKey: ["shared-mailbox-history-preview", mailbox.id, span],
+    queryFn: async () =>
+      unwrap(
+        await api.POST("/shared-mailboxes/{id}/history-import/preview", {
+          params: { path: { id: mailbox.id } },
+          body: { window: span },
+        }),
+      ),
+    retry: false,
+  });
   const start = useMutation({
     mutationFn: async ({ id, chosen }: { id: string; chosen: ImportWindow }) =>
       unwrap(
@@ -364,12 +381,22 @@ export function SharedMailboxHistoryDialog({
       title={t("sharedMailboxes.historyTitle", { address: mailbox.address })}
       confirmLabel={t("sharedMailboxes.historyStart")}
       pending={start.isPending}
+      confirmDisabled={preview.isPending}
       error={start.isError ? problemMessageOf(start.error, t) : null}
       onConfirm={() => start.mutate({ id: mailbox.id, chosen: span })}
     >
       <div className="form-stack">
         <p>{t("sharedMailboxes.historyIntro")}</p>
-        <ImportWindowPicker value={span} onChange={setSpan} />
+        <ImportWindowPicker
+          value={span}
+          onChange={setSpan}
+          preview={preview.data}
+        />
+        {preview.isPending && <p>{t("backfill.previewLoading")}</p>}
+        {preview.isError && (
+          <ErrorLine>{problemMessageOf(preview.error, t)}</ErrorLine>
+        )}
+        <EstimateLines preview={preview.data} />
       </div>
     </ConfirmModal>
   );

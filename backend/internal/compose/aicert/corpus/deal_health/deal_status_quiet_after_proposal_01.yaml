@@ -9,7 +9,7 @@ fixture:
     status: open
     amount: "1200000 EUR (minor units)"
     expected_close: "2026-10-15"
-  move: "open_meeting_brief: A meeting is booked in 3 days — read the brief before it."
+  move: "open_meeting_brief: A meeting is booked in 3 days. Read the brief before it."
   timeline:
     # A deal doing fine: they answered, a meeting is booked, nothing is owed.
     # The card must not manufacture a risk to fill its own layout.

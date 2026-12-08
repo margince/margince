@@ -11,13 +11,16 @@ import {
   type FieldProblem,
   isRecord,
   problemCode,
+  problemDetails,
   problemFieldErrors,
   problemRequestId,
 } from "./problembody";
 import {
+  archivedRecordCopy,
   heldByColleagueCopy,
   legalReviewRefusalCopy,
   PROBLEM_CODE_COPY,
+  reportingIntervalCopy,
   roleCannotCaptureCopy,
 } from "./problemcodecopy";
 
@@ -45,9 +48,11 @@ function problemDetail(
   labels?: FieldLabels,
 ): string | null {
   const copyKey =
+    archivedRecordCopy(problem) ??
     heldByColleagueCopy(problem) ??
     roleCannotCaptureCopy(problem) ??
     legalReviewRefusalCopy(problem) ??
+    reportingIntervalCopy(problem) ??
     PROBLEM_CODE_COPY.get(problemCode(problem) ?? "") ??
     fieldCopyKey(problem);
   if (t && copyKey) return t(copyKey);
@@ -203,6 +208,20 @@ export function writeMayHaveLanded(error: unknown): boolean {
 // or a thrown Error never claims a server code it doesn't have.
 export function problemCodeOf(error: unknown): string | null {
   return error instanceof ProblemError ? problemCode(error.problem) : null;
+}
+
+// A write the caller's access refused: the role's denial, or a record they can
+// see but not add to (`attach_authority`).
+export function isAccessRefusal(error: unknown): boolean {
+  const code = problemCodeOf(error);
+  return code === "permission_denied" || code === "attach_authority";
+}
+
+// The free-form details of a failure, on the same terms as problemCodeOf.
+export function problemDetailsOf(
+  error: unknown,
+): Record<string, unknown> | null {
+  return error instanceof ProblemError ? problemDetails(error.problem) : null;
 }
 
 // The one way a caught failure becomes words. Only a ProblemError's detail was
@@ -376,6 +395,13 @@ export function refusalShown(
 export function isGone(err: unknown): boolean {
   const status = problemStatus(err);
   return status === 404 || status === 410 || status === 422;
+}
+
+// Whether a read was refused for the reader: what it showed before is no
+// longer theirs to see.
+export function accessRefused(err: unknown): boolean {
+  const status = problemStatus(err);
+  return status === 401 || status === 403;
 }
 
 // The HTTP status out of a thrown RFC-7807 body, or 0 when the failure carried

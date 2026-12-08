@@ -224,6 +224,47 @@ func New() extension.Extension {
 	}
 }
 
+// TestInstalledGoPackageIsRefusedAtTheImport: the subpackage walk skips
+// node_modules, so a Go package pnpm installed there is refused where the root
+// package imports it.
+func TestInstalledGoPackageIsRefusedAtTheImport(t *testing.T) {
+	const newFn = `
+func New() extension.Extension {
+	return extension.Extension{Name: "x", Version: "0.1.0", Description: "A unit composed by a test."}
+}
+`
+	for _, tc := range []struct {
+		name, imports, want string
+	}{
+		{"not imported", `import "github.com/margince/margince/backend/pkg/extension"`, ""},
+		{"imported", `import (
+	_ "example.test/ext/x/frontend/node_modules/live"
+
+	"github.com/margince/margince/backend/pkg/extension"
+)`, "a package inside the unit's own module"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeUnit(t, root, "x", map[string]string{
+				"go.mod":                             "module example.test/ext/x\n\ngo 1.26.5\n",
+				"x.go":                               "package x\n\n" + tc.imports + "\n" + newFn,
+				"frontend/node_modules/live/live.go": "package live\n\nfunc init() {}\n",
+			})
+			unit, err := scanUnit("x", filepath.Join(root, "extensions", "x"))
+			if err != nil {
+				t.Fatalf("scanUnit: %v, want node_modules left to the import check", err)
+			}
+			_, err = deriveUnitManifest(unit, realVocabulary(t), nil, nil)
+			switch {
+			case tc.want == "" && err != nil:
+				t.Fatalf("err = %v, want none", err)
+			case tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)):
+				t.Fatalf("err = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
 // TestUnbuiltCapabilityLayersStayExemptFromTheSubpackageWalk pins the other
 // half of the same rule: a not-yet-composed capability layer must keep
 // failing on its OWN refusal (scanUnit's unbuiltCapabilityLayers loop,

@@ -87,6 +87,11 @@ var (
 	// path (data-model §3.2).
 	ErrConflict = errors.New("conflict")
 
+	// ErrArchived: a change to an archived record the caller can read (409
+	// record_archived). A record the caller cannot read stays ErrNotFound.
+	// ArchivedError says whether the record's kind has a restore.
+	ErrArchived = errors.New("this record is archived and cannot be changed")
+
 	// ErrInvalidArgument: the request contains invalid or malformed input that
 	// the caller must correct (400 invalid_argument).
 	ErrInvalidArgument = errors.New("invalid argument")
@@ -243,3 +248,25 @@ type ReferencedFault interface {
 	// the status and the code. A type returning itself here would recurse.
 	Unreferenced() error
 }
+
+// ArchivedError is ErrArchived for one record. Restorable says whether its
+// kind has a restore, so the text asks for one only where it exists. The
+// problem's details carry it for a client that words its own text.
+type ArchivedError struct{ Restorable bool }
+
+// FaultReference names whether the record's kind has a restore.
+func (e ArchivedError) FaultReference() map[string]any {
+	return map[string]any{"restorable": e.Restorable}
+}
+
+// Unreferenced is the sentinel that decides the 409 and record_archived.
+func (ArchivedError) Unreferenced() error { return ErrArchived }
+
+func (e ArchivedError) Error() string {
+	if e.Restorable {
+		return "this record is archived: restore it before you change it"
+	}
+	return ErrArchived.Error()
+}
+
+func (ArchivedError) Unwrap() error { return ErrArchived }

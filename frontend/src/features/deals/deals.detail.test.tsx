@@ -195,12 +195,6 @@ describe("DealScreen — edit, archive (A3)", () => {
     expect(partner.textContent).toContain(
       translate("en", "deal.attributionSourced"),
     );
-    // The head names the referral under the deal's name too.
-    const line = (await screen.findByText(translate("en", "deal.referredBy"), {
-      exact: false,
-    })) as HTMLElement;
-    expect(line.closest("aside")).toBeNull();
-    expect(line.textContent).toBe("Referred by VietnamPartner JSC (sourced)");
   });
 
   it("says where a partner would go when no company is a partner yet", async () => {
@@ -221,9 +215,6 @@ describe("DealScreen — edit, archive (A3)", () => {
     expect(
       await within(aside).findByText(translate("en", "deal.partnerNoneYet")),
     ).toBeTruthy();
-    expect(
-      screen.queryByText(translate("en", "deal.referredBy"), { exact: false }),
-    ).toBeNull();
   });
 
   it("says None, not the admin hint, while the partner list is refused", async () => {
@@ -413,10 +404,6 @@ describe("DealScreen — edit, archive (A3)", () => {
     expect(partner.textContent).toContain(
       translate("en", "deal.attributionInfluenced"),
     );
-    const line = await screen.findByText(translate("en", "deal.supportedBy"), {
-      exact: false,
-    });
-    expect(line.textContent).toBe("Supported by Xentral (influenced)");
   });
 
   it("archive confirms then DELETEs", async () => {

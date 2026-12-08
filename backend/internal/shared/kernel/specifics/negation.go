@@ -56,7 +56,7 @@ func Negations(text string, lang textlang.Lang) int {
 func withoutAnswerWord(sentence string) string {
 	sentence = strings.TrimLeftFunc(sentence, func(r rune) bool { return !unicode.IsLetter(r) })
 	word, rest, _ := strings.Cut(sentence, ",")
-	if answerWords[fold(strings.TrimSpace(word))] {
+	if answerWords[Fold(strings.TrimSpace(word))] {
 		return rest
 	}
 	return sentence
@@ -72,7 +72,7 @@ func negationsIn(sentence string, lists []map[string]bool) int {
 			count++
 			continue
 		}
-		folded := fold(token)
+		folded := Fold(token)
 		for _, list := range lists {
 			if list[folded] {
 				count++

@@ -194,7 +194,7 @@ describe("contactFocusSignals", () => {
         ...VIEW,
         last_inbound_at: "2026-08-01T09:00:00Z",
         activities: { data: [mail], page: { has_more: false } },
-        commercial: { committee: [] },
+        commercial: { committee: [], related_deals: [] },
       },
       words,
       0,

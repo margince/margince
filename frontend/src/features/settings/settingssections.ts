@@ -129,11 +129,7 @@ export const SETTINGS_SECTIONS = {
       "linkedinImport.choose",
     ],
     accounts: ["settings.part.connections.accounts"],
-    messenger: [
-      "messenger.verb",
-      "messenger.signInTitle",
-      "messenger.setupDetails",
-    ],
+    messenger: ["messenger.verb", "messenger.signInTitle"],
     activity: [
       "settings.part.connections.activity",
       "captureExclusions.title",
@@ -291,10 +287,9 @@ export const SETTINGS_SECTIONS = {
       "messenger.setupDetails",
       "channelProfile.distribution",
       "channelInstall.title",
-      "connectors.telegramTitle",
+      "connectors.channel.telegram",
       "connectors.business.whatsapp",
       "connectors.business.zalo",
-      "connectors.bot.dispactTitle",
     ],
     "shared-mailboxes": [
       "settings.part.integrations.sharedMailboxes",
@@ -302,7 +297,7 @@ export const SETTINGS_SECTIONS = {
     ],
     units: ["settings.part.integrations.units"],
   },
-  "web-forms": ["webForms.title"],
+  "web-forms": [],
   knowledge: ["knowledge.title"],
   import: [
     "import.hub.title",

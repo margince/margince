@@ -111,11 +111,8 @@ func dealSeatReader(pool *pgxpool.Pool) dealstatus.SeatReader {
 // a permission they do not have. So the card asks first and offers the advice
 // without the link where the answer is no.
 //
-// It renders the attach predicate rather than calling EnsureAttachTarget per
-// seat: that probe takes a FOR SHARE lock for the writers it is built for, and
-// a card read has nothing to lock against. An unbounded reader gets an empty
-// clause, which means every seat is attachable — the same shortcut every other
-// scope caller takes.
+// It asks auth.AttachableSubset, not EnsureAttachTarget per seat. That probe
+// takes a FOR SHARE lock, and a card read has nothing to lock against.
 func seatsThisReaderMayFileAgainst(
 	ctx context.Context, tx pgx.Tx, seats []deals.DealStakeholder,
 ) (map[ids.UUID]bool, error) {
@@ -137,40 +134,14 @@ func seatsThisReaderMayFileAgainst(
 	for _, s := range seats {
 		seated = append(seated, s.ContactID)
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	seatedPos := arg(seated)
-	clause, err := auth.AttachClauseFor(ctx, "contact", "c", arg)
+	attachable, err := auth.AttachableSubset(ctx, tx, "contact", seated)
 	if err != nil {
 		// A reader RBAC cannot judge gets no links rather than an error: the
 		// card still has advice to give, and the only thing withheld is a
 		// convenience the reader may not have been entitled to anyway.
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			return attachable, nil
+			return map[ids.UUID]bool{}, nil
 		}
-		return nil, err
-	}
-	if clause == "" {
-		for _, id := range seated {
-			attachable[id] = true
-		}
-		return attachable, nil
-	}
-	rows, err := tx.Query(ctx, fmt.Sprintf(
-		`SELECT c.id FROM contact c WHERE c.id = ANY($%d) AND c.archived_at IS NULL AND %s`,
-		seatedPos, clause), args...)
-	if err != nil {
-		return nil, fmt.Errorf("read which seated contacts accept filed work: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id ids.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("scan a seated contact that accepts filed work: %w", err)
-		}
-		attachable[id] = true
-	}
-	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("read which seated contacts accept filed work: %w", err)
 	}
 	return attachable, nil

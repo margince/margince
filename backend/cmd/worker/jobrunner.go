@@ -110,11 +110,11 @@ func startJobRunner(ctx context.Context, pool *pgxpool.Pool, vault keyvault.Vaul
 	// exactly the shape that left the job lane unbound. `vault` is the boot's,
 	// already nil where none is configured, and it is the same value
 	// startRunnerLane passes — so the two bindings are idempotent.
-	compose.BindExtensionRuntime(pool, vault)
+	cfg.extensions.BindRuntime(pool, vault)
 	// The capture pipeline a unit's ingress lands through. Units ingest only from
 	// job ticks and subscription deliveries, and both run in this role. It shares
 	// cfg.captureConfig with the sweep registry, so both reach one attachment store.
-	compose.BindExtensionCapture(pool, cfg.captureConfig)
+	cfg.extensions.BindCapture(pool, cfg.captureConfig)
 
 	// A failed read starts the worker on the defaults rather than not at all:
 	// the watch below reads again every minute and moves what differs.
@@ -213,7 +213,20 @@ func newJobRunner(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, 
 	if err != nil {
 		return nil, err
 	}
+	caps, err := compose.ParseDeclaredKindCaps(config.Val(cfg.settings, ps.JobKindCaps))
+	if err != nil {
+		return nil, fmt.Errorf("jobs.kind_caps: %w", err)
+	}
+	reserved := config.Val(cfg.settings, ps.JobBulkReservedConnections)
+	if err := bulkReserveFault(reserved, pool.Config().MaxConns); err != nil {
+		return nil, err
+	}
 	return compose.NewJobRunner(pool, logger, compose.JobRunnerConfig{
+		Extensions: cfg.extensions,
+		KindLimits: compose.KindAdmissionLimits{
+			PerKind: config.Val(cfg.settings, ps.JobKindMaxRunning), Caps: caps,
+			Reserved: reserved,
+		},
 		Paused:                workPause(ctx),
 		ModelBound:            modelPath.Bound,
 		ListsEnabled:          cfg.listsEnabled,
@@ -422,4 +435,14 @@ func geocoderFor(setting string) geocode.Client {
 		return nil
 	}
 	return geocode.NewNominatim(baseURL, nil)
+}
+
+// bulkReserveFault refuses a reserve that leaves mailbox history and CSV import
+// jobs fewer than the two pooled connections one job can hold. The boot and the
+// config check both apply it.
+func bulkReserveFault(reserved int, maxConns int32) error {
+	if reserved > 0 && int64(reserved) > int64(maxConns)-2 {
+		return fmt.Errorf("jobs.bulk_reserved_connections is %d, which leaves fewer than two connections of the pool's %d for mailbox history and CSV import jobs", reserved, maxConns)
+	}
+	return nil
 }

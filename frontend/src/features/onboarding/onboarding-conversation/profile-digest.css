@@ -329,7 +329,7 @@
   text-decoration: underline;
   text-decoration-color: var(--borderStrong);
 }
-.pdigest-whole:hover {
+.pdigest-whole:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--textPrimary);
 }
 
@@ -346,7 +346,7 @@
   cursor: text;
   text-align: start;
 }
-.pdigest-editable:hover {
+.pdigest-editable:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--bgInset);
 }
 .pdigest-editable:focus-visible {

@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact/dispacttest"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -104,8 +105,37 @@ func TestMembersAreSortedByWhatDispactDidWithThem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Added) != 1 || len(got.AlreadyMember) != 1 || len(got.NotInChat) != 2 || len(got.NotAdded) != 2 {
-		t.Fatalf("members = %+v; want 1 added, 1 already in, 2 without an account, 2 not added", got)
+	if len(got.Added) != 1 || len(got.AlreadyMember) != 1 || len(got.NotInChat) != 2 || len(got.NotInAudience) != 1 || len(got.NotAdded) != 1 {
+		t.Fatalf("members = %+v; want 1 added, 1 already in, 2 without an account, 1 outside the audience, 1 not added", got)
+	}
+}
+
+func TestOwnersAreSortedByWhatDispactDidWithThem(t *testing.T) {
+	var path string
+	client := serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path = r.URL.Path
+		_, _ = w.Write([]byte(`{"ok":true,"channel":"acme","promoted":["a@x"],"already_owner":["b@x"],"failed":[` +
+			`{"email":"c@x","reason":"not_in_audience"},{"email":"d@x","reason":"promote_failed"}]}`))
+	}))
+	got, err := NewCanonical(client).AppointOwners(context.Background(), "0190d3c6-6b5a-7a01-8000-000000000001", []string{"a@x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if path != "/api/bot/channels/id:0190d3c6-6b5a-7a01-8000-000000000001/owners" {
+		t.Errorf("path = %q, want the owners route under the channel's immutable id", path)
+	}
+	if got.Of("A@x") != chatwire.Admitted || got.Of("b@x") != chatwire.Admitted ||
+		got.Of("c@x") != chatwire.RefusedNotInAudience || got.Of("d@x") != chatwire.RefusedOther {
+		t.Fatalf("owners = %+v; want a and b owners, c outside the audience, d refused", got)
+	}
+}
+
+func TestARefusedOwnerAppointmentIsTyped(t *testing.T) {
+	client := serve(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"ok":false,"error":"not_channel_owner"}`))
+	}))
+	if _, err := client.AppointOwners(context.Background(), "acme", []string{"a@x"}); !errors.Is(err, ErrRequestRejected) {
+		t.Fatalf("a bot that does not own the channel = %v, want ErrRequestRejected", err)
 	}
 }
 

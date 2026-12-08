@@ -21,6 +21,7 @@ import (
 // So the tie goes to asking them. Read off real columns: the type is the
 // column's, not the rendered expression's.
 func TestOnlyATextOrEnumDefaultIsNobodysEdit(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := context.Background()
 	tx, err := e.Pool.Begin(ctx)

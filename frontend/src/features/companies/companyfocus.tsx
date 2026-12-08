@@ -35,6 +35,7 @@ import { companyFocusSignals, companyFocusStatus } from "./companyfocusmap";
 import { CompanyStandingDetails, ratedDimensions } from "./companyhowitstands";
 import { useCompanyNext } from "./companynextbar";
 import { overdueWords } from "./companyoverdue";
+import { DismissFailed } from "./companysetaside";
 import { companyDimRows, companyVerdict } from "./companystanding";
 
 type Company360 = components["schemas"]["Company360"];
@@ -125,64 +126,69 @@ export function CompanyFocusCard({
     onOpen: () => onOpenTab("finance"),
   };
   return (
-    <FocusCard
-      status={focus.status}
-      modelSources={line.sources?.count}
-      receipts={
-        line.citations && <StandingCitations citations={line.citations} />
-      }
-      receiptIds={line.citations?.map((citation) => citation.id)}
-      steps={[
-        ...next.steps,
-        inbound,
-        invoice && invoiceStep(invoice, t),
-      ].filter((step): step is FocusStep => Boolean(step))}
-      statement={statement}
-      // A task on the account, which its next step then reads.
-      add={
-        canAddTask ? (
-          <LogActivityAction
-            entityType="company"
-            entityId={companyId}
-            askedKind="task"
-            triggerIcon={<Plus aria-hidden />}
-          />
-        ) : undefined
-      }
-      more={next.more}
-      evidence={saidEvidence(
-        history.activities,
-        view,
-        { t, locale, zone },
-        () => onOpenTab("timeline"),
-      )}
-      signals={withDoors(
-        companyFocusSignals(
+    <>
+      <FocusCard
+        status={focus.status}
+        modelSources={
+          line.sources?.by === "model" ? line.sources.count : undefined
+        }
+        receipts={
+          line.citations && <StandingCitations citations={line.citations} />
+        }
+        receiptIds={line.citations?.map((citation) => citation.id)}
+        steps={[
+          ...next.steps,
+          inbound,
+          invoice && invoiceStep(invoice, t),
+        ].filter((step): step is FocusStep => Boolean(step))}
+        statement={statement}
+        // A task on the account, which its next step then reads.
+        add={
+          canAddTask ? (
+            <LogActivityAction
+              entityType="company"
+              entityId={companyId}
+              askedKind="task"
+              triggerIcon={<Plus aria-hidden />}
+            />
+          ) : undefined
+        }
+        more={next.more}
+        evidence={saidEvidence(
+          history.activities,
           view,
-          { read: finance, overdue },
           { t, locale, zone },
-        ),
-        {
-          pipeline: { onOpen: () => onOpenTab("deals") },
-          lastContact: { onOpen: () => onOpenTab("timeline") },
-          revenue: { onOpen: () => onOpenTab("finance") },
-          engaged: { onOpen: () => onOpenTab("contacts") },
-        },
-      )}
-      driving={focus.driving}
-      glance={companyDimRows(dimensions, withheld)}
-      details={
-        <CompanyStandingDetails
-          view={view}
-          dimensions={dimensions}
-          withheld={withheld}
-          word={focus.status.word}
-          tone={focus.status.tone}
-          history={history}
-          onOpenTab={onOpenTab}
-        />
-      }
-    />
+          () => onOpenTab("timeline"),
+        )}
+        signals={withDoors(
+          companyFocusSignals(
+            view,
+            { read: finance, overdue },
+            { t, locale, zone },
+          ),
+          {
+            pipeline: { onOpen: () => onOpenTab("deals") },
+            lastContact: { onOpen: () => onOpenTab("timeline") },
+            revenue: { onOpen: () => onOpenTab("finance") },
+            engaged: { onOpen: () => onOpenTab("contacts") },
+          },
+        )}
+        driving={focus.driving}
+        glance={companyDimRows(dimensions, withheld)}
+        details={
+          <CompanyStandingDetails
+            view={view}
+            dimensions={dimensions}
+            withheld={withheld}
+            word={focus.status.word}
+            tone={focus.status.tone}
+            history={history}
+            onOpenTab={onOpenTab}
+          />
+        }
+      />
+      {next.failure && <DismissFailed failure={next.failure} />}
+    </>
   );
 }
 

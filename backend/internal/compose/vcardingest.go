@@ -107,7 +107,7 @@ type vcardIngestWorker struct {
 }
 
 func newVCardIngestWorker(pool *pgxpool.Pool, blob blobstore.Store, log *slog.Logger) *vcardIngestWorker {
-	return &vcardIngestWorker{pool: pool, blob: blob, users: identity.NewService(pool), log: log}
+	return &vcardIngestWorker{pool: pool, blob: blob, users: IdentityService(pool), log: log}
 }
 
 // Work imports one message's cards.
@@ -117,7 +117,7 @@ func (w *vcardIngestWorker) Work(ctx context.Context, job *river.Job[VCardIngest
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 		// Not a fault. The mailbox's granting human can no longer write here,
 		// or the message is gone — both are answers, and retrying either would
 		// have the job beat against the same refusal until it exhausts.
@@ -198,7 +198,7 @@ func (w *vcardIngestWorker) asMailboxGrantor(ctx context.Context, args VCardInge
 	// A boot value wins over the row, as it does for the signature pass. NULL
 	// when no boot source sets it, so the COALESCE reads on to the row.
 	var booted *bool
-	if v, ok := config.BootVal(loadedConfig(), capture.SignatureEnrich); ok {
+	if v, ok := config.BootVal(ctx, loadedConfig(ctx), capture.SignatureEnrich); ok {
 		booted = &v
 	}
 	var grantedBy ids.UUID

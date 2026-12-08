@@ -252,9 +252,9 @@ func adoptOpenTask(
 		// and their answer stands: the duplicate is left alone and the next
 		// cycle reads it afresh, which is the same judgement this function
 		// makes about a task that was already done when it looked. Skew is
-		// somebody having edited it; not-found is somebody having archived or
-		// erased it, and the settled duplicate this sweep wanted is exactly
-		// what that leaves behind.
+		// somebody having edited it; not-found is somebody having erased it, and
+		// a task somebody archived answers a second archive as a no-op. Either
+		// leaves the settled duplicate this sweep wanted.
 		//
 		// One condition rather than an arm of its own, so a lost race and an
 		// ordinary success leave this loop by the same path: the sweep settles
@@ -263,6 +263,12 @@ func adoptOpenTask(
 		_, err := deps.activities.ArchiveActivity(ctx, ids.From[ids.ActivityKind](extra.id), extra.version)
 		if err != nil && !errors.Is(err, apperrors.ErrVersionSkew) && !errors.Is(err, apperrors.ErrNotFound) {
 			return ids.UUID{}, false, fmt.Errorf("compose: settling a duplicate task: %w", err)
+		}
+	}
+	// An owner change whose move of the deal's tasks did not happen is repaired here.
+	if subject.kind == string(recordTypeDeal) {
+		if _, err := deps.activities.RepairDealSystemTasks(ctx, subject.id); err != nil {
+			return ids.UUID{}, false, fmt.Errorf("compose: handing the deal's tasks to its owner: %w", err)
 		}
 	}
 	return open[0].id, true, nil

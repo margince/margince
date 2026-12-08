@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -61,6 +62,7 @@ func (f *relationshipFixture) awaited(t *testing.T, activity ids.UUID) bool {
 // delivery report on its thread. The customer's reply settles it. An
 // invitation the reader sent awaits nothing.
 func TestOnlyAHumansReplySettlesAnAwaitedQuestion(t *testing.T) {
+	t.Parallel()
 	f := newRelationshipFixture(t)
 	question := f.mail(t, "pricing-question", f.seatAddr, f.contactAddr, "", 4)
 	invite := f.mail(t, "kickoff-invite", f.seatAddr, f.contactAddr, "", 4, calendarBody("REQUEST")...)
@@ -106,6 +108,7 @@ func citesActivity(sentences []crmcontracts.CompanyBriefSentence, activity ids.U
 // human message out of the briefs and drafts. They read the rows a human
 // wrote before the cap. The page keeps every record.
 func TestAutomaticMailPastTheCapLeavesTheHumanMessageInTheBriefs(t *testing.T) {
+	t.Parallel()
 	f := newRelationshipFixture(t)
 	human := f.mail(t, "their-pricing-reply", f.contactAddr, f.seatAddr, "", 30)
 	for i := range 26 {
@@ -162,6 +165,7 @@ func TestAutomaticMailPastTheCapLeavesTheHumanMessageInTheBriefs(t *testing.T) {
 // Notes dated ahead, more than the page's timeline holds, cannot push the
 // human message out of the contact draft's rows. The page keeps them all.
 func TestPostDatedNotesPastTheCapLeaveTheHumanMessageInTheContactDraft(t *testing.T) {
+	t.Parallel()
 	f := newRelationshipFixture(t)
 	human := f.mail(t, "their-real-question", f.contactAddr, f.seatAddr, "", 30)
 	store := activities.NewStore(f.e.DB())
@@ -202,4 +206,59 @@ func citesRow(rows []crmcontracts.Activity, id ids.UUID) bool {
 		}
 	}
 	return false
+}
+
+// The contact brief credits a claim to the contact only when the contact wrote
+// the conversation it was read from. A claim read from a colleague's note says
+// the record notes it, since no contact wrote it.
+func TestTheContactBriefCreditsOnlyTheContactsOwnWords(t *testing.T) {
+	t.Parallel()
+	f := newRelationshipFixture(t)
+	ctx := f.e.Admin()
+	contactID := ids.ContactID{UUID: f.contact}
+	theirMail := f.mail(t, "go-live-timing", f.contactAddr, f.seatAddr, "", 3,
+		"Content-Type: text/plain; charset=utf-8", "", "We must be live before the fourth quarter.", "")
+	quote := "Legal will not sign while the analytics vendor is listed."
+	note, _, err := f.e.Activities.LogActivity(ctx, activities.LogActivityInput{
+		Kind: "note", Subject: new("Call notes"), Body: &quote, Source: "manual",
+		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: f.contact}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, claim := range []contacts.ClaimInput{
+		{Kind: "priority", Body: "go-live before the fourth quarter", ActivityID: theirMail, Quote: "We must be live before the fourth quarter."},
+		{Kind: "objection", Body: "the analytics vendor on the sub-processor list", ActivityID: ids.UUID(note.Id), Quote: quote},
+	} {
+		claim.ContactID, claim.Source = contactID, "manual"
+		if _, err := f.e.Contacts.RecordConversationClaim(ctx, claim); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	brief, err := contactbrief.NewService(f.e.Pool, f.contactPages(), nil, func() string { return "test" },
+		func() time.Time { return f.now }).Get(ctx, contactID, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if brief.GeneratedBy != crmcontracts.WrittenByDeterministic {
+		t.Fatalf("with no lane the brief is written by %q, want the floor", brief.GeneratedBy)
+	}
+	prose := briefProse(brief.Sentences)
+	for _, want := range []string{
+		"Anna Client is focused on go-live before the fourth quarter.",
+		"The record notes that Anna Client has the analytics vendor on the sub-processor list still unresolved.",
+	} {
+		if !strings.Contains(prose, want) {
+			t.Errorf("the contact brief does not say %q:\n%s", want, prose)
+		}
+	}
+}
+
+func briefProse(sentences []crmcontracts.CompanyBriefSentence) string {
+	texts := make([]string, 0, len(sentences))
+	for _, sentence := range sentences {
+		texts = append(texts, sentence.Text)
+	}
+	return strings.Join(texts, "\n")
 }

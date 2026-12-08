@@ -80,7 +80,6 @@ const details = (
         ],
       },
     ]}
-    footnote="View only. Ask Lena Fischer to share it."
   />
 );
 

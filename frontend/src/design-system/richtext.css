@@ -115,7 +115,7 @@
   }
 }
 
-.richtext-btn:hover {
+.richtext-btn:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }

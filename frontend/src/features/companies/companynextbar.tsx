@@ -5,8 +5,13 @@ import type { FocusMore, FocusStep } from "../../design-system/focuscard";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatDueCompact } from "../../format/format.dates";
 import { useLocale, usePlural, useT, type Words } from "../../i18n";
-import { useCompanyZone } from "../../lib/companyzone";
+import { taskDueClocks, useCompanyZone } from "../../lib/companyzone";
 import { type LatePromise, latePromise } from "../../lib/latepromise";
+import {
+  setAsideSnooze,
+  useReadsOnly,
+  useSetAsideWords,
+} from "../../lib/setasidewords";
 import { tasksPeek } from "../../lib/standingpeeks";
 import { taskDetail } from "../../lib/taskdetail";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -92,6 +97,8 @@ export type CompanyNext = Readonly<{
   steps: FocusStep[];
   about: readonly string[];
   more?: FocusMore;
+  // A set-aside the server refused.
+  failure?: Error | null;
 }>;
 
 /**
@@ -120,7 +127,8 @@ export function useCompanyNext({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const companyZone = useCompanyZone();
-  const { deferOf } = useCompanySetAside(view.company.id);
+  const { deferOf, failure } = useCompanySetAside(view.company.id);
+  const words = useSetAsideWords(useReadsOnly("company", view.company));
   const fallback = momentFallbackVerb({
     view,
     t,
@@ -162,15 +170,16 @@ export function useCompanyNext({
       steps: [
         {
           ...step,
-          snooze: defer && { onSnooze: defer.onDefer, pending: defer.pending },
+          snooze: setAsideSnooze(defer, words),
         },
       ],
       about: moment.evidence.flatMap((item) => (item.id ? [item.id] : [])),
       more,
+      failure,
     };
   }
   if (!task) {
-    return { steps: [], about: [], more };
+    return { steps: [], about: [], more, failure };
   }
   const due =
     task.due_at &&
@@ -179,7 +188,8 @@ export function useCompanyNext({
         task.due_at,
         task.due_has_time,
         locale,
-        zone,
+        taskDueClocks(task.due_has_time, task.due_intent, zone, companyZone)
+          .print,
         task.due_intent,
       ),
     });
@@ -197,6 +207,7 @@ export function useCompanyNext({
     ],
     about: [],
     more,
+    failure,
   };
 }
 

@@ -24,6 +24,7 @@ import (
 //
 // The seat read stands in for the wait: it runs once the timeline is in hand.
 func TestACardComposedBeforeAnErasureIsNotStoredAfterIt(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	pipeline, open, _ := DealFixture(t, e)
 	now := clocktest.Now(t)

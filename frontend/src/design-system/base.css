@@ -124,6 +124,10 @@
   gap: var(--controlGap);
   white-space: nowrap;
   text-decoration: none;
+  /* The paint `waiting` fades. Set here so a variant with none never inherits
+     an ancestor's; a variant that paints sets both. */
+  --btnFill: transparent;
+  --btnInk: currentColor;
 }
 
 /* A label that carries a VALUE takes a second line rather than being drawn past
@@ -189,10 +193,16 @@
    floats over. The hover is a shade of the same fill, which is feedback
    without a third dimension. */
 .btn-primary {
-  background: var(--accent);
-  color: var(--textOnAccentControl);
+  --btnFill: var(--accent);
+  --btnInk: var(--textOnAccentControl);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
-.btn-primary:hover {
+/* Every hover response belongs to a control inviting a press, so each hover on
+   a button skips both refusals: `:disabled`, and `[aria-disabled="true"]` for a
+   busy or waiting one. `:where()` keeps a rule's specificity where it had no
+   `:not()` to extend; `button.test.tsx` holds every sheet the app ships to it. */
+.btn-primary:hover:where(:not(:disabled, [aria-disabled="true"])) {
   filter: brightness(1.06);
 }
 /* The READING red, not the base hue. A destructive button is chrome carrying a
@@ -205,10 +215,12 @@
    it. Any filled status control follows this — a bar, a dot, a border or a
    meter keeps the base, because nothing is read ON it. */
 .btn-danger {
-  background: var(--dangerText);
-  color: var(--textOnStatusControl);
+  --btnFill: var(--dangerText);
+  --btnInk: var(--textOnStatusControl);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
-.btn-danger:hover {
+.btn-danger:hover:where(:not(:disabled, [aria-disabled="true"])) {
   filter: brightness(1.06);
 }
 /* The agent's own verb as the one filled control of its screen, panel or
@@ -216,10 +228,12 @@
    ink every fill that stays put takes: the dark --textOnAccentControl reads
    3.73:1 on it. The sparkle takes the label's ink. */
 .btn-ai {
-  background: var(--ai);
-  color: var(--textOnAccent);
+  --btnFill: var(--ai);
+  --btnInk: var(--textOnAccent);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
-.btn-ai:hover {
+.btn-ai:hover:where(:not(:disabled, [aria-disabled="true"])) {
   filter: brightness(1.06);
 }
 /* Every other agent verb is a ghost that also carries this class (see
@@ -233,7 +247,8 @@
    ink. Not transparent: a see-through button reads as a label, and four of
    them as a sentence. */
 .btn-ghost {
-  background: var(--bgControl);
+  --btnFill: var(--bgControl);
+  background: var(--btnFill);
   /* The hairline, not the control boundary: an outlined verb is a pane with
      a word on it, and the darker edge drew a row of them as a strip of
      cartoon buttons. The word is what identifies the control (WCAG 1.4.11
@@ -242,12 +257,12 @@
   --ghostEdge: var(--borderSubtle);
   border-color: var(--ghostEdge);
 }
-.btn-ghost:hover {
+.btn-ghost:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--bgHover);
 }
 /* Hover recolours the variable, not the border: a ghost drawn borderless or
    with its own edge keeps it under the pointer. */
-.btn-ghost:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+.btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {
   --ghostEdge: var(--accent);
 }
 /* A button that TOGGLES has to show which way it is set, from `aria-pressed`:
@@ -260,9 +275,11 @@
    pressed state has to differ from the resting one rather than replace a
    stronger signal with a weaker. */
 .btn-ghost[aria-pressed="true"] {
+  --btnFill: var(--bgChip);
+  --btnInk: var(--textPrimary);
   border-color: var(--borderStrong);
-  background: var(--bgChip);
-  color: var(--textPrimary);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
 /* federated: the door into another company's sign-in.
  *
@@ -301,8 +318,10 @@
      and this is one of the two places such a label arrives. */
   border-radius: var(--r-control);
   border-color: var(--borderControl);
-  background: var(--bgField);
-  color: var(--textPrimary);
+  --btnFill: var(--bgField);
+  --btnInk: var(--textPrimary);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
 /* The mark is another company's logo rather than one of our icons, so it keeps
    the size `provider-mark.css` gives it. `.btn svg` sizes a lucide glyph to the
@@ -313,7 +332,7 @@
   inline-size: var(--providerMarkSize, 17px);
   block-size: var(--providerMarkSize, 17px);
 }
-.btn-federated:hover:not(:disabled) {
+.btn-federated:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--accentSurface);
   border-color: color-mix(in srgb, var(--accent) 34%, var(--borderStrong));
 }
@@ -358,7 +377,7 @@
  * honest here.
  *
  * BOTH spellings of refusal are excluded, because this product uses both: a
- * barred control is `:disabled`, and a BUSY one is `[aria-disabled="true"]`,
+ * barred control is `:disabled`, and a BUSY or WAITING one is `[aria-disabled="true"]`,
  * which stays focusable so a reader can still reach the control that is not
  * answering yet. Either way the control is refusing the press and is
  * therefore at rest — a button that travels while the write it is already
@@ -397,6 +416,22 @@
 }
 .btn:disabled {
   cursor: not-allowed;
+}
+/* `waiting` (`aria-disabled` without `aria-busy`) fades the paint, not the box:
+   opacity would fade the focus ring this state keeps. */
+.btn[aria-disabled="true"]:not([aria-busy="true"]) {
+  background-color: color-mix(in srgb, var(--btnFill) 50%, transparent);
+  color: color-mix(in srgb, var(--btnInk) 50%, transparent);
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}
+.btn-aiQuiet[aria-disabled="true"]:not([aria-busy="true"]) .lucide-sparkles {
+  color: color-mix(in srgb, var(--aiText) 50%, transparent);
+}
+/* Another company's mark is faded, never recoloured. */
+.btn-federated[aria-disabled="true"]:not([aria-busy="true"]) > .provider-mark {
+  opacity: 0.5;
 }
 /* `unavailable`: advertised, and not coming back within this visit. Deeper than
    the dim above because that one is a pause the reader waits out and this is a
@@ -478,22 +513,6 @@
    button looks like and what it announces disagree. */
 .btn[aria-busy="true"] {
   cursor: progress;
-}
-/* Every hover response belongs to a control inviting a press. This one has
-   already been pressed and is not accepting another, so nothing about it moves
-   under the pointer — not the lift the filled variants take, and not the
-   ground and ink the ghost variant swaps, which is the DEFAULT and was still
-   lighting up when only transform and filter were reset here. */
-.btn[aria-busy="true"]:hover {
-  transform: none;
-  filter: none;
-}
-/* The ghost variant is the one whose hover is a colour change rather than a
-   lift, and it is also the default, so it needs saying separately — back to its
-   resting ground and ink. It comes after `[aria-pressed="true"]:hover` at equal
-   specificity on purpose: a busy toggle should look busy, not hovered. */
-.btn-ghost[aria-busy="true"]:hover {
-  background: transparent;
 }
 /* An icon-only button is one control's width, and two 16px marks do not fit in
    it. The GLYPH gives way, in CSS rather than by dropping the button's children
@@ -674,8 +693,8 @@ a:not([class]):focus-visible {
   block-size: var(--controlIcon);
   flex: none;
 }
-.iconbtn:hover,
-.btn.btn-bare:hover {
+.iconbtn:hover:where(:not(:disabled, [aria-disabled="true"])),
+.btn.btn-bare:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }

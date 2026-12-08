@@ -49,7 +49,8 @@ type BusinessConnection struct {
 	ApprovedAt  *time.Time
 	// SeatID, ReaderTeam and Visibility are the account's seat, the team that
 	// reads it and its mail visibility (held or shared, or classified for a
-	// member). All nil until an admin approves the account.
+	// member). SeatID is nil until an admin approves the account; the other two
+	// already name the seat an earlier link of the account left.
 	SeatID     *ids.UUID
 	ReaderTeam *ids.UUID
 	Visibility *string
@@ -59,14 +60,22 @@ type BusinessConnection struct {
 	ChatHealth
 }
 
+// businessReadersSeat is the seat whose readers a link shows. That is its own
+// seat, or for an unapproved company link the seat its account kept from an
+// earlier link. The approval reuses that seat.
+var businessReadersSeat = `coalesce(channel_connection.seat_id, CASE WHEN channel_connection.owner_user_id IS NULL THEN
+	(SELECT k.id FROM capture_connection k WHERE ` + accountTeamSeatSQL("'"+telegram.BusinessProvider+"'", "channel_connection.account_id") + `) END)`
+
 var businessConnectionColumns = `id, account_id, channel_label, status, version, created_at, approved_at, seat_id,
-	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id), owner_user_id, business_can_reply` + chatHealthColumns
+	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = ` + businessReadersSeat + `),
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = ` + businessReadersSeat + `), owner_user_id, business_can_reply` + chatHealthColumns
 
 func scanBusinessConnection(r pgx.Row) (BusinessConnection, error) {
 	var c BusinessConnection
-	err := r.Scan(&c.ID, &c.AccountID, &c.OwnerLabel, &c.Status, &c.Version, &c.ConnectedAt, &c.ApprovedAt,
-		&c.SeatID, &c.ReaderTeam, &c.Visibility, &c.Owner, &c.CanAskColleagues, &c.CaptureEnabled, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
+	err := r.Scan(append([]any{
+		&c.ID, &c.AccountID, &c.OwnerLabel, &c.Status, &c.Version, &c.ConnectedAt, &c.ApprovedAt,
+		&c.SeatID, &c.ReaderTeam, &c.Visibility, &c.Owner, &c.CanAskColleagues,
+	}, c.scanTargets()...)...)
 	return c, err
 }
 
@@ -98,7 +107,7 @@ func businessStatusFor(bc telegram.BusinessConnection) string {
 //
 // A disabled link nobody has recorded writes nothing, since there is no account to
 // track. A repeated update changes nothing and writes no audit row.
-func recordTelegramBusinessConnection(ctx context.Context, tx pgx.Tx, botConnection ids.UUID, bc telegram.BusinessConnection) error {
+func recordTelegramBusinessConnection(ctx context.Context, tx pgx.Tx, botConnection ids.UUID, bc telegram.BusinessConnection, replyWork ReplyWorkCloser) error {
 	var connectedBy ids.UUID
 	if err := tx.QueryRow(ctx, `
 		SELECT connected_by FROM channel_connection
@@ -116,8 +125,10 @@ func recordTelegramBusinessConnection(ctx context.Context, tx pgx.Tx, botConnect
 		SELECT `+businessConnectionColumns+`, channel_id FROM channel_connection
 		 WHERE provider = $1 AND account_id = $2 AND archived_at IS NULL FOR UPDATE`,
 		telegram.BusinessProvider, bc.OwnerID).
-		Scan(&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
-			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues, &current.CaptureEnabled, &current.LastReceivedAt, &current.LastProcessedAt, &current.LastErrorClass, &storedID)
+		Scan(append(append([]any{
+			&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
+			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues,
+		}, current.scanTargets()...), &storedID)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if !bc.Enabled {
 			return nil
@@ -132,6 +143,13 @@ func recordTelegramBusinessConnection(ctx context.Context, tx pgx.Tx, botConnect
 	if want == current.Status && storedID == bc.ID && current.OwnerLabel == bc.OwnerLabel && samePermission {
 		return nil
 	}
+	return updateBusinessConnectionTx(ctx, tx, botConnection, current, bc, replyWork)
+}
+
+// updateBusinessConnectionTx writes a changed business_connection update over
+// the account's row, with its seat and audit row.
+func updateBusinessConnectionTx(ctx context.Context, tx pgx.Tx, botConnection ids.UUID, current BusinessConnection, bc telegram.BusinessConnection, replyWork ReplyWorkCloser) error {
+	want := businessStatusFor(bc)
 	after := current
 	after.Status, after.OwnerLabel = want, bc.OwnerLabel
 	if bc.CanReply != nil {
@@ -139,6 +157,13 @@ func recordTelegramBusinessConnection(ctx context.Context, tx pgx.Tx, botConnect
 	}
 	if want == channelStatusPendingApproval {
 		after.ApprovedAt = nil
+	}
+	// Switched off, or back to approval with a new approval time: either way
+	// the reply-task gate hides the link's work, so it closes now.
+	if current.Status == channelStatusConnected || current.Status == channelStatusReauthRequired {
+		if err := replyWork.closeTx(ctx, tx, current.ID); err != nil {
+			return err
+		}
 	}
 	tag, err := tx.Exec(ctx, `
 		UPDATE channel_connection SET status=@status, channel_id=@channel, channel_label=@label, parent_connection_id=@parent,
@@ -182,7 +207,7 @@ func moveBusinessSeatTx(ctx context.Context, tx pgx.Tx, seat *ids.UUID, linkStat
 // RecordTelegramBusinessUpdateTx applies one polled update when it is a
 // business_connection and leaves other kinds alone. One that cannot be decoded is
 // skipped, because failing would hold the cursor behind it for good.
-func RecordTelegramBusinessUpdateTx(ctx context.Context, tx pgx.Tx, botConnection ids.UUID, update json.RawMessage) error {
+func RecordTelegramBusinessUpdateTx(ctx context.Context, tx pgx.Tx, botConnection ids.UUID, update json.RawMessage, replyWork ReplyWorkCloser) error {
 	bc, isBusiness, err := telegram.ParseBusinessConnection(update)
 	if !isBusiness {
 		return nil
@@ -192,7 +217,7 @@ func RecordTelegramBusinessUpdateTx(ctx context.Context, tx pgx.Tx, botConnectio
 		// not hold the cursor.
 		return nil //nolint:nilerr // a malformed update is skipped, never retried
 	}
-	return recordTelegramBusinessConnection(ctx, tx, botConnection, bc)
+	return recordTelegramBusinessConnection(ctx, tx, botConnection, bc, replyWork)
 }
 
 func insertBusinessConnection(ctx context.Context, tx pgx.Tx, botConnection, connectedBy ids.UUID, bc telegram.BusinessConnection) error {
@@ -209,7 +234,7 @@ func insertBusinessConnection(ctx context.Context, tx pgx.Tx, botConnection, con
 
 // archiveBusinessConnectionsOfTx retires the links that ride on a bot connection
 // being disconnected. With the bot gone nothing receives their updates.
-func archiveBusinessConnectionsOfTx(ctx context.Context, tx pgx.Tx, bot ids.UUID) error {
+func archiveBusinessConnectionsOfTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, replyWork ReplyWorkCloser) error {
 	rows, err := tx.Query(ctx, `
 		SELECT `+businessConnectionColumns+` FROM channel_connection
 		 WHERE parent_connection_id = $1 AND archived_at IS NULL AND `+businessConnectionRow+` FOR UPDATE`, bot)
@@ -221,16 +246,19 @@ func archiveBusinessConnectionsOfTx(ctx context.Context, tx pgx.Tx, bot ids.UUID
 		return fmt.Errorf("capture: reading the business connections of a bot: %w", err)
 	}
 	for _, link := range links {
-		if err := archiveBusinessConnectionTx(ctx, tx, link, bot); err != nil {
+		if err := archiveBusinessConnectionTx(ctx, tx, link, bot, replyWork); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func archiveBusinessConnectionTx(ctx context.Context, tx pgx.Tx, link BusinessConnection, bot ids.UUID) error {
+func archiveBusinessConnectionTx(ctx context.Context, tx pgx.Tx, link BusinessConnection, bot ids.UUID, replyWork ReplyWorkCloser) error {
 	after := link
 	after.Status = channelStatusDisconnected
+	if err := replyWork.closeTx(ctx, tx, link.ID); err != nil {
+		return err
+	}
 	tag, err := tx.Exec(ctx,
 		`UPDATE channel_connection SET status = $2, archived_at = now() WHERE id = $1 AND version = $3 AND archived_at IS NULL`,
 		link.ID, after.Status, link.Version)
@@ -349,24 +377,31 @@ func (s *ChannelStore) DisconnectBusinessConnection(ctx context.Context, id ids.
 	}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		current, parent, err := lockBusinessConnection(ctx, tx, id)
+		if errors.Is(err, apperrors.ErrNotFound) {
+			return refuseUnlessDisconnected(ctx, tx, "id = $1 AND "+businessConnectionRow, id)
+		}
 		if err != nil {
 			return err
 		}
-		return archiveBusinessConnectionTx(ctx, tx, current, parent)
+		return archiveBusinessConnectionTx(ctx, tx, current, parent, s.replyWork)
 	})
 	return businessErr("disconnecting", err)
 }
 
 // lockBusinessConnection locks one live link and answers with its bot connection.
-// Any other row, including a bot connection, reads as ErrNotFound.
+// Any other row, including a bot connection, reads as ErrNotFound. So does an
+// archived link: no endpoint reads one, so an edit of it is not told it is
+// archived.
 func lockBusinessConnection(ctx context.Context, tx pgx.Tx, id ids.UUID) (BusinessConnection, ids.UUID, error) {
 	var current BusinessConnection
 	var parent ids.UUID
 	err := tx.QueryRow(ctx, `
 		SELECT `+businessConnectionColumns+`, parent_connection_id FROM channel_connection
 		 WHERE id = $1 AND archived_at IS NULL AND `+businessConnectionRow+` FOR UPDATE`, id).
-		Scan(&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
-			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues, &current.CaptureEnabled, &current.LastReceivedAt, &current.LastProcessedAt, &current.LastErrorClass, &parent)
+		Scan(append(append([]any{
+			&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
+			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues,
+		}, current.scanTargets()...), &parent)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return BusinessConnection{}, ids.Nil, apperrors.ErrNotFound
 	}

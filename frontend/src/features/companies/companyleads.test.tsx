@@ -13,11 +13,10 @@ import { seedWriter } from "../../testing/mefixture";
 import { CompanyLeads } from "./companyleads";
 import { COMPANY_LEADS_VIEW } from "./companyleads.fixtures";
 
+type Company360 = components["schemas"]["Company360"];
+
 afterEach(cleanup);
-function show(
-  view: components["schemas"]["Company360"] | undefined,
-  loading = false,
-) {
+function show(view: Company360 | undefined, loading = false) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -56,7 +55,7 @@ it("links to more leads past a partial page", () => {
   ).toBeInTheDocument();
 });
 
-it.each([
+it.each<[string, Company360 | undefined, boolean]>([
   [
     "no linked leads",
     {
@@ -72,7 +71,7 @@ it.each([
   ],
   ["a missing section", { ...COMPANY_LEADS_VIEW, leads: undefined }, false],
   ["a pending read", undefined, true],
-] as const)("draws nothing for %s", (_case, view, loading) => {
+])("draws nothing for %s", (_case, view, loading) => {
   const { container } = show(view, loading);
   expect(container).toBeEmptyDOMElement();
 });

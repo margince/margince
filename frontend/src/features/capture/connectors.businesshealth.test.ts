@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { translate, type useT } from "../../i18n";
+import { translate, translatePlural, type useT } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
   businessAccountProgress,
   businessAccountState,
+  deliveriesRefused,
+  filingDelayed,
+  polledRecently,
+  pollStopped,
+  refusalReason,
 } from "./connectors.businesshealth";
 
 describe("business connection evidence", () => {
@@ -14,13 +19,13 @@ describe("business connection evidence", () => {
     });
   });
 
-  it("reports event receipt without attesting complete capture", () => {
+  it("reports a received message as capturing", () => {
     expect(
       businessAccountState({
         status: "connected",
         lastReceivedAt: "2026-11-01T10:00:00Z",
       }),
-    ).toEqual({ tone: "default", label: "connectors.business.receiving" });
+    ).toEqual({ tone: "success", label: "connectors.business.receiving" });
   });
 
   it.each([
@@ -81,4 +86,269 @@ it("keeps credential guidance visible while capture is off", () => {
   expect(businessAccountProgress(paused, say, () => "unused")).toContain(
     en["connectors.business.captureOffReason"],
   );
+});
+
+const minute = 60_000;
+const now = Date.parse("2026-11-01T12:00:00Z");
+const ago = (minutes: number) => new Date(now - minutes * minute).toISOString();
+
+describe("a worker that stopped filing", () => {
+  it.each([
+    ["a message filed after it arrived", ago(30), ago(29), false],
+    ["the newest message still in the worker's grace", ago(1), ago(40), false],
+    [
+      "a lone message after a quiet hour, unfiled for three minutes",
+      ago(3),
+      ago(60),
+      true,
+    ],
+    ["a message never filed for eleven minutes", ago(11), undefined, true],
+    ["a message never filed for five minutes", ago(5), undefined, false],
+    ["nothing received yet", undefined, undefined, false],
+  ])("%s", (_case, received, processed, delayed) => {
+    expect(
+      filingDelayed(
+        {
+          status: "connected",
+          lastReceivedAt: received,
+          lastProcessedAt: processed,
+        },
+        now,
+      ),
+    ).toBe(delayed);
+  });
+
+  it("is not judged without a clock", () => {
+    expect(
+      filingDelayed(
+        { status: "connected", lastReceivedAt: ago(60) },
+        undefined,
+      ),
+    ).toBe(false);
+  });
+
+  it("reports Delayed and says what to check", () => {
+    const say: ReturnType<typeof useT> = (key, params) =>
+      translate("en", key, params);
+    const stuck = {
+      status: "connected",
+      lastReceivedAt: ago(20),
+      lastProcessedAt: ago(40),
+    };
+    expect(businessAccountState(stuck, { now })).toEqual({
+      tone: "warning",
+      label: "connectors.business.delayed",
+    });
+    expect(businessAccountProgress(stuck, say, () => "at", { now })).toContain(
+      en["connectors.business.delayedHelp"],
+    );
+  });
+
+  it("leaves an account whose capture is off alone", () => {
+    const off = {
+      status: "connected",
+      captureEnabled: false,
+      lastReceivedAt: ago(20),
+    };
+    expect(businessAccountState(off, { now }).label).toBe(
+      "connectors.business.captureOff",
+    );
+  });
+});
+
+describe("a business account whose bot stopped", () => {
+  const say: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+
+  it("is paused, and the reason points at the bot", () => {
+    const account = { status: "connected", lastReceivedAt: ago(5) };
+    expect(businessAccountState(account, { botStopped: true })).toEqual({
+      tone: "warning",
+      label: "connectors.tgbiz.statusPaused",
+    });
+    expect(
+      businessAccountProgress(account, say, () => "at", { botStopped: true }),
+    ).toContain(en["connectors.tgbiz.botStopped"]);
+  });
+
+  it("keeps the account's own error ahead of the bot", () => {
+    const account = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "forbidden",
+    };
+    const progress = businessAccountProgress(account, say, () => "at", {
+      botStopped: true,
+    });
+    expect(progress).toContain(en["connectors.business.permissionHelp"]);
+    expect(progress).not.toContain(en["connectors.tgbiz.botStopped"]);
+  });
+
+  it("still waits for approval first", () => {
+    expect(
+      businessAccountState({ status: "pending_approval" }, { botStopped: true })
+        .label,
+    ).toBe("connectors.tgbiz.statusPending");
+  });
+});
+
+describe("an account whose deliveries fail their signature check", () => {
+  const say: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+  const plural = (
+    base: Parameters<typeof translatePlural>[1],
+    count: number,
+    params?: Record<string, string>,
+  ) => translatePlural("en", base, count, params);
+  const refused = {
+    status: "connected",
+    lastReceivedAt: "2026-11-01T10:00:00Z",
+    refusedDeliveries: 12,
+    refusedSince: "2026-11-02T09:00:00Z",
+  };
+  type RefusalCopy = Parameters<typeof refusalReason>[1];
+  const reason = (
+    account: typeof refused,
+    base: RefusalCopy = "connectors.business.refusedWhatsApp",
+  ) => refusalReason(account, base, plural, String, (instant) => instant);
+
+  it("warns instead of reporting events received", () => {
+    expect(businessAccountState(refused)).toEqual({
+      tone: "warning",
+      label: "connectors.business.refused",
+    });
+  });
+
+  it("says how many were refused since when, and names the secret to replace", () => {
+    const sentence = reason(refused);
+    expect(sentence).toBe(
+      "Since 2026-11-02T09:00:00Z, 12 deliveries naming this number were refused: their signature could not be verified with the saved app secret. If the app secret changed in Meta, choose Replace credentials.",
+    );
+    expect(
+      businessAccountProgress(refused, say, (instant) => instant, {
+        refusal: sentence,
+      }),
+    ).toBe(`${sentence} Last event received 2026-11-01T10:00:00Z`);
+  });
+
+  it("counts one refusal in the singular, and a Zalo one names its key", () => {
+    expect(
+      reason(
+        { ...refused, refusedDeliveries: 1 },
+        "connectors.business.refusedZalo",
+      ),
+    ).toBe(
+      "Since 2026-11-02T09:00:00Z, 1 event naming this account was refused: its signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
+    );
+  });
+
+  it("is quiet once a stored message set the count back to zero", () => {
+    const cleared = { ...refused, refusedDeliveries: 0, refusedSince: null };
+    expect(deliveriesRefused(cleared)).toBe(false);
+    expect(
+      reason({ ...cleared, refusedSince: "2026-11-02T09:00:00Z" }),
+    ).toBeNull();
+    expect(businessAccountState(cleared).label).toBe(
+      "connectors.business.receiving",
+    );
+  });
+
+  it("keeps a fault the server reported ahead of the refusals", () => {
+    expect(
+      businessAccountState({ ...refused, lastErrorClass: "auth" }).label,
+    ).toBe("connectors.business.attention");
+  });
+
+  it("still warns while capture is off, since the secret is wrong either way", () => {
+    expect(
+      businessAccountState({ ...refused, captureEnabled: false }).label,
+    ).toBe("connectors.business.refused");
+  });
+});
+
+describe("bot poll health", () => {
+  it("reads the server's verdict, not the browser clock", () => {
+    const bot = { lastPolledAt: "2020-01-01T00:00:00Z" };
+    expect(pollStopped({ ...bot, pollingStopped: false })).toBe(false);
+    expect(polledRecently({ ...bot, pollingStopped: false })).toBe(true);
+    expect(pollStopped({ ...bot, pollingStopped: true })).toBe(true);
+    expect(polledRecently({ ...bot, pollingStopped: true })).toBe(false);
+  });
+
+  it("never calls a bot polled that has no poll on record", () => {
+    expect(polledRecently({ pollingStopped: false })).toBe(false);
+    expect(pollStopped({})).toBe(false);
+  });
+});
+
+describe("the reason line of a capturing account", () => {
+  const say: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+  const lastMessage = (date: string) =>
+    en["connectors.business.lastReceived"].replace("{date}", date);
+  const lastFiled = (date: string) =>
+    en["connectors.business.lastProcessed"].replace("{date}", date);
+
+  it("offers the test hint before a first message", () => {
+    expect(
+      businessAccountProgress({ status: "connected" }, say, String, { now }),
+    ).toBe(en["connectors.business.testSetup"]);
+  });
+
+  it("drops the test hint and says when the last message came once one arrived", () => {
+    const filed = {
+      status: "connected",
+      lastReceivedAt: ago(30),
+      lastProcessedAt: ago(29),
+    };
+    expect(businessAccountProgress(filed, say, String, { now })).toBe(
+      lastMessage(ago(30)),
+    );
+  });
+
+  it("adds the filed time only while filing lags, after the explanation", () => {
+    const lagging = {
+      status: "connected",
+      lastReceivedAt: ago(20),
+      lastProcessedAt: ago(40),
+    };
+    expect(businessAccountProgress(lagging, say, String, { now })).toBe(
+      `${en["connectors.business.delayedHelp"]} ${lastMessage(ago(20))} · ${lastFiled(ago(40))}`,
+    );
+  });
+
+  it("joins the pause sentence and the last message with a space", () => {
+    const paused = {
+      status: "connected",
+      captureEnabled: false,
+      lastReceivedAt: ago(30),
+    };
+    expect(businessAccountProgress(paused, say, String, { now })).toBe(
+      `${en["connectors.business.captureOffReason"]} ${lastMessage(ago(30))}`,
+    );
+  });
+});
+
+describe("the status word of an account", () => {
+  it.each([
+    [{ status: "connected" }, "default", "Waiting for first message"],
+    [
+      {
+        status: "connected",
+        lastReceivedAt: ago(30),
+        lastProcessedAt: ago(29),
+      },
+      "success",
+      "Capturing",
+    ],
+    [
+      { status: "connected", captureEnabled: false, lastReceivedAt: ago(30) },
+      "default",
+      "Paused",
+    ],
+  ])("%o reads %s %s", (account, tone, word) => {
+    const state = businessAccountState(account, { now });
+    expect(state.tone).toBe(tone);
+    expect(en[state.label]).toBe(word);
+  });
 });

@@ -308,10 +308,48 @@ it("shows read failures and retains failed decisions for retry", async () => {
   );
   expect(await screen.findByText("Review evidence has changed.")).toBeTruthy();
   expect(
+    screen.getByText(englishCopy["worklist.domainReview.loadFailed"]),
+  ).toBeTruthy();
+  expect(
     screen.queryByText(englishCopy["worklist.domainReview.empty"]),
   ).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Close" }));
   failedRead = false;
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["common.retry"] }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["worklist.verb.discard"],
+    }),
+  );
+  expect(
+    await screen.findByText(englishCopy["worklist.domainReview.answerFailed"]),
+  ).toBeTruthy();
+  expect(screen.getByText("Review evidence has changed.")).toBeTruthy();
+  expect(
+    screen.queryByText(englishCopy["worklist.domainReview.loadFailed"]),
+  ).toBeNull();
+  expect(
+    screen.getByText("Which company does unreadable.example belong to?"),
+  ).toBeTruthy();
+});
+
+it("names the deferral's refusal once it follows a refused answer", async () => {
+  const user = userEvent.setup();
+  transport((request) => {
+    if (request.method === "POST")
+      return response(
+        { title: "Conflict", status: 409, detail: "Answer refused." },
+        409,
+      );
+    if (request.method === "PUT")
+      return response(
+        { title: "Forbidden", status: 403, detail: "Deferral refused." },
+        403,
+      );
+    return response({ data: [undecided], page: { has_more: false } });
+  });
+  mount();
   await user.click(
     screen.getByRole("button", {
       name: englishCopy["worklist.domainReview.title"],
@@ -322,10 +360,54 @@ it("shows read failures and retains failed decisions for retry", async () => {
       name: englishCopy["worklist.verb.discard"],
     }),
   );
-  expect(await screen.findByText("Review evidence has changed.")).toBeTruthy();
-  expect(
-    screen.getByText("Which company does unreadable.example belong to?"),
-  ).toBeTruthy();
+  expect(await screen.findByText("Answer refused.")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Not now" }));
+  expect(await screen.findByText("Deferral refused.")).toBeTruthy();
+  expect(screen.queryByText("Answer refused.")).toBeNull();
+});
+
+it("holds every other answer while one write is in flight", async () => {
+  const user = userEvent.setup();
+  const held: Array<() => void> = [];
+  transport((request) => {
+    if (request.method === "GET")
+      return response({ data: [undecided], page: { has_more: false } });
+    return new Promise<Response>((resolve) => {
+      held.push(() => resolve(response({})));
+    });
+  });
+  mount();
+  await user.click(
+    screen.getByRole("button", {
+      name: englishCopy["worklist.domainReview.title"],
+    }),
+  );
+  const button = (name: string) => screen.getByRole("button", { name });
+  const answers = [
+    englishCopy["worklist.domainReview.create"],
+    englishCopy["worklist.domainReview.retry"],
+    englishCopy["worklist.verb.discard"],
+  ];
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["worklist.verb.discard"],
+    }),
+  );
+  await waitFor(() => expect(held).toHaveLength(1));
+  for (const name of [...answers, "Not now"]) {
+    expect(button(name).hasAttribute("disabled")).toBe(true);
+  }
+  act(() => held[0]());
+  await waitFor(() =>
+    expect(button("Not now").hasAttribute("disabled")).toBe(false),
+  );
+
+  await user.click(button("Not now"));
+  await waitFor(() => expect(held).toHaveLength(2));
+  for (const name of answers) {
+    expect(button(name).hasAttribute("disabled")).toBe(true);
+  }
+  act(() => held[1]());
 });
 
 it("allows personal deferral and exclusion without company-write permission", async () => {

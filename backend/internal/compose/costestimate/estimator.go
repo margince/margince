@@ -106,6 +106,13 @@ func NewEstimator(totals ServedTotalsReader, rates RateResolver, ladder LadderRe
 	return &Estimator{totals: totals, rates: rates, ladder: ladder, labels: labels, yields: yields, clock: clock}
 }
 
+// WithYields returns an estimator that reads its yields from y instead.
+func (e *Estimator) WithYields(y YieldReader) *Estimator {
+	copied := *e
+	copied.yields = y
+	return &copied
+}
+
 const (
 	// estimateWindow is the trailing history the per-unit cost is measured over.
 	estimateWindow = 7 * 24 * time.Hour
@@ -138,6 +145,11 @@ func (e *Estimator) EstimateBackfill(ctx context.Context, mailbox capture.Mailbo
 	if err != nil {
 		return BackfillCost{}, err
 	}
+
+	// A completed run's captured messages are stored. A re-import or a wider
+	// window replays them with no AI work, so only the rest is priced. Skipped
+	// and failed messages are not stored and stay priced.
+	scannedMessages = max(scannedMessages-yields.Captured, 0)
 
 	quality := QualityObserved
 	hasCost := false
@@ -294,7 +306,8 @@ func (e *Estimator) priceFloor(ctx context.Context, task ai.Task, units int64, t
 // lives in the rule the contract names; the shared floor fallback is spelled
 // once here.
 func expectedUnits(task ai.Task, scanned int64, y capture.BackfillYields) (units int64, observed bool) {
-	if rule, ok := unitRuleFor(task); ok && y.Scanned > 0 {
+	// A run that captured nothing cannot anchor any ratio; zero units would quote $0.
+	if rule, ok := unitRuleFor(task); ok && y.Scanned > 0 && y.Captured > 0 {
 		if u, ratioOK := rule.observedUnits(scanned, y); ratioOK {
 			return u, true
 		}

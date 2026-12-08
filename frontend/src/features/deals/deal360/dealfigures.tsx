@@ -15,7 +15,7 @@ import {
   activityHasHappened,
   activityIsAhead,
 } from "../../../format/activitywhen";
-import { taskDueOnDay, taskDueZone } from "../../../format/calendarday";
+import { taskDueOnDay } from "../../../format/calendarday";
 import {
   calendarDaysBetween,
   formatDayMonth,
@@ -36,7 +36,7 @@ import {
 } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
 import { closeDayOf } from "../../../lib/closeday";
-import { useCompanyZone } from "../../../lib/companyzone";
+import { taskDueClocks, useCompanyZone } from "../../../lib/companyzone";
 import { labelFor } from "../../../lib/labelfor";
 import { recordsAnotherMeeting } from "../../../lib/meetingrecord";
 import { useViewerId } from "../../../lib/session";
@@ -350,35 +350,36 @@ export function timelineEvents(
         kind: "ahead",
       }),
     );
-  const tasks = activities.flatMap((row): TimelineEvent[] =>
-    row.kind === "task" && !row.is_done && row.due_at
-      ? [
-          {
-            key: row.id,
-            at: row.due_at,
-            title: titleOf(row),
-            sub: formatDueCompact(
-              row.due_at,
-              row.due_has_time,
-              locale,
-              zone,
-              row.due_intent,
-            ),
-            kind:
-              Date.parse(
-                taskDueOnDay(
-                  row.due_at,
-                  row.due_has_time,
-                  row.due_intent,
-                  taskDueZone(row.due_has_time, zone, companyZone),
-                ),
-              ) < now
-                ? "late"
-                : "ahead",
-          },
-        ]
-      : [],
-  );
+  const tasks = activities.flatMap((row): TimelineEvent[] => {
+    if (row.kind !== "task" || row.is_done || !row.due_at) return [];
+    const clocks = taskDueClocks(
+      row.due_has_time,
+      row.due_intent,
+      zone,
+      companyZone,
+    );
+    const dueOn = taskDueOnDay(
+      row.due_at,
+      row.due_has_time,
+      row.due_intent,
+      clocks.day,
+    );
+    return [
+      {
+        key: row.id,
+        at: row.due_at,
+        title: titleOf(row),
+        sub: formatDueCompact(
+          row.due_at,
+          row.due_has_time,
+          locale,
+          clocks.print,
+          row.due_intent,
+        ),
+        kind: Date.parse(dueOn) < now ? "late" : "ahead",
+      },
+    ];
+  });
   return [
     ...held,
     ...lastWord(lastInbound, dayOf, t),

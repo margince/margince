@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/roomfilecopy"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -63,7 +64,7 @@ func WithOperatorMail(m mailer.Mailer) Option {
 func WithDealRoomInviteMail(m mailer.Mailer) Option {
 	return func(s *Server, pool *pgxpool.Pool) {
 		s.dealroomsHandlers = s.WithInviteMailer(m).WithMailLanguage(func(ctx context.Context) string { return string(identity.BaseLanguageForPrompt(ctx, pool)) }).WithInviteContext(func(ctx context.Context) (string, error) {
-			name, _, err := identity.NewService(pool).ActorIdentity(ctx)
+			name, _, err := IdentityService(pool).ActorIdentity(ctx)
 			return name, err
 		})
 	}
@@ -142,7 +143,7 @@ func WithBlobstore(store blobstore.Store) Option {
 		s.blob = store
 		// A buyer's document download reads the same store the seller's
 		// attachment upload wrote to.
-		s.dealroomsHandlers = s.WithDocumentStore(store)
+		s.dealroomsHandlers = s.WithDocumentStore(store).WithFileCopier(roomfilecopy.NewCopies(InstallationDB(pool), &store))
 		// The purge destroys attachment BLOBS along with the rows that name
 		// them, so it is built here rather than at assembly: a role that stores
 		// no objects has no purge, which is honest — destroying the rows and
@@ -271,7 +272,7 @@ func WithKeyvault(vault keyvault.Vault) Option {
 		// reporting no app and no URLs to register — and it would do so only on
 		// the option orders where keyvault happens to run last, which nothing
 		// holds.
-		s.connectorAppHandlers.store = connectorApps.WithUnitApps(composedUnitApp)
+		s.connectorAppHandlers.store = connectorApps.WithUnitApps(s.extensions.unitApp)
 		s.apps = s.connectorAppHandlers.store
 		// And the connect transport resolves the STORED app per request, so an
 		// app set through Settings works without restarting the api. The worker
@@ -295,8 +296,8 @@ func WithKeyvault(vault keyvault.Vault) Option {
 		// gmail-carrying registry when the app is configured.
 		if s.connectorHandlers.registry == nil {
 			s.connectorHandlers = connectorHandlers{
-				registry:             NewCaptureRegistry(pool, vault, s.captureConfig),
-				authority:            identity.NewService(pool),
+				registry:             NewCaptureRegistry(pool, vault, s.capturing()),
+				authority:            IdentityService(pool),
 				googleCredentials:    s.googleAppResolver,
 				microsoftCredentials: s.microsoftAppResolver,
 				publicOrigin:         s.originStatus,

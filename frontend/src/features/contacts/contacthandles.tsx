@@ -28,7 +28,7 @@ import "./contacthandles.css";
 type Contact360 = components["schemas"]["Contact360"];
 type Contact = Contact360["contact"];
 type Email = NonNullable<Contact["emails"]>[number];
-type Phone = NonNullable<Contact["phones"]>[number];
+type ContactPhone = NonNullable<Contact["phones"]>[number];
 type Bought = ReturnType<typeof boughtFields>;
 
 // Past three of a kind, the column keeps two and folds the rest behind one link.
@@ -37,7 +37,7 @@ const SHOWN_FOLDED = 2;
 
 // The one the server reaches them at leads, the rest keep the order they are
 // sent in. An archived one is out of service, so the column never offers it.
-function liveHandles<T extends Email | Phone>(
+function liveHandles<T extends Email | ContactPhone>(
   rows: readonly T[] | undefined,
   isLead: (row: T) => boolean,
 ): T[] {
@@ -181,7 +181,9 @@ function useChatRows(
         <>
           {chat.handle && <HandleKind kind={label} />}
           {blocked.has(chat.provider) && (
-            <Badge tone="warning">{t("contact.reach.notDeliverable")}</Badge>
+            <Badge job="status" tone="warning">
+              {t("contact.reach.notDeliverable")}
+            </Badge>
           )}
         </>
       ),

@@ -99,7 +99,7 @@ jobs:
           # rbacbaselineerafixture_test.go reads the migration baseline commit and
           # fail rather than degrade on a shallow checkout.
           fetch-depth: 0
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -184,7 +184,34 @@ jobs:
   # job scans a tree in which every TypeScript line is uncovered, which is not
   # what the frontend suite measures.
   frontend:
+    needs: [ci-image]
+    # A failed lookup still runs the lane, on the runner.
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/_lane-frontend.yml
+    with:
+      ci-image: ${{ needs.ci-image.outputs.pinned-image }}
+
+  # The image ci.yml's frontend lane runs in, so this lane reads the frontend
+  # cache cache-warm.yml writes there. A lookup only: ci.yml and cache-warm.yml
+  # push it.
+  ci-image:
+    name: ci-image
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the CI image
+        id: image
+        uses: ./.github/actions/ci-image
+        with:
+          push: "false"
+          token: ${{ github.token }}
+    outputs:
+      pinned-image: ${{ steps.image.outputs.pinned-image }}
 
   # The screen-acceptance lane, for the same reason the SPA lane above is here and
   # with one difference that matters.
@@ -299,7 +326,7 @@ jobs:
       # freezes main's analysis rather than replacing it with a partial one.
       # The Go profile is merged here, as in ci.yml: the integration shards'
       # pods and the unit legs' of the gates job above.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: ${{ env.SONAR_TOKEN != '' }}
         with:
           go-version-file: backend/go.mod

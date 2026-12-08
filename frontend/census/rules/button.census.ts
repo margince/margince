@@ -37,6 +37,11 @@ export function bareTwinOf(selector: string): string | undefined {
 
 type SheetRule = { rel: string; selector: string; body: string };
 
+/** A selector as the formatter could lay it out on one line. A break it puts
+ * inside parentheses, or between compounds, is no difference between twins. */
+const oneLine = (selector: string) =>
+  selector.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
+
 const sheetRules = (sheets: readonly CensusFile[]): SheetRule[] =>
   sheets.flatMap((file) =>
     rulesOfText(file.path, file.text).map(({ selector, body }) => ({
@@ -53,7 +58,7 @@ export function bareTwins(sheets: readonly CensusFile[]): {
 } {
   const all = sheetRules(sheets);
   const key = (rel: string, selector: string, body: string) =>
-    `${rel}|${selector}|${body.trim()}`;
+    `${rel}|${oneLine(selector)}|${body.trim()}`;
   const written = new Set(
     all.map((one) => key(one.rel, one.selector, one.body)),
   );

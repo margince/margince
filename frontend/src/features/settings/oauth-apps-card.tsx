@@ -53,6 +53,11 @@ const rowCopy = {
     setUp: "oauthApp.microsoft.setUp",
     unlockMail: "oauthApp.unlock.outlook",
   },
+  meta: {
+    for: "oauthApp.meta.for",
+    setUp: "oauthApp.meta.setUp",
+    unlockMail: "oauthApp.unlock.whatsapp",
+  },
 } as const;
 
 // An app the installation supplies works as well as a stored one; the label,
@@ -145,14 +150,15 @@ function AppFacts({
   tenant,
 }: Readonly<{ provider: Vendor; tenant: string | undefined }>) {
   const t = useT();
+  const messaging = provider === "slack" || provider === "meta";
   return (
     <>
       {tenant && <span>{t("oauthApp.directoryLine", { tenant })}</span>}
       <span>{t("oauthApp.unlocks")}</span>
-      <Chip icon={provider === "slack" ? MessagesSquare : Mail} dense>
+      <Chip icon={messaging ? MessagesSquare : Mail} dense>
         {t(rowCopy[provider].unlockMail)}
       </Chip>
-      {provider !== "slack" && (
+      {!messaging && (
         <>
           <Chip icon={CalendarDays} dense>
             {t("oauthApp.unlock.calendar")}
@@ -190,7 +196,6 @@ export function OAuthProviderRow({
             <ProviderRow
               mark={<ProviderMark providerKey={provider} />}
               name={name}
-              headingLevel="h3"
               status={{
                 tone: statusTone(SOURCE_STATUS[origin].kind),
                 label: t(SOURCE_STATUS[origin].label),

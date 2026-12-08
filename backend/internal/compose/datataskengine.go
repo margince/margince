@@ -63,7 +63,7 @@ func newDataTaskEngine(pool *pgxpool.Pool, release string, now func() time.Time)
 func dataTaskFailureNotice(pool *pgxpool.Pool) func(context.Context, pgx.Tx, datatask.Progress) error {
 	return func(ctx context.Context, tx pgx.Tx, p datatask.Progress) error {
 		ctx = datatask.Acting(ctx, p.TaskID)
-		recipients, err := identity.DataTaskOperatorsTx(ctx, tx)
+		recipients, err := identity.DataTaskOperatorsTx(ctx, tx, installedRbacObjects())
 		if err != nil {
 			return err
 		}
@@ -125,7 +125,7 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		meetingDuplicatesDataTask(pool),
 		meetingPairsDataTask(pool),
 		meetingSeriesSlotsDataTask(pool),
-		splitSeriesDataTask(pool), activities.ImportedMeetingCopiesDataTask(activities.NewStore(InstallationDB(pool)), identity.MemberPrincipalTx),
+		splitSeriesDataTask(pool), activities.ImportedMeetingCopiesDataTask(activities.NewStore(InstallationDB(pool)), memberPrincipalTx),
 		meetingOrganizerHostDataTask(pool),
 		linkedInIdentityDataTask(),
 		leadContactPairsDataTask(pool),
@@ -144,6 +144,7 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		capture.PersonalStandingDataTask(),
 		gmailDedupeScanDataTask(),
 		retiredReviewsDataTask(pool),
+		activities.DealOwnerSystemTasksDataTask(),
 		viabilitytasks.DataTask(activities.NewStore(InstallationDB(pool))),
 		auditRedactionDataTask(),
 		linkedAuditRedactionDataTask(pool),
@@ -156,9 +157,9 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		halvedprobabilities.DataTask(halvedProbabilityStore(pool)),
 		falseMeetingCancelsDataTask(now),
 		provensenders.DataTask(),
-		importscopes.DataTask(),
+		importscopes.DataTask(), activities.ChatEntitiesDataTask(),
 		invitationsenders.DataTask(),
-		meetingrosters.GraphGuestsDataTask(identity.NewService(pool)), meetingrosters.BirthRostersDataTask(), meetingrosters.SeatSetsDataTask(),
+		meetingrosters.GraphGuestsDataTask(IdentityService(pool)), meetingrosters.BirthRostersDataTask(), meetingrosters.SeatSetsDataTask(),
 		credentialrepair.DataTask(capture.NewPendingStore(InstallationDB(pool)).PurgeRawCaptureTx),
 		erasedseattraces.DataTask(),
 		newslettersDataTask(pool),

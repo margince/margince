@@ -23,6 +23,7 @@ import (
 // first read inside an open transaction must not wait for a second connection.
 // The pool holds one, so a vault that resolved the id lazily would wait forever.
 func TestAPinnedVaultReadsInsideAnOpenTransactionOnAOneConnectionPool(t *testing.T) {
+	t.Parallel()
 	pool := singleConnPool(t)
 	key := rootKey(t)
 	company := ids.From[ids.WorkspaceKind](ids.NewV7())
@@ -65,6 +66,7 @@ func TestAPinnedVaultReadsInsideAnOpenTransactionOnAOneConnectionPool(t *testing
 // live caller, as it was before the id was pinned. An erasure pass can still
 // destroy its ciphertext, because deleting needs no read access.
 func TestAnArchivedCompanysCredentialIsUnreadableButStillErasable(t *testing.T) {
+	t.Parallel()
 	pool := singleConnPool(t)
 	key := rootKey(t)
 	live := ids.From[ids.WorkspaceKind](ids.NewV7())

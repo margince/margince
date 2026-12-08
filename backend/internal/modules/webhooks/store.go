@@ -320,6 +320,9 @@ func (s *Store) UpdateSubscription(ctx context.Context, id ids.UUID, in UpdateSu
 	}
 	var out Subscription
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := auth.RefuseArchived(ctx, tx, "webhook_subscription", id); err != nil {
+			return err
+		}
 		// Locked before the reads: kept header values and the If-Match check
 		// both decide from the row as it stands when this write lands.
 		lock, err := storekit.LockRow(ctx, tx, "webhook_subscription", id, storekit.LiveOnly)
@@ -399,6 +402,9 @@ func (s *Store) RotateSecret(ctx context.Context, id ids.UUID) (Subscription, st
 	}
 	var out Subscription
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := auth.RefuseArchived(ctx, tx, "webhook_subscription", id); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx,
 			"UPDATE webhook_subscription SET signing_secret_ref = $2 WHERE id = $1 AND archived_at IS NULL",
 			id, sealed)
@@ -424,17 +430,28 @@ func (s *Store) RotateSecret(ctx context.Context, id ids.UUID) (Subscription, st
 }
 
 // ArchiveSubscription soft-archives a subscription (delivery stops at
-// archive); an already-archived or absent row reads as ErrNotFound.
+// archive). An absent row is ErrNotFound; a second archive returns the
+// archived row and writes nothing.
 func (s *Store) ArchiveSubscription(ctx context.Context, id ids.UUID) (Subscription, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionDelete); err != nil {
 		return Subscription{}, err
 	}
 	var out Subscription
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := storekit.LockRow(ctx, tx, "webhook_subscription", id, storekit.IncludeArchived); err != nil {
+			return err
+		}
+		archived, err := auth.ArchivedAlready(ctx, tx, "webhook_subscription", id)
+		if err != nil {
+			return err
+		}
+		if archived {
+			out, err = scanSubscription(tx.QueryRow(ctx, "SELECT "+subscriptionColumns+" FROM webhook_subscription WHERE id = $1", id))
+			return err
+		}
 		row := tx.QueryRow(ctx,
 			"UPDATE webhook_subscription SET archived_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING "+subscriptionColumns,
 			id)
-		var err error
 		if out, err = scanSubscription(row); errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
 		} else if err != nil {

@@ -18,6 +18,7 @@ import (
 )
 
 func TestMessengerHTTPReturnsOnlyTheParticipantsProviderReceipt(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{}
 	e, in := setupMessengerSend(t, client)
 	handler := NewHandlers(e.store, nil)
@@ -60,6 +61,7 @@ func TestMessengerHTTPReturnsOnlyTheParticipantsProviderReceipt(t *testing.T) {
 }
 
 func TestRecordMessengerOnlyOpensItsLinkedChannel(t *testing.T) {
+	t.Parallel()
 	e, in := setupUnlinkedMessenger(t, &receiptClient{})
 	handler := NewHandlers(e.store, nil)
 	open := func(body string) *httptest.ResponseRecorder {

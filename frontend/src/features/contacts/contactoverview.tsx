@@ -4,7 +4,7 @@ import type { ContactTab } from "../../lib/contacttab";
 import { useUrlParams } from "../../lib/urlstate";
 import {
   ContactCommitmentsCard,
-  ContactDealCard,
+  ContactRelatedDealsCard,
   ContactUnderstandingCard,
 } from "./contactcards";
 import { contactFirstName } from "./contactfirstname";
@@ -63,9 +63,8 @@ export function ContactOverview({
             firstName={firstName}
             onAllTasks={openQueue}
           />
-          <ContactDealCard
+          <ContactRelatedDealsCard
             view={view}
-            firstName={firstName}
             onOpenDeals={() => onOpenTab("deals")}
           />
         </div>

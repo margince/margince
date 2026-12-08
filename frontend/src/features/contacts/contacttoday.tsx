@@ -34,6 +34,11 @@ import { ActionVerb } from "./contactmomentverb";
 import { owedLateness, recordsTheMoveNames } from "./contactowed";
 import "../records/record360/record360.css";
 import { useCompanyZone } from "../../lib/companyzone";
+import {
+  setAsideSnooze,
+  useReadsOnly,
+  useSetAsideWords,
+} from "../../lib/setasidewords";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openContactTab } from "../worklist/worklist.return";
 
@@ -106,6 +111,7 @@ export function useContactNext({
   const zone = useViewerZone();
   const companyZone = useCompanyZone();
   const notNow = useMomentSetAside(view.contact.id);
+  const setAside = useSetAsideWords(useReadsOnly("contact", view.contact));
   const words: Words = { t, plural, locale, zone, companyZone };
   const { move, task, rest } = nextBarChoice(view.moment, view);
   const more =
@@ -119,6 +125,7 @@ export function useContactNext({
           onAction,
           onOpenEmail,
           notNow,
+          setAside,
         }),
       ],
       about: move.evidence.map((item) => item.id),
@@ -196,13 +203,14 @@ function momentStep(
     onAction,
     onOpenEmail,
     notNow,
+    setAside,
   }: Readonly<{
     onAction: (action: ContactMomentAction) => void;
     onOpenEmail?: (activityId: string) => void;
     notNow: ReturnType<typeof useMomentSetAside>;
+    setAside: ReturnType<typeof useSetAsideWords>;
   }>,
 ): FocusStep {
-  const { t } = words;
   const late = owedLateness(moment, view, words.zone, words);
   const defer = notNow.deferOf(moment);
   return {
@@ -225,13 +233,7 @@ function momentStep(
     snooze:
       moment.may_be_done || moment.rule === "privacy_notice_due"
         ? undefined
-        : {
-            onSnooze: defer.onDefer,
-            pending: defer.pending,
-            // The dismissal holds until the card's evidence changes, not to
-            // a date, so it is no snooze.
-            label: t("worklist.disposition.verb.notNow"),
-          },
+        : setAsideSnooze(defer, setAside),
   };
 }
 

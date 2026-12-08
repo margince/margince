@@ -32,7 +32,11 @@ import {
   layoutOf,
   MAX_CARDS,
 } from "./reporting.layout";
-import type { ReportingReport, ReportingSelection } from "./reporting.model";
+import {
+  REPORT_NAME_CHARACTERS,
+  type ReportingReport,
+  type ReportingSelection,
+} from "./reporting.model";
 import { unsaveable } from "./reporting.save";
 import { selectionWithProposal } from "./reporting.setupapply";
 import {
@@ -187,7 +191,7 @@ export function CustomReportDrawer({
                   setName(event.target.value);
                   faults.edited("name");
                 }}
-                maxLength={160}
+                maxLength={REPORT_NAME_CHARACTERS}
               />
             )}
           </Field>

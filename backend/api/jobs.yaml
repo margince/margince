@@ -1421,7 +1421,10 @@ kinds:
       stored_object_reap takes. It is the only way out for a draft whose
       anchor was deleted or fell out of its author's scope — reading one
       answers not found, so nobody can find it to discard it — and a draft
-      holds a subject's address and the words written to them.
+      holds a subject's address and the words written to them. The same pass
+      deletes a chat screenshot held for a capture that nobody filed or
+      discarded within a day: a reload loses the capture, so nobody else
+      would ever remove it.
 
   oauth_client_unused_sweep:
     role: worker
@@ -2306,6 +2309,13 @@ kinds:
       every thirty seconds, so the tick is the real retry — and because the
       insert dedupes over retryable, a longer ladder would suppress those ticks
       and stop the connection being polled at all.
+    fault:
+      nil_after_logging: >-
+        The one logged failure is the poll-time stamp, written before the batch
+        is stored. The poll itself has not failed, so the job goes on to store
+        the batch. The health-write error is logged, and the next due poll,
+        thirty seconds on, stamps the time again. A bot whose stamp goes stale
+        shows as stopped on its connection row.
 
   telegram_poll_sweep:
     role: dispatcher

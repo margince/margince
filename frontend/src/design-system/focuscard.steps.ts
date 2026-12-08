@@ -38,6 +38,8 @@ export type FocusSnooze = Readonly<{
   pending?: boolean;
   // Names what the deferral does where it is no snooze to a date.
   label?: string;
+  // Who it hides the move from, said on hover and focus.
+  hint?: string;
 }>;
 
 /** One candidate for the next-step slot, with the verbs that settle it. */

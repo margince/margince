@@ -15,7 +15,7 @@ import { DataTable } from "../../design-system/datatable";
 import { DateInput, type ISODate } from "../../design-system/dateinput";
 import { useSettledValue } from "../../design-system/debouncedsearch";
 import { EmailReference } from "../../design-system/emailreference";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
@@ -197,12 +197,12 @@ export function HeldThreads() {
           onClear={() => setParams(withoutCaptureContact(params))}
         />
       )}
-      {held.isError && !contactRefused && (
-        <ErrorLine
+      {!contactRefused && (
+        <WriteRefused
+          titleKey="heldThreads.notLoaded"
           error={held.error}
           actions={
             <Button
-              variant="link"
               pending={held.isRefetching}
               onClick={() => void held.refetch()}
             >
@@ -267,19 +267,27 @@ function ContactFilter({
   onClear,
 }: Readonly<{ contactId: string; refused: boolean; onClear: () => void }>) {
   const t = useT();
+  const clear = (
+    <Button variant="link" onClick={onClear}>
+      {t("heldThreads.allThreads")}
+    </Button>
+  );
+  if (refused) {
+    return (
+      <WriteRefused
+        titleKey="heldThreads.contactNotLoaded"
+        message={t("heldThreads.contactUnavailable")}
+        actions={clear}
+      />
+    );
+  }
   return (
     <div className="held-threads-contact">
-      {refused ? (
-        <ErrorLine>{t("heldThreads.contactUnavailable")}</ErrorLine>
-      ) : (
-        <span>
-          {t("heldThreads.withContact")}{" "}
-          <EntityRef kind="contact" id={contactId} newTab />
-        </span>
-      )}
-      <Button variant="link" onClick={onClear}>
-        {t("heldThreads.allThreads")}
-      </Button>
+      <span>
+        {t("heldThreads.withContact")}{" "}
+        <EntityRef kind="contact" id={contactId} newTab />
+      </span>
+      {clear}
     </div>
   );
 }

@@ -188,6 +188,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `idx_activity_calendar_sends`: `btree (calendar_uid, occurred_at DESC, id) WHERE ((calendar_uid IS NOT NULL) AND (kind = 'email'))`
 - `idx_activity_channel_thread`: `btree (channel_provider, thread_key) WHERE (channel_provider IS NOT NULL)`
 - `idx_activity_counterparty_email`: `btree (counterparty_email) WHERE (counterparty_email IS NOT NULL)`
+- `idx_activity_declined`: `btree (capture_label_declined_at) WHERE (capture_label_declined_at IS NOT NULL)`
 - `idx_activity_direction_page`: `btree (direction, occurred_at DESC, id DESC) WHERE ((direction IS NOT NULL) AND (archived_at IS NULL))`
 - `idx_activity_kind`: `btree (kind, occurred_at DESC) WHERE (archived_at IS NULL)`
 - `idx_activity_labeled`: `btree (capture_labeled_at) WHERE (capture_labeled_at IS NOT NULL)`
@@ -428,6 +429,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `idx_alink_company`: `btree (company_id) WHERE (company_id IS NOT NULL)`
 - `idx_alink_contact`: `btree (contact_id) WHERE (contact_id IS NOT NULL)`
 - `idx_alink_deal`: `btree (deal_id) WHERE (deal_id IS NOT NULL)`
+- `idx_alink_deal_judged`: `btree (deal_id, activity_id) WHERE (deal_relevance = ANY (ARRAY['unrelated', 'uncertain']))`
 - `idx_alink_lead`: `btree (lead_id) WHERE (lead_id IS NOT NULL)`
 - `idx_alink_project`: `btree (project_id) WHERE (project_id IS NOT NULL)`
 - `idx_alink_work_given_by`: `btree (work_given_by) WHERE (work_given_by IS NOT NULL)`
@@ -1035,6 +1037,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `attachment_pkey`: `unique, btree (id)`
 - `attachment_supersedes_ix`: `btree (supersedes_id) WHERE (supersedes_id IS NOT NULL)`
 - `idx_attachment_entity`: `btree (entity_type, entity_id) WHERE (archived_at IS NULL)`
+- `idx_attachment_held_chat`: `btree (created_at) WHERE (source = 'chat_capture_held')`
 - `idx_attachment_held_copy`: `btree (checksum, byte_size) WHERE ((checksum IS NOT NULL) AND (NOT bytes_withheld))`
 - `idx_attachment_owner_activity`: `btree (owner_activity_id) WHERE (owner_activity_id IS NOT NULL)`
 - `idx_attachment_owner_company`: `btree (owner_company_id) WHERE (owner_company_id IS NOT NULL)`
@@ -1494,7 +1497,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## transcript_read
 
-13 columns · primary key `(id)` · referenced by 1 foreign key
+12 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1505,7 +1508,6 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `finished_at` | `timestamp with time zone` |  |  |
 | `line_count` | `integer`, default `0` | yes |  |
 | `outcome` | `jsonb` |  |  |
-| `proposal_ids` | `uuid[]`, default `'{}'::uuid[]` | yes |  |
 | `requested_by` | `text` | yes |  |
 | `started_at` | `timestamp with time zone` |  |  |
 | `status` | `text`, default `'queued'::text` | yes | One of `queued`, `running`, `done`, `failed`. |

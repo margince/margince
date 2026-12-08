@@ -64,6 +64,7 @@ describe("a project's signals", () => {
         won_deal_value: { amount_minor: 0, currency: "EUR" },
         open_commitments: 0,
         activity_count: 0,
+        last_activity_at: null,
       },
     });
     expect(projectFocusSignals(empty, undefined, ctx)).toEqual([]);

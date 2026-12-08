@@ -13,6 +13,7 @@ import {
   PRIMARY_PHONE,
   taskFromCall,
 } from "./mockapi/calls";
+import { contact360, jonas } from "./mockapi/records";
 import { expectShellRendered } from "./screens";
 import { anna, mockApi, servePrincipal } from "./seed";
 import { openSharedLinks, SHARED_LINK_ROWS } from "./sharedlinks";
@@ -122,6 +123,59 @@ test.describe("the contact's access panel, open", () => {
       await page.keyboard.press("Escape");
       await expect(panel).toBeHidden();
       await expect(chip).toBeFocused();
+    });
+  }
+});
+
+// J and K move a focus ring through the rows, and Enter opens one. On the
+// record they walk the list it came from, and Back still leads to that list.
+test.describe("a record list worked from the keyboard alone", () => {
+  const schemes: readonly ("light" | "dark")[] = ["light", "dark"];
+  for (const colorScheme of schemes) {
+    test(`rows, then records, with no AA violations (${colorScheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.route(/\/v1\/contacts(\?.*)?$/, (route) =>
+        route.fulfill({
+          json: {
+            data: [anna, jonas],
+            page: { next_cursor: null, has_more: false, total: 2 },
+          },
+        }),
+      );
+      // The shared 360 answers Anna for any id; Jonas's page needs his own.
+      await page.route("**/contacts/p-jonas/360", (route) =>
+        route.fulfill({ json: { ...contact360, contact: jonas } }),
+      );
+      await page.goto("/#/contacts");
+      const annaRow = page.getByRole("row", { name: /Anna Weber/ });
+      const jonasRow = page.getByRole("row", { name: /Jonas Weiß/ });
+      await expect(jonasRow).toBeVisible();
+
+      await page.keyboard.press("j");
+      await expect(annaRow).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(jonasRow).toBeFocused();
+      await expect(jonasRow).toHaveCSS("outline-style", "solid");
+      await expectNoAaViolations(page, `contacts rows (${colorScheme})`);
+
+      await page.keyboard.press("k");
+      await page.keyboard.press("Enter");
+      const heading = (name: string) =>
+        page.getByRole("heading", { level: 1, name, exact: true });
+      await expect(heading("Anna Weber")).toBeVisible();
+      await page.keyboard.press("j");
+      await expect(page).toHaveURL(/#\/contacts\/p-jonas$/);
+      await expect(heading("Jonas Weiß")).toBeVisible();
+      await expectNoAaViolations(page, `contacts/p-jonas (${colorScheme})`);
+      await page.keyboard.press("j");
+      await expect(page).toHaveURL(/#\/contacts\/p-jonas$/);
+      await page.keyboard.press("k");
+      await expect(heading("Anna Weber")).toBeVisible();
+
+      await page.goBack();
+      await expect(page).toHaveURL(/#\/contacts(\?|$)/);
     });
   }
 });

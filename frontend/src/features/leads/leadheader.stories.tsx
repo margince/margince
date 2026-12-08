@@ -54,18 +54,13 @@ function head(over: Partial<Lead> = {}) {
   );
 }
 
-/** A lead being worked: the accent pill says somebody has written to them. */
+/** A lead being worked: somebody has written to them, and the pill stays quiet. */
 export const Contacted: Story = { render: () => head() };
 
-/** Answered — the one status that is good news, in the success tone. */
+/** Answered: the move is the rep's, so the pill takes the attention look and its dot. */
 export const Engaged: Story = { render: () => head({ status: "engaged" }) };
 
-/**
- * A closed lead. Promoted and disqualified are both terminal, so both read in
- * the warning tone: the pill has to agree with the band and the readings tile
- * about what a closed lead looks like, and the thing to check is that the two
- * pills still read as a pair rather than as one status and one shout.
- */
+/** A closed lead: promoted reads as done, disqualified as a quiet result. */
 export const Promoted: Story = { render: () => head({ status: "promoted" }) };
 
 export const Disqualified: Story = {

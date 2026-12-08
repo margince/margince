@@ -24,6 +24,7 @@ import (
 )
 
 func TestAnEditCommittedWhileTheProjectArchiveWaitsKeepsTheProject(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	admin := e.Admin()
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Archive Race GmbH", nil))
@@ -84,6 +85,7 @@ func waitForALockWaiter(t *testing.T) {
 // REST creates a project on a company its caller may read and not change.
 // The import's test run and its commit take the same company.
 func TestAProjectMayBeCreatedOnACompanyThatIsOnlyReadable(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Read Only AG", nil))
 	objects := maps.Clone(AdminPerms.Objects)

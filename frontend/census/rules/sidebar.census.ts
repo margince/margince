@@ -42,6 +42,7 @@ const introductionPath = join(srcDir, "design-system", "introduction.mdx");
 const PROPER_NOUNS = new Map([
   ["Margince", "the product's name"],
   ["LinkedIn", "the company's name"],
+  ["WhatsApp", "the messaging service's name"],
   ["OAuth", "the protocol, as its specification spells it"],
   ["vCard", "the RFC 6350 format, whose name starts lowercase"],
   ["Shortlist", "a product noun the copy capitalises: Add to Shortlist"],

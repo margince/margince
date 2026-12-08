@@ -15,9 +15,13 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -43,11 +47,15 @@ func writeArm(p principal.Principal, table string) string {
 // seat moved between the two.
 func TestAReadSeatReachesNoWriteGrant(t *testing.T) {
 	for _, table := range []string{"contact", "company", "deal", "lead", "project"} {
-		reader := human(principal.RowScopeTeam)
-		reader.SeatType = principal.SeatRead
-		if sql := writeArm(reader, table); strings.Contains(sql, "record_grant") {
-			t.Errorf("a read seat's %s write arm still counts a record_grant, so a share written "+
-				"before the downgrade still confers write: %s", table, sql)
+		// The whole rendered predicate, owner-private narrowing included: at
+		// row_scope=all the narrowing is the only arm left on a private contact.
+		for _, scope := range []principal.RowScope{principal.RowScopeTeam, principal.RowScopeAll} {
+			reader := human(scope)
+			reader.SeatType = principal.SeatRead
+			if sql := writeArm(reader, table); strings.Contains(sql, "record_grant") {
+				t.Errorf("a read seat's %s write arm at row_scope=%s still counts a record_grant, so a "+
+					"share written before the downgrade still confers write: %s", table, scope, sql)
+			}
 		}
 
 		writer := human(principal.RowScopeTeam)
@@ -111,7 +119,7 @@ func TestTheWriteProbeDecidesWhatItCanBeforeItQueries(t *testing.T) {
 	id := ids.NewV7()
 
 	t.Run("an unbounded actor needs no grant", func(t *testing.T) {
-		if err := ensureWriteAuthority(as(human(principal.RowScopeAll)), nil, "contact", id); err != nil {
+		if err := ensureWriteAuthority(as(human(principal.RowScopeAll)), nil, "deal", id); err != nil {
 			t.Errorf("row_scope=all refused a write it already holds every row for: %v", err)
 		}
 	})
@@ -146,14 +154,27 @@ func TestEveryGrantIsProbedBeforeItIsGranted(t *testing.T) {
 		t.Error("a grant on a non-shareable record type was accepted")
 	}
 
-	// An unbounded caller may change any row, so there is nothing for the probe
-	// to find and it short-circuits before the transaction is touched. This is
-	// the one caller that still needs no query — and it is what keeps the
-	// legitimate path (an admin extending or re-opening somebody's share) free
-	// of a round trip.
+	// An unbounded caller may change any row of a table capture privacy does
+	// not narrow, so the probe short-circuits before the transaction is touched.
 	unbounded := principal.WithActor(context.Background(), human(principal.RowScopeAll))
-	if err := EnsureCanGrant(unbounded, nil, "contact", id); err != nil {
-		t.Errorf("an unbounded caller sharing a contact → %v, want allowed without a probe", err)
+	if err := EnsureCanGrant(unbounded, nil, "deal", id); err != nil {
+		t.Errorf("an unbounded caller sharing a deal → %v, want allowed without a probe", err)
+	}
+
+	// On a capture-private table the same caller still faces the row. An admin
+	// who sees a colleague's private contact only through a read share may not
+	// grant or change it.
+	for _, table := range []string{"contact", "company"} {
+		for name, probe := range map[string]func(context.Context, pgx.Tx, string, ids.UUID) error{
+			"EnsureCanGrant": EnsureCanGrant, "ensureWriteAuthority": ensureWriteAuthority,
+		} {
+			tx := &refusingTx{}
+			err := probe(unbounded, tx, table, id)
+			if !errors.Is(err, apperrors.ErrPermissionDenied) || len(tx.asked) != 1 {
+				t.Errorf("%s on a %s at row_scope=all → %v after %d queries, want 403 after the row check",
+					name, table, err, len(tx.asked))
+			}
+		}
 	}
 
 	// A bounded caller gets no such exemption at ANY access level. There is no

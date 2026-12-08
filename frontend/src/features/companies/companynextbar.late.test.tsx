@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { CompanyZoneProvider } from "../../lib/companyzone";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
 import { CompanyFocusCard } from "./companyfocus";
@@ -99,6 +100,49 @@ describe("the Focus card's late promise", () => {
     expect(screen.getAllByText(/Due 2 days ago and still open\./)).toHaveLength(
       1,
     );
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("the Focus card's task with only a date", () => {
+  // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
+  const dueThirdInBerlin: Company360 = {
+    ...VIEW,
+    as_of: "2026-12-04T00:30:00Z",
+    moment: undefined,
+    next_steps: {
+      data: [
+        {
+          activity_id: "t-1",
+          subject: "Send the contract",
+          due_at: "2026-12-03T22:59:59Z",
+          due_has_time: false,
+          overdue: true,
+        },
+      ],
+      page: { has_more: false, next_cursor: null },
+    },
+  };
+
+  it("names the company's day it is due beside the days it is late", () => {
+    installFetchStub({ "GET /me": meRoute({}) });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider initial="en">
+          <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
+            <CompanyZoneProvider zone="Europe/Berlin">
+              <CompanyFocusCard
+                view={dueThirdInBerlin}
+                onOpenTab={() => {}}
+                onOpenTasks={() => {}}
+              />
+            </CompanyZoneProvider>
+          </ViewerZoneProvider>
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/Due 3 Dec/)).toBeTruthy();
+    expect(screen.getByText("1 day late")).toBeTruthy();
     vi.unstubAllGlobals();
   });
 });

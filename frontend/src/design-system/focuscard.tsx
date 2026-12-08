@@ -6,6 +6,19 @@ import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Badge, Button } from "./atoms";
 import { ExpanderChevron } from "./disclosure";
+import { useFoldBody } from "./focuscard.fold";
+import {
+  FOCUS_SIGNAL_LIMIT,
+  type FocusEvidence,
+  type FocusGlance,
+  type FocusMore,
+  type FocusSignal,
+  type FocusSnooze,
+  type FocusStatus,
+  type FocusStep,
+  quotedAlready,
+  rankFocusSteps,
+} from "./focuscard.steps";
 import { Heading } from "./heading";
 import { useLineClamped } from "./lineclamp";
 import { Panel } from "./panel";
@@ -18,18 +31,7 @@ import {
 } from "./readingtone";
 import { StatCard } from "./statcard";
 import { StatStrip } from "./statstrip";
-import {
-  FOCUS_SIGNAL_LIMIT,
-  type FocusEvidence,
-  type FocusGlance,
-  type FocusMore,
-  type FocusSignal,
-  type FocusStatus,
-  type FocusStep,
-  quotedAlready,
-  rankFocusSteps,
-} from "./focuscard.steps";
-import { useFoldBody } from "./focuscard.fold";
+import { useTooltip } from "./tooltip";
 import "./focuscard.css";
 
 type ToneVars = CSSProperties & Record<`--${string}`, string>;
@@ -106,7 +108,9 @@ export function FocusCard({
           <StatusLine
             status={status}
             modelSources={modelSources}
-            receipts={quotedAlready(evidence, receiptIds) ? undefined : receipts}
+            receipts={
+              quotedAlready(evidence, receiptIds) ? undefined : receipts
+            }
             id={headId}
           />
           {details && (
@@ -191,7 +195,7 @@ function StatusLine({
         <span className="focus-card-updated">{status.updated}</span>
       ) : null}
       {modelSources === undefined ? null : (
-        <Badge tone="ai">
+        <Badge job="count" tone="ai">
           {plural("standing.sources.model", modelSources, {
             count: formatNumber(modelSources, locale),
           })}
@@ -342,7 +346,9 @@ function StepBody({
         <p className={lead ? "focus-card-move" : "focus-card-row-title"}>
           <span>{step.title}</span>
           {step.late && (
-            <Badge tone={badgeTone(step.late.tone)}>{step.late.label}</Badge>
+            <Badge job="status" tone={badgeTone(step.late.tone)}>
+              {step.late.label}
+            </Badge>
           )}
         </p>
         {step.detail && (
@@ -393,17 +399,40 @@ function StepVerbs({
       {statement ? <p className="focus-card-statement">{statement}</p> : null}
       {open}
       {action}
-      {snooze && (
-        <Button
-          variant="ghost"
-          onClick={snooze.onSnooze}
-          pending={snooze.pending}
-        >
-          {snooze.label ?? t("standing.next.snooze")}
-        </Button>
-      )}
+      {snooze &&
+        (snooze.hint ? (
+          <HintedSnooze snooze={snooze} hint={snooze.hint} />
+        ) : (
+          <Button
+            variant="ghost"
+            onClick={snooze.onSnooze}
+            pending={snooze.pending}
+          >
+            {snooze.label ?? t("standing.next.snooze")}
+          </Button>
+        ))}
       {counted && <MoreTasks more={counted} />}
     </div>
+  );
+}
+
+function HintedSnooze({
+  snooze,
+  hint,
+}: Readonly<{ snooze: FocusSnooze; hint: string }>) {
+  const t = useT();
+  const { ref, trigger, tip } = useTooltip<HTMLButtonElement>(hint);
+  return (
+    <Button
+      ref={ref}
+      variant="ghost"
+      onClick={snooze.onSnooze}
+      pending={snooze.pending}
+      {...trigger}
+    >
+      {snooze.label ?? t("standing.next.snooze")}
+      {tip}
+    </Button>
   );
 }
 
@@ -413,7 +442,9 @@ function EvidenceLine({ evidence }: Readonly<{ evidence: FocusEvidence }>) {
     <div className="focus-card-evidence">
       <p className="focus-card-evidence-head">
         {evidence.byMargince && (
-          <Badge tone="ai">{t("agentJob.margince")}</Badge>
+          <Badge job="category" tone="ai">
+            {t("agentJob.margince")}
+          </Badge>
         )}
         {evidence.head ? <span>{evidence.head}</span> : null}
         {evidence.onOpen && (

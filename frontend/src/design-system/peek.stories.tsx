@@ -96,7 +96,11 @@ export const OneRecordCard: Story = {
             lead: <Avatar name="FPT IS" identity="fpt" />,
             title: "FPT IS",
             href: "#/companies/fpt",
-            right: <Badge wrap>Customer</Badge>,
+            right: (
+              <Badge job="category" wrap>
+                Customer
+              </Badge>
+            ),
           },
         ],
       }}

@@ -619,6 +619,10 @@ func (stubs) PreviewReportingReportAsRole(w nethttp.ResponseWriter, r *nethttp.R
 	httperr.NotImplemented(w, r, "PreviewReportingReportAsRole")
 }
 
+func (stubs) RestoreReportingReport(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "RestoreReportingReport")
+}
+
 func (stubs) ListReportingReportRevisions(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "ListReportingReportRevisions")
 }
@@ -793,6 +797,14 @@ func (stubs) DeleteAttachment(w nethttp.ResponseWriter, r *nethttp.Request, id c
 
 func (stubs) DownloadAttachment(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "DownloadAttachment")
+}
+
+func (stubs) DetachAttachmentFromContract(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "DetachAttachmentFromContract")
+}
+
+func (stubs) FileAttachmentOnContract(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "FileAttachmentOnContract")
 }
 
 func (stubs) GetAttachmentExtraction(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.GetAttachmentExtractionParams) {
@@ -1171,12 +1183,36 @@ func (stubs) CreateWhatsAppConnection(w nethttp.ResponseWriter, r *nethttp.Reque
 	httperr.NotImplemented(w, r, "CreateWhatsAppConnection")
 }
 
+func (stubs) LookupWhatsAppPhoneNumbers(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "LookupWhatsAppPhoneNumbers")
+}
+
+func (stubs) StartWhatsAppSignup(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "StartWhatsAppSignup")
+}
+
+func (stubs) WhatsAppSignupCallback(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.WhatsAppSignupCallbackParams) {
+	httperr.NotImplemented(w, r, "WhatsAppSignupCallback")
+}
+
+func (stubs) CompleteWhatsAppSignup(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "CompleteWhatsAppSignup")
+}
+
+func (stubs) ListWhatsAppSignupNumbers(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ListWhatsAppSignupNumbers")
+}
+
 func (stubs) DisconnectWhatsAppConnection(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "DisconnectWhatsAppConnection")
 }
 
 func (stubs) UpdateWhatsAppConnectionCredentials(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateWhatsAppConnectionCredentials")
+}
+
+func (stubs) CheckWhatsAppConnectionSetup(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "CheckWhatsAppConnectionSetup")
 }
 
 func (stubs) GetWhatsAppConnectionVerification(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
@@ -1219,8 +1255,16 @@ func (stubs) UpdateBusinessChatCapture(w nethttp.ResponseWriter, r *nethttp.Requ
 	httperr.NotImplemented(w, r, "UpdateBusinessChatCapture")
 }
 
+func (stubs) SetChannelConnectionLegalEntity(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "SetChannelConnectionLegalEntity")
+}
+
 func (stubs) RetryChatConnectionEvents(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "RetryChatConnectionEvents")
+}
+
+func (stubs) CheckTelegramBotSetup(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "CheckTelegramBotSetup")
 }
 
 func (stubs) ReceiveDispactChannelEvent(w nethttp.ResponseWriter, r *nethttp.Request) {
@@ -1477,6 +1521,10 @@ func (stubs) UpdateCompanyFact(w nethttp.ResponseWriter, r *nethttp.Request, id 
 
 func (stubs) ConfirmCompanyFact(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, factKey crmcontracts.FactKey, params crmcontracts.ConfirmCompanyFactParams) {
 	httperr.NotImplemented(w, r, "ConfirmCompanyFact")
+}
+
+func (stubs) ListCompanyFinanceMatches(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "ListCompanyFinanceMatches")
 }
 
 func (stubs) GetCompanyFinanceSummary(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
@@ -2553,6 +2601,14 @@ func (stubs) UnlinkFinanceSourceCustomer(w nethttp.ResponseWriter, r *nethttp.Re
 
 func (stubs) LinkFinanceSourceCustomer(w nethttp.ResponseWriter, r *nethttp.Request, externalId string) {
 	httperr.NotImplemented(w, r, "LinkFinanceSourceCustomer")
+}
+
+func (stubs) ListFinanceCustomerMatches(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListFinanceCustomerMatchesParams) {
+	httperr.NotImplemented(w, r, "ListFinanceCustomerMatches")
+}
+
+func (stubs) ConfirmFinanceCustomerMatches(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ConfirmFinanceCustomerMatches")
 }
 
 func (stubs) SyncFinanceSource(w nethttp.ResponseWriter, r *nethttp.Request) {
@@ -4289,6 +4345,10 @@ func (stubs) DisconnectSharedMailbox(w nethttp.ResponseWriter, r *nethttp.Reques
 
 func (stubs) StartSharedMailboxHistoryImport(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "StartSharedMailboxHistoryImport")
+}
+
+func (stubs) PreviewSharedMailboxHistoryImport(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "PreviewSharedMailboxHistoryImport")
 }
 
 func (stubs) ListSignals(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListSignalsParams) {

@@ -198,6 +198,7 @@ func (f *reportingBusinessFixture) selection() crmcontracts.ReportingSelection {
 }
 
 func TestReportingBusinessFixtureReconcilesEveryChartWithItsEvidence(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	selection := f.selection()
 	result, err := f.service.Evaluate(f.human, selection)
@@ -258,6 +259,7 @@ func TestReportingBusinessFixtureReconcilesEveryChartWithItsEvidence(t *testing.
 }
 
 func TestReportingPresetsAnswerEveryMetricTheyAskOnAPopulatedFixture(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	actor, ok := principal.Actor(f.human)
 	if !ok {
@@ -302,6 +304,7 @@ func TestReportingPresetsAnswerEveryMetricTheyAskOnAPopulatedFixture(t *testing.
 }
 
 func TestSearchWonDealsUsesTheReportingCountAndTheMembersScope(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	selection := f.selection()
 	selection.PipelineId = nil
@@ -399,6 +402,7 @@ func TestSearchWonDealsUsesTheReportingCountAndTheMembersScope(t *testing.T) {
 }
 
 func TestANameOnlyCSVContactLandsWithAChannelWarning(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := importAdmin(e)
 	runs := migration.NewRunStore(e.DB())
@@ -439,6 +443,7 @@ func TestANameOnlyCSVContactLandsWithAChannelWarning(t *testing.T) {
 }
 
 func TestSearchRecordsPreserveTheQueryToolsHydratedResults(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	server := Server{toolRegistry: f.env.toolRegistry()}
 	plan, err := searchplan.Admit(searchplan.Plan{Engine: "records", Arguments: `{"plan":{"version":"v1","target":"deal","where":[{"field":"status","op":"eq","value":"open"},{"field":"currency","op":"eq","value":"EUR"},{"field":"amount_minor","op":"gt","value":50000},{"field":"expected_close_date","op":"gte","value":"2026-09-01"},{"field":"expected_close_date","op":"lt","value":"2026-10-01"}]}}`}, "Which deals close this month over EUR 50k?", `{"context":{"base_currency":"EUR"}}`)
@@ -472,6 +477,7 @@ func TestSearchRecordsPreserveTheQueryToolsHydratedResults(t *testing.T) {
 }
 
 func TestSearchAnalyticsUsesTheExistingQueryAndAnswerLabels(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	handler := newAnalyticsQueryHandlers(InstallationDB(f.env.Pool), analyticsquery.DefaultFloor, nil)
 	server := Server{analyticsQueryHandlers: handler}
@@ -504,5 +510,69 @@ func TestSearchAnalyticsUsesTheExistingQueryAndAnswerLabels(t *testing.T) {
 	}
 	if len(rows) != 1 || rows[0].Deals != len(f.open) {
 		t.Fatalf("count=%s, want %d open deals", raw, len(f.open))
+	}
+}
+
+func TestAnArchivedPipelineThatHoldsDealsKeepsEveryPipelineFromReadingAsTheLiveOne(t *testing.T) {
+	t.Parallel()
+	f := reportingBusiness(t)
+	selection := f.selection()
+	selection.PipelineId = nil
+	selection.Metrics = []crmcontracts.ReportingMetricID{"open_pipeline"}
+	selection.Blocks = []crmcontracts.ReportingBlockKind{"stage_distribution"}
+	stageChart := func() (crmcontracts.ReportingEvaluation, crmcontracts.ReportingChart) {
+		t.Helper()
+		result, err := f.service.Evaluate(f.human, selection)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, chart := range result.Charts {
+			if chart.Kind == "stage_distribution" {
+				return result, chart
+			}
+		}
+		t.Fatalf("no stage chart in %+v", result.Charts)
+		return result, crmcontracts.ReportingChart{}
+	}
+
+	result, chart := stageChart()
+	if result.Context.OnlyLivePipeline == nil || chart.Coverage.Status != "ok" || len(chart.Points) == 0 {
+		t.Fatalf("with one live pipeline the stage chart answered %+v over %+v", chart.Coverage, result.Context.OnlyLivePipeline)
+	}
+
+	archived := f.env.seedID(t, `INSERT INTO pipeline (id, name, is_default, position, archived_at) VALUES ($1, 'Old', false, 1, now())`)
+	stage := f.env.seedID(t, `INSERT INTO stage(id,pipeline_id,name,position,semantic,win_probability) VALUES($1,$2,'Old stage',1,'open',20)`, archived)
+	f.env.seedID(t, `INSERT INTO deal (id, name, pipeline_id, stage_id, owner_id, amount_minor, currency, expected_close_date, source, captured_by)
+		VALUES ($1, 'Stranded', $2, $3, $4, 9900000, 'EUR', (now() + interval '30 days')::date, 'manual', 'human:x')`, archived, stage, f.env.Rep1)
+	result, chart = stageChart()
+	if result.Context.OnlyLivePipeline != nil || chart.Coverage.Status != crmcontracts.ReportingStatusChoosePipeline || len(chart.Points) != 0 {
+		t.Fatalf("an archived pipeline holding a deal still let every pipeline read as the live one: %+v over %+v", chart.Coverage, result.Context.OnlyLivePipeline)
+	}
+}
+
+func TestASeatThatMayNotArchiveAReportMayNotRestoreIt(t *testing.T) {
+	t.Parallel()
+	f := reportingBusiness(t)
+	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Archived by an admin", Audience: "workspace", Selection: f.selection()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.ArchiveReport(f.human, ids.UUID(report.Id)); err != nil {
+		t.Fatal(err)
+	}
+	actor, _ := principal.Actor(f.human)
+	objects := map[string]principal.ObjectGrant{}
+	maps.Copy(objects, actor.Permissions.Objects)
+	grant := objects["report_definition"]
+	grant.Delete = false
+	objects["report_definition"] = grant
+	actor.Permissions.Objects = objects
+	editor := principal.WithActor(f.human, actor)
+
+	if _, err := f.service.RestoreReport(editor, ids.UUID(report.Id)); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("an update-only seat restoring an archived report got %v, want permission denied", err)
+	}
+	if restored, err := f.service.RestoreReport(f.human, ids.UUID(report.Id)); err != nil || restored.ArchivedAt != nil {
+		t.Fatalf("the seat that may archive could not restore: %+v %v", restored, err)
 	}
 }

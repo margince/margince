@@ -157,7 +157,7 @@ func TestAFirstTimeAttendeeIsFlaggedInTheProse(t *testing.T) {
 	if len(attendees.Sentences) != 1 {
 		t.Fatalf("got %d attendee lines, want one", len(attendees.Sentences))
 	}
-	const want = "Ana Roth, CFO, economic buyer — first time you are meeting them."
+	const want = "Ana Roth, CFO, economic buyer: first time you are meeting them."
 	if attendees.Sentences[0].Text != want {
 		t.Errorf("attendee line is %q, want %q", attendees.Sentences[0].Text, want)
 	}
@@ -170,7 +170,7 @@ func TestTheGoalIsTheOpenQuestionWhenNothingOfOursIsOverdue(t *testing.T) {
 	in := fullInput()
 	in.Commitments[0].DueAt = new(at(18))
 	in.Commitments = append(in.Commitments, ClaimIn{
-		ContactName: "Ana Roth", Kind: kindOpenQuestion, Body: "who signs the DPA",
+		ContactName: "Ana Roth", StatedBy: "Ana Roth", Kind: kindOpenQuestion, Body: "who signs the DPA",
 		Status: statusOpen, SourceID: activityID,
 	})
 	goal := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindGoal)

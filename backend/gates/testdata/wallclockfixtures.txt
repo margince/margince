@@ -215,7 +215,7 @@ internal/compose/integration/report_projectkeys_integration_test.go 5
 internal/compose/integration/reviewclose_integration_test.go 1
 internal/compose/integration/reviewcontext_integration_test.go 7
 internal/compose/integration/scheduledreviewlink_integration_test.go 2
-internal/compose/integration/scheduledsend_integration_test.go 19
+internal/compose/integration/scheduledsend_integration_test.go 18
 internal/compose/integration/scheduledsendagent_integration_test.go 3
 internal/compose/integration/scheduledsendfire_refusal_integration_test.go 9
 internal/compose/integration/scheduledsendorigin_integration_test.go 1
@@ -303,7 +303,6 @@ internal/compose/strengthdates/zonemove_integration_test.go 2
 internal/compose/systemhealthcost_bench_test.go 1
 internal/compose/systemreminder_integration_test.go 8
 internal/compose/tagscout_integration_test.go 18
-internal/compose/tasklistorder_integration_test.go 6
 internal/compose/transcriptpropose_integration_test.go 2
 internal/compose/undoabilityagreement_integration_test.go 1
 internal/compose/unsetstakeholderrole_integration_test.go 2
@@ -415,8 +414,7 @@ internal/modules/contacts/geocode_test.go 1
 internal/modules/contacts/leadconstraints_integration_test.go 2
 internal/modules/contacts/leadladder_integration_test.go 2
 internal/modules/contacts/leadreopen_integration_test.go 2
-internal/modules/contacts/leadsla_integration_test.go 17
-internal/modules/contacts/leadsla_test.go 1
+internal/modules/contacts/leadsla_integration_test.go 15
 internal/modules/contacts/leadworkqueue_test.go 1
 internal/modules/contacts/nudgedismissal_integration_test.go 6
 internal/modules/contacts/occurrenceimage_integration_test.go 1
@@ -451,6 +449,7 @@ internal/platform/jobs/stats_integration_test.go 17
 internal/platform/jobs/sweepinflight_integration_test.go 2
 internal/platform/storedobjects/storedobjects_integration_test.go 2
 internal/platform/testdb/roundtrips.go 1
+internal/platform/testdb/testdatabase.go 2
 internal/shared/kernel/events/events_test.go 1
 internal/shared/kernel/relstrength/relstrength_test.go 4
 migrations/capturedmailanswersnotice_integration_test.go 2

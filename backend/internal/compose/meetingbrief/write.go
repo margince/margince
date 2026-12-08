@@ -49,6 +49,9 @@ func (s *Service) write(ctx context.Context, in Input) writtenBrief {
 	)
 	both.Add(2)
 	lane, _ := ai.ReadLane(ctx, s.lane)
+	if skipsModel(ctx) {
+		lane = nil
+	}
 	go func() {
 		defer both.Done()
 		// A panic in a goroutine takes the PROCESS down, not the request. The
@@ -75,4 +78,17 @@ func (s *Service) write(ctx context.Context, in Input) writtenBrief {
 	}()
 	both.Wait()
 	return out
+}
+
+type withoutModelKey struct{}
+
+// WithoutModel asks for the brief the records alone write, so a surface can
+// show it at once while the model's version is still being written.
+func WithoutModel(ctx context.Context) context.Context {
+	return context.WithValue(ctx, withoutModelKey{}, true)
+}
+
+func skipsModel(ctx context.Context) bool {
+	skip, ok := ctx.Value(withoutModelKey{}).(bool)
+	return ok && skip
 }

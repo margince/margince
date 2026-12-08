@@ -38,18 +38,18 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `PATCH /contacts/{id}` | updateContact | Update a contact (partial). | Change records | at once |
 | `DELETE /contacts/{id}` | archiveContact | Archive (soft-delete) a contact. | Change records | at once |
 | `POST /contacts/{id}/merge` | mergeContact | Merge this contact into a target (non-lossy). | Change records | at once |
-| `GET /contacts/{id}/360` | getContact360 | The whole contact record page in one round trip — identity, employments, buying roles, strength, who-knows-them, timeline, consent, provenance. | Read records | at once |
-| `POST /contacts/{id}/view-ack` | acknowledgeContactView | Record that the user has now seen this contact — the baseline `since_last_visit` counts from. | Change records | at once |
-| `PUT /contacts/nudge-dismissals` | dismissRelationshipNudges | Set several lapsed contacts aside at once — the Worklist's "Dismiss all". | Change records | at once |
+| `GET /contacts/{id}/360` | getContact360 | The whole contact record page in one round trip: identity, employments, buying roles, strength, who-knows-them, timeline, consent, provenance. | Read records | at once |
+| `POST /contacts/{id}/view-ack` | acknowledgeContactView | Record that the user has now seen this contact (the baseline `since_last_visit` counts from). | Change records | at once |
+| `PUT /contacts/nudge-dismissals` | dismissRelationshipNudges | Set several lapsed contacts aside at once (the Worklist's "Dismiss all"). | Change records | at once |
 | `GET /contacts/{id}/nudge-dismissal` | getRelationshipNudge | Whether THIS reader has set a quiet contact aside or stopped following it. | Read records | at once |
 | `PUT /contacts/{id}/nudge-dismissal` | dismissRelationshipNudge | Set a lapsed contact aside, so the Worklist stops raising them for a while. | Change records | at once |
-| `DELETE /contacts/{id}/nudge-dismissal` | restoreRelationshipNudge | Put a set-aside contact back on the lane — the undo behind the dismiss verb. | Change records | at once |
-| `GET /contacts/{id}/brief` | getContactBrief | The standing relationship brief — who this contact is commercially, what they care about, what changed. | Read records | at once |
+| `DELETE /contacts/{id}/nudge-dismissal` | restoreRelationshipNudge | Put a set-aside contact back on the lane (the undo behind the dismiss verb). | Change records | at once |
+| `GET /contacts/{id}/brief` | getContactBrief | The standing relationship brief: who this contact is commercially, what they care about, what changed. | Read records | at once |
 | `POST /contacts/{id}/brief` | regenerateContactBrief | Regenerate this contact's brief, ignoring the cached one. | Use AI and buy data | at once |
-| `GET /contacts/{id}/consent/guard` | getContactConsentGuard | May we write to this contact right now — per purpose and channel, with the reason. | Read records | at once |
+| `GET /contacts/{id}/consent/guard` | getContactConsentGuard | Whether this contact may be written to right now, per purpose and channel, with the reason. | Read records | at once |
 | `POST /contacts/{id}/claims` | recordConversationClaim | Record something agreed, asked or decided in a captured conversation. | Change records | at once |
 | `POST /claims/{id}/settle` | settleConversationClaim | Say a commitment was kept, or that it no longer stands. | Change records | at once |
-| `POST /claims/{id}/take-over` | takeOverConversationClaim | Take over a commitment one of us made that nobody was asked to keep. | Change records | at once |
+| `POST /claims/{id}/take-over` | takeOverConversationClaim | Take over a commitment you or a colleague made that nobody was asked to keep. | Change records | at once |
 | `POST /contacts/{id}/research` | runContactResearch | Ask the connected provider what is publicly known about this contact. | Use AI and buy data | at once |
 | `POST /contacts/{id}/research/save` | saveContactResearch | Save the research claims a human accepted, and only those. | Change records | at once |
 | `POST /contacts/{id}/moment/dismiss` | dismissContactMoment | Hide this moment for me until its evidence changes. | Change records | at once |
@@ -63,14 +63,14 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /intro-requests/{id}/complete` | completeIntroRequest | Record that the introduction happened, or that the name was used. | Change records | at once |
 | `POST /intro-requests/{id}/cancel` | cancelIntroRequest | Withdraw an ask you made. | Change records | at once |
 | `POST /intro-requests/{id}/replace` | replaceIntroRequest | Withdraw your ask and make a fresh ask through another route. | Change records | at once |
-| `GET /contacts/{id}/profile-fields` | getContactProfileFields | The evidence sidecar for this contact's enriched fields — each value with the verbatim snippet it was read from. | Read records | at once |
+| `GET /contacts/{id}/profile-fields` | getContactProfileFields | The evidence sidecar for this contact's enriched fields: each value with the verbatim snippet it was read from. | Read records | at once |
 | `POST /contacts/{id}/profile-fields/{field}/restore` | restoreContactProfileField | Put back the value a newer statement replaced. | Change records | at once |
 | `GET /contacts/{id}/strength` | getContactStrength | Relationship strength for a contact (deterministic recency × frequency × reciprocity). | Read records | at once |
 | `GET /email-signature-template` | getEmailSignatureTemplate | The company's signature template. | Read records | at once |
 | `PUT /email-signature-template` | saveEmailSignatureTemplate | Set your company's signature template (admin/ops). | Send messages | at once |
 | `GET /dedupe/candidates` | listDedupeCandidates | The dedupe review queue, confidence-sorted. | Read records | at once |
 | `GET /dedupe/candidates/{id}` | getDedupeCandidate | One candidate with its full detection-time evidence. | Read records | at once |
-| `POST /dedupe/candidates/{id}/disposition` | disposeDedupeCandidate | Decide one pair — merge through the owner's verb, or dismiss forever. | Change records | at once |
+| `POST /dedupe/candidates/{id}/disposition` | disposeDedupeCandidate | Decide one pair: merge through the owner's verb, or dismiss forever. | Change records | at once |
 | `POST /dedupe/candidates/{id}/undo` | undoDedupeDisposition | Re-open a disposed pair. | Change records | at once |
 | `GET /dedupe/contact-cases` | listContactCases | The open contact duplicate cases, strongest first. | Read records | at once |
 | `GET /dedupe/contact-cases/{contact_id}` | getContactCase | The duplicate case this contact belongs to. | Read records | at once |
@@ -79,7 +79,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /dedupe/settings` | getContactCaseSettings | Whether any owner of a duplicate may merge the whole case. | Read records | at once |
 | `PUT /dedupe/settings` | updateContactCaseSettings | Let any owner of a duplicate merge the whole case, or not. | Change records | at once |
 | `POST /contacts/{id}/publish` | publishCapturedContact | Share a contact your mailbox created with the rest of the company. | Change records | at once |
-| `GET /contacts/{id}/network` | getContactNetwork | Who on our team knows this contact, and how well. | Read records | at once |
+| `GET /contacts/{id}/network` | getContactNetwork | Who in your company knows this contact, and how well. | Read records | at once |
 | `POST /me/linkedin-connections` | importLinkedInConnections | Import your own LinkedIn connections export. | Change records | at once |
 | `GET /companies/{id}/linkedin-reach` | getCompanyLinkedInReach | Which colleagues can get you in at this company. | Read records | at once |
 | `GET /me/linkedin-reach` | getMyLinkedInReach | Which companies your imported network reaches. | Read records | at once |
@@ -99,46 +99,47 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `PATCH /companies/{id}` | updateCompany | Update a company (partial). | Change records | at once |
 | `DELETE /companies/{id}` | archiveCompany | Archive (soft-delete) a company. | Change records | at once |
 | `POST /companies/{id}/merge` | mergeCompany | Merge this company into a target (non-lossy). | Change records | at once |
-| `GET /companies/{id}/hierarchy-rollup` | getCompanyHierarchyRollup | Roll up a company's account tree — weighted pipeline today, closed-won in a chosen period (default the current fiscal quarter), 30-day activity count. | Read records | at once |
+| `GET /companies/{id}/hierarchy-rollup` | getCompanyHierarchyRollup | Roll up a company's account tree: weighted pipeline today, closed-won in a chosen period (default the current fiscal quarter), 30-day activity count. | Read records | at once |
 | `GET /companies/{id}/offered-values` | listCompanyOfferedValues | What each source last offered for the company's fields, to show beside the value on the record. | Read records | at once |
 | `GET /companies/{id}/logo` | getCompanyLogo | Stream a company's logo image. | Read records | at once |
 | `GET /companies/{id}/logo/icon` | getCompanyLogoIcon | Stream a company's square logo icon. | Read records | at once |
-| `GET /companies/{id}/360` | getCompany360 | The whole company record page in one round trip — profile, contacts, deals, timeline, tags, approvals, next steps. | Read records | at once |
+| `GET /companies/{id}/360` | getCompany360 | The whole company record page in one round trip: profile, contacts, deals, timeline, tags, approvals, next steps. | Read records | at once |
 | `GET /companies/{id}/intro-paths` | listIntroPaths | The colleagues who could introduce you at this company, warmest first. | Read records | at once |
-| `GET /companies/{id}/graph` | getCompanyGraph | The account's connections one hop out — its contacts, its open deals and their stakeholders, its parent, children and partner companies. | Read records | at once |
+| `GET /companies/{id}/graph` | getCompanyGraph | The account's connections one hop out: its contacts, its open deals and their stakeholders, its parent, children and partner companies. | Read records | at once |
 | `POST /companies/{id}/intro-request-draft` | draftIntroRequest | Draft the message asking a colleague to introduce you. | Use AI and buy data | at once |
-| `GET /companies/{id}/coverage` | getCompanyCoverage | How well this account is covered — who answers, who is missing from the buying team, and the warmest way in. | Read records | at once |
+| `GET /companies/{id}/coverage` | getCompanyCoverage | How well this account is covered: who answers, who is missing from the buying team, and the warmest way in. | Read records | at once |
 | `GET /companies/{id}/contacts` | listCompanyContacts | The account's contacts, ranked by who is worth writing to next, filtered and paged over the WHOLE account. | Read records | at once |
 | `POST /companies/{id}/share-contacts` | shareCompanyContacts | Share the company's current contacts with a person or team. | Change records | at once |
 | `GET /companies/{id}/link-candidates` | listCompanyLinkCandidates | Live contacts on this company's domains who do not work here yet. | Read records | at once |
 | `POST /companies/{id}/link-contacts` | linkCompanyContacts | Link the chosen link candidates to this company as current employees. | Change records | at once |
-| `GET /companies/{id}/dossier` | getCompanyDossier | What this company IS — assembled from its own facts, every sentence citing one. | Read records | at once |
+| `GET /companies/{id}/dossier` | getCompanyDossier | What this company IS, assembled from its own facts, every sentence citing one. | Read records | at once |
 | `POST /companies/{id}/dossier` | refreshCompanyDossier | Reassemble the dossier now, past a fingerprint that still matches. | Use AI and buy data | at once |
-| `GET /companies/{id}/evidence/{entityType}/{entityId}` | getClaimEvidence | The receipt behind one cited record — where it came from, and what is missing. `{entityType}` is one of company, fact, profile_field. | Read records | at once |
+| `GET /companies/{id}/evidence/{entityType}/{entityId}` | getClaimEvidence | The receipt behind one cited record: where it came from, and what is missing. `{entityType}` is one of company, fact, profile_field. | Read records | at once |
 | `GET /companies/{id}/scan` | getCompanyScan | What this company needs, as the model last judged it for this reader. | Read records | at once |
 | `POST /companies/{id}/scan` | ensureCompanyScan | Make sure this reader's scan of the company is current, reading it again only when the company changed. | Use AI and buy data | at once |
-| `GET /companies/{id}/growth-fit` | getCompanyGrowthFit | How well this company fits what we sell — banded, with both completeness counts. | Read records | at once |
+| `GET /companies/{id}/growth-fit` | getCompanyGrowthFit | How well this company fits what your company sells: banded, with both completeness counts. | Read records | at once |
 | `POST /companies/{id}/growth-fit` | refreshCompanyGrowthFit | Re-assemble the caller's growth fit now, past a fingerprint that still matches. | Use AI and buy data | at once |
-| `GET /companies/{id}/brief` | getCompanyBrief | The standing company brief — what this company is, where it stands, and what changed. | Read records | at once |
+| `GET /companies/{id}/brief` | getCompanyBrief | The standing company brief: what this company is, where it stands, and what changed. | Read records | at once |
 | `POST /companies/{id}/brief` | regenerateCompanyBrief | Regenerate this company's brief, ignoring the cached one. | Use AI and buy data | at once |
 | `POST /companies/{id}/suggestions/dismiss` | dismissCompanySuggestion | Dismiss one next-step suggestion for the calling human. | Change records | at once |
 | `DELETE /companies/{id}/suggestions/dismiss` | restoreCompanySuggestion | Show a dismissed suggestion or moment again, the undo behind "Not now". | Change records | at once |
 | `POST /companies/{id}/ask` | askAboutCompany | Ask one of the prepared questions about this company. | Use AI and buy data | at once |
-| `POST /companies/{id}/view-ack` | acknowledgeCompanyView | Record that the user has now seen this company — the baseline `since_last_visit` counts from. | Change records | at once |
+| `POST /companies/{id}/view-ack` | acknowledgeCompanyView | Record that the user has now seen this company (the baseline `since_last_visit` counts from). | Change records | at once |
 | `PUT /companies/{id}/partner` | upsertPartner | Create/update the partner extension on a company (adds `partner` to its relationship types). | Change records | at once |
 | `GET /companies/{id}/partner` | getPartner | Read the partner extension on a company (404 if the company is not a partner). | Read records | at once |
 | `DELETE /companies/{id}/partner` | endPartnerProgram | End the partner program while keeping the company and commission history. | Change records | at once |
 | `POST /companies/{id}/partner/setup` | setUpPartner | Set up a partner program on a company that has none, with no margin tier. | Change records | waits for approval |
-| `POST /companies/{id}/enrich` | scrapeCompany | Enrich this company from its website (evidence-or-omit) — a staged proposal. | Use AI and buy data | waits for approval |
-| `POST /companies/{id}/deep-read` | deepReadCompany | Read the company's WHOLE site in the background — a crawl that ends in staged proposals. | Use AI and buy data | waits for approval |
-| `POST /companies/{id}/technical-enrich` | technicalEnrichCompany | Read what the company publicly runs — mail system, website stack, operated services, hosting. | Use AI and buy data | waits for approval |
+| `POST /companies/{id}/enrich` | scrapeCompany | Enrich this company from its website (evidence-or-omit) as a staged proposal. | Use AI and buy data | waits for approval |
+| `POST /companies/{id}/deep-read` | deepReadCompany | Read the company's WHOLE site in the background: a crawl that ends in staged proposals. | Use AI and buy data | waits for approval |
+| `POST /companies/{id}/technical-enrich` | technicalEnrichCompany | Read what the company publicly runs: mail system, website stack, operated services, hosting. | Use AI and buy data | waits for approval |
 | `GET /companies/{id}/technical-enrich/latest` | getLatestTechnicalEnrich | What the last technical lookup did, per source, so a run that ended after the rep left is still visible. | Read records | at once |
 | `GET /companies/{id}/vat-check` | getCompanyVatCheck | What the EU VAT register answered about this company's VAT ID, and the receipt for having asked. | Read records | at once |
 | `POST /companies/{id}/vat-check` | requestCompanyVatCheck | Ask the register again about the number this company states. | Change records | at once |
 | `GET /companies/{id}/site-reads/latest` | getLatestSiteRead | The newest deep read on this account, so a crawl that failed after the rep navigated away is still visible. | Read records | at once |
-| `GET /companies/{id}/site-reads/{readId}` | getSiteRead | One deep read's progress and outcome — pages read, pages skipped and WHY, what got staged. | Read records | at once |
+| `GET /companies/{id}/site-reads/{readId}` | getSiteRead | One deep read's progress and outcome: pages read, pages skipped and WHY, what got staged. | Read records | at once |
 | `GET /companies/{id}/strength` | getCompanyStrength | Relationship strength for a company (max over current employees). | Read records | at once |
-| `GET /companies/{id}/finance-summary` | getCompanyFinanceSummary | Does this customer actually pay us, and on time? | Read records | at once |
+| `GET /companies/{id}/finance-summary` | getCompanyFinanceSummary | Does this customer actually pay your company, and on time? | Read records | at once |
+| `GET /companies/{id}/finance-matches` | listCompanyFinanceMatches | The source's unlinked customers suggested for this company. | Read records | at once |
 | `GET /companies/{id}/capture-triage` | getCompanyCaptureTriage | Which mail domains were triaged into this company, and what each concluded. | Read records | at once |
 | `GET /companies/{id}/facts` | listCompanyFacts | The company's confirmed facts, grouped by category on the client. Site-read facts carry evidence (snippet, source URL, confidence); human/migration values may omit it. | Read records | at once |
 | `POST /companies/{id}/facts` | createCompanyFact | State a fact about this company by hand. | Change records | at once |
@@ -168,7 +169,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /company/site-reads/{readId}/logo` | getAnchorCompanySiteReadLogo | Stream the mark a website read resolved, before anything adopts it. | Read records | at once |
 | `POST /company/site-reads/{readId}/messages` | messageAnchorCompanySiteRead | Ask Margince about a website read and receive reviewable company-field suggestions. | Use AI and buy data | at once |
 | `POST /company/site-reads/{readId}/confirm` | confirmAnchorCompanySiteRead | Confirm a selected onboarding draft into the anchor company atomically. | Change records | at once |
-| `PATCH /companies/{id}/profile-fields/{field}` | updateCompanyProfileField | State or correct a profile field — the canonical value changes, the machine's proposal survives. | Change records | at once |
+| `PATCH /companies/{id}/profile-fields/{field}` | updateCompanyProfileField | State or correct a profile field: the canonical value changes, the machine's proposal survives. | Change records | at once |
 | `POST /companies/{id}/profile-fields/{field}/confirm` | confirmCompanyProfileField | Confirm a profile field without changing its value. | Change records | at once |
 | `PATCH /companies/{id}/facts/{factKey}` | updateCompanyFact | Correct an extracted fact. | Change records | at once |
 | `DELETE /companies/{id}/facts/{factKey}` | deleteCompanyFact | Remove a fact this company does not state. | Change records | at once |
@@ -252,10 +253,10 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /deal-rooms/{id}/documents` | addDealRoomDocument | Put an attachment of the deal in front of the buyer. | Send messages | at once |
 | `PATCH /deal-rooms/{id}/documents/{documentId}` | updateDealRoomDocument | Rename, regroup or reorder a room document. | Send messages | at once |
 | `DELETE /deal-rooms/{id}/documents/{documentId}` | removeDealRoomDocument | Take a document out of the room. | Send messages | at once |
-| `GET /deal-rooms/{id}/threads` | listDealRoomThreads | The room's conversation — every thread with its comments. | Read records | at once |
-| `POST /deal-rooms/{id}/threads` | openDealRoomThread | Open a thread as the seller's side — a question on a document, or a room-level update. | Send messages | at once |
+| `GET /deal-rooms/{id}/threads` | listDealRoomThreads | The room's conversation: every thread with its comments. | Read records | at once |
+| `POST /deal-rooms/{id}/threads` | openDealRoomThread | Open a thread as the seller's side: a question on a document, or a room-level update. | Send messages | at once |
 | `POST /deal-rooms/{id}/threads/{threadId}/comments` | replyDealRoomThread | Reply in a thread as the seller's side. | Send messages | at once |
-| `POST /deal-rooms/{id}/threads/{threadId}/resolve` | resolveDealRoomThread | Close a thread — the seller's side saying the point is settled. | Change records | at once |
+| `POST /deal-rooms/{id}/threads/{threadId}/resolve` | resolveDealRoomThread | Close a thread: the seller's side saying the point is settled. | Change records | at once |
 | `GET /deals/{id}/outcome-reviews` | listDealOutcomeReviews | The reviews written about this deal's closings. | Read records | at once |
 | `POST /deals/{id}/outcome-reviews` | createDealOutcomeReview | Write a review of how this deal's current closing went. | Change records | at once |
 | `GET /deals/{id}/status` | getDealStatus | Where the deal stands, what could lose it, and the one thing to do next. | Read records | at once |
@@ -281,7 +282,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /pipelines` | listPipelines | List pipelines. | Read records | at once |
 | `POST /pipelines` | createPipeline | Create a pipeline. | Change records | at once |
 | `GET /pipelines/{id}` | getPipeline | Get a pipeline (with its ordered stages). | Read records | at once |
-| `PATCH /pipelines/{id}` | updatePipeline | Update a pipeline (rename / reorder / set default — bounded config). | Change records | at once |
+| `PATCH /pipelines/{id}` | updatePipeline | Update a pipeline (rename / reorder / set default; bounded config). | Change records | at once |
 | `DELETE /pipelines/{id}` | archivePipeline | Retire a pipeline (soft delete; archive is the delete). | Change records | at once |
 | `POST /pipelines/{id}/restore` | restorePipeline | Put a retired pipeline back in use. | Change records | at once |
 | `PUT /pipelines/order` | reorderPipelines | Put the live pipelines in a new order. | Change records | at once |
@@ -308,8 +309,8 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `DELETE /projects/{id}` | archiveProject | Archive a project (soft delete; archive is the delete). | Change records | at once |
 | `POST /projects/{id}/advance` | advanceProjectPhase | Move a project along the phase ladder (audit-logged with prior + next phase). | Change records | at once |
 | `GET /projects/{id}/handoff` | prepareProjectHandoff | What delivery needs to take this project over. | Read records | at once |
-| `GET /projects/{id}/360` | getProject360 | The whole project page in one round trip — the project, its company, its phase history, its deals, stakeholders, contracts, documents, commitments, timeline and filing coverage. | Read records | at once |
-| `GET /projects/{id}/health-assessments` | listProjectHealthAssessments | How this project has been going, newest judgement first. | Read records | at once |
+| `GET /projects/{id}/360` | getProject360 | The whole project page in one round trip: the project, its company, its phase history, its deals, stakeholders, contracts, documents, commitments, timeline and filing coverage. | Read records | at once |
+| `GET /projects/{id}/health-assessments` | listProjectHealthAssessments | How this project has been going, newest judgment first. | Read records | at once |
 | `POST /projects/{id}/health-assessments` | createProjectHealthAssessment | Record how this project is going. | Change records | at once |
 | `POST /projects/{id}/health-assessments/{assessment_id}/corrections` | correctProjectHealthAssessment | Correct one reading, keeping when it was said. | Change records | at once |
 | `GET /projects/{id}/stakeholders` | listProjectStakeholders | List a project's stakeholders (project↔contact relationships). | Read records | at once |
@@ -336,7 +337,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | Call | operationId | What it does | Permission | Runs |
 | --- | --- | --- | --- | --- |
 | `GET /channel-providers` | listChannelProviders | Which messaging transports THIS installation has registered. | Read records | at once |
-| `POST /tasks` | createTask | Create a task — a commitment with an owner, on the records it is about. | Change records | at once |
+| `POST /tasks` | createTask | Create a task: a commitment with an owner, on the records it is about. | Change records | at once |
 | `GET /activities` | listActivities | List activities (the timeline; cursor-paginated, filterable by type/entity). | Read records | at once |
 | `POST /activities` | logActivity | Log an activity (the `log_activity` MCP verb). | Change records | at once |
 | `GET /activities/deal-filing` | getActivityDealFiling | How a call or meeting logged from this record will be filed on a deal. | Read records | at once |
@@ -349,9 +350,9 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /activities/{id}/inquiry-assignment/preview` | previewWebsiteInquiryAssignment | Show the inquiry task and record ownership before taking or assigning it. | Change records | at once |
 | `POST /activities/{id}/inquiry-assignment` | assignWebsiteInquiry | Take an inquiry or hand its lead and this task to a colleague in one transaction. | Change records | at once |
 | `PUT /activities/{id}/disposition` | setActivityDisposition | Put a waiting message down, so the Worklist stops offering it. | Change records | at once |
-| `DELETE /activities/{id}/disposition` | clearActivityDisposition | Pick the message back up — the undo behind every set-aside verb. | Change records | at once |
+| `DELETE /activities/{id}/disposition` | clearActivityDisposition | Pick the message back up (the undo behind every set-aside verb). | Change records | at once |
 | `PUT /activities/{id}/calendar-response` | answerCalendarInvitation | Accept, tentatively accept or decline a calendar invitation that came by email. | Send messages | at once |
-| `GET /activities/{id}/meeting-brief` | getMeetingBrief | The pre-meeting brief for one booked meeting — goal, commitments, where the deal stands. | Read records | at once |
+| `GET /activities/{id}/meeting-brief` | getMeetingBrief | The pre-meeting brief for one booked meeting: goal, commitments, where the deal stands. | Read records | at once |
 | `GET /activities/{id}/pipeline` | readActivityPipelineTrace | Every ingress stage this message passed through, and why each did or did not run. | Read records | at once |
 | `POST /activities/{id}/relink` | relinkActivity | Re-associate a captured activity to a chosen deal/entity (idempotent, source-preserving). | Change records | may wait for approval |
 | `GET /link-suggestions` | listLinkSuggestions | The link suggestions waiting for the caller to decide. | Read records | at once |
@@ -362,16 +363,16 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /activities/{id}/project-filing` | getActivityProjectFiling | What filing this activity under a project did to its retention, and whether it can be undone. | Read records | at once |
 | `POST /activities/relink-thread` | relinkThread | Re-associate every activity of one conversation thread to a chosen record, in one transaction. | Change records | may wait for approval |
 | `POST /activities/relink-bulk` | relinkActivities | Re-associate a named set of activities to a chosen record, in one transaction. | Change records | may wait for approval |
-| `POST /activities/{id}/transcript-proposals` | readTranscriptForNextSteps | Find the next steps this meeting transcript states — a background reading that ends in staged proposals. | Change records | at once |
+| `POST /activities/{id}/transcript-proposals` | readTranscriptForNextSteps | Find the next steps this meeting transcript states: a background reading that ends in staged proposals. | Change records | at once |
 | `GET /activities/{id}/transcript-proposals/latest` | getLatestTranscriptRead | The newest reading of this transcript, so one that ended after the rep navigated away is still visible. | Read records | at once |
-| `GET /activities/{id}/transcript-proposals/{readId}` | getTranscriptRead | One reading's progress and outcome — how many lines it addressed, what it staged, and why it produced nothing. | Read records | at once |
+| `GET /activities/{id}/transcript-proposals/{readId}` | getTranscriptRead | One reading's progress and outcome: how many lines it addressed, what it staged, and why it produced nothing. | Read records | at once |
 | `POST /activities/{id}/draft-email` | draftEmail | Draft a reply/follow-up email for context (the `draft_email` MCP verb). | Draft messages | at once |
 | `GET /activities/{id}/reply-recipient` | getReplyRecipient | Who a reply to this message would be addressed to. | Read records | at once |
-| `POST /activities/{id}/send-email:preview` | previewSendAuthorization | Would this reply be allowed, and on what ground — asked before a word is typed. | Change records | at once |
+| `POST /activities/{id}/send-email:preview` | previewSendAuthorization | Would this reply be allowed, and on what ground (asked before a word is typed). | Change records | at once |
 | `POST /emails:preview` | previewAccountSendAuthorization | Would a new message with no thread behind it be allowed, and on what ground. | Change records | at once |
 | `POST /emails:sign-off` | previewEmailSignOff | The sign-off a send of this message would append beneath it. | Change records | at once |
-| `POST /activities/{id}/send-email` | sendEmail | Send a (possibly edited) email draft — runs directly, consent-gated. | Send messages | at once |
-| `POST /emails` | sendCompanyEmail | Start a new email conversation from a record — runs directly, consent-gated. | Send messages | at once |
+| `POST /activities/{id}/send-email` | sendEmail | Send a (possibly edited) email draft: runs directly, consent-gated. | Send messages | at once |
+| `POST /emails` | sendCompanyEmail | Start a new email conversation from a record: runs directly, consent-gated. | Send messages | at once |
 | `GET /scheduled-sends` | listScheduledSends | The caller's own messages waiting to be sent. | Read records | at once |
 | `GET /scheduled-sends/{id}` | getScheduledSend | One of the caller's scheduled messages. | Read records | at once |
 | `PATCH /scheduled-sends/{id}` | rescheduleScheduledSend | Move a scheduled message to a different moment. | Change records | at once |
@@ -379,7 +380,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /mail-drafts` | getMailDraft | The caller's own unsent message for one place the composer opens. | Read records | at once |
 | `PUT /mail-drafts` | saveMailDraft | Save the caller's unsent message for one anchor, replacing what was saved before. | Change records | at once |
 | `DELETE /mail-drafts/{id}` | discardMailDraft | Discard one of the caller's unsent messages. | Change records | at once |
-| `POST /activities/{id}/send-message` | sendMessage | Reply on a captured messaging-channel conversation — runs directly, consent-gated. | Send messages | at once |
+| `POST /activities/{id}/send-message` | sendMessage | Reply on a captured messaging-channel conversation: runs directly, consent-gated. | Send messages | at once |
 | `GET /scheduling/invitations/{id}/availability` | getMeetingAvailability | Find alternative times for one existing invitation. | Read records | at once |
 | `GET /scheduling/proposals` | listMeetingProposals | List the acting host's open proposals and personal links for one contact. | Read records | at once |
 | `POST /scheduling/proposals` | createMeetingProposal | Create a personal, expiring invitation without reserving time or sending mail. | Send messages | at once |
@@ -419,11 +420,11 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /leads/{id}/promote` | promoteLead | Promote a lead to a contact on genuine engagement (non-lossy merge). | Change records | at once |
 | `POST /leads/{id}/link-company` | linkLeadCompany | Link a lead to a company. | Change records | at once |
 | `POST /leads/{id}/qualify` | qualifyLead | Fill a lead's empty qualification fields that its own data settles, and name the rest. | Change records | at once |
-| `GET /leads/{id}/promote-preview` | previewLeadPromotion | What promoting this lead would do — merge into an existing contact, or create one. | Read records | at once |
+| `GET /leads/{id}/promote-preview` | previewLeadPromotion | What promoting this lead would do: merge into an existing contact, or create one. | Read records | at once |
 | `POST /leads/{id}/demote` | demoteLead | Reverse a promotion and record the undo in History. | Change records | at once |
 | `POST /leads/{id}/reopen` | reopenLead | Put a disqualified lead back on the open ladder. | Change records | at once |
 | `POST /leads/{id}/partner-acceptance` | acceptPartnerLead | Accept a lead for the partner that referred it. | Change records | at once |
-| `GET /leads/{id}/score` | explainLeadScore | Explain This Score — the weighted-factor decomposition behind a lead's score. | Read records | at once |
+| `GET /leads/{id}/score` | explainLeadScore | Explain This Score: the weighted-factor decomposition behind a lead's score. | Read records | at once |
 | `GET /leads/{id}/manual-signals` | listLeadManualSignals | List current and superseded manual qualification signals. | Read records | at once |
 | `PUT /leads/{id}/manual-signals` | setLeadManualSignal | Enter or replace a manual scoring factor. | Change records | at once |
 | `GET /lead-signal-catalog` | getLeadSignalCatalog | The factors and bands a rep may use as lead scoring input. | Read records | at once |
@@ -453,7 +454,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /lists/{id}/members/{recordId}/why` | explainListMember | Say why a record is, or is not, on a list. | Read records | at once |
 | `GET /records/{entity_type}/{entity_id}/lists` | getRecordLists | The lists one record is on that this caller may find. `{entity_type}` is one of contact, company, deal, lead. | Read records | at once |
 | `GET /lists/{id}/history` | listListHistory | Read what changed on a list, newest first. | Read records | at once |
-| `POST /lists/{id}/visit` | visitList | Record that the signed-in user has opened this list — the mark `since_last_visit` counts from. | Change records | at once |
+| `POST /lists/{id}/visit` | visitList | Record that the signed-in user has opened this list (the mark `since_last_visit` counts from). | Change records | at once |
 
 ## Tags
 
@@ -465,7 +466,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /tags` | listTags | List tags. | Read records | at once |
 | `POST /tags` | createTag | Create a tag. | Change records | at once |
 | `GET /tags/{id}` | getTag | Read one tag, with how much of your company carries it. | Read records | at once |
-| `PATCH /tags/{id}` | updateTag | Rename, recolour or describe a tag. | Change records | at once |
+| `PATCH /tags/{id}` | updateTag | Rename, recolor or describe a tag. | Change records | at once |
 | `DELETE /tags/{id}` | archiveTag | Archive a tag. | Change records | at once |
 | `POST /tags/{id}/restore` | restoreTag | Bring an archived tag back into the vocabulary. | Change records | at once |
 | `POST /tags/{id}/merge` | mergeTags | Fold this tag into another, moving every record that carries it. | Change records | waits for approval |
@@ -525,6 +526,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /analytics/reports/{id}` | getReportingReport | Get reporting report | Read records | at once |
 | `PATCH /analytics/reports/{id}` | updateReportingReport | Update reporting report | Change records | at once |
 | `DELETE /analytics/reports/{id}` | archiveReportingReport | Archive reporting report | Change records | at once |
+| `POST /analytics/reports/{id}/restore` | restoreReportingReport | Restore an archived reporting report | Change records | at once |
 | `PUT /analytics/reports/{id}/draft` | saveReportingReportDraft | Save a reporting report draft | Change records | at once |
 | `DELETE /analytics/reports/{id}/draft` | discardReportingReportDraft | Discard a reporting report draft | Change records | at once |
 | `POST /analytics/reports/{id}/draft/publish` | publishReportingReportDraft | Publish a reporting report draft | Change records | at once |
@@ -555,7 +557,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /analytics/executions/{id}` | getReportingExecution | Get reporting execution | Read records | at once |
 | `POST /analytics/executions/{id}/retry` | retryReportingExecution | Retry reporting execution | Change records | at once |
 | `POST /reports/{report}` | runReport | Run a report (the `run_report` MCP verb) and return aggregate rows. It keeps nothing; to keep figures others can reopen, ask runAnalyticsQuery with `save`. `{report}` is one of activities-by-kind, deals-by-stage, forecast, leads-by-status, loss-events, meeting-conversion, open-deals-per-company, pipeline-current, project-commitments, projects-by-phase, projects-gone-quiet, stage-age, win-loss. | Read records | at once |
-| `GET /reports/{report}/derivation` | explainReport | "Explain This Number" — resolve a derivation handle to its definition + source rows. | Read records | at once |
+| `GET /reports/{report}/derivation` | explainReport | "Explain This Number": resolve a derivation handle to its definition + source rows. | Read records | at once |
 | `GET /forecast` | getForecast | What a period is expected to close, and what the figure does not cover. | Read records | at once |
 | `GET /forecast/stage-chances` | getForecastStageChances | The chance the forecast uses for each open stage, and the evidence behind it. | Read records | at once |
 | `GET /forecast/assurance` | getForecastAssurance | What last night's input check found, and how much of the pipeline it reached. | Read records | at once |
@@ -608,7 +610,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /search` | search | Cross-object search (contacts, companies, deals, activities, leads). | Read records | at once |
 | `GET /embeddings/reindex/status` | EmbedReindexStatus | The embed-store binding marker + the derived reindex-needed signal. | Read records | at once |
 | `GET /embeddings/reindex/identities` | EmbedReindexIdentities | The two embed-store identities, without the backlog scan. | Read records | at once |
-| `GET /embeddings/reindex/preview` | EmbedReindexPreview | Preview a reindex — the scope before the spend. | Read records | at once |
+| `GET /embeddings/reindex/preview` | EmbedReindexPreview | Preview a reindex: the scope before the spend. | Read records | at once |
 | `POST /embeddings/reindex` | EmbedReindexStart | Confirm and start a fleet-wide reindex. | Use AI and buy data | at once |
 
 ## AI
@@ -624,16 +626,16 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /ai/task-overrides/preview` | previewAiTaskOverrides | Judge a draft of the overrides without saving it (ai_routing read and update). | Read records | at once |
 | `GET /ai/routing/schema` | getAiRoutingSchema | The JSON Schema of the routing document, with a description and documentation link per OpenRouter field (ai_routing read). | Read records | at once |
 | `POST /ai/routing/preview` | previewAiRouting | Preview affected features without calling a model (ai_routing read/update and ai_budget read). | Read records | at once |
-| `GET /ai/usage` | getAiUsage | AI usage + budget — the spend is never invisible. | Read records | at once |
+| `GET /ai/usage` | getAiUsage | AI usage + budget: the spend is never invisible. | Read records | at once |
 | `GET /ai/usage/summary` | getAiUsageSummary | What AI cost over a window, this month by default, as one figure. | Read records | at once |
 | `GET /ai/profile` | getAiProfile | Authenticated AI configuration posture for transparent human-facing company installations. | Read records | at once |
 | `GET /ai/routing` | getAiRouting | The tier-to-model binding this installation runs on (admin/ops). | Read records | at once |
 | `GET /ai/available-models/{provider}` | listAvailableModels | What one vendor says it serves today (admin/ops). | Read records | at once |
 | `GET /ai/provider-locations/{provider}` | listProviderLocations | Where one vendor can process a call (admin/ops). | Read records | at once |
-| `GET /ai/calls` | listAiCalls | The AI call trace — every terminal model call, newest first. | Read records | at once |
-| `GET /ai/call-stats` | getAiCallStats | Call figures over a window, grouped — calls, failures, timeouts, latency, tokens and cost (ai_diagnostics read). | Read records | at once |
+| `GET /ai/calls` | listAiCalls | The AI call trace: every terminal model call, newest first. | Read records | at once |
+| `GET /ai/call-stats` | getAiCallStats | Call figures over a window, grouped: calls, failures, timeouts, latency, tokens and cost (ai_diagnostics read). | Read records | at once |
 | `GET /ai/call-stats/flow` | getAiTaskFlow | Which step of one task's route answered its calls over a window (ai_diagnostics read). | Read records | at once |
-| `GET /ai/calls/{id}` | getAiCall | One call — attempt ladder, routing identity, context provenance, captured payload. | Read records | at once |
+| `GET /ai/calls/{id}` | getAiCall | One call: attempt ladder, routing identity, context provenance, captured payload. | Read records | at once |
 | `GET /me/ai-activity` | getMyAiActivity | What the AI is doing for THIS contact, right now and lately. | Read records | at once |
 
 ## Connectors
@@ -660,7 +662,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 
 | Call | operationId | What it does | Permission | Runs |
 | --- | --- | --- | --- | --- |
-| `GET /approvals` | listApprovals | The approval inbox — list staged actions awaiting human decision. | Read records | at once |
+| `GET /approvals` | listApprovals | The approval inbox: list staged actions awaiting human decision. | Read records | at once |
 | `GET /approvals/{id}` | getApproval | Get a single approval item (full proposed diff + evidence). | Read records | at once |
 | `POST /approvals/{id}/approve` | approveApproval | Approve a staged action (commits it). | Change records | at once |
 | `POST /approvals/{id}/reject` | rejectApproval | Reject a staged action (discards it; nothing commits). | Change records | at once |
@@ -681,7 +683,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /admin/system-health` | getSystemHealth | Scoped capability readings and evidence coverage for System health. | Read records | at once |
 | `GET /admin/job-health` | getJobHealth | What the background system is holding, and whose work failed. | Read records | at once |
 | `GET /admin/job-health/history` | getJobHealthHistory | Grouped totals and a bounded page of retained job failures. | Read records | at once |
-| `GET /admin/capture-health` | getCaptureHealth | What capture's judgement queues are holding, and in whose mailbox. | Read records | at once |
+| `GET /admin/capture-health` | getCaptureHealth | What capture's judgment queues are holding, and in whose mailbox. | Read records | at once |
 | `GET /admin/extension-ingest-health` | getExtensionIngestHealth | Which composed units are handing the core records it cannot express. | Read records | at once |
 | `GET /admin/recovery-health` | getRecoveryHealth | When the restore procedure was last rehearsed, and what it measured. | Read records | at once |
 | `GET /admin/automatic-work-health` | getAutomaticWorkHealth | Per colleague and day, how much work automation handed out and what became of it. | Read records | at once |
@@ -701,7 +703,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /records/{record_type}/{id}/ownership-offer` | getOwnershipOffer | The caller's open offer of this record. `{record_type}` is one of contact, company. | Read records | at once |
 | `DELETE /records/{record_type}/{id}/ownership-offer` | withdrawOwnershipOffer | Withdraw the caller's open offer of this record. `{record_type}` is one of contact, company. | Change records | at once |
 | `GET /records/{record_type}/{id}/ownership-offer/candidates` | listOwnershipOfferCandidates | The colleagues the caller may offer this record to. `{record_type}` is one of contact, company. | Read records | at once |
-| `GET /users` | listUsers | List company members (roster) — cursor-paginated. Read-only. | Read records | at once |
+| `GET /users` | listUsers | List company members (roster), cursor-paginated. Read-only. | Read records | at once |
 | `POST /users` | inviteUser | Invite a new member. Admin-only. | Send messages | at once |
 | `GET /users/{id}` | getMember | Read a member for administration. | Read records | at once |
 | `PATCH /users/{id}` | updateMember | Edit a member's identity, role and teams. | Change records | at once |
@@ -718,7 +720,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /users/{id}/handover` | handOverUserWork | Move every live record a member owns to a colleague. Member administration. | Change records | at once |
 | `POST /users/{id}/resend-invite` | resendUserInvite | Mail an invited member a new set-password link. Admin-only. | Send messages | at once |
 | `GET /roles` | listRoles | List your company's roles with their object grants and row scope. | Read records | at once |
-| `GET /teams` | listTeams | List company teams — cursor-paginated. Read-only. | Read records | at once |
+| `GET /teams` | listTeams | List company teams, cursor-paginated. Read-only. | Read records | at once |
 | `POST /teams` | createTeam | Create a team. Needs `team_admin.create`. | Change records | at once |
 | `PATCH /teams/{id}` | updateTeam | Rename, archive or restore a team. | Change records | at once |
 | `PUT /teams/{id}/members/{userId}` | addTeamMember | Put a member on a team. Admin only; idempotent. | Change records | at once |
@@ -745,7 +747,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /knowledge/corpora` | listCorpora | The document corpora your company has defined. | Read records | at once |
 | `POST /knowledge/corpora` | createCorpus | Define a document corpus. | Change records | at once |
 | `GET /knowledge/corpora/{id}` | readCorpus | One corpus and how much of it is searchable. | Read records | at once |
-| `PATCH /knowledge/corpora/{id}` | updateCorpus | Edit a corpus — its words, its floor, or which one the palette asks. | Change records | at once |
+| `PATCH /knowledge/corpora/{id}` | updateCorpus | Edit a corpus: its words, its floor, or which one the palette asks. | Change records | at once |
 | `DELETE /knowledge/corpora/{id}` | archiveCorpus | Archive a corpus and everything filed in it. | Change records | at once |
 | `POST /knowledge/corpora/{id}/restore` | restoreCorpus | Bring an archived corpus back with everything filed in it. | Change records | at once |
 | `POST /knowledge/corpora/{id}/documents` | uploadCorpusDocument | Add a document to this corpus. | Change records | at once |
@@ -789,17 +791,19 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /attachments` | listAttachments | List the attachments hung off one entity (cursor-paginated metadata). | Read records | at once |
 | `POST /attachments` | uploadAttachment | Upload a file and attach it to an entity. | Change records | at once |
 | `POST /attachments/links` | addAttachmentLink | Add a web link to a record's documents. | Change records | at once |
-| `GET /deals/{id}/documents` | listDealDocuments | The deal's Files area — its own uploads and the files of every message linked to it. | Read records | at once |
+| `GET /deals/{id}/documents` | listDealDocuments | The deal's Files area: its own uploads and the files of every message linked to it. | Read records | at once |
 | `PUT /deals/{id}/documents/{attachmentId}/hide` | hideDealDocument | Stop listing a captured file on this deal without touching the file. | Change records | at once |
 | `DELETE /deals/{id}/documents/{attachmentId}/hide` | unhideDealDocument | List the file on this deal again. | Change records | at once |
 | `GET /companies/{id}/documents` | listCompanyDocuments | Every document that rolls up to this account, pinned first. | Read records | at once |
 | `PATCH /attachments/{id}/metadata` | updateAttachmentMetadata | Set a document's category, title, state or supersedes pointer. | Change records | at once |
+| `PUT /attachments/{id}/contract` | fileAttachmentOnContract | File an existing document as paper for a contract. | Change records | at once |
+| `DELETE /attachments/{id}/contract` | detachAttachmentFromContract | Take a document off its contract. | Change records | at once |
 | `GET /attachments/{id}` | downloadAttachment | Download an attachment's file bytes. | Read records | at once |
 | `DELETE /attachments/{id}` | deleteAttachment | Archive an attachment (soft delete). | Change records | at once |
-| `GET /attachments/{id}/extraction` | getAttachmentExtraction | The newest reading of this attachment — its progress, what it grounded, and what it honestly omitted. | Read records | at once |
-| `POST /attachments/{id}/extraction` | readAttachmentForFields | Find the deal facts this attached document states — a background reading that ends in staged, evidence-carrying fields. | Change records | at once |
+| `GET /attachments/{id}/extraction` | getAttachmentExtraction | The newest reading of this attachment: its progress, what it grounded, and what it honestly omitted. | Read records | at once |
+| `POST /attachments/{id}/extraction` | readAttachmentForFields | Find the deal facts this attached document states (a background reading that ends in staged, evidence-carrying fields). | Change records | at once |
 | `POST /attachments/{id}/extraction:accept` | acceptAttachmentExtraction | Accept staged extraction fields onto the attachment's deal (deal-scoped attachments only). | Change records | at once |
-| `POST /attachments/{id}/request-access` | requestAttachmentAccess | Request access to a restricted attachment (audit row only — no notification system). | Change records | at once |
+| `POST /attachments/{id}/request-access` | requestAttachmentAccess | Request access to a restricted attachment (audit row only, no notification system). | Change records | at once |
 
 ## Automations
 
@@ -812,7 +816,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `PATCH /automations/{id}` | updateAutomation | Update params or flip status (enable / pause). | Change records | at once |
 | `DELETE /automations/{id}` | deleteAutomation | Delete an automation instance. | Change records | at once |
 | `POST /automations/{id}/preview` | previewAutomation | Dry-run an automation's blast radius, writing nothing, sending nothing and staging no approval. | Read records | at once |
-| `GET /automations/{id}/runs` | listAutomationRuns | Read-only run history for one automation — successes AND errored/blocked/skipped runs. | Read records | at once |
+| `GET /automations/{id}/runs` | listAutomationRuns | Read-only run history for one automation: successes AND errored/blocked/skipped runs. | Read records | at once |
 | `POST /automations/runs/{id}/retry` | retryAutomationRun | Run one failed firing again, from the event that triggered it. | Change records | at once |
 
 ## Brief
@@ -821,14 +825,14 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | --- | --- | --- | --- | --- |
 | `GET /magic` | getMagic | What the machinery did, what it needs, what it could not finish, and what it is watching. | Read records | at once |
 | `GET /magic/lines/{id}/records` | getMagicLineRecords | Every record one done line stands for, with what changed on each and whether it can be taken back. | Read records | at once |
-| `GET /worklist` | getWorklist | The rep's day as ONE ranked queue — every actionable item, ordered by what to do next. | Read records | at once |
+| `GET /worklist` | getWorklist | The rep's day as ONE ranked queue: every actionable item, ordered by what to do next. | Read records | at once |
 | `PUT /worklist/pins` | pinWorklistRow | Put a row at the top of your own day, above what the ranking chose. | Change records | at once |
-| `DELETE /worklist/pins` | unpinWorklistRow | Let the ranking have the row back — the undo behind the pin. | Change records | at once |
+| `DELETE /worklist/pins` | unpinWorklistRow | Let the ranking have the row back (the undo behind the pin). | Change records | at once |
 | `PUT /worklist/done` | markWorklistRowsDone | Take rows off your own Worklist, because there is nothing more to do there. | Change records | at once |
-| `POST /worklist/done/undo` | reopenWorklistRows | Put rows back on your own Worklist — the undo behind Done. | Change records | at once |
+| `POST /worklist/done/undo` | reopenWorklistRows | Put rows back on your own Worklist (the undo behind Done). | Change records | at once |
 | `PUT /worklist/ready` | confirmMeetingReady | Say you are ready for a meeting you attend. | Change records | at once |
-| `POST /worklist/ready/undo` | undoMeetingReady | Take back your "I'm ready" for a meeting — the undo behind it. | Change records | at once |
-| `GET /worklist/team` | getTeamBoard | One row per teammate — who is carrying what, so a lead can see where to help. | Read records | at once |
+| `POST /worklist/ready/undo` | undoMeetingReady | Undo the ready mark for a meeting. | Change records | at once |
+| `GET /worklist/team` | getTeamBoard | One row per teammate: who is carrying what, so a lead can see where to help. | Read records | at once |
 | `GET /worklist/team/changes` | getTeamMarginceChanges | What Margince changed on your team's deals. | Read records | at once |
 | `GET /worklist/handled` | getHandledForYou | What the product did on your behalf, so you can check it. | Read records | at once |
 | `GET /worklist/exceptions` | getTeamExceptions | What is going wrong on this lead's team, and what it was judged against. | Read records | at once |
@@ -838,11 +842,11 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /brief` | getMorningBrief | Your morning brief for today, its ranked items. 404 means none has been made yet; generateMorningBrief makes one. | Read records | at once |
 | `POST /brief` | generateMorningBrief | Assemble the acting rep's brief for today if the overnight pass has not already. | Use AI and buy data | at once |
 | `GET /weekly-reviews` | listWeeklyReviews | The weeks the acting rep has a review for, newest first. | Read records | at once |
-| `GET /weekly-reviews/team` | getTeamWeeklyReview | A team's week, frozen — what each member's week came to, and the one thing to raise. | Read records | at once |
+| `GET /weekly-reviews/team` | getTeamWeeklyReview | A team's week, frozen: what each member's week came to, and the one thing to raise. | Read records | at once |
 | `GET /weekly-reviews/latest` | getLatestWeeklyReview | The acting rep's most recent weekly review, or a named week's. | Read records | at once |
 | `PUT /brief/annotations` | annotateMorningBrief | Write the overnight pass's findings onto the acting rep's own brief for today. | Change records | at once |
-| `POST /brief/items/{itemId}/act` | markBriefItemActed | Mark a brief item acted — the deal drops from the next run until it materially changes. | Change records | at once |
-| `GET /weekly-plans/current` | getCurrentWeeklyPlan | The caller's plan for this week — what they said they would do. | Read records | at once |
+| `POST /brief/items/{itemId}/act` | markBriefItemActed | Mark a brief item acted: the deal drops from the next run until it materially changes. | Change records | at once |
+| `GET /weekly-plans/current` | getCurrentWeeklyPlan | The caller's plan for this week: what they said they would do. | Read records | at once |
 | `POST /weekly-plans/current` | startWeeklyPlan | Open a plan for this week. | Change records | at once |
 | `GET /weekly-plans/{owner_id}/current` | getTeammateWeeklyPlan | A teammate's plan for this week, for their lead. | Read records | at once |
 | `POST /weekly-plans/commitments` | addWeeklyPlanCommitment | Write one thing onto this week's plan. | Change records | at once |
@@ -851,9 +855,9 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `PUT /weekly-plans/commitments/{id}/help` | askForWeeklyPlanHelp | Say what you need from your lead on one commitment. | Change records | at once |
 | `PUT /weekly-plans/current/contract` | setWeeklyPlanContract | Say what could go wrong this week, and what room there is for it. | Change records | at once |
 | `PUT /weekly-plans/commitments/{id}/response` | answerWeeklyPlanCommitment | Answer a teammate's request for help. | Change records | at once |
-| `POST /brief/items/{itemId}/dismiss` | markBriefItemDismissed | Dismiss a brief item — it does not reappear unless a new linked activity arrives after the mark. | Change records | at once |
-| `POST /brief/items/{itemId}/snooze` | snoozeBriefItem | Snooze a brief item — hidden until `snoozed_until` passes, then it re-surfaces as actionable. | Change records | at once |
-| `POST /brief/items/{itemId}/unsnooze` | unsnoozeBriefItem | Take back a snooze — the item returns to the queue immediately. | Change records | at once |
+| `POST /brief/items/{itemId}/dismiss` | markBriefItemDismissed | Dismiss a brief item: it does not reappear unless a new linked activity arrives after the mark. | Change records | at once |
+| `POST /brief/items/{itemId}/snooze` | snoozeBriefItem | Snooze a brief item: hidden until `snoozed_until` passes, then it re-surfaces as actionable. | Change records | at once |
+| `POST /brief/items/{itemId}/unsnooze` | unsnoozeBriefItem | Take back a snooze: the item returns to the queue immediately. | Change records | at once |
 
 ## Capture
 
@@ -863,7 +867,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /capture/email-domains` | createWorkspaceEmailDomain | Register one of your company's own email domains. | Change records | at once |
 | `GET /contacts/{id}/conversation-suggestions` | listContactConversationSuggestions | Recipients copied on inbound correspondence who have no contact or live lead. | Read records | at once |
 | `GET /leads/{id}/conversation-suggestions` | listLeadConversationSuggestions | Recipients copied on inbound correspondence who have no contact or live lead. | Read records | at once |
-| `GET /capture/exclusions` | listCaptureExclusions | The addresses and domains capture keeps out — your company's rules and the caller's own. | Read records | at once |
+| `GET /capture/exclusions` | listCaptureExclusions | The addresses and domains capture keeps out: your company's rules and the caller's own. | Read records | at once |
 | `POST /capture/exclusions` | createCaptureExclusion | Keep an address or a domain out of capture. | Change records | at once |
 | `DELETE /capture/exclusions/{id}` | deleteCaptureExclusion | Lift an exclusion. | Change records | at once |
 | `GET /capture/held-threads` | listHeldThreads | What your mailbox is holding right now. | Read records | at once |
@@ -880,9 +884,9 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `DELETE /capture/owner-identities/{id}` | deleteCaptureOwnerIdentity | Withdraw one of your own addresses. | Change records | at once |
 | `POST /capture/owner-identities/{id}/restore` | restoreCaptureOwnerIdentity | Put back one of your own addresses you just withdrew. | Change records | at once |
 | `DELETE /capture/email-domains/{domain}` | deleteWorkspaceEmailDomain | Stop treating a domain as your company's own. | Change records | at once |
-| `POST /connectors/{provider}/backfill/preview` | previewConnectorBackfill | Preview a backfill window — the scope before the spend. | Read records | at once |
+| `POST /connectors/{provider}/backfill/preview` | previewConnectorBackfill | Preview a backfill window: the scope before the spend. | Read records | at once |
 | `POST /connectors/{provider}/backfill` | startConnectorBackfill | Start the bounded connect-time backfill. | Use AI and buy data | at once |
-| `DELETE /connectors/{provider}/backfill` | cancelConnectorBackfill | Cancel a running backfill — captured rows are retained. | Change records | at once |
+| `DELETE /connectors/{provider}/backfill` | cancelConnectorBackfill | Cancel a running backfill (captured rows are retained). | Change records | at once |
 | `GET /capture/activity` | listMyCaptureActivity | What the capture pipeline did with your messages in the last 24 hours. | Read records | at once |
 | `GET /capture/activity/workspace` | listWorkspaceCaptureActivity | The same window for your company's shared channel connections. | Read records | at once |
 | `GET /capture/traces/{id}` | readCaptureTracePipeline | The same ladder, opened from a row of the capture-activity window. | Read records | at once |
@@ -902,8 +906,8 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 
 | Call | operationId | What it does | Permission | Runs |
 | --- | --- | --- | --- | --- |
-| `GET /commissions` | listCommissionEntries | The commission ledger — what partners earned on won deals. | Read records | at once |
-| `GET /commissions/summary` | getCommissionSummary | What is owed, by partner and status — the open-liability figure. | Read records | at once |
+| `GET /commissions` | listCommissionEntries | The commission ledger: what partners earned on won deals. | Read records | at once |
+| `GET /commissions/summary` | getCommissionSummary | What is owed, by partner and status (the open-liability figure). | Read records | at once |
 | `GET /commissions/{id}` | getCommissionEntry | One ledger entry. | Read records | at once |
 | `POST /commissions/{id}/decide` | decideCommissionEntry | Approve, pay, or void one entry. | Change records | at once |
 
@@ -926,11 +930,11 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /privacy/notice-cases/{id}` | getNoticeCase | One privacy notice owed, where the source is confirmed. The case id comes from notice_cases (GET /privacy/notice-cases), not the contact's id. | Read records | at once |
 | `POST /privacy/notice-cases/{id}/assign` | assignNoticeCase | Give a privacy notice already owed (from notice_cases, GET /privacy/notice-cases) an owner. | Change records | at once |
 | `GET /privacy/notice-case-reviews` | listNoticeCaseReviews | Every contact's privacy-notice case, including one whose source was never recorded (an older contact), soonest deadline first. Without state it lists unresolved cases only, so an empty page is not an empty notice history, and a contact imported moments ago may have no case yet. For one contact, read their contact_360 view (GET /contacts/{id}/360) instead; its privacy_source_reviews and privacy_notice_duties carry the case ids. | Read records | at once |
-| `GET /privacy/notice-case-reviews/{id}` | getNoticeCaseReview | One contact's privacy-notice case — its source, whether a notice is owed, and by when. The id comes from notice_case_reviews (GET /privacy/notice-case-reviews) or the contact's contact_360 view (GET /contacts/{id}/360), not the contact's id. | Read records | at once |
+| `GET /privacy/notice-case-reviews/{id}` | getNoticeCaseReview | One contact's privacy-notice case: its source, whether a notice is owed, and by when. The id comes from notice_case_reviews (GET /privacy/notice-case-reviews) or the contact's contact_360 view (GET /contacts/{id}/360), not the contact's id. | Read records | at once |
 | `POST /privacy/notice-case-reviews/{id}/assign` | assignNoticeCaseReview | Give a contact's privacy-notice case (from notice_case_reviews, GET /privacy/notice-case-reviews) an owner. | Change records | at once |
 | `GET /privacy/notice-case-reviews/{id}/source` | getNoticeSourceEvidence | Read accessible evidence for a contact source assessment. | Read records | at once |
 | `POST /privacy/notice-case-reviews/{id}/source` | assessNoticeSource | Confirm where a contact came from (bought list, import, their own enquiry), which decides whether a privacy notice is owed. Preview it first (POST /privacy/notice-case-reviews/{id}/source/preview). Only a contact with no recorded source is up for review; when its evidence does not name where the data first came from (an import alone does not), ask the user rather than guessing a kind. | Change records | at once |
-| `POST /privacy/notice-case-reviews/{id}/source/preview` | previewNoticeSource | Preview what confirming a contact's source decides — whether a notice is owed and by when — without changing the case. Confirming is the user's decision, so offer confirm_notice_source (POST /privacy/notice-case-reviews/{id}/source) and ask them, unless they already named the source and asked you to confirm it. | Read records | at once |
+| `POST /privacy/notice-case-reviews/{id}/source/preview` | previewNoticeSource | Preview what confirming a contact's source decides (whether a notice is owed and by when) without changing the case. Confirming is the user's decision, so offer confirm_notice_source (POST /privacy/notice-case-reviews/{id}/source) and ask them, unless they already named the source and asked you to confirm it. | Read records | at once |
 | `PATCH /data-subject-requests/{id}` | updateDataSubjectRequest | Update a data-subject request's status / assignee / resolution. | Change records | at once |
 | `GET /confirm-submissions` | listConfirmSubmissions | List what subjects sent through their own confirm links. | Read records | at once |
 | `POST /confirm-submissions/{id}/resolve` | resolveConfirmSubmission | Accept or decline what a subject proposed. | Change records | at once |
@@ -946,8 +950,8 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /retention/legal-holds/{entityType}/{recordId}/place` | placeLegalHold | Place a legal hold on a record. Requires a stated reason; audited. | Change records | at once |
 | `GET /retention-policies` | listRetentionPolicies | List the installation's retention policies (admin/ops). | Read records | at once |
 | `GET /contacts/{id}/consent` | getContactConsent | Read a contact's per-purpose consent state plus the append-only proof log. | Read records | at once |
-| `POST /contacts/{id}/consent` | recordConsent | Grant or withdraw consent for one purpose — writes an append-only proof row. | Change records | at once |
-| `POST /contacts/{id}/consent/suppress` | suppressContact | Record that this contact asked us to stop writing to them. | Change records | at once |
+| `POST /contacts/{id}/consent` | recordConsent | Grant or withdraw consent for one purpose: writes an append-only proof row. | Change records | at once |
+| `POST /contacts/{id}/consent/suppress` | suppressContact | Record that this contact asked not to be written to. | Change records | at once |
 | `POST /contacts/{id}/consent/suppress/{suppressionId}/lift` | liftSuppression | Take back a stop, if you outrank the level that set it. | Change records | at once |
 | `GET /contacts/{id}/consent/stops` | listContactStops | List the stops that stand on this contact, and which ones you may take back. | Read records | at once |
 | `GET /leads/{id}/consent/stops` | listLeadStops | List the stops that stand on this lead, and which ones you may take back. | Read records | at once |
@@ -985,6 +989,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /finance/source/customers` | listFinanceSourceCustomers | The connected source's customers, and the company each is linked to. | Read records | at once |
 | `PUT /finance/source/customers/{external_id}/link` | linkFinanceSourceCustomer | Link a source customer to a company (admin/ops). | Change records | at once |
 | `DELETE /finance/source/customers/{external_id}/link` | unlinkFinanceSourceCustomer | Remove a customer's link (admin/ops). | Change records | at once |
+| `GET /finance/source/matches` | listFinanceCustomerMatches | Companies suggested for the source's unlinked customers. | Read records | at once |
 
 ## Import
 
@@ -998,7 +1003,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `PATCH /imports/{id}` | updateImportRun | Save choices on a draft import run. | Change records | at once |
 | `POST /imports/{id}/validate` | validateImportRun | Test a draft import run against the estate. | Change records | at once |
 | `POST /imports/{id}/cancel` | cancelImportRun | Cancel a draft, a test run, or a report nobody will approve. | Change records | at once |
-| `GET /imports/{id}/report` | getImportRunReport | Read the run's report — what will happen, or what did. | Read records | at once |
+| `GET /imports/{id}/report` | getImportRunReport | Read the run's report: what will happen, or what did. | Read records | at once |
 | `GET /imports/{id}/problems.csv` | downloadImportProblems | Download the run's row problems as a CSV. | Read records | at once |
 | `POST /imports/{id}/approve` | approveImportRun | Approve a validated import run and commit it. | Change records | at once |
 | `POST /imports/{id}/undo` | undoImportRun | Reverse a completed CSV import run. | Change records | at once |
@@ -1009,8 +1014,8 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | --- | --- | --- | --- | --- |
 | `GET /notices` | listNotices | The acting user's own in-app notifications, newest first. Not a privacy notice owed to a contact; those are notice_case_reviews (GET /privacy/notice-case-reviews). | Read records | at once |
 | `POST /notices` | raiseNotice | Raise a coaching notice for a colleague. It lands in their Worklist's notices lane. | Change records | at once |
-| `POST /notices/{id}/read` | markNoticeRead | Settle a notice — its recipient has seen it, and it leaves the Worklist's notices lane. | Change records | at once |
-| `POST /notices/read-all` | markAllNoticesRead | Settle the acting contact's whole notification centre in one act. | Change records | at once |
+| `POST /notices/{id}/read` | markNoticeRead | Settle a notice: its recipient has seen it, and it leaves the Worklist's notices lane. | Change records | at once |
+| `POST /notices/read-all` | markAllNoticesRead | Settle the acting contact's whole notification center in one act. | Change records | at once |
 
 ## Offers
 
@@ -1026,21 +1031,21 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /offer-templates` | listOfferTemplates | List offer templates (branded DE/EN PDF layouts), newest first. | Read records | at once |
 | `POST /offer-templates` | createOfferTemplate | Create an offer template. | Change records | at once |
 | `GET /offer-templates/{id}` | getOfferTemplate | Get an offer template by id. | Read records | at once |
-| `PUT /offer-templates/{id}` | updateOfferTemplate | Update an offer template (full replace — every writable field is replaced). | Change records | at once |
+| `PUT /offer-templates/{id}` | updateOfferTemplate | Update an offer template (full replace: every writable field is replaced). | Change records | at once |
 | `DELETE /offer-templates/{id}` | archiveOfferTemplate | Archive (soft-delete) an offer template. | Change records | at once |
 | `GET /deals/{id}/offers` | listDealOffers | List a deal's offers, newest revision first. | Read records | at once |
 | `POST /deals/{id}/offers` | createOffer | Create a draft offer under a deal (offer_number minted server-side). | Change records | at once |
 | `GET /offers/{id}` | getOffer | Get an offer with its line items and computed totals. | Read records | at once |
-| `PATCH /offers/{id}` | updateOffer | Update offer header fields — allowed only while status=draft. | Change records | at once |
+| `PATCH /offers/{id}` | updateOffer | Update offer header fields (allowed only while status=draft). | Change records | at once |
 | `DELETE /offers/{id}` | archiveOffer | Archive (soft-delete) an offer. | Change records | at once |
 | `POST /offers/{id}/line-items` | addOfferLineItem | Add a line item to a draft offer (position defaults to next; totals recomputed). | Change records | at once |
 | `PATCH /offers/{id}/line-items/{lineItemId}` | updateOfferLineItem | Update a draft offer's line item (totals recomputed; totals themselves are not settable). | Change records | at once |
 | `DELETE /offers/{id}/line-items/{lineItemId}` | removeOfferLineItem | Remove a line item from a draft offer (totals recomputed). | Change records | at once |
 | `POST /offers/{id}/refresh-from-deal` | refreshOfferFromDeal | Replace a draft offer's lines with the deal's current lines; the header stays. | Change records | at once |
-| `POST /offers/{id}/send` | sendOffer | Move a draft offer to sent — the transition that freezes its commercial terms (FX + buyer/issuer snapshot). | Change records | at once |
-| `POST /offers/{id}/accept` | acceptOffer | Record the buyer's acceptance — syncs the deal's amount from the offer's net. | Change records | at once |
+| `POST /offers/{id}/send` | sendOffer | Move a draft offer to sent: the transition that freezes its commercial terms (FX + buyer/issuer snapshot). | Change records | at once |
+| `POST /offers/{id}/accept` | acceptOffer | Record the buyer's acceptance: syncs the deal's amount from the offer's net. | Change records | at once |
 | `POST /offers/{id}/reject` | rejectOffer | Record the buyer's decline (sent → rejected; emits offer.rejected). | Change records | at once |
-| `POST /offers/{id}/regenerate` | regenerateOffer | Mint the next revision as a fresh draft — mechanically, or AI-drafted from captured signal. | Use AI and buy data | at once |
+| `POST /offers/{id}/regenerate` | regenerateOffer | Mint the next revision as a fresh draft: mechanically, or AI-drafted from captured signal. | Use AI and buy data | at once |
 | `POST /offers/{id}/render` | renderOffer | Render the offer's branded PDF (sets pdf_asset_ref). | Change records | at once |
 | `GET /offers/{id}/pdf` | downloadOfferPdf | Download the offer's most recently rendered PDF. | Read records | at once |
 
@@ -1065,7 +1070,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /ai-model-rates` | setAiModelRate | Set an AI model price effective today or later (append-forward). | Change records | at once |
 | `GET /fx-rates/currencies` | listFxRateCurrencies | List the base currency and the currency codes on the FX rate sheet, without their rates. | Read records | at once |
 | `POST /fx-rates/propose-refresh` | proposeFxRateRefresh | Enqueue an async FX-rate refresh (stages proposals). | Change records | at once |
-| `POST /ai-model-rates/refresh` | refreshAiModelRates | Re-price the models this installation calls from the providers' own catalogues. | Change records | at once |
+| `POST /ai-model-rates/refresh` | refreshAiModelRates | Re-price the models this installation calls from the providers' own catalogs. | Change records | at once |
 | `GET /ai/price-sync` | getAiPriceSync | Whether model prices sync daily, and what the last sync did. | Read records | at once |
 | `PUT /ai/price-sync` | replaceAiPriceSync | Turn the daily model price sync on or off. | Change records | at once |
 
@@ -1080,7 +1085,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `DELETE /signals/{id}` | archiveSignal | Archive (soft-delete) a signal. | Change records | at once |
 | `POST /signals/{id}/resolve` | resolveSignal | Run the signal→company resolver over the signal's raw_ref (inspectable match, never silently confident). | Change records | at once |
 | `GET /signals/{id}/warmth` | getSignalWarmth | The warm/cold classification with the full "why warm" evidence. | Read records | at once |
-| `GET /signals/{id}/intro-path` | getSignalIntroPath | The proposed warm-intro path for a warm signal — an actionable move, not a notification. | Read records | at once |
+| `GET /signals/{id}/intro-path` | getSignalIntroPath | The proposed warm-intro path for a warm signal: an actionable move, not a notification. | Read records | at once |
 
 ## Voice
 

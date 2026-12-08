@@ -108,7 +108,7 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	// credential (no deployment-wide OAuth app to gate on), so there is nothing
 	// to check for before wiring it up.
 	addDeclaredWorker[TelegramIngestArgs](reg, newTelegramIngestWorker(pool, cfg.CaptureConfig, log))
-	addDeclaredWorker[ZaloOAIngestArgs](reg, zaloedge.NewWorker[ZaloOAIngestArgs](pool, newCaptureSink(pool, cfg.CaptureConfig), chatChannelPrincipal(zalo.CapturedBy), log, cfg.ChatMedia.Zalo))
+	addDeclaredWorker[ZaloOAIngestArgs](reg, zaloedge.NewWorker[ZaloOAIngestArgs](pool, newCaptureSink(pool, cfg.CaptureConfig), chatChannelPrincipal(zalo.CapturedBy), log, cfg.ChatMedia.Zalo, cfg.ChannelVault))
 	addDeclaredWorker[WhatsAppIngestArgs](reg, whatsappedge.NewWorker[WhatsAppIngestArgs](
 		pool, newCaptureSink(pool, cfg.CaptureConfig), chatChannelPrincipal(whatsapp.CapturedBy), log,
 		whatsappedge.NewMedia(cfg.ChatMedia.WhatsApp, pool, cfg.ChannelVault)))
@@ -121,13 +121,13 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	// message, in the same transaction as the activity; this role only needs
 	// the worker registered.
 	if cfg.SendRegistry != nil {
-		addDeclaredWorker[SendEmailArgs](reg, newSendWorker(pool, cfg.SendRegistry, cfg.SendBlob, cfg.ControllerRelay, cfg.ControllerVault))
+		addDeclaredWorker[SendEmailArgs](reg, newSendWorker(pool, cfg.Extensions, cfg.SendRegistry, cfg.SendBlob, cfg.ControllerRelay, cfg.ControllerVault))
 		// The alarm for a message a rep chose to send later. Firing one creates
 		// its delivery and its dispatch job, so it registers only where that
 		// machinery exists — a role that cannot send cannot fire either.
 		if cfg.SendDelivery != nil {
 			worker := newScheduledSendWorker(pool, cfg.SendDelivery, cfg.SendBlob, cfg.SendOrigin, cfg.DisabledCoreFeatures...)
-			worker.store = worker.store.WithSendAuthority(workerMailAuthority(cfg.SendRegistry))
+			worker.store = worker.store.WithSendAuthority(workerMailAuthority(cfg.SendRegistry, cfg.Extensions))
 			addDeclaredWorker[ScheduledSendArgs](reg, worker)
 		}
 	}
@@ -206,7 +206,7 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	// that composed capture at all must expire it.
 	addDeclaredWorker[CaptureTraceSweepArgs](reg, &captureTraceSweepWorker{pool: pool, purger: NewCapturePurger(pool, NewRetentionServiceFor(InstallationDB(pool), cfg.Blobstore, log))})
 	addDeclaredWorker[ChatClarificationSweepArgs](reg, &chatClarificationSweepWorker{sweep: chatclarify.Sweep{
-		Pool: pool, Senders: chatclarify.SendersOf(cfg.SendRegistry, cfg.ChannelVault), Now: time.Now, Log: log,
+		Pool: pool, Rbac: installedRbacObjects(), Senders: chatclarify.SendersOf(cfg.SendRegistry, cfg.ChannelVault), Now: time.Now, Log: log,
 	}})
 }
 

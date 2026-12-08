@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Field } from "../../design-system/atoms";
 import { Select } from "../../design-system/select";
 import { providerName } from "../../format/connectorprovider";
@@ -24,7 +24,7 @@ export function useFromMailbox() {
  *  mailbox is only ever chosen here, never the automatic choice. The empty choice leaves it to the server: a reply
  *  goes out from the mailbox the conversation arrived in, a new mail from
  *  the default. */
-export function FromMailboxRow({
+export const FromMailboxRow = memo(function FromMailboxRow({
   value,
   onChange,
 }: Readonly<{ value: string; onChange: (connectionId: string) => void }>) {
@@ -61,4 +61,4 @@ export function FromMailboxRow({
       </Field>
     </div>
   );
-}
+});

@@ -11,7 +11,7 @@ import { daysPast } from "../../format/lateness";
 import { messageDetail } from "../../lib/standingmarks";
 import { type PeekWords, partialFoot } from "../../lib/standingpeeks";
 import { omitted } from "./contact360";
-import { owedPromises } from "./contactpromises";
+import { owedPromises, showCommitment } from "./contactpromises";
 import { colleaguesInTouch } from "./contactstanding";
 
 type Contact360 = components["schemas"]["Contact360"];
@@ -23,8 +23,8 @@ const MESSAGE_KINDS = new Set<Activity["kind"]>(["email", "message", "call"]);
 /**
  * What the contact's readings count, as the cards they open: the open
  * commitments, the messages of the last 90 days and the colleagues in touch.
- * `open` is where a row leads (the History tab); a card is only as long as
- * the rows the page already holds.
+ * A promise leads to its row on the page, and the others to `open` (the
+ * History tab). A card is only as long as the rows the page already holds.
  */
 export type ContactPeeks = Readonly<{
   promises?: StandingPeek;
@@ -38,16 +38,16 @@ export function contactPeeks(
   open: () => void,
 ): ContactPeeks {
   return {
-    promises: promisesPeek(view, words, open),
+    promises: promisesPeek(view, words),
     exchange: exchangePeek(view, words, open),
     reach: reachPeek(view, words),
   };
 }
 
+// Each promise leads to its own row in the Commitments card below.
 function promisesPeek(
   view: Contact360,
   words: PeekWords,
-  open: () => void,
 ): StandingPeek | undefined {
   const { t, locale } = words;
   const asOf = Date.parse(view.as_of);
@@ -65,7 +65,7 @@ function promisesPeek(
           : late
             ? t("standing.next.peek.overdue", { date: day })
             : day,
-        onOpen: open,
+        onOpen: () => showCommitment(key),
       };
     },
   );

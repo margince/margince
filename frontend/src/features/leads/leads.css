@@ -78,7 +78,7 @@
   block-size: 12px;
 }
 
-.lead-share-pill:hover {
+.lead-share-pill:hover:where(:not(:disabled, [aria-disabled="true"])) {
   border-color: var(--accent);
   color: var(--textPrimary);
 }

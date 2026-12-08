@@ -49,6 +49,7 @@ var openVsClosedSetups = []openVsClosedSetup{
 	{"anthropic_cloud.yaml", "closed", false},
 	{"openrouter_openai.yaml", "closed", false},
 	{"openrouter_gemma4.yaml", "open (Gemma 4)", true},
+	{"openrouter_deepseek.yaml", "open (DeepSeek)", true},
 	{"openrouter_mistral_eu.yaml", "open (Mistral)", true},
 }
 

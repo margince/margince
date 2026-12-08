@@ -108,6 +108,8 @@ Ask a question about won and lost deals, and group it by **Loss reason from the 
 - **Mapped from a note**: an administrator matched the deal's older note to a reason.
 - **Note not mapped**: the deal has only a note, and nobody has matched it yet.
 
+A reason given on too few deals is hidden, together with enough other groups that it cannot be worked out from the rest. The answer then says how many deals a group needs, for example "A group shows from 5 records". When the report covers only your own deals, nothing is hidden, because you can open each of them. A colleague's or a team's deals keep the rule.
+
 Deals lost before the list existed have only a note. Under **Settings → Deals → Loss reasons**, **Older loss notes** lists each note once, with how many deals carry it. An administrator picks the reason each note counts as and presses **Apply to deals**. Margince updates those deals in the background, for the decisions on the page. Each note stays as it was written, and a reason picked at close is never replaced. A decided note stays on the list, so you can change its reason and apply it again.
 
 ## Where do deals and leads stop moving?
@@ -152,7 +154,7 @@ A forecast link can share a live view or a stored capture. The user who gets it 
 
 ## How do I read the sales review?
 
-**Sales review** opens with sales won, the forecast, its modelled range and pipeline due this quarter. The forecast names its basis. A manager call keeps its date, and the target comparison uses the same scope and period.
+**Sales review** opens with sales won, the forecast, its modeled range and pipeline due this quarter. The forecast names its basis. A manager call keeps its date, and the target comparison uses the same scope and period.
 
 **Quarter outlook** explains the measured figures in connected paragraphs. **View supporting records** opens the evidence, and **Refresh assessment** asks again. A suggested decision can fill in the deal and owner when you choose **Record decision**.
 
@@ -192,6 +194,8 @@ To schedule a report, it needs a retention rule for editions and a fixed scope y
 
 Open **History and schedules** for past runs. It tells apart runs that are waiting, running, complete, partial, failed, skipped and suspended. Use the reason shown to fix a failed run and try it again. A schedule stops when its owner loses the access it needs. Fix the access, then start the schedule again. A paused schedule stays paused until someone starts it again.
 
+**Archive report** under **Report actions** pauses the report's schedules and takes it off the list. Its saved snapshots stay: choose **Archived** on **Analytics → Reports** to find it again. An archived report says when it was archived, and it takes no new snapshots or schedules.
+
 Select an edition in the history to see the values, targets, graphs and records it held at that time. Later edits to the records do not work it out again. Privacy erasure and retention can remove records or end the edition; those states stay in view. Compare two complete editions that come one after the other to see their values side by side. When the two cannot be compared, no difference is shown. That happens when definitions changed, the group counted changed, records were held back or a time span is not complete.
 
 ## How do I set targets or export figures?
@@ -201,7 +205,7 @@ Open **Targets** and choose a figure that takes a target. Sales won, qualified p
 Two of these figures count work done for colleagues:
 
 - **Introductions made**: the introductions a colleague made between another colleague and a contact. An asked introduction counts on the day it was completed. One recorded afterwards counts on the day it was recorded, not on the date it names. Permission to mention a name does not count.
-- **Meetings booked for colleagues**: the meetings a colleague booked, or had an agent book, for another colleague to host. They count for the colleague who booked them, on the day of booking. A meeting you host yourself does not count. Neither does a meeting entered after it took place, an imported one, or one from a transcript, a calendar sync or a public booking page. A booking cancelled later still counts.
+- **Meetings booked for colleagues**: the meetings a colleague booked, or had an agent book, for another colleague to host. They count for the colleague who booked them, on the day of booking. A meeting you host yourself does not count. Neither does a meeting entered after it took place, an imported one, or one from a transcript, a calendar sync or a public booking page. A booking canceled later still counts.
 
 An introduction someone asked for is visible only to the two colleagues in it. For anyone else it is left out of these figures.
 

@@ -76,6 +76,7 @@ func (r replyWorkEnv) worklist(ctx context.Context, t *testing.T) crmcontracts.W
 }
 
 func TestBusinessChatWorkStaysSharedThroughItsLifecycle(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		provider, decision string
 	}{
@@ -142,7 +143,13 @@ func TestBusinessChatWorkStaysSharedThroughItsLifecycle(t *testing.T) {
 			if got := onlyBusinessReply(t, r.worklist(outside, t).Queue); got == nil {
 				t.Fatal("a new message after explicit completion did not open work")
 			}
-			r.e.WsExec(t, `UPDATE channel_connection SET status = 'disconnected' WHERE id = @link`, pgx.StrictNamedArgs{"link": link})
+			for _, ending := range accountEndings {
+				if ending.provider == provider {
+					ending.end(t, r, link)
+					break
+				}
+			}
+			requireNoOpenReplyWork(t, r, link)
 			if got := onlyBusinessReply(t, r.worklist(outside, t).Queue); got != nil {
 				t.Fatalf("disconnected account still has work: %+v", got)
 			}
@@ -308,6 +315,61 @@ func fileReplyWorkMessage(t *testing.T, r replyWorkEnv, sink *capture.Sink, prov
 	})
 	if err != nil || !live {
 		t.Fatalf("file %s message %d through live link: %v (live %t)", provider, n, err, live)
+	}
+}
+
+// A discarded original on a live link is destroyed and counts as processed. A
+// paused or stale link files nothing: the original goes and no success is kept.
+func TestADiscardedOriginalCountsAsProcessed(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		before    string
+		processed bool
+	}{
+		"live":   {"", true},
+		"paused": {`UPDATE channel_connection SET capture_enabled = false WHERE id = $1`, false},
+		"stale":  {`UPDATE channel_connection SET capture_resumed_at = now() WHERE id = $1`, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newReplyWorkEnv(t)
+			link := replyWorkConnection(t, r, "telegram_business")
+			var raw ids.UUID
+			if err := database.WithTx(r.e.Admin(), r.e.Pool, func(tx pgx.Tx) error {
+				var err error
+				raw, err = capture.InsertRawCaptureTx(r.e.Admin(), tx, capture.RawRecord{
+					SourceSystem: "telegram", SourceID: "discard-" + name, Payload: []byte(`{}`),
+				})
+				if err != nil || tc.before == "" {
+					return err
+				}
+				_, err = tx.Exec(r.e.Admin(), tc.before, link)
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			live, err := capture.FileThroughLiveChatLink(sinkConnectorCtx(r.e), r.e.Pool, link.String(), raw, func(pgx.Tx, capture.LiveChatLink) error {
+				return capture.ErrDiscardOriginal
+			})
+			if err != nil || live != tc.processed {
+				t.Fatalf("discarding: %v (live %t), want live %t", err, live, tc.processed)
+			}
+			var kept bool
+			var processed *time.Time
+			if err := database.WithTx(r.e.Admin(), r.e.Pool, func(tx pgx.Tx) error {
+				return tx.QueryRow(r.e.Admin(), `SELECT EXISTS (SELECT 1 FROM raw_capture WHERE id = $2),
+					(SELECT s.last_success_at FROM capture_sync_state s
+					   JOIN channel_connection c ON c.seat_id = s.connection_id WHERE c.id = $1)`, link, raw).Scan(&kept, &processed)
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if kept {
+				t.Error("the discarded original is still stored")
+			}
+			if (processed != nil) != tc.processed {
+				t.Errorf("last_success_at %v, want it set = %t", processed, tc.processed)
+			}
+		})
 	}
 }
 

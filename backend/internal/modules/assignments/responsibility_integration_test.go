@@ -124,6 +124,7 @@ func (e *roleEnv) listCompany(ctx context.Context, company ids.UUID) ([]crmcontr
 // the read-back joins the role and the colleague so the card needs no second
 // lookup.
 func TestStaffingACompanyIsRecordedAsTheCaller(t *testing.T) {
+	t.Parallel()
 	e := setupRoleEnv(t)
 	ctx := e.actingAs(e.admin, companyCRUD, principal.RowScopeAll)
 	company := e.seedCompany(t, e.admin, "workspace")
@@ -163,10 +164,11 @@ func TestStaffingACompanyIsRecordedAsTheCaller(t *testing.T) {
 }
 
 // TestOneColleagueHoldsARoleOncePerCompany holds live uniqueness and the end of
-// a responsibility: the same staffing twice is a conflict, an ended one leaves
-// the list, and ending it again is a conflict rather than a second timestamp.
+// a responsibility. The same staffing twice is a conflict. An ended one leaves
+// the list, and ending it again is a no-op that keeps the first end.
 // Each staffing, handover and end commits its row, audit and event together.
 func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {
+	t.Parallel()
 	e := setupRoleEnv(t)
 	ctx := e.actingAs(e.admin, companyCRUD, principal.RowScopeAll)
 	company := e.seedCompany(t, e.admin, "workspace")
@@ -197,8 +199,8 @@ func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {
 	if len(listed) != 0 {
 		t.Fatalf("an ended responsibility is still listed: %+v", listed)
 	}
-	if err := e.store.ArchiveAssignment(ctx, ids.UUID(created.Id)); !errors.Is(err, apperrors.ErrConflict) {
-		t.Fatalf("ending it twice: err=%v, want ErrConflict", err)
+	if err := e.store.ArchiveAssignment(ctx, ids.UUID(created.Id)); err != nil {
+		t.Fatalf("ending it twice: err=%v, want a no-op", err)
 	}
 	// Ended is not gone: the row is history. The colleague who held it can be
 	// staffed again without the old row standing in the way.
@@ -212,6 +214,7 @@ func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {
 // reads, so the reader is exactly that admin: the strongest seat that must
 // still learn nothing.
 func TestAnAccountTheCallerCannotOpenHasNoTeamToShow(t *testing.T) {
+	t.Parallel()
 	e := setupRoleEnv(t)
 	owner := e.seedColleague(t, "Owner")
 	company := e.seedCompany(t, owner, "owner")
@@ -249,6 +252,7 @@ func TestAnAccountTheCallerCannotOpenHasNoTeamToShow(t *testing.T) {
 // refuse the same way: the row arm for a seat that may update companies but
 // not this one, the object arm for a seat holding no update grant at all.
 func TestSeeingAnAccountIsNotLeaveToStaffIt(t *testing.T) {
+	t.Parallel()
 	e := setupRoleEnv(t)
 	owner := e.seedColleague(t, "Owner")
 	company := e.seedCompany(t, owner, "workspace")
@@ -274,9 +278,10 @@ func TestSeeingAnAccountIsNotLeaveToStaffIt(t *testing.T) {
 }
 
 // TestAnArchivedAccountTakesNoNewResponsibility holds the live half of the
-// write probe: archived is frozen, and the refusal is not-found because the
-// live read paths have already stopped serving the record.
+// write probe: archived is frozen, and a caller who can see the account is
+// refused with ErrArchived. One who cannot see it still gets not-found.
 func TestAnArchivedAccountTakesNoNewResponsibility(t *testing.T) {
+	t.Parallel()
 	e := setupRoleEnv(t)
 	ctx := e.actingAs(e.admin, companyCRUD, principal.RowScopeAll)
 	company := e.seedCompany(t, e.admin, "workspace")
@@ -285,14 +290,15 @@ func TestAnArchivedAccountTakesNoNewResponsibility(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := e.store.CreateAssignment(ctx, staffing(company, e.seedColleague(t, "Dana"), e.accountManager(t)))
-	if !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("staffing an archived account: err=%v, want ErrNotFound", err)
+	if !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("staffing an archived account: err=%v, want ErrArchived", err)
 	}
 }
 
 // API compatibility keeps invited colleagues assignable before their first
 // sign-in. Suspended colleagues cannot take on a responsibility.
 func TestAnInvitedColleagueTakesAResponsibilityAndASuspendedOneDoesNot(t *testing.T) {
+	t.Parallel()
 	e := setupRoleEnv(t)
 	ctx := e.actingAs(e.admin, companyCRUD, principal.RowScopeAll)
 	company := e.seedCompany(t, e.admin, "workspace")

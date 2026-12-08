@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -48,10 +49,8 @@ func testJobDecl() extension.JobDeclaration {
 	}
 }
 
-// composeJob registers one served extension job into this process's composed
-// set and restores the empty set afterwards. The set is process-wide (it is a
-// boot binding), so a test that left it behind would compose a phantom job into
-// every suite that ran after it.
+// composeJob registers one served extension job and answers the composition
+// that serves it, whose own job table declares the job's kinds.
 //
 // classes are the unit's declared failure vocabulary, and they go through the
 // real RegisterExtensions rather than being poked into the job table: only a
@@ -60,9 +59,9 @@ func testJobDecl() extension.JobDeclaration {
 // production fills that way.
 func composeJob(t *testing.T, decl extension.JobDeclaration, handle extension.JobHandler,
 	classes ...extension.FailureClass,
-) {
+) *Extensions {
 	t.Helper()
-	err := RegisterExtensions(
+	composed, err := RegisterExtensions(
 		[]extension.Extension{{
 			Name:           decl.Unit,
 			Version:        "0.1.0",
@@ -76,27 +75,29 @@ func composeJob(t *testing.T, decl extension.JobDeclaration, handle extension.Jo
 	if err != nil {
 		t.Fatalf("RegisterExtensions: %v", err)
 	}
-	t.Cleanup(func() {
-		setComposedJobs(nil)
-		if err := jobs.RegisterComposed(nil); err != nil {
-			t.Errorf("restoring the composed job table: %v", err)
-		}
-	})
+	return composed
 }
 
-// startRunner boots a runner carrying this process's composed set and returns
+// startRunner boots a runner carrying the composition's served jobs and returns
 // its completed-job channel. Every core cadence is an hour, so the only ticks
 // in flight are the RunOnStart ones.
-func startRunner(t *testing.T, pool *pgxpool.Pool) (*jobs.Runner, <-chan *river.Event) {
+func startRunner(t *testing.T, pool *pgxpool.Pool, composed *Extensions) (*jobs.Runner, <-chan *river.Event) {
 	t.Helper()
-	return startRunnerLogging(t, pool, slog.New(slog.DiscardHandler))
+	return startRunnerLogging(t, pool, composed, slog.New(slog.DiscardHandler))
 }
 
 // startRunnerLogging is startRunner with the process logger under the test's
 // control, for the one assertion that is ABOUT what was logged.
-func startRunnerLogging(t *testing.T, pool *pgxpool.Pool, log *slog.Logger) (*jobs.Runner, <-chan *river.Event) {
+func startRunnerLogging(t *testing.T, pool *pgxpool.Pool, composed *Extensions, log *slog.Logger) (*jobs.Runner, <-chan *river.Event) {
 	t.Helper()
-	runner, err := NewJobRunner(pool, log, JobRunnerConfig{})
+	return startRunnerWith(t, pool, log, JobRunnerConfig{Extensions: composed})
+}
+
+// startRunnerWith is startRunner with the whole runner configuration under the
+// test's control.
+func startRunnerWith(t *testing.T, pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*jobs.Runner, <-chan *river.Event) {
+	t.Helper()
+	runner, err := NewJobRunner(pool, log, cfg)
 	if err != nil {
 		t.Fatalf("NewJobRunner: %v", err)
 	}
@@ -198,12 +199,13 @@ func awaitRows(t *testing.T, pool *pgxpool.Pool, kind string, want int) int {
 // holds one company. The dispatcher queues one child, and its args name no
 // workspace.
 func TestDispatcherEnqueuesOneChildForTheInstallation(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	integration.ApplyRiverSchema(t)
 
 	decl := testJobDecl()
-	composeJob(t, decl, func(context.Context, extension.Runtime) error { return nil })
-	startRunner(t, e.Pool)
+	composed := composeJob(t, decl, func(context.Context, extension.Runtime) error { return nil })
+	startRunner(t, e.Pool, composed)
 
 	if got := awaitRows(t, e.Pool, decl.ChildKind(), 1); got != 1 {
 		t.Fatalf("child rows: got %d, want exactly one for the installation", got)
@@ -231,13 +233,14 @@ func TestDispatcherEnqueuesOneChildForTheInstallation(t *testing.T) {
 // subject did not disappear; its answer inverted, which is why it is rewritten
 // rather than deleted.
 func TestAnInstallationWithNoAgentSeatStillTicks(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	integration.ApplyRiverSchema(t)
 	archiveTheAgentSeat(t, seedAgentSeat(t))
 
 	decl := testJobDecl()
 	ticked := make(chan principal.Principal, 1)
-	composeJob(t, decl, func(ctx context.Context, _ extension.Runtime) error {
+	composed := composeJob(t, decl, func(ctx context.Context, _ extension.Runtime) error {
 		actor, ok := principal.Actor(ctx)
 		if !ok {
 			return errors.New("the tick ran with no actor bound")
@@ -248,7 +251,7 @@ func TestAnInstallationWithNoAgentSeatStillTicks(t *testing.T) {
 		}
 		return nil
 	})
-	startRunner(t, e.Pool)
+	startRunner(t, e.Pool, composed)
 
 	awaitRows(t, e.Pool, decl.ChildKind(), 1)
 
@@ -288,13 +291,14 @@ func TestAnInstallationWithNoAgentSeatStillTicks(t *testing.T) {
 // ByArgs. A tick of a job whose previous tick is still running must not start a
 // second one, and the in-flight window is what enforces that.
 func TestChildrenUseByArgsUniqueness(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	integration.ApplyRiverSchema(t)
 
 	decl := testJobDecl()
-	composeJob(t, decl, func(context.Context, extension.Runtime) error { return nil })
+	composed := composeJob(t, decl, func(context.Context, extension.Runtime) error { return nil })
 
-	opts := workspaceSweepOpts(decl.ChildKind())
+	opts := workspaceSweepOpts(composed.declaredJobs(), decl.ChildKind())
 	if !opts.UniqueOpts.ByArgs {
 		t.Fatal("the child's insert options do not deduplicate ByArgs")
 	}
@@ -305,7 +309,7 @@ func TestChildrenUseByArgsUniqueness(t *testing.T) {
 		t.Fatal("sweepInsertOpts now deduplicates ByArgs — this test's premise is that it does not")
 	}
 
-	startRunner(t, e.Pool)
+	startRunner(t, e.Pool, composed)
 	if got := awaitRows(t, e.Pool, decl.ChildKind(), 1); got != 1 {
 		t.Fatalf("child rows: got %d, want one for the installation", got)
 	}
@@ -314,20 +318,21 @@ func TestChildrenUseByArgsUniqueness(t *testing.T) {
 // TestAJobWithNoLiveWorkspaceFailsAndDoesNotRun: the binding is the worker
 // middleware, and a job it cannot bind fails with the handler never entered.
 func TestAJobWithNoLiveWorkspaceFailsAndDoesNotRun(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	integration.ApplyRiverSchema(t)
 	decl := testJobDecl()
 	var mu sync.Mutex
 	entered := 0
-	composeJob(t, decl, func(context.Context, extension.Runtime) error {
+	composed := composeJob(t, decl, func(context.Context, extension.Runtime) error {
 		mu.Lock()
 		defer mu.Unlock()
 		entered++
 		return nil
 	})
 	archiveEveryWorkspace(t)
-	runner, _ := startRunner(t, e.Pool)
-	if err := runner.Enqueue(context.Background(), extJobWorkspaceArgs{JobKind: decl.ChildKind()}, workspaceSweepOpts(decl.ChildKind())); err != nil {
+	runner, _ := startRunner(t, e.Pool, composed)
+	if err := runner.Enqueue(context.Background(), extJobWorkspaceArgs{JobKind: decl.ChildKind()}, workspaceSweepOpts(composed.declaredJobs(), decl.ChildKind())); err != nil {
 		t.Fatalf("enqueueing the child: %v", err)
 	}
 	waitUntil(t, func() bool {
@@ -350,16 +355,17 @@ func TestAJobWithNoLiveWorkspaceFailsAndDoesNotRun(t *testing.T) {
 // radius of a bad tick is ONE attempt of ONE workspace's row, and every other
 // kind on the same process keeps being worked.
 func TestPanickingTickFailsOneAttemptNotTheWorker(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	integration.ApplyRiverSchema(t)
 	seedWorkspaces(t, e, 0)
 
 	decl := testJobDecl()
-	composeJob(t, decl, func(context.Context, extension.Runtime) error {
+	composed := composeJob(t, decl, func(context.Context, extension.Runtime) error {
 		panic("the unit's tick exploded")
 	})
 	logged := &syncBuffer{}
-	runner, sub := startRunnerLogging(t, e.Pool, slog.New(slog.NewJSONHandler(logged, nil)))
+	runner, sub := startRunnerLogging(t, e.Pool, composed, slog.New(slog.NewJSONHandler(logged, nil)))
 
 	// The row records the failure: River never marks a panicking attempt
 	// completed.
@@ -417,9 +423,10 @@ func TestPanickingTickFailsOneAttemptNotTheWorker(t *testing.T) {
 // and no one whose decision would be recorded, so the refusal does not wait on
 // a staging seam that may one day be wired.
 func TestConfirmFirstJobIsRefusedAtBoot(t *testing.T) {
+	t.Parallel()
 	decl := testJobDecl()
 	decl.Tier = extension.TierConfirmationRequired
-	err := RegisterExtensions(
+	composed, err := RegisterExtensions(
 		[]extension.Extension{{Name: decl.Unit, Version: "0.1.0", Description: "A unit composed by a test.", Jobs: []extension.Job{{
 			Name: decl.Job, Handle: func(context.Context, extension.Runtime) error { return nil },
 		}}}},
@@ -427,10 +434,10 @@ func TestConfirmFirstJobIsRefusedAtBoot(t *testing.T) {
 	if err == nil {
 		t.Fatal("the boot accepted a confirm-first job — a tick nobody can be asked about must not be registered")
 	}
-	// The composed set must be untouched by a refused registration: a boot that
-	// aborts must leave nothing half-applied.
-	if got := servedExtensionJobs(); len(got) != 0 {
-		t.Fatalf("a refused boot left %d job(s) in the composed set", len(got))
+	// A refused registration answers no composition: a boot that aborts must
+	// serve nothing half-applied.
+	if composed != nil {
+		t.Fatalf("a refused boot answered a composition serving %d job(s)", len(composed.servedJobs()))
 	}
 }
 
@@ -440,11 +447,12 @@ func TestConfirmFirstJobIsRefusedAtBoot(t *testing.T) {
 // stage; a JOB cannot hold that tier at all (see above), so the only thing left
 // to grant is outbound authority with no human anywhere in the loop.
 func TestEgressScopedJobIsRefusedAtBoot(t *testing.T) {
+	t.Parallel()
 	for _, scope := range []extension.Scope{extension.ScopeSend, extension.ScopeEnrich} {
 		t.Run(string(scope), func(t *testing.T) {
 			decl := testJobDecl()
 			decl.RequestedScope = scope
-			err := RegisterExtensions(
+			composed, err := RegisterExtensions(
 				[]extension.Extension{{Name: decl.Unit, Version: "0.1.0", Description: "A unit composed by a test.", Jobs: []extension.Job{{
 					Name: decl.Job, Handle: func(context.Context, extension.Runtime) error { return nil },
 				}}}},
@@ -452,8 +460,8 @@ func TestEgressScopedJobIsRefusedAtBoot(t *testing.T) {
 			if err == nil {
 				t.Fatalf("the boot accepted a %s-scoped job — a scheduled pass may not leave the workspace", scope)
 			}
-			if got := servedExtensionJobs(); len(got) != 0 {
-				t.Fatalf("a refused boot left %d job(s) in the composed set", len(got))
+			if composed != nil {
+				t.Fatalf("a refused boot answered a composition serving %d job(s)", len(composed.servedJobs()))
 			}
 		})
 	}
@@ -461,7 +469,9 @@ func TestEgressScopedJobIsRefusedAtBoot(t *testing.T) {
 	// the egress rule and not a rule against every job.
 	decl := testJobDecl()
 	decl.RequestedScope = extension.ScopeWrite
-	composeJob(t, decl, func(context.Context, extension.Runtime) error { return nil })
+	if composeJob(t, decl, func(context.Context, extension.Runtime) error { return nil }) == nil {
+		t.Fatal("a write-scoped job composed no composition")
+	}
 }
 
 // TestOverlappingTicksAreBounded asserts the two bounds rather than inheriting
@@ -470,14 +480,15 @@ func TestEgressScopedJobIsRefusedAtBoot(t *testing.T) {
 // dispatcher's own tick, and an unset uniqueness window lets every tick stack a
 // second pass on a tenant whose first one is still running.
 func TestOverlappingTicksAreBounded(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	integration.ApplyRiverSchema(t)
 	seedWorkspaces(t, e, 0)
 	decl := testJobDecl()
-	composeJob(t, decl, func(context.Context, extension.Runtime) error { return nil })
+	table := composeJob(t, decl, func(context.Context, extension.Runtime) error { return nil }).declaredJobs()
 
 	// The declared attempt cap reaches the row, not River's ladder.
-	spec, ok := jobs.SpecFor(decl.ChildKind())
+	spec, ok := table.SpecFor(decl.ChildKind())
 	if !ok {
 		t.Fatal("the composed child kind is not declared — the seam registered a kind SpecFor cannot answer for")
 	}
@@ -507,7 +518,7 @@ func TestOverlappingTicksAreBounded(t *testing.T) {
 	// window plus ByArgs.
 	child := extJobWorkspaceArgs{JobKind: decl.ChildKind()}
 	for range 2 {
-		if err := inserter.Enqueue(ctx, child, workspaceSweepOpts(decl.ChildKind())); err != nil {
+		if err := inserter.Enqueue(ctx, child, workspaceSweepOpts(table, decl.ChildKind())); err != nil {
 			t.Fatalf("enqueueing the child: %v", err)
 		}
 	}
@@ -565,4 +576,51 @@ func (b *syncBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buf.String()
+}
+
+// TestAComposedJobSnoozesWhileTheInstallationIsPausedAndRunsOnceItIsNot boots
+// the real runner with a paused installation. The composed tick must snooze
+// without running the unit's handler. Once the pause lifts and the snoozed row
+// comes due, the tick runs.
+func TestAComposedJobSnoozesWhileTheInstallationIsPausedAndRunsOnceItIsNot(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	integration.ApplyRiverSchema(t)
+	seedWorkspaces(t, e, 0)
+
+	var paused atomic.Bool
+	paused.Store(true)
+	var ticks atomic.Int32
+	decl := testJobDecl()
+	composed := composeJob(t, decl, func(context.Context, extension.Runtime) error {
+		ticks.Add(1)
+		return nil
+	})
+	startRunnerWith(t, e.Pool, slog.New(slog.DiscardHandler), JobRunnerConfig{
+		Extensions: composed,
+		Paused:     func(context.Context) bool { return paused.Load() },
+	})
+
+	var state string
+	waitUntil(t, func() bool {
+		state, _, _, _ = postponedRow(t, e.Pool, decl.DispatcherKind())
+		return state == "scheduled" || state == "completed"
+	}, "the dispatcher's first tick to finish or snooze")
+	if state != "scheduled" {
+		t.Fatalf("the dispatcher row is %q under a paused installation, want scheduled (snoozed)", state)
+	}
+	if n := ticks.Load(); n != 0 {
+		t.Fatalf("the unit's handler ran %d times under a paused installation, want 0", n)
+	}
+	if n := countJobRows(t, e.Pool, decl.ChildKind()); n != 0 {
+		t.Fatalf("the paused dispatcher queued %d children, want 0", n)
+	}
+
+	paused.Store(false)
+	if _, err := e.Pool.Exec(context.Background(),
+		`UPDATE river_job SET scheduled_at = now() WHERE kind = $1 AND state = 'scheduled'`,
+		decl.DispatcherKind()); err != nil {
+		t.Fatalf("bringing the snoozed tick due: %v", err)
+	}
+	waitUntil(t, func() bool { return ticks.Load() > 0 }, "the unit's handler to run once the pause lifts")
 }

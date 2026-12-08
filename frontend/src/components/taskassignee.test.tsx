@@ -5,6 +5,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { CompanyZoneProvider } from "../lib/companyzone";
+import { ViewerZoneProvider } from "../lib/viewerzone";
 import {
   installFetchStub,
   meRoute,
@@ -36,6 +38,30 @@ describe("a task's terms", () => {
     });
 
     expect(await screen.findByText(/^You · Due /)).toBeInTheDocument();
+  });
+
+  it("names the company's day a task with only a date is due", async () => {
+    installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
+    // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
+    render(
+      <StoryProviders>
+        <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
+          <CompanyZoneProvider zone="Europe/Berlin">
+            <p>
+              <TaskTerms
+                task={{
+                  assignee_id: null,
+                  due_at: "2026-12-03T22:59:59Z",
+                  due_has_time: false,
+                }}
+              />
+            </p>
+          </CompanyZoneProvider>
+        </ViewerZoneProvider>
+      </StoryProviders>,
+    );
+
+    expect(await screen.findByText(/Due 03\/12\/2026/)).toBeInTheDocument();
   });
 
   it("says Unassigned beside an undated task", async () => {

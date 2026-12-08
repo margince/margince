@@ -325,6 +325,9 @@ func (s *Store) UpdateTag(ctx context.Context, id ids.TagID, in TagUpdate, expec
 	}
 	var out tagRow
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		// IncludeArchived: an archived tag takes an edit, so a rename can
+		// clear the way for a restore when a live tag now holds its name.
+		//
 		// Lock before reading: the version check below and the UPDATE that
 		// follows it are two statements, and without the lock another writer
 		// can land between them — the caller's If-Match would pass against a

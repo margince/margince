@@ -28,10 +28,12 @@ var (
 func WriteJobProcessMetrics(w io.Writer) {
 	httpserver.WriteLine(w, "# HELP margince_worker_pinned_sessions Session-lock connection reservations.\n# TYPE margince_worker_pinned_sessions gauge\nmargince_worker_pinned_sessions %d\n", pinnedSessions.Load())
 	httpserver.WriteLine(w, "# HELP margince_worker_session_budget_snoozes_total Jobs yielding before borrowing a session-lock connection.\n# TYPE margince_worker_session_budget_snoozes_total counter\nmargince_worker_session_budget_snoozes_total %d\n", sessionBudgetSnoozes.Load())
+	writeKindAdmissionMetrics(w)
 }
 
 type sessionBudgetWorker[T river.JobArgs] struct {
 	work        jobs.WorkOnly[T]
+	jobTable    jobs.Composed
 	slots       chan struct{}
 	withContext func(context.Context) context.Context
 }
@@ -44,7 +46,7 @@ func (w sessionBudgetWorker[T]) Work(ctx context.Context, job *river.Job[T]) err
 		ctx = context.WithValue(ctx, sessionBudgetKey{}, w.slots)
 	}
 	ctx = database.WithSessionBudget(ctx, takeSessionSlot)
-	return jobs.FaultForKind(ctx, job.Args.Kind(), w.work.Work(ctx, job))
+	return jobs.FaultForKind(ctx, w.jobTable, job.Args.Kind(), w.work.Work(ctx, job))
 }
 
 // Limit pinned connections before borrowing, so lock holders cannot exhaust the pool.

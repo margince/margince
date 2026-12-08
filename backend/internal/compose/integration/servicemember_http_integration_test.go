@@ -38,6 +38,7 @@ func declareServiceMember(t *testing.T, e *apptest.AppEnv, extension string) use
 }
 
 func TestAServiceMemberHasNoLoginIsOffTheMeterAndHoldsOnlyTheLandingRole(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	e.DescribeCompany(t)
@@ -77,6 +78,7 @@ func TestAServiceMemberHasNoLoginIsOffTheMeterAndHoldsOnlyTheLandingRole(t *test
 }
 
 func TestOnlyAnInstallationAdminSessionCanDeclareOrArchiveAServiceMember(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	e.DescribeCompany(t)
@@ -99,6 +101,7 @@ func TestOnlyAnInstallationAdminSessionCanDeclareOrArchiveAServiceMember(t *test
 }
 
 func TestAServiceMemberIsArchivedAndNeverDeleted(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	e.DescribeCompany(t)
@@ -125,14 +128,15 @@ func TestAServiceMemberIsArchivedAndNeverDeleted(t *testing.T) {
 	if after := fullSeatsInUse(t, e); after != declared {
 		t.Errorf("seats in use %d -> %d after archiving, want no change", declared, after)
 	}
-	if status := e.Call(t, "POST", "/v1/users/service-members/"+member.ID+"/archive", nil, nil, nil); status != http.StatusNotFound {
-		t.Errorf("archiving it twice -> %d, want 404", status)
+	if status := e.Call(t, "POST", "/v1/users/service-members/"+member.ID+"/archive", nil, nil, nil); status != http.StatusNoContent {
+		t.Errorf("archiving it twice -> %d, want 204 with nothing changed", status)
 	}
 }
 
 // A colleague is not a service member. The archive route must not retire a
 // colleague, or it would become a way to remove one.
 func TestArchiveServiceMemberRefusesAnOrdinaryMember(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	e.DescribeCompany(t)
@@ -148,6 +152,7 @@ func TestArchiveServiceMemberRefusesAnOrdinaryMember(t *testing.T) {
 }
 
 func TestAUnitThatLandsRecordsGetsItsServiceMemberAtBootOnce(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	e.DescribeCompany(t)

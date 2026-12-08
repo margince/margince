@@ -76,19 +76,16 @@ func wsExec(t *testing.T, e *integration.SearchEnv, sql string, args ...any) {
 func runInvitationSenders(t *testing.T, e *integration.SearchEnv) {
 	t.Helper()
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
+	now := captureNow
 	engine, err := datatask.New(e.Pool, []datatask.Task{invitationsenders.DataTask()}, "test",
-		func() time.Time { return captureNow }, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
+		func() time.Time { return now }, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := engine.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for range 20 {
-		if _, err := engine.Execute(ctx); err != nil {
-			t.Fatal(err)
-		}
-	}
+	integration.DrainDataTask(ctx, t, engine, &now, nil)
 }
 
 func senderAudits(t *testing.T, e *integration.SearchEnv) int {
@@ -150,6 +147,7 @@ func olderInvitations(t *testing.T, env captureEnv) {
 // An invitation stored before capture named its sender gets the colleague back
 // from its stored original, by capture's own rule. A second pass changes nothing.
 func TestAnOlderInvitationNamesItsColleagueFromItsOriginal(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	claimOwnDomain(t, e, "search.test")
@@ -207,6 +205,7 @@ func TestAnOlderInvitationNamesItsColleagueFromItsOriginal(t *testing.T) {
 // A mailing group's own pass is not proof for the sender it names. Capture
 // credits no colleague with an invitation a group relayed.
 func TestAGroupRelayedInvitationNamesNoColleague(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	claimOwnDomain(t, e, "search.test")
@@ -249,6 +248,7 @@ func projectRows(reader context.Context, t *testing.T, e *integration.SearchEnv,
 // invitation arrived inbound, and the agent reads it as our side's. A reader
 // who may not open the row gets its stored direction, since the voice is withheld.
 func TestTheProjectToolNamesTheSideThatWroteARow(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	claimOwnDomain(t, e, "search.test")

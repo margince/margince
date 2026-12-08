@@ -112,7 +112,7 @@ func removable(ctx context.Context, tx pgx.Tx, link crmcontracts.RecordLink) (*b
 	switch {
 	case err == nil:
 		answer = true
-	case !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound):
+	case !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrArchived):
 		return nil, err
 	}
 	return &answer, nil

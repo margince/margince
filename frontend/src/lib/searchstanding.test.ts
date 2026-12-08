@@ -101,13 +101,21 @@ describe("describeHit", () => {
     expect(description.status?.label).toBe("Proposal");
   });
 
-  it("marks a new lead as waiting on someone", () => {
+  it("marks an engaged lead as waiting on the rep, and a new one as quiet", () => {
     expect(
-      describeHit(hit("lead", { state: "new" }), "Acme Robotics AG", reading),
+      describeHit(
+        hit("lead", { state: "engaged" }),
+        "Acme Robotics AG",
+        reading,
+      ),
     ).toEqual({
       subtitle: "Acme Robotics AG",
-      status: { kind: "attention", label: "New" },
+      status: { kind: "attention", label: "Engaged", dot: true },
     });
+    expect(
+      describeHit(hit("lead", { state: "new" }), "Acme Robotics AG", reading)
+        .status,
+    ).toEqual({ kind: "neutral", label: "New", dot: false });
   });
 
   it("gives a project its phase and appends its due date to the key", () => {
@@ -252,7 +260,7 @@ describe("describeHit", () => {
           now: new Date("2026-12-04T00:30:00Z"),
         }),
       ).toEqual({
-        subtitle: "Task · Due 4 Dec",
+        subtitle: "Task · Due 3 Dec",
         status: { kind: "failure", label: "1 day late" },
       });
     });

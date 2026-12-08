@@ -28,6 +28,12 @@ A shared room requires an explicit root binding. An unrelated root or a mention 
 not establish one. Association identity includes the provider connection and immutable destination;
 replacement associations cannot consume work claimed against an earlier link.
 
+A member narrows a whole-channel link to one conversation after linking, with `root_id` on the
+channel's sync options. Agents cannot make this choice. The bot must confirm the conversation is a
+thread of the linked channel. A second choice returns 409 `channel_conversation_already_chosen`, and a
+chat that cannot read single conversations returns 422 `channel_conversations_unsupported`. Narrowing
+retires the ledger rows of the other roots, with one audit row each.
+
 Unlink and archival retire association work. A surviving deal or project carrier can retain its
 association through the existing lifecycle writer. Prior eligible recaps remain subject to CRM
 visibility, provenance, restriction and retention. Ended sync records coverage actually observed;

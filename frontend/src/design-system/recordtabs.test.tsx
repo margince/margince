@@ -151,7 +151,10 @@ describe("RecordTabs keeps pressable tabs when there is a choice", () => {
 });
 
 describe("RecordTabs names what a count counts", () => {
-  function counted(countLabels?: Partial<Record<Body, string>>) {
+  function counted(
+    countLabels?: Partial<Record<Body, string>>,
+    floors?: Partial<Record<Body, boolean>>,
+  ) {
     render(
       <LocaleProvider initial="en">
         <RecordTabs
@@ -161,6 +164,7 @@ describe("RecordTabs names what a count counts", () => {
           labels={LABELS}
           counts={{ contacts: 2 }}
           countLabels={countLabels}
+          floors={floors}
         />
       </LocaleProvider>,
     );
@@ -172,6 +176,13 @@ describe("RecordTabs names what a count counts", () => {
       screen.getByRole("button", {
         name: /^Contacts\s*, 2 columns not imported$/,
       }),
+    ).toBeInTheDocument();
+  });
+
+  it("marks a figure that is only a floor with a plus", () => {
+    counted(undefined, { contacts: true });
+    expect(
+      screen.getByRole("button", { name: /^Contacts\s*, 2\+$/ }),
     ).toBeInTheDocument();
   });
 

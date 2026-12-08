@@ -35,7 +35,8 @@
   cursor: pointer;
   text-align: start;
 }
-.company-card-name > :is(a, button):hover {
+.company-card-name
+  > :is(a, button):hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: underline;
 }
 .company-card-body > :not(.company-card-name, .company-card-facts),

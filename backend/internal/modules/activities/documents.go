@@ -301,7 +301,13 @@ func (s *Store) UpdateAttachmentMetadata(
 ) (crmcontracts.Attachment, error) {
 	var out crmcontracts.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		entityType, err := resolveAttachmentParent(ctx, tx, id, principal.ActionUpdate)
+		// Locked even for a no-op patch, so an archived document answers Archived
+		// whatever the patch. attachment has no version column; the lock serializes.
+		entityType, err := changeableAttachmentParent(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		lock, err := lockLiveAttachment(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -330,44 +336,37 @@ func (s *Store) UpdateAttachmentMetadata(
 			out = before
 			return nil
 		}
-		// No version guard: attachment carries no version column, so there is
-		// nothing to compare a precondition against (the wire operation does not
-		// advertise If-Match for the same reason). The row lock is what
-		// serializes the write, and it is taken by name — a nil version here
-		// would read as a precondition this caller could have supplied, when the
-		// table has none to supply.
-		lock, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.LiveOnly)
-		if err != nil {
-			return err
-		}
 		if err := p.ApplyLocked(ctx, tx, lock); err != nil {
 			return err
 		}
-		// Audited against the PARENT's object type, which is where the authority
-		// came from: an auditor asking who may change this file reads the same
-		// answer the gate above applied.
-		auditID, err := storekit.Audit(ctx, tx, "update", "attachment", id,
-			p.Before(), p.After())
-		if err != nil {
-			return fmt.Errorf("activities: auditing document metadata on a %s attachment: %w", entityType, err)
-		}
-		// Which file changed, not what it now says. The audit row above carries
-		// the before and after, and answers to an auditor inside the workspace.
-		// The event does not, because a title is text somebody typed just as a
-		// filename is: publishing the new one would hand out through the delta
-		// what the filename rule withholds.
-		if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventAttachmentUpdated{
-			ParentType:  entityType,
-			ParentId:    openapi_types.UUID(before.EntityId),
-			ContentType: before.ContentType,
-			ByteSize:    before.ByteSize,
-		}); err != nil {
+		if err := announceAttachmentUpdate(ctx, tx, id, entityType, before, p); err != nil {
 			return err
 		}
 		out, err = readAttachment(ctx, tx, id)
 		return err
 	})
 	return out, err
+}
+
+// announceAttachmentUpdate writes the audit and outbox rows of a change to what
+// a file means, for the metadata patch and the contract filing alike.
+//
+// The event says which file changed, not what it now says. The audit row
+// carries the before and after. A title is text somebody typed, as a filename
+// is, so the event leaves it out of the delta.
+func announceAttachmentUpdate(
+	ctx context.Context, tx pgx.Tx, id ids.UUID, entityType string, before crmcontracts.Attachment, p *storekit.Patch,
+) error {
+	auditID, err := storekit.Audit(ctx, tx, "update", "attachment", id, p.Before(), p.After())
+	if err != nil {
+		return fmt.Errorf("activities: auditing document metadata on a %s attachment: %w", entityType, err)
+	}
+	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventAttachmentUpdated{
+		ParentType:  entityType,
+		ParentId:    openapi_types.UUID(before.EntityId),
+		ContentType: before.ContentType,
+		ByteSize:    before.ByteSize,
+	})
 }
 
 // refuseSupersedesCycle stops a document from replacing something that already

@@ -71,6 +71,7 @@ func (c *telegramEnv) filedBody(t *testing.T, sourceID string) string {
 }
 
 func TestAnEditAndADeletionReachTheMessageThePollFiled(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -109,6 +110,7 @@ func TestAnEditAndADeletionReachTheMessageThePollFiled(t *testing.T) {
 }
 
 func TestAnEditOnALinkThatIsNotConnectedStoresNothing(t *testing.T) {
+	t.Parallel()
 	for _, status := range []string{"pending_approval", "disconnected"} {
 		t.Run(status, func(t *testing.T) {
 			c := setupTelegramConnected(t)

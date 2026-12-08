@@ -35,6 +35,7 @@ func pipelineIDNamed(t *testing.T, e *apptest.AppEnv, name string) string {
 // A deal file's dry run and its commit skip the same rows for the same reason.
 // The cause is a custom value for a field that does not apply to the pipeline.
 func TestTheDryRunAndTheCommitSkipADealWhoseFieldDoesNotApplyToItsPipeline(t *testing.T) {
+	t.Parallel()
 	e := setupCustomFieldImportApp(t)
 	home, open, _, _ := seededStages(t, e)
 	e.Call(t, http.MethodPost, "/v1/pipelines", AnyMap{"name": "Partners", "stages": []AnyMap{{"name": "Intake", "position": 1}}}, nil, nil)

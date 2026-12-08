@@ -30,19 +30,19 @@ and that run fails when a `p95` reaches one.
 
 | ID | Operation | Published budget | Measured p95 | Verdict | Measured on |
 |---|---|---|---|---|---|
-| `PERF-1` | Record open (contact/company/deal) | < 100 ms server | 57.6 ms | within budget | 2026-11-14 |
-| `PERF-2` | List/table view (50 rows, filtered) | < 150 ms server | 85.3 ms | within budget | 2026-11-14 |
+| `PERF-1` | Record open (contact/company/deal) | < 100 ms server | 70.1 ms | within budget | 2026-12-07 |
+| `PERF-2` | List/table view (50 rows, filtered) | < 150 ms server | 71.9 ms | within budget | 2026-12-07 |
 | `PERF-3` | Search (full-text) | < 200 ms | 140 ms | within budget | 2026-11-13 |
 | `PERF-4` | Save/mutation | < 150 ms server | 60.6 ms | within budget | 2026-10-07 |
 | `PERF-5` | AI baseline action (summary/draft) | first token < 1.5 s | 109 ms | within budget | 2026-11-14 |
 | `PERF-6` | Cold start (single binary) | < 2 s | 849 ms | within budget | 2026-11-14 |
 | `PERF-7` | Context-graph assembly | < 300 ms at mid-market | 112 ms | inconclusive: measured on the smb tier; the SLO binds at mid_market | 2026-11-13 |
-| `PERF-8` | Worklist and Home, as the screen calls them | < 1 s | 4598 ms | over budget (#10779) | 2026-11-14 |
-| `PERF-9` | Analytics screen | < 300 ms | 144 ms | within budget | 2026-11-14 |
-| `PERF-10` | Search as the screen calls it | < 1 s | 936 ms | within budget | 2026-11-14 |
+| `PERF-8` | Worklist and Home, as the screen calls them | < 1 s | 767 ms | within budget | 2026-12-07 |
+| `PERF-9` | Analytics screen | < 300 ms | 148 ms | within budget | 2026-12-07 |
+| `PERF-10` | Search as the screen calls it | < 1 s | 384 ms | within budget | 2026-12-07 |
 | `PERF-11` | System health compact overview | < 750 ms | 251 ms | within budget | 2026-11-01 |
 | `PERF-12` | System health diagnostic reads | < 1 s | 76.7 ms | within budget | 2026-11-01 |
-| `LOAD-1` | A cheap request while the team starts at once | < 150 ms | 23.8 ms | within budget | 2026-11-14 |
+| `LOAD-1` | A cheap request while the team starts at once | < 150 ms | 134 ms | within budget | 2026-12-07 |
 | `CAP-PARAM-1` | Capture to timeline | 60 s p95 | 39.2 ms | within budget | 2026-08-15 |
 | `MOBILE-AC-2` | Record open, perceived, Fast-3G | < 300 ms perceived | 122 ms | within budget | 2026-11-13 |
 
@@ -53,133 +53,152 @@ A row with no data had nothing to time, and its note says why; a row not gated i
 
 | measurement | seat | p50 | p95 | budget | samples | verdict | notes |
 |---|---|---|---|---|---|---|---|
-| `worklist_first_load` | rep | 2281 ms | 2281 ms | 1000 ms | 1 | not gated | one connection dialled before timing; the app's caches start empty |
-| `search_first_load` | rep | 893 ms | 893 ms | 1000 ms | 1 | not gated | one connection dialled before timing; the app's caches start empty |
+| `worklist_first_load` | rep | 2670 ms | 2670 ms | 1000 ms | 1 | not gated | one connection dialled before timing; the app's caches start empty |
+| `search_first_load` | rep | 622 ms | 622 ms | 1000 ms | 1 | not gated | one connection dialled before timing; the app's caches start empty |
 | `app_shell_capabilities` | rep | 0.1 ms | 0.1 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `app_shell_me` | rep | 2.8 ms | 4.1 ms | 150 ms | 30 | within budget |  |
-| `app_shell_company_context` | rep | 1.6 ms | 1.8 ms | 150 ms | 30 | within budget |  |
-| `app_shell_installation_settings` | rep | 13.6 ms | 15.4 ms | 150 ms | 30 | within budget |  |
+| `app_shell_me` | rep | 1.8 ms | 2.7 ms | 150 ms | 30 | within budget |  |
+| `app_shell_company_context` | rep | 0.7 ms | 0.7 ms | 150 ms | 30 | within budget |  |
+| `app_shell_installation_settings` | rep | 12.2 ms | 14.0 ms | 150 ms | 30 | within budget |  |
 | `app_shell_onboarding_state` | rep |  |  | 150 ms | 0 | no data | answers 404: nothing of this kind on the seeded corpus |
 | `app_shell_connectors` | rep |  |  | 150 ms | 0 | no data | answers 501 until a mail connector is configured |
-| `app_shell_approvals` | rep | 13.9 ms | 16.1 ms | 150 ms | 30 | within budget |  |
+| `app_shell_approvals` | rep | 10.8 ms | 12.7 ms | 150 ms | 30 | within budget |  |
 | `app_shell_assistant_profile` | rep | 0.1 ms | 0.1 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `app_shell_ai_activity` | rep | 2.6 ms | 2.8 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `app_shell_voice_profiles` | rep | 2.2 ms | 2.6 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `app_shell_scheduling_profile` | rep | 3.6 ms | 5.4 ms | 150 ms | 30 | within budget |  |
-| `app_shell_scheduled_sends` | rep | 2.2 ms | 2.5 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `app_shell_notices` | rep | 2.6 ms | 3.2 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `worklist` | rep | 13.3 ms | 18.6 ms | 1000 ms | 30 | within budget |  |
-| `worklist_handled` | rep | 26.6 ms | 37.3 ms | 1000 ms | 30 | within budget |  |
-| `home_brief` | rep | 5.5 ms | 6.0 ms | 1000 ms | 30 | within budget |  |
-| `home_worklist` | rep | 3.0 ms | 3.3 ms | 1000 ms | 30 | within budget |  |
-| `home_handled` | rep | 24.0 ms | 32.3 ms | 1000 ms | 30 | within budget |  |
-| `home_magic` | rep | 3.5 ms | 4.0 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_contract` | rep | 333 ms | 389 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_angebot` | rep | 161 ms | 169 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_meeting` | rep | 197 ms | 205 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_company` | rep | 88.5 ms | 96.7 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_prefix_co` | rep | 779 ms | 936 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_prefix_con` | rep | 678 ms | 772 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_prefix_cont` | rep | 536 ms | 570 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_prefix_ang` | rep | 132 ms | 142 ms | 1000 ms | 30 | within budget |  |
-| `results_search_all` | rep | 329 ms | 420 ms | 1000 ms | 30 | within budget |  |
-| `results_search_activity` | rep | 182 ms | 209 ms | 1000 ms | 30 | within budget |  |
-| `lists_companies` | rep | 13.3 ms | 17.2 ms | 150 ms | 30 | within budget |  |
-| `lists_companies_q` | rep | 17.5 ms | 20.0 ms | 150 ms | 30 | within budget |  |
-| `lists_contacts` | rep | 55.5 ms | 60.4 ms | 150 ms | 30 | within budget |  |
-| `lists_contacts_q` | rep | 64.2 ms | 80.1 ms | 150 ms | 30 | within budget |  |
-| `lists_deals` | rep | 17.5 ms | 20.1 ms | 150 ms | 30 | within budget |  |
-| `lists_deals_q` | rep | 11.9 ms | 13.1 ms | 150 ms | 30 | within budget |  |
-| `lists_leads` | rep | 48.5 ms | 84.8 ms | 150 ms | 30 | within budget |  |
-| `lists_leads_q` | rep | 6.0 ms | 39.5 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `record_open_contact` | rep | 6.2 ms | 15.7 ms | 100 ms | 30 | within budget |  |
-| `record_open_company` | rep | 6.1 ms | 9.6 ms | 100 ms | 30 | within budget |  |
-| `record_open_deal` | rep | 6.4 ms | 8.1 ms | 100 ms | 30 | within budget |  |
-| `record_open_project` | rep | 3.9 ms | 5.2 ms | 100 ms | 30 | within budget | empty on the seeded corpus |
-| `contact_360` | rep | 35.8 ms | 44.9 ms | 300 ms | 30 | within budget |  |
-| `company_360` | rep | 96.9 ms | 112 ms | 300 ms | 30 | within budget |  |
-| `search_to_deal_search` | rep | 36.7 ms | 44.9 ms | 1000 ms | 30 | within budget |  |
-| `search_to_deal_page` | rep | 46.4 ms | 57.6 ms | 100 ms | 30 | within budget | the page's calls, in parallel: deal, status, offers, documents, coverage, commitments; first measurement p95 311 ms over budget; not confirmed on a second measurement; offers, documents, commitments empty on the seeded corpus |
-| `search_to_deal_total` | rep | 85.6 ms | 350 ms | 1100 ms | 30 | not gated |  |
+| `app_shell_ai_activity` | rep | 1.2 ms | 1.3 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `app_shell_voice_profiles` | rep | 1.0 ms | 1.1 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `app_shell_scheduling_profile` | rep | 2.4 ms | 2.5 ms | 150 ms | 30 | within budget |  |
+| `app_shell_scheduled_sends` | rep | 1.0 ms | 1.1 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `app_shell_notices` | rep | 1.2 ms | 1.9 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `worklist` | rep | 12.8 ms | 13.4 ms | 1000 ms | 30 | within budget |  |
+| `worklist_handled` | rep | 67.5 ms | 75.8 ms | 1000 ms | 30 | within budget |  |
+| `home_brief` | rep | 14.8 ms | 15.8 ms | 1000 ms | 30 | within budget |  |
+| `home_worklist` | rep | 2.0 ms | 2.6 ms | 1000 ms | 30 | within budget |  |
+| `home_handled` | rep | 66.9 ms | 69.4 ms | 1000 ms | 30 | within budget |  |
+| `home_magic` | rep | 2.9 ms | 4.2 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_contract` | rep | 373 ms | 384 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_angebot` | rep | 204 ms | 209 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_meeting` | rep | 241 ms | 246 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_company` | rep | 131 ms | 134 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_prefix_co` | rep | 155 ms | 159 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_prefix_con` | rep | 133 ms | 137 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_prefix_cont` | rep | 339 ms | 348 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_prefix_ang` | rep | 136 ms | 138 ms | 1000 ms | 30 | within budget |  |
+| `results_search_all` | rep | 377 ms | 384 ms | 1000 ms | 30 | within budget |  |
+| `results_search_activity` | rep | 302 ms | 309 ms | 1000 ms | 30 | within budget |  |
+| `lists_companies` | rep | 55.7 ms | 61.1 ms | 150 ms | 30 | within budget |  |
+| `lists_companies_q` | rep | 58.5 ms | 61.7 ms | 150 ms | 30 | within budget |  |
+| `lists_contacts` | rep | 63.9 ms | 67.9 ms | 150 ms | 30 | within budget |  |
+| `lists_contacts_q` | rep | 68.6 ms | 71.5 ms | 150 ms | 30 | within budget |  |
+| `lists_deals` | rep | 15.2 ms | 19.0 ms | 150 ms | 30 | within budget |  |
+| `lists_deals_q` | rep | 26.5 ms | 28.5 ms | 150 ms | 30 | within budget |  |
+| `lists_leads` | rep | 50.8 ms | 66.8 ms | 150 ms | 30 | within budget |  |
+| `lists_leads_q` | rep | 3.1 ms | 17.8 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `record_open_contact` | rep | 4.9 ms | 6.4 ms | 100 ms | 30 | within budget |  |
+| `record_open_company` | rep | 52.6 ms | 54.2 ms | 100 ms | 30 | within budget |  |
+| `record_open_deal` | rep | 8.9 ms | 10.4 ms | 100 ms | 30 | within budget |  |
+| `record_open_project` | rep | 4.7 ms | 6.8 ms | 100 ms | 30 | within budget | empty on the seeded corpus |
+| `contact_360` | rep | 45.7 ms | 62.4 ms | 300 ms | 30 | within budget |  |
+| `contact_page_latest_inbound` | rep | 21.3 ms | 22.8 ms | 100 ms | 30 | within budget | empty on the seeded corpus |
+| `contact_page_consent_guard` | rep | 6.7 ms | 7.1 ms | 100 ms | 30 | within budget |  |
+| `contact_page_files` | rep | 3.3 ms | 3.4 ms | 100 ms | 30 | within budget | empty on the seeded corpus |
+| `company_360` | rep | 138 ms | 140 ms | 300 ms | 30 | within budget |  |
+| `search_to_deal_search` | rep | 46.8 ms | 51.7 ms | 1000 ms | 30 | within budget |  |
+| `search_to_deal_page` | rep | 64.1 ms | 69.9 ms | 100 ms | 30 | within budget | the page's calls, in parallel: deal, status, offers, documents, coverage, commitments; first measurement p95 320 ms over budget; not confirmed on a second measurement; offers, documents, commitments empty on the seeded corpus |
+| `search_to_deal_total` | rep | 115 ms | 369 ms | 1100 ms | 30 | not gated |  |
 | `search_to_company_page_logo` | rep |  |  | 100 ms | 0 | no data | answers 404: nothing of this kind on the seeded corpus |
-| `search_to_company_search` | rep | 95.1 ms | 105 ms | 1000 ms | 30 | within budget |  |
-| `search_to_company_page` | rep | 14.6 ms | 35.9 ms | 100 ms | 30 | within budget | the page's calls, in parallel: company, facts, documents; facts, documents empty on the seeded corpus |
-| `search_to_company_total` | rep | 119 ms | 136 ms | 1100 ms | 30 | not gated |  |
-| `analytics_context` | rep | 3.2 ms | 3.3 ms | 300 ms | 30 | within budget |  |
-| `analytics_metrics` | rep | 2.2 ms | 2.7 ms | 300 ms | 30 | within budget |  |
-| `analytics_framework` | rep | 2.0 ms | 2.1 ms | 300 ms | 30 | within budget |  |
-| `analytics_pipelines` | rep | 2.8 ms | 5.5 ms | 300 ms | 30 | within budget |  |
-| `analytics_evaluate` | rep | 20.5 ms | 22.4 ms | 300 ms | 30 | within budget |  |
-| `app_shell_capabilities` | manager | 0.1 ms | 0.1 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `app_shell_me` | manager | 2.7 ms | 3.7 ms | 150 ms | 30 | within budget |  |
-| `app_shell_company_context` | manager | 1.6 ms | 1.9 ms | 150 ms | 30 | within budget |  |
-| `app_shell_installation_settings` | manager | 13.2 ms | 13.8 ms | 150 ms | 30 | within budget |  |
+| `search_to_company_search` | rep | 129 ms | 148 ms | 1000 ms | 30 | within budget |  |
+| `search_to_company_page` | rep | 59.6 ms | 62.6 ms | 100 ms | 30 | within budget | the page's calls, in parallel: company, facts, documents; facts, documents empty on the seeded corpus |
+| `search_to_company_total` | rep | 189 ms | 210 ms | 1100 ms | 30 | not gated |  |
+| `analytics_context` | rep | 1.8 ms | 2.4 ms | 300 ms | 30 | within budget |  |
+| `analytics_metrics` | rep | 1.2 ms | 1.4 ms | 300 ms | 30 | within budget |  |
+| `analytics_framework` | rep | 1.5 ms | 2.5 ms | 300 ms | 30 | within budget |  |
+| `analytics_pipelines` | rep | 1.9 ms | 1.9 ms | 300 ms | 30 | within budget |  |
+| `analytics_evaluate` | rep | 23.2 ms | 25.7 ms | 300 ms | 30 | within budget |  |
+| `history_contact_360` | rep | 446 ms | 465 ms | 300 ms | 30 | not gated | recorded, not gated: no bound holds this read to its budget yet |
+| `history_company_360` | rep | 2899 ms | 2916 ms | 300 ms | 30 | not gated | recorded, not gated: no bound holds this read to its budget yet |
+| `history_search_to_deal_search` | rep | 48.6 ms | 51.5 ms | 1000 ms | 30 | not gated | recorded, not gated: no bound holds this read to its budget yet |
+| `history_search_to_deal_page` | rep | 1119 ms | 1406 ms | 100 ms | 30 | not gated | the page's calls, in parallel: deal, status, offers, documents, coverage, commitments; recorded, not gated: no bound holds this read to its budget yet; offers, documents, commitments empty on the seeded corpus |
+| `history_search_to_deal_total` | rep | 1167 ms | 1457 ms | 1100 ms | 30 | not gated | recorded, not gated: no bound holds this read to its budget yet |
+| `history_thread` | rep | 45.9 ms | 65.4 ms | 100 ms | 30 | not gated | recorded, not gated: no bound holds this read to its budget yet |
+| `app_shell_capabilities` | manager | 0.1 ms | 0.2 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `app_shell_me` | manager | 1.7 ms | 2.2 ms | 150 ms | 30 | within budget |  |
+| `app_shell_company_context` | manager | 0.7 ms | 0.7 ms | 150 ms | 30 | within budget |  |
+| `app_shell_installation_settings` | manager | 12.0 ms | 13.2 ms | 150 ms | 30 | within budget |  |
 | `app_shell_onboarding_state` | manager |  |  | 150 ms | 0 | no data | answers 404: nothing of this kind on the seeded corpus |
 | `app_shell_connectors` | manager |  |  | 150 ms | 0 | no data | answers 501 until a mail connector is configured |
-| `app_shell_approvals` | manager | 12.2 ms | 13.4 ms | 150 ms | 30 | within budget |  |
+| `app_shell_approvals` | manager | 11.3 ms | 14.7 ms | 150 ms | 30 | within budget |  |
 | `app_shell_assistant_profile` | manager | 0.1 ms | 0.1 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `app_shell_ai_activity` | manager | 2.0 ms | 2.2 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `app_shell_voice_profiles` | manager | 1.9 ms | 2.1 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `app_shell_scheduling_profile` | manager | 3.1 ms | 3.3 ms | 150 ms | 30 | within budget |  |
-| `app_shell_scheduled_sends` | manager | 1.9 ms | 3.9 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `app_shell_notices` | manager | 2.1 ms | 2.5 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `worklist` | manager | 2.8 ms | 5.4 ms | 1000 ms | 30 | within budget |  |
-| `worklist_handled` | manager | 27.2 ms | 37.7 ms | 1000 ms | 30 | within budget |  |
-| `worklist_team` | manager | 4554 ms | 4598 ms | 1000 ms | 30 | over budget (#10779) |  |
-| `home_brief` | manager | 3.7 ms | 5.4 ms | 1000 ms | 30 | within budget | empty on the seeded corpus |
-| `home_worklist` | manager | 2.2 ms | 2.4 ms | 1000 ms | 30 | within budget |  |
-| `home_handled` | manager | 26.9 ms | 29.3 ms | 1000 ms | 30 | within budget |  |
-| `home_magic` | manager | 2.9 ms | 3.3 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_contract` | manager | 318 ms | 328 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_angebot` | manager | 157 ms | 165 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_meeting` | manager | 188 ms | 197 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_company` | manager | 89.4 ms | 95.8 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_prefix_co` | manager | 758 ms | 771 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_prefix_con` | manager | 648 ms | 657 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_prefix_cont` | manager | 529 ms | 537 ms | 1000 ms | 30 | within budget |  |
-| `palette_search_prefix_ang` | manager | 125 ms | 132 ms | 1000 ms | 30 | within budget |  |
-| `results_search_all` | manager | 319 ms | 325 ms | 1000 ms | 30 | within budget |  |
-| `results_search_activity` | manager | 174 ms | 185 ms | 1000 ms | 30 | within budget |  |
-| `lists_companies` | manager | 19.3 ms | 26.3 ms | 150 ms | 30 | within budget |  |
-| `lists_companies_q` | manager | 21.0 ms | 23.1 ms | 150 ms | 30 | within budget |  |
-| `lists_contacts` | manager | 53.5 ms | 60.3 ms | 150 ms | 30 | within budget |  |
-| `lists_contacts_q` | manager | 60.5 ms | 71.7 ms | 150 ms | 30 | within budget |  |
-| `lists_deals` | manager | 15.4 ms | 16.8 ms | 150 ms | 30 | within budget |  |
-| `lists_deals_q` | manager | 9.8 ms | 12.4 ms | 150 ms | 30 | within budget |  |
-| `lists_leads` | manager | 48.7 ms | 85.3 ms | 150 ms | 30 | within budget |  |
-| `lists_leads_q` | manager | 6.3 ms | 37.2 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
-| `record_open_contact` | manager | 6.1 ms | 16.2 ms | 100 ms | 30 | within budget |  |
-| `record_open_company` | manager | 5.3 ms | 5.5 ms | 100 ms | 30 | within budget |  |
-| `record_open_deal` | manager | 3.6 ms | 3.7 ms | 100 ms | 30 | within budget |  |
-| `record_open_project` | manager | 3.2 ms | 4.5 ms | 100 ms | 30 | within budget | empty on the seeded corpus |
-| `contact_360` | manager | 35.4 ms | 43.5 ms | 300 ms | 30 | within budget |  |
-| `company_360` | manager | 91.3 ms | 100 ms | 300 ms | 30 | within budget |  |
-| `search_to_deal_search` | manager | 36.5 ms | 43.7 ms | 1000 ms | 30 | within budget |  |
-| `search_to_deal_page` | manager | 45.2 ms | 53.9 ms | 100 ms | 30 | within budget | the page's calls, in parallel: deal, status, offers, documents, coverage, commitments; first measurement p95 306 ms over budget; not confirmed on a second measurement; offers, documents, commitments empty on the seeded corpus |
-| `search_to_deal_total` | manager | 83.7 ms | 343 ms | 1100 ms | 30 | not gated |  |
+| `app_shell_ai_activity` | manager | 1.1 ms | 1.4 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `app_shell_voice_profiles` | manager | 1.0 ms | 1.2 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `app_shell_scheduling_profile` | manager | 2.4 ms | 2.7 ms | 150 ms | 30 | within budget |  |
+| `app_shell_scheduled_sends` | manager | 1.0 ms | 1.1 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `app_shell_notices` | manager | 1.2 ms | 1.8 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `worklist` | manager | 1.8 ms | 2.9 ms | 1000 ms | 30 | within budget |  |
+| `worklist_handled` | manager | 92.1 ms | 95.3 ms | 1000 ms | 30 | within budget |  |
+| `worklist_team` | manager | 756 ms | 767 ms | 1000 ms | 30 | within budget |  |
+| `home_brief` | manager | 3.7 ms | 4.8 ms | 1000 ms | 30 | within budget | empty on the seeded corpus |
+| `home_worklist` | manager | 1.5 ms | 2.2 ms | 1000 ms | 30 | within budget |  |
+| `home_handled` | manager | 92.1 ms | 97.5 ms | 1000 ms | 30 | within budget |  |
+| `home_magic` | manager | 2.4 ms | 3.0 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_contract` | manager | 340 ms | 346 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_angebot` | manager | 174 ms | 177 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_meeting` | manager | 210 ms | 214 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_company` | manager | 100 ms | 104 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_prefix_co` | manager | 154 ms | 160 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_prefix_con` | manager | 132 ms | 135 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_prefix_cont` | manager | 308 ms | 314 ms | 1000 ms | 30 | within budget |  |
+| `palette_search_prefix_ang` | manager | 135 ms | 139 ms | 1000 ms | 30 | within budget |  |
+| `results_search_all` | manager | 342 ms | 348 ms | 1000 ms | 30 | within budget |  |
+| `results_search_activity` | manager | 189 ms | 192 ms | 1000 ms | 30 | within budget |  |
+| `lists_companies` | manager | 65.7 ms | 70.8 ms | 150 ms | 30 | within budget |  |
+| `lists_companies_q` | manager | 67.4 ms | 71.9 ms | 150 ms | 30 | within budget |  |
+| `lists_contacts` | manager | 63.9 ms | 68.2 ms | 150 ms | 30 | within budget |  |
+| `lists_contacts_q` | manager | 68.0 ms | 71.7 ms | 150 ms | 30 | within budget |  |
+| `lists_deals` | manager | 16.3 ms | 19.1 ms | 150 ms | 30 | within budget |  |
+| `lists_deals_q` | manager | 26.7 ms | 28.1 ms | 150 ms | 30 | within budget |  |
+| `lists_leads` | manager | 50.3 ms | 67.4 ms | 150 ms | 30 | within budget |  |
+| `lists_leads_q` | manager | 3.1 ms | 17.8 ms | 150 ms | 30 | within budget | empty on the seeded corpus |
+| `record_open_contact` | manager | 4.6 ms | 5.1 ms | 100 ms | 30 | within budget |  |
+| `record_open_company` | manager | 52.4 ms | 53.8 ms | 100 ms | 30 | within budget |  |
+| `record_open_deal` | manager | 8.3 ms | 9.6 ms | 100 ms | 30 | within budget |  |
+| `record_open_project` | manager | 4.4 ms | 5.7 ms | 100 ms | 30 | within budget | empty on the seeded corpus |
+| `contact_360` | manager | 44.1 ms | 64.2 ms | 300 ms | 30 | within budget |  |
+| `contact_page_latest_inbound` | manager | 21.1 ms | 22.7 ms | 100 ms | 30 | within budget | empty on the seeded corpus |
+| `contact_page_consent_guard` | manager | 6.4 ms | 7.2 ms | 100 ms | 30 | within budget |  |
+| `contact_page_files` | manager | 3.2 ms | 3.4 ms | 100 ms | 30 | within budget | empty on the seeded corpus |
+| `company_360` | manager | 138 ms | 142 ms | 300 ms | 30 | within budget |  |
+| `search_to_deal_search` | manager | 46.5 ms | 49.6 ms | 1000 ms | 30 | within budget |  |
+| `search_to_deal_page` | manager | 64.2 ms | 70.1 ms | 100 ms | 30 | within budget | the page's calls, in parallel: deal, status, offers, documents, coverage, commitments; first measurement p95 333 ms over budget; not confirmed on a second measurement; offers, documents, commitments empty on the seeded corpus |
+| `search_to_deal_total` | manager | 114 ms | 382 ms | 1100 ms | 30 | not gated |  |
 | `search_to_company_page_logo` | manager |  |  | 100 ms | 0 | no data | answers 404: nothing of this kind on the seeded corpus |
-| `search_to_company_search` | manager | 94.2 ms | 107 ms | 1000 ms | 30 | within budget |  |
-| `search_to_company_page` | manager | 15.6 ms | 30.1 ms | 100 ms | 30 | within budget | the page's calls, in parallel: company, facts, documents; facts, documents empty on the seeded corpus |
-| `search_to_company_total` | manager | 117 ms | 129 ms | 1100 ms | 30 | not gated |  |
-| `analytics_context` | manager | 3.1 ms | 3.3 ms | 300 ms | 30 | within budget |  |
-| `analytics_metrics` | manager | 2.1 ms | 2.2 ms | 300 ms | 30 | within budget |  |
-| `analytics_framework` | manager | 2.0 ms | 2.1 ms | 300 ms | 30 | within budget |  |
-| `analytics_pipelines` | manager | 2.7 ms | 3.2 ms | 300 ms | 30 | within budget |  |
-| `analytics_evaluate` | manager | 128 ms | 144 ms | 300 ms | 30 | within budget |  |
-| `admin_rail_company` | admin | 2.6 ms | 3.1 ms | 150 ms | 30 | within budget |  |
+| `search_to_company_search` | manager | 128 ms | 147 ms | 1000 ms | 30 | within budget |  |
+| `search_to_company_page` | manager | 57.8 ms | 62.6 ms | 100 ms | 30 | within budget | the page's calls, in parallel: company, facts, documents; facts, documents empty on the seeded corpus |
+| `search_to_company_total` | manager | 185 ms | 206 ms | 1100 ms | 30 | not gated |  |
+| `analytics_context` | manager | 1.7 ms | 2.4 ms | 300 ms | 30 | within budget |  |
+| `analytics_metrics` | manager | 1.3 ms | 1.3 ms | 300 ms | 30 | within budget |  |
+| `analytics_framework` | manager | 1.4 ms | 1.4 ms | 300 ms | 30 | within budget |  |
+| `analytics_pipelines` | manager | 1.9 ms | 2.0 ms | 300 ms | 30 | within budget |  |
+| `analytics_evaluate` | manager | 142 ms | 148 ms | 300 ms | 30 | within budget |  |
+| `history_contact_360` | manager | 424 ms | 438 ms | 300 ms | 30 | not gated | recorded, not gated: no bound holds this read to its budget yet |
+| `history_company_360` | manager | 2826 ms | 2978 ms | 300 ms | 30 | not gated | recorded, not gated: no bound holds this read to its budget yet |
+| `history_search_to_deal_search` | manager | 48.9 ms | 51.7 ms | 1000 ms | 30 | not gated | recorded, not gated: no bound holds this read to its budget yet |
+| `history_search_to_deal_page` | manager | 1106 ms | 1383 ms | 100 ms | 30 | not gated | the page's calls, in parallel: deal, status, offers, documents, coverage, commitments; recorded, not gated: no bound holds this read to its budget yet; offers, documents, commitments empty on the seeded corpus |
+| `history_search_to_deal_total` | manager | 1155 ms | 1431 ms | 1100 ms | 30 | not gated | recorded, not gated: no bound holds this read to its budget yet |
+| `history_thread` | manager | 63.4 ms | 75.2 ms | 100 ms | 30 | not gated | recorded, not gated: no bound holds this read to its budget yet |
+| `admin_rail_company` | admin | 1.8 ms | 2.4 ms | 150 ms | 30 | within budget |  |
 | `admin_rail_installation_license` | admin |  |  | 150 ms | 0 | no data | answers 501: this composition serves no license entitlement |
-| `admin_rail_ai_calls` | admin | 6.5 ms | 6.9 ms | 150 ms | 30 | within budget |  |
-| `admin_rail_ai_usage` | admin | 19.0 ms | 23.9 ms | 150 ms | 30 | within budget |  |
-| `admin_rail_ai_budget` | admin | 2.6 ms | 2.9 ms | 150 ms | 30 | within budget |  |
-| `admin_rail_embed_reindex_identities` | admin | 1.7 ms | 2.0 ms | 150 ms | 30 | within budget |  |
-| `ai_settings_usage` | admin | 27.2 ms | 29.9 ms | 1000 ms | 30 | within budget |  |
-| `ai_settings_call_stats_provider` | admin | 49.0 ms | 55.4 ms | 1000 ms | 30 | within budget |  |
-| `ai_settings_call_stats_tier` | admin | 48.6 ms | 54.7 ms | 1000 ms | 30 | within budget |  |
-| `ai_settings_calls` | admin | 6.9 ms | 7.1 ms | 1000 ms | 30 | within budget |  |
-| `morning_load_cheap_route` | team | 4.9 ms | 23.8 ms | 150 ms | 43 | within budget | read admission wait 172290 ms in all, 6300 ms process maximum, 11 process peak waiters; pool wait 35509 ms in all, 25.7 ms worst half-second mean, over 4934 acquires on a pool of 16 |
+| `admin_rail_ai_calls` | admin | 5.9 ms | 7.0 ms | 150 ms | 30 | within budget |  |
+| `admin_rail_ai_usage` | admin | 21.7 ms | 25.6 ms | 150 ms | 30 | within budget |  |
+| `admin_rail_ai_budget` | admin | 1.4 ms | 1.8 ms | 150 ms | 30 | within budget |  |
+| `admin_rail_embed_reindex_identities` | admin | 0.9 ms | 0.9 ms | 150 ms | 30 | within budget |  |
+| `ai_settings_usage` | admin | 30.6 ms | 32.3 ms | 1000 ms | 30 | within budget |  |
+| `ai_settings_call_stats_provider` | admin | 85.6 ms | 88.0 ms | 1000 ms | 30 | within budget |  |
+| `ai_settings_call_stats_tier` | admin | 85.7 ms | 87.2 ms | 1000 ms | 30 | within budget |  |
+| `ai_settings_calls` | admin | 7.4 ms | 8.0 ms | 1000 ms | 30 | within budget |  |
+| `morning_load_cheap_route` | team | 4.1 ms | 134 ms | 150 ms | 46 | within budget | read admission wait 249872 ms in all, 7875 ms process maximum, 16 process peak waiters; pool wait 44495 ms in all, 148 ms worst half-second mean, over 2040 acquires on a pool of 16 |
 
 ### Known-issue entries that could be removed
 
+- flow worklist is at or under 80% of its budget for every seat: remove the row for #10779
 - row home_worklist is at or under 80% of its budget for every seat: remove the row for #10779
 
 ## System health
@@ -203,28 +222,28 @@ Home's acceptance targets, judged without the known-issue list. A row fails when
 when any round's p95 reached its target, or when an answer was a server error, a refusal or named a
 source it could not read. A pass at 30 samples is exploratory, not a qualification.
 
-**Failed** on 1 of 18 rows.
+**Passed** on all 18 rows.
 
 | requirement | measurement | seat | p95 | target | samples | verdict |
 |---|---|---|---|---|---|---|
-| R02 | `worklist` | rep | 18.6 ms | 750 ms | 30 | pass |
-| R02 | `worklist` | manager | 5.4 ms | 750 ms | 30 | pass |
-| R02 | `worklist_team` | manager | 4598 ms | 1000 ms | 30 | **FAILED**: 30 answers named an unavailable source |
-| R02 | `home_worklist` | rep | 3.3 ms | 750 ms | 30 | pass |
-| R02 | `home_worklist` | manager | 2.4 ms | 750 ms | 30 | pass |
-| R09 | `app_shell_approvals` | rep | 16.1 ms | 100 ms | 30 | pass |
-| R09 | `app_shell_approvals` | manager | 13.4 ms | 100 ms | 30 | pass |
-| R04 | `app_shell_me` | rep | 4.1 ms | 150 ms | 30 | pass |
-| R04 | `app_shell_me` | manager | 3.7 ms | 150 ms | 30 | pass |
-| R04 | `morning_load_cheap_route` | team | 23.8 ms | 150 ms | 43 | pass |
-| R05 | `home_brief` | rep | 6.0 ms | 200 ms | 30 | pass |
-| R05 | `home_brief` | manager | 5.4 ms | 200 ms | 30 | pass |
-| R05 | `home_handled` | rep | 32.3 ms | 200 ms | 30 | pass |
-| R05 | `home_handled` | manager | 29.3 ms | 200 ms | 30 | pass |
-| R05 | `home_magic` | rep | 4.0 ms | 200 ms | 30 | pass |
-| R05 | `home_magic` | manager | 3.3 ms | 200 ms | 30 | pass |
-| R06 | `admin_rail_ai_usage` | admin | 23.9 ms | 100 ms | 30 | pass |
-| R06 | `admin_rail_embed_reindex_identities` | admin | 2.0 ms | 100 ms | 30 | pass |
+| R02 | `worklist` | rep | 13.4 ms | 750 ms | 30 | pass |
+| R02 | `worklist` | manager | 2.9 ms | 750 ms | 30 | pass |
+| R02 | `worklist_team` | manager | 767 ms | 1000 ms | 30 | pass |
+| R02 | `home_worklist` | rep | 2.6 ms | 750 ms | 30 | pass |
+| R02 | `home_worklist` | manager | 2.2 ms | 750 ms | 30 | pass |
+| R09 | `app_shell_approvals` | rep | 12.7 ms | 100 ms | 30 | pass |
+| R09 | `app_shell_approvals` | manager | 14.7 ms | 100 ms | 30 | pass |
+| R04 | `app_shell_me` | rep | 2.7 ms | 150 ms | 30 | pass |
+| R04 | `app_shell_me` | manager | 2.2 ms | 150 ms | 30 | pass |
+| R04 | `morning_load_cheap_route` | team | 134 ms | 150 ms | 46 | pass |
+| R05 | `home_brief` | rep | 15.8 ms | 200 ms | 30 | pass |
+| R05 | `home_brief` | manager | 4.8 ms | 200 ms | 30 | pass |
+| R05 | `home_handled` | rep | 69.4 ms | 200 ms | 30 | pass |
+| R05 | `home_handled` | manager | 97.5 ms | 200 ms | 30 | pass |
+| R05 | `home_magic` | rep | 4.2 ms | 200 ms | 30 | pass |
+| R05 | `home_magic` | manager | 3.0 ms | 200 ms | 30 | pass |
+| R06 | `admin_rail_ai_usage` | admin | 25.6 ms | 100 ms | 30 | pass |
+| R06 | `admin_rail_embed_reindex_identities` | admin | 0.9 ms | 100 ms | 30 | pass |
 
 ## Machines
 
@@ -272,13 +291,13 @@ A latency is only true of the machine that produced it.
 |---|---|---|---|---|---|
 | `cold_start` | 754 ms | 849 ms | 849 ms | 2000 ms | 10 |
 
-### `make bench-daily` · measured 2026-11-14
+### `make bench-daily` · measured 2026-12-07
 
 | | |
 |---|---|
 | os / arch | darwin / arm64 |
-| cpu | Apple M5 Max (18 cores) |
-| memory | 48 GiB |
+| cpu | Apple M4 (10 cores) |
+| memory | 24 GiB |
 | toolchain | go1.27.4 |
 | postgres | 16.16 |
 

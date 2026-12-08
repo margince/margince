@@ -95,7 +95,14 @@ A request has 30 seconds to answer (`httpserver.ResponseDeadline`), and a route 
 longer. The work stops two seconds before that limit, so there is time to answer. A request stopped there
 answers `503 request_timed_out` with a `Retry-After` header. If it saved nothing, its `Idempotency-Key` is
 free again, so send the same request after the wait. If it saved before it stopped, a retry answers
-`409 idempotency_key_failed`.
+`409 idempotency_key_failed`. A read that waits 15 seconds for a free read slot
+(`database.WithReadAdmission`) gives up and answers the same `503 request_timed_out`.
+
+The `Retry-After` header is declared in `crm.yaml` as an optional header typed by the
+`RetryAfterSeconds` schema, in whole seconds. Each operation that takes `Idempotency-Key` declares
+its `409` and `503` with that header, so a generated client can read the wait.
+`backend/gates/contractretryafter_test.go` fails a response whose text names `Retry-After` but
+which does not declare the header.
 
 ## Changes that wait for a human
 
@@ -127,6 +134,27 @@ says what produced the record (such as `api`), is yours to set; `source_system` 
 when you import. A record is archived, not deleted: an archive operation sets `archived_at`, and the
 record stays readable by id. A few operations remove a part of a record, such as
 `removeOfferLineItem`.
+
+## Archived records
+
+Every `DELETE` in the contract states `x-archives`. With `true`, it archives the row its path names,
+such as a contact on a project or a document in a deal room. The rows below follow.
+
+| Request on an archived record | Answer |
+|---|---|
+| The archive operation again | The same status as the first archive. Nothing changes, and no event is sent. `If-Match` is not checked, so a retry with the version you sent first gets the same answer. |
+| The archive of a part, such as a document in a room, when the record above it in the path is archived | `409 record_archived`, also when the part was archived before. This answer comes before the one for the archive operation again. |
+| A change, such as `PATCH`, or a write that adds to the record | `409 record_archived`. `details.restorable` says whether the kind has a restore. If it is `true`, restore the record first: use the kind's restore operation, or restore it in the app. If it is `false`, the record stays as it is. |
+| A change you may not make on a live record either | `403`, the same answer as on a live record. Your permission is checked before the archived state. |
+| A handoff of an archived lead or contact | `409 record_archived`. |
+| Any request on a record you cannot read | `404`, whether it is archived or not. |
+
+Every archived record answers with the code `record_archived`, a report's snapshot and schedule
+included.
+
+An archived tag is the one exception: it still takes a `PATCH`. A live tag may have taken its name since
+it was archived, so you can rename it before you restore it. `backend/internal/compose/integration/archivedrecordanswer_integration_test.go`
+reads every archive operation in the contract and fails one that answers otherwise.
 
 On a deal, an offer, a project and a signal, `source` is one of the values the contract lists for
 that field. A program that calls the API sends `api`. Any other value is refused with

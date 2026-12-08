@@ -74,7 +74,11 @@ export function ConsentMark({ consent }: Readonly<{ consent: ConsentRead }>) {
   if (entry?.verdict === "blocked") {
     return <VerdictWord entry={entry} />;
   }
-  return <Badge tone="warning">{t("consent.reason.no_consent")}</Badge>;
+  return (
+    <Badge job="status" tone="warning">
+      {t("consent.reason.no_consent")}
+    </Badge>
+  );
 }
 
 // The verdict colours the badge and scopedConsentWord words it. A verdict off
@@ -98,7 +102,7 @@ function VerdictWord({ entry }: Readonly<{ entry: GuardEntry | undefined }>) {
     return <span className="pe-detail-unknown">{word}</span>;
   }
   return (
-    <Badge tone={badge.tone} icon={badge.icon}>
+    <Badge job="status" tone={badge.tone} icon={badge.icon}>
       {word}
     </Badge>
   );

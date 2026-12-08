@@ -8,12 +8,20 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
+
+func TestEveryIntentPhraseIsWrittenInEveryShippedLanguage(t *testing.T) {
+	langcopytest.Census(t, intentWords)
+}
 
 const (
 	messageID = "0198f000-0000-7000-8000-000000000006"
@@ -40,7 +48,7 @@ func bookingInput(message ExcerptIn) Input {
 func buyerMessage(body string) ExcerptIn {
 	return ExcerptIn{
 		ActivityID: messageID, Kind: "message", Direction: "inbound", At: at(9),
-		Text: body, RoomAuthor: "Daniel Terwersche",
+		Text: body, BuyerAuthor: "Daniel Terwersche",
 	}
 }
 
@@ -90,8 +98,8 @@ func TestABuyerRequestLeadsAMeetingWithAGenericTitle(t *testing.T) {
 // acknowledgement never becomes it.
 func TestOnlyTheBuyersOwnWordsStateTheRequest(t *testing.T) {
 	cases := map[string]func(*ExcerptIn){
-		"our own message":           func(m *ExcerptIn) { m.Direction = "outbound"; m.RoomAuthor = "" },
-		"a sender outside the room": func(m *ExcerptIn) { m.RoomAuthor = "" },
+		"our own message":           func(m *ExcerptIn) { m.Direction = "outbound"; m.BuyerAuthor = "" },
+		"a sender outside the room": func(m *ExcerptIn) { m.BuyerAuthor = "" },
 		"an invitation reply":       func(m *ExcerptIn) { m.CalendarMethod = "REPLY" },
 		"an invitation":             func(m *ExcerptIn) { m.CalendarMethod = "REQUEST" },
 		"an acknowledgement":        func(m *ExcerptIn) { m.Text = "Thanks, see you then." },
@@ -125,28 +133,24 @@ func TestAnOldPriorityIsNotTheRequest(t *testing.T) {
 	}
 }
 
-// The author is the room contact whose id wrote the message. A contact
-// outside the room, or one who shares a room contact's name, is nobody.
-func TestTheAuthorIsMatchedByContactIDAcrossTheWholeRoom(t *testing.T) {
-	inRoom, outside := ids.NewV7(), ids.NewV7()
-	voice := func(id ids.UUID, kind crmcontracts.ActivityAuthorKind) *crmcontracts.ActivityVoice {
-		contact := openapi_types.UUID(id)
+// The author is the contact record whose id wrote the message. A sending
+// system or a message with no author names nobody, however it is labelled.
+func TestTheAuthorIsTheContactRecordThatWroteIt(t *testing.T) {
+	daniel := ids.NewV7()
+	voice := func(kind crmcontracts.ActivityAuthorKind) *crmcontracts.ActivityVoice {
+		contact := openapi_types.UUID(daniel)
 		return &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{
 			Kind: kind, ContactId: &contact, DisplayName: new("Daniel Terwersche"),
 		}}
 	}
-	room := []ids.UUID{ids.NewV7(), inRoom}
-	if got := roomAuthor(voice(inRoom, crmcontracts.ActivityAuthorKindContactRecord), room); got != "Daniel Terwersche" {
-		t.Errorf("a room contact's message is authored by %q, want Daniel Terwersche", got)
+	if id, name, ok := contactbrief.ContactAuthor(voice(crmcontracts.ActivityAuthorKindContactRecord)); !ok || id != daniel || name != "Daniel Terwersche" {
+		t.Errorf("a contact's message is authored by %v %q %v, want Daniel", id, name, ok)
 	}
-	if got := roomAuthor(voice(outside, crmcontracts.ActivityAuthorKindContactRecord), room); got != "" {
-		t.Errorf("a namesake outside the room was taken as author %q", got)
+	if _, _, ok := contactbrief.ContactAuthor(voice(crmcontracts.ActivityAuthorKindMachine)); ok {
+		t.Error("a sending system was taken as an author")
 	}
-	if got := roomAuthor(voice(inRoom, crmcontracts.ActivityAuthorKindMachine), room); got != "" {
-		t.Errorf("a sending system was taken as author %q", got)
-	}
-	if got := roomAuthor(nil, room); got != "" {
-		t.Errorf("a message with no author was taken as authored by %q", got)
+	if _, _, ok := contactbrief.ContactAuthor(nil); ok {
+		t.Error("a message with no author was taken as authored")
 	}
 }
 
@@ -156,7 +160,7 @@ func TestANamedPriorityIsTheRequestAndIsNotAskedTwice(t *testing.T) {
 	in := bookingInput(buyerMessage(capacity))
 	in.Commitments = []ClaimIn{{
 		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
-		Body: "Grow the delivery team by four engineers before the second quarter starts",
+		Body: "Grow the delivery team by four engineers before the second quarter starts", StatedBy: "Daniel Terwersche",
 	}}
 	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)})
 	wired := wirePlan(DeterministicPlan(in, rankClaims(in)), in)
@@ -234,7 +238,7 @@ func TestTheQuoteUnderAReplyIsCutByCharacters(t *testing.T) {
 	if strings.Contains(plan.Intent.Sentence.Text, "Montag") || strings.Contains(plan.Intent.Sentence.Text, "Gern") {
 		t.Errorf("intent %q kept the quoted thread", plan.Intent.Sentence.Text)
 	}
-	if prompt := promptMessageOf(message, HistoryIn{}); strings.Contains(prompt.Text, "Gern, wann") {
+	if prompt := promptMessageOf(message, HistoryIn{}, false); strings.Contains(prompt.Text, "Gern, wann") {
 		t.Errorf("the model is shown the quoted thread: %q", prompt.Text)
 	}
 }
@@ -257,5 +261,333 @@ func TestThePlanPromptQuotesTheRequestOnce(t *testing.T) {
 	floor.Arc = nil
 	if unshown := planPromptOf(in, floor); unshown.StatedIntent == nil || unshown.StatedIntent.Text != floor.Intent.Sentence.Text {
 		t.Errorf("with the message out of the moments, the stated intent = %+v, want the quote", unshown.StatedIntent)
+	}
+}
+
+// The prompt marks the messages an intent may rest on, by the parser's own
+// rule. The model is never asked for an intent the parser would drop.
+func TestThePromptMarksTheMessagesAnIntentMayRestOn(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	outsider := buyerMessage(capacity)
+	outsider.ActivityID, outsider.BuyerAuthor = activityID, ""
+	in.Excerpts = append(in.Excerpts, outsider)
+	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "message", Direction: "inbound", At: at(9)})
+	marked := map[string]bool{}
+	for _, moment := range planPromptOf(in, floorFor(in)).Moments {
+		for _, message := range moment.Messages {
+			marked[message.ActivityID] = message.FromTheirSide
+		}
+	}
+	if !marked[messageID] || marked[activityID] {
+		t.Errorf("marked = %v, want only the room contact's message marked", marked)
+	}
+}
+
+// A relationship meeting keeps its own objective and opening. Turning the
+// buyer's request into scoped work is the wrong move for a coffee.
+func TestARelationshipMeetingDoesNotScopeTheRequest(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	in.Subject = "Coffee with Daniel"
+	plan := DeterministicPlan(in, rankClaims(in))
+	if plan.Type.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship || plan.Intent == nil {
+		t.Fatalf("type = %q, intent = %+v; want a relationship meeting with the request stated", plan.Type.Value, plan.Intent)
+	}
+	said := in.words()
+	if plan.Objective == nil || plan.Objective.Sentence.Text != said.Say(objectiveWords.Relationship) {
+		t.Errorf("objective = %+v, want the relationship objective", plan.Objective)
+	}
+	if plan.Opening == nil || strings.Contains(plan.Opening.Text, "first piece of work") {
+		t.Errorf("opening = %+v, want one that does not scope the request", plan.Opening)
+	}
+	for _, question := range plan.Questions {
+		if question.Ask == said.Say(intentWords.AskFirst) || question.Ask == said.Say(intentWords.AskOwner) {
+			t.Errorf("question %q scopes the request in a relationship meeting", question.Ask)
+		}
+	}
+}
+
+// A relationship meeting asks no scoping question about the request, so the
+// priority it was read from is asked about as an ordinary claim.
+func TestARelationshipMeetingAsksAboutThePriorityTheRequestQuotes(t *testing.T) {
+	in := bookingInput(buyerMessage("Thanks, see you then."))
+	in.Subject = "Coffee with Daniel"
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts",
+	}}
+	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)})
+	plan := DeterministicPlan(in, rankClaims(in))
+	if plan.Type.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship || plan.Intent == nil {
+		t.Fatalf("type = %q, intent = %+v; want a relationship meeting with the priority as its request", plan.Type.Value, plan.Intent)
+	}
+	if !slices.ContainsFunc(plan.Questions, func(q Question) bool { return strings.Contains(q.Ask, "four engineers") }) {
+		t.Errorf("questions = %+v, want the priority asked about", plan.Questions)
+	}
+}
+
+// A request filed under another deal was made for that deal, not for this
+// meeting's.
+func TestARequestOnAnotherDealIsNotThisMeetingsRequest(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	in.Deal = &DealIn{ID: dealID, Name: "newgen staffing"}
+	in.History[0].OtherDeal = &FiledDeal{ID: activityID, Name: "newgen pilot", State: "lost"}
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent != nil {
+		t.Errorf("a request on another deal became this meeting's: %q", plan.Intent.Sentence.Text)
+	}
+	in.History[0].OtherDeal = nil
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent == nil {
+		t.Error("a request on no other deal was dropped")
+	}
+}
+
+// A priority read from a message filed under another deal was named for that
+// deal, so it is not this meeting's request either.
+func TestAPriorityOnAnotherDealIsNotThisMeetingsRequest(t *testing.T) {
+	in := bookingInput(buyerMessage("Thanks, see you then."))
+	in.Deal = &DealIn{ID: dealID, Name: "newgen staffing"}
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts",
+	}}
+	filed := HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)}
+	filed.OtherDeal = &FiledDeal{ID: activityID, Name: "newgen pilot", State: "lost"}
+	in.History = append(in.History, filed)
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent != nil {
+		t.Errorf("a priority on another deal became this meeting's request: %q", plan.Intent.Sentence.Text)
+	}
+	in.History[1].OtherDeal = nil
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent == nil {
+		t.Error("a priority on no other deal was dropped")
+	}
+}
+
+// What was written after a past meeting started is not why it was booked.
+func TestAMessageAfterAPastMeetingIsNotItsRequest(t *testing.T) {
+	message := buyerMessage(capacity)
+	message.At = at(13)
+	in := bookingInput(message)
+	in.Now = at(14)
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent != nil {
+		t.Errorf("a message sent after the meeting became its request: %q", plan.Intent.Sentence.Text)
+	}
+	in.Excerpts[0].At, in.History[0].At = at(9), at(9)
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent == nil {
+		t.Error("a message sent before the past meeting was dropped")
+	}
+}
+
+// When the intent quotes one priority, a second priority from the same message
+// is still asked about.
+func TestASecondPriorityInTheSameMessageIsStillAsked(t *testing.T) {
+	in := bookingInput(buyerMessage("Thanks, see you then."))
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts",
+	}, {
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Cut the onboarding time for new engineers to two weeks",
+	}}
+	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)})
+	plan := DeterministicPlan(in, rankClaims(in))
+	if plan.Intent == nil {
+		t.Fatal("no intent read from the priorities")
+	}
+	other := in.Commitments[1].Body
+	if plan.Intent.claimBody == other {
+		other = in.Commitments[0].Body
+	}
+	if !slices.ContainsFunc(plan.Questions, func(q Question) bool { return strings.Contains(q.Ask, other) }) {
+		t.Errorf("questions = %+v, want the priority the intent does not quote asked about", plan.Questions)
+	}
+}
+
+// A short wrapped request line ending in a comma is part of the request; only
+// a salutation and a name is a greeting.
+func TestAWrappedRequestLineIsNotAGreeting(t *testing.T) {
+	quote := intentQuote("We need pricing for three seats,\nand a start date in March for the whole team.")
+	if !strings.Contains(quote, "pricing for three seats") {
+		t.Errorf("quote = %q, want the first line kept", quote)
+	}
+	if quote := intentQuote("Hi Lars,\n" + capacity); strings.Contains(quote, "Hi Lars") {
+		t.Errorf("quote = %q kept the greeting", quote)
+	}
+}
+
+// A first line that carries a request after its greeting is kept whole.
+func TestAGreetingLineThatGoesOnIntoTheRequestIsKept(t *testing.T) {
+	for first, words := range map[string]string{"Hi Bob, about the Q3 renewal,": "Q3 renewal", "Hi Bob, about pricing,": "about pricing"} {
+		quote := intentQuote(first + "\nwe need pricing for three more seats from March.")
+		if !strings.Contains(quote, words) {
+			t.Errorf("quote = %q, want the first line's request words %q kept", quote, words)
+		}
+	}
+}
+
+// The period after a title abbreviates it and does not end a sentence.
+func TestATitleDoesNotEndTheQuotedSentence(t *testing.T) {
+	quote := intentQuote("Dr. Weber asked me to write to you. We need two engineers from March for the platform. Thanks.")
+	if !strings.Contains(quote, "two engineers from March") || strings.Contains(quote, "Thanks") {
+		t.Errorf("quote = %q, want both sentences after the title and nothing more", quote)
+	}
+}
+
+// A formal salutation is a greeting however many words it takes.
+func TestALongFormalSalutationIsDroppedFromTheQuote(t *testing.T) {
+	for _, greeting := range []string{"Sehr geehrte Damen und Herren,", "Kính gửi anh chị Lan,"} {
+		quote := intentQuote(greeting + "\nwir brauchen zwei Entwickler ab März für die neue Plattform.")
+		if !strings.HasPrefix(quote, "wir brauchen") {
+			t.Errorf("quote = %q, want the salutation %q dropped", quote, greeting)
+		}
+	}
+}
+
+// An address form such as "Team" ends its sentence; only a title abbreviates.
+func TestAnAddressFormBeforeAPeriodEndsTheSentence(t *testing.T) {
+	quote := intentQuote("Hi Team. We need two engineers for the platform from March. Thanks. More text.")
+	if !strings.Contains(quote, "two engineers") || strings.Contains(quote, "Thanks") {
+		t.Errorf("quote = %q, want the greeting and the request and nothing more", quote)
+	}
+}
+
+// A name typed in lower case keeps its case at the start of a line.
+func TestAnAskersNameKeepsItsCase(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	intent := statedIntentFor(in, rankClaims(in))
+	intent.Author = "van Dijk"
+	if why := in.words().intentQuestions(intent)[0].Why; !strings.HasPrefix(why, "van Dijk ") {
+		t.Errorf("why = %q, want the name as typed", why)
+	}
+}
+
+// A request whose sender matched nobody still reads as a sentence in every
+// line built on it.
+func TestAnUnnamedAskerReadsInEveryLanguage(t *testing.T) {
+	for _, language := range []string{"en", "de", "vi"} {
+		in := bookingInput(buyerMessage(capacity))
+		in.Language = language
+		intent := statedIntentFor(in, rankClaims(in))
+		intent.Author = ""
+		typ := classifyMeeting(in, intent)
+		lines := []string{
+			objectiveFor(in, typ, intent, rankClaims(in)).Sentence.Text,
+			openingFor(in, typ, intent).Text,
+		}
+		for _, question := range in.words().intentQuestions(intent) {
+			lines = append(lines, question.Why)
+		}
+		for _, line := range lines {
+			first, _ := utf8.DecodeRuneInString(line)
+			if strings.Contains(line, "them's") || strings.Contains(line, "von der") || !unicode.IsUpper(first) {
+				t.Errorf("%s: %q does not read with no asker named", language, line)
+			}
+		}
+	}
+}
+
+// A priority is the contact's own request only when a buyer-side contact wrote
+// the conversation it was read from. Any other is the record's note, and no
+// plan line may cite it as the buyer's words.
+func TestAPriorityWithNoBuyerAuthorIsTheRecordsNote(t *testing.T) {
+	recorded := func(statedBy string) Input {
+		in := bookingInput(buyerMessage("Thanks, see you then."))
+		in.Commitments = []ClaimIn{{
+			ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+			Body: "Grow the delivery team by four engineers before the second quarter starts", StatedBy: statedBy,
+		}}
+		in.History = append(in.History, HistoryIn{ID: activityID, Kind: "note", At: at(8)})
+		return in
+	}
+	in := recorded("")
+	plan := DeterministicPlan(in, rankClaims(in))
+	want := "The record notes: “Grow the delivery team by four engineers before the second quarter starts”"
+	if plan.Intent == nil || plan.Intent.Sentence.Text != want || plan.Intent.Author != "" {
+		t.Fatalf("intent = %+v, want %q with no buyer named", plan.Intent, want)
+	}
+	if buyerStated(in, plan.Intent, plan.Intent.Sentence.Evidence) {
+		t.Error("the record's note was accepted as the buyer's own words")
+	}
+	said := in.words()
+	for _, line := range []string{plan.Objective.Sentence.Text, plan.Opening.Text} {
+		if strings.Contains(line, said.Say(moveWords.Buyer)) || strings.Contains(line, "first piece of work") {
+			t.Errorf("plan line %q builds on the note as the buyer's request", line)
+		}
+	}
+	for _, question := range plan.Questions {
+		if question.Ask == said.Say(intentWords.AskFirst) || question.Ask == said.Say(intentWords.AskOwner) {
+			t.Errorf("question %q scopes the record's note as the buyer's request", question.Ask)
+		}
+	}
+
+	in = recorded("Daniel Terwersche")
+	plan = DeterministicPlan(in, rankClaims(in))
+	if plan.Intent == nil || !strings.HasPrefix(plan.Intent.Sentence.Text, "Daniel Terwersche named this as a priority") ||
+		plan.Intent.Author != "Daniel Terwersche" {
+		t.Errorf("intent = %+v, want the priority Daniel wrote attributed to him", plan.Intent)
+	}
+}
+
+// The record's note reads in every language.
+func TestTheRecordsNoteReadsInEveryLanguage(t *testing.T) {
+	for _, language := range []string{"en", "de", "vi"} {
+		in := bookingInput(buyerMessage("Thanks, see you then."))
+		in.Language = language
+		in.Commitments = []ClaimIn{{
+			ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+			Body: "Grow the delivery team by four engineers before the second quarter starts",
+		}}
+		plan := DeterministicPlan(in, rankClaims(in))
+		if plan.Intent == nil || strings.Contains(plan.Intent.Sentence.Text, "Daniel") ||
+			!strings.Contains(plan.Intent.Sentence.Text, "four engineers") {
+			t.Errorf("%s: intent = %+v, want the record's note naming nobody on the buyer's side", language, plan.Intent)
+		}
+		// Not scoped as the request, the note still reaches the question loop.
+		if !slices.ContainsFunc(plan.Questions, func(q Question) bool { return strings.Contains(q.Ask, "four engineers") }) {
+			t.Errorf("%s: no question asks about the record's note: %+v", language, plan.Questions)
+		}
+	}
+}
+
+// A meeting with no deal has no deal of its own. A request filed under any
+// deal, a won one included, is that deal's request and not this meeting's.
+func TestARequestUnderAWonDealIsNotTheRequestOfAMeetingWithNoDeal(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	in.History[0].Filed = []FiledDeal{{ID: dealID, Name: "newgen pilot", State: "won"}}
+	fileUnderDeal(&in)
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent != nil {
+		t.Errorf("a request under a won deal became the request of a meeting with no deal: %q", plan.Intent.Sentence.Text)
+	}
+
+	in = bookingInput(buyerMessage("Thanks, see you then."))
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts", StatedBy: "Daniel Terwersche",
+	}}
+	in.History = append(in.History, HistoryIn{
+		ID: activityID, Kind: "email", Direction: "inbound", At: at(8),
+		Filed: []FiledDeal{{ID: dealID, Name: "newgen pilot", State: "won"}},
+	})
+	fileUnderDeal(&in)
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent != nil {
+		t.Errorf("a priority under a won deal became the request of a meeting with no deal: %q", plan.Intent.Sentence.Text)
+	}
+}
+
+// A relationship meeting keeps its own objective when the buyer named a
+// priority. Nothing in it turns the request into a first piece of work.
+func TestARelationshipMeetingWithANamedPriorityKeepsItsObjective(t *testing.T) {
+	in := bookingInput(buyerMessage("Thanks, see you then."))
+	in.Subject = "Coffee with Daniel"
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts", StatedBy: "Daniel Terwersche",
+	}}
+	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)})
+	plan := DeterministicPlan(in, rankClaims(in))
+	said := in.words()
+	if plan.Intent == nil || plan.Objective == nil || plan.Objective.Sentence.Text != said.Say(objectiveWords.Relationship) {
+		t.Fatalf("intent = %+v, objective = %+v; want the request stated and the relationship objective", plan.Intent, plan.Objective)
+	}
+	if plan.Opening == nil || strings.Contains(plan.Opening.Text, "first piece of work") {
+		t.Errorf("opening = %+v, want one that does not scope the request", plan.Opening)
 	}
 }

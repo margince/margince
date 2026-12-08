@@ -32,8 +32,13 @@ func (r *rootNoticeBoundary) InvalidateNativeRoot(_ context.Context, connection 
 
 func signedSlack(t *testing.T, body string, at time.Time) chatlinks.Delivery {
 	t.Helper()
+	return signedSlackWith(t, pushSecret, body, at)
+}
+
+func signedSlackWith(t *testing.T, key, body string, at time.Time) chatlinks.Delivery {
+	t.Helper()
 	d := chatlinks.Delivery{Timestamp: strconv.FormatInt(at.Unix(), 10), Body: []byte(body)}
-	mac := hmac.New(sha256.New, []byte(pushSecret))
+	mac := hmac.New(sha256.New, []byte(key))
 	if _, err := mac.Write([]byte("v0:" + d.Timestamp + ":" + body)); err != nil {
 		t.Fatal(err)
 	}
@@ -110,5 +115,15 @@ func TestSlackSetupChallengeDoesNotRequireAnInstalledBotButStillChecksSignature(
 	delivery.Signature = "forged"
 	if _, err := receiver.Receive(context.Background(), delivery); !errors.Is(err, chatlinks.ErrEventRejected) {
 		t.Fatalf("unsigned setup accepted: %v", err)
+	}
+}
+
+// An app saved with no signing secret answers no setup challenge, even one
+// signed under the same empty key.
+func TestSlackSetupChallengeIsRefusedWhenNoSigningSecretIsSaved(t *testing.T) {
+	receiver := SlackReceiver{Receiver: &Receiver{Now: func() time.Time { return pushNow }}, SigningSecret: func(context.Context) (string, error) { return "", nil }}
+	delivery := signedSlackWith(t, "", `{"type":"url_verification","challenge":"setup-proof"}`, pushNow)
+	if receipt, err := receiver.Receive(context.Background(), delivery); !errors.Is(err, chatlinks.ErrEventRejected) {
+		t.Fatalf("a challenge signed under an empty key was answered: %+v %v", receipt, err)
 	}
 }

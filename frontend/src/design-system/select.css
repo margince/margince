@@ -46,6 +46,15 @@
 .select-chevron {
   flex: none;
 }
+/* While a pick's write is out, the turning mark stands where the chevron was. */
+.select-control .busy-mark {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+.select-control[aria-busy="true"]:has(> .busy-mark) > svg:not(.busy-mark) {
+  display: none;
+}
 /* The turn itself is unconditional — it is the state, and a reader who asked for
    less motion still needs the chevron to point at an open list. Only the tween is
    conditional, and it arrives as `data-motion` from select.tsx for the reason
@@ -75,29 +84,18 @@
    dialog it belongs to whatever stacking context the dialog makes. */
 .select-popup {
   position: fixed;
-  /* THE LIST IS AS WIDE AS WHAT IS IN IT, and the trigger is only its floor
-     (`min-width`, handed in by select.tsx). Pinned to the trigger's width, a
-     short closed face truncated every option behind it — "My own d…" over
-     "Dr. Kathari…" — so a reader could not tell the choices apart in the one
-     place the control exists to tell them apart. The FACE still ellipsizes,
-     because a trigger that grew with its value would move the toolbar around
-     it; the list carries no such duty.
-     The cap is a MEASUREMENT rather than a fraction: `--popupRoom` is the space
-     left to the viewport's trailing margin (anchoredpopup.ts), so a control at
-     the right edge draws its list to that edge and no further. The fallback
-     covers a popup rendered by something that mints no room. 24rem is where a
-     dropdown stops being a list and becomes a panel. */
-  width: max-content;
-  max-width: min(24rem, var(--popupRoom, 90vw));
+  /* The trigger's width arrives inline as min-width, so the list shares its
+     edges; a trigger narrower than the floor gets the floor, within --popupRoom,
+     grown from whichever trigger edge anchoredpopup.ts kept. */
+  inline-size: min(var(--menuMinInlineSize, 250px), var(--popupRoom, 100vw));
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--borderStrong);
   border-radius: var(--r-sm);
   box-shadow: var(--shadow-pop);
   /* The MENU ANATOMY's inset (listtable.css, .lt-menu): one option list is one
-     surface, whichever control opened it. Its floor and its ceiling are the two
-     parts this list does NOT share — both arrive as inline styles measured
-     against the trigger and the viewport, above — and census/rules/menu-anatomy.census.ts
+     surface, whichever control opened it. Its width and its ceiling are measured
+     against the trigger and the viewport instead, and census/rules/menu-anatomy.census.ts
      carries that exception with its reason. */
   padding: var(--controlGap);
 }
@@ -123,11 +121,12 @@
 }
 /* The label takes the free space, so `space-between` pushes the check mark to
    the far edge and NOT the adornment away from the word it marks: a swatch has
-   to sit against its own label to read as belonging to it. */
+   to sit against its own label to read as belonging to it. A label longer than
+   the list wraps, as an overflow menu's does: an option cut short cannot be told
+   from its neighbour. */
 .select-option-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   flex: 1 1 auto;
 }
 .select-option-check {

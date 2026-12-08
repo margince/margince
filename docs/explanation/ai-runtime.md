@@ -372,8 +372,8 @@ same metering, tracing and budget path that production does. `TestNoModelClientO
 attempt timeout on it. So one slow host spends at most its share, and the walk still reaches the rung
 above. A call that its deadline stops is recorded with the `timeout` sentinel.
 
-A task a user waits on gets a shorter deadline, built from the time the slowest measured cloud model of its own route took.
-It holds when each step of its route is a cloud model a record measured. A task whose time grows with
+A task a user waits on gets a shorter deadline. It is built from the `p95` latency of the slowest cloud model of its own route
+in a `certified` or `supported_degraded` record. It holds when each step of its route is a cloud model such a record measured. A task whose time grows with
 its input keeps 300 seconds, as `latency_scales_with_input` in `ai-tasks.yaml` declares.
 
 A task held to the shorter deadline also has a bound on all its calls together. So the retries and steps up of one answer cannot keep
@@ -451,8 +451,12 @@ a model call.
   - That is the model that served it, if that model is still bound. If not, it is the current binding of
     the group's tier, so a new binding changes the price at once. If that tier now has no binding, it is
     the head of the ladder.
-  - **Expected units** come from what the connection's completed backfill runs found: messages to sort,
-    contacts to enrich, records to embed. A run measures its own yield as it pages.
+  - **Expected units** come from what the connection's completed backfill runs found. They cover messages
+    to sort, contacts to enrich, senders and threads to rule on, and records to embed. A run measures its
+    own yield as it pages.
+  - **Mail already stored is not priced.** A completed run stores the messages it captured, and a
+    re-import or a wider window replays them without AI work. So the preview prices only the messages
+    beyond that captured count. Skipped and failed messages stay priced.
   - The counterparty resolver reports whether an `ensure` call *made* a contact or company, or matched rows
     that already existed. Those counts commit in the same statement as `scanned`/`captured`, so a page
     that fails to commit counts nothing.

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { OverflowMenu } from "../../design-system/atoms";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -20,6 +21,7 @@ const subscription: WebhookSubscription = {
   target_url: "https://hooks.acme.test/margince",
   event_types: ["deal.stage_changed"],
   state: "active",
+  custom_headers: [],
   version: 2,
   created_at: "2026-06-01T09:00:00Z",
   updated_at: "2026-07-20T14:32:00Z",
@@ -27,7 +29,7 @@ const subscription: WebhookSubscription = {
 };
 
 const meta = {
-  title: "Settings/Data/Integrations/Webhooks/Rotate secret",
+  title: "Settings/Data/Integrations/Webhook secret rotation",
   component: RotateSecretAction,
   parameters: { layout: "padded" },
   args: { subscription, onRotated: fn() },
@@ -54,7 +56,7 @@ export const InTheRowsMenu: Story = {
     // state: the line mounts on the first press of the menu's trigger
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: englishCopy["record.moreActions"],
       }),
     );
     await waitFor(() =>

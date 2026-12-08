@@ -223,7 +223,7 @@
 /* The one-line state sits flush in the body. The instructional state is a card
    of its own, with a title, a sentence and a verb: it keeps its padding, or its
    text sits on its border. */
-.panel-body > .empty:not(.empty-instructional) {
+.panel-body > .empty:not(.empty-instructional, .empty-plate) {
   padding: 0;
 }
 /* Except the plate, whose ground and dashed edge are what it says with. */

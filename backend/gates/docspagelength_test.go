@@ -85,10 +85,8 @@ func docsPageCeiling(rel string) int {
 	case strings.HasPrefix(rel, "docs/principles/"):
 		return 250
 	default:
-		// Anything not named above — today reference/, evidence/ and the docs/
-		// root, but written as "the rest" so a new section gets a budget the day
-		// it appears instead of falling through a list that stopped describing
-		// the tree.
+		// Every section not named above, so a new one has a budget the day it
+		// appears.
 		return 400
 	}
 }

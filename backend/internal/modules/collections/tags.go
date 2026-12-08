@@ -152,9 +152,19 @@ func (s *Store) ArchiveTag(ctx context.Context, id ids.TagID) (tagRow, error) {
 	}
 	var out tagRow
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := storekit.LockRow(ctx, tx, "tag", id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
+		archived, err := auth.ArchivedAlready(ctx, tx, "tag", id.UUID)
+		if err != nil {
+			return err
+		}
+		if archived {
+			out, err = scanTag(tx.QueryRow(ctx, "SELECT "+tagColumns+" FROM tag WHERE id = $1", id))
+			return err
+		}
 		row := tx.QueryRow(ctx,
 			"UPDATE tag SET archived_at = now() WHERE id = $1 AND archived_at IS NULL RETURNING "+tagColumns, id)
-		var err error
 		if out, err = scanTag(row); errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
 		} else if err != nil {
@@ -232,16 +242,11 @@ func (s *Store) ApplyTag(ctx context.Context, tagID ids.TagID, entityType string
 	if !acceptsEntityType(entityType) {
 		return taggableRow{}, &BadInputError{Field: entityTypeField, Reason: "must be " + memberEntityVocabulary}
 	}
-	// UPDATE on the target, not merely read. A tag is part of the record: it
-	// steers who sees it in a filter and what an automation does with it, so
-	// writing one onto a record a caller may only READ would let them change
-	// a record they cannot edit. This is the OBJECT grant only; the ROW gate
-	// is applyTagTx's EnsureWritableLive, which still answers not-found for a
-	// record that does not exist or is archived, exactly as EnsureLinkTarget
-	// did — no owner predicate narrows a seated actor's read of a taggable
-	// table (tableclass.go), but capture privacy and the buyer bound still
-	// can, and both of those still answer not-found rather than a refusal
-	// that would confirm the row.
+	// UPDATE on the target, not merely read. A tag steers filters and
+	// automations, so a caller who may only read a record must not change it
+	// with one. This is the object grant. The row gate is applyTagTx's
+	// EnsureWritableLive: not-found for a record the caller cannot see, and
+	// ErrArchived for an archived record the caller can see.
 	if err := auth.Require(ctx, entityType, principal.ActionUpdate); err != nil {
 		return taggableRow{}, err
 	}
@@ -299,12 +304,10 @@ func applyTagWithRemovalPolicyTx(ctx context.Context, tx pgx.Tx, tagID ids.TagID
 		if err != nil {
 			return err
 		}
-		// Tagging a record CHANGES it: a caller whose only authority over the
-		// row is READ must not be able to re-file it. EnsureWritableLive keeps
-		// the existence-hiding EnsureLinkTarget gave — it runs the same
-		// live-visibility probe first and only narrows with the write arm —
-		// so a record that does not exist or is archived still answers
-		// not-found rather than confirming it exists by refusing differently.
+		// Tagging a record changes it, so a caller who may only read the row
+		// must not re-file it. EnsureWritableLive keeps the existence-hiding
+		// EnsureLinkTarget gave. A record the caller cannot see answers
+		// not-found. An archived record the caller can see answers ErrArchived.
 		if err := holdTagTarget(ctx, tx, entityType, entityID); err != nil {
 			return err
 		}
@@ -350,10 +353,10 @@ func applyTagWithRemovalPolicyTx(ctx context.Context, tx pgx.Tx, tagID ids.TagID
 // colleague tagged it, then anonymises it. A tagging that held nothing could
 // commit between that question and the scrub, and be erased with the record.
 func holdTagTarget(ctx context.Context, tx pgx.Tx, entityType string, entityID ids.UUID) error {
-	if err := auth.EnsureLinkTarget(ctx, tx, entityType, entityID); err != nil {
+	if err := auth.EnsureWritableLive(ctx, tx, entityType, entityID); err != nil {
 		return err
 	}
-	return auth.EnsureWritableLive(ctx, tx, entityType, entityID)
+	return auth.EnsureLinkTarget(ctx, tx, entityType, entityID)
 }
 
 // The keys a tag audit row files a tagging under.

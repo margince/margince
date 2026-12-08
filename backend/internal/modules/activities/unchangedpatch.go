@@ -96,7 +96,20 @@ func (in UpdateActivityInput) asksOnlyForTheDoneItHolds(current crmcontracts.Act
 }
 
 func (in UpdateActivityInput) onlyMarksTaskDone() bool {
-	if in.IsDone == nil || !*in.IsDone || in.sourceActivityID != nil {
+	return in.IsDone != nil && *in.IsDone && in.onlySets("IsDone")
+}
+
+func (in UpdateActivityInput) onlyReopensTask() bool {
+	return in.IsDone != nil && !*in.IsDone && in.onlySets("IsDone")
+}
+
+func (in UpdateActivityInput) onlyChangesAssignee() bool {
+	return in.AssigneeID != nil && in.onlySets("AssigneeID")
+}
+
+// onlySets is true when the patch sets no exported field but the one named.
+func (in UpdateActivityInput) onlySets(name string) bool {
+	if in.sourceActivityID != nil {
 		return false
 	}
 	// Every exported field is read, so a field added later cannot ride along
@@ -105,7 +118,7 @@ func (in UpdateActivityInput) onlyMarksTaskDone() bool {
 	for i := range patch.NumField() {
 		field := patch.Type().Field(i)
 		switch {
-		case !field.IsExported(), field.Name == "IsDone", field.Name == "IfVersion", field.Name == "Trail":
+		case !field.IsExported(), field.Name == name, field.Name == "IfVersion", field.Name == "Trail":
 			continue
 		case patch.Field(i).Kind() == reflect.Map || patch.Field(i).Kind() == reflect.Slice:
 			if patch.Field(i).Len() > 0 {

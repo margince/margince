@@ -88,6 +88,7 @@ func (s *sharedMailboxSuite) chooseFor(t *testing.T, seat ids.UUID, team ids.UUI
 }
 
 func TestOnlyALiveMemberOfTheReaderTeamChoosesTheMailboxOnceRepliesAreOn(t *testing.T) {
+	t.Parallel()
 	s := newSharedMailboxSuite(t)
 	e := s.e
 	box, _ := s.connectReplying(t, e.Team1)
@@ -120,6 +121,7 @@ func TestOnlyALiveMemberOfTheReaderTeamChoosesTheMailboxOnceRepliesAreOn(t *test
 }
 
 func TestAnAdminCannotTurnRepliesOnForAMailboxThatOnlyCaptures(t *testing.T) {
+	t.Parallel()
 	s := newSharedMailboxSuite(t)
 	box := s.connect(t, s.e.Team1)
 	rec := s.call(s.admin(), t, http.MethodPatch, "/shared-mailboxes/"+box.Id.String(), map[string]any{"reply_enabled": true, "confirm": false})
@@ -132,6 +134,7 @@ func TestAnAdminCannotTurnRepliesOnForAMailboxThatOnlyCaptures(t *testing.T) {
 }
 
 func TestTheCredentialOfASharedMailboxOpensOnlyForASeatThatStillReadsIt(t *testing.T) {
+	t.Parallel()
 	s := newSharedMailboxSuite(t)
 	e := s.e
 	box, provider := s.connectReplying(t, e.Team1)
@@ -182,6 +185,7 @@ func (s *sharedMailboxSuite) replyableFor(t *testing.T, seat, team ids.UUID) []s
 }
 
 func TestAMemberListsOnlyTheSharedMailboxesTheyMayReplyAs(t *testing.T) {
+	t.Parallel()
 	s := newSharedMailboxSuite(t)
 	e := s.e
 	box, _ := s.connectReplying(t, e.Team1)

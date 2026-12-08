@@ -43,7 +43,7 @@ func (h chatSourceHandlers) liveReader(ctx context.Context) (context.Context, er
 	var out context.Context
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		var err error
-		out, err = messengeraccounts.MemberAuthority(ctx, tx)
+		out, err = messengeraccounts.MemberAuthority(installedRbacObjects())(ctx, tx)
 		return err
 	})
 	return out, err

@@ -51,6 +51,7 @@ func openCandidates(ctx context.Context, t *testing.T, e *dedupeEnv, entityType 
 }
 
 func TestManualFuzzyCreateLeavesAnOpenDedupeCandidate(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	incumbent, created := seedContactPair(ctx, t, e, "John Doe", "john@queue.test", "Jon Doe", "jon@queue.test", "queue.test")
@@ -91,6 +92,7 @@ func TestManualFuzzyCreateLeavesAnOpenDedupeCandidate(t *testing.T) {
 }
 
 func TestDedupeQueueRefusesBadInput(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, _ = seedContactPair(ctx, t, e, "Erin Example", "erin@badinput.test", "Eryn Example", "eryn@badinput.test", "badinput.test")
@@ -128,6 +130,7 @@ func TestDedupeQueueRefusesBadInput(t *testing.T) {
 }
 
 func TestDedupeDismissSuppressesAndUndoReopens(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, _ = seedContactPair(ctx, t, e, "Max Muster", "max@dismiss.test", "Marx Muster", "marx@dismiss.test", "dismiss.test")
@@ -168,6 +171,7 @@ func TestDedupeDismissSuppressesAndUndoReopens(t *testing.T) {
 }
 
 func TestDedupeMergeRunsTheOneMergeVerbAndStandsForever(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	incumbent, created := seedContactPair(ctx, t, e, "Ada Lovelace", "ada@merge.test", "Ada Lovelance", "adal@merge.test", "merge.test")
@@ -199,6 +203,7 @@ func TestDedupeMergeRunsTheOneMergeVerbAndStandsForever(t *testing.T) {
 }
 
 func TestDedupeCompanyMergeArm(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	incumbent, err := e.store.CreateCompany(ctx, CreateCompanyInput{
@@ -230,6 +235,7 @@ func TestDedupeCompanyMergeArm(t *testing.T) {
 }
 
 func TestDedupeQueuePagesByConfidence(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, _ = seedContactPair(ctx, t, e, "Kim Page", "kim@page.test", "Kym Page", "kym@page.test", "page.test")
@@ -261,6 +267,7 @@ func TestDedupeQueuePagesByConfidence(t *testing.T) {
 // Each employer is named after its surname alone. Employers that share a
 // leading name score as each other's duplicates, which would move the count.
 func TestAnOverCapPageAskIsClampedRatherThanResetToTheDefault(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	for _, name := range surnamesPastOnePage {
@@ -325,6 +332,7 @@ func (e *dedupeEnv) asAgentFor(onBehalfOf ids.UUID) context.Context {
 }
 
 func TestDedupeDispositionRefusesACallWithNoHumanBehindIt(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, _ = seedContactPair(ctx, t, e, "Pat Human", "pat@human.test", "Patt Human", "patt@human.test", "human.test")
@@ -339,6 +347,7 @@ func TestDedupeDispositionRefusesACallWithNoHumanBehindIt(t *testing.T) {
 }
 
 func TestAnAgentActingForAHumanDismissesAndReopensAPair(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, _ = seedContactPair(ctx, t, e, "Ann Agent", "ann@agent.test", "Anne Agent", "anne@agent.test", "agent.test")
@@ -391,6 +400,7 @@ func (e *dedupeEnv) asOwnScoped(other ids.UUID) context.Context {
 }
 
 func TestDedupeQueueHidesPairsOutsideTheCallersRowScope(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, _ = seedContactPair(ctx, t, e, "Vis Owner", "vis@scope.test", "Viz Owner", "viz@scope.test", "scope.test")
@@ -440,17 +450,13 @@ func seedCompanyPair(ctx context.Context, t *testing.T, e *dedupeEnv) (ids.UUID,
 	return ids.UUID(first.Id), ids.UUID(second.Id)
 }
 
-// TestDedupeQueueHidesAPairTheCallerCanOnlyHalfSee does: the pair is stored
-// canonically with the lower id left and ids are time-ordered, so handing over
-// the record created first always probes the left slot and never the right.
-func TestDedupeDispositionRefusesAHalfWritablePair(t *testing.T) {
-	// Both verbs, because they are separate probes on separate paths: an undo
-	// that checked only one endpoint would pass the neither-writable test and
-	// the both-writable test alike. Both entity types that can reach this
-	// state, because entityType is threaded from the row and a helper wired to
-	// contact alone would look identical from the contact arm. Lead needs no arm:
-	// its pairs are seeded through the same path and the threading is already
-	// covered.
+// A pair whose ends have different owners is decided by either owner: the
+// verdict changes neither record (MayDecidePair). Both verbs, because they are
+// separate paths. Both entity types, because entityType is threaded from the
+// row. Both slots, because ids are time-ordered and the record created first is
+// always the left end.
+func TestDedupeDispositionAdmitsAnOwnerOfOneEnd(t *testing.T) {
+	t.Parallel()
 	arms := []struct {
 		entityType string
 		reown      string
@@ -466,17 +472,15 @@ func TestDedupeDispositionRefusesAHalfWritablePair(t *testing.T) {
 	}
 	for _, arm := range arms {
 		for _, give := range []string{"first-created", "second-created"} {
-			for _, verb := range []string{"dismiss", "undo"} {
-				t.Run(arm.entityType+"/"+give+"/"+verb, func(t *testing.T) {
-					halfWritablePairIsRefused(t, arm.entityType, arm.reown, arm.seed, give, verb)
-				})
-			}
+			t.Run(arm.entityType+"/"+give, func(t *testing.T) {
+				halfWritablePairIsDecided(t, arm.entityType, arm.reown, arm.seed, give)
+			})
 		}
 	}
 }
 
-func halfWritablePairIsRefused(t *testing.T, entityType, reown string,
-	seed func(context.Context, *testing.T, *dedupeEnv) (ids.UUID, ids.UUID), give, verb string,
+func halfWritablePairIsDecided(t *testing.T, entityType, reown string,
+	seed func(context.Context, *testing.T, *dedupeEnv) (ids.UUID, ids.UUID), give string,
 ) {
 	t.Helper()
 	e := setupDedupe(t)
@@ -488,9 +492,8 @@ func halfWritablePairIsRefused(t *testing.T, entityType, reown string,
 	if give == "second-created" {
 		owned = second
 	}
-	// Through an UPDATE rather than a second create: the point is a pair whose
-	// sides have different owners, and the manual create path stamps the acting
-	// principal on both.
+	// Through an UPDATE rather than a second create: the manual create path
+	// stamps the acting principal on both ends.
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, reown, e.otherRep, owned)
 		return err
@@ -499,36 +502,66 @@ func halfWritablePairIsRefused(t *testing.T, entityType, reown string,
 	}
 
 	colleague := e.asOwnScoped(e.otherRep)
-	if _, err := e.store.GetDedupeCandidate(colleague, c.ID); err != nil {
-		t.Fatalf("the colleague must still READ the pair: %v", err)
+	stranger := e.asOwnScoped(ids.NewV7())
+	listed, err := e.store.GetDedupeCandidate(colleague, c.ID)
+	if err != nil || !listed.CanDecide {
+		t.Fatalf("the owner of one end reads %+v (err %v), want can_decide", listed, err)
+	}
+	if read, err := e.store.GetDedupeCandidate(stranger, c.ID); err != nil || read.CanDecide {
+		t.Fatalf("a seat owning neither end reads %+v (err %v), want the pair without can_decide", read, err)
+	}
+	if _, err := e.store.DisposeDedupeCandidate(stranger, c.ID, "not_a_duplicate", nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("dismiss by a seat owning neither end = %v, want ErrPermissionDenied", err)
 	}
 
-	if verb == "undo" {
-		// Something to undo, disposed by the seat that holds both ends.
-		if _, err := e.store.DisposeDedupeCandidate(ctx, c.ID, "not_a_duplicate", nil); err != nil {
-			t.Fatalf("seeding the disposition to undo: %v", err)
-		}
-		if _, err := e.store.UndoDedupeDisposition(colleague, c.ID); !errors.Is(err, apperrors.ErrPermissionDenied) {
-			t.Fatalf("undo holding write authority over only %s = %v, want ErrPermissionDenied", give, err)
-		}
-		return
+	decided, err := e.store.DisposeDedupeCandidate(colleague, c.ID, "not_a_duplicate", nil)
+	if err != nil {
+		t.Fatalf("dismiss holding write authority over only %s: %v", give, err)
 	}
-	if _, err := e.store.DisposeDedupeCandidate(colleague, c.ID, "not_a_duplicate", nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Fatalf("dismiss holding write authority over only %s = %v, want ErrPermissionDenied", give, err)
+	if decided.DisposedBy == nil || *decided.DisposedBy != e.otherRep {
+		t.Errorf("the dismissal names %v as its decider, want the colleague %s", decided.DisposedBy, e.otherRep)
+	}
+	if got := dedupeAuditActor(ctx, t, e, c.ID, "resolve"); got != "human:"+e.otherRep.String() {
+		t.Errorf("the dismissal's audit row names %q, want the colleague %s", got, e.otherRep)
+	}
+
+	if _, err := e.store.UndoDedupeDisposition(stranger, c.ID); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("undo by a seat owning neither end = %v, want ErrPermissionDenied", err)
+	}
+	reopened, err := e.store.UndoDedupeDisposition(colleague, c.ID)
+	if err != nil {
+		t.Fatalf("undo holding write authority over only %s: %v", give, err)
+	}
+	if reopened.Disposition != dispositionOpen {
+		t.Errorf("after the undo the pair reads %q, want open", reopened.Disposition)
+	}
+	if got := dedupeAuditActor(ctx, t, e, c.ID, "restore"); got != "human:"+e.otherRep.String() {
+		t.Errorf("the undo's audit row names %q, want the colleague %s", got, e.otherRep)
 	}
 }
 
-// The admission direction, which nothing else here covers. Every other happy
-// path in this package acts as e.as() — RowScope: RowScopeAll — and
-// auth.Unbounded short-circuits ensureWriteAuthority before a single row is
-// read, so the owner arm of writeAuthorityPredicate never executes on those
-// runs. An ensurePairWritable that refused EVERY bounded principal (wrong
-// alias, inverted predicate, a liveness filter the pair cannot satisfy) would
-// ship with the refusal tests and the whole suite green.
+// dedupeAuditActor reads who the latest audit row of one action on a pair names.
+func dedupeAuditActor(ctx context.Context, t *testing.T, e *dedupeEnv, pairID ids.UUID, action string) string {
+	t.Helper()
+	var actor string
+	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT actor_id FROM audit_log
+			WHERE entity_id = $1 AND action = $2 ORDER BY occurred_at DESC, id DESC LIMIT 1`, pairID, action).Scan(&actor)
+	}); err != nil {
+		t.Fatalf("reading the %s audit row of the pair: %v", action, err)
+	}
+	return actor
+}
+
+// The admission direction. Every other happy path here acts as e.as(), with
+// RowScopeAll. auth.Unbounded skips the row check for it, so the owner arm of
+// writeAuthorityPredicate never runs there. An admitPairDecision that refused
+// every bounded principal would pass all of those tests.
 //
 // So this seat is bounded — own-only scope, no grant — and owns both records
 // because the manual create path stamped it. It must be admitted.
 func TestDedupeDispositionAdmitsABoundedOwnerOfBothRecords(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, _ = seedContactPair(ctx, t, e, "Rey Owner", "rey@admit.test", "Reye Owner", "reye@admit.test", "admit.test")
@@ -572,6 +605,7 @@ func TestDedupeDispositionAdmitsABoundedOwnerOfBothRecords(t *testing.T) {
 // audit ledger carries no merge for it, which the old shape wrote and then
 // could not unwrite.
 func TestARefusedMergeLeavesNoMarkAndNoAuditOfOne(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	first, second := seedContactPair(ctx, t, e, "Nora Atomic", "nora@atomic.test", "Norah Atomic", "norah@atomic.test", "atomic.test")
@@ -623,20 +657,11 @@ func TestARefusedMergeLeavesNoMarkAndNoAuditOfOne(t *testing.T) {
 	}
 }
 
-// The queue says whether the caller could actually decide each pair.
-//
-// Capture creates the near-duplicate owned by the mailbox owner while the
-// incumbent belongs to whoever worked it, so a pair whose ends have different
-// owners is the common shape — and deciding one needs write authority over
-// BOTH ends, because dismissing suppresses both records for the whole workspace
-// and merging rewrites one into the other. Neither owner holds that.
-//
-// The pair is still LISTED: the contact who can see a duplicate is the contact
-// best placed to notice it, and narrowing the list would hide a real duplicate
-// rather than merely leave it stuck. What was missing is the truth about the
-// buttons — they rendered unconditionally and the refusal arrived after the
-// POST.
+// The queue says whether the caller could decide each pair. Ends with different
+// owners are the common shape, because capture files the new record under the
+// mailbox owner. Either owner may decide such a pair.
 func TestTheQueueSaysWhichPairsThisCallerCouldDecide(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, second := seedContactPair(ctx, t, e, "Otto Split", "otto@split.test", "Ottoo Split", "ottoo@split.test", "split.test")
@@ -648,7 +673,7 @@ func TestTheQueueSaysWhichPairsThisCallerCouldDecide(t *testing.T) {
 		t.Fatal("an unbounded reader cannot decide a pair it can see — can_decide is false for everyone")
 	}
 
-	// Hand ONE end to a colleague. Now neither owner holds both.
+	// Hand one end to a colleague. Each owner may decide the pair.
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE contact SET owner_id = $1 WHERE id = $2`, e.otherRep, second)
 		return err
@@ -659,33 +684,15 @@ func TestTheQueueSaysWhichPairsThisCallerCouldDecide(t *testing.T) {
 	colleague := e.asOwnScoped(e.otherRep)
 	listed := openCandidates(colleague, t, e, "contact")
 	if len(listed) != 1 {
-		t.Fatalf("the colleague sees %d pair(s), want 1 — a duplicate they can see must stay "+
-			"listed even when they cannot settle it", len(listed))
+		t.Fatalf("the colleague sees %d pair(s), want 1", len(listed))
 	}
-	if listed[0].CanDecide {
-		t.Error("can_decide is true for a caller who owns one end of the pair — the buttons will " +
-			"render and the POST will answer 403, which is the whole defect")
+	if !listed[0].CanDecide || !listed[0].CanMerge {
+		t.Errorf("a caller who owns one end of a filed pair reads %+v, want can_decide and can_merge", listed[0])
 	}
-	if !listed[0].CanMerge {
-		t.Error("can_merge is false for a caller who owns one end of a filed pair, which the merge admits")
-	}
-	if stranger := openCandidates(e.asOwnScoped(ids.NewV7()), t, e, "contact"); len(stranger) != 1 || stranger[0].CanMerge {
-		t.Errorf("a caller who owns neither end reads %+v, want the pair without can_merge", stranger)
-	}
-
-	// And the flag is not merely pessimistic for a bounded seat: give the
-	// colleague both ends and it turns true.
-	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE contact SET owner_id = $1 WHERE id IN ($2, $3)`,
-			e.otherRep, listed[0].LeftID, listed[0].RightID)
-		return err
-	}); err != nil {
-		t.Fatalf("handing both ends to the colleague: %v", err)
-	}
-	both := openCandidates(colleague, t, e, "contact")
-	if len(both) != 1 || !both[0].CanDecide {
-		t.Errorf("can_decide = %v for a caller who owns BOTH ends, want true — a flag that is "+
-			"always false hides the buttons from everyone", both)
+	// A seat that owns neither end still sees the pair. It may decide nothing.
+	stranger := openCandidates(e.asOwnScoped(ids.NewV7()), t, e, "contact")
+	if len(stranger) != 1 || stranger[0].CanDecide || stranger[0].CanMerge {
+		t.Errorf("a caller who owns neither end reads %+v, want the pair without can_decide or can_merge", stranger)
 	}
 }
 
@@ -693,6 +700,7 @@ func TestTheQueueSaysWhichPairsThisCallerCouldDecide(t *testing.T) {
 // neither end hears the merge's refusal of the source. A winner outside the
 // pair is the caller's mistake, and they hear about it first.
 func TestDedupeMergeArmKeepsItsOwnRefusal(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	first, second := seedContactPair(ctx, t, e, "Ivy Merge", "ivy@mergearm.test", "Ivee Merge", "ivee@mergearm.test", "mergearm.test")
@@ -733,6 +741,7 @@ func TestDedupeMergeArmKeepsItsOwnRefusal(t *testing.T) {
 // there binds the wrong value rather than failing, and the symptom is exactly
 // the disclosure above.
 func TestOpenCandidatesNamingHidesAPairOutsideTheCallersRowScope(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, right := seedContactPair(ctx, t, e, "Nam Owner", "nam@scope.test", "Namm Owner", "namm@scope.test", "scope.test")
@@ -773,6 +782,7 @@ func TestOpenCandidatesNamingHidesAPairOutsideTheCallersRowScope(t *testing.T) {
 // have a queue at all, so a refusal here would turn every deal create into an
 // error.
 func TestOpenCandidatesNamingIsSilentForARecordTypeWithNoQueue(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	rows, err := e.store.OpenCandidatesNaming(ctx, "deal", ids.NewV7(), nil)
@@ -786,15 +796,15 @@ func TestOpenCandidatesNamingIsSilentForARecordTypeWithNoQueue(t *testing.T) {
 
 // What the CARD offers and what the ENDPOINT accepts have to be one answer.
 //
-// The Worklist decides whether to draw the verbs by asking DecidableForMerge;
-// the disposition endpoint decides whether to accept the press by asking
-// ensurePairWritable. They are separate paths, so this pins them against the
-// same fixtures: a seat owning both records is offered the verbs and admitted,
-// and a seat owning neither is offered nothing and refused.
+// The Worklist draws the verbs from DecidableForMerge. The endpoint admits the
+// press through admitPairDecision. This test runs both on the same fixtures. A
+// seat owning both records is offered the verbs and admitted. A seat owning
+// neither is offered nothing and refused.
 //
 // A unit test cannot hold this. Both answers come out of SQL predicates over
 // owner_id and record_grant, which is exactly what a stub replaces.
 func TestTheMergeCardAgreesWithTheDispositionEndpoint(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	left, right := seedCompanyPair(ctx, t, e)
@@ -836,6 +846,7 @@ func TestTheMergeCardAgreesWithTheDispositionEndpoint(t *testing.T) {
 // Lifting a disposition reads the row it lifts. A candidate no longer there is
 // not-found, so a rolled-back merge never audits a reversal of nothing.
 func TestReopeningADedupeCandidateThatIsGoneIsNotFound(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	err := e.store.tx(ctx, func(tx pgx.Tx) error { return reopenDedupeCandidateTx(ctx, tx, ids.NewV7()) })

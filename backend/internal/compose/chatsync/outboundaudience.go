@@ -45,7 +45,7 @@ func (w *Flusher) outboundAudience(ctx context.Context, chat chatlinks.Chat, lin
 	}
 	out := outboundAudience{key: key, conversation: audience, bot: bot.ID}
 	err = database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
-		readers, err := outboundReaders(ctx, tx, link, audience, bot.ID)
+		readers, err := outboundReaders(ctx, tx, w.Rbac, link, audience, bot.ID)
 		out.readers = readers
 		return err
 	})
@@ -81,6 +81,13 @@ func (w *Flusher) outboundSource(ctx context.Context, link chatlinks.Link, id id
 	return out, err
 }
 
+// unfiledSource reports an activity item whose activity is no longer filed on
+// the link's record. Every flush path consumes it without a post and marks it
+// unfiled, so a later event of the activity reopens it (chatlinks.RecordEvent).
+func unfiledSource(item chatlinks.Item, source sharedText) bool {
+	return item.ActivityID != nil && !source.filed
+}
+
 // filedOnLink reports whether the activity is still filed on the record the
 // link shows. The event that queued an item names the record at that moment,
 // and a later move to another record must not post it here.
@@ -99,9 +106,9 @@ func filedOnLink(ctx context.Context, tx pgx.Tx, link chatlinks.Link, activity i
 	return filed, err
 }
 
-func outboundReaders(ctx context.Context, tx pgx.Tx, link chatlinks.Link, audience messaging.Conversation, botID string) ([]principal.Principal, error) {
+func outboundReaders(ctx context.Context, tx pgx.Tx, rbac identity.RbacObjects, link chatlinks.Link, audience messaging.Conversation, botID string) ([]principal.Principal, error) {
 	ref := linkRecord(link)
-	viewers, err := Viewers(ctx, tx, ref.Type, ref.ID)
+	viewers, err := Viewers(rbac)(ctx, tx, ref.Type, ref.ID, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +132,7 @@ func outboundReaders(ctx context.Context, tx pgx.Tx, link chatlinks.Link, audien
 	if len(members) == 0 {
 		return nil, chatlinks.ErrAudienceNeedsReview
 	}
-	principals, err := identity.MemberPrincipalsTx(ctx, tx, members)
+	principals, err := identity.MemberPrincipalsTx(ctx, tx, rbac, members)
 	if err != nil {
 		return nil, err
 	}

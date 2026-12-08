@@ -77,6 +77,7 @@ func (f restoreFixture) tagProvenance(t *testing.T, tag ids.TagID, contact ids.U
 }
 
 func TestARemovedTagComesBackAsItWasAssigned(t *testing.T) {
+	t.Parallel()
 	f := newRestoreFixture(t)
 	tag := f.tag(t, "Undo Me")
 	contact := f.taggedByRep(t, tag, "Tagged By Rep")
@@ -110,6 +111,7 @@ func TestARemovedTagComesBackAsItWasAssigned(t *testing.T) {
 }
 
 func TestATagRestoreRefusesATaggingThatMovedOn(t *testing.T) {
+	t.Parallel()
 	f := newRestoreFixture(t)
 	tag := f.tag(t, "Moving On")
 	contact := f.taggedByRep(t, tag, "Retagged")
@@ -141,6 +143,7 @@ func TestATagRestoreRefusesATaggingThatMovedOn(t *testing.T) {
 }
 
 func TestATagRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
+	t.Parallel()
 	f := newRestoreFixture(t)
 	tag, otherTag := f.tag(t, "Whose Removal"), f.tag(t, "Another Word")
 	contact := f.taggedByRep(t, tag, "Removed By Admin")
@@ -157,8 +160,8 @@ func TestATagRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
 	if _, err := f.e.Contacts.ArchiveContact(f.e.Admin(), ContactIDOf(archived), nil); err != nil {
 		t.Fatalf("archiving the contact: %v", err)
 	}
-	if _, err := f.store.RestoreTagRemoval(f.rep, tag, byRep); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("restoring onto an archived record → %v, want ErrNotFound", err)
+	if _, err := f.store.RestoreTagRemoval(f.rep, tag, byRep); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("restoring onto an archived record → %v, want ErrArchived", err)
 	}
 
 	retired := f.tag(t, "Retired And Archived")
@@ -170,8 +173,8 @@ func TestATagRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
 	if _, err := f.store.ArchiveTag(f.e.Admin(), retired); err != nil {
 		t.Fatalf("archiving the tag: %v", err)
 	}
-	if _, err := f.store.RestoreTagRemoval(f.rep, retired, removedBoth); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("restoring a retired tag onto an archived record → %v, want ErrNotFound before any conflict", err)
+	if _, err := f.store.RestoreTagRemoval(f.rep, retired, removedBoth); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("restoring a retired tag onto an archived record → %v, want ErrArchived before any other conflict", err)
 	}
 
 	kept := f.taggedByRep(t, tag, "Rep Lost The Grant")
@@ -246,6 +249,7 @@ func (f restoreFixture) memberProvenance(t *testing.T, list ids.ListID, contact 
 }
 
 func TestARemovedMemberComesBackAsItWasAdded(t *testing.T) {
+	t.Parallel()
 	f := newRestoreFixture(t)
 	list, contact := f.shortlistByRep(t, "Fair Leads")
 	added := f.memberProvenance(t, list, contact)
@@ -291,6 +295,7 @@ func TestARemovedMemberComesBackAsItWasAdded(t *testing.T) {
 }
 
 func TestAMemberRestoreRefusesAMembershipThatMovedOn(t *testing.T) {
+	t.Parallel()
 	f := newRestoreFixture(t)
 	list, contact := f.shortlistByRep(t, "Moving Members")
 
@@ -314,12 +319,13 @@ func TestAMemberRestoreRefusesAMembershipThatMovedOn(t *testing.T) {
 	if _, err := f.store.ArchiveList(f.rep, archived); err != nil {
 		t.Fatalf("archiving the list: %v", err)
 	}
-	if _, err := f.store.RestoreMemberRemoval(f.rep, archived, removal); !errors.Is(err, collections.ErrListArchived) {
-		t.Fatalf("restoring onto an archived list → %v, want ErrListArchived", err)
+	if _, err := f.store.RestoreMemberRemoval(f.rep, archived, removal); !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("restoring onto an archived list → %v, want ErrArchived", err)
 	}
 }
 
 func TestAMemberRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
+	t.Parallel()
 	f := newRestoreFixture(t)
 	list, contact := f.shortlistByRep(t, "Whose Removal")
 	otherList, _ := f.shortlistByRep(t, "Another List")
@@ -349,6 +355,7 @@ func TestAMemberRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
 }
 
 func TestAnErasedMembersNoteLeavesNoCopyAndItsRemovalCannotComeBack(t *testing.T) {
+	t.Parallel()
 	f := newRestoreFixture(t)
 	list, contact := f.shortlistByRep(t, "Erased Subject")
 	removal := f.removeMember(f.e.Admin(), t, list, contact)
@@ -373,6 +380,7 @@ func TestAnErasedMembersNoteLeavesNoCopyAndItsRemovalCannotComeBack(t *testing.T
 // A change whose transaction began before the removal's carries an earlier
 // occurred_at, and still counts as later: it was written after.
 func TestATagRestoreSeesAChangeFromATransactionThatBeganFirst(t *testing.T) {
+	t.Parallel()
 	f := newRestoreFixture(t)
 	tag := f.tag(t, "Long Transaction")
 	contact := f.taggedByRep(t, tag, "Raced")
@@ -400,6 +408,7 @@ func TestATagRestoreSeesAChangeFromATransactionThatBeganFirst(t *testing.T) {
 }
 
 func TestATagRemovalCannotComeBackOnceItsRecordIsErased(t *testing.T) {
+	t.Parallel()
 	f := newRestoreFixture(t)
 	tag := f.tag(t, "Erased Record")
 	contact := f.taggedByRep(t, tag, "Erased Tagged Subject")
@@ -407,8 +416,8 @@ func TestATagRemovalCannotComeBackOnceItsRecordIsErased(t *testing.T) {
 	if err := privacy.NewEraser(f.e.DB()).WithEdgeInvalidator(search.RecomputeEdgesForActivities).EraseContact(f.e.Admin(), contact, "subject request"); err != nil {
 		t.Fatalf("erasing the record: %v", err)
 	}
-	if _, err := f.store.RestoreTagRemoval(f.e.Admin(), tag, removal); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("restoring a tag onto an erased record → %v, want ErrNotFound", err)
+	if _, err := f.store.RestoreTagRemoval(f.e.Admin(), tag, removal); !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("restoring a tag onto an erased record → %v, want ErrArchived", err)
 	}
 	if n := f.e.WsCount(t, `SELECT count(*) FROM taggable WHERE tag_id = $1`, tag); n != 0 {
 		t.Fatalf("%d taggings of the erased record exist, want none", n)

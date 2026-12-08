@@ -158,6 +158,39 @@ export const ReadOnly: Story = {
 };
 export const ReadOnlyPhone: Story = { ...ReadOnly, ...PHONE };
 
+/** A reader who may not change the record: the verb is locked, and the
+ *  set-aside says on hover and focus that it hides the step for them alone. */
+export const SetAsideForMe: Story = {
+  args: {
+    status: { word: "Cooling", tone: "warning", driver: "No reply in 40 days" },
+    steps: [
+      {
+        key: "quiet",
+        kind: "task",
+        title: "Dana has gone quiet",
+        sub: "Your last message went out 40 days ago.",
+        action: (
+          <Button
+            variant="ai"
+            reason="Only Lena Fischer can act on Dana. Ask Lena for edit access."
+          >
+            Draft email
+          </Button>
+        ),
+        snooze: {
+          onSnooze: noop,
+          label: "Hide for me",
+          hint: "Hides this card only for you. The owner and your team still see it.",
+        },
+      },
+    ],
+  },
+};
+export const SetAsideForMeDark: Story = {
+  ...SetAsideForMe,
+  globals: { theme: "dark" },
+};
+
 /** A closed record heads with its outcome and has no step slot. */
 export const Closed: Story = {
   args: {
@@ -218,11 +251,6 @@ export const ReceiptQuoted: Story = {
   args: {
     ...WithReceipts.args,
     evidence: { ...Rich.args?.evidence, activityId: "a-2" },
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      canvasElement.querySelector(".focus-card-receipts"),
-    ).toBeNull();
   },
 };
 

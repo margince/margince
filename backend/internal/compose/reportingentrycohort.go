@@ -34,13 +34,6 @@ const (
 // leadEntryCohortMetrics narrow their scope by the owner a lead arrived with.
 var leadEntryCohortMetrics = []crmcontracts.ReportingMetricID{reportingLeadCohortOutcomes, reportingAccountProgression, reportingSourceQuality}
 
-var entryCohortWords = struct{ Companies, CompanyAccess, Linked, NotLinked langcopy.Phrase }{
-	Companies:     langcopy.Phrase{En: "Companies that entered", De: "Eingegangene Unternehmen", Vi: "Công ty đã vào"},
-	CompanyAccess: langcopy.Phrase{En: "Companies are counted only for readers who may see companies", De: "Unternehmen werden nur gezählt, wenn du Unternehmen sehen darfst.", Vi: "Chỉ đếm công ty khi bạn được phép xem công ty."},
-	Linked:        langcopy.Phrase{En: "Linked to a deal", De: "Mit einem Deal verknüpft", Vi: "Đã gắn với một deal"},
-	NotLinked:     langcopy.Phrase{En: "Not linked yet", De: "Noch nicht verknüpft", Vi: "Chưa gắn với một deal"},
-}
-
 // readReportingAccountProgression reads each company of the entry cohort's leads
 // once, under the furthest outcome any of those leads reached. The order is the
 // one the lead cohort lists its outcomes in. A company counts only for a reader
@@ -64,7 +57,7 @@ func readReportingAccountProgression(ctx context.Context, tx pgx.Tx, frame crmco
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	companyFields, companyWithheld, err := reportingFieldScope(ctx, string(recordTypeCompany), "c", []string{companyDisplayName}, &b)
+	companyFields, companyWithheld, err := reportingFieldScope(ctx, tx, string(recordTypeCompany), "c", []string{companyDisplayName}, &b)
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -107,7 +100,7 @@ func readReportingSourceQuality(ctx context.Context, tx pgx.Tx, frame crmcontrac
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	label, err := leadLabelSQL(ctx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
+	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}

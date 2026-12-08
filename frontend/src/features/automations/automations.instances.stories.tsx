@@ -189,14 +189,13 @@ export const PausedReason: Story = {
   },
 };
 
-const firstRowMenu = async (canvasElement: HTMLElement) =>
-  openedMenuLines(
-    (
-      await within(canvasElement).findAllByRole("button", {
-        name: /^Actions for /,
-      })
-    )[0],
-  );
+async function firstRowMenu(canvasElement: HTMLElement) {
+  const [trigger] = await within(canvasElement).findAllByRole("button", {
+    name: /^Actions for /,
+  });
+  if (!trigger) throw new Error("the table drew no row menu");
+  return openedMenuLines(trigger);
+}
 
 // Edit, then what can be looked into, then Delete, each a group of its own.
 export const RowMenu: Story = {

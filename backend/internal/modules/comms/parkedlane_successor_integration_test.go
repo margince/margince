@@ -98,6 +98,7 @@ func ownScope(user ids.UserID, contactGrant bool) context.Context {
 }
 
 func TestParkedMailOfALeftSenderShowsToTheContactOwnerOnly(t *testing.T) {
+	t.Parallel()
 	e := setupStore(t)
 	successor, bystander := e.member(t, "B"), e.member(t, "C")
 	contact := e.contactOwnedBy(t, e.activity, successor)
@@ -119,6 +120,7 @@ func TestParkedMailOfALeftSenderShowsToTheContactOwnerOnly(t *testing.T) {
 }
 
 func TestParkedMailOfAnActiveSenderNeverShowsToTheContactOwner(t *testing.T) {
+	t.Parallel()
 	e := setupStore(t)
 	successor := e.member(t, "B")
 	e.contactOwnedBy(t, e.activity, successor)
@@ -136,6 +138,7 @@ func TestParkedMailOfAnActiveSenderNeverShowsToTheContactOwner(t *testing.T) {
 }
 
 func TestParkedMailOfALeftSenderStaysHiddenWhereTheContactIsNotTheCallers(t *testing.T) {
+	t.Parallel()
 	e := setupStore(t)
 	successor, owner := e.member(t, "B"), e.member(t, "C")
 	e.contactOwnedBy(t, e.activity, owner)
@@ -153,6 +156,7 @@ func TestParkedMailOfALeftSenderStaysHiddenWhereTheContactIsNotTheCallers(t *tes
 }
 
 func TestParkedMailOfALeftSenderNeedsTheContactToBeReadable(t *testing.T) {
+	t.Parallel()
 	e := setupStore(t)
 	successor := e.member(t, "B")
 	e.contactOwnedBy(t, e.activity, successor)
@@ -171,6 +175,7 @@ func (e *storeEnv) exec(t *testing.T, sql string, args ...any) {
 }
 
 func TestParkedMailOfALeftSenderKeepsTheActivityAudience(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		limit func(t *testing.T, e *storeEnv, successor ids.UserID)
@@ -210,6 +215,7 @@ func TestParkedMailOfALeftSenderKeepsTheActivityAudience(t *testing.T) {
 }
 
 func TestParkedMailWithSeveralContactsHasOneSuccessor(t *testing.T) {
+	t.Parallel()
 	e := setupStore(t)
 	alice, bob := e.member(t, "Alice"), e.member(t, "Bob")
 	first := e.contactOwnedBy(t, e.activity, alice)
@@ -229,6 +235,7 @@ func TestParkedMailWithSeveralContactsHasOneSuccessor(t *testing.T) {
 }
 
 func TestParkedMailOfAnArchivedSenderShowsToTheContactOwner(t *testing.T) {
+	t.Parallel()
 	e := setupStore(t)
 	successor := e.member(t, "B")
 	e.contactOwnedBy(t, e.activity, successor)

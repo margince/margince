@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { TeamPicker } from "../../components/readerteam";
 import { Field, TextInput } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
 import { blankRequired, problemMessageOf } from "../../lib/problem";
@@ -15,33 +16,39 @@ import {
   type BusinessDraft,
   type BusinessProvider,
   blankBusinessDraft,
+  businessAccountsKey,
   businessFields,
-  businessTitles,
+  businessReplaceHelp,
+  type CreatedBusinessAccount,
   changeBusinessVisibility,
   createBusinessAccount,
   replaceBusinessCredentials,
 } from "./connectors.businessapi";
-import { BusinessSetupGuide } from "./connectors.businesssetup";
-import { BusinessVisibilityDialog } from "./connectors.telegrambusiness.dialogs";
+import { PROVIDER_LINKS } from "./connectors.businesssetup";
+import { readerFields, updateCachedConnection } from "./connectors.channelrows";
+import {
+  BusinessVisibilityDialog,
+  readersDifferMessage,
+  seatTeamOf,
+} from "./connectors.telegrambusiness.dialogs";
+import { WhatsAppNumberStep } from "./connectors.whatsappsetup";
 
+/** The connect form of a provider. The guided steps open it and keep the new
+ *  account for the steps after it. */
 export function ConnectBusinessDialog({
   provider,
   teams,
   onClose,
-  onDone,
+  onCreated,
 }: Readonly<{
   provider: BusinessProvider;
   teams: readonly components["schemas"]["Team"][];
   onClose: () => void;
-  onDone: () => void;
+  onCreated: (created: CreatedBusinessAccount) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const [draft, setDraft] = useState(blankBusinessDraft);
-  const [setup, setSetup] = useState<{
-    verifyToken?: string;
-    webhookUrl?: string;
-  } | null>(null);
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const connect = useMutation({
     mutationFn: (values: BusinessDraft) =>
@@ -50,41 +57,70 @@ export function ConnectBusinessDialog({
     onSuccess: (result) => {
       connect.reset();
       setDraft(blankBusinessDraft);
-      setSetup(result);
+      onCreated(result);
+    },
+    onError: (error) => {
+      const seated = seatTeamOf(error);
+      if (seated) {
+        setDraft((current) => ({ ...current, readerTeamId: seated }));
+      }
     },
   });
-  if (setup)
-    return (
-      <BusinessSetupGuide provider={provider} {...setup} onClose={onDone} />
-    );
   return (
     <ConfirmModal
       open
       intent="form"
       onClose={onClose}
-      title={t(businessTitles[provider])}
-      confirmLabel={t("connectors.business.connect")}
+      title={t(
+        provider === "whatsapp"
+          ? "connectors.business.enterWhatsApp"
+          : "connectors.business.enterZalo",
+      )}
+      confirmLabel={t(
+        provider === "whatsapp"
+          ? "connectors.whatsapp.verifyAndConnect"
+          : "connectors.business.connect",
+      )}
       unsaved={Object.values(draft).some((value) => value !== "")}
       bodyRef={faultsRoot}
       pending={connect.isPending}
-      error={connect.isError ? problemMessageOf(connect.error, t) : null}
+      error={
+        connect.isError
+          ? (readersDifferMessage(connect.error, teams, t) ??
+            problemMessageOf(connect.error, t))
+          : null
+      }
       onConfirm={() => {
         const required: Record<string, [string, string]> = {
           readerTeamId: [t("sharedMailboxes.readerTeam"), draft.readerTeamId],
         };
         for (const field of businessFields[provider])
           required[field.key] = [t(field.label), draft[field.key]];
+        if (provider === "whatsapp")
+          required.phoneNumberId = [
+            t("connectors.whatsapp.pickNumber"),
+            draft.phoneNumberId,
+          ];
         const blank = blankRequired(locale, required);
         if (!faults.show(blank)) connect.mutate(draft);
       }}
     >
       <div className="form-stack">
         <p>{t("connectors.business.connectHelp")}</p>
+        {provider === "whatsapp" && (
+          <p>
+            <OffsiteLink href={PROVIDER_LINKS.metaTokenGuide}>
+              {t("connectors.business.metaTokenGuide")}
+              <NewTabMark size={14} />
+            </OffsiteLink>
+          </p>
+        )}
         {businessFields[provider].map((field) => (
           <Field
             key={field.key}
             label={t(field.label)}
             required
+            hint={field.hint && t(field.hint)}
             error={faults.of(field.key)}
           >
             {(control) => (
@@ -101,6 +137,33 @@ export function ConnectBusinessDialog({
             )}
           </Field>
         ))}
+        {provider === "whatsapp" && (
+          <WhatsAppNumberStep
+            wabaId={draft.wabaId}
+            accessToken={draft.accessToken}
+            value={draft.phoneNumberId}
+            error={faults.of("phoneNumberId")}
+            ready={() =>
+              !faults.show(
+                blankRequired(locale, {
+                  wabaId: [t("connectors.business.wabaId"), draft.wabaId],
+                  accessToken: [
+                    t("connectors.business.accessToken"),
+                    draft.accessToken,
+                  ],
+                }),
+              )
+            }
+            onPick={(number) => {
+              setDraft({
+                ...draft,
+                phoneNumberId: number.id,
+                displayPhoneNumber: number.displayPhoneNumber,
+              });
+              faults.edited("phoneNumberId");
+            }}
+          />
+        )}
         <TeamPicker
           teams={teams}
           value={draft.readerTeamId}
@@ -128,15 +191,27 @@ export function BusinessReadersDialog({
   onClose: () => void;
   onDone: () => void;
 }>) {
+  const qc = useQueryClient();
   return (
     <BusinessVisibilityDialog
       owner={account.name}
       mailVisibility={account.mailVisibility}
       teams={teams}
       readerTeamId={account.readerTeamId}
-      patch={(next, team) =>
-        changeBusinessVisibility(provider, account.id, next, team)
-      }
+      patch={async (next, team) => {
+        const changed = await changeBusinessVisibility(
+          provider,
+          account.id,
+          next,
+          team,
+        );
+        void updateCachedConnection(
+          qc,
+          businessAccountsKey(provider),
+          account.id,
+          readerFields(changed, team),
+        );
+      }}
       onClose={onClose}
       onDone={onDone}
     />
@@ -187,13 +262,14 @@ export function BusinessCredentialsDialog({
           replace.mutate(draft);
       }}
     >
-      <p>{t("connectors.business.replaceHelp")}</p>
+      <p>{t(businessReplaceHelp[provider])}</p>
       <div className="form-stack">
         {fields.map((field) => (
           <Field
             key={field.key}
             label={t(field.label)}
             required
+            hint={field.hint && t(field.hint)}
             error={faults.of(field.key)}
           >
             {(control) => (

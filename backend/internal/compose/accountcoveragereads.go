@@ -65,10 +65,10 @@ func scopedPopulation(ctx context.Context, pop *coveragePopulation) (*coverageSc
 }
 
 // baseValue renders the deal's value in the installation currency under alias
-// d, NULL where the reader's field mask withholds the amount.
-func (scope *coverageScope) baseValue(ctx context.Context, pop *coveragePopulation) (string, error) {
+// d, NULL where the reader's field mask withholds the amount or its currency.
+func (scope *coverageScope) baseValue(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) (string, error) {
 	asOf := fmt.Sprintf("$%d::timestamptz", scope.arg(pop.now))
-	return auth.MaskedExpressionSQL(ctx, tableDeal, "amount_minor", "d",
+	return auth.MaskedDerivedSQL(ctx, tx, tableDeal, "amount_minor_base", "d",
 		deals.BaseValueSQL(asOf, installationBaseCurrencySQL, "d"), scope.arg)
 }
 
@@ -79,15 +79,15 @@ func openDealsOf(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crm
 	if err != nil {
 		return nil, nil, err
 	}
-	amount, err := auth.MaskedColumnSQL(ctx, tableDeal, "amount_minor", "d", "amount_minor", scope.arg)
+	amount, err := auth.MaskedColumnSQL(ctx, tx, tableDeal, "amount_minor", "d", "amount_minor", scope.arg)
 	if err != nil {
 		return nil, nil, err
 	}
-	currency, err := auth.MaskedColumnSQL(ctx, tableDeal, "currency", "d", "currency", scope.arg)
+	currency, err := auth.MaskedColumnSQL(ctx, tx, tableDeal, "currency", "d", "currency", scope.arg)
 	if err != nil {
 		return nil, nil, err
 	}
-	value, err := scope.baseValue(ctx, pop)
+	value, err := scope.baseValue(ctx, tx, pop)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -137,15 +137,15 @@ func accountsInPipeline(ctx context.Context, tx pgx.Tx, pop *coveragePopulation)
 	if err != nil {
 		return nil, err
 	}
-	value, err := scope.baseValue(ctx, pop)
+	value, err := scope.baseValue(ctx, tx, pop)
 	if err != nil {
 		return nil, err
 	}
-	amount, err := auth.MaskedColumnSQL(ctx, tableDeal, "amount_minor", "d", "amount_minor", scope.arg)
+	amount, err := auth.MaskedColumnSQL(ctx, tx, tableDeal, "amount_minor", "d", "amount_minor", scope.arg)
 	if err != nil {
 		return nil, err
 	}
-	currency, err := auth.MaskedColumnSQL(ctx, tableDeal, "currency", "d", "currency", scope.arg)
+	currency, err := auth.MaskedColumnSQL(ctx, tx, tableDeal, "currency", "d", "currency", scope.arg)
 	if err != nil {
 		return nil, err
 	}
@@ -190,11 +190,11 @@ func wonAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crm
 		return nil, err
 	}
 	since := scope.arg(pop.now.AddDate(0, 0, -*pop.thresholds.WonWithinDays))
-	amount, err := auth.MaskedColumnSQL(ctx, tableDeal, "amount_minor", "d", "amount_minor", scope.arg)
+	amount, err := auth.MaskedColumnSQL(ctx, tx, tableDeal, "amount_minor", "d", "amount_minor", scope.arg)
 	if err != nil {
 		return nil, err
 	}
-	currency, err := auth.MaskedColumnSQL(ctx, tableDeal, "currency", "d", "currency", scope.arg)
+	currency, err := auth.MaskedColumnSQL(ctx, tx, tableDeal, "currency", "d", "currency", scope.arg)
 	if err != nil {
 		return nil, err
 	}

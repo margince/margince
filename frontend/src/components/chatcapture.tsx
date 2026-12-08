@@ -25,9 +25,9 @@ import { useChannelProviderOptions } from "../lib/channelproviders";
 import { problemMessageOf, unwrap } from "../lib/problem";
 
 // Capturing a chat from a screenshot pasted on a contact, lead or deal. The
-// image is stored on the record, read for its messages, and shown for the
-// reader to check. Only the file button writes the message; until then the
-// screenshot is a document on the record, and Discard archives it.
+// image is held on the server, read for its messages, and shown for the reader
+// to check. Only the file button writes the message. Until then the screenshot
+// is in no list, Discard deletes it, and the server deletes one left behind.
 
 type Reading = components["schemas"]["AttachmentExtraction"];
 
@@ -84,15 +84,15 @@ function useChatReading(started: Started | undefined) {
   });
 }
 
-// Store the screenshot on the record and start reading it for a chat.
+// Hold the screenshot on the record and start reading it for a chat.
 function useStartReading(record: ChatRecord, onStored: (id: string) => void) {
   const t = useT();
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (file: File): Promise<Started> => {
       const stored = await uploadAttachment(
         { entityType: record.type, entityId: record.id },
         file,
+        { hold_for_chat_capture: "true" },
       );
       if (!stored) {
         throw new Error(t("chatCapture.storedUnread"));
@@ -106,12 +106,6 @@ function useStartReading(record: ChatRecord, onStored: (id: string) => void) {
       );
       return { attachmentId: stored.id, readingId: reading.id };
     },
-    onSettled: () =>
-      Promise.all(
-        fileListKeys({ entityType: record.type, entityId: record.id }).map(
-          (queryKey) => queryClient.invalidateQueries({ queryKey }),
-        ),
-      ),
   });
 }
 
@@ -123,7 +117,6 @@ export function ChatCapture({
   // Known as soon as the bytes are stored, so Discard reaches a screenshot
   // whose reading could not be started.
   const [attachmentId, setAttachmentId] = useState<string | null>(null);
-  const queryClient = useQueryClient();
   const start = useStartReading(record, setAttachmentId);
   const aiGate = useConnectAiGate("chat-capture-ai");
   const reading = useChatReading(start.data);
@@ -137,15 +130,7 @@ export function ChatCapture({
         );
       }
     },
-    onSuccess: () => {
-      for (const queryKey of fileListKeys(
-        { entityType: record.type, entityId: record.id },
-        "removed",
-      )) {
-        queryClient.invalidateQueries({ queryKey });
-      }
-      onClose();
-    },
+    onSuccess: onClose,
   });
   const read = reading.data;
   const finished = read !== undefined && !isLive(read);

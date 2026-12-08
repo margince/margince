@@ -348,7 +348,11 @@ function AuthedApp({
   }
   const lock = lockScreen(confinement, refusal, me.data);
   if (lock) {
-    return <RaillessFrame>{lock}</RaillessFrame>;
+    return (
+      <RaillessFrame>
+        <ViewerZoneProvider zone={browserZone}>{lock}</ViewerZoneProvider>
+      </RaillessFrame>
+    );
   }
   if (refusal !== null) {
     const kind =

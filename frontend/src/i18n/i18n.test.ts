@@ -34,6 +34,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // ui-copy-style-vi.md retires the Vietnamese phrase for a best case.
   "progress.scenario.best",
   // Product and protocol names, an example address and an example header name.
+  "addChannel.step.webhook",
   "webhooks.body.preset.slack",
   "webhooks.body.preset.teams",
   "settings.part.connections.linkedin",
@@ -230,9 +231,10 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "connectors.provGdocs",
   "connectors.provGmail",
   "connectors.provGraph",
-  "connectors.provTelegram",
+  "connectors.channel.telegram",
+  "connectors.channel.zaloName",
+  "addChannel.account.name",
   "connectors.business.whatsapp",
-  "connectors.bot.provDispact",
   "connectors.vendorGoogle",
   "connectors.vendorMicrosoft",
   // Meta's own field names match the dashboard when the operator pastes values.

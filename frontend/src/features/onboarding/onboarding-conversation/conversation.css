@@ -152,7 +152,7 @@
   text-decoration: underline;
 }
 
-.ob-conv-field-expand:hover {
+.ob-conv-field-expand:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--textPrimary);
 }
 
@@ -397,7 +397,7 @@
   text-underline-offset: 3px;
 }
 
-.ob-decision-toggle:hover {
+.ob-decision-toggle:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--textPrimary);
 }
 
@@ -482,7 +482,7 @@
   text-align: start;
 }
 
-.ob-decision-skip:hover {
+.ob-decision-skip:hover:where(:not(:disabled, [aria-disabled="true"])) {
   border-color: var(--borderStrong);
   color: var(--textPrimary);
 }
@@ -1358,7 +1358,9 @@
   text-underline-offset: 2px;
 }
 
-.ob-company-card-facts dd button:hover,
+.ob-company-card-facts
+  dd
+  button:hover:where(:not(:disabled, [aria-disabled="true"])),
 .ob-company-card-facts dd button:focus-visible {
   color: var(--accentText);
 }
@@ -1588,7 +1590,7 @@
     color 0.12s ease;
 }
 
-.ob-triage-nav-link:hover {
+.ob-triage-nav-link:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }
@@ -1707,7 +1709,7 @@
   flex: none;
 }
 
-.ob-triage-nav-item:hover {
+.ob-triage-nav-item:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }

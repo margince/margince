@@ -158,6 +158,142 @@ export const MODEL_SETUPS = {
       },
     },
   },
+  openrouter_deepseek: {
+    routing: {
+      embeddings: {
+        base_url: "https://openrouter.ai/api",
+        dimensions: 1024,
+        model: "BAAI/bge-m3",
+        provider: "openai_compatible",
+        routing: {
+          provider: {
+            data_collection: "deny",
+            only: [
+              "deepinfra",
+              "coreweave",
+              "inference-net",
+              "crusoe",
+              "parasail",
+            ],
+          },
+        },
+      },
+      profile: "cloud_frontier",
+      providers: {
+        openai_compatible: {
+          base_url: "https://openrouter.ai/api",
+          upstream: {
+            data_collection: "deny",
+            only: [
+              "deepinfra",
+              "coreweave",
+              "inference-net",
+              "crusoe",
+              "parasail",
+            ],
+          },
+        },
+      },
+      tiers: {
+        cheap_cloud: {
+          base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
+          model: "deepseek/deepseek-v4.1-flash",
+          provider: "openai_compatible",
+          routing: {
+            provider: {
+              data_collection: "deny",
+              only: [
+                "deepinfra",
+                "coreweave",
+                "inference-net",
+                "crusoe",
+                "parasail",
+              ],
+              quantizations: ["fp8"],
+              require_parameters: true,
+              sort: "price",
+            },
+            reasoning: {
+              effort: "low",
+            },
+          },
+        },
+        frontier: {
+          base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
+          model: "deepseek/deepseek-v4.1-flash",
+          provider: "openai_compatible",
+          routing: {
+            provider: {
+              data_collection: "deny",
+              only: [
+                "deepinfra",
+                "coreweave",
+                "inference-net",
+                "crusoe",
+                "parasail",
+              ],
+              quantizations: ["fp8"],
+              require_parameters: true,
+              sort: "price",
+            },
+            reasoning: {
+              effort: "low",
+            },
+          },
+        },
+        local_small: {
+          base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
+          model: "deepseek/deepseek-v4.1-flash",
+          provider: "openai_compatible",
+          routing: {
+            provider: {
+              data_collection: "deny",
+              only: [
+                "deepinfra",
+                "coreweave",
+                "inference-net",
+                "crusoe",
+                "parasail",
+              ],
+              quantizations: ["fp8"],
+              require_parameters: true,
+              sort: "price",
+            },
+            reasoning: {
+              effort: "low",
+            },
+          },
+        },
+        premium: {
+          base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
+          model: "deepseek/deepseek-v4.1-flash",
+          provider: "openai_compatible",
+          routing: {
+            provider: {
+              data_collection: "deny",
+              only: [
+                "deepinfra",
+                "coreweave",
+                "inference-net",
+                "crusoe",
+                "parasail",
+              ],
+              quantizations: ["fp8"],
+              require_parameters: true,
+              sort: "price",
+            },
+            reasoning: {
+              effort: "low",
+            },
+          },
+        },
+      },
+    },
+  },
   openrouter_gemma4: {
     routing: {
       embeddings: {

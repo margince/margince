@@ -39,7 +39,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 
 | Group | Calls | admin | management | manager | ops | read_only | rep |
 |---|---:|---|---|---|---|---|---|
-| [Business operations](#business-operations) | 399 | 397✓ 2✗ | 381✓ 18✗ | 383✓ 16✗ | 370✓ 29✗ | 185✓ 214✗ | 352✓ 47✗ |
+| [Business operations](#business-operations) | 402 | 400✓ 2✗ | 384✓ 18✗ | 386✓ 16✗ | 372✓ 30✗ | 185✓ 217✗ | 355✓ 47✗ |
 | [Compliance and privacy](#compliance-and-privacy) | 47 | 47✓ 0✗ | 27✓ 20✗ | 27✓ 20✗ | 32✓ 15✗ | 11✓ 36✗ | 26✓ 21✗ |
 | [Capture and connectors](#capture-and-connectors) | 44 | 44✓ 0✗ | 38✓ 6✗ | 38✓ 6✗ | 44✓ 0✗ | 28✓ 16✗ | 37✓ 7✗ |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | 40 | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 35✓ 5✗ | 40✓ 0✗ |
@@ -316,6 +316,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 | `change_reports.record_decision` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_reports.record_decision_outcome` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_reports.replace_initiative_members` | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ |
+| `change_reports.restore_report` | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ |
 | `change_reports.restore_revision` | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ |
 | `change_reports.retry_execution` | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ |
 | `change_reports.update_initiative` | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ |
@@ -487,6 +488,8 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 | `change_activities.archive_document` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.attach` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.attach_link` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
+| `change_activities.detach_document_from_contract` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
+| `change_activities.file_document_on_contract` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.hide_document` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.read_document_fields` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.request_document_access` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
@@ -1302,6 +1305,7 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Reports and analytics | `change_reports.record_decision` | `record_sales_decision` | `activity.create` `activity.read` |
 | Reports and analytics | `change_reports.record_decision_outcome` | `record_sales_decision_outcome` | `activity.read` `activity.update` |
 | Reports and analytics | `change_reports.replace_initiative_members` | `replace_sales_initiative_members` | `sales_initiative.read` `sales_initiative.update` |
+| Reports and analytics | `change_reports.restore_report` | `restore_reporting_report` | `report_definition.delete` `report_definition.read` |
 | Reports and analytics | `change_reports.restore_revision` | `restore_reporting_report_revision` | `installation_settings.read` `report_definition.read` `report_definition.update` |
 | Reports and analytics | `change_reports.retry_execution` | `retry_reporting_execution` | `report_edition.read` `report_edition.update` |
 | Reports and analytics | `change_reports.update_initiative` | `update_sales_initiative` | `sales_initiative.update` |
@@ -1433,6 +1437,8 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Documents | `change_activities.archive_document` | `delete_attachment` | `company.update` |
 | Documents | `change_activities.attach` | `attach_document` | `activity.update,company.update,contact.update,deal.update,lead.update,project.update` |
 | Documents | `change_activities.attach_link` | `attach_link` | `activity.update,company.update,contact.update,deal.update,lead.update,project.update` |
+| Documents | `change_activities.detach_document_from_contract` | `detach_document_from_contract` | `company.update` `contract.update` |
+| Documents | `change_activities.file_document_on_contract` | `file_document_on_contract` | `company.update` `contract.update` |
 | Documents | `change_activities.hide_document` | `hide_deal_document` | `activity.read` `company.read` `contact.read` `deal.read` `deal.update` `project.read` |
 | Documents | `change_activities.read_document_fields` | `read_attachment_for_fields` | `deal.update` |
 | Documents | `change_activities.request_document_access` | `request_attachment_access` | `activity.create` `activity.read` `company.read` |

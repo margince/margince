@@ -63,6 +63,15 @@ type ConnectWhatsAppRequest struct {
 	ReaderTeam ids.UUID
 }
 
+// required names each value the admin must fill in, for the shared validation
+// of a connect.
+func (req ConnectWhatsAppRequest) required() map[string]string {
+	return map[string]string{
+		"the WhatsApp Business Account id": req.WABAID, "the phone number id": req.PhoneNumberID,
+		"the display phone number": req.DisplayPhone, filledAccessToken: req.AccessToken, filledAppSecret: req.AppSecret,
+	}
+}
+
 // whatsappSecrets is the value sealed behind events_credential_ref.
 type whatsappSecrets struct {
 	AppSecret   string `json:"app_secret"`
@@ -71,7 +80,7 @@ type whatsappSecrets struct {
 
 func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
 	var c WhatsAppConnection
-	err := r.Scan(&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility, &c.CaptureEnabled, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
+	err := r.Scan(append([]any{&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, c.scanTargets()...)...)
 	return c, err
 }
 
@@ -101,10 +110,7 @@ func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppR
 	err = s.connectChatAccount(ctx, chatAccount{
 		Provider: whatsapp.Provider, Account: req.PhoneNumberID, Channel: req.WABAID, Label: req.DisplayPhone,
 		ReaderTeam: req.ReaderTeam, Token: req.AccessToken, Events: string(secrets), Noun: "phone number",
-		Required: map[string]string{
-			"the WhatsApp Business Account id": req.WABAID, "the phone number id": req.PhoneNumberID,
-			"the display phone number": req.DisplayPhone, "the access token": req.AccessToken, "the app secret": req.AppSecret,
-		},
+		Required: req.required(),
 	}, func(tx pgx.Tx, id ids.UUID) (map[string]any, error) {
 		var err error
 		out, err = readWhatsApp(ctx, tx, id)

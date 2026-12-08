@@ -298,6 +298,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "ob.manual.icpHint",
     "contact.intro.answerSuggestHelp",
     "contact.notYoursToChange",
+    // The owner who still sees a card a reader set aside.
+    "record.setAside.forMeHint",
     "provider.profile.lookupNotYours",
     "project.notYoursToChange",
     "record.notYoursToChange",
@@ -404,7 +406,6 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "oauthApp.drawer.slack.scopesBody",
     "messenger.disconnectBody",
     "messenger.appReady",
-    "messenger.participantScopes",
     "messenger.noTeam",
     "messenger.failureReview",
     "messenger.viewAudience",
@@ -471,6 +472,10 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "health.impact.intake",
     "health.impact.recovery",
     "health.impact.automatic",
+    // A channel's reasons send the reader to the system operator.
+    "connectors.channel.unavailableReason",
+    "connectors.telegramNotPolled",
+    "connectors.telegramNeverPolled",
 
     // A duplicate case asks whether two contacts are the same human being; an owner is a human too.
     "contactCase.intro",
@@ -595,6 +600,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "brief.weekly.sharedDefinitions",
     "company.rejectReasonHint",
     "contact.notYoursToChange",
+    // The owner who still sees a card a reader set aside.
+    "record.setAside.forMeHint",
     "provider.profile.lookupNotYours",
     "deal.notYoursToChange",
     "history.field.lifted_by",
@@ -613,6 +620,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "audit.unknownBuyer",
     "history.subject.buyer",
     "history.verb.invite",
+    // "Người mua" names the buyers of a room, not a contact record.
+    "room.create.copyHint",
     "history.subject.unrecordedAuthority",
     "blockedDomains.reasonHint",
     "cf.col.addedBy",
@@ -868,6 +877,7 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // "người chịu trách nhiệm" names the colleague who owns a record or list:
     // a seat holder, kept apart from "phụ trách", the responsibility roles.
     "dealSuggestion.field.owner",
+    "channelLink.ownerRefused",
     "systemJob.assign_owner_release",
     "history.field.owner_id",
     "reporting.initiativeOwner",

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { RecordDetails } from "../../design-system/recorddetails";
-import { catalogs, isLocale, type Locale } from "../../i18n";
+import { isLocale, type Locale, translate } from "../../i18n";
 import {
   callMessengersRoute,
   installFetchStub,
@@ -411,7 +411,7 @@ async function expectNumbersOnOneLine(
   locale: Locale = "en",
 ) {
   await within(canvasElement).findAllByRole("link", {
-    name: catalogs[locale]["callAction.openChat"].replace("{app}", "WhatsApp"),
+    name: translate(locale, "callAction.openChat", { app: "WhatsApp" }),
   });
   const handles = [
     ...canvasElement.querySelectorAll<HTMLElement>(".fieldgrid-handle"),

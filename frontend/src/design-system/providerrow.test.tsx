@@ -2,11 +2,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BADGE_TONES, Button } from "./atoms";
 import { ProviderMark } from "./provider-mark";
-import { PROVIDER_ROW_TONES, ProviderList, ProviderRow } from "./providerrow";
+import {
+  PROVIDER_ROW_TONES,
+  ProviderList,
+  ProviderListNote,
+  ProviderRow,
+} from "./providerrow";
 
 afterEach(cleanup);
 
@@ -44,6 +50,14 @@ describe("ProviderRow", () => {
     ]) {
       expect(container.querySelector(part), part).toBeNull();
     }
+  });
+
+  it("draws no actions box when the verbs were withheld as false", () => {
+    const { container } = render(
+      <ProviderRow mark={null} name="Read only" action={false} menu={false} />,
+    );
+
+    expect(container.querySelector(".provider-row-actions")).toBeNull();
   });
 
   it("puts the one verb before the overflow menu, and children after the row's text", () => {
@@ -135,6 +149,44 @@ describe("ProviderRow", () => {
     ).toBeTruthy();
   });
 
+  it("keeps a lone menu beside the name, and a row with a verb drops its verbs together", () => {
+    render(
+      <ProviderList>
+        <ProviderRow
+          mark={null}
+          name="Menu only"
+          menu={<Button>More</Button>}
+        />
+        <ProviderRow
+          mark={null}
+          name="With a verb"
+          action={<Button>Reconnect</Button>}
+          menu={<Button>More</Button>}
+        />
+      </ProviderList>,
+    );
+    const actionsOf = (name: string) =>
+      screen
+        .getByRole("heading", { name })
+        .closest(".provider-row")
+        ?.querySelector(".provider-row-actions");
+    expect(actionsOf("Menu only")).toHaveClass("provider-row-actions-menu");
+    expect(actionsOf("With a verb")).not.toHaveClass(
+      "provider-row-actions-menu",
+    );
+  });
+
+  it("heads a row at h5 in a list under a group head", () => {
+    render(
+      <ProviderList headingLevel="h5">
+        <ProviderRow mark={null} name="Account" />
+      </ProviderList>,
+    );
+    expect(
+      screen.getByRole("heading", { level: 5, name: "Account" }),
+    ).toBeTruthy();
+  });
+
   it("draws rows inside one list", () => {
     const { container } = render(
       <ProviderList>
@@ -145,6 +197,21 @@ describe("ProviderRow", () => {
     expect(
       container.querySelectorAll(".provider-list > .provider-row"),
     ).toHaveLength(2);
+  });
+
+  it("sets a note among the rows apart by the list's own hairline", () => {
+    const { container } = render(
+      <ProviderList>
+        <ProviderRow mark={null} name="Google" />
+        <ProviderListNote id="why">You may not change these.</ProviderListNote>
+      </ProviderList>,
+    );
+    const note = screen.getByText("You may not change these.");
+    expect(note.id).toBe("why");
+    expect(note.classList.contains("t-caption")).toBe(true);
+    expect(
+      container.querySelector(".provider-list > p.provider-list-note"),
+    ).toBe(note);
   });
 });
 

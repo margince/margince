@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -144,15 +143,6 @@ func initiativeMemberSQL(ctx context.Context, b *reportingBindings, alias string
 	return " AND " + alias + ".id = ANY(" + b.add(set) + ")"
 }
 
-// reportingInitiativeOriginLabels name the groups of the initiative pipeline:
-// where each open member deal came from, against the launch.
-var reportingInitiativeOriginLabels = map[string]langcopy.Phrase{
-	"existing":      {En: "Existing at launch", De: "Beim Start vorhanden", Vi: "Có sẵn khi khởi động"},
-	"sourced":       {En: "Sourced by the initiative", De: "Durch die Initiative gewonnen", Vi: "Do sáng kiến mang về"},
-	"created_after": {En: "Created after launch", De: "Nach dem Start erstellt", Vi: "Tạo sau khi khởi động"},
-	"added_after":   {En: "Added after launch", De: "Nach dem Start hinzugefügt", Vi: "Thêm sau khi khởi động"},
-}
-
 // readReportingInitiativePipeline reads the open member deals of the
 // selected initiative, each under its origin. Without an initiative there is
 // no population to read.
@@ -163,7 +153,7 @@ func readReportingInitiativePipeline(ctx context.Context, tx pgx.Tx, frame crmco
 	}
 	said := reporting.ExplanationCopy(frame)
 	query := openMetricQuery(false)
-	query.group = func(_ context.Context, b *reportingBindings) (string, string, error) {
+	query.group = func(_ context.Context, _ pgx.Tx, b *reportingBindings) (string, string, error) {
 		origin := "CASE WHEN t.id = ANY(" + b.add(members.baseline) + ") THEN 'existing' WHEN t.id = ANY(" + b.add(members.sourced) + ") THEN 'sourced' WHEN t.created_at >= " + b.add(members.launch) + " THEN 'created_after' ELSE 'added_after' END"
 		var label strings.Builder
 		label.WriteString("CASE " + origin)

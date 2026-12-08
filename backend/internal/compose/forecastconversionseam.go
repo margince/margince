@@ -174,7 +174,7 @@ func forecastWonInWindow(
 	// time, and a total that counted a withheld amount would disclose it one
 	// window at a time. FILTER rather than a null, because BaseValueSQL renders
 	// the fold and this statement composes it rather than the column.
-	maskClause, masked, err := auth.MaskExcludedClause(ctx, tableDeal, "amount_minor", "d", arg)
+	maskClause, masked, err := auth.MaskDerivedExcludedClause(ctx, tx, tableDeal, "amount_minor_base", "d", arg)
 	if err != nil {
 		return 0, 0, false, err
 	}

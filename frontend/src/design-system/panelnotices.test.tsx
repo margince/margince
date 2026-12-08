@@ -40,6 +40,13 @@ describe("PanelNotices", () => {
     expect(screen.getByText("Not saved")).toBeVisible();
   });
 
+  it("interrupts with the refusal, under the id the refused control names", () => {
+    drawn({ refused: { ...REFUSED, id: "refusal" } });
+    const alert = screen.getByRole("alert");
+    expect(alert.id).toBe("refusal");
+    expect(alert).toHaveTextContent("Not saved");
+  });
+
   it("says both when the reader may not write and a write was refused", () => {
     drawn({
       readOnly: "You can view this list but not change it.",

@@ -61,6 +61,9 @@ func readUnitManifest(u extensionUnit, vocab map[string]string, verbs []declared
 	if err := rejectLiveInitializers(pkgs, fset); err != nil {
 		return unitManifest{}, fmt.Errorf("extensions/%s: %w", u.Name, err)
 	}
+	if err := rejectOwnModuleImports(pkgs, fset, u.ModulePath); err != nil {
+		return unitManifest{}, fmt.Errorf("extensions/%s: %w", u.Name, err)
+	}
 	r := &unitReader{
 		unit:            u.Name,
 		fset:            fset,
@@ -348,7 +351,7 @@ func (r *unitReader) readExtensionField(elt ast.Expr, file *ast.File, m *unitMan
 	case "Jurisdictions", "Messaging", "SubjectRights", "Documents", "Reach", "Privacy":
 		// Recognized and skipped. All six are policy or content the core
 		// consults. None is an operation an operator resolves, so none
-		// contributes a manifest entry. The boot's corereach.Install refuses a
+		// contributes a manifest entry. The boot's corereach.Set refuses a
 		// malformed Reach table, and extensionprivacy.Preflight a malformed
 		// Privacy table.
 		//

@@ -61,7 +61,8 @@ type fakeFile struct {
 	redirect  string
 }
 
-// mediaFake is the Graph API and the file hosts of both networks.
+// mediaFake is the Graph API, the file hosts of both networks, and a Zalo user
+// detail that refuses every customer.
 type mediaFake struct {
 	srv   *httptest.Server
 	mu    sync.Mutex
@@ -120,6 +121,13 @@ func (f *mediaFake) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	if r.URL.Path == "/v3.0/oa/user/detail" {
+		answer := map[string]any{"error": -213, "message": "user has not followed the OA"}
+		if err := json.NewEncoder(w).Encode(answer); err != nil {
+			http.Error(w, "encode", http.StatusInternalServerError)
+		}
+		return
+	}
 	name := strings.TrimPrefix(r.URL.Path, "/dl/")
 	file := f.files[name]
 	if file == nil {
@@ -145,7 +153,7 @@ func (f *mediaFake) serve(w http.ResponseWriter, r *http.Request) {
 func (f *mediaFake) clients() chatedge.MediaClients {
 	return chatedge.MediaClients{
 		WhatsApp: whatsapp.NewClient(f.srv.Client(), f.srv.URL, "", whatsapp.WithMediaHosts("127.0.0.1"), whatsapp.WithoutDialGuardForTest()),
-		Zalo:     zalo.NewClient(f.srv.Client(), "", "", zalo.WithMediaHosts("127.0.0.1"), zalo.WithoutDialGuardForTest()),
+		Zalo:     zalo.NewClient(f.srv.Client(), "", f.srv.URL, zalo.WithMediaHosts("127.0.0.1"), zalo.WithoutDialGuardForTest()),
 	}
 }
 
@@ -237,6 +245,7 @@ func waEchoMedia(phoneID, wamid, typ, body string) string {
 }
 
 func TestAWhatsAppImageAndAnEchoedDocumentReachHistoryAsFiles(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	f := startMediaFake(t)
 	f.add("IMG1", fakeFile{body: pngBytes})
@@ -274,6 +283,7 @@ func TestAWhatsAppImageAndAnEchoedDocumentReachHistoryAsFiles(t *testing.T) {
 }
 
 func TestAWhatsAppFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		file   fakeFile
@@ -310,6 +320,7 @@ func TestAWhatsAppFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testin
 }
 
 func TestAWhatsAppFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	f := startMediaFake(t)
 	f.add("M", fakeFile{body: pdfBytes, failFirst: 1})
@@ -329,6 +340,7 @@ func TestAWhatsAppFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testin
 }
 
 func TestErasingAWhatsAppContactRemovesTheFilesOfItsMessages(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	f := startMediaFake(t)
 	f.add("M", fakeFile{body: pdfBytes})
@@ -386,6 +398,7 @@ func openedSize(ctx context.Context, store *activities.Store, file ids.UUID) (in
 }
 
 func TestAFileFollowsTheAudienceOfItsWhatsAppMessage(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	f := startMediaFake(t)
 	f.add("M", fakeFile{body: pdfBytes})
@@ -422,6 +435,7 @@ func TestAFileFollowsTheAudienceOfItsWhatsAppMessage(t *testing.T) {
 }
 
 func TestAChatFileIsSavedAndNeverRenderedInTheBrowser(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	f := startMediaFake(t)
 	f.add("M", fakeFile{body: []byte(`<html><script>document.title="xss"</script></html>`)})
@@ -480,6 +494,7 @@ func md5Hex(b []byte) string {
 }
 
 func TestAZaloImageAndFileReachHistoryAsFiles(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	f := startMediaFake(t)
 	imgURL := f.add("img.png", fakeFile{body: pngBytes})
@@ -515,6 +530,7 @@ func TestAZaloImageAndFileReachHistoryAsFiles(t *testing.T) {
 }
 
 func TestAZaloFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name     string
 		file     fakeFile
@@ -554,6 +570,7 @@ func TestAZaloFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testing.T)
 }
 
 func TestAZaloFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	f := startMediaFake(t)
 	url := f.add("slow.pdf", fakeFile{body: pdfBytes, failFirst: 1})
@@ -573,6 +590,7 @@ func TestAZaloFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testing.T)
 }
 
 func TestErasingAZaloContactRemovesTheFilesOfItsMessages(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	f := startMediaFake(t)
 	url := f.add("e.pdf", fakeFile{body: pdfBytes})

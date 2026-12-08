@@ -6,6 +6,7 @@ package initiatives
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -160,8 +161,10 @@ func (s *Store) Members(ctx context.Context, id ids.UUID, recordType *string) (c
 			}
 			out.Data = append(out.Data, rows...)
 		}
-		out.Companies = len(companies)
-		return nil
+		// A company the reader may not open is not counted, as the deal read withholds its id.
+		visible, err := auth.VisibleSubset(ctx, tx, "company", slices.Collect(maps.Keys(companies)))
+		out.Companies = len(visible)
+		return err
 	})
 	return out, err
 }
@@ -231,14 +234,25 @@ func dealRows(ctx context.Context, tx pgx.Tx, membership Membership, companies m
 	if err != nil {
 		return nil, err
 	}
-	amount, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d", "d.amount_minor_base", func(value any) int {
+	arg := func(value any) int {
 		args = append(args, value)
 		return len(args)
-	})
+	}
+	amount, err := auth.MaskedDerivedSQL(ctx, tx, "deal", "amount_minor_base", "d", "d.amount_minor_base", arg)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT d.id, d.name, d.company_id, `+companyLabel+`, d.status, `+amount+`, d.created_at
+	// The company and its name answer to the deal's company mask, as the deal read does.
+	readable, masked, err := auth.MaskExcludedClause(ctx, tx, "deal", "company_id", "d", arg)
+	if err != nil {
+		return nil, err
+	}
+	company := "d.company_id"
+	if masked {
+		company = "CASE WHEN " + readable + " THEN d.company_id ELSE NULL END"
+		companyLabel = "CASE WHEN " + readable + " THEN " + companyLabel + " ELSE NULL END"
+	}
+	rows, err := tx.Query(ctx, `SELECT d.id, d.name, `+company+`, `+companyLabel+`, d.status, `+amount+`, d.created_at
 		FROM deal d WHERE `+where+` ORDER BY d.created_at DESC`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read member deals: %w", err)

@@ -20,6 +20,8 @@ import { pickOption } from "../../../design-system/select-testing";
 import { ToastProvider, ToastRegion } from "../../../design-system/toast";
 import { type Locale, LocaleProvider } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
+import { CompanyZoneProvider } from "../../../lib/companyzone";
+import { ViewerZoneProvider } from "../../../lib/viewerzone";
 import { systemTask } from "../../../testing/systemtext.fixture";
 import { ConfirmAdvanceModal } from "./confirmadvance";
 
@@ -149,11 +151,15 @@ function stubServer(server: Server = {}) {
   return sent;
 }
 
-function renderClose(onConfirm: () => Promise<unknown>, locale: Locale = "en") {
+function renderClose(
+  onConfirm: () => Promise<unknown>,
+  locale: Locale = "en",
+  zones?: { reader: string; company: string },
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  render(
+  const modal = (
     <QueryClientProvider client={client}>
       <LocaleProvider initial={locale}>
         <ToastProvider>
@@ -167,7 +173,16 @@ function renderClose(onConfirm: () => Promise<unknown>, locale: Locale = "en") {
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
+  );
+  render(
+    zones ? (
+      <ViewerZoneProvider zone={zones.reader}>
+        <CompanyZoneProvider zone={zones.company}>{modal}</CompanyZoneProvider>
+      </ViewerZoneProvider>
+    ) : (
+      modal
+    ),
   );
 }
 
@@ -450,6 +465,33 @@ it("prints a task's chosen clock and names its zone when it is not the reader's"
   });
   expect(within(question).getByRole("listitem")).toHaveTextContent(
     /Call the buyerDue .*\(Asia\/Tokyo\)/,
+  );
+});
+
+it("prints the company's day a task with only a date is due", async () => {
+  stubServer({
+    activities: () =>
+      json({
+        data: [
+          {
+            ...task("t-call", "Call the buyer"),
+            due_at: "2026-12-03T22:59:59Z",
+            due_has_time: false,
+          },
+        ],
+        page: { has_more: false },
+      }),
+  });
+  // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
+  renderClose(async () => ({ id: "deal-1", version: 4 }), "en", {
+    reader: "Asia/Ho_Chi_Minh",
+    company: "Europe/Berlin",
+  });
+  const question = await screen.findByRole("group", {
+    name: /What happens to the/,
+  });
+  expect(within(question).getByRole("listitem")).toHaveTextContent(
+    "Call the buyerDue 03/12/2026",
   );
 });
 

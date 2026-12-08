@@ -15,6 +15,7 @@ import (
 )
 
 func TestSourceJournalKeepsNamespacesSavepointsAndConnectionReuseSeparate(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)

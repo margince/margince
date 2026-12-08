@@ -76,8 +76,8 @@ func (said briefCopy) askLines(claim ClaimIn) (string, string) {
 		return fmt.Sprintf(said.Say(questionWords.Progress), strings.TrimRight(claim.Body, ". ")),
 			said.Say(questionWords.Prepare)
 	case kindObjection:
-		return fmt.Sprintf(said.Say(questionWords.Objection), claim.Body),
-			said.Say(questionWords.Evidence)
+		phrase, _ := said.voice(claim, questionWords.Objection, questionWords.ObjectionNoted)
+		return fmt.Sprintf(phrase, claim.Body), said.Say(questionWords.Evidence)
 	default:
 		return "", ""
 	}
@@ -87,16 +87,20 @@ func (said briefCopy) askBasis(claim ClaimIn) string {
 	if claim.Kind == kindCommitmentOurs {
 		return fmt.Sprintf(said.Say(questionWords.PromiseOpen), said.whom(claim))
 	}
-	return fmt.Sprintf(said.Say(questionWords.RaisedOpen), said.whom(claim))
+	phrase, who := said.voice(claim, questionWords.RaisedOpen, questionWords.RaisedOpenNoted)
+	return fmt.Sprintf(phrase, who)
 }
 
 // questionsFor is what to ask THEM.
 //
 // The buyer's request first, then their claims, then what the record does not
-// hold.
+// hold. Only a request scopesRequest admits is pressed into scoped work.
 func questionsFor(in Input, intent *Intent, typ MeetingType, ranked *rankedClaims) []Question {
 	said := in.words()
 	var out []Question
+	if !scopesRequest(intent, typ) {
+		intent = nil // the request is not scoped here, so its claim is asked as well
+	}
 	if intent != nil {
 		out = said.intentQuestions(intent)
 	}
@@ -109,11 +113,11 @@ func questionsFor(in Input, intent *Intent, typ MeetingType, ranked *rankedClaim
 		if restatesIntent(intent, claim) {
 			continue
 		}
+		ask, _ := said.voice(claim, questionWords.Changed, questionWords.ChangedNoted)
+		why, who := said.voice(claim, questionWords.Named, questionWords.NamedNoted)
 		out = append(out, Question{
-			Ask: fmt.Sprintf(said.Say(questionWords.Changed), claim.Body),
-			Why: fmt.Sprintf(
-				said.Say(questionWords.Named),
-				said.whom(claim)),
+			Ask:       fmt.Sprintf(ask, claim.Body),
+			Why:       fmt.Sprintf(why, who),
 			ListenFor: said.Say(questionWords.ListenPriority),
 			Evidence:  []Evidence{{EntityType: citeActivity, EntityID: claim.SourceID}},
 		})
@@ -160,13 +164,13 @@ func gapQuestions(in Input, typ MeetingType) []Question {
 }
 
 // accountAnchor is the one thing this plan can name that no other account
-// would produce: the company, or failing that the contact in the room.
+// would produce: the company, or failing that the lead attendee.
 func accountAnchor(in Input) string {
 	if in.Company != "" {
 		return in.Company
 	}
-	if len(in.Attendees) > 0 {
-		return in.Attendees[0].FullName
+	if lead, ok := in.lead(); ok {
+		return lead.FullName
 	}
 	return ""
 }
@@ -181,9 +185,14 @@ func commercialRoom(typ MeetingType) bool {
 func (said briefCopy) intentQuestions(intent *Intent) []Question {
 	who := said.asker(intent)
 	cite := intent.Sentence.Evidence
+	whyFirst := fmt.Sprintf(said.Say(intentWords.WhyFirst), who)
+	if intent.Author == "" {
+		// Only the fallback is ours to capitalise; a name keeps the case it was typed in.
+		whyFirst = upperFirst(whyFirst)
+	}
 	return []Question{
 		{
-			Ask: said.Say(intentWords.AskFirst), Why: fmt.Sprintf(said.Say(intentWords.WhyFirst), who),
+			Ask: said.Say(intentWords.AskFirst), Why: whyFirst,
 			ListenFor: said.Say(intentWords.ListenFirst), Evidence: cite,
 		},
 		{
@@ -194,8 +203,10 @@ func (said briefCopy) intentQuestions(intent *Intent) []Question {
 }
 
 // restatesIntent reports a claim the intent was read from, which the intent
-// questions already ask about.
+// questions already ask about. For an intent read from a claim, another
+// priority from the same message is not.
 func restatesIntent(intent *Intent, claim ClaimIn) bool {
 	return intent != nil && ofKind(kindPriority, kindSuccessCriterion)(claim) &&
-		claim.SourceID == intent.Sentence.Evidence[0].EntityID
+		claim.SourceID == intent.Sentence.Evidence[0].EntityID &&
+		(intent.claimBody == "" || intent.claimBody == claim.Body)
 }

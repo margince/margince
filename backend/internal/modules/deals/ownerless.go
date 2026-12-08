@@ -67,7 +67,7 @@ func (s *Store) OwnerlessDeals(ctx context.Context) ([]OwnerlessDeal, bool, erro
 		if scope != "" {
 			where = " AND " + scope
 		}
-		value, err := auth.MaskedExpressionSQL(ctx, maskObject, "amount_minor", "d",
+		value, err := auth.MaskedDerivedSQL(ctx, tx, maskObject, "amount_minor_base", "d",
 			BaseValueSQL("now()", fmt.Sprintf("$%d", arg(base)), "d"), arg)
 		if err != nil {
 			return err

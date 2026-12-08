@@ -201,7 +201,7 @@
   gap: var(--space-2);
 }
 
-.recordtabs-tab:hover,
+.recordtabs-tab:hover:where(:not(:disabled, [aria-disabled="true"])),
 .recordtabs-more .overflow-menu-labelled:hover {
   color: var(--textPrimary);
 }
@@ -244,7 +244,9 @@
 
 /* Without anchor positioning each tab fills its own face on hover. */
 @media (hover: hover) and (pointer: fine) {
-  button.recordtabs-tab:hover::before,
+  button.recordtabs-tab:hover:where(
+    :not(:disabled, [aria-disabled="true"])
+  )::before,
   .recordtabs-more .overflow-menu-labelled:hover::before {
     content: "";
     position: absolute;
@@ -285,7 +287,9 @@
     > .recordtabs-tab[aria-pressed="true"]:not(:hover) {
     anchor-name: --recordtabs-open;
   }
-  button.recordtabs-tab[aria-pressed="false"]:hover,
+  button.recordtabs-tab[aria-pressed="false"]:hover:where(
+    :not(:disabled, [aria-disabled="true"])
+  ),
   .recordtabs-more .overflow-menu-labelled:hover {
     anchor-name: --recordtabs-hover;
   }
@@ -320,9 +324,9 @@
     transition:
       opacity var(--dur-move) var(--ease-out),
       inset-inline-start var(--recordtabs-pill-travel) var(--ease-out)
-        var(--recordtabs-pill-hold),
+      var(--recordtabs-pill-hold),
       inline-size var(--recordtabs-pill-travel) var(--ease-out)
-        var(--recordtabs-pill-hold);
+      var(--recordtabs-pill-hold);
   }
   @media (hover: hover) and (pointer: fine) {
     .recordtabs-strip:has(
@@ -333,7 +337,9 @@
       --recordtabs-pill-travel: var(--recordtabs-travel);
       --recordtabs-pill-hold: 0s;
     }
-    button.recordtabs-tab:hover::before,
+    button.recordtabs-tab:hover:where(
+        :not(:disabled, [aria-disabled="true"])
+      )::before,
     .recordtabs-more .overflow-menu-labelled:hover::before {
       content: none;
     }

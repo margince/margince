@@ -20,6 +20,7 @@ import (
 )
 
 func TestTheOfflineTagScoutIgnoresOrdinaryReplyQuotations(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	tags := collections.NewStore(e.DB())
 	description := "product x pricing"

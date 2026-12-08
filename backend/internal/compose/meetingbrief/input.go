@@ -37,10 +37,9 @@ type Input struct {
 	StartsDateOnly bool `json:"-"`
 	// DurationSeconds is the booked length, for the header; nil when unset.
 	DurationSeconds *int32 `json:"-"`
-	// Now is the instant the brief was assembled, carried so "days since last
-	// touch" is arithmetic on one clock rather than on time.Now() called from
-	// several places that could straddle a midnight.
-	Now time.Time
+	// Now is the instant the brief was assembled: one clock for every "days ago".
+	// The prompt reads Today instead, so a repeat read hits the model cache.
+	Now time.Time `json:"-"`
 	// Zone is the installation zone every "N days ago" in the brief is counted
 	// in: the zone the reader sees the dates in.
 	Zone *time.Location
@@ -215,6 +214,10 @@ type ClaimIn struct {
 	DueAt       *time.Time
 	// OccurredAt is when the claim was made, for ranking the newer first.
 	OccurredAt *Occurred
+	// StatedBy names the buyer-side contact who wrote the claim's source
+	// (readRoomClaims); empty when no such author is known. The prompts read it
+	// through speakerRule.
+	StatedBy string `json:"stated_by,omitempty"`
 }
 
 // ActIn is one recent conversation as the brief reads it. Every field here is
@@ -360,16 +363,6 @@ func foldLooksKept(contactName string, found []crmcontracts.ConversationClaim) [
 	return out
 }
 
-// notCurrentPromise is an open promise the claims read marks as not current
-// (needs_review folds in the commitment admission). The commitments card, the
-// worklist and the project rollup list only current promises. A prep must not
-// plan on work they no longer show.
-func notCurrentPromise(claim crmcontracts.ConversationClaim) bool {
-	promise := claim.Kind == crmcontracts.ConversationClaimKindCommitmentOurs ||
-		claim.Kind == crmcontracts.ConversationClaimKindCommitmentTheirs
-	return promise && claim.Status == crmcontracts.ConversationClaimStatusOpen && claim.NeedsReview
-}
-
 // WithCounterpart folds in what the lead attendee's own page already knows:
 // where they work, and what was last said.
 //
@@ -489,9 +482,10 @@ func (in Input) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		plain
 		StartsAt string
+		Today    string
 		Recent   []promptAct
 		Deal     *DealIn
-	}{plain: plain(in), StartsAt: in.startsText(), Recent: recent, Deal: in.Deal.inLanguage(in.Language)})
+	}{plain: plain(in), StartsAt: in.startsText(), Today: in.today(), Recent: recent, Deal: in.Deal.inLanguage(in.Language)})
 }
 
 // startsText is the meeting's start as a prompt states it.

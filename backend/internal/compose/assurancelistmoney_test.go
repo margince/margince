@@ -29,11 +29,11 @@ func TestAFindingsMoneySlotsAreMaskedOnlyOnTheTypesThatQuoteMoney(t *testing.T) 
 	var args []any
 	arg := func(value any) int { args = append(args, value); return len(args) }
 
-	affected, err := auth.MaskedExpressionSQL(ctx, tableDeal, "amount_minor", "d", rawFindingMoney.affected, arg)
+	affected, err := auth.MaskedExpressionSQL(ctx, nil, tableDeal, "amount_minor", "d", rawFindingMoney.affected, arg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	money, err := maskedFindingMoney(ctx, affected, arg)
+	money, err := maskedFindingMoney(ctx, nil, affected, arg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestAFindingsCurrencyAnswersToTheDealCurrencyMask(t *testing.T) {
 			},
 		})
 		arg := func(any) int { return 1 }
-		money, err := maskedFindingMoney(ctx, rawFindingMoney.affected, arg)
+		money, err := maskedFindingMoney(ctx, nil, rawFindingMoney.affected, arg)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -97,7 +97,7 @@ func TestAFindingsMoneyIsNotRenderedWithoutAPrincipal(t *testing.T) {
 	t.Parallel()
 	arg := func(any) int { return 1 }
 
-	money, err := maskedFindingMoney(context.Background(), "masked", arg)
+	money, err := maskedFindingMoney(context.Background(), nil, "masked", arg)
 	if err == nil {
 		t.Fatalf("maskedFindingMoney with no principal = %+v, want an error", money)
 	}

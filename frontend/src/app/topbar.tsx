@@ -16,6 +16,8 @@ import {
   leaveRecord,
   leftRecord,
   rememberListAddress,
+  stepToRecord,
+  useNeighbourRecord,
 } from "../lib/listreturn";
 import {
   navigateReplacing,
@@ -24,6 +26,7 @@ import {
   samePage,
   useHash,
 } from "../lib/router";
+import { useShortcutHandler } from "../lib/shortcuts";
 import { usePhoneViewport } from "../lib/viewport";
 import { AccountMenu } from "./account";
 import { recordKindOf, reservedPageTitle, underSettings } from "./nav";
@@ -68,6 +71,23 @@ function goBack(onScreen: Route, bar: string, shown: string): void {
   stepBackOutOf(
     (hash) => samePage(hash, bar),
     () => navigateReplacing(onScreen),
+  );
+}
+
+/** J and K on a record opened from a list: its next and previous record there.
+ *  Bound only while that neighbour exists, so J otherwise reaches a list on the page. */
+function useRecordSteps(route: Route): void {
+  const next = useNeighbourRecord(route, 1);
+  const previous = useNeighbourRecord(route, -1);
+  useShortcutHandler(
+    "record.next",
+    () => next && stepToRecord(next),
+    next !== undefined,
+  );
+  useShortcutHandler(
+    "record.previous",
+    () => previous && stepToRecord(previous),
+    previous !== undefined,
   );
 }
 
@@ -150,6 +170,7 @@ export function TopBar({
   // Every list the bar stands over is noted, so a record opened from it can
   // lead back to it with the same filter.
   useEffect(() => rememberListAddress(hash), [hash]);
+  useRecordSteps(route);
   const searchRef = useRef<HTMLButtonElement>(null);
   // The page heading under the bar already names the page, and the account
   // menu carries the setup reminder at this width.

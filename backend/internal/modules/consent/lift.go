@@ -115,7 +115,7 @@ func mayRetractSubject(ctx context.Context, tx pgx.Tx, sub subject, admissionErr
 	switch {
 	case err == nil:
 		return true, nil
-	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 		return false, nil
 	}
 	return false, err
@@ -346,7 +346,7 @@ func liveStopsOf(ctx context.Context, tx pgx.Tx, sub subject) (string, []any, er
 	if err != nil {
 		return "", nil, fmt.Errorf("consent: reading the subject's addresses: %w", err)
 	}
-	lowered, hashes := storekit.StopAddressArgs(held...)
+	lowered, hashes := storekit.StopAddressArgs(ctx, held...)
 	return `s.revoked_at IS NULL
 		   AND (s.` + sub.column + ` = $1 OR ` + storekit.StopOnAddressesSQL("s", "$2", "$3") + `)`,
 		[]any{lowered, hashes}, nil

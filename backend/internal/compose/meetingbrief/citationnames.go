@@ -15,16 +15,8 @@ const kindMeeting = string(crmcontracts.ActivityKindMeeting)
 // kindAndDay is the same in every language: the kind, then the day.
 const kindAndDay = "%s, %s"
 
-var citationWords = struct {
-	Message, Email, Meeting, Call, Note, Any langcopy.Phrase
-}{
-	Message: langcopy.Phrase{En: "Message", De: "Nachricht", Vi: "Tin nhắn"},
-	Email:   langcopy.Phrase{En: "Email", De: "E-Mail", Vi: "Email"},
-	Meeting: langcopy.Phrase{En: "Meeting", De: "Termin", Vi: "Cuộc họp"},
-	Call:    langcopy.Phrase{En: "Call", De: "Anruf", Vi: "Cuộc gọi"},
-	Note:    langcopy.Phrase{En: "Note", De: "Notiz", Vi: "Ghi chú"},
-	Any:     langcopy.Phrase{En: "Conversation", De: "Gespräch", Vi: "Trao đổi"},
-}
+// unknownKindWord names a conversation whose kind the brief has no word for.
+var unknownKindWord = langcopy.Phrase{En: "Conversation", De: "Gespräch", Vi: "Trao đổi"}
 
 // activityName is a cited conversation's subject, or its kind and day when it
 // has no subject, as a chat message never does.
@@ -32,7 +24,7 @@ func (said briefCopy) activityName(row citedActivity) string {
 	if row.subject != "" {
 		return row.subject
 	}
-	kind := said.Say(citationKind(row.kind))
+	kind := said.citationKind(row.kind)
 	switch {
 	case row.at != nil:
 		return fmt.Sprintf(kindAndDay, kind, said.dates.Day(*row.at))
@@ -43,21 +35,14 @@ func (said briefCopy) activityName(row citedActivity) string {
 	}
 }
 
-func citationKind(kind string) langcopy.Phrase {
-	switch crmcontracts.ActivityKind(kind) {
-	case crmcontracts.ActivityKindMessage:
-		return citationWords.Message
-	case crmcontracts.ActivityKindEmail:
-		return citationWords.Email
-	case crmcontracts.ActivityKindMeeting:
-		return citationWords.Meeting
-	case crmcontracts.ActivityKindCall:
-		return citationWords.Call
-	case crmcontracts.ActivityKindNote:
-		return citationWords.Note
-	default:
-		return citationWords.Any
+// citationKind is the kind word the rest of the brief uses, capitalised to
+// lead a label.
+func (said briefCopy) citationKind(kind string) string {
+	phrase, ok := activityWords[crmcontracts.ActivityKind(kind)]
+	if !ok {
+		return said.Say(unknownKindWord)
 	}
+	return upperFirst(said.Say(phrase))
 }
 
 // attendeeName is the name of the attendee a contact citation names, or "".

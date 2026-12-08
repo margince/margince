@@ -85,6 +85,7 @@ func assertAttachmentWriteReadsBack(t *testing.T, e *Env, attachment, eventType,
 }
 
 func TestEveryAttachmentMutationStatesItselfOnTheBus(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	h := activities.NewHandlers(e.DB()).WithUploadLimit(uploadCeiling).WithBlobstore(blobstore.NewMemory())
 	ctx := e.Admin()
@@ -183,11 +184,14 @@ func TestEveryAttachmentMutationStatesItselfOnTheBus(t *testing.T) {
 	}
 	assertAttachmentWriteReadsBack(t, e, created.ID, "attachment.archived", "archive")
 
-	// Archiving an archived file is refused before any write. The double-emit
-	// the row lock in ArchiveAttachment guards against is reachable only when
-	// two archives overlap, which this sequential path cannot observe.
-	if err := e.Activities.ArchiveAttachment(ctx, id); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("archiving an archived file answered %v, want ErrNotFound", err)
+	// Archiving an archived file changes nothing and emits nothing. The
+	// double-emit the row lock in ArchiveAttachment guards against is reachable
+	// only when two archives overlap, which this sequential path cannot observe.
+	if err := e.Activities.ArchiveAttachment(ctx, id); err != nil {
+		t.Errorf("archiving an archived file answered %v, want a no-op", err)
+	}
+	if again := attachmentEvents(t, e, contact.String()); len(again) != len(events) {
+		t.Errorf("archiving an archived file emitted %d more event(s)", len(again)-len(events))
 	}
 	archived, _ := events[2]["payload"].(map[string]any)
 	if archived["parent_id"] != contact.String() || archived["parent_type"] != "contact" {
@@ -205,6 +209,7 @@ func TestEveryAttachmentMutationStatesItselfOnTheBus(t *testing.T) {
 // stand-in, a test that supplies its own version of that path would prove
 // nothing about it.
 func TestACapturedFileEmitsNoAttachmentEventOfItsOwn(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	ctx := e.Admin()
 	contact := e.SeedContact(t, "Captured Attach", &e.Rep1)
@@ -262,6 +267,7 @@ func lastEventType(events []map[string]any) string {
 // Asserted because an event emitted on a refused mutation would be worse than
 // one missing, a subscriber would act on a change that never happened.
 func TestAMutationOnAFileThatIsNotThereAnnouncesNothing(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	ctx := e.Admin()
 	contact := e.SeedContact(t, "Absent File", &e.Rep1)

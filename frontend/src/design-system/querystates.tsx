@@ -1,9 +1,15 @@
 import type { ReactNode } from "react";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { type FieldLabels, isGone, problemMessageOf } from "../lib/problem";
+import {
+  accessRefused,
+  type FieldLabels,
+  isGone,
+  problemMessageOf,
+} from "../lib/problem";
 import { Button, EmptyState, PendingBody } from "./atoms";
 import { Callout } from "./callout";
+import { ErrorLine } from "./errorline";
 import "./querystates.css";
 
 // The minimal read surface QueryGate/QueryStates need. A real react-query
@@ -29,12 +35,14 @@ export function QueryStates({
   pendingLabel,
   pendingLines,
   gone,
+  keep = false,
   children,
 }: Readonly<{
   query: Readonly<{
     isPending: boolean;
     isError: boolean;
     error: unknown;
+    data?: unknown;
     refetch: () => unknown;
   }>;
   // What this particular read is fetching, and how much room it will need.
@@ -47,6 +55,10 @@ export function QueryStates({
   // What a screen draws when its read finds no record or link (see `isGone`).
   // Without it such a failure keeps Retry, as its 404 may be a scope refusal.
   gone?: ReactNode;
+  // A read that has answered keeps its children through a failed refresh. The
+  // failure is a line above them, so a poll never closes a dialog they hold.
+  // A 401 or 403 is no failed refresh: it drops them for the failure card.
+  keep?: boolean;
   children: ReactNode;
 }>) {
   const t = useT();
@@ -61,7 +73,14 @@ export function QueryStates({
   if (query.isError && gone && isGone(query.error)) {
     return <>{gone}</>;
   }
-  if (query.isError) {
+  // A refusal of access takes back what the read showed: the reader may no
+  // longer see it.
+  const kept =
+    query.isError &&
+    keep &&
+    query.data !== undefined &&
+    !accessRefused(query.error);
+  if (query.isError && !kept) {
     return (
       <EmptyState>
         {/* role="alert" (the assertive live region), because this subtree
@@ -81,28 +100,27 @@ export function QueryStates({
       </EmptyState>
     );
   }
-  return <>{children}</>;
+  // One shape with or without the line, so a failed refresh keeps the
+  // children's state instead of mounting them again one slot down.
+  return (
+    <>
+      {kept && <ErrorLine error={query.error} />}
+      {children}
+    </>
+  );
 }
 
 /**
- * A write the server refused, beside the control that asked for it. The
- * screen's own claim is the heading, and the server's cause sits under it.
- *
- * One spelling for every screen. Each copy of these lines is one more place
- * for a refusal to stop interrupting or to lose the server's words.
- * `outcome` + `danger` derives the interrupting role.
- *
- * The heading arrives as a key, so no caller can hand this a sentence the
- * catalogue never said. The cause is `message` where the caller holds the
- * words, and `error` where it holds only the thrown failure. With neither,
- * nothing is drawn, so a caller states no condition of its own. A separate
- * condition can draw a band around a notice that renders nothing.
+ * A refused write or failed read, beside the control that asked. The heading
+ * is a catalog key. The cause is `message`, else derived from `error`; with
+ * neither, it draws nothing.
  */
 export function WriteRefused({
   titleKey,
   message,
   error,
   fieldLabels,
+  id,
   actions,
 }: Readonly<{
   titleKey: MessageKey;
@@ -110,6 +128,8 @@ export function WriteRefused({
   error?: unknown;
   /** The form's own words for the fields a refusal may name. */
   fieldLabels?: FieldLabels;
+  /** For the `aria-describedby` of the control that was refused. */
+  id?: string;
   /** What the reader can do about it: a retry, a way back out. */
   actions?: ReactNode;
 }>) {
@@ -123,7 +143,35 @@ export function WriteRefused({
     return null;
   }
   return (
-    <Callout kind="outcome" tone="danger" title={t(titleKey)} actions={actions}>
+    <RefusedCallout
+      title={t(titleKey)}
+      cause={cause}
+      id={id}
+      actions={actions}
+    />
+  );
+}
+
+/** The card `WriteRefused` and `PanelNotices` draw, for a title already in words. */
+export function RefusedCallout({
+  title,
+  cause,
+  id,
+  actions,
+}: Readonly<{
+  title: string;
+  cause: string;
+  id?: string;
+  actions?: ReactNode;
+}>) {
+  return (
+    <Callout
+      kind="outcome"
+      tone="danger"
+      title={title}
+      id={id}
+      actions={actions}
+    >
       {cause}
     </Callout>
   );

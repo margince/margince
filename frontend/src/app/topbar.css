@@ -71,12 +71,12 @@
 }
 /* And a press takes it away, like every other verb: the button is a field to
    look at and a verb to use, so it rests as one and answers as the other. */
-.topbar-search:hover,
+.topbar-search:hover:where(:not(:disabled, [aria-disabled="true"])),
 .topbar-search:active,
 .topbar-search:focus-visible {
   box-shadow: none;
 }
-.topbar-search:hover {
+.topbar-search:hover:where(:not(:disabled, [aria-disabled="true"])) {
   border-color: var(--borderStrong);
 }
 .topbar-search:focus-visible {
@@ -147,7 +147,7 @@
        a well under nothing is a line on the page. */
     box-shadow: none;
   }
-  .topbar-search:hover {
+  .topbar-search:hover:where(:not(:disabled, [aria-disabled="true"])) {
     border-color: transparent;
     background: var(--groundHover);
     color: var(--textPrimary);
@@ -238,8 +238,14 @@
       calc(var(--r-sm) + var(--topbarTargetInset));
   }
   /* Each state paints with the `background` shorthand, which resets the clip. */
-  .topbar .topbar-trail .iconbtn:is(:hover, :active),
-  .topbar .topbar-trail .btn.btn-bare:is(:hover, :active),
+  .topbar
+    .topbar-trail
+    .iconbtn:is(:hover, :active):where(:not(:disabled, [aria-disabled="true"])),
+  .topbar
+    .topbar-trail
+    .btn.btn-bare:is(:hover, :active):where(
+      :not(:disabled, [aria-disabled="true"])
+    ),
   .topbar .topbar-trail .iconbtn[aria-expanded="true"],
   .topbar .topbar-trail .btn.btn-bare[aria-expanded="true"] {
     background-clip: content-box;
@@ -312,7 +318,11 @@
       calc(var(--r-sm) + var(--topbarReach)) /
       calc(var(--r-sm) + var(--topbarTargetInset));
   }
-  .topbar .topbar-search:is(:hover, :active) {
+  .topbar
+    .topbar-search:is(
+      :hover:where(:not(:disabled, [aria-disabled="true"])),
+      :active
+    ) {
     background-clip: content-box;
   }
   .topbar .topbar-search:focus-visible {

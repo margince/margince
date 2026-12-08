@@ -50,6 +50,7 @@ const GROUP_WORDS: Readonly<
 > = {
   anywhere: { title: "shell.shortcuts.anywhere" },
   goto: { title: "shell.shortcuts.goto", hint: "shell.shortcuts.gotoHint" },
+  list: { title: "shell.shortcuts.inList" },
   record: { title: "shell.shortcuts.record" },
   editing: { title: "shell.shortcuts.editing" },
 };
@@ -57,6 +58,7 @@ const GROUP_WORDS: Readonly<
 const GROUP_ORDER: readonly BindingGroup[] = [
   "anywhere",
   "goto",
+  "list",
   "record",
   "editing",
 ];

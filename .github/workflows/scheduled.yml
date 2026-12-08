@@ -162,7 +162,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -294,8 +294,8 @@ jobs:
   # Postgres.
   #
   # One job per suite slice. A runner whose clock is moved stops renewing its
-  # job lock, and GitHub drops it about an hour after the job started, so no
-  # runner may live that long; scripts/clock-drift-host.sh says why.
+  # job lock, and GitHub drops it about fifteen minutes after the move, so no
+  # slice may run that long; scripts/clock-drift-host.sh says why.
   backend-clock-drift-slices:
     # The DAILY cadence, spelled per job: a job with no `if` runs on every
     # trigger the workflow has, so the weekly perf cron would run this too.
@@ -325,9 +325,10 @@ jobs:
     needs: backend-clock-drift-slices
     name: backend clock drift ${{ matrix.slice }} (main, +200 days)
     runs-on: ubuntu-latest
-    # Setup plus clock-drift-host.sh's 30-minute slice budget and its 30 s kill
-    # grace, well short of the hour after which a moved runner is dropped.
-    timeout-minutes: 45
+    # Setup at the real date, which a cold cache can stretch to fifteen minutes,
+    # then clock-drift-host.sh's slice budget, its kill grace, the restore and
+    # the verdict upload.
+    timeout-minutes: 30
     permissions:
       contents: read
     strategy:
@@ -346,7 +347,7 @@ jobs:
           # rbacbaselineerafixture_test.go reads the migration baseline commit and
           # fails rather than degrades on a shallow checkout.
           fetch-depth: 0
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -473,7 +474,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -555,7 +556,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -730,7 +731,7 @@ jobs:
       # craft scores TypeScript with the frontend's own compiler.
       - name: Install the frontend packages
         run: cd frontend && pnpm install --frozen-lockfile
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -1017,7 +1018,7 @@ jobs:
           else
             echo "configured=yes" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.funded.outputs.configured == 'yes'
         with:
           go-version-file: backend/go.mod
@@ -1116,7 +1117,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -1149,7 +1150,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -1196,7 +1197,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum

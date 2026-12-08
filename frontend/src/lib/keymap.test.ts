@@ -45,9 +45,19 @@ describe("the platform's modifier", () => {
 });
 
 describe("the keymap", () => {
-  it("gives no two bindings the dispatcher answers the same keys", () => {
-    const keys = dispatched.map((entry) => pressed(entry.keys));
-    expect(new Set(keys).size).toBe(keys.length);
+  // The dispatcher runs the first answered binding, so on a record J and K
+  // walk the records and never a list drawn on the record.
+  it("shares a dispatched key only between a record's binding and a later list's", () => {
+    const sharing = new Map<string, string[]>();
+    for (const entry of dispatched) {
+      const keys = pressed(entry.keys);
+      sharing.set(keys, [...(sharing.get(keys) ?? []), entry.group]);
+    }
+    const shared = [...sharing.values()].filter((groups) => groups.length > 1);
+    expect(shared).toEqual([
+      ["record", "list"],
+      ["record", "list"],
+    ]);
   });
 
   // A single key that also leads a sequence would wait out the window every time.

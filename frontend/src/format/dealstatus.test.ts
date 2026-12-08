@@ -2,18 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { DEAL_STATUS_VALUES, dealStatusTone } from "./dealstatus";
+import { DEAL_STATUS_VALUES, dealOutcomeKind } from "./dealstatus";
 
-describe("a deal status's tone", () => {
-  it("reads won as success, lost as danger, and an open deal untoned", () => {
+describe("a deal outcome's status kind", () => {
+  it("reads won as done, and lost and open as neutral", () => {
     expect(
       Object.fromEntries(
-        DEAL_STATUS_VALUES.map((status) => [status, dealStatusTone(status)]),
+        DEAL_STATUS_VALUES.map((status) => [status, dealOutcomeKind(status)]),
       ),
-    ).toEqual({ open: undefined, won: "success", lost: "danger" });
+    ).toEqual({ open: "neutral", won: "done", lost: "neutral" });
   });
 
-  it("leaves a status this build has no word for untoned", () => {
-    expect(dealStatusTone("paused")).toBeUndefined();
+  it("reads a status this build has no word for as neutral", () => {
+    expect(dealOutcomeKind("paused")).toBe("neutral");
   });
 });

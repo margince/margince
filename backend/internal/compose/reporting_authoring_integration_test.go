@@ -14,6 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,6 +22,7 @@ import (
 )
 
 func TestReportingFrameworkRejectsAmbiguousQualificationAndCaptureScopes(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	framework, err := f.service.GetFramework(f.human)
 	if err != nil {
@@ -74,6 +76,7 @@ func TestReportingFrameworkRejectsAmbiguousQualificationAndCaptureScopes(t *test
 }
 
 func TestReportingSharedManagersCanReviseOnlyVisibleReports(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	actor, ok := principal.Actor(f.human)
 	if !ok {
@@ -111,7 +114,7 @@ func TestReportingSharedManagersCanReviseOnlyVisibleReports(t *testing.T) {
 		if err != nil || replay.Version != archived.Version {
 			t.Fatalf("archive replay changed version: %+v %v", replay, err)
 		}
-		if _, err := f.service.UpdateReport(manager, ids.UUID(report.Id), archived.Version, input); !errors.Is(err, apperrors.ErrNotFound) {
+		if _, err := f.service.UpdateReport(manager, ids.UUID(report.Id), archived.Version, input); !errors.Is(err, apperrors.ErrArchived) {
 			t.Fatalf("archived report was writable: %v", err)
 		}
 	}
@@ -120,7 +123,7 @@ func TestReportingSharedManagersCanReviseOnlyVisibleReports(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	first, err := f.service.ListReports(f.human, nil, 1, false)
+	first, err := f.service.ListReports(f.human, nil, 1, reporting.ReportFilter{})
 	if err != nil || len(first.Data) != 1 || first.NextCursor == nil {
 		t.Fatalf("first page: %+v %v", first, err)
 	}
@@ -128,13 +131,14 @@ func TestReportingSharedManagersCanReviseOnlyVisibleReports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	next, err := f.service.ListReports(f.human, &cursor, 1, false)
+	next, err := f.service.ListReports(f.human, &cursor, 1, reporting.ReportFilter{})
 	if err != nil || len(next.Data) != 1 || next.Data[0].Id == first.Data[0].Id {
 		t.Fatalf("next page: %+v %v", next, err)
 	}
 }
 
 func TestReportingWritesNameTheirNestedScope(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	for _, scope := range []crmcontracts.ReportingScope{
 		{Kind: "owner"}, {Kind: "team"}, {Kind: "unknown"}, {Kind: "workspace", Id: ptrUUID(f.env.Rep1)},
@@ -155,6 +159,7 @@ func TestReportingWritesNameTheirNestedScope(t *testing.T) {
 }
 
 func TestReportingTargetsRejectAmbiguousPeriodsAndIdentityChanges(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	cases := []struct {
 		name   string
@@ -192,6 +197,7 @@ func TestReportingTargetsRejectAmbiguousPeriodsAndIdentityChanges(t *testing.T) 
 }
 
 func TestReportingTargetsTakeAPipelineOnlyWhereTheFigureFiltersByOne(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	for _, metric := range []crmcontracts.ReportingMetricID{"leads_promoted", "meetings_held", "accepted_opportunities"} {
 		input := f.target.Definition
@@ -215,6 +221,7 @@ func TestReportingTargetsTakeAPipelineOnlyWhereTheFigureFiltersByOne(t *testing.
 }
 
 func TestReportingStoredTargetOnAnUnfilteredPipelineStaysRevisableAndRetirable(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	input := f.target.Definition
 	input.Metric, input.PipelineId = "meetings_held", nil
@@ -249,8 +256,7 @@ func TestReportingStoredTargetOnAnUnfilteredPipelineStaysRevisableAndRetirable(t
 	requireRefusedField(t, err, "pipeline_id")
 }
 
-// requireRefusedField holds the 422 shape the contract lists: a refusal that
-// names the field to fix, not a bare invalid argument.
+// A 422 must name the input the caller can fix.
 func requireRefusedField(t *testing.T, err error, field string) {
 	t.Helper()
 	fault, ok := httperr.Classify(err)

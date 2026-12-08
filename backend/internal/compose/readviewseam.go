@@ -20,6 +20,7 @@ import (
 	chi "github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/roomfilecopy"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
@@ -320,7 +321,7 @@ func viewDoorOf(served *Server) *viewDoor {
 }
 
 // withServerSeams wires the provider to what the serving process holds: list
-// membership while lists are on, and the object store an offer change reclaims.
+// membership while lists are on, and the object store offers and room copies use.
 func withServerSeams(provider *Provider, pool *pgxpool.Pool, features registryFeatures) *Provider {
 	if features.lists {
 		provider = provider.WithListMembers(NewCollectionsStore(pool).MemberFilter)
@@ -328,6 +329,7 @@ func withServerSeams(provider *Provider, pool *pgxpool.Pool, features registryFe
 	switch {
 	case features.served != nil:
 		provider = provider.WithRetiredRendering(features.served.deleteBlob)
+		provider.dealRooms = provider.dealRooms.WithFileCopier(roomfilecopy.NewCopies(InstallationDB(pool), &features.served.blob))
 	case features.reclaim != nil:
 		provider = provider.WithRetiredRendering(features.reclaim)
 	}

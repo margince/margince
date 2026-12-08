@@ -30,7 +30,11 @@
 }
 /* The signals and Details run to the card's foot, so their hover and hairline
    meet its edge. */
-.focus-card > .focus-card-pane:has(> .stat-strip-wrap, > .focus-card-details:not([hidden])) {
+.focus-card
+  > .focus-card-pane:has(
+    > .stat-strip-wrap,
+    > .focus-card-details:not([hidden])
+  ) {
   padding-block-end: 0;
 }
 @container (max-width: 520px) {
@@ -299,7 +303,10 @@
   background: none;
   border-block-start: 1px solid var(--borderSubtle);
 }
-.focus-card .stat-strip[data-density="plate"] > .focus-card-signal > .stat-card {
+.focus-card
+  .stat-strip[data-density="plate"]
+  > .focus-card-signal
+  > .stat-card {
   padding: var(--space-4) var(--space-4) var(--space-4) var(--focus-inset);
   border-inline-end-color: var(--borderSubtle);
 }
@@ -318,7 +325,10 @@
 }
 /* A value is one line; the tile's title holds what the dots cut. A word that
    names something is read as a value, in the primary ink. */
-.focus-card .stat-strip[data-density="plate"] .focus-card-signal .stat-card-value {
+.focus-card
+  .stat-strip[data-density="plate"]
+  .focus-card-signal
+  .stat-card-value {
   white-space: nowrap;
 }
 .focus-card
@@ -393,13 +403,13 @@
   padding: var(--space-5) var(--focus-inset);
   border-block-start: 1px solid var(--borderSubtle);
   transition: opacity var(--dur-move) var(--ease-out);
-  @starting-style {
-    opacity: 0;
-  }
 }
 .focus-card-more > .focus-card-more-list {
   transition: opacity var(--dur-move) var(--ease-out);
-  @starting-style {
+}
+@starting-style {
+  .focus-card-details-body,
+  .focus-card-more > .focus-card-more-list {
     opacity: 0;
   }
 }

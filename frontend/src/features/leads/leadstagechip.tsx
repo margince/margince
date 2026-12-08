@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { StageChip } from "../../components/stagechip";
+import { leadStatusLabel } from "../../format/leadstatus";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useLeadStatusChanges } from "./leadhistory";
-import { leadStatusLabel } from "./leadpresentation";
 import type { Lead, LeadWriter } from "./leads";
 import { LeadStepper } from "./leads.stepper";
 import { ladderDates } from "./leadstandingparts";
@@ -35,9 +35,8 @@ export function LeadStageChip({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const changes = useLeadStatusChanges(lead);
-  const label = leadStatusLabel(lead.status);
   return (
-    <StageChip name={t("lead.ladder")} word={label ? t(label) : lead.status}>
+    <StageChip name={t("lead.ladder")} word={t(leadStatusLabel(lead.status))}>
       {(close) => (
         <LeadStepper
           lead={lead}

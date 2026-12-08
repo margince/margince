@@ -19,6 +19,7 @@ import (
 )
 
 func TestAnImportedFormerRoleDoesNotBlockTheNextCurrentRole(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	seedEmployerOnDomain(t, e, "History Employer", "intent-history.test")
 	subject := seedMergeSubject(t, e, "History Reader")
@@ -47,6 +48,7 @@ func TestAnImportedFormerRoleDoesNotBlockTheNextCurrentRole(t *testing.T) {
 }
 
 func TestAUserEndedEmploymentBlocksBothImportAndCapture(t *testing.T) {
+	t.Parallel()
 	for _, ending := range []string{"archive", "end date", "former status", "agent archive"} {
 		t.Run(ending, func(t *testing.T) {
 			e := Setup(t)
@@ -88,6 +90,7 @@ func TestAUserEndedEmploymentBlocksBothImportAndCapture(t *testing.T) {
 }
 
 func TestEmploymentUserDecisionsUseTheSameAuthorityForMembersAndMCP(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	for _, c := range []struct {
 		actor    string

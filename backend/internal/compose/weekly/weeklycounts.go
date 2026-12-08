@@ -346,7 +346,12 @@ func readWeekDeals(ctx context.Context, tx pgx.Tx, userID ids.UUID, start, end t
 	// mask reaches it here as it does the deal list. The `moved` leg below
 	// already selects a typed NULL for this column, so a masked row lines up
 	// with a shape this UNION carries anyway.
-	amountSQL, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", arg)
+	amountSQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg)
+	if err != nil {
+		return nil, err
+	}
+	// The currency answers to its own mask too, as the week's new deals do.
+	currencySQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "currency", "d", "currency", arg)
 	if err != nil {
 		return nil, err
 	}
@@ -357,7 +362,7 @@ func readWeekDeals(ctx context.Context, tx pgx.Tx, userID ids.UUID, start, end t
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		WITH closed AS (
 			SELECT d.id, d.name, d.status AS outcome, NULL::text AS to_stage,
-			       %[6]s, d.currency, d.closed_at AS at
+			       %[6]s AS amount_minor, %[8]s AS currency, d.closed_at AS at
 			  FROM deal d
 			 WHERE d.status IN ('won', 'lost')
 			   AND d.closed_at >= $%[1]d AND d.closed_at < $%[2]d
@@ -384,7 +389,7 @@ func readWeekDeals(ctx context.Context, tx pgx.Tx, userID ids.UUID, start, end t
 		  FROM (SELECT * FROM closed UNION ALL SELECT * FROM moved) lines
 		 ORDER BY (outcome = 'moved'), at DESC, id
 		 LIMIT $%[4]d`,
-		startPos, endPos, userPos, capPos, dealScope, amountSQL, stageName), args...)
+		startPos, endPos, userPos, capPos, dealScope, amountSQL, stageName, currencySQL), args...)
 	if err != nil {
 		return nil, fmt.Errorf("weekly: reading the week's deals: %w", err)
 	}
@@ -413,10 +418,13 @@ func readWeekDeals(ctx context.Context, tx pgx.Tx, userID ids.UUID, start, end t
 func insertDealLines(ctx context.Context, tx pgx.Tx, reviewID ids.UUID, lines []DealLine) error {
 	for _, line := range lines {
 		// Money is a pair or it is absent — the CHECK says so, and a bare
-		// amount is a number nobody can read.
+		// amount is a number nobody can read. A masked currency drops both.
+		amount := line.AmountMinor
 		var currency *string
-		if line.AmountMinor != nil && line.Currency != "" {
+		if amount != nil && line.Currency != "" {
 			currency = &line.Currency
+		} else {
+			amount = nil
 		}
 		var toStage *string
 		if line.ToStageLabel != "" {
@@ -427,7 +435,7 @@ func insertDealLines(ctx context.Context, tx pgx.Tx, reviewID ids.UUID, lines []
 			    outcome, to_stage_label, amount_minor_at_close, currency_at_close, occurred_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 			reviewID, line.DealID, line.Label, line.Outcome, toStage,
-			line.AmountMinor, currency, line.OccurredAt); err != nil {
+			amount, currency, line.OccurredAt); err != nil {
 			return fmt.Errorf("weekly: freezing a deal line: %w", err)
 		}
 	}

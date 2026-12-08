@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // zaloRow selects the Zalo connections, each of which names its OA. The provider
@@ -39,6 +40,10 @@ type ZaloOAConnection struct {
 	OAID        string
 	AppID       string
 	DisplayName string
+	// OAName is the name Zalo answered for the OA when a connect checked its
+	// tokens. Margince keeps no copy, so no column fills it and a read leaves
+	// it empty.
+	OAName      string `db:"-"`
 	Status      string
 	ConnectedAt time.Time
 	// SeatID is the seat the OA's messages file through. ReaderTeam reads them,
@@ -74,7 +79,7 @@ type zaloSecrets struct {
 
 func scanZaloConnection(r pgx.Row) (ZaloOAConnection, error) {
 	var c ZaloOAConnection
-	err := r.Scan(&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility, &c.CaptureEnabled, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
+	err := r.Scan(append([]any{&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, c.scanTargets()...)...)
 	return c, err
 }
 
@@ -93,34 +98,70 @@ func zaloAuditImage(c ZaloOAConnection) map[string]any {
 	}
 }
 
-// ConnectZaloOA seals the OA's secrets and writes its live row, its seat and its
-// audit row. The pasted access token is treated as already due, so the first
-// renewal replaces the pair with one whose expiry Zalo stated.
+// ConnectZaloOA checks the pasted grant with Zalo, then seals the OA's secrets
+// and writes its live row, its seat and its audit row. Zalo spends the pasted
+// refresh token in the check. So every refusal Margince can decide comes
+// before it, and the renewed pair is what is sealed.
 func (s *ChannelStore) ConnectZaloOA(ctx context.Context, req ConnectZaloOARequest) (ZaloOAConnection, error) {
-	//nolint:gosec // G117: the pair is sealed in the vault, never logged or returned
-	tokens, err := json.Marshal(zaloTokens{AccessToken: req.AccessToken, RefreshToken: req.RefreshToken, ExpiresAt: time.Now().UTC()})
-	if err != nil {
-		return ZaloOAConnection{}, fmt.Errorf("capture: encoding the zalo tokens: %w", err)
-	}
-	secrets, err := json.Marshal(zaloSecrets{AppSecret: req.AppSecret, OASecretKey: req.OASecretKey})
-	if err != nil {
-		return ZaloOAConnection{}, fmt.Errorf("capture: encoding the zalo webhook secrets: %w", err)
-	}
-	var out ZaloOAConnection
-	err = s.connectChatAccount(ctx, chatAccount{
+	account := chatAccount{
 		Provider: zalo.Provider, Account: req.OAID, Channel: req.AppID, Label: req.DisplayName,
-		ReaderTeam: req.ReaderTeam, Token: string(tokens), Events: string(secrets), Noun: "Official Account",
+		ReaderTeam: req.ReaderTeam, Noun: "Official Account",
 		Required: map[string]string{
 			"the Official Account id": req.OAID, "the app id": req.AppID, "the display name": req.DisplayName,
-			"the app secret": req.AppSecret, "the OA secret key": req.OASecretKey,
-			"the access token": req.AccessToken, "the refresh token": req.RefreshToken,
+			filledAppSecret: req.AppSecret, filledOASecretKey: req.OASecretKey,
+			filledAccessToken: req.AccessToken, filledRefreshToken: req.RefreshToken,
 		},
-	}, func(tx pgx.Tx, id ids.UUID) (map[string]any, error) {
-		var err error
-		out, err = readZaloOA(ctx, tx, id)
-		return zaloAuditImage(out), err
+	}
+	if err := s.refuseBeforeZalo(ctx, account); err != nil {
+		return ZaloOAConnection{}, err
+	}
+	tokens, oa, err := s.checkZaloGrant(ctx, zaloGrant{
+		App: zalo.App{ID: req.AppID, Secret: req.AppSecret}, OAID: req.OAID, AccessToken: req.AccessToken, RefreshToken: req.RefreshToken,
 	})
-	return out, err
+	if err != nil {
+		return ZaloOAConnection{}, err
+	}
+	var out ZaloOAConnection
+	err = s.saveRenewedZaloPair(ctx, func(ctx context.Context) error {
+		sealedTokens, err := json.Marshal(tokens) //nolint:gosec // G117: the pair is sealed in the vault, never logged or returned
+		if err != nil {
+			return fmt.Errorf("capture: encoding the zalo tokens: %w", err)
+		}
+		secrets, err := json.Marshal(zaloSecrets{AppSecret: req.AppSecret, OASecretKey: req.OASecretKey})
+		if err != nil {
+			return fmt.Errorf("capture: encoding the zalo webhook secrets: %w", err)
+		}
+		account.Token, account.Events = string(sealedTokens), string(secrets)
+		return s.connectChatAccount(ctx, account, func(tx pgx.Tx, id ids.UUID) (map[string]any, error) {
+			var err error
+			out, err = readZaloOA(ctx, tx, id)
+			return zaloAuditImage(out), err
+		})
+	})
+	if err != nil {
+		return ZaloOAConnection{}, err
+	}
+	out.OAName = oa.Name
+	return out, nil
+}
+
+// refuseBeforeZalo answers what Margince decides on its own, so such a refusal
+// leaves the pasted refresh token unspent. The connect itself still enforces
+// each rule, since another connect can land in between.
+func (s *ChannelStore) refuseBeforeZalo(ctx context.Context, account chatAccount) error {
+	if err := requireBusinessAdmin(ctx, principal.ActionCreate); err != nil {
+		return err
+	}
+	if err := account.validate(); err != nil {
+		return err
+	}
+	if err := s.requireZaloWiring(); err != nil {
+		return err
+	}
+	if err := s.refuseLiveAccount(ctx, account); err != nil {
+		return err
+	}
+	return s.rehearseChatSeat(ctx, account)
 }
 
 // ListZaloOAConnections returns the live Official Accounts, newest first.

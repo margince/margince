@@ -32,7 +32,7 @@ func maskedActor(masks ...principal.FieldMask) context.Context {
 // nothing for the guard being there.
 func TestMaskedColumnSQLIsTheBareColumnWithoutAMask(t *testing.T) {
 	t.Parallel()
-	got, err := auth.MaskedColumnSQL(maskedActor(), "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
+	got, err := auth.MaskedColumnSQL(maskedActor(), nil, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
 	}
@@ -49,7 +49,7 @@ func TestMaskedColumnSQLNullsEveryRowUnderAnAlwaysMask(t *testing.T) {
 	ctx := maskedActor(principal.FieldMask{
 		Object: "deal", Field: "amount_minor", Condition: principal.MaskAlways,
 	})
-	got, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
+	got, err := auth.MaskedColumnSQL(ctx, nil, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestMaskedColumnSQLNullsOnlyTheUnwritableRowsUnderAConditionedMask(t *testi
 	ctx := maskedActor(principal.FieldMask{
 		Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority,
 	})
-	got, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
+	got, err := auth.MaskedColumnSQL(ctx, nil, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
 	}
@@ -96,7 +96,7 @@ func TestMaskedColumnSQLWithholdsEverywhereWhenTheUpdateVerbIsGone(t *testing.T)
 			}},
 		},
 	})
-	got, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
+	got, err := auth.MaskedColumnSQL(ctx, nil, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
 	}
@@ -114,7 +114,7 @@ func TestMaskedColumnSQLMasksTheBaseColumnUnderTheFieldsMask(t *testing.T) {
 	ctx := maskedActor(principal.FieldMask{
 		Object: "deal", Field: "amount_minor", Condition: principal.MaskAlways,
 	})
-	got, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor_base",
+	got, err := auth.MaskedColumnSQL(ctx, nil, "deal", "amount_minor", "d", "amount_minor_base",
 		func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
@@ -139,7 +139,7 @@ func TestMaskedExpressionSQLGuardsARenderedValueByItsRow(t *testing.T) {
 	ctx := maskedActor(principal.FieldMask{
 		Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority,
 	})
-	got, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d", fold, func(any) int { return 1 })
+	got, err := auth.MaskedExpressionSQL(ctx, nil, "deal", "amount_minor", "d", fold, func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedExpressionSQL: %v", err)
 	}
@@ -159,7 +159,7 @@ func TestMaskedExpressionSQLGuardsARenderedValueByItsRow(t *testing.T) {
 func TestMaskedExpressionSQLIsTheBareExpressionWithoutAMask(t *testing.T) {
 	t.Parallel()
 	const fold = "sum(d.amount_minor_base)"
-	got, err := auth.MaskedExpressionSQL(maskedActor(), "deal", "amount_minor", "d", fold, func(any) int { return 1 })
+	got, err := auth.MaskedExpressionSQL(maskedActor(), nil, "deal", "amount_minor", "d", fold, func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedExpressionSQL: %v", err)
 	}
@@ -184,7 +184,7 @@ func TestMaskedColumnSQLWithholdsWhereWriteAuthorityCannotBeAnswered(t *testing.
 			}},
 		},
 	})
-	got, err := auth.MaskedColumnSQL(ctx, "product", "unit_price_minor", "p", "unit_price_minor",
+	got, err := auth.MaskedColumnSQL(ctx, nil, "product", "unit_price_minor", "p", "unit_price_minor",
 		func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
@@ -261,7 +261,7 @@ func TestTheSQLArmsMatchTheGroupAMaskWithholds(t *testing.T) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 
-	_, masked, err := auth.MaskExcludedClause(ctx, fieldmask.Deal, "amount_minor", "d", arg)
+	_, masked, err := auth.MaskExcludedClause(ctx, nil, fieldmask.Deal, "amount_minor", "d", arg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,5 +319,53 @@ func TestTheMaskQuestionRefusesWhenNobodyIsAsking(t *testing.T) {
 	if _, err := auth.MasksAnyRowOf(context.Background(), fieldmask.Deal, "amount_minor"); err == nil {
 		t.Error("the mask question answered a context with no actor — every caller reads that " +
 			"answer as \"nothing is withheld\"")
+	}
+}
+
+// A base value is computed from the amount and the currency. A mask on the
+// currency alone withholds it, and the amount beside it stays readable.
+func TestMaskedDerivedSQLWithholdsTheBaseValueUnderACurrencyMask(t *testing.T) {
+	t.Parallel()
+	ctx := maskedActor(principal.FieldMask{Object: "deal", Field: "currency", Condition: principal.MaskAlways})
+	arg := func(any) int { return 1 }
+	base, err := auth.MaskedDerivedSQL(ctx, nil, "deal", "amount_minor_base", "d", "d.amount_minor_base", arg)
+	if err != nil {
+		t.Fatalf("MaskedDerivedSQL: %v", err)
+	}
+	if !strings.HasPrefix(base, "CASE WHEN FALSE THEN d.amount_minor_base") {
+		t.Errorf("MaskedDerivedSQL = %q, want the base value withheld on every row", base)
+	}
+	amount, err := auth.MaskedExpressionSQL(ctx, nil, "deal", "amount_minor", "d", "d.amount_minor", arg)
+	if err != nil {
+		t.Fatalf("MaskedExpressionSQL: %v", err)
+	}
+	if amount != "d.amount_minor" {
+		t.Errorf("MaskedExpressionSQL = %q, want the amount a currency mask leaves readable", amount)
+	}
+	clause, masked, err := auth.MaskDerivedExcludedClause(ctx, nil, "deal", "amount_minor_base", "d", arg)
+	if err != nil || !masked || clause != "FALSE" {
+		t.Errorf("MaskDerivedExcludedClause = (%q, %v, %v), want every row left out", clause, masked, err)
+	}
+}
+
+// With no mask on any input the value goes out as itself.
+func TestMaskedDerivedSQLIsTheBareValueWithoutAMask(t *testing.T) {
+	t.Parallel()
+	got, err := auth.MaskedDerivedSQL(maskedActor(), nil, "deal", "amount_minor_base", "d", "d.amount_minor_base", func(any) int { return 1 })
+	if err != nil || got != "d.amount_minor_base" {
+		t.Errorf("MaskedDerivedSQL = (%q, %v), want the bare value", got, err)
+	}
+}
+
+// A column computed from no maskable field has no inputs to ask, so the call
+// is refused rather than answered as unmasked.
+func TestMaskedDerivedSQLRefusesAColumnWithNoInputs(t *testing.T) {
+	t.Parallel()
+	ctx := maskedActor(principal.FieldMask{Object: "deal", Field: "amount_minor", Condition: principal.MaskAlways})
+	if got, err := auth.MaskedDerivedSQL(ctx, nil, "deal", "amount_minor", "d", "d.amount_minor", func(any) int { return 1 }); err == nil {
+		t.Errorf("MaskedDerivedSQL = %q, want a refusal for a column fieldmask derives from nothing", got)
+	}
+	if _, _, err := auth.MaskDerivedExcludedClause(ctx, nil, "deal", "name", "d", func(any) int { return 1 }); err == nil {
+		t.Error("MaskDerivedExcludedClause answered for a column fieldmask derives from nothing")
 	}
 }

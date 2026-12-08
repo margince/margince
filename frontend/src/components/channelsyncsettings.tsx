@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { Button, Disclosure, Modal } from "../design-system/atoms";
+import { Button, Checkbox, Disclosure, Modal } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { Heading } from "../design-system/heading";
 import { Select } from "../design-system/select";
@@ -14,6 +14,7 @@ import { Switch } from "../design-system/switch";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { problemMessageOf, unwrap } from "../lib/problem";
+import { ChannelConversationPicker } from "./channelconversationpicker";
 import { ChannelDeliveryRecovery } from "./channeldeliveryreview";
 import { ChannelHistoryProfile } from "./channelhistoryprofile";
 import { isVerbosity, type Verbosity } from "./channellinkdialog";
@@ -147,11 +148,21 @@ export function ChannelSyncSettings({
           </Disclosure>
         )}
         <VerbositySetting
+          verbosity={channel.verbosity}
+          pendingVerbosity={
+            mutation.isPending ? mutation.variables.body.verbosity : undefined
+          }
+          canEdit={!paused}
+          busy={mutation.isPending}
+          onChange={(verbosity) => patch({ verbosity })}
+        />
+        <ConversationSetting
+          channel={channel}
           recordType={recordType}
           recordId={recordId}
-          verbosity={channel.verbosity}
           canEdit={!paused}
-          onSaved={onSaved}
+          busy={mutation.isPending}
+          onChoose={(root) => patch({ root_id: root })}
         />
         {children}
         {mutation.isError && (
@@ -169,74 +180,134 @@ export function ChannelSyncSettings({
   );
 }
 
+// The posting level writes through the dialog's one PATCH, so it carries the
+// replaced-link guard, holds Close while pending and says Saved like the switches.
 function VerbositySetting({
-  recordType,
-  recordId,
   verbosity,
+  pendingVerbosity,
   canEdit,
-  onSaved,
+  busy,
+  onChange,
 }: Readonly<{
-  recordType: Kind;
-  recordId: string;
   verbosity: Verbosity;
+  pendingVerbosity: Verbosity | undefined;
   canEdit: boolean;
-  onSaved: () => void;
+  busy: boolean;
+  onChange: (next: Verbosity) => void;
 }>) {
   const t = useT();
-  const change = useMutation({
-    mutationFn: async (next: Verbosity) =>
-      unwrap(
-        await api.PATCH("/channel-links/{record_type}/{id}", {
-          params: { path: { record_type: recordType, id: recordId } },
-          body: { verbosity: next },
-        }),
-        t,
-      ),
-    onSuccess: onSaved,
-  });
   return (
-    <>
-      <SettingList>
-        <SettingRow
-          label={t("channelLink.verbosity")}
-          description={t("channelLink.verbosityHint")}
-          control={(control) => (
-            <Select
-              {...control}
-              options={[
-                ...(verbosity === "everything" || verbosity === "milestones"
-                  ? [
-                      {
-                        value: verbosity,
-                        label: t(`channelLink.verbosity.${verbosity}`),
-                      },
-                    ]
-                  : []),
-                {
-                  value: "important",
-                  label: t("channelLink.verbosity.important"),
-                },
-                { value: "silent", label: t("channelLink.verbosity.silent") },
-              ]}
-              value={change.isPending ? change.variables : verbosity}
-              disabled={!canEdit}
-              aria-busy={change.isPending}
-              onChange={(value) => {
-                if (isVerbosity(value)) change.mutate(value);
-              }}
-            />
-          )}
-        />
-      </SettingList>
-      {change.isError && (
-        <Callout
-          tone="danger"
-          kind="outcome"
-          title={t("channelLink.verbosityFailed")}
-        >
-          {problemMessageOf(change.error, t)}
-        </Callout>
-      )}
-    </>
+    <SettingList>
+      <SettingRow
+        label={t("channelLink.verbosity")}
+        description={t("channelLink.verbosityHint")}
+        control={(control) => (
+          <Select
+            {...control}
+            options={[
+              ...(verbosity === "everything" || verbosity === "milestones"
+                ? [
+                    {
+                      value: verbosity,
+                      label: t(`channelLink.verbosity.${verbosity}`),
+                    },
+                  ]
+                : []),
+              {
+                value: "important",
+                label: t("channelLink.verbosity.important"),
+              },
+              { value: "silent", label: t("channelLink.verbosity.silent") },
+            ]}
+            value={pendingVerbosity ?? verbosity}
+            disabled={!canEdit || busy}
+            aria-busy={pendingVerbosity !== undefined}
+            onChange={(value) => {
+              if (isVerbosity(value)) onChange(value);
+            }}
+          />
+        )}
+      />
+    </SettingList>
+  );
+}
+
+// A whole-channel link may narrow to one conversation, once, when it was made
+// through a chat that reads single conversations: the server's native_identity.
+function ConversationSetting({
+  channel,
+  recordType,
+  recordId,
+  canEdit,
+  busy,
+  onChoose,
+}: Readonly<{
+  channel: Link;
+  recordType: Kind;
+  recordId: string;
+  canEdit: boolean;
+  busy: boolean;
+  onChoose: (root: string) => void;
+}>) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [root, setRoot] = useState("");
+  const chosen = Boolean(channel.root_id);
+  if (!chosen && !channel.native_identity) return null;
+  const choosing = !chosen && canEdit;
+  return (
+    <SettingList>
+      <SettingRow
+        label={t("channelLink.conversation")}
+        description={t(
+          chosen
+            ? "channelLink.conversationChosen"
+            : "channelLink.conversationHint",
+        )}
+        value={
+          choosing
+            ? undefined
+            : t(
+                chosen
+                  ? "channelLink.oneConversation"
+                  : "channelLink.wholeChannel",
+              )
+        }
+        layout={choosing ? "stack" : "inline"}
+        control={
+          choosing && (
+            <div className="form-stack">
+              <Checkbox
+                label={t("channelLink.followOne")}
+                checked={open}
+                onChange={(event) => {
+                  setOpen(event.target.checked);
+                  setRoot("");
+                }}
+              />
+              {open && (
+                <>
+                  <ChannelConversationPicker
+                    provider={channel.provider}
+                    recordType={recordType}
+                    recordId={recordId}
+                    channel={channel.channel_slug}
+                    value={root}
+                    onChange={setRoot}
+                  />
+                  <Button
+                    disabled={!root}
+                    pending={busy}
+                    onClick={() => onChoose(root)}
+                  >
+                    {t("channelLink.followConversation")}
+                  </Button>
+                </>
+              )}
+            </div>
+          )
+        }
+      />
+    </SettingList>
   );
 }

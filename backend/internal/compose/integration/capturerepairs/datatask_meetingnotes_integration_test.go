@@ -41,6 +41,7 @@ func storedAutomaticNotes(t *testing.T, e *integration.Env, status string) (ids.
 }
 
 func TestStoredAutomaticNotesRecordTheMeetingWithoutReplacingAnOutcome(t *testing.T) {
+	t.Parallel()
 	for _, status := range []string{"booked", "held", "canceled", "no_show"} {
 		t.Run(status, func(t *testing.T) {
 			e := integration.Setup(t)
@@ -92,6 +93,7 @@ func TestStoredAutomaticNotesRecordTheMeetingWithoutReplacingAnOutcome(t *testin
 }
 
 func TestStoredNotesRepairRollsBackAndSkipsUntrustedOrImmutableRecords(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	meeting, transcript := storedAutomaticNotes(t, e, "booked")
@@ -113,14 +115,16 @@ func TestStoredNotesRepairRollsBackAndSkipsUntrustedOrImmutableRecords(t *testin
 	}
 	task := activities.MeetingNotesDataTask(e.Activities)
 	original := task.Steps[0].Batch
+	interrupted := false
 	task.Steps[0].Batch = func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
 		out, err := original(ctx, tx, in)
 		if err != nil {
 			return out, err
 		}
+		interrupted = true
 		return out, errors.New("interrupt after connecting notes")
 	}
-	e.RunDataTask(ctx, t, task)
+	e.RunDataTaskUntil(ctx, t, task, func() bool { return interrupted })
 	if got := e.WsCount(t, `SELECT count(*) FROM activity WHERE id=$1 AND source_activity_id IS NULL`, transcript); got != 1 {
 		t.Fatal("connection escaped rollback")
 	}

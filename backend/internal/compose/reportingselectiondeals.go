@@ -38,7 +38,7 @@ func reportingDealPopulationSQL(ctx context.Context, tx pgx.Tx, frame crmcontrac
 	if err != nil {
 		return "", false, err
 	}
-	fieldScope, withheld, err := reportingFieldScope(ctx, string(recordTypeDeal), "t", fields, b)
+	fieldScope, withheld, err := reportingFieldScope(ctx, tx, string(recordTypeDeal), "t", fields, b)
 	if err != nil {
 		return "", false, err
 	}

@@ -42,7 +42,7 @@
   transition: background var(--dur-state) ease;
 }
 
-.ob-live-card-head:hover {
+.ob-live-card-head:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
 }
 

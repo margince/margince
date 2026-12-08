@@ -376,38 +376,55 @@ describe("ChannelPanel", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("creates a channel and names the invited members without a chat account", async () => {
-    const writes = stubServer({ state: "none" }, () =>
-      jsonResponse(
-        {
-          state: "linked",
-          link,
-          invites: {
-            invited: 3,
-            not_in_chat: 2,
-            not_added: 1,
-            skipped_over_cap: 0,
+  it.each([
+    ["has no chat account", "not_in_chat", "channelLink.notInChat_one"],
+    [
+      "is outside the app audience",
+      "not_in_audience",
+      "channelLink.notInAudience_one",
+    ],
+    ["was not added", "not_added", "channelLink.notAdded_one"],
+  ] as const)(
+    "creates a channel and says the owner %s and was not made a channel owner",
+    async (_, field, line) => {
+      const writes = stubServer({ state: "none" }, () =>
+        jsonResponse(
+          {
+            state: "linked",
+            link,
+            invites: {
+              invited: 1,
+              not_in_chat: 0,
+              not_in_audience: 0,
+              not_added: 0,
+              skipped_over_cap: 0,
+              [field]: 1,
+              owner: "refused",
+            },
           },
-        },
-        201,
-      ),
-    );
-    const user = userEvent.setup();
-    renderPanel();
-    await user.click(
-      await screen.findByRole("button", {
-        name: englishCopy["channelLink.create"],
-      }),
-    );
-    expect(
-      await screen.findByText(
-        "2 invited members have no chat account. 1 invited member was not added. Check the app’s audience in Dispact.",
-      ),
-    ).toBeInTheDocument();
-    expect(writes).toEqual([
-      { method: "POST", body: { mode: "create", provider: "dispact" } },
-    ]);
-  });
+          201,
+        ),
+      );
+      const user = userEvent.setup();
+      renderPanel();
+      await user.click(
+        await screen.findByRole("button", {
+          name: englishCopy["channelLink.create"],
+        }),
+      );
+      expect(
+        await screen.findByText(
+          [
+            englishCopy[line].replace("{count}", "1"),
+            englishCopy["channelLink.ownerRefused"],
+          ].join(" "),
+        ),
+      ).toBeInTheDocument();
+      expect(writes).toEqual([
+        { method: "POST", body: { mode: "create", provider: "dispact" } },
+      ]);
+    },
+  );
 
   it("links an existing channel picked from the ones the bot is in, with the history summary asked for by default", async () => {
     const writes = stubServer({ state: "none" }, () =>
@@ -496,6 +513,30 @@ describe("ChannelPanel", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the audience setting when the chat leaves the member creating a channel out", async () => {
+    stubServer({ state: "none" }, () =>
+      jsonResponse(
+        {
+          code: "channel_member_not_in_app_audience",
+          detail: "outside the app audience",
+        },
+        409,
+      ),
+    );
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["channelLink.create"],
+      }),
+    );
+    expect(
+      await screen.findByText(
+        englishCopy["channelLink.refused.memberNotInAppAudience"],
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("tells the rep to rename the record when the chat refuses the channel name", async () => {
     stubServer({ state: "none" }, () =>
       jsonResponse(
@@ -514,6 +555,29 @@ describe("ChannelPanel", () => {
       await screen.findByText(englishCopy["channelLink.refused.nameRefused"]),
     ).toBeInTheDocument();
     expect(screen.queryByText(/try again/)).not.toBeInTheDocument();
+  });
+
+  it("offers to link the existing channel when a channel already holds the name", async () => {
+    stubServer({ state: "none" }, () =>
+      jsonResponse({ code: "channel_name_taken", detail: "name taken" }, 409),
+    );
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["channelLink.create"],
+      }),
+    );
+    expect(
+      await screen.findByText(englishCopy["channelLink.refused.nameTaken"]),
+    ).toBeInTheDocument();
+    const refusal = await screen.findByRole("alert");
+    await user.click(
+      within(refusal).getByRole("button", {
+        name: englishCopy["channelLink.linkExisting"],
+      }),
+    );
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("changes how much Margince posts into a linked channel", async () => {
@@ -539,7 +603,10 @@ describe("ChannelPanel", () => {
     );
     await waitFor(() =>
       expect(writes).toEqual([
-        { method: "PATCH", body: { verbosity: "silent" } },
+        {
+          method: "PATCH",
+          body: { verbosity: "silent", expected_link_id: link.id },
+        },
       ]),
     );
     await waitFor(() =>

@@ -17,6 +17,7 @@ import { formatDayMonth } from "../../format/format";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
+import { setAsideSnooze, useSetAsideWords } from "../../lib/setasidewords";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
   hasMoveControl,
@@ -106,6 +107,7 @@ export function DealStatusCardPanel({
   renderFocus,
   onOpenEmail,
   more,
+  viewOnly = false,
 }: Readonly<{
   deal: DealRef;
   // The card drawn by the page that holds the ladder's write path and the
@@ -116,6 +118,9 @@ export function DealStatusCardPanel({
   onOpenEmail?: (activityId: string) => void;
   // The other open tasks, beside the step's verbs.
   more?: FocusMore;
+  // Whether this reader may not change the deal: its set-aside then says it
+  // hides the move for them alone.
+  viewOnly?: boolean;
 }>) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -134,7 +139,7 @@ export function DealStatusCardPanel({
       queryClient.setQueryData(["deal-status", deal.id], data),
   });
   const card = status.data?.story ? status.data : undefined;
-  const move = useDealMoveFocus(deal.id, card, onOpenEmail);
+  const move = useDealMoveFocus(deal.id, card, viewOnly, onOpenEmail);
   // `story` is required on the wire, so a loaded card without one is not the
   // shape the contract promises; saying so beats a verdict nobody reached.
   const head = card
@@ -403,12 +408,14 @@ function verdictLabel(
 function useDealMoveFocus(
   dealId: string,
   card: DealStatusCard | undefined,
+  viewOnly: boolean,
   onOpenEmail?: (activityId: string) => void,
 ): DealMoveFocus & Readonly<{ failure?: Error | null }> {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const notNow = useDealMoveSetAside(dealId);
+  const setAside = useSetAsideWords(viewOnly);
   const move = card?.next;
   if (!card || !move) {
     return { about: [], failure: notNow.failure };
@@ -438,9 +445,7 @@ function useDealMoveFocus(
       title: words.title,
       sub: words.why,
       ...(move.blocked_reason ? {} : dealMoveVerbs(dealId, card, move)),
-      snooze: snooze
-        ? { onSnooze: snooze.onDefer, pending: snooze.pending }
-        : undefined,
+      snooze: setAsideSnooze(snooze, setAside),
     },
     statement: move.blocked_reason,
     about: [source, ...move.evidence.map((row) => row.activity_id)],

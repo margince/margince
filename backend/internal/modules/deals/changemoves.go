@@ -37,13 +37,13 @@ var valueKinds = []string{
 // and that currency. The value is NULL when the change cannot be valued, or
 // the reader's mask withholds the amount. It reads the stage history row of
 // the change as h.
-func changeMovedSQL(ctx context.Context, arg func(any) int) (moved, currency string, err error) {
+func changeMovedSQL(ctx context.Context, tx pgx.Tx, arg func(any) int) (moved, currency string, err error) {
 	var amounts [4]string
 	for i, expr := range []string{
 		"(a.before->>'amount_minor')::bigint", "(a.after->>'amount_minor')::bigint",
 		"h.amount_minor_at_change", "(a.evidence->>'" + valuedAmountKey + "')::bigint",
 	} {
-		if amounts[i], err = auth.MaskedExpressionSQL(ctx, maskObject, "amount_minor", "d", expr, arg); err != nil {
+		if amounts[i], err = auth.MaskedExpressionSQL(ctx, tx, maskObject, "amount_minor", "d", expr, arg); err != nil {
 			return "", "", err
 		}
 	}
@@ -130,7 +130,7 @@ type groupMoves struct {
 func teamMoves(ctx context.Context, tx pgx.Tx, rates *FXRates, where func(arg func(any) int) (string, error)) (map[groupKey]groupMoves, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	moved, currency, err := changeMovedSQL(ctx, arg)
+	moved, currency, err := changeMovedSQL(ctx, tx, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -244,7 +244,7 @@ func rowMoves(
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	moved, currency, err := changeMovedSQL(ctx, arg)
+	moved, currency, err := changeMovedSQL(ctx, tx, arg)
 	if err != nil {
 		return nil, err
 	}

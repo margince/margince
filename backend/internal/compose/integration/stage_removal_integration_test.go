@@ -29,6 +29,7 @@ type configuredStage struct {
 }
 
 func TestStageRemovalRefusesWhileDealsSitOnIt(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	apptest.BootstrapWorkspaceSession(t, e, "Stage RM", "stage-rm@fable.test", "Admin")
 	seeded := apptest.DiscoverSeededPipeline(t, e)
@@ -69,9 +70,9 @@ func TestStageRemovalRefusesWhileDealsSitOnIt(t *testing.T) {
 	if status := e.Call(t, "GET", "/v1/stages/"+empty.ID, nil, nil, nil); status != http.StatusOK {
 		t.Fatalf("reading the removed stage → %d, want 200 — the stage-change history references it", status)
 	}
-	// And it is gone from the pipeline: a second removal has nothing live to remove.
-	if status := e.Call(t, "DELETE", "/v1/stages/"+empty.ID, nil, nil, nil); status != http.StatusNotFound {
-		t.Fatalf("removing an already-removed stage → %d, want 404", status)
+	// A second removal is a no-op that answers as the first did.
+	if status := e.Call(t, "DELETE", "/v1/stages/"+empty.ID, nil, nil, nil); status != http.StatusNoContent {
+		t.Fatalf("removing an already-removed stage → %d, want 204", status)
 	}
 
 	// Once the deal moves, the guard lifts.
@@ -98,6 +99,7 @@ func TestStageRemovalRefusesWhileDealsSitOnIt(t *testing.T) {
 }
 
 func TestStageRemovalTakesTheVersionGuard(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	apptest.BootstrapWorkspaceSession(t, e, "Stage RM Ver", "stage-rm-ver@fable.test", "Admin")
 	seeded := apptest.DiscoverSeededPipeline(t, e)
@@ -122,6 +124,7 @@ func TestStageRemovalTakesTheVersionGuard(t *testing.T) {
 // removal renumbered, and a removal that moves nothing must not publish a
 // reorder that did not happen.
 func TestStageRemovalRenumbersWhateverLayoutItFinds(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	apptest.BootstrapWorkspaceSession(t, e, "Stage RM Gap", "stage-rm-gap@fable.test", "Admin")
 

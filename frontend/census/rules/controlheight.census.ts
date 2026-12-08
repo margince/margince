@@ -236,8 +236,8 @@ export const ACCEPTED = new Map<string, string>([
       "thing in a row rather than a list of today's verb groups",
   ],
   [
-    ".co-lead .panel-head .btn",
-    "the needs-you panel's head link takes the coarse-pointer 44px floor " +
+    ".co-tasklist .panel-head .btn",
+    "the Tasks list's head link takes the coarse-pointer 44px floor " +
       "every Button gets, which the link variant otherwise drops",
   ],
   [

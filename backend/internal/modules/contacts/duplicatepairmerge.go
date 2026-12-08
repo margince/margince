@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/recordmerge"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // MergeWriters says which records of one merge the caller may change: the
@@ -31,6 +32,23 @@ func MayMergePair(writers MergeWriters, filed bool) bool {
 
 // PairWriters says which ends of a filed pair the caller may change.
 type PairWriters struct{ Left, Right bool }
+
+// readSeat says the caller holds a read seat. The HTTP clamp refuses such a
+// seat every write. The pair decision and its flags refuse it too, so they agree.
+// It compares against SeatRead, as auth's write arm does. A principal with no
+// seat keeps its authority.
+func readSeat(ctx context.Context) bool {
+	actor, ok := principal.Actor(ctx)
+	return ok && actor.SeatType == principal.SeatRead
+}
+
+// MayDecidePair is who may mark a filed pair "not duplicates", or undo that:
+// write authority over either end. The verdict changes neither record, and a
+// caller who may give their own record away by merging may also say it is no
+// duplicate.
+func MayDecidePair(writers PairWriters) bool {
+	return writers.Left || writers.Right
+}
 
 // MergeOffer is what a reader of a filed pair may merge. Keep names the one
 // record that must survive when only one direction is admitted.

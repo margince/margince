@@ -46,6 +46,9 @@ var publicRequests = map[string]map[string]bool{
 	"/v1/channel-events/teams/bot":         {http.MethodPost: true},
 	"/v1/channel-events/teams/graph":       {http.MethodPost: true},
 	"/v1/channel-providers/slack/callback": {http.MethodGet: true},
+	// Meta's Embedded Signup returns here: the signed state, its nonce cookie
+	// and the admin's live rights authorize the code exchange.
+	"/v1/channel-connections/whatsapp/signup/callback": {http.MethodGet: true},
 	// Zalo's push receiver: the X-ZEvent-Signature MAC with the sealed OA secret
 	// key is the credential, and the handler checks it before reading anything.
 	"/v1/channel-events/zalo-oa": {http.MethodPost: true},
@@ -190,7 +193,7 @@ func (h Handlers) Middleware(next http.Handler) http.Handler {
 			// Sign-in stays open while locked, so a seat can reach the screen that
 			// says so. A chat notice only records a channel that is gone, and its
 			// pull waits for the paused worker. The anonymous booking surface is
-			// work, and stops.
+			// work, and stops; a recipient's preference centre is owed and stays.
 			if strings.HasPrefix(r.URL.Path, publicBookingPrefix) {
 				if err := h.refuseWhenLocked(ctx, r); err != nil {
 					httperr.Write(w, r, err)

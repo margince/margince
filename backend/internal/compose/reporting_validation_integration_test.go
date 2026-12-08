@@ -11,11 +11,13 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/agents"
+	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestReportingRejectsInvalidDefinitionsWithoutSavingPartialReports(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	cases := []struct {
 		name   string
@@ -59,13 +61,14 @@ func TestReportingRejectsInvalidDefinitionsWithoutSavingPartialReports(t *testin
 			requireRefusedField(t, err, test.field)
 		})
 	}
-	reports, err := f.service.ListReports(f.human, nil, 100, false)
+	reports, err := f.service.ListReports(f.human, nil, 100, reporting.ReportFilter{})
 	if err != nil || len(reports.Data) != 0 {
 		t.Fatalf("invalid reports persisted: %+v %v", reports, err)
 	}
 }
 
 func TestReportingHTTPReadGrantsAreRequiredForEverySavedResource(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	actor, ok := principal.Actor(f.human)
 	if !ok {
@@ -84,6 +87,7 @@ func TestReportingHTTPReadGrantsAreRequiredForEverySavedResource(t *testing.T) {
 }
 
 func TestReportingMCPReadsShareTheSavedReportAndRejectInvalidPaging(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	input := crmcontracts.ReportingReportInput{Name: "Team review", Audience: "team", AudienceTeamId: ptrUUID(f.env.Team1), Selection: f.selection()}
 	report, err := f.service.CreateReport(f.human, input)
@@ -115,6 +119,7 @@ func TestReportingMCPReadsShareTheSavedReportAndRejectInvalidPaging(t *testing.T
 }
 
 func TestReportingHTTPMissingResourcesNeverReturnSuccessfulEmptyRecords(t *testing.T) {
+	t.Parallel()
 	f := reportingBusiness(t)
 	handler := reportingHTTPRouter(f)
 	id := ids.NewV7().String()

@@ -11,11 +11,13 @@ import { useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { worklistKey } from "../../lib/workkeys";
 import { omitted } from "./contact360";
+import { owedTasks } from "./contactpromises";
 import { nextBarChoice } from "./contacttoday";
 
-// The contact's open tasks under the Next bar, soonest due first as the 360
-// sends them, each with its Done tick. The task the bar draws is not listed
-// again, and with nothing left the card is not drawn.
+// The contact's open reminders under the Next bar, soonest due first as the
+// 360 sends them, each with its Done tick. A task a user filed is a
+// commitment, and the Commitments card lists it. The task the bar draws is
+// not listed again, and with nothing left the card is not drawn.
 
 type Contact360 = components["schemas"]["Contact360"];
 
@@ -31,7 +33,12 @@ export function ContactOpenTasks({
   const contactId = view.contact.id;
   const taskUpdate = useTaskUpdate([["contact360", contactId], worklistKey]);
   const withheld = omitted(view, "next_steps");
-  const rows = withheld ? [] : nextBarChoice(view.moment, view).rest;
+  const owed = new Set(owedTasks(view).map((task) => task.id));
+  const rows = withheld
+    ? []
+    : nextBarChoice(view.moment, view).rest.filter(
+        (task) => !owed.has(task.id),
+      );
   // Nothing left to list draws no card; Add task stays in the header and
   // the Next panel.
   if (!withheld && rows.length === 0) {

@@ -189,7 +189,9 @@ function dealSignal(view: Contact360, words: StandingWords): FocusSignal {
   const { t, locale } = words;
   const base = { key: "deal", label: t("contact.commercial.openDeal") };
   const commercial = view.commercial;
-  const deal = commercial?.deal;
+  // The first deal the Related deals card lists, so the two name one deal.
+  const related = commercial?.related_deals[0];
+  const deal = related?.deal;
   if (!commercial || !deal) {
     return {
       ...base,
@@ -206,7 +208,7 @@ function dealSignal(view: Contact360, words: StandingWords): FocusSignal {
       t("co.strip.unpriced"),
       formatMoneyCompact,
     ),
-    detail: [deal.title, dealRoleLabel(commercial.role ?? "", t)]
+    detail: [deal.title, dealRoleLabel(related?.role ?? "", t)]
       .filter(Boolean)
       .join(" · "),
   };

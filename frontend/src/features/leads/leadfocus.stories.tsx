@@ -6,6 +6,8 @@ import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
 import type { Locale } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
+import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -81,7 +83,7 @@ function Card({ record }: Readonly<{ record: Lead }>) {
 function card(
   over: Partial<Lead> = {},
   locale: Locale = "en",
-  grants = ["read", "update"],
+  grants: GrantSpec["lead"] = ["read", "update"],
 ) {
   return () => {
     installFetchStub({
@@ -114,7 +116,7 @@ export const Untouched: Story = {
   play: async ({ canvasElement }) => {
     // state: the heading names the wait, never the status word
     const heading = await within(canvasElement).findByRole("heading", {
-      name: /No first touch/,
+      name: new RegExp(englishCopy["lead.focus.noTouch"]),
     });
     await expect(heading).not.toHaveTextContent("New");
   },

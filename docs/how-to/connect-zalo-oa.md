@@ -12,16 +12,41 @@ does. The REST surface is the contract (`backend/api/crm.yaml`, `/channel-connec
 - An access token and a refresh token for the OA, from the OAuth grant.
 - A team that reads the OA's messages.
 - A credential store on this installation, because every secret is sealed in it.
-- `--public-base-url` set, so Zalo can reach `<public_base_url>/v1/channel-events/zalo-oa`.
+- `--api-base-url` or `--public-base-url` set, so Zalo can reach `<api_base_url>/v1/channel-events/zalo-oa`. Here
+  `<api_base_url>` is `--api-base-url`, or `--public-base-url` when that is unset.
 - A worker running. The API stores each message and queues its job; the worker files it and renews the tokens.
 
-## Authorize the app
+## Create the app
 
-The OA administrator must authorize the app through Zalo's OAuth flow. Follow
-[Zalo's authorization guide](https://stc-developers.zdn.vn/docs/v2/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new).
-Check the app's message-event grants and the OA's current API plan, quota and account requirements in the
-[developer console](https://developers.zalo.me/). Complete any domain verification the console requires before
-adding the public webhook. Margince does not run the OAuth grant or verify domain ownership for the operator.
+Create the app in the [developer console](https://developers.zalo.me/) and link the OA to it. Zalo's
+[setup guide](https://developers.zalo.me/docs/official-account/bat-dau/khoi-tao-ung-dung) covers each screen. Check
+the app's message-event grants and the OA's current API plan, quota and account requirements there. The app's page
+shows the app id and the app secret key.
+
+## Verify the domain and set the webhook
+
+Zalo fixes the order. It refuses a webhook URL until the app has verified the domain, and it shows the OA secret key
+only once the webhook URL is saved. So the webhook comes before the connect:
+
+1. In the app's **Domain verification**, add the host of `<api_base_url>`. Zalo offers a DNS TXT record, an
+   HTML file or a meta tag. Margince serves none of them, so whoever runs the installation adds one, then verifies in Zalo.
+2. On the app's **Webhook** page, save `<api_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
+   message events.
+3. Copy the OA secret key that the page now shows.
+
+`GET /v1/channel-connections/zalo-oa` returns this URL as `webhookUrl` before any OA is connected. Until the connect,
+there is no key to verify an event by. Zalo's registration test answers `200` and nothing of it is stored. It is the
+`user_send_text` event with the message id "This is message id" and the text "This is testing message". An empty body
+or `{}` answers `200` too. Every other event that no key signs answers `403`.
+
+## Get the tokens
+
+Margince does not run the OAuth grant. Get the pair last, right before the connect, because the connect spends the
+refresh token. In Zalo's [API Explorer](https://developers.zalo.me/tools/explorer), choose the app, **Version 4** and
+**OA Access Token**, pick the OA and allow access. The OA administrator must allow it. The page then shows the access
+token and the refresh token. Zalo's
+[authorization guide](https://developers.zalo.me/docs/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new)
+covers the grant.
 
 Obtain a fresh access and refresh token pair together. Once pasted, leave renewal to Margince. Testing the same
 refresh token in another tool spends it. Keep the app and OA secrets separate; the webhook uses the OA secret
@@ -29,18 +54,46 @@ key. Verify real signed payloads and native OA Admin replies before qualifying t
 
 ## Connect the account
 
-An admin sends `POST /v1/channel-connections/zalo-oa` with the values above, a display name and `readerTeamId`.
-The server makes no call to Zalo. It does four things in one transaction:
+An admin connects the account on the screen, as
+[Connecting WhatsApp and Zalo](../handbook/connecting-whatsapp-and-zalo.md#how-do-i-connect-a-zalo-oa) shows. The
+screen sends `POST /v1/channel-connections/zalo-oa` on the admin's behalf, so no one calls it by hand. The request
+carries the values above, a display name and `readerTeamId`, and runs at the dialog's third step, **Connect**.
+The server first answers what it can decide alone: a missing value, an OA that is already connected, a reader team
+it would refuse. Then it checks the tokens with Zalo:
 
-1. It seals the access and refresh tokens together in the credential store.
+1. It reads the OA profile with the pasted access token. An access token of another OA is refused here, before the
+   refresh token is spent. Zalo refuses an expired access token, and the check goes on to step 2.
+2. It renews the pair once with the refresh token, the app id and the app secret. Zalo spends the pasted refresh
+   token, so the renewed pair is the one sealed, with the expiry Zalo stated.
+3. It reads the OA profile with the renewed access token, so a refresh token of another OA is refused as well.
+
+A refusal names what to fix in its `code`, and saves nothing unless it is a failure while saving. The codes are
+listed in the description of `POST /v1/channel-connections/zalo-oa` in `backend/api/crm.yaml`. Get a new token pair
+after any `zalo_oa_mismatch` or `zalo_token_spent`. A `409` comes before step 1 and spends nothing, but an earlier connect of the same OA may have spent the pair.
+A connect that loses to another connect of the same OA after step 2 answers `zalo_token_spent`. The response does not say whether step 1 or step 3 found the
+mismatch, and after step 3 the renewal has used up the pasted refresh token; after a spent token it may have. A failure while saving also answers `zalo_token_spent`, though the save may have finished. Retry with a
+new pair either way: a connect that did save is refused as already connected before Zalo spends it, and a replace
+can be repeated, since a reload cannot show which secrets it saved. The OA
+secret key cannot be checked this way; signed events check it.
+
+When Zalo accepts, the server does four things in one transaction:
+
+1. It seals the renewed access and refresh tokens together in the credential store.
 2. It seals the app secret and the OA secret key together in the credential store.
-3. It makes the OA's team seat, read by the reader team and starting `held`.
+3. It makes the OA's team seat, read by the reader team and starting `held`. An OA connected before wakes its
+   earlier seat instead, which keeps its reader team and its `held` or `shared` posture.
 4. It writes one `channel_connection` row with `provider = zalo_oa`, the OA id in `account_id`, the app id in
    `channel_id` and the status `connected`, together with its audit row. The admin is the approver, so there is no
    waiting state.
 
 No secret is returned, logged or written to the audit row. Connecting an OA that already has a live connection
 answers `409`. Only a human admin can connect, list, change the visibility of or disconnect an OA.
+
+Once the connect succeeds, the dialog's last step, **Test message**, asks for a message to the OA from a personal
+Zalo account and waits for it to be filed. It reads the account's `lastReceivedAt` and `lastProcessedAt`: a new
+receipt shows as received, and as filed once `lastProcessedAt` reaches it. **Done** stays locked until then. Only
+a receipt that `lastProcessedAt` has not reached, while the account has a `lastErrorClass`, shows as not filed; a
+processed receipt shows as filed even when the account has an error class.
 
 ## Who reads the messages
 
@@ -49,19 +102,27 @@ A held seat shows its messages to the reader team only. `PATCH /v1/channel-conne
 as for a shared mailbox. Sharing needs the workspace setting `capture.shared_posture_allowed`. Messages filed before
 the change keep their audience.
 
-## Subscribe the webhook in Zalo
+## What Zalo expects of the webhook
 
-In the Zalo app, set the webhook URL to `<public_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
-message events. Zalo expects a `200` within two seconds and retries a failed delivery after 30 seconds, 5 minutes,
+Zalo expects a `200` within two seconds and retries a failed delivery after 30 seconds, 5 minutes,
 15 minutes, 30 minutes and one hour.
 
 ## What the webhook does with an event
 
-- An unsigned setup POST with an empty body or empty JSON object returns `200` without recording an event.
+- An unsigned POST with an empty body or an empty JSON object returns `200` without recording an event.
   The route checks readiness, the rate limit and the body size first.
-
-- It checks `X-ZEvent-Signature` against the OA secret key of every connected OA before it reads anything but the
-  `app_id` and `timestamp` the signature covers. An event that no key signs answers `403` and stores nothing.
+- Zalo's registration sample returns `200` without recording an event, signed or not. It is the `user_send_text`
+  event with the message id "This is message id" and the text "This is testing message", which Zalo posts when the
+  webhook URL is saved. It arrives before the admin has the OA secret key.
+- It checks `X-ZEvent-Signature` against the OA secret key of every connected OA before it trusts anything but the
+  `app_id` and `timestamp` the signature covers. An event that no key signs answers `403` and stores nothing of
+  itself. It is decoded only to find the live account whose OA id and app id it names. That account counts one
+  refused event. So does an account whose saved key cannot be read, and the account a signed event names when its
+  own key did not sign it. The count is `refusedDeliveries` on the connection, with `refusedSince` and
+  `lastRefusedAt`, on the one `capture_sync_state` row of the account's seat. A stored message sets the count back
+  to `0` and clears `refusedSince`; `lastRefusedAt` stays. Anyone can name an OA, so a count only shows that events
+  naming it fail. What the account's row then shows, and when an admin replaces the credentials, is in
+  [Fix business messaging](../handbook/business-messaging-recovery.md#why-does-an-account-say-deliveries-refused).
 - A key covers only its own OA: the event's OA id and app id must both be those of the connection whose key
   verified. Any other event is skipped.
 - The OA id is the recipient of a `user_send_*` event and the sender of an `oa_send_*` event.
@@ -95,15 +156,17 @@ in that time, leaves nothing behind.
 ## Token renewal
 
 The access token lives 25 hours and the refresh token is single use. The `zalo_token_renew` job runs every 30 minutes
-and replaces the pair of every connected OA that has under six hours left. The pasted access token counts as due, so
-the first run replaces it with a pair whose expiry Zalo stated.
+and replaces the pair of every connected OA that has under six hours left.
 
 - The new pair is sealed before the row names it, and the old pair is destroyed after the row does.
 - A run holds the connection's row lock from the Zalo call until the new pair is committed. A second run skips a
   locked row, so two runs never spend one refresh token.
 - If sealing fails after Zalo issued the new pair, the new pair is lost and the old refresh token no longer works.
   The next run then sees Zalo refuse it, and the connection becomes `reauth_required`.
-- When Zalo refuses the refresh token, the connection becomes `reauth_required`. Use **Replace credentials** with a fresh token pair. A `reauth_required` connection still receives and files messages, because their signature does
+- When Zalo refuses the refresh token, the connection becomes `reauth_required`. An admin replaces the credentials with
+  a fresh token pair, as
+  [Fix business messaging](../handbook/business-messaging-recovery.md#how-do-i-replace-expired-credentials) shows. A
+  `reauth_required` connection still receives and files messages, because their signature does
   not use the access token. Only sending and calls that need the token fail.
 
 ## Disconnect
@@ -120,7 +183,9 @@ A member's profile confirmation still names one Zalo OA. A colleague submitting 
 confirm that OA's account. Do not assume confirmation on one OA recognizes the colleague through another.
 
 `PATCH /v1/channel-connections/zalo-oa/{id}/credentials` replaces the access token, refresh token, app secret and
-OA secret key without disconnecting. The account and reader team stay. The optional `readerTeamId` on its
+OA secret key without disconnecting. It runs the connect's check against the OA and app id the connection already
+names. A refusal leaves the connection on the credentials it had, except `zalo_token_spent`, after which the
+replacement may have been saved. The account and reader team stay. The optional `readerTeamId` on its
 visibility request moves that seat to another team. Follow [recovery](recover-business-messaging.md) for retained
 failures and [qualification](qualify-business-messaging.md) for the live procedure.
 
@@ -141,8 +206,8 @@ simulated, with the event shapes its documents give. They cover these cases:
 
 These need a live OA and a Zalo app before you trust them:
 
-- The request Zalo sends when saving the webhook URL.
-
+- The registration sample for the other events that Zalo's webhook page can test. Only the `user_send_text`
+  sample is known.
 - The real event shapes, and the exact `timestamp` that the signature covers.
 - That Zalo user ids are scoped to one OA, as the keys here assume.
 - What Zalo sends for an OA Admin reply typed in the Zalo app, compared with one sent through the API.

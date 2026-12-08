@@ -79,8 +79,14 @@
   margin: 0;
 }
 
+.provider-list-note {
+  margin: 0;
+  padding: var(--space-3) 0;
+}
+
 .provider-row-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--gapActions);
@@ -92,10 +98,18 @@
 }
 
 /* Narrow: a right-hand verb would leave the name three words wide, so the
- * actions drop under the text column (the same breakpoint as settingrow.css). */
+ * actions drop under the text and take the row's full width, wrapping rather
+ * than running past the panel (the same breakpoint as settingrow.css). */
 @media (max-width: 640px) {
   .provider-row-actions {
-    grid-column: 2;
+    grid-column: 2 / -1;
     justify-content: flex-start;
+  }
+
+  /* A lone menu is one icon wide, so it keeps its place beside the name
+   * instead of taking a line of its own. */
+  .provider-row-actions-menu {
+    grid-column: 3;
+    align-self: start;
   }
 }

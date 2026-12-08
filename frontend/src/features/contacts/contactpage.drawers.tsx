@@ -10,7 +10,6 @@ import {
   useCallStart,
 } from "../../lib/callstart";
 import { intentAbout } from "../../lib/compose.intent";
-import { useMailboxConnected } from "../../lib/connectors";
 import { COMPOSE_PARAM, THREAD_PARAM } from "../../lib/contactpage.address";
 import {
   transportForActivity,
@@ -20,7 +19,12 @@ import { NOTICE_CASE_PARAM } from "../../lib/privacycaselink";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { useUrlParams } from "../../lib/urlstate";
-import { useWriteTo, type WriteTo, WriteToProvider } from "../../lib/writeto";
+import {
+  useWriteTo,
+  type WriteTo,
+  WriteToProvider,
+  type WriteToTarget,
+} from "../../lib/writeto";
 import { ComposeModal } from "../mail/compose";
 import { navigateKeepingReturn } from "../worklist/worklist.return";
 import type { Contact360, ContactMomentAction } from "./contactpage";
@@ -167,10 +171,6 @@ export function runContactMomentAction(
  * Opening the shell's beside it would bring back the two composers
  * ContactMailDrawer replaced. The drawer leads with mail when the contact has
  * an address. An address of some other record still goes to the shell.
- *
- * Under the shell's own condition: a reader with no connected mailbox gets no
- * answer from this page either. The address hands itself to their own mail
- * client, as it would anywhere else.
  */
 export function ContactWriteTo({
   contactId,
@@ -178,23 +178,20 @@ export function ContactWriteTo({
   children,
 }: Readonly<{
   contactId: string;
-  onWrite: (draftIntent: string | undefined) => void;
+  // The pressed address rides along: a contact with two addresses is written
+  // to at the one the reader chose, not always at the primary.
+  onWrite: (target: WriteToTarget) => void;
   children: ReactNode;
 }>) {
   const shell = useWriteTo();
-  const connected = useMailboxConnected();
   const writeTo: WriteTo = (target) => {
     if (target.entityType === "contact" && target.entityId === contactId) {
-      onWrite(target.draftIntent);
+      onWrite(target);
       return;
     }
     shell?.(target);
   };
-  return (
-    <WriteToProvider writeTo={connected ? writeTo : null}>
-      {children}
-    </WriteToProvider>
-  );
+  return <WriteToProvider writeTo={writeTo}>{children}</WriteToProvider>;
 }
 
 // A call to this contact opens the page's own Log activity drawer, so the page
@@ -249,6 +246,8 @@ export type PressedComposer = Readonly<{
   intent: string;
   drafts: boolean;
   activityId?: string;
+  // The address a press named. Absent, the composer writes to the primary one.
+  address?: string;
 }>;
 
 /**
@@ -276,6 +275,7 @@ export function useComposer(
   intent: string;
   threadId: string | undefined;
   draftOnOpen: boolean;
+  address: string | undefined;
   close: () => void;
 }> {
   const [params, setParams] = useUrlParams();
@@ -307,6 +307,7 @@ export function useComposer(
     // that composer drafts on arrival, as a pressed AI verb's does. A press of
     // Write here starts empty.
     draftOnOpen: key !== undefined || pressed.drafts,
+    address: key === undefined ? pressed.address : undefined,
     close,
   };
 }

@@ -22,9 +22,9 @@ import {
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { WriteRefused } from "../../design-system/querystates";
 import { type FieldFaults, useFieldFaults } from "../../design-system/savepage";
 import { Select } from "../../design-system/select";
 import { ordinalNumber } from "../../format/format";
@@ -218,7 +218,7 @@ export function ReviewTemplateEditor({
         >
           {t("reviewTemplates.addQuestion")}
         </Button>
-        <ErrorLine error={save.error} />
+        <WriteRefused titleKey="reviewTemplates.notSaved" error={save.error} />
       </DrawerBody>
       <EditorFoot
         questions={questions}

@@ -111,7 +111,10 @@
 .meetingrows-row .entity-link.meetingrows-title {
   color: var(--textPrimary);
 }
-.meetingrows-row .entity-link.meetingrows-title:hover {
+.meetingrows-row
+  .entity-link.meetingrows-title:hover:where(
+    :not(:disabled, [aria-disabled="true"])
+  ) {
   color: var(--accentText);
 }
 

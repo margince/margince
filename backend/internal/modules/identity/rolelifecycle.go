@@ -23,6 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -92,7 +93,7 @@ func (s *Service) CreateRole(ctx context.Context, actor Identity, copyFrom, name
 	}
 	var created roleRow
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		live, err := lockAsRoleAdmin(ctx, tx, actor, principal.ActionCreate)
+		live, err := lockAsRoleAdmin(ctx, tx, s.rbac, actor, principal.ActionCreate)
 		if err != nil {
 			return err
 		}
@@ -185,7 +186,7 @@ func (s *Service) UpdateRole(ctx context.Context, actor Identity, key string, ch
 	}
 	var updated roleRow
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		live, err := lockAsRoleAdmin(ctx, tx, actor, principal.ActionUpdate)
+		live, err := lockAsRoleAdmin(ctx, tx, s.rbac, actor, principal.ActionUpdate)
 		if err != nil {
 			return err
 		}
@@ -205,6 +206,9 @@ func (s *Service) UpdateRole(ctx context.Context, actor Identity, key string, ch
 func applyRoleChange(ctx context.Context, tx pgx.Tx, actor Identity, key string, change RoleChange, ifVersion *int64) (roleRow, error) {
 	roleID, err := roleIDByKey(ctx, tx, key)
 	if err != nil {
+		return roleRow{}, err
+	}
+	if err := auth.RefuseArchived(ctx, tx, roleEntity, roleID); err != nil {
 		return roleRow{}, err
 	}
 	if _, err := storekit.LockRow(ctx, tx, roleEntity, roleID, storekit.LiveOnly); err != nil {
@@ -267,7 +271,7 @@ func (s *Service) ArchiveRole(ctx context.Context, actor Identity, key string) (
 	}
 	var out roleRow
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if _, err := lockAsRoleAdmin(ctx, tx, actor, principal.ActionDelete); err != nil {
+		if _, err := lockAsRoleAdmin(ctx, tx, s.rbac, actor, principal.ActionDelete); err != nil {
 			return err
 		}
 		var err error
@@ -296,7 +300,10 @@ func archiveRoleTx(ctx context.Context, tx pgx.Tx, key string) (roleRow, error) 
 		return roleRow{}, unknownRoleIfMissing(err)
 	}
 	row, err := readRole(ctx, tx, roleID)
-	if err != nil || row.ArchivedAt != nil {
+	if err != nil {
+		return row, err
+	}
+	if archived, err := auth.ArchivedAlready(ctx, tx, roleEntity, roleID); err != nil || archived {
 		return row, err
 	}
 	if row.IsSystem {
@@ -333,7 +340,7 @@ func (s *Service) RestoreRole(ctx context.Context, actor Identity, key string) (
 	}
 	var out roleRow
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		live, err := lockAsRoleAdmin(ctx, tx, actor, principal.ActionDelete)
+		live, err := lockAsRoleAdmin(ctx, tx, s.rbac, actor, principal.ActionDelete)
 		if err != nil {
 			return err
 		}

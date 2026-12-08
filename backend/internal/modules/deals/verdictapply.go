@@ -252,7 +252,7 @@ func lockVerdictDeal(ctx context.Context, tx pgx.Tx, in VerdictInput) (storekit.
 	}
 	// The owner's agent writes only what the owner may write.
 	if err := auth.EnsureWritable(ctx, tx, dealTable, in.DealID.UUID); err != nil {
-		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 			return lock, VerdictValues{}, false, nil
 		}
 		return lock, VerdictValues{}, false, err
@@ -272,7 +272,7 @@ func lockVerdictDeal(ctx context.Context, tx pgx.Tx, in VerdictInput) (storekit.
 	if DealStatus(status) != DealOpen || legalHold || owner == nil || *owner != in.Owner {
 		return lock, current, false, nil
 	}
-	on, err := config.StoredApplyTx(ctx, tx, config.Bound(), MaintenanceWritesEnabled)
+	on, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), MaintenanceWritesEnabled)
 	if err != nil || !on {
 		return lock, current, false, err
 	}

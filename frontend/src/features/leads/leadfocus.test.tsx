@@ -7,6 +7,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import type { Locale } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -38,7 +39,7 @@ function Card({ record }: Readonly<{ record: Lead }>) {
 function focus(
   record: Lead,
   locale: Locale = "en",
-  grants = ["read", "update"],
+  grants: GrantSpec["lead"] = ["read", "update"],
 ) {
   installFetchStub({
     "GET /me": meRoute({ lead: grants, activity: ["read", "create"] }),
@@ -70,7 +71,9 @@ function focus(
 it("heads an untouched lead with its wait and offers the call that touches it", async () => {
   focus({ ...lead, status: "new" });
   expect(
-    await screen.findByRole("heading", { name: /No first touch/ }),
+    await screen.findByRole("heading", {
+      name: new RegExp(englishCopy["lead.focus.noTouch"]),
+    }),
   ).toHaveTextContent("Added 5 days ago");
   expect(screen.getByText(englishCopy["lead.focus.firstTouch"])).toBeVisible();
   expect(
@@ -81,7 +84,9 @@ it("heads an untouched lead with its wait and offers the call that touches it", 
 // The head beside the card carries Qualify and Email; the card never repeats them.
 it("leaves Qualify and Email to the head", async () => {
   focus({ ...lead, status: "new" });
-  await screen.findByRole("heading", { name: /No first touch/ });
+  await screen.findByRole("heading", {
+    name: new RegExp(englishCopy["lead.focus.noTouch"]),
+  });
   expect(
     screen.queryByRole("button", { name: englishCopy["lead.promote"] }),
   ).toBeNull();
@@ -92,7 +97,9 @@ it("leaves Qualify and Email to the head", async () => {
 
 it("gives a reader who may not change the lead a statement, not a verb", async () => {
   focus({ ...lead, status: "new", writable: false }, "en", ["read"]);
-  await screen.findByRole("heading", { name: /No first touch/ });
+  await screen.findByRole("heading", {
+    name: new RegExp(englishCopy["lead.focus.noTouch"]),
+  });
   expect(
     screen.queryByRole("button", { name: englishCopy["lead.focus.logCall"] }),
   ).toBeNull();
@@ -101,7 +108,7 @@ it("gives a reader who may not change the lead a statement, not a verb", async (
 it("never repeats the status word the header chip shows", async () => {
   focus({ ...lead, status: "contacted", first_response_at: null });
   const heading = await screen.findByRole("heading", {
-    name: /No first touch/,
+    name: new RegExp(englishCopy["lead.focus.noTouch"]),
   });
   expect(heading).not.toHaveTextContent(englishCopy["lead.status.contacted"]);
 });

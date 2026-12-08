@@ -300,16 +300,18 @@ export const SETTINGS_PAGE_VIEWS = {
         import("./sharedmailboxes"),
         import("../automations/extension-units"),
         import("../capture/integrations-provider"),
+        import("./whatsappsignupapp"),
       ]),
     (
       [
         { FinanceSourceCard },
         { WebhooksCard },
-        { WorkspaceBotPanel, TelegramBusinessPanel, BusinessAccountsPanel },
+        { DispactBotRows, ...connectors },
         { MessagingAccountGroups },
         { SharedMailboxesCard },
         { ExtensionUnitsCard },
         { ProviderCard },
+        { WhatsAppSignupAppRow },
       ],
       { tab },
     ) =>
@@ -318,18 +320,17 @@ export const SETTINGS_PAGE_VIEWS = {
         webhooks: <WebhooksCard />,
         telegram: (
           <MessagingAccountGroups
-            dispactBot={(selected) => (
-              <WorkspaceBotPanel
-                provider="dispact"
-                onlyWhenConnected={!selected}
-              />
+            dispactBot={(setUpFacts) => (
+              <DispactBotRows setUpFacts={setUpFacts} />
             )}
+            addCustomerChannel={<connectors.AddCustomerChannel />}
             customerPanels={
               <>
-                <WorkspaceBotPanel provider="telegram" />
-                <TelegramBusinessPanel />
-                <BusinessAccountsPanel provider="whatsapp" />
-                <BusinessAccountsPanel provider="zalo-oa" />
+                <connectors.TelegramChannelPanel />
+                <connectors.BusinessAccountsPanel provider="whatsapp">
+                  <WhatsAppSignupAppRow />
+                </connectors.BusinessAccountsPanel>
+                <connectors.BusinessAccountsPanel provider="zalo-oa" />
               </>
             }
           />

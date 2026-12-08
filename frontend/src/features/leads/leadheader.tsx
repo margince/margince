@@ -11,17 +11,18 @@ import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { CompanyPeekLink } from "../../components/companypeek";
 import { EntityRef } from "../../components/entityref";
+import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import { OwnerPick } from "../../components/ownerpick";
 import type { SectionFlow } from "../../components/sectionedit";
 import { fetchGrants } from "../../components/share.parts";
 import { Badge } from "../../design-system/atoms";
+import { leadStatusLabel } from "../../format/leadstatus";
 import { useT } from "../../i18n";
 import { useCan, useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
 import { LeadCompany } from "./leadcompany";
-import { leadStatusLabel } from "./leadpresentation";
 import type { LeadWriter } from "./leads";
 
 type Lead = components["schemas"]["Lead"];
@@ -46,31 +47,6 @@ export function LeadSubtitle({ lead }: Readonly<{ lead: Lead }>): ReactNode {
       )}
     </>
   );
-}
-
-// The ladder's colours for the pill: a terminal status reads in the closure's
-// own tone (the same warning family the band and the readings tile already give
-// a promoted or disqualified lead) rather than the live ladder's, so the pill
-// agrees with the rest of the page about what a closed lead looks like.
-//
-// A live-state switch of its own rather than leadpresentation.tsx's private
-// statusTone, because that file is frozen at its file-length waiver; exporting
-// it and adding the terminal case there would grow it past the gate that
-// holds it at that count.
-function statusPillTone(
-  status: Lead["status"],
-): "accent" | "success" | "warning" | undefined {
-  switch (status) {
-    case "promoted":
-    case "disqualified":
-      return "warning";
-    case "contacted":
-      return "accent";
-    case "engaged":
-      return "success";
-    default:
-      return undefined;
-  }
 }
 
 // Who else may open the lead, read off its grants: "Shared" once one exists,
@@ -114,7 +90,6 @@ export function LeadPulse({
   stage,
 }: Readonly<{ lead: Lead; stage?: ReactNode }>): ReactNode {
   const t = useT();
-  const label = leadStatusLabel(lead.status);
   // Bare pills, as the contact's marks are: the head's pill row spaces them.
   return (
     <>
@@ -122,9 +97,10 @@ export function LeadPulse({
           reading. */}
       <Badge>{t("lead.marker")}</Badge>
       {stage ?? (
-        <Badge tone={statusPillTone(lead.status)}>
-          {label ? t(label) : lead.status}
-        </Badge>
+        <LeadStatusBadge
+          status={lead.status}
+          archived={Boolean(lead.archived_at)}
+        />
       )}
       <LeadSharePill lead={lead} />
     </>
@@ -195,8 +171,7 @@ const SET_BY_TRIGGER = {
 
 // How the system or a user put the lead on its rung, after the rung's name.
 export function statusSetBy(lead: Lead, t: ReturnType<typeof useT>): string {
-  const key = leadStatusLabel(lead.status);
-  const label = key ? t(key) : lead.status;
+  const label = t(leadStatusLabel(lead.status));
   if (lead.status_set_by === "human") {
     return t("lead.ladder.byHand", { label });
   }

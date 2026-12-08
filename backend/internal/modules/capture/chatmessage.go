@@ -88,6 +88,18 @@ func FileChatMessage(
 	return ref, err
 }
 
+// ChatCounterpartyIdentity is the channel identity a chat message files its
+// counterparty under.
+func ChatCounterpartyIdentity(binding connector.ChatBinding, msg connector.ChatMessage) connector.ChannelIdentity {
+	return connector.ChannelIdentity{
+		Provider:      binding.Provider,
+		AccountScope:  binding.AccountScope,
+		ChannelUserID: msg.Counterparty.UserID,
+		Username:      msg.Counterparty.Username,
+		Alias:         chatAlias(binding.Provider, msg.Counterparty.Alias),
+	}
+}
+
 // chatRecord is the pure mapping from a chat message to the record the sink
 // stores.
 func chatRecord(binding connector.ChatBinding, msg connector.ChatMessage) (connector.NormalizedRecord, error) {
@@ -103,17 +115,11 @@ func chatRecord(binding connector.ChatBinding, msg connector.ChatMessage) (conne
 		source = system
 	}
 	counterparty := connector.Counterparty{
-		Email:       msg.Counterparty.Email,
-		Domain:      msg.Counterparty.Domain,
-		Direction:   msg.Direction,
-		DisplayName: msg.Counterparty.DisplayName,
-		ChannelIdentity: connector.ChannelIdentity{
-			Provider:      binding.Provider,
-			AccountScope:  binding.AccountScope,
-			ChannelUserID: msg.Counterparty.UserID,
-			Username:      msg.Counterparty.Username,
-			Alias:         chatAlias(binding.Provider, msg.Counterparty.Alias),
-		},
+		Email:           msg.Counterparty.Email,
+		Domain:          msg.Counterparty.Domain,
+		Direction:       msg.Direction,
+		DisplayName:     msg.Counterparty.DisplayName,
+		ChannelIdentity: ChatCounterpartyIdentity(binding, msg),
 	}.WithDeclaredEmailMerge(msg.Counterparty.EmailMayMatch).WithChosenSubject(msg.ChosenSubject)
 	var businessLink ids.UUID
 	var businessCustomerKeys []string
@@ -143,6 +149,7 @@ func chatRecord(binding connector.ChatBinding, msg connector.ChatMessage) (conne
 			pinnedPosture:            binding.PinnedPosture,
 			businessChatLink:         businessLink,
 			businessChatCustomerKeys: businessCustomerKeys,
+			through:                  throughConnectionOf(binding),
 			sourceRevision:           msg.Revision,
 			sourceRevisionSeq:        msg.RevisionSeq,
 		},

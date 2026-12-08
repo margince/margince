@@ -202,6 +202,12 @@ func (s *Store) UpdateStageExitCriterion(
 		if _, err := lockCriteriaList(ctx, tx, stageID); err != nil {
 			return err
 		}
+		if err := ensureCriterionOnStage(ctx, tx, stageID, id); err != nil {
+			return err
+		}
+		if err := auth.RefuseArchived(ctx, tx, criterionEntity, id.UUID); err != nil {
+			return err
+		}
 		lock, err := storekit.LockRow(ctx, tx, criterionEntity, id.UUID, storekit.LiveOnly)
 		if err != nil {
 			return err
@@ -251,6 +257,20 @@ func writeCriterionUpdate(ctx context.Context, tx pgx.Tx, lock storekit.RowLock,
 	return emitStageCriteriaChanged(ctx, tx, auditID, stageID)
 }
 
+// ensureCriterionOnStage answers ErrNotFound for a criterion of another stage.
+// It is asked before the archived check, so a criterion reached through
+// another stage is not found whether it is archived or not.
+func ensureCriterionOnStage(ctx context.Context, tx pgx.Tx, stageID ids.StageID, id ids.ExitCriterionID) error {
+	known, err := readCriterion(ctx, tx, id, storekit.IncludeArchived)
+	if err != nil {
+		return err
+	}
+	if known.StageId != openapiUUID(stageID.UUID) {
+		return apperrors.ErrNotFound
+	}
+	return nil
+}
+
 // ArchiveStageExitCriterion removes a criterion from its stage.
 //
 // Archive, never delete: evidence references the criterion it settled, and a
@@ -263,6 +283,12 @@ func (s *Store) ArchiveStageExitCriterion(
 	}
 	return s.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := lockCriteriaList(ctx, tx, stageID); err != nil {
+			return err
+		}
+		if err := ensureCriterionOnStage(ctx, tx, stageID, id); err != nil {
+			return err
+		}
+		if archived, err := auth.ArchivedAlready(ctx, tx, criterionEntity, id.UUID); err != nil || archived {
 			return err
 		}
 		if _, err := storekit.LockRow(ctx, tx, criterionEntity, id.UUID, storekit.LiveOnly); err != nil {

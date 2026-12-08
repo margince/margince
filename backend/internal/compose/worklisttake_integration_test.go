@@ -51,6 +51,7 @@ func (r reminderEnv) auditRowsOf(t *testing.T, task ids.ActivityID) int {
 }
 
 func TestAColleagueTakesAnUnheldTaskOnARecordTheyMayChange(t *testing.T) {
+	t.Parallel()
 	r := setupReminders(t)
 	actor, ok := principal.Actor(r.rep2)
 	if !ok {
@@ -95,6 +96,7 @@ func TestAColleagueTakesAnUnheldTaskOnARecordTheyMayChange(t *testing.T) {
 }
 
 func TestAReaderWhoMayNotChangeTheRecordIsNotOfferedTakeAndIsRefused(t *testing.T) {
+	t.Parallel()
 	r := setupReminders(t)
 	e := r.e
 	otherTeam := e.As(e.Rep3, []ids.UUID{e.Team2}, reminderRepPerms)

@@ -40,12 +40,14 @@ type Routing struct {
 	db       *database.DB
 	fence    webforms.HandlingFence
 	provider datasource.SystemOfRecordProvider
+	members  *identity.Service
 	arrival  func(context.Context, ids.UUID, ids.UUID, datasource.EntityRef) error
 }
 
-// NewRouting reads records through provider and holds each form under fence.
-func NewRouting(db *database.DB, fence webforms.HandlingFence, provider datasource.SystemOfRecordProvider) Routing {
-	return Routing{db: db, fence: fence, provider: provider}
+// NewRouting reads records through provider, resolves a member's grants through
+// members, and holds each form under fence.
+func NewRouting(db *database.DB, fence webforms.HandlingFence, provider datasource.SystemOfRecordProvider, members *identity.Service) Routing {
+	return Routing{db: db, fence: fence, provider: provider, members: members}
 }
 
 // WithArrival tells an active record owner after the handling plan assigns it.
@@ -249,7 +251,7 @@ func (r Routing) recipient(ctx context.Context, id ids.UUID, target datasource.E
 }
 
 func (r Routing) human(ctx context.Context, id ids.UUID) (context.Context, error) {
-	member, err := authz.MemberPrincipal(ctx, identity.NewService(r.db.Pool()), id)
+	member, err := authz.MemberPrincipal(ctx, r.members, id)
 	if err != nil {
 		return nil, err
 	}
@@ -272,7 +274,7 @@ func (r Routing) owner(ctx context.Context, target datasource.EntityRef) (*ids.U
 
 func inquiryRecipientDenied(err error) bool {
 	_, ineligible := errors.AsType[*auth.AssigneeNotAllowedError](err)
-	return ineligible || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied)
+	return ineligible || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied)
 }
 
 // ReuseArrivalTask is activities.Store.ReuseWebsiteArrivalTask, for the

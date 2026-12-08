@@ -7,6 +7,7 @@ import { formatNumber } from "../../../format/format";
 import { translatePlural, useLocale, useT } from "../../../i18n";
 import type { Stage } from "../deals";
 import { DealStageLadder } from "../deals.stepper";
+import { outcomeTone } from "./dealhowitstands";
 import { useStageTimes } from "./dealstagehistory";
 import type { DealStandingInputs } from "./dealstanding";
 
@@ -22,6 +23,7 @@ export function DealStageChip({
   const { deal, stages, ladder } = inputs;
   const subs = useStageSubs(inputs);
   const stage = stages.find((each) => each.id === deal.stage_id);
+  const closed = deal.status === "won" || deal.status === "lost";
   if (!stage) {
     return null;
   }
@@ -32,7 +34,7 @@ export function DealStageChip({
           deal={deal}
           stages={stages}
           variant="bars"
-          tone={deal.status === "won" ? "success" : undefined}
+          tone={closed ? outcomeTone(deal.status) : undefined}
           subs={subs}
           advancing={ladder.advancing}
           advanceRefused={ladder.advanceRefused}

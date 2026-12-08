@@ -43,6 +43,7 @@ func collectionsPerms() principal.Permissions {
 }
 
 func TestDynamicList_membershipIsRowScopedToTheCaller(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	store := collections.NewStore(e.DB())
 
@@ -97,6 +98,7 @@ func TestDynamicList_membershipIsRowScopedToTheCaller(t *testing.T) {
 }
 
 func TestDynamicList_reEvaluatesLiveAsRecordsChange(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	store := collections.NewStore(e.DB())
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, collectionsPerms())
@@ -147,6 +149,7 @@ func TestDynamicList_reEvaluatesLiveAsRecordsChange(t *testing.T) {
 }
 
 func TestDynamicList_rejectsInvalidDefinition(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	store := collections.NewStore(e.DB())
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, collectionsPerms())
@@ -179,6 +182,7 @@ func TestDynamicList_rejectsInvalidDefinition(t *testing.T) {
 }
 
 func TestSavedView_roundTripsAndIsPerUser(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	store := collections.NewStore(e.DB())
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, collectionsPerms())
@@ -275,6 +279,7 @@ func TestSavedView_roundTripsAndIsPerUser(t *testing.T) {
 // dynamicsegment_singleconn_integration_test.go owns that claim, over a pool
 // capped at one connection.
 func TestSavedView_filterIsValidatedWhenWrittenNotWhenExported(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	store := collections.NewStore(e.DB())
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, collectionsPerms())
@@ -321,13 +326,10 @@ func TestSavedView_filterIsValidatedWhenWrittenNotWhenExported(t *testing.T) {
 	}
 }
 
-// An ARCHIVED view refuses a query replacement as not-found, and does it BEFORE
-// the filter is examined. The order is the point: refusing the filter first
-// would answer 422 for a view whose existence the caller is not entitled to
-// learn, so a 422 here would be an existence oracle for archived views.
-//
-// This is the branch the update path's own comment claims and nothing exercised.
-func TestSavedView_anArchivedViewIsNotFoundBeforeItsFilterIsJudged(t *testing.T) {
+// An archived view refuses a query replacement as archived. An archived view
+// takes no edit, so its filter is not judged either.
+func TestSavedView_anArchivedViewIsRefusedBeforeItsFilterIsJudged(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	store := collections.NewStore(e.DB())
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, collectionsPerms())
@@ -348,8 +350,8 @@ func TestSavedView_anArchivedViewIsNotFoundBeforeItsFilterIsJudged(t *testing.T)
 	unfilterable := map[string]any{"filter": map[string]any{"field": "secret_salary", "op": "eq", "value": "x"}}
 	_, err = store.UpdateSavedView(rep, view.ID, collections.UpdateSavedViewInput{Query: &unfilterable})
 
-	if !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("err = %v, want ErrNotFound — a 422 here tells the caller an archived view exists", err)
+	if !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("err = %v, want ErrArchived — a 422 here judges a filter the view will never run", err)
 	}
 }
 
@@ -359,6 +361,7 @@ func TestSavedView_anArchivedViewIsNotFoundBeforeItsFilterIsJudged(t *testing.T)
 // wrong field name survived in them for as long as it did: a refusal nobody
 // reads is a refusal nobody notices is wrong.
 func TestListAndSavedViewShapeRefusalsNameTheirOwnField(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	store := collections.NewStore(e.DB())
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, collectionsPerms())
@@ -426,6 +429,7 @@ func jsonEqual(t *testing.T, a, b map[string]any) bool {
 // the filter is judged by the project segment engine and the row clears the
 // resource CHECK.
 func TestSavedViewOverProjectsIsStoredAndReadBack(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	store := collections.NewStore(e.DB())
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, collectionsPerms())

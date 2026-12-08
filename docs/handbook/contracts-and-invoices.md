@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/projects/contractform.tsx frontend/src/features/projects/contractlifecycle.tsx frontend/src/features/projects/contractrenewal.ts frontend/src/features/companies/companycontracts.tsx frontend/src/components/contractterms.tsx frontend/src/features/companies/companyfinance.tsx frontend/src/features/companies/companyoverdue.tsx frontend/src/features/settings/financesource.tsx backend/internal/modules/contracts backend/internal/modules/finance backend/internal/modules/deals/win_evidence.go -->
+<!-- describes: frontend/src/features/projects/contractform.tsx frontend/src/features/projects/contractlifecycle.tsx frontend/src/features/projects/contractrenewal.ts frontend/src/features/companies/companycontracts.tsx frontend/src/components/contractterms.tsx frontend/src/features/companies/companyfinance.tsx frontend/src/features/companies/companyoverdue.tsx frontend/src/features/settings/financesource.tsx frontend/src/features/settings/financematches.tsx frontend/src/features/companies/financematch.tsx backend/internal/modules/contracts backend/internal/modules/finance backend/internal/modules/deals/win_evidence.go -->
 # Contracts and invoices
 
 Contracts and invoices both live on a company's own page in Margince. The
@@ -23,6 +23,11 @@ To create a contract in Margince, or upload a customer's signed contract documen
 3. Click **Record contract**.
 A new contract starts as **Draft**; without the Create permission there is no button.
 Also called: add an agreement, upload a signed contract.
+
+### How do I attach a document the company already has to a contract?
+To file a document that is already on the company, open the contract's edit form and choose **Attach existing document**. A signed PDF that arrived by mail is one such document. The list holds the company's documents that are not filed on any contract. Changing a contract's paper needs the right to edit that contract and to see its company.
+
+A document that only said how it arrived (a mail attachment or **Other**) is filed as **SOW/Contract**. An offer or legal document keeps its category. A file you drop on **Signed document** is filed as **SOW/Contract** the same way.
 
 ### How do I make a contract active or change its status?
 To change a contract's status in Margince, open the company's **Documents** tab and use the contract row's actions menu → **Change status**.
@@ -131,9 +136,16 @@ of it must hold:
 - it has a live attachment filed under **SOW/Contract** or **NDA/Legal**, in the
   **Current** or **Final** state.
 
-A contract record with no paper on it does not clear the bar.
+A contract record with no paper on it does not clear the bar. When a win is
+refused, the dialog names the first thing still missing. It is one of these:
 
-Superseded, expired and cancelled contracts all still count. A deal won last year
+- no contract on the deal;
+- a contract still in draft;
+- a contract with no signed date;
+- a contract with no file;
+- a file that is not filed as **SOW/Contract** or **NDA/Legal**, or has been replaced.
+
+Superseded, expired and canceled contracts all still count. A deal won last year
 stays won when the agreement later ends.
 
 Margince offers no signing of its own, so this check does not show that anyone signed. It
@@ -147,11 +159,16 @@ asks you first before it cancels or archives one.
 ## Finance and invoices
 
 The **Finance** tab on a company mirrors invoices from your accounting system.
-**The Finance tab is read-only.** Nothing in Margince creates or edits an
-invoice, and no permission can allow it. A customer in your accounting system
+**The Finance tab is read-only for invoices.** Nothing in Margince creates or
+edits an invoice, and no permission can allow it. The one thing the tab writes
+is a link to a customer, through **Match to a customer**. A customer in your accounting system
 never becomes a company record either; Margince only reads from it. The tab is
 missing while the company is a target, prospect or opportunity: an account
 nobody has ever invoiced has no money to report.
+
+To link a customer, you need permission to change integrations, which admin and ops users have.
+Finance read access alone does not let you link. An agent acting for you can link one customer at
+a time. Confirming several suggested matches at once is for you alone.
 
 You need finance read access to see the tab. It shows only on a company that
 you own or that someone shared with you, not on one a teammate owns. An admin
@@ -171,9 +188,11 @@ The sources on offer are the add-ons your installation was built with. Margince 
 
 After the first sync, the card lists the source's customers. Press **Link** on each one and pick its company. A company can have more than one customer in the source. Margince never links them by itself, so a guess never puts money on the wrong company.
 
-The sync runs every six hours. **Sync now** runs it sooner, and so does each **Link**, so a linked company's invoices do not wait for the next one. Margince only reads from the source and never writes to it.
+Above the list, **Suggested matches** pairs each unlinked customer with a company you can change. A pair shares a web domain, or the same name once a legal form like "GmbH" or "Ltd" is left off. Tick the pairs that are right and press **Link selected**. Up to 100 go at once, and if one is refused, none are linked. A company with no linked customer shows **Match to a customer** on its **Finance** tab, with the same suggestions for that company.
+
+The sync runs every six hours. **Sync now** runs it sooner, and so does each **Link** or **Link selected**, so a linked company's invoices do not wait for the next one. Margince only reads from the source and never writes to it.
 Until one is connected, the **Finance** card reads "No accounting system connected."
-Also called: connect finance, link accounting, sync invoices, connect a ledger, bookkeeping integration.
+Also called: connect finance, link accounting, sync invoices, connect a ledger, bookkeeping integration, match customers.
 
 ### What the Finance tab shows
 - **Net invoiced · 12 months**: issued, with credits taken off. It is called net

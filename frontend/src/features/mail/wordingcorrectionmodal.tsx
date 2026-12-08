@@ -54,6 +54,8 @@ export function WordingCorrectionModal({
   const [body, setBody] = useState(context.body);
   const [html, setHtml] = useState(context.html_body);
   const [acknowledged, setAcknowledged] = useState(false);
+  // A channel reply is text only: no subject to correct or to require.
+  const channelReply = Boolean(context.channel_reply);
   const save = useMutation({
     mutationFn: saveCorrection,
     onSuccess: async () => {
@@ -72,7 +74,7 @@ export function WordingCorrectionModal({
     ? t("directSend.correctionNeedsEdit")
     : !acknowledged
       ? t("directSend.correctionNeedsConfirmation")
-      : !subject.trim() || !body.trim()
+      : (!channelReply && !subject.trim()) || !body.trim()
         ? t("directSend.correctionNeedsText")
         : undefined;
 
@@ -102,20 +104,22 @@ export function WordingCorrectionModal({
       }
     >
       <p className="t-body">{t("directSend.correctionScope")}</p>
-      <Field label={t("compose.subject")}>
-        {(control) => (
-          <TextInput
-            {...control}
-            value={subject}
-            maxLength={998}
-            disabled={save.isPending}
-            onChange={(event) => {
-              setSubject(event.target.value);
-              setAcknowledged(false);
-            }}
-          />
-        )}
-      </Field>
+      {!channelReply && (
+        <Field label={t("compose.subject")}>
+          {(control) => (
+            <TextInput
+              {...control}
+              value={subject}
+              maxLength={998}
+              disabled={save.isPending}
+              onChange={(event) => {
+                setSubject(event.target.value);
+                setAcknowledged(false);
+              }}
+            />
+          )}
+        </Field>
+      )}
       {context.html_body ? (
         <RichText
           value={html}

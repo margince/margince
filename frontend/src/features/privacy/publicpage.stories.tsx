@@ -66,13 +66,19 @@ export const GrowsOnAPressPhone: Story = {
   tags: ["uat-phone"],
 };
 
-/** The column's painted top after the observer has answered the last change. */
-function paintedTop(box: Element): Promise<number> {
-  return new Promise((resolve) => {
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => resolve(box.getBoundingClientRect().top)),
-    );
-  });
+/**
+ * The toggle's top with every motion in the column held where it is now. That
+ * includes the rows' arrival, which a loaded browser may still be running.
+ */
+function heldTop(column: Element, toggle: Element): number {
+  for (const motion of column.getAnimations({ subtree: true })) {
+    // pause() alone holds a motion where the next frame puts it; the time set
+    // back holds it where it is now.
+    const now = motion.currentTime;
+    motion.pause();
+    motion.currentTime = now;
+  }
+  return toggle.getBoundingClientRect().top;
 }
 
 /** Resolves as the glide starts, before it has travelled. */
@@ -103,9 +109,10 @@ export const PressedAgainMidGlide: Story = {
     const started = glideStarts(column);
     await userEvent.click(toggle);
     await started;
-    const before = toggle.getBoundingClientRect().top;
+    const before = heldTop(column, toggle);
+    const restarted = glideStarts(column);
     fireEvent.click(toggle);
-    const after = await paintedTop(toggle);
-    await expect(Math.abs(after - before)).toBeLessThan(8);
+    await restarted;
+    await expect(Math.abs(heldTop(column, toggle) - before)).toBeLessThan(1);
   },
 };

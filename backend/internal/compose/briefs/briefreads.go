@@ -59,7 +59,7 @@ func briefRevenueNorm(ctx context.Context, tx pgx.Tx, now time.Time, base string
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	asOfPos := arg(now.UTC())
 	basePos := arg(base)
-	maskClause, masked, err := auth.MaskExcludedClause(ctx, "deal", "amount_minor", "d", arg)
+	maskClause, masked, err := auth.MaskDerivedExcludedClause(ctx, tx, "deal", "amount_minor_base", "d", arg)
 	if err != nil {
 		return 0, err
 	}
@@ -127,7 +127,7 @@ func briefCandidates(ctx context.Context, tx pgx.Tx, userID ids.UUID, now time.T
 	// take a card off the brief to hide a number. A nil base value is a shape
 	// this fold already has, and scores its floor for the same reason a missing
 	// FX rate does: the factor floors rather than guessing.
-	baseValue, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d",
+	baseValue, err := auth.MaskedDerivedSQL(ctx, tx, "deal", "amount_minor_base", "d",
 		deals.BaseValueSQL(asOf, fmt.Sprintf("$%d", basePos), "d"), arg)
 	if err != nil {
 		return err

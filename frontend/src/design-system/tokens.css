@@ -429,10 +429,11 @@
      line and 6 below is the --controlHeight every other control stands at, so a
      row in a menu is the same height as the control that opened it.
 
-     A surface ANCHORED to its trigger takes neither — its width is the box it
-     drops from and its ceiling is the room measured to the viewport — and says
-     so in census/rules/menu-anatomy.census.ts, which holds this anatomy over every one of
-     them. */
+     A surface ANCHORED to its trigger takes the trigger's width (a select's
+     list keeps the floor under a narrower trigger) and the room measured to
+     the viewport as its ceiling, and says so in
+     census/rules/menu-anatomy.census.ts, which holds this anatomy over every
+     one of them. */
   --menuMinInlineSize: 250px;
   --menuMaxBlockSize: 400px;
 

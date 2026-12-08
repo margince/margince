@@ -463,7 +463,7 @@ export const PlateLead: Story = {
         opens="forecast"
       />
       <StatCard
-        label="Modelled quarter finish"
+        label="Modeled quarter finish"
         value="€610,000 – €980,000"
         detail="Central 80% of outcomes"
       />

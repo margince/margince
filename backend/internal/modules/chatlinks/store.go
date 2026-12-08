@@ -92,10 +92,10 @@ type Viewer struct {
 	Email string
 }
 
-// Viewers names, in tx, every live human member who may open the record under
-// their own rights. compose implements it over the members' live grants and
-// the row gate, which this package cannot reach.
-type Viewers func(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) ([]Viewer, error)
+// Viewers names, in tx, the live human members who may open the record under
+// their own rights. A non-empty only narrows it to those members. compose implements it over the members' live grants and the row gate,
+// which this package cannot reach.
+type Viewers func(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, only []ids.UUID) ([]Viewer, error)
 
 // Store manages record conversations, participant consent and the shared messaging service.
 type Store struct {
@@ -182,6 +182,23 @@ func readLiveLink(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, lock
 		return Link{}, ErrLinkNotFound
 	}
 	return link, err
+}
+
+// unlinkedAlready answers nil for a record whose link is archived, and
+// ErrLinkNotFound for one that never had one.
+func unlinkedAlready(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) error {
+	column, err := recordColumn(kind)
+	if err != nil {
+		return err
+	}
+	var had bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM chat_link WHERE `+column+` = $1 AND archived_at IS NOT NULL)`, id).Scan(&had); err != nil {
+		return err
+	}
+	if !had {
+		return ErrLinkNotFound
+	}
+	return nil
 }
 
 // auditImage is the audit trail's view of a link. The card and cursor stay

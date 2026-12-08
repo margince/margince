@@ -180,7 +180,7 @@ func (t setUpPartner) Handle(ctx context.Context, in json.RawMessage) (json.RawM
 	// The write is committed. A caller holding the update grants but not the
 	// read grants gets the store's own masked result and no evidence record.
 	rec, err := t.p.Read(ctx, datasource.EntityRef{Type: datasource.EntityPartner, ID: args.CompanyID})
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return written, nil
 	}
 	if err != nil {

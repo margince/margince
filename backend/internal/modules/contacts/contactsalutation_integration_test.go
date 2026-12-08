@@ -13,6 +13,7 @@ import (
 )
 
 func TestSalutationFiltersKeepAnUnsetChoiceDistinctFromNone(t *testing.T) {
+	t.Parallel()
 	e := setupPromoteConsent(t)
 	for _, choice := range []string{"ms", "none", "unset"} {
 		var stored *crmcontracts.Salutation
@@ -44,6 +45,7 @@ func TestSalutationFiltersKeepAnUnsetChoiceDistinctFromNone(t *testing.T) {
 }
 
 func TestPromotionCarriesSalutationWithoutOverwritingAnExistingChoice(t *testing.T) {
+	t.Parallel()
 	for _, existing := range []string{"", "none", "mr"} {
 		t.Run("existing-"+existing, func(t *testing.T) {
 			e := setupPromoteConsent(t)
@@ -74,6 +76,7 @@ func TestPromotionCarriesSalutationWithoutOverwritingAnExistingChoice(t *testing
 }
 
 func TestPromotionGivesANewContactTheLeadsExplicitSalutation(t *testing.T) {
+	t.Parallel()
 	e := setupPromoteConsent(t)
 	salutation := crmcontracts.SalutationMs
 	lead, _, err := e.store.CreateLead(e.ctx, CreateLeadInput{FullName: new("New buyer"), Email: new("new@example.test"), Source: "manual", Salutation: &salutation})

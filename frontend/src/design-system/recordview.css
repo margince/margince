@@ -43,20 +43,8 @@
     box-shadow: none;
   }
   .record-split
-    :is(
-      .panel,
-      .card,
-      .lt,
-      .stat-strip[data-density="plate"]
-    )
-    :is(
-      .panel,
-      .card,
-      .lt,
-      .stat-card,
-      .record-card,
-      .company-card
-    ) {
+    :is(.panel, .card, .lt, .stat-strip[data-density="plate"])
+    :is(.panel, .card, .lt, .stat-card, .record-card, .company-card) {
     border-color: transparent;
   }
   /* Room for a focus ring on content that stands on the sheet's edge, and for

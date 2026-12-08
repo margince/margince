@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { Chapter } from "../../design-system/chapter";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { MessagingProvidersPanel } from "./messagingproviders";
 
 /** Admin → Integrations → Messaging accounts: the company's team messaging
@@ -13,9 +14,12 @@ import { MessagingProvidersPanel } from "./messagingproviders";
 export function MessagingAccountGroups({
   dispactBot,
   customerPanels,
+  addCustomerChannel,
 }: Readonly<{
-  dispactBot: (selected: boolean) => ReactNode;
+  dispactBot: (setUpFacts?: MessageKey) => ReactNode;
   customerPanels: ReactNode;
+  /** The one verb that adds an account customers write to. */
+  addCustomerChannel?: ReactNode;
 }>) {
   const t = useT();
   return (
@@ -31,6 +35,7 @@ export function MessagingAccountGroups({
         id="customer-messaging"
         title={t("messenger.customerGroup")}
         answer={t("messenger.customerGroupAnswer")}
+        action={addCustomerChannel}
       >
         {customerPanels}
       </Chapter>

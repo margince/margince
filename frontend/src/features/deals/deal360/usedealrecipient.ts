@@ -11,8 +11,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { contactQuery } from "../../../lib/contact.queries";
+import type { useDealCoverage } from "../../../lib/usedealcoverage";
 import { dealRecipientSeat } from "./dealrecipient";
-import type { useDealCoverage } from "./usedealcoverage";
 
 /**
  * useDealRecipientAddress answers who a fresh mail on this deal is addressed

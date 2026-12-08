@@ -107,6 +107,7 @@ func assertVoiceWriteReadsBack(t *testing.T, db *pgxpool.Pool, profile ids.UUID,
 }
 
 func TestVoiceProfileAndCorpusAreOwnerPrivate(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	voice := ai.NewVoiceStore(e.DB())
 
@@ -227,6 +228,7 @@ Kurz: das Angebot steht, Freitag entscheiden wir.
 `
 
 func TestVoiceDerivedRebuildVersionsArtifactAndPreservesIdentity(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	ownerDB := SchemaPool(t)
 	voice := ai.NewVoiceStore(e.DB())
@@ -390,6 +392,7 @@ func TestVoiceDerivedRebuildVersionsArtifactAndPreservesIdentity(t *testing.T) {
 }
 
 func TestVoiceCandidateTransitionsUseCandidateConcurrencyAndForwardRollback(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	ownerDB := SchemaPool(t)
 	voice := ai.NewVoiceStore(e.DB())
@@ -458,6 +461,7 @@ func TestVoiceCandidateTransitionsUseCandidateConcurrencyAndForwardRollback(t *t
 }
 
 func TestVoiceConcurrentBuildRequestsConvergeOnOneDurableRow(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	ownerDB := SchemaPool(t)
 	voice := ai.NewVoiceStore(e.DB())
@@ -515,6 +519,7 @@ func TestVoiceConcurrentBuildRequestsConvergeOnOneDurableRow(t *testing.T) {
 }
 
 func TestVoiceDraftRejectionIsIdempotentAndTerminalSafe(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	ownerDB := SchemaPool(t)
 	voice := ai.NewVoiceStore(e.DB())
@@ -582,6 +587,7 @@ func TestVoiceDraftRejectionIsIdempotentAndTerminalSafe(t *testing.T) {
 // Clearing the corpus erases the drafted text a sent learning signal still
 // holds, and archives the signal.
 func TestVoiceClearCorpusScrubsASentLearningSignal(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	ownerDB := SchemaPool(t)
 	voice := ai.NewVoiceStore(e.DB())

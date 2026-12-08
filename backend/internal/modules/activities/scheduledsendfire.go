@@ -92,21 +92,29 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 			return s.holdInTx(ctx, tx, id, HeldMissedWindow)
 		}
 
+		if claimed.Version == payloadVersionChannel {
+			reason, contextErr := channelContextChanged(ctx, tx, claimed)
+			if done, err := s.holdForContextTx(ctx, tx, id, reason, contextErr, &out); done || err != nil {
+				return err
+			}
+			sent, err := s.fireChannelTx(ctx, tx, id, claimed, gate, stager)
+			if err != nil {
+				// Nothing it wrote survives the rollback, so the hold runs below
+				// in its own transaction, as a refusal at staging does for mail.
+				if reason, ok := holdReasonFor(err); ok {
+					deferred = reason
+				}
+				return err
+			}
+			return s.finishFireTx(ctx, tx, id, sent, &out)
+		}
 		origin, in, err := claimed.replay()
 		if err != nil {
 			return err
 		}
 		reason, contextErr := changedScheduledContext(ctx, tx, in, origin.anchor.UUID, claimed.CreatedAt, claimed.RepliesSince)
-		if contextErr != nil {
-			if held, known := holdReasonFor(contextErr); known {
-				out.Held = held
-				return s.holdInTx(ctx, tx, id, held)
-			}
-			return contextErr
-		}
-		if reason != "" {
-			out.Held = reason
-			return s.holdInTx(ctx, tx, id, reason)
+		if done, err := s.holdForContextTx(ctx, tx, id, reason, contextErr, &out); done || err != nil {
+			return err
 		}
 		// The row is the intent a review binds to, so a decision a human
 		// recorded on it before this moment is spent by this send.
@@ -136,13 +144,7 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 			}
 			return err
 		}
-		if err := s.releaseInTx(ctx, tx, id, ids.UUID(sent.Id), ScheduledStatusScheduled); err != nil {
-			return err
-		}
-		out.Released, out.Sent = sent, true
-		// A review left live by a reschedule describes a refusal this send
-		// has now answered, so it ends with the message.
-		return s.closeReview(ctx, tx, id, ReviewOutcomeSent)
+		return s.finishFireTx(ctx, tx, id, sent, &out)
 	})
 	if err != nil {
 		if deferred != "" {
@@ -165,6 +167,36 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 	}
 	out.Observed = observed
 	return out, nil
+}
+
+// holdForContextTx holds a due message whose context changed since it was
+// scheduled, and reports whether it did. A refusal of the check itself that
+// is about the world holds too; any other error is returned for a retry.
+func (s *Store) holdForContextTx(
+	ctx context.Context, tx pgx.Tx, id ids.UUID, reason string, contextErr error, out *FireOutcome,
+) (bool, error) {
+	if contextErr != nil {
+		held, known := holdReasonFor(contextErr)
+		if !known {
+			return true, contextErr
+		}
+		reason = held
+	}
+	if reason == "" {
+		return false, nil
+	}
+	out.Held = reason
+	return true, s.holdInTx(ctx, tx, id, reason)
+}
+
+// finishFireTx releases a fired row and ends a review a reschedule left live,
+// since this send has answered the refusal it describes.
+func (s *Store) finishFireTx(ctx context.Context, tx pgx.Tx, id ids.UUID, sent crmcontracts.Activity, out *FireOutcome) error {
+	if err := s.releaseInTx(ctx, tx, id, ids.UUID(sent.Id), ScheduledStatusScheduled); err != nil {
+		return err
+	}
+	out.Released, out.Sent = sent, true
+	return s.closeReview(ctx, tx, id, ReviewOutcomeSent)
 }
 
 // HoldScheduledSend hands a pending message to a human, with the reason.
@@ -262,6 +294,9 @@ type claimedSend struct {
 
 // replay rebuilds the origin and the message this row froze.
 func (c claimedSend) replay() (SendOrigin, SendEmailInput, error) {
+	if c.Version == payloadVersionChannel {
+		return SendOrigin{}, SendEmailInput{}, errHeldChannelReply
+	}
 	if c.Version != payloadVersionCurrent {
 		return SendOrigin{}, SendEmailInput{}, fmt.Errorf(
 			"scheduled send: frozen payload version %d, this build writes %d", c.Version, payloadVersionCurrent)
@@ -436,7 +471,7 @@ func holdReasonFor(err error) (string, bool) {
 		return HeldConsentWithdrawn, true
 	case errors.As(err, &notSendCapable), errors.As(err, &notConnected):
 		return HeldSenderInactive, true
-	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 		// The scheduler lost the rights they had, or something the message
 		// named is gone. Both are refusals a human has to resolve.
 		return HeldSendRefused, true

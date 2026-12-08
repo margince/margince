@@ -21,6 +21,7 @@ import (
 )
 
 func TestAResolvedCaseNamesNoSurvivorItsReaderCannotSee(t *testing.T) {
+	t.Parallel()
 	c := setupCases(t)
 	members := c.seedCase(t, c.e.Rep1, c.e.Rep2)
 	source, survivor := members[0], members[1]
@@ -41,23 +42,19 @@ func TestAResolvedCaseNamesNoSurvivorItsReaderCannotSee(t *testing.T) {
 }
 
 func TestAPairIsMergeableByTheOwnerOfEitherEnd(t *testing.T) {
+	t.Parallel()
 	c := setupCases(t)
 	shared := c.seedCase(t, c.e.Rep1, c.e.Rep2)
 	own := c.seedCase(t, c.e.Rep1, c.e.Rep1)
 	rep := c.rep(c.e.Rep1)
 
 	half := c.read(rep, t, shared[0]).Edges[0]
-	if half.CanDismiss || !half.CanMerge {
-		t.Errorf("an owner of one end reads can_dismiss %v and can_merge %v, want false and true",
+	if !half.CanDismiss || !half.CanMerge {
+		t.Errorf("an owner of one end reads can_dismiss %v and can_merge %v, want both",
 			half.CanDismiss, half.CanMerge)
 	}
-	if edge := c.read(c.rep(c.e.Rep3), t, shared[0]).Edges[0]; edge.CanMerge {
-		t.Error("a rep who owns neither end may merge the pair")
-	}
-	c.setPolicy(t, true)
-	if edge := c.read(rep, t, shared[0]).Edges[0]; !edge.CanDismiss || !edge.CanMerge {
-		t.Errorf("under the policy an owner of one end reads can_dismiss %v and can_merge %v, want both",
-			edge.CanDismiss, edge.CanMerge)
+	if edge := c.read(c.rep(c.e.Rep3), t, shared[0]).Edges[0]; edge.CanMerge || edge.CanDismiss {
+		t.Error("a rep who owns neither end may decide the pair")
 	}
 	if edge := c.read(c.e.Admin(), t, shared[0]).Edges[0]; !edge.CanMerge {
 		t.Error("an admin may not merge a pair they may write both ends of")
@@ -68,6 +65,7 @@ func TestAPairIsMergeableByTheOwnerOfEitherEnd(t *testing.T) {
 }
 
 func TestTheOwnerOfOneMemberOfALargerCaseIsOfferedOnlyTheirPairs(t *testing.T) {
+	t.Parallel()
 	c := setupCases(t)
 	members := c.seedCase(t, c.e.Rep1, c.e.Rep2, c.e.Rep2)
 	rep := c.rep(c.e.Rep1)
@@ -112,6 +110,7 @@ func TestTheOwnerOfOneMemberOfALargerCaseIsOfferedOnlyTheirPairs(t *testing.T) {
 }
 
 func TestACasePairWhoseSurvivorHasNoLiveOwnerOffersNoCaseMerge(t *testing.T) {
+	t.Parallel()
 	c := setupCases(t)
 	agent := ids.NewV7()
 	if _, err := integration.OwnerConn(t).Exec(context.Background(),
@@ -131,6 +130,7 @@ func TestACasePairWhoseSurvivorHasNoLiveOwnerOffersNoCaseMerge(t *testing.T) {
 }
 
 func TestAnAgentSeatOwnsNoShareOfACase(t *testing.T) {
+	t.Parallel()
 	c := setupCases(t)
 	agent := ids.NewV7()
 	if _, err := integration.OwnerConn(t).Exec(context.Background(),
@@ -157,6 +157,7 @@ func TestAnAgentSeatOwnsNoShareOfACase(t *testing.T) {
 }
 
 func TestALargeCaseReadsAlikeFromEveryMember(t *testing.T) {
+	t.Parallel()
 	c := setupCases(t)
 	owners := make([]ids.UUID, 27)
 	for i := range owners {

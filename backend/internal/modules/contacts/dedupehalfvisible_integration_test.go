@@ -94,6 +94,7 @@ func halfVisibleArms() []halfVisibleArm {
 }
 
 func TestDedupeQueueHidesAPairTheCallerCanOnlyHalfSee(t *testing.T) {
+	t.Parallel()
 	for _, arm := range halfVisibleArms() {
 		// The pair is stored canonically, lower id left (DH-DDL-1), and ids
 		// are time-ordered — so hiding the record created first always probes
@@ -121,6 +122,7 @@ func TestDedupeQueueHidesAPairTheCallerCanOnlyHalfSee(t *testing.T) {
 // Run over the same arms and both slots as the list. The total is a separate
 // column of the statement, and it must obey the same clause.
 func TestTheOpenCountHidesAPairTheCallerCanOnlyHalfSee(t *testing.T) {
+	t.Parallel()
 	for _, arm := range halfVisibleArms() {
 		for _, hide := range []string{"first-created", "second-created"} {
 			t.Run(arm.entityType+"/"+hide, func(t *testing.T) {
@@ -199,21 +201,27 @@ func halfVisiblePairStaysHidden(t *testing.T, arm halfVisibleArm, hide string) {
 	if _, err := e.store.GetDedupeCandidate(colleague, seeded[0].ID); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("half-visible get = %v, want ErrNotFound — a pair the caller cannot fully read must not confirm it exists", err)
 	}
+	// The decision verbs answer the read's 404 before any write check, so a
+	// refusal tells this caller nothing the read did not.
+	if _, err := e.store.DisposeDedupeCandidate(colleague, seeded[0].ID, "not_a_duplicate", nil); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("half-visible dismiss = %v, want ErrNotFound", err)
+	}
+	if _, err := e.store.UndoDedupeDisposition(colleague, seeded[0].ID); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("half-visible undo = %v, want ErrNotFound", err)
+	}
 }
 
-// A disposition CHANGES both records the pair names — a dismissal suppresses
-// them as a duplicate for the whole workspace, an undo puts the pair back — so
-// each end carries write authority, exactly as the merge arm does through
-// mergePair. The object grant is not that authority: contact and company
-// are workspace-readable identity, so every seat holding contact:update passes
-// the object gate over every colleague's records.
+// A disposition needs write authority over one end of the pair (MayDecidePair).
+// The object grant is not that authority. Contact and company are
+// workspace-readable, so every seat with contact:update passes the object gate.
 //
 // The reader this exists for is the one who passes the READ gate and must fail
 // the WRITE gate. That is why the pair is left at the default
 // visibility='workspace': make it capture-private and GetDedupeCandidate
 // answers 404 first, the probe under test never runs, and the test passes
 // against a store that has no write gate at all.
-func TestDedupeDispositionNeedsWriteAuthorityOverBothRecords(t *testing.T) {
+func TestDedupeDispositionNeedsWriteAuthorityOverARecordOfThePair(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, _ = seedContactPair(ctx, t, e, "Ada Byron", "ada@authority.test", "Adah Byron", "adah@authority.test", "authority.test")
@@ -268,12 +276,3 @@ func TestDedupeDispositionNeedsWriteAuthorityOverBothRecords(t *testing.T) {
 		t.Fatalf("owner undo left disposition %s, want open", reopened.Disposition)
 	}
 }
-
-// A pair names TWO records and a verdict changes both, so the probe must hold
-// on BOTH ends — the reader it exists for is the caller who may change one side
-// and not the other.
-//
-// Nothing above exercises that. A probe that named the left id twice, or that
-// stopped at the first passing arm, refuses the colleague who owns neither
-// record exactly as correctly as the real one does, and dismisses the pair for
-// a colleague who owns half of it. Run per SIDE for the same reason

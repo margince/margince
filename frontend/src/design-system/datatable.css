@@ -322,3 +322,15 @@
     background: var(--groundHover);
   }
 }
+
+.table > tbody > tr:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+/* A pinned first cell paints over the row's outline, so it draws its own part
+   of the ring, open on the side where the row's ring carries on. */
+.table-scroll-sticky > .table > tbody > tr:focus-visible > :first-child {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+  clip-path: inset(0 2px 0 0);
+}

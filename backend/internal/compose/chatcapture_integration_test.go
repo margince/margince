@@ -25,7 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// chatFixture is a screenshot uploaded to a contact and read for a chat by the
+// chatFixture is a screenshot held on a contact and read for a chat by the
 // real reader over a scripted model.
 type chatFixture struct {
 	env        *integration.Env
@@ -45,7 +45,7 @@ func readChatScreenshot(t *testing.T, modelReply string) chatFixture {
 	contact := env.SeedContact(t, "Lena Hoffmann", &env.AdminUser)
 	att, err := store.UploadAttachment(ctx, activities.AttachmentInput{
 		EntityType: "contact", EntityID: contact, Filename: "chat.png", ContentType: "image/png",
-		Content: bytes.NewReader(tallPNG(t)),
+		Content: bytes.NewReader(tallPNG(t)), HoldForChatCapture: true,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -77,6 +77,7 @@ func (f chatFixture) chatActivities(t *testing.T) int {
 }
 
 func TestAConfirmedChatScreenshotLandsAsOneMessageWithTheImageAttached(t *testing.T) {
+	t.Parallel()
 	f := readChatScreenshot(t, chatReply())
 	if n := f.chatActivities(t); n != 0 {
 		t.Fatalf("the reading filed %d activities before the user confirmed", n)
@@ -92,7 +93,7 @@ func TestAConfirmedChatScreenshotLandsAsOneMessageWithTheImageAttached(t *testin
 		filed, f.contact, chatScreenshotText); n != 1 {
 		t.Fatal("the chat is not one whatsapp message on the contact carrying the read text")
 	}
-	if n := f.env.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND entity_type = 'activity' AND entity_id = $2`,
+	if n := f.env.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND entity_type = 'activity' AND entity_id = $2 AND archived_at IS NULL`,
 		f.attachment, filed); n != 1 {
 		t.Fatal("the screenshot did not move onto the activity it was filed as")
 	}
@@ -115,6 +116,7 @@ func TestAConfirmedChatScreenshotLandsAsOneMessageWithTheImageAttached(t *testin
 }
 
 func TestAnEditedOrEmptyChatTextIsTheUsersOwn(t *testing.T) {
+	t.Parallel()
 	for label, body := range map[string]*string{"edited": new("Lena: see you Thursday"), "empty": nil} {
 		t.Run(label, func(t *testing.T) {
 			f := readChatScreenshot(t, chatReply())
@@ -131,6 +133,7 @@ func TestAnEditedOrEmptyChatTextIsTheUsersOwn(t *testing.T) {
 }
 
 func TestAChatScreenshotIsStillFiledWhenTheModelCouldNotReadIt(t *testing.T) {
+	t.Parallel()
 	f := readChatScreenshot(t, reply(notStated(chatFieldText), notStated(chatFieldName), notStated(chatFieldPhone)))
 	if _, err := f.file(t, nil); err != nil {
 		t.Fatalf("a screenshot with no readable chat could not be filed: %v", err)
@@ -141,6 +144,7 @@ func TestAChatScreenshotIsStillFiledWhenTheModelCouldNotReadIt(t *testing.T) {
 }
 
 func TestAChatConfirmThatCannotBeTrustedWritesNothing(t *testing.T) {
+	t.Parallel()
 	f := readChatScreenshot(t, chatReply())
 	body := chatScreenshotText
 	_, err := NewChatCaptureFile(f.env.Pool, nil).File(f.env.Admin(), f.attachment, crmcontracts.FileChatCaptureRequest{
@@ -162,6 +166,7 @@ func TestAChatConfirmThatCannotBeTrustedWritesNothing(t *testing.T) {
 }
 
 func TestAChatIsReadOnlyFromAnImageTheReaderTakes(t *testing.T) {
+	t.Parallel()
 	env := integration.Setup(t)
 	ctx := env.Admin()
 	store := activities.NewStore(env.DB()).WithBlobstore(blobstore.NewMemory())
@@ -189,6 +194,7 @@ func TestAChatIsReadOnlyFromAnImageTheReaderTakes(t *testing.T) {
 // Art. 17: erasing the contact removes the filed screenshot's bytes, its row,
 // and the reading that holds the copied text.
 func TestErasingTheContactErasesTheFiledScreenshot(t *testing.T) {
+	t.Parallel()
 	f := readChatScreenshot(t, chatReply())
 	body := chatScreenshotText
 	filed, err := f.file(t, &body)
@@ -223,6 +229,7 @@ func TestErasingTheContactErasesTheFiledScreenshot(t *testing.T) {
 // checked against. The deal-facts poll does not return it, and an agent
 // cannot read it.
 func TestAChatReadingIsNotDealFactsAndNotForAnAgent(t *testing.T) {
+	t.Parallel()
 	f := readChatScreenshot(t, chatReply())
 	h := activities.NewHandlers(f.env.DB()).WithBlobstore(f.blob)
 	poll := func(ctx context.Context, question *crmcontracts.GetAttachmentExtractionParamsQuestion) *httptest.ResponseRecorder {

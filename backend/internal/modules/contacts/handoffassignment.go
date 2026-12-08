@@ -34,11 +34,22 @@ func HandoffAssignmentTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontra
 
 // HandoffReassignableTx does not widen the prospect's existing write scope.
 func HandoffReassignableTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (bool, error) {
-	err := authorizeHandoffReassignment(ctx, tx, id)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	err := EnsureHandoffReassignableTx(ctx, tx, id)
+	if errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	return err == nil, err
+}
+
+// EnsureHandoffReassignableTx is HandoffReassignableTx as a reassignment's
+// answer. An archived prospect is archived. A prospect the caller may not change
+// is 403, because the caller has already read the handoff.
+func EnsureHandoffReassignableTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
+	err := authorizeHandoffReassignment(ctx, tx, id)
+	if errors.Is(err, apperrors.ErrNotFound) {
+		return apperrors.ErrPermissionDenied
+	}
+	return err
 }
 
 func authorizeHandoffReassignment(ctx context.Context, tx pgx.Tx, id ids.UUID) error {

@@ -124,6 +124,7 @@ func projectDays(t *testing.T) (startDay, endDay string) {
 const importProjectHeader = "ref,name,company_ref,deal_ref,phase,started_at,target_end_date,description"
 
 func TestAProjectFileCreatesProjectsOnTheirCompaniesAndDeals(t *testing.T) {
+	t.Parallel()
 	startDay, endDay := projectDays(t)
 	e := setupImportApp(t)
 	w := newProjectWorld(t, e)
@@ -148,6 +149,7 @@ func TestAProjectFileCreatesProjectsOnTheirCompaniesAndDeals(t *testing.T) {
 }
 
 func TestTheDryRunAndTheCommitAnswerEveryProjectRowAlike(t *testing.T) {
+	t.Parallel()
 	startDay, endDay := projectDays(t)
 	e := setupImportApp(t)
 	w := newProjectWorld(t, e)
@@ -182,6 +184,7 @@ func TestTheDryRunAndTheCommitAnswerEveryProjectRowAlike(t *testing.T) {
 }
 
 func TestAnExportedProjectFileUploadsAsSameAndAnIDRowUpdatesTheProject(t *testing.T) {
+	t.Parallel()
 	startDay, endDay := projectDays(t)
 	e := setupImportApp(t)
 	w := newProjectWorld(t, e)
@@ -208,6 +211,7 @@ func TestAnExportedProjectFileUploadsAsSameAndAnIDRowUpdatesTheProject(t *testin
 }
 
 func TestACorrectedProjectFileCannotMoveAProjectToAnotherCompany(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	w := newProjectWorld(t, e)
 	runID, _ := stageFile(t, e, "project", importProjectHeader+"\nP-1,Stays put,"+w.acme+",,,,,\n")
@@ -224,6 +228,7 @@ func TestACorrectedProjectFileCannotMoveAProjectToAnotherCompany(t *testing.T) {
 }
 
 func TestUndoArchivesImportedProjectsAndKeepsOneAColleagueEdited(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	w := newProjectWorld(t, e)
 	runID, _ := stageFile(t, e, "project", importProjectHeader+"\nP-1,Edited by a rep,"+w.acme+",,,,,\nP-2,Left alone,"+w.acme+",,,,,\n")
@@ -252,6 +257,7 @@ func TestUndoArchivesImportedProjectsAndKeepsOneAColleagueEdited(t *testing.T) {
 // A project names a company the same upload creates first. The test run has no
 // id for that company yet, and the commit lands both.
 func TestAProjectInTheSameZipAsItsCompanyIsPreviewedAsTheCommitLandsIt(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	files := map[string]string{
 		"companies.csv": "ref,name\nCO-1,Zip Works GmbH\n",
@@ -277,6 +283,7 @@ func TestAProjectInTheSameZipAsItsCompanyIsPreviewedAsTheCommitLandsIt(t *testin
 // An agent's pasted files take the same road, with the company and the project
 // in one call.
 func TestAnAgentImportsAProjectAndItsCompanyFromOneCall(t *testing.T) {
+	t.Parallel()
 	startDay, _ := projectDays(t)
 	d := newTwoDoorsWith(t, "import-project-tool", nil, "read", "write")
 	var preview struct {
@@ -321,6 +328,7 @@ func TestAnAgentImportsAProjectAndItsCompanyFromOneCall(t *testing.T) {
 // A deal named by its ref in one row and by its id in another is one deal.
 // The test run refuses the second project as the commit does.
 func TestOneDealNamedByRefAndByIDStartsOnlyOneProject(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	pipeline, open, _, _ := seededStages(t, e)
 	importDeals(t, e, map[string]string{
@@ -344,6 +352,7 @@ func TestOneDealNamedByRefAndByIDStartsOnlyOneProject(t *testing.T) {
 // A company the upload creates first never matches a deal that already names
 // another company, in the test run as in the commit.
 func TestAProjectOnAnUploadsNewCompanyIsCheckedAgainstAnExistingDeal(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	w := newProjectWorld(t, e)
 	files := map[string]string{
@@ -367,6 +376,7 @@ func TestAProjectOnAnUploadsNewCompanyIsCheckedAgainstAnExistingDeal(t *testing.
 // Another import that uses the same ref cannot collide with a project it did not
 // make, so no import learns that a ref is taken.
 func TestTwoImportsUsingOneRowRefDoNotCollide(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	w := newProjectWorld(t, e)
 	for _, source := range []string{"first-crm", "second-crm"} {

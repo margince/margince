@@ -49,6 +49,7 @@ func setupRelationships(t *testing.T) *relEnv {
 }
 
 func TestRelationshipLifecycle(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 
 	var first struct {
@@ -138,6 +139,7 @@ func TestRelationshipLifecycle(t *testing.T) {
 // Under a tier floor, automatic work with no passport stages the archive for
 // its colleague instead: TestAFlooredEdgeArchiveFromAutomaticWorkWaitsForTheColleague below.
 func TestAnAgentArchivesAnEdgeOnItsOwnPassport(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 
 	var edge struct {
@@ -185,6 +187,7 @@ func TestAnAgentArchivesAnEdgeOnItsOwnPassport(t *testing.T) {
 // floor asks for, for the colleague it acts for. The edge stays live until that
 // colleague answers.
 func TestAFlooredEdgeArchiveFromAutomaticWorkWaitsForTheColleague(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 
 	var edge struct {
@@ -251,6 +254,7 @@ func flooredArchiveInvoker(t *testing.T, e *apptest.AppEnv, agentToken string) f
 }
 
 func TestPartnerPromotionLifecycle(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 
 	if status := e.Call(t, "GET", "/v1/companies/"+e.companyID+"/partner", nil, nil, nil); status != http.StatusNotFound {
@@ -286,5 +290,35 @@ func TestPartnerPromotionLifecycle(t *testing.T) {
 	}
 	if status := e.Call(t, "GET", "/v1/partners?cert_status=suspended", nil, nil, &partners); status != http.StatusOK {
 		t.Fatalf("filtered list → %d", status)
+	}
+}
+
+// A repeat archive asks the same grants as the first. A caller who may not
+// remove an edge is refused whether the edge is live or archived already.
+func TestARepeatArchiveOfAnEdgeAsksTheRemovalGrant(t *testing.T) {
+	t.Parallel()
+	e := setupRelationships(t)
+	e.DescribeCompany(t)
+	status, edge, _ := e.billingContact(t, AnyMap{"role": "recipient"})
+	if status != http.StatusCreated {
+		t.Fatalf("billing contact → %d, want 201", status)
+	}
+	var role struct {
+		Key string `json:"key"`
+	}
+	mustCall(t, e.AppEnv, "POST", "/v1/roles", AnyMap{"copy_from": "rep", "name": "Edits edges"}, http.StatusCreated, &role)
+	mustCall(t, e.AppEnv, "PATCH", "/v1/roles/"+role.Key+"/objects/relationship",
+		AnyMap{"create": true, "read": true, "update": true, "delete": false}, http.StatusOK, nil)
+	const email, password = "editor@edge-archive.test", "edge-archive-editor-password"
+	editor := createdRecord(t, e.AppEnv, "/v1/users", AnyMap{"email": email, "display_name": "Ed Editor", "role": role.Key})
+	apptest.SetPasswordByLink(t, e.AppEnv, editor, password)
+	seat := e.AsSecondSeat(t, email, password)
+
+	if status := seat.Call(t, "DELETE", "/v1/relationships/"+edge, nil, nil, nil); status != http.StatusForbidden {
+		t.Fatalf("archive of a live edge without the delete grant → %d, want 403", status)
+	}
+	mustCall(t, e.AppEnv, "DELETE", "/v1/relationships/"+edge, nil, http.StatusOK, nil)
+	if status := seat.Call(t, "DELETE", "/v1/relationships/"+edge, nil, nil, nil); status != http.StatusForbidden {
+		t.Errorf("archive of an archived edge without the delete grant → %d, want 403 as for a live one", status)
 	}
 }

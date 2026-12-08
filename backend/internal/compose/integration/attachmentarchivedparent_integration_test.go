@@ -30,6 +30,7 @@ import (
 // still succeeds. Whether a read owes the same liveness a write does is a
 // separate question and is not settled here.
 func TestUploadingOntoAnArchivedParentIsRefused(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	ctx := e.Admin()
 	store, _ := attachmentStore(e)
@@ -66,8 +67,8 @@ func TestUploadingOntoAnArchivedParentIsRefused(t *testing.T) {
 				Filename: "offer.pdf", ContentType: "application/pdf",
 				Content: strings.NewReader("%PDF-1.4 BYTES"),
 			})
-			if !errors.Is(err, apperrors.ErrNotFound) {
-				t.Fatalf("upload onto an archived %s: got %v, want not found", tc.entityType, err)
+			if !errors.Is(err, apperrors.ErrArchived) {
+				t.Fatalf("upload onto an archived %s: got %v, want archived", tc.entityType, err)
 			}
 		})
 	}

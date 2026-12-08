@@ -7,8 +7,8 @@ import {
   Modal,
   Textarea,
 } from "../../design-system/atoms";
-import { Callout } from "../../design-system/callout";
 import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -18,7 +18,6 @@ import { AnswerView } from "./corpusanswer";
 import { type Corpus, useAsk, useAskableSets } from "./corpusaskqueries";
 import "./corpusask.css";
 import { characterCount } from "../../lib/charactercount";
-import { problemMessageOf } from "../../lib/problem";
 
 // Asking a document set a question, in the reader's own words.
 //
@@ -245,11 +244,7 @@ export function AskMarginceModal({
               <p>{t("corpusAsk.noSets")}</p>
             </EmptyState>
           ) : null}
-          {ask.isError ? (
-            <Callout tone="danger" kind="outcome" title={t("corpusAsk.failed")}>
-              {problemMessageOf(ask.error, t)}
-            </Callout>
-          ) : null}
+          <WriteRefused titleKey="corpusAsk.failed" error={ask.error} />
         </section>
         {/* The document arrives only when a reader asks for it, and the answer
             has the width to itself until then. A pane held open on an empty

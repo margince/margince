@@ -94,6 +94,7 @@ func rowIDOf(t *testing.T, e *apptest.AppEnv, query, key string) string {
 }
 
 func TestSettingsSavedAsTheyAlreadyAreChangeNothing(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 	t.Run("stage, stage order and exit criterion", func(t *testing.T) { probeStageSaves(t, e.AppEnv) })
 	t.Run("role and object grant", func(t *testing.T) { probeRoleSaves(t, e.AppEnv) })
@@ -208,6 +209,7 @@ func probeRoleSaves(t *testing.T, e *apptest.AppEnv) {
 }
 
 func TestACustomFieldSavedAsItAlreadyIsChangesNothing(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupAppWithOptions(t, compose.WithSchemaPool(SchemaPool(t)))
 	e.BootstrapWorkspace(t)
 	var field versionedWire
@@ -221,6 +223,7 @@ func TestACustomFieldSavedAsItAlreadyIsChangesNothing(t *testing.T) {
 
 // A voice is the owner's own words and switches, saved from one settings page.
 func TestAVoiceSavedAsItAlreadyIsChangesNothing(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 	var profile versionedWire
 	mustCall(t, e.AppEnv, "POST", "/v1/voice-profiles", AnyMap{}, http.StatusCreated, &profile)
@@ -251,6 +254,7 @@ func TestAVoiceSavedAsItAlreadyIsChangesNothing(t *testing.T) {
 // A correction that sends a claim back as a human already stated it verifies
 // nothing new, so it stamps no second verification.
 func TestACompanyClaimResentAsItStandsChangesNothing(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 	var fact struct {
 		ValueKey string `json:"value_key"`
@@ -282,6 +286,7 @@ func TestACompanyClaimResentAsItStandsChangesNothing(t *testing.T) {
 }
 
 func TestADealRoomAndAnOfferSavedAsTheyAlreadyAreChangeNothing(t *testing.T) {
+	t.Parallel()
 	blob := blobstore.NewMemory()
 	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(blob))
 	e.BootstrapWorkspace(t)
@@ -312,6 +317,7 @@ func TestADealRoomAndAnOfferSavedAsTheyAlreadyAreChangeNothing(t *testing.T) {
 // A composer saves the whole message every few seconds, and a rep may move a
 // waiting message to the moment it already has.
 func TestAMessageSavedAsItAlreadyIsChangesNothing(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	t.Run("mail draft", func(t *testing.T) {
 		status, saved := p.saveReplyDraft(t, "Half a thought", nil)

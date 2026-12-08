@@ -58,3 +58,14 @@ func TestZaloSetupProbeDoesNotReachTheEventReceiver(t *testing.T) {
 		})
 	}
 }
+
+func TestTheWireCarriesTheOANameOnlyWhenTheConnectionHasOne(t *testing.T) {
+	var h ChannelHandlers
+	connected := h.wireZaloOAConnection(ZaloOAConnection{OAID: "oa-shop", DisplayName: "Shop", OAName: "Shop Margince"})
+	if connected.OaName == nil || *connected.OaName != "Shop Margince" {
+		t.Errorf("a connect answered oaName %v, want the name Zalo gave", connected.OaName)
+	}
+	if unnamed := h.wireZaloOAConnection(ZaloOAConnection{OAID: "oa-shop", DisplayName: "Shop"}); unnamed.OaName != nil {
+		t.Errorf("a connection without a name answered oaName %q, want none", *unnamed.OaName)
+	}
+}

@@ -16,6 +16,7 @@ import (
 )
 
 func TestCompletedForwardScanRetainsItsSequenceAcrossQuietPolls(t *testing.T) {
+	t.Parallel()
 	e := setupFlush(t)
 	var connection ids.UUID
 	if err := e.owner.QueryRow(context.Background(), `SELECT connection_id FROM chat_link WHERE id=$1`, e.link).Scan(&connection); err != nil {

@@ -230,6 +230,7 @@ func (s dailySeeder) longestHistories() historySizes {
 }
 
 func TestHistorySizesNestAtEveryScale(t *testing.T) {
+	t.Parallel()
 	for _, scale := range []float64{0.001, 0.01, 0.05, 0.2, 1, 2} {
 		if sizes := dailyHistoryTier.scaled(scale); !sizes.nested() {
 			t.Errorf("scale %g: %+v; each history must fit inside the one it is filed under", scale, sizes)
@@ -241,6 +242,7 @@ func TestHistorySizesNestAtEveryScale(t *testing.T) {
 }
 
 func TestAShortHistoryIsNamedByKind(t *testing.T) {
+	t.Parallel()
 	want := historySizes{Company: 1000, Deal: 500, Contact: 250, Thread: 100}
 	if short := historyShortfalls(want, want); len(short) != 0 {
 		t.Fatalf("histories at their stated sizes: %v; want none short", short)
@@ -253,6 +255,7 @@ func TestAShortHistoryIsNamedByKind(t *testing.T) {
 }
 
 func TestEveryHistoryRowIsRecordedAndNeverGated(t *testing.T) {
+	t.Parallel()
 	for _, f := range dailyHistoryFlows {
 		if !f.Recorded || f.note() != dailyRecordedNote {
 			t.Errorf("%s: recorded %v, note %q; a history row is recorded beside its budget until its reader is bounded", f.Name, f.Recorded, f.note())
@@ -269,6 +272,7 @@ func TestEveryHistoryRowIsRecordedAndNeverGated(t *testing.T) {
 }
 
 func TestTheHistoryInputOpensTheLongHistoryRecords(t *testing.T) {
+	t.Parallel()
 	h := dailyHistory{CompanyID: "c", CompanyName: "Long Co", DealID: "d", DealName: "Long deal", ContactID: "p", ThreadKey: "t <x>"}
 	in := h.input(dailyInput{CompanyID: "c0", DealID: "d0", ContactID: "p0", ProjectID: "pr0", Team: "team"})
 	if in.CompanyID != "c" || in.DealName != "Long deal" || in.ContactID != "p" || in.ProjectID != "pr0" || in.Team != "team" {
@@ -281,6 +285,7 @@ func TestTheHistoryInputOpensTheLongHistoryRecords(t *testing.T) {
 }
 
 func TestTheRecordStatesTheHistoryFromTheDatabase(t *testing.T) {
+	t.Parallel()
 	facts := CorpusFacts{Activities: 25_000}
 	dailyHistory{Sizes: historySizes{Company: 1000}, Longest: historySizes{Company: 1000, Deal: 500, Contact: 251, Thread: 100}}.addTo(&facts)
 	if facts.Activities != 26_000 || facts.LargestCompany != 1000 || facts.LargestDeal != 500 || facts.LargestContact != 251 || facts.LargestThread != 100 {

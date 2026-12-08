@@ -33,6 +33,7 @@ import (
 )
 
 func TestAnArchivedRecordTakesNoStagedApply(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	contactID, companyID := e.seedEmployedContact(ctx, t,
@@ -137,11 +138,10 @@ func TestAnArchivedRecordTakesNoStagedApply(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			// ErrNotFound and not ErrPermissionDenied: an archived record is
-			// gone as far as a write is concerned, and existence-hiding owes
-			// the same 404 a row-scope miss owes.
-			if err := tc.call(); !errors.Is(err, apperrors.ErrNotFound) {
-				t.Fatalf("got %v, want not found — see %s", err, tc.why)
+			// ErrArchived: the caller can see the record, and an archived record
+			// takes no write. A caller who cannot see it gets ErrNotFound.
+			if err := tc.call(); !errors.Is(err, apperrors.ErrArchived) {
+				t.Fatalf("got %v, want ErrArchived — see %s", err, tc.why)
 			}
 		})
 	}
@@ -210,6 +210,7 @@ func derefOrEmpty(value *string) string {
 }
 
 func TestTheCompanyColumnStatementsRefuseAnArchivedCompany(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, companyID := e.seedEmployedContact(ctx, t,
@@ -282,6 +283,7 @@ func TestTheCompanyColumnStatementsRefuseAnArchivedCompany(t *testing.T) {
 // Both arms of one upsert, on one archived company: the row that would be
 // INSERTED where none stands, and the row that would be UPDATED where one does.
 func TestTheProfileFieldUpsertRefusesAnArchivedCompany(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	_, companyID := e.seedEmployedContact(ctx, t,

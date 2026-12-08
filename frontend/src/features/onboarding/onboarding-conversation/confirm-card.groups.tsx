@@ -298,7 +298,7 @@ function FactTypeGroup({
         <>
           {coldFieldLabel(field, t)}
           <span className="ob-triage-fact-type-count">
-            <Badge>{formatNumber(facts.length, locale)}</Badge>
+            <Badge job="count">{formatNumber(facts.length, locale)}</Badge>
           </span>
         </>
       }

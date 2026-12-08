@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,6 +25,7 @@ import (
 )
 
 func TestContactCreationPreviewMatchesWriterAndAcquisition(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	actor, ok := principal.Actor(ctx)
@@ -66,7 +68,51 @@ func TestContactCreationPreviewMatchesWriterAndAcquisition(t *testing.T) {
 	}
 }
 
+// A create an agent proposed runs as the agent. A human approving it sees the
+// acquisition the agent's write records, because only a user can say they met.
+func TestAnAgentsContactCreatePreviewsTheAcquisitionItsWriteRecords(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	ctx := e.as()
+	human, ok := principal.Actor(ctx)
+	if !ok {
+		t.Fatal("missing actor")
+	}
+	agent := human
+	agent.Type, agent.ID, agent.OnBehalfOf = principal.PrincipalAgent, "agent:tools", human.UserID
+	in := CreateContactInput{
+		FullName: "Met At The Fair", Source: "manual",
+		Acquisition: Acquisition{StatedSource: string(crmcontracts.ContactStatedSourceMetInPerson)},
+	}
+	preview, err := e.store.PreviewContactCreationForActor(ctx, in, agent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := e.store.CreateContact(principal.WithActor(ctx, agent), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stored string
+	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT kind FROM contact_acquisition_evidence WHERE contact_id = $1`, created.Id).Scan(&stored)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if preview.Acquisition.Kind != AcquiredUnknownLegacy || stored != preview.Acquisition.Kind {
+		t.Errorf("the preview shows %s and the agent's write stored %s, want both %s",
+			preview.Acquisition.Kind, stored, AcquiredUnknownLegacy)
+	}
+	mine, err := e.store.PreviewContactCreationForActor(ctx, in, human)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mine.Acquisition.Kind != AcquiredInPersonPermission {
+		t.Errorf("a user's own stated meeting previews as %s, want %s", mine.Acquisition.Kind, AcquiredInPersonPermission)
+	}
+}
+
 func TestContactCreationPreviewNamesDuplicateReviewWithoutCreatingIt(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	actor, ok := principal.Actor(ctx)
@@ -122,6 +168,7 @@ func TestContactCreationPreviewNamesDuplicateReviewWithoutCreatingIt(t *testing.
 }
 
 func TestAContactCreateOverALiveLeadIsRefusedAndWritesNothing(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	actor, ok := principal.Actor(ctx)
@@ -149,6 +196,7 @@ func TestAContactCreateOverALiveLeadIsRefusedAndWritesNothing(t *testing.T) {
 }
 
 func TestAContactWriteNeverCombinesDistinctLeadHolders(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	in := CreateContactInput{FullName: "Shared Identity", Source: "manual"}
@@ -179,6 +227,7 @@ func TestAContactWriteNeverCombinesDistinctLeadHolders(t *testing.T) {
 }
 
 func TestAConvertThatNamesOtherLeadsThanTheHoldersIsAskedAgain(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	for _, email := range []string{"one@example.test", "two@example.test"} {
@@ -198,6 +247,7 @@ func TestAConvertThatNamesOtherLeadsThanTheHoldersIsAskedAgain(t *testing.T) {
 }
 
 func TestALeadHeldRefusalOffersNoConvertWithoutThePromotionGrants(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	lead, _, err := e.store.CreateLead(ctx, CreateLeadInput{FullName: new("Existing Buyer"), Email: new("no-promotion@example.test"), Source: "manual"})
@@ -226,6 +276,7 @@ func TestALeadHeldRefusalOffersNoConvertWithoutThePromotionGrants(t *testing.T) 
 }
 
 func TestALeadHeldRefusalNamesNoLeadTheCallerCannotRead(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	actor, ok := principal.Actor(ctx)
@@ -262,6 +313,7 @@ func TestALeadHeldRefusalNamesNoLeadTheCallerCannotRead(t *testing.T) {
 }
 
 func TestAnAgentCannotConvertALeadThroughAContactCreate(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	lead, _, err := e.store.CreateLead(ctx, CreateLeadInput{FullName: new("Existing Buyer"), Email: new("agent-held@example.test"), Source: "manual"})
@@ -288,6 +340,7 @@ func TestAnAgentCannotConvertALeadThroughAContactCreate(t *testing.T) {
 }
 
 func TestALinkedInProfileALeadHoldsIsIdentityInAnySpelling(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	lead, _, err := e.store.CreateLead(ctx, CreateLeadInput{FullName: new("Sam Profile"), LinkedInURL: new("https://www.linkedin.com/in/sam-profile"), Source: "manual"})

@@ -23,8 +23,10 @@ import (
 )
 
 func TestAnAdminConnectsAnOAAndARepCannot(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	req := capture.ConnectZaloOARequest{OAID: "9990001", AppID: appID, DisplayName: "Shop", AppSecret: "s1", OASecretKey: "k1", AccessToken: "a1", RefreshToken: "r1", ReaderTeam: e.team}
+	e.grant("9990001", "s1", "a1", "r1")
 
 	if _, err := e.store.ConnectZaloOA(e.rep, req); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a rep connecting got %v, want a permission denial", err)
@@ -46,8 +48,14 @@ func TestAnAdminConnectsAnOAAndARepCannot(t *testing.T) {
 	if provider != "zalo_oa" || account != "9990001" || channel != appID || status != "connected" || !approved {
 		t.Errorf("row = %s/%s/%s/%s approved=%v, want a connected, approved zalo_oa row for OA 9990001", provider, account, channel, status, approved)
 	}
+	if conn.OAName != "OA 9990001" {
+		t.Errorf("the connect answered OA name %q, want the name Zalo answered for OA 9990001", conn.OAName)
+	}
 	if _, err := e.store.ConnectZaloOA(e.admin, req); !errors.Is(err, apperrors.ErrConflict) {
 		t.Errorf("connecting the same OA twice got %v, want a conflict", err)
+	}
+	if e.zalo.Refreshes() != 1 {
+		t.Errorf("Zalo renewed %d pairs, want the first connect's one: a refused connect spends no token", e.zalo.Refreshes())
 	}
 	if n := e.vault.(interface{ Count() int }).Count(); n != 2 {
 		t.Errorf("the vault holds %d secrets, want 2: the refused second connect must leave none", n)
@@ -55,6 +63,7 @@ func TestAnAdminConnectsAnOAAndARepCannot(t *testing.T) {
 }
 
 func TestSecretsAreSealedAndNeverReturnedOrAudited(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990002", "oa-secret-key-2")
 	list, err := e.store.ListZaloOAConnections(e.admin)
@@ -80,6 +89,7 @@ func TestSecretsAreSealedAndNeverReturnedOrAudited(t *testing.T) {
 }
 
 func TestABadSignatureStoresNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990003", "k3")
 	body := inbound(a.oaID, "5550001", "msg-1", "hello")
@@ -97,6 +107,7 @@ func TestABadSignatureStoresNothing(t *testing.T) {
 }
 
 func TestASignedMessageStoresOneRowAndOneJobAndARetryAddsNone(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990004", "k4")
 	body := inbound(a.oaID, "5550001", "msg-1", "one")
@@ -121,6 +132,7 @@ func TestASignedMessageStoresOneRowAndOneJobAndARetryAddsNone(t *testing.T) {
 }
 
 func TestNonMessageEventsAreAcknowledgedAndStoreNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990005", "k5")
 	for name, event := range map[string]string{
@@ -141,6 +153,7 @@ func TestNonMessageEventsAreAcknowledgedAndStoreNothing(t *testing.T) {
 }
 
 func TestAnUnknownOAStoresNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990006", "k6")
 	body := inbound("someone-elses-oa", "5550001", "msg-x", "stray")
@@ -154,6 +167,7 @@ func TestAnUnknownOAStoresNothing(t *testing.T) {
 }
 
 func TestASecretCoversOnlyItsOwnOA(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990007", "k7")
 	b := e.connect(t, "9990008", "k8")
@@ -170,6 +184,7 @@ func TestASecretCoversOnlyItsOwnOA(t *testing.T) {
 }
 
 func TestAnEventNamingAnotherAppIsNotStored(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990009", "k9")
 	body := []byte(strings.Replace(string(inbound(a.oaID, "5550001", "msg-app", "hi")), appID, "9999999999", 1))
@@ -180,12 +195,13 @@ func TestAnEventNamingAnotherAppIsNotStored(t *testing.T) {
 }
 
 func TestASuppressedCustomerIsNotStoredButTheSameIDUnderAnotherOAIs(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990010", "k10")
 	b := e.connect(t, "9990011", "k11")
 	if _, err := e.owner.Exec(context.Background(),
 		`INSERT INTO erasure_suppression (kind, value_hash) VALUES ('channel_identity', $1)`,
-		storekit.ChannelIdentityHash("zalo_oa", storekit.ChannelSuppressionAccount(a.oaID, "5550001"))); err != nil {
+		storekit.ChannelIdentityHash(context.Background(), "zalo_oa", storekit.ChannelSuppressionAccount(a.oaID, "5550001"))); err != nil {
 		t.Fatal(err)
 	}
 	erased := inbound(a.oaID, "5550001", "msg-e", "from an erased customer")
@@ -206,6 +222,7 @@ func TestASuppressedCustomerIsNotStoredButTheSameIDUnderAnotherOAIs(t *testing.T
 }
 
 func TestDisconnectStopsAcceptanceAndDestroysTheSecrets(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990012", "k12")
 	body := inbound(a.oaID, "5550001", "msg-d1", "before")
@@ -218,8 +235,8 @@ func TestDisconnectStopsAcceptanceAndDestroysTheSecrets(t *testing.T) {
 	if err := e.store.DisconnectZaloOA(e.admin, a.conn.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.store.DisconnectZaloOA(e.admin, a.conn.ID); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("disconnecting twice got %v, want not found", err)
+	if err := e.store.DisconnectZaloOA(e.admin, a.conn.ID); err != nil {
+		t.Errorf("disconnecting twice got %v, want the no-op the first answered", err)
 	}
 	after := inbound(a.oaID, "5550001", "msg-d2", "after")
 	if rec := e.post(after, sign(a.secret, after)); rec.Code != http.StatusForbidden {
@@ -231,6 +248,7 @@ func TestDisconnectStopsAcceptanceAndDestroysTheSecrets(t *testing.T) {
 	if left := e.vault.(interface{ Count() int }).Count(); left != 0 {
 		t.Errorf("the vault still holds %d secrets, want none", left)
 	}
+	e.grant(a.oaID, "s", "t", "r")
 	if _, err := e.store.ConnectZaloOA(e.admin, capture.ConnectZaloOARequest{
 		OAID: a.oaID, AppID: appID, DisplayName: "d", AppSecret: "s", OASecretKey: "k", AccessToken: "t", RefreshToken: "r", ReaderTeam: e.team,
 	}); err != nil {

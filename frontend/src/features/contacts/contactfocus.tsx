@@ -83,7 +83,9 @@ export function ContactFocusCard({
   return (
     <FocusCard
       status={focus.status}
-      modelSources={line.sources?.count}
+      modelSources={
+        line.sources?.by === "model" ? line.sources.count : undefined
+      }
       receipts={
         line.citations && <StandingCitations citations={line.citations} />
       }
@@ -119,7 +121,7 @@ export function ContactFocusCard({
 // The open deal the tile names is one record, so it links to that deal's page;
 // with none named, the tile opens the Deals tab.
 function dealDoor(view: Contact360, onOpenTab: (tab: ContactTab) => void) {
-  const deal = view.commercial?.deal;
+  const deal = view.commercial?.related_deals[0]?.deal;
   return deal
     ? { href: routeHash({ screen: "deals", id: deal.deal_id }) }
     : { onOpen: () => onOpenTab("deals") };

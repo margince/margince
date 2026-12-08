@@ -4,7 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ import { steppedClock } from "../testing/steppedclock";
 import { Field } from "./atoms";
 import type { SelectOption, SelectProps } from "./select";
 import { Select } from "./select";
+import { renderSelect, STAGES } from "./select.testkit";
 import { pickOption } from "./select-testing";
 
 // The specs for the control that replaced the native <select>. They are grouped
@@ -28,12 +29,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const STAGES: readonly SelectOption[] = [
-  { value: "qualify", label: "Qualify" },
-  { value: "proposal", label: "Proposal" },
-  { value: "won", label: "Won" },
-];
-
 // A list with a hole in the middle: the disabled entry sits between two enabled
 // ones, so a keyboard walk that fails to skip it stops on it rather than landing
 // on the next real option.
@@ -42,24 +37,6 @@ const WITH_DISABLED: readonly SelectOption[] = [
   { value: "blocked", label: "Blocked", disabled: true },
   { value: "won", label: "Won" },
 ];
-
-function renderSelect(props: Partial<SelectProps> = {}) {
-  const changes: string[] = [];
-  const merged: SelectProps = {
-    "aria-label": "Stage",
-    options: STAGES,
-    value: "",
-    onChange: (next: string) => {
-      changes.push(next);
-    },
-    ...props,
-  };
-  render(<Select {...merged} />);
-  return {
-    changes,
-    trigger: screen.getByRole("combobox", { name: "Stage" }),
-  };
-}
 
 // What a real <form> would post for this control. FormData reads a form, and the
 // trigger is a button that carries no value, so submitting one is the only way to
@@ -82,23 +59,6 @@ function submittedStage(
   return new FormData(
     screen.getByRole<HTMLFormElement>("form", { name: "Deal" }),
   ).get("stage");
-}
-
-// jsdom lays nothing out, so every box it reports is zeros. A test that needs the
-// geometry decisions — flip above, close when gone — states the box the browser
-// would have measured.
-function rectAt(left: number, top: number, width: number, height: number) {
-  return {
-    x: left,
-    y: top,
-    left,
-    top,
-    width,
-    height,
-    right: left + width,
-    bottom: top + height,
-    toJSON: () => ({}),
-  } satisfies DOMRect;
 }
 
 // A controlled harness for the cases that need the trigger face to follow the
@@ -357,152 +317,22 @@ describe("the popup", () => {
     expect(listbox.style.left).not.toBe("");
     expect(listbox.style.maxHeight).not.toBe("");
   });
+});
 
-  it("closes when the trigger scrolls out of view", async () => {
+describe("a pick whose write is out", () => {
+  it("turns the busy mark on the field face and still opens", async () => {
     const user = userEvent.setup();
-    const { trigger } = renderSelect();
+    const { trigger } = renderSelect({ "aria-busy": true });
+
+    expect(trigger.querySelector(".busy-mark")).not.toBeNull();
     await user.click(trigger);
     expect(screen.getByRole("listbox")).toBeTruthy();
-
-    // A toolbar scrolled past the top of the window reports exactly this box.
-    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(
-      rectAt(0, -80, 200, 34),
-    );
-    act(() => {
-      globalThis.dispatchEvent(new Event("scroll"));
-    });
-
-    expect(screen.queryByRole("listbox")).toBeNull();
   });
 
-  it("flips above the trigger when there is no room below it", async () => {
-    const user = userEvent.setup();
-    const { trigger } = renderSelect();
-    // A trigger near the bottom of the window: measured room below is a few
-    // pixels, so the popup has to open upwards to be readable at all.
-    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(
-      rectAt(40, globalThis.innerHeight - 40, 200, 34),
-    );
+  it("leaves the mark to the control that started the write when disabled", () => {
+    const { trigger } = renderSelect({ "aria-busy": true, disabled: true });
 
-    await user.click(trigger);
-
-    const box = screen.getByRole("listbox");
-    expect(box?.dataset.above).toBe("true");
-    expect(box?.style.bottom).not.toBe("");
-    expect(box?.style.top).toBe("");
-    // The trigger's width is the list's FLOOR, not its width: the two read as
-    // one control, and the list may still stand out past a short trigger to
-    // show the options behind it whole (select.css caps how far).
-    expect(box?.style.minWidth).toBe("200px");
-    expect(box?.style.width).toBe("");
-  });
-
-  // THE ROOM THE LIST MAY GROW INTO, measured rather than guessed.
-  //
-  // A list sized by its own content can be wider than the trigger it hangs off,
-  // and by the time it renders its leading edge is already fixed — so the cap
-  // in select.css needs the distance from that edge to the viewport's own
-  // margin. Left to a viewport fraction, a control at the trailing end of a
-  // header (the Worklist's whose-day dial) drew a list that ran off the screen
-  // with its last options unreachable.
-  it("hands the stylesheet the room left beside the popup", async () => {
-    const user = userEvent.setup();
-    const { trigger } = renderSelect();
-    // Near the trailing edge, which is where the room actually runs out.
-    const width = 120;
-    const left = globalThis.innerWidth - width - 8;
-    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(
-      rectAt(left, 40, width, 34),
-    );
-
-    await user.click(trigger);
-
-    const box = screen.getByRole("listbox");
-    // The popup opens at the trigger, so the room is the trigger's own width
-    // plus nothing: everything past it is off the screen.
-    expect(box?.style.getPropertyValue("--popupRoom")).toBe(`${width}px`);
-  });
-
-  // And the same measurement is generous where there IS room, so the property
-  // is a reading of the page rather than a constant that happens to fit one
-  // case. A control at the leading edge may grow across the whole viewport.
-  it("leaves the room open for a popup with the page in front of it", async () => {
-    const user = userEvent.setup();
-    const { trigger } = renderSelect();
-    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(
-      rectAt(8, 40, 120, 34),
-    );
-
-    await user.click(trigger);
-
-    const box = screen.getByRole("listbox");
-    expect(box?.style.getPropertyValue("--popupRoom")).toBe(
-      `${globalThis.innerWidth - 16}px`,
-    );
-  });
-
-  // A viewport with less than the 96px flip threshold on EITHER side of the
-  // trigger — a short window, or any window at 200% zoom, which is measured in
-  // CSS pixels. Flipping cannot buy room that is not there, so the popup takes
-  // the room it has and scrolls inside it; a floor here would hang the last
-  // options off the screen where nothing can reach them.
-  it("never claims more height than the side it opened into has", async () => {
-    const user = userEvent.setup();
-    vi.stubGlobal("innerHeight", 140);
-
-    const near = renderSelect();
-    vi.spyOn(near.trigger, "getBoundingClientRect").mockReturnValue(
-      rectAt(40, 50, 200, 34),
-    );
-    await user.click(near.trigger);
-
-    // Down, because 44px below beats 38px above — and clamped to that 44: the
-    // trigger's bottom (84) plus the 4px gap plus 44 lands on the 8px margin.
-    const below = screen.getByRole("listbox");
-    expect(below?.dataset.above).toBeUndefined();
-    expect(below?.style.top).toBe("88px");
-    expect(below?.style.maxHeight).toBe("44px");
-
-    cleanup();
-    const low = renderSelect();
-    vi.spyOn(low.trigger, "getBoundingClientRect").mockReturnValue(
-      rectAt(40, 90, 200, 34),
-    );
-    await user.click(low.trigger);
-
-    // Flipped, with 4px below and 78px above, and clamped to that 78 — a popup
-    // anchored 54px off the bottom and taller than 78 starts above the window.
-    const above = screen.getByRole("listbox");
-    expect(above?.dataset.above).toBe("true");
-    expect(above?.style.bottom).toBe("54px");
-    expect(above?.style.maxHeight).toBe("78px");
-  });
-
-  it("re-anchors on a page scroll, but not when its own list is scrolled", async () => {
-    const user = userEvent.setup();
-    const { trigger } = renderSelect();
-    const box = vi
-      .spyOn(trigger, "getBoundingClientRect")
-      .mockReturnValue(rectAt(40, 100, 200, 34));
-
-    await user.click(trigger);
-    const listbox = screen.getByRole("listbox");
-    expect(listbox.style.top).toBe("138px");
-
-    // The trigger has moved, but this scroll came from the popup's own scroller:
-    // the reader is working down a long option list, and re-anchoring on every
-    // wheel tick moves the list out from under them.
-    box.mockReturnValue(rectAt(40, 200, 200, 34));
-    act(() => {
-      listbox.dispatchEvent(new Event("scroll"));
-    });
-    expect(listbox.style.top).toBe("138px");
-
-    // The same moved trigger, reported by a scroll of the page: that one counts.
-    act(() => {
-      globalThis.dispatchEvent(new Event("scroll"));
-    });
-    expect(listbox.style.top).toBe("238px");
+    expect(trigger.querySelector(".busy-mark")).toBeNull();
   });
 });
 

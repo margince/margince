@@ -105,6 +105,40 @@ describe("summaryOf", () => {
   });
 });
 
+describe("summaryOf, a diff too wide", () => {
+  const wide = { stories: [], skipped: { stories: 1500, limit: 1200 } };
+
+  it("names the count and the limit, and claims no pass", () => {
+    const report = summaryOf({ pass: true, ...wide });
+    expect(report).toContain("### Story plays: skipped, diff too wide");
+    expect(report).toContain("1500 stories, above the limit of 1200");
+    expect(report).not.toContain("pass");
+  });
+
+  it("opens with the reached count and no capture count", () => {
+    const report = summaryOf({
+      pass: true,
+      ...wide,
+      fanOut: { "frontend/src/a.tsx": ["frontend/src/a.stories.tsx"] },
+    });
+    expect(report).toContain(
+      "1 changed file(s) reach 1 story file(s) and 1500 stories: skipped, none captured.",
+    );
+    expect(report).not.toContain("0 captured");
+  });
+
+  it("still fails on a story file the build did not register", () => {
+    const report = summaryOf({
+      pass: false,
+      ...wide,
+      unresolved: ["frontend/src/a.stories.tsx"],
+    });
+    expect(report).toContain("### Story plays: fail");
+    expect(report).toContain("`frontend/src/a.stories.tsx`");
+    expect(report).toContain("1500 stories, above the limit of 1200");
+  });
+});
+
 describe("slowestStories", () => {
   it("takes the slowest five, ties by id, and skips a capture with no time", () => {
     const stories = [

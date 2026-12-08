@@ -55,7 +55,12 @@ procedure and certificate identification here.
 - Place and date of issue: [place and date].
 - Name and function: [authorised signatory].
 - Signature: [unsigned].
-- Retained dossier reference and support end date: [approved release record].
+- Support period: [date the version is first placed on the market] to [end date, five years later].
+- Retained dossier reference: [approved release record].
+
+Before the support period ends, Gradion issues a new declaration with a new support period for the release that is
+current at that time ([decision](support-period.md#support-period-and-end-date)). The new declaration does not change
+the end date of this one. Legal counsel has not yet reviewed the wording of this decision.
 
 After approval, affix the CE marking to the issued declaration or an easily accessible accompanying
 software website under Article 30(1). Supply the declaration, or the Annex VI simplified declaration

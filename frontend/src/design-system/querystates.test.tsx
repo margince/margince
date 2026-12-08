@@ -6,10 +6,12 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
+import userEvent from "@testing-library/user-event";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider, translate } from "../i18n";
 import { ProblemError } from "../lib/problem";
+import { Button } from "./atoms";
 import { QueryStates, WriteRefused } from "./querystates";
 
 const t = (key: Parameters<typeof translate>[1]) => translate("en", key);
@@ -169,6 +171,139 @@ describe("QueryStates", () => {
   });
 });
 
+describe("QueryStates keep", () => {
+  type Read = Parameters<typeof QueryStates>[0]["query"];
+  const answered: Read = {
+    isPending: false,
+    isError: false,
+    error: null,
+    data: { rows: 1 },
+    refetch: () => undefined,
+  };
+  const refreshFailed: Read = {
+    ...answered,
+    isError: true,
+    error: new ProblemError({ status: 503, detail: "refresh down" }),
+  };
+
+  // Stands in for a row that holds an open dialog: its state is what a
+  // remount would lose.
+  function Counter() {
+    const [count, setCount] = useState(0);
+    return (
+      <button type="button" onClick={() => setCount(count + 1)}>
+        Pressed {count}
+      </button>
+    );
+  }
+
+  function Kept({ query }: Readonly<{ query: Read }>) {
+    return (
+      <QueryStates query={query} pendingLabel="Loading the rows" keep>
+        <Counter />
+      </QueryStates>
+    );
+  }
+
+  it("draws the pending state while the first read is out", () => {
+    render(
+      <Kept
+        query={{
+          isPending: true,
+          isError: false,
+          error: null,
+          refetch: () => undefined,
+        }}
+      />,
+    );
+    expect(screen.getByRole("status").getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByRole("button", { name: /Pressed/ })).toBeNull();
+  });
+
+  it("keeps the children under a failure line when a refresh of a read that answered fails", () => {
+    render(<Kept query={refreshFailed} />);
+    expect(screen.getByRole("alert").textContent).toBe("refresh down");
+    expect(screen.getByRole("button", { name: "Pressed 0" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: t("common.retry") }),
+    ).toBeNull();
+  });
+
+  it("keeps a child's state through the step from answered to a failed refresh", async () => {
+    const user = userEvent.setup();
+    const client = new QueryClient();
+    const drawn = (query: Read) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <Kept query={query} />
+        </LocaleProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = rtlRender(drawn(answered));
+    await user.click(screen.getByRole("button", { name: "Pressed 0" }));
+    rerender(drawn(refreshFailed));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pressed 1" })).toBeTruthy();
+    rerender(drawn(answered));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Pressed 1" })).toBeTruthy();
+  });
+
+  it("keeps the children through a network failure", () => {
+    render(
+      <Kept query={{ ...refreshFailed, error: new TypeError("offline") }} />,
+    );
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pressed 0" })).toBeTruthy();
+  });
+
+  it.each([401, 403])(
+    "drops the children for the failure card when a refresh answers %s",
+    (status) => {
+      render(
+        <Kept
+          query={{
+            ...refreshFailed,
+            error: new ProblemError({ status, detail: "access refused" }),
+          }}
+        />,
+      );
+      expect(screen.queryByRole("button", { name: /Pressed/ })).toBeNull();
+      expect(
+        screen.getByRole("button", { name: t("common.retry") }),
+      ).toBeTruthy();
+    },
+  );
+
+  it("falls back to the failure card and Retry when no read has answered", () => {
+    const retry = vi.fn();
+    render(
+      <Kept
+        query={{
+          ...refreshFailed,
+          data: undefined,
+          refetch: retry,
+        }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /Pressed/ })).toBeNull();
+    screen.getByRole("button", { name: t("common.retry") }).click();
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("drops the children for the failure card without keep, data or not", () => {
+    render(
+      <QueryStates query={refreshFailed} pendingLabel="Loading the rows">
+        <Counter />
+      </QueryStates>,
+    );
+    expect(screen.queryByRole("button", { name: /Pressed/ })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: t("common.retry") }),
+    ).toBeTruthy();
+  });
+});
+
 describe("WriteRefused", () => {
   const tooLong = new ProblemError({
     status: 422,
@@ -203,5 +338,39 @@ describe("WriteRefused", () => {
     expect(
       await screen.findByText("HTML-Signatur: höchstens 10.000 Zeichen."),
     ).toBeTruthy();
+  });
+
+  it("draws nothing while there is no cause to say", () => {
+    const { container } = render(
+      <WriteRefused titleKey="common.error" error={null} />,
+    );
+    expect(container.textContent).toBe("");
+  });
+
+  it("is an alert the refused control can name by its id", () => {
+    render(
+      <WriteRefused
+        titleKey="common.error"
+        message="The connection dropped."
+        id="refusal"
+      />,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert.id).toBe("refusal");
+    expect(within(alert).getByText(t("common.error"))).toBeTruthy();
+    expect(within(alert).getByText("The connection dropped.")).toBeTruthy();
+  });
+
+  it("offers a failed read its retry", () => {
+    const retry = vi.fn();
+    render(
+      <WriteRefused
+        titleKey="common.error"
+        error={new Error("network down")}
+        actions={<Button onClick={retry}>{t("common.retry")}</Button>}
+      />,
+    );
+    screen.getByRole("button", { name: t("common.retry") }).click();
+    expect(retry).toHaveBeenCalledOnce();
   });
 });

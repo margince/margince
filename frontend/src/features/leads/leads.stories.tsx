@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import { standardViews } from "../../components/recordlist";
 import { en as englishCopy } from "../../i18n/en";
 import { UNNARROWED_LIST_QUERY } from "../../testing/listquery.fixture";
@@ -12,7 +13,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { LeadBoard, StatusBadge } from "./leadpresentation";
+import { LeadBoard } from "./leadpresentation";
 import { LeadScreen } from "./leads";
 import { LeadsScreen } from "./leads.list";
 import { LeadManualSignals } from "./leadsignals";
@@ -57,6 +58,53 @@ export const LeadsList: Story = {
       "GET /leads": () =>
         jsonResponse({
           data: [lead],
+          page: { next_cursor: null, has_more: false },
+        }),
+    });
+    globalThis.location.hash = "#/leads";
+    return (
+      <StoryProviders>
+        <LeadsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+export const LeadsListClosed: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /lead-signal-catalog": () => jsonResponse(SIGNAL_CATALOG),
+      "GET /me": meRoute({ lead: ["read", "update"] }),
+      "GET /leads": () =>
+        jsonResponse({
+          data: [
+            {
+              ...lead,
+              status: "disqualified",
+              archived_at: "2026-07-01T00:00:00Z",
+            },
+            {
+              ...lead,
+              id: "l-2",
+              full_name: "Petra Vogel",
+              status: "promoted",
+              archived_at: "2026-07-02T00:00:00Z",
+            },
+            {
+              ...lead,
+              id: "l-3",
+              full_name: "Anna Brandt",
+              merged_into_id: "l-2",
+              archived_at: "2026-07-03T00:00:00Z",
+            },
+            {
+              ...lead,
+              id: "l-4",
+              full_name: "Lukas Hahn",
+              status: "engaged",
+              archived_at: "2026-07-04T00:00:00Z",
+            },
+          ],
           page: { next_cursor: null, has_more: false },
         }),
     });
@@ -516,8 +564,8 @@ export const LeadPresentationComponents: Story = {
       <StoryProviders>
         <div style={{ display: "grid", gap: "var(--space-3)" }}>
           <div style={{ display: "flex", gap: "var(--space-2)" }}>
-            <StatusBadge status="new" />
-            <StatusBadge status="contacted" />
+            <LeadStatusBadge status="new" archived={false} />
+            <LeadStatusBadge status="contacted" archived={false} />
           </div>
           <LeadBoard
             query={UNNARROWED_LIST_QUERY}

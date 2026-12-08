@@ -19,3 +19,20 @@
     opacity: 0;
   }
 }
+
+/* CopyableRow: the value grows and wraps, the button keeps its width. */
+.copyable-row {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.copyable-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.copyable-row-line > .code-block {
+  flex: 1 1 16rem;
+  min-width: 0;
+}

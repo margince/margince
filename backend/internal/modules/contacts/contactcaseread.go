@@ -48,7 +48,7 @@ func (s *Store) GetContactCase(ctx context.Context, contactID ids.UUID) (crmcont
 // contactCaseView renders a case for its reader: the policy and what this
 // reader may do with the case under it.
 func (s *Store) contactCaseView(ctx context.Context, tx pgx.Tx, c contactCase) (crmcontracts.ContactCase, error) {
-	policy, err := config.StoredApplyTx(ctx, tx, s.bootConfig(), SharedMergeReviews)
+	policy, err := config.StoredApplyTx(ctx, tx, s.bootConfig(ctx), SharedMergeReviews)
 	if err != nil {
 		return crmcontracts.ContactCase{}, err
 	}
@@ -123,7 +123,7 @@ func readCaseAuthority(ctx context.Context, tx pgx.Tx, c contactCase, policy boo
 }
 
 func caseAuthorityFor(ctx context.Context, c contactCase, policy bool, writable map[ids.UUID]bool) caseAuthority {
-	a := caseAuthority{c: c, mayAct: auth.Allows(ctx, contactEntity, principal.ActionUpdate), writable: writable}
+	a := caseAuthority{c: c, mayAct: !readSeat(ctx) && auth.Allows(ctx, contactEntity, principal.ActionUpdate), writable: writable}
 	if actor, ok := principal.Actor(ctx); ok && policy {
 		a.delegator = actor
 	}
@@ -154,7 +154,7 @@ func (a caseAuthority) mergeMode() crmcontracts.ContactCaseMergeMode {
 
 // mayDismiss mirrors admitPairDecision for one pair of the case.
 func (a caseAuthority) mayDismiss(e caseEdge) bool {
-	return a.mayAct && ((a.writable[e.Left] && a.writable[e.Right]) || a.delegate([]ids.UUID{e.Left, e.Right}))
+	return a.mayAct && MayDecidePair(PairWriters{Left: a.writable[e.Left], Right: a.writable[e.Right]})
 }
 
 // mergeOffer mirrors the pair route's merge of one open, filed pair. The

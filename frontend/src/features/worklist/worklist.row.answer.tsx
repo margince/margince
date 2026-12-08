@@ -384,7 +384,7 @@ function TaskComplete({
       action="done"
       variant={quiet ? "ghost" : "primary"}
       pending={done.pending}
-      onClick={item.business_reply ? done.completeWithoutUndo : done.complete}
+      onClick={done.complete}
     >
       {t(inquiry ? "inquiry.markHandled" : "tasks.complete")}
     </Button>

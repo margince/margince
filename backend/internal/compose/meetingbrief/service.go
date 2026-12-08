@@ -255,7 +255,7 @@ func omissions(in Input) *[]crmcontracts.MeetingBriefOmission {
 // than a reader can hold while also following the gating.
 func (s *Service) foldRoom(
 	room meeting,
-	perAttendee map[ids.UUID][]crmcontracts.ConversationClaim,
+	claims roomClaims,
 	earlier []priorMeeting,
 	lastSpoke *Occurred,
 	moves []DealMoveIn,
@@ -264,7 +264,8 @@ func (s *Service) foldRoom(
 	excerpts []ExcerptIn,
 	seats []ids.UUID,
 ) Input {
-	in := FromMeeting(room, perAttendee, s.now().UTC())
+	in := FromMeeting(room, claims.byAttendee, s.now().UTC())
+	markStatedBy(in.Commitments, claims.statedBy)
 	in.PriorMeetings = foldPriorMeetings(earlier)
 	in.LastSpokeAt = lastSpoke
 	in.DealMoves = moves
@@ -291,7 +292,7 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 	var room meeting
 	language := identity.BaseLanguageForPrompt(ctx, s.pool)
 	var scope *ids.ProjectID
-	var perAttendee map[ids.UUID][]crmcontracts.ConversationClaim
+	var claims roomClaims
 	var earlier []priorMeeting
 	var lastSpoke *Occurred
 	var moves []DealMoveIn
@@ -327,7 +328,7 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 			return err
 		}
 		scope = chosen.project
-		perAttendee, err = s.claimsPerAttendee(ctx, tx, loaded, scope)
+		claims, err = s.readRoomClaims(ctx, tx, loaded, scope)
 		if err != nil {
 			return err
 		}
@@ -345,7 +346,7 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 		if err != nil {
 			return err
 		}
-		excerpts, companyTopics, companyWithheld, err = s.readBodiesAndCompany(ctx, tx, loaded, scope, zone, history)
+		excerpts, companyTopics, companyWithheld, err = s.readBodiesAndCompany(ctx, tx, loaded, scope, zone, history, claims.buyerSide)
 		if err != nil {
 			return err
 		}
@@ -356,16 +357,16 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 		return Input{}, nil, err
 	}
 
-	in := s.foldRoom(room, perAttendee, earlier, lastSpoke, moves, roomHidden, history, excerpts, seats)
+	in := s.foldRoom(room, claims, earlier, lastSpoke, moves, roomHidden, history, excerpts, seats)
 	in.Language, in.Zone, in.Dates = language, zone, dates
 	in.CompanyHistory, in.CompanyWithheld = companyTopics, companyWithheld
 	var viewScope *crmcontracts.ProjectScope
 	// With nobody in the room this caller may see, there is no 360 to read.
 	// The header still stands.
-	if len(room.Attendees) > 0 {
+	if lead, ok := room.lead(); ok {
 		// Scoped like the claims above. A meeting on one engagement must not
 		// take the account's other engagement as this room's recent history.
-		view, err := s.view.AssembleScoped(ctx, ids.From[ids.ContactKind](room.Attendees[0].ContactID),
+		view, err := s.view.AssembleScoped(ctx, ids.From[ids.ContactKind](lead.ContactID),
 			contact360.AssembleOptions{ProjectID: scope})
 		if err != nil {
 			return Input{}, nil, err
@@ -375,19 +376,6 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 	}
 	fileUnderDeal(&in)
 	return in, viewScope, nil
-}
-
-// readBodiesAndCompany is the second evidence pass: the bodies of the threads
-// the arc picked, and what the company's other contacts already received.
-func (s *Service) readBodiesAndCompany(
-	ctx context.Context, tx pgx.Tx, room meeting, scope *ids.ProjectID, zone *time.Location, history []HistoryIn,
-) ([]ExcerptIn, []CompanyTopicIn, int, error) {
-	excerpts, err := s.readExcerpts(ctx, tx, excerptTargets(clusterThreads(threadsOf(history), zone)), room.Room)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	topics, withheld, err := s.companyHistory(ctx, tx, room, scope, s.now().UTC(), history)
-	return excerpts, topics, withheld, err
 }
 
 // resolveScope resolves the project the brief's reads are narrowed by.

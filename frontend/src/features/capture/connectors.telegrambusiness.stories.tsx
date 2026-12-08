@@ -7,14 +7,15 @@ import {
   StoryProviders,
   stubWithSession,
 } from "../../testing/story-utils";
-import { TelegramBusinessPanel } from "./connectors.telegrambusiness";
+import { TelegramChannelPanel } from "./connectors.telegramchannel";
 
-const meta: Meta<typeof TelegramBusinessPanel> = {
+// The Business accounts as the Telegram card draws them, under its bot.
+const meta: Meta<typeof TelegramChannelPanel> = {
   title: "Settings/Data/Integrations/Telegram business",
-  component: TelegramBusinessPanel,
+  component: TelegramChannelPanel,
 };
 export default meta;
-type Story = StoryObj<typeof TelegramBusinessPanel>;
+type Story = StoryObj<typeof TelegramChannelPanel>;
 
 const bot = {
   id: "018f3a1b-0000-7000-8000-0000000000d1",
@@ -23,13 +24,17 @@ const bot = {
   channelLabel: "acme_sales_bot",
   status: "connected",
   version: 1,
+  // A polling bot, so only the stories that stop it show its accounts stopped.
+  lastPolledAt: "2026-03-04T09:30:00Z",
+  pollingStopped: false,
 };
 
-function accountsStory(accounts: unknown[]) {
+function accountsStory(accounts: unknown[], botStatus = "connected") {
   return () => {
     stubWithSession(
       {
-        "GET /channel-connections": () => jsonResponse({ data: [bot] }),
+        "GET /channel-connections": () =>
+          jsonResponse({ data: [{ ...bot, status: botStatus }] }),
         "GET /teams": () =>
           jsonResponse({
             data: [{ id: TEAM_ID, name: "Sales desk" }],
@@ -42,7 +47,7 @@ function accountsStory(accounts: unknown[]) {
     );
     return (
       <StoryProviders>
-        <TelegramBusinessPanel />
+        <TelegramChannelPanel />
       </StoryProviders>
     );
   };
@@ -55,6 +60,7 @@ const base = {
   connectedAt: "2026-03-02T10:00:00Z",
 };
 
+// No account linked yet: the group's Set up row, which opens the guided steps.
 export const NoAccountLinked: Story = { render: accountsStory([]) };
 
 // One account per status: waiting, live and switched off by its owner.
@@ -123,6 +129,60 @@ export const ReaderTeamAndVisibility: Story = {
       seatId: "018f3a1b-0000-7000-8000-0000000000f3",
       readerTeamId: null,
       mailVisibility: "classified",
+    },
+  ]),
+};
+
+// The bot another reader holds: an approved account under it is paused, and
+// its row points at the bot rather than at the account.
+export const PausedUnderAStoppedBot: Story = {
+  render: accountsStory(
+    [
+      {
+        ...base,
+        id: "018f3a1b-0000-7000-8000-0000000000b2",
+        ownerLabel: "Jonas Weiss",
+        status: "connected",
+        captureEnabled: true,
+        approvedAt: "2026-03-03T10:00:00Z",
+        seatId: "018f3a1b-0000-7000-8000-0000000000f1",
+        readerTeamId: TEAM_ID,
+        mailVisibility: "held",
+      },
+    ],
+    "error",
+  ),
+};
+
+// A link Telegram sent again for an account approved before: the seat's team
+// is known, and the row says why approval is needed once more.
+export const ApprovalNeededAgain: Story = {
+  render: accountsStory([
+    {
+      ...base,
+      id: "018f3a1b-0000-7000-8000-0000000000b4",
+      ownerLabel: "Jonas Weiss",
+      status: "pending_approval",
+      captureEnabled: true,
+      readerTeamId: TEAM_ID,
+    },
+  ]),
+};
+
+// Capture paused on an approved account: Resume capture leads the row, and the
+// menu keeps only who reads it and Disconnect.
+export const CaptureOff: Story = {
+  render: accountsStory([
+    {
+      ...base,
+      id: "018f3a1b-0000-7000-8000-0000000000b2",
+      ownerLabel: "Jonas Weiss",
+      status: "connected",
+      captureEnabled: false,
+      approvedAt: "2026-03-03T10:00:00Z",
+      seatId: "018f3a1b-0000-7000-8000-0000000000f1",
+      readerTeamId: TEAM_ID,
+      mailVisibility: "held",
     },
   ]),
 };

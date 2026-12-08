@@ -51,7 +51,11 @@ function render(ui: ReactNode) {
   const view = rtlRender(wrap(ui));
   // The form is mounted once for the life of the Settings card and driven by
   // its `open` prop, so re-opening it is a rerender, never a fresh mount.
-  return { ...view, rerender: (node: ReactNode) => view.rerender(wrap(node)) };
+  return {
+    ...view,
+    client,
+    rerender: (node: ReactNode) => view.rerender(wrap(node)),
+  };
 }
 
 afterEach(() => {
@@ -86,6 +90,29 @@ describe("BotConnectForm", () => {
     // The success view is the server's own confirmation, not a claim made
     // ahead of it — onConnected only fires once that confirmation renders.
     expect(onConnected).not.toHaveBeenCalled();
+  });
+
+  it("counts closing the confirmation as leaving it connected", async () => {
+    installFetchStub({
+      "POST /channel-connections": () => jsonResponse(connectedConnection, 201),
+    });
+    const user = userEvent.setup();
+    const onConnected = vi.fn();
+    const onClose = vi.fn();
+    render(<BotConnectForm open onClose={onClose} onConnected={onConnected} />);
+    await user.type(screen.getByLabelText("Bot token *"), "555000111:AAG-x");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    await screen.findByText(/@acme_sales_bot/);
+    await user.keyboard("{Escape}");
+    expect(onConnected).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("shows the shape of a BotFather token under the token field", () => {
+    render(<BotConnectForm open onClose={() => {}} onConnected={() => {}} />);
+    expect(screen.getByLabelText("Bot token *")).toHaveAccessibleDescription(
+      expect.stringContaining("like 123456789:AA."),
+    );
   });
 
   it("sends a Dispact bot with its chat address, and holds it until both are set", async () => {
@@ -215,6 +242,40 @@ describe("BotConnectForm", () => {
     expect(calls[0]).toEqual({ botToken: "gwapp_rotated" });
   });
 
+  it("warns that a token for another Telegram bot unlinks its linked accounts", () => {
+    installFetchStub({});
+    const view = render(
+      <BotConnectForm
+        open
+        onClose={() => {}}
+        connection={connectedConnection}
+      />,
+    );
+    expect(
+      screen.getByText(englishCopy["connectors.telegramReplaceUnlinks"]),
+    ).toBeVisible();
+    view.rerender(<BotConnectForm open onClose={() => {}} />);
+    expect(
+      screen.queryByText(englishCopy["connectors.telegramReplaceUnlinks"]),
+    ).toBeNull();
+  });
+
+  it("gives a Dispact token replacement no linked-accounts warning", () => {
+    installFetchStub({});
+    render(
+      <BotConnectForm
+        provider="dispact"
+        open
+        onClose={() => {}}
+        connection={{ ...connectedConnection, provider: "dispact" }}
+      />,
+    );
+    expect(screen.getByLabelText("Bot token *")).toBeInTheDocument();
+    expect(
+      screen.queryByText(englishCopy["connectors.telegramReplaceUnlinks"]),
+    ).toBeNull();
+  });
+
   it("renders a pending connection as pending, never as connected", async () => {
     installFetchStub({});
     render(
@@ -261,6 +322,37 @@ describe("BotConnectForm", () => {
     // never a DELETE followed by a fresh POST.
     expect(calls[0].body).toEqual({ botToken: "555000111:BBH-rotated-token" });
     expect(await screen.findByText(/@acme_sales_bot/)).toBeInTheDocument();
+  });
+
+  it("asks the setup check again for the bot whose token was replaced", async () => {
+    installFetchStub({
+      "PATCH /channel-connections/018f3a1b-0000-7000-8000-0000000000d1": () =>
+        jsonResponse({ ...connectedConnection, version: 2 }),
+    });
+    const { client } = render(
+      <BotConnectForm
+        open
+        onClose={() => {}}
+        connection={connectedConnection}
+      />,
+    );
+    const setupKey = ["telegram-setup", connectedConnection.id];
+    const otherKey = ["telegram-setup", "another-bot"];
+    client.setQueryData(setupKey, { tokenAccepted: false });
+    client.setQueryData(otherKey, { tokenAccepted: false });
+    await userEvent.type(
+      screen.getByLabelText("Bot token *"),
+      "555000111:BBH-rotated-token",
+    );
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: englishCopy["connectors.telegramReplaceCta"],
+      }),
+    );
+    await waitFor(() =>
+      expect(client.getQueryState(setupKey)?.isInvalidated).toBe(true),
+    );
+    expect(client.getQueryState(otherKey)?.isInvalidated).toBe(false);
   });
 
   it("asks for a token again when reopened after a successful connect", async () => {

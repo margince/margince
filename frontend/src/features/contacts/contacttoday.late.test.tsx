@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { CompanyZoneProvider } from "../../lib/companyzone";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
 import { ContactFocusCard } from "./contactfocus";
@@ -132,5 +133,51 @@ describe("a late promise on the contact's Focus card", () => {
         { exact: false },
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("the contact's Next bar for a task with only a date", () => {
+  it("names the company's day it is due beside the days it is late", () => {
+    // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
+    const dueThirdInBerlin: Contact360 = {
+      ...VIEW,
+      as_of: "2026-12-04T00:30:00Z",
+      claims: [],
+      next_steps: {
+        data: [
+          {
+            offers_email: false,
+            id: "a-1",
+            kind: "task",
+            subject: "Send the contract",
+            occurred_at: "2026-12-01T09:00:00Z",
+            occurred_precision: "instant",
+            is_done: false,
+            due_at: "2026-12-03T22:59:59Z",
+            due_has_time: false,
+            ...CAPTURED,
+          },
+        ],
+        page: { has_more: false },
+      },
+    };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider initial="en">
+          <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
+            <CompanyZoneProvider zone="Europe/Berlin">
+              <ContactFocusCard
+                view={dueThirdInBerlin}
+                onOpenTab={() => {}}
+                onAction={() => {}}
+                onOpenTasks={() => {}}
+              />
+            </CompanyZoneProvider>
+          </ViewerZoneProvider>
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/Due 03\/12\/2026/)).toBeTruthy();
+    expect(screen.getByText("1 day late")).toBeTruthy();
   });
 });

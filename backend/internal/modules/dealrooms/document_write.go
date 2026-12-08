@@ -166,7 +166,13 @@ func (s *Store) UpdateDocument(ctx context.Context, roomID ids.DealRoomID, id id
 		if err != nil {
 			return err
 		}
-		if _, err := storekit.LockRow(ctx, tx, documentObject, id.UUID, storekit.LiveOnly); err != nil {
+		if _, err := storekit.LockRow(ctx, tx, documentObject, id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
+		if removed, err := readArchivedDocument(ctx, tx, roomID, id); err != nil || removed.ArchivedAt != nil {
+			if err == nil {
+				err = auth.Archived(documentObject)
+			}
 			return err
 		}
 		current, err := readDocument(ctx, tx, roomID, id)
@@ -218,11 +224,28 @@ func (s *Store) RemoveDocument(ctx context.Context, roomID ids.DealRoomID, id id
 	}
 	var out crmcontracts.DealRoomDocument
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		// A removed entry stays removed, so its repeat takes no lock on it, and a
+		// room closed since then still answers it. The deal gate and an archived
+		// room refuse it as they refuse the first removal.
+		removed, err := readArchivedDocument(ctx, tx, roomID, id)
+		if err != nil && !errors.Is(err, apperrors.ErrNotFound) {
+			return err
+		}
+		if err == nil && removed.ArchivedAt != nil {
+			out = removed
+			return refuseArchivedRoomOfWritableDeal(ctx, tx, roomID)
+		}
 		room, err := openRoomForContent(ctx, tx, roomID)
 		if err != nil {
 			return err
 		}
-		if _, err := storekit.LockRow(ctx, tx, documentObject, id.UUID, storekit.LiveOnly); err != nil {
+		// A removal that overlapped this one answers as the repeat does, before
+		// If-Match: a retry carries the version the first one moved past.
+		if _, err := storekit.LockRow(ctx, tx, documentObject, id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
+		if removed, err := readArchivedDocument(ctx, tx, roomID, id); err != nil || removed.ArchivedAt != nil {
+			out = removed
 			return err
 		}
 		current, err := readDocument(ctx, tx, roomID, id)

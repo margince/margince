@@ -116,8 +116,9 @@ func newestAppBinding(ctx context.Context, tx pgx.Tx, c AppCaller) (appBinding, 
 }
 
 // mintAppPassport mints the passport for the member whose login is the vouched
-// address. Renewing an expired passport keeps the member it was minted for, so
-// an address that moved to someone else is refused rather than rebound.
+// address. A renewal keeps the member the expired passport was minted for, so
+// an address that moved to someone else is refused rather than rebound. It also
+// keeps the work areas the member limited it to, as an OAuth grant does.
 func mintAppPassport(ctx context.Context, tx pgx.Tx, c AppCaller, expired appBinding, renewing bool) (ids.PassportID, error) {
 	var member Identity
 	err := tx.QueryRow(ctx,
@@ -135,13 +136,28 @@ func mintAppPassport(ctx context.Context, tx pgx.Tx, c AppCaller, expired appBin
 		return ids.PassportID{}, apperrors.ErrNotFound
 	}
 	ttl := maxPassportTTL
-	issued, err := mintPassport(ctx, tx, member, IssuePassportInput{
-		Label: &c.Label, Scopes: appPassportScopes, TTL: &ttl, App: &c,
-	}, nil)
+	in := IssuePassportInput{Label: &c.Label, Scopes: appPassportScopes, TTL: &ttl, App: &c}
+	if renewing {
+		if in.Areas, err = expiredPassportAreas(ctx, tx, expired.id); err != nil {
+			return ids.PassportID{}, err
+		}
+	}
+	issued, err := mintPassport(ctx, tx, member, in, nil)
 	if err != nil {
 		return ids.PassportID{}, err
 	}
 	return issued.ID, nil
+}
+
+// expiredPassportAreas reads the areas of the passport being renewed. It holds
+// the row lock SetPassportAreas takes, so a limit committed during the renewal
+// is carried over.
+func expiredPassportAreas(ctx context.Context, tx pgx.Tx, id ids.PassportID) (principal.WorkAreas, error) {
+	var column []string
+	if err := tx.QueryRow(ctx, `SELECT work_areas FROM passport WHERE id = $1 FOR UPDATE`, id).Scan(&column); err != nil {
+		return principal.WorkAreas{}, fmt.Errorf("identity: reading the work areas of a passport being renewed: %w", err)
+	}
+	return areasFromColumn(column), nil
 }
 
 // ErrAppBindingLive refuses to release a passport that is still live: the
@@ -165,7 +181,7 @@ func (s *Service) ReleaseAppBinding(ctx context.Context, id Identity, passportID
 		if err != nil {
 			return err
 		}
-		if err := mayManagePassport(ctx, tx, id, onBehalfOf); err != nil {
+		if err := mayManagePassport(ctx, tx, s.rbac, id, onBehalfOf); err != nil {
 			return err
 		}
 		if issuer == nil {

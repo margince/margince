@@ -50,6 +50,7 @@ func mustCall(t *testing.T, e *apptest.AppEnv, method, path string, body any, wa
 }
 
 func TestEveryListRouteAnswersOverTheWire(t *testing.T) {
+	t.Parallel()
 	e, _ := listsApp(t, true)
 	var a, b, company AnyMap
 	mustCall(t, e, "POST", "/v1/contacts", AnyMap{"linkedin_url": apptest.ContactProfile(), "source": "manual", "full_name": "Route Alpha"}, http.StatusCreated, &a)
@@ -151,8 +152,8 @@ func TestEveryListRouteAnswersOverTheWire(t *testing.T) {
 	mustCall(t, e, "POST", "/v1/lists/"+short.ID+"/members", AnyMap{
 		"entity_type": "contact", "entity_id": b["id"],
 	}, http.StatusConflict, &archived)
-	if archived.Code != "conflict" {
-		t.Fatalf("an add to an archived list answered code %q, want the plain conflict", archived.Code)
+	if archived.Code != "record_archived" {
+		t.Fatalf("an add to an archived list answered code %q, want record_archived", archived.Code)
 	}
 	mustCall(t, e, "POST", "/v1/lists/"+short.ID+"/restore", nil, http.StatusOK, nil)
 	mustCall(t, e, "POST", "/v1/lists/"+short.ID+"/restore", nil, http.StatusConflict, nil)
@@ -196,6 +197,7 @@ func TestEveryListRouteAnswersOverTheWire(t *testing.T) {
 }
 
 func TestACompanysShortlistsAndTheOtherRecordListsNarrowByList(t *testing.T) {
+	t.Parallel()
 	e, _ := listsApp(t, true)
 	var company, lead AnyMap
 	mustCall(t, e, "POST", "/v1/companies", AnyMap{"display_name": "Listed Account", "source": "manual"}, http.StatusCreated, &company)
@@ -227,6 +229,7 @@ func TestACompanysShortlistsAndTheOtherRecordListsNarrowByList(t *testing.T) {
 }
 
 func TestTheAgentsListModesAnswerAsTheRoutesDo(t *testing.T) {
+	t.Parallel()
 	e, agent := listsApp(t, true)
 	var contact AnyMap
 	mustCall(t, e, "POST", "/v1/contacts", AnyMap{"linkedin_url": apptest.ContactProfile(), "source": "manual", "full_name": "Agent Pick"}, http.StatusCreated, &contact)
@@ -280,6 +283,7 @@ func TestTheAgentsListModesAnswerAsTheRoutesDo(t *testing.T) {
 // An agent pages a filter preview with the cursor each page answers, and the
 // pages hold every match once. A cursor read under another filter is refused.
 func TestAnAgentPagesAFilterPreview(t *testing.T) {
+	t.Parallel()
 	e, agent := listsApp(t, true)
 	for i := range 3 {
 		mustCall(t, e, "POST", "/v1/contacts", AnyMap{"linkedin_url": apptest.ContactProfile(), "source": "manual", "full_name": fmt.Sprintf("Preview Page %d", i)}, http.StatusCreated, nil)

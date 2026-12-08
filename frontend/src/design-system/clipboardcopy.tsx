@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { useT } from "../i18n";
+import { Button } from "./button";
 import { Callout } from "./callout";
 import "./clipboardcopy.css";
 import { IconAction } from "./iconaction";
@@ -17,6 +18,8 @@ import { IconAction } from "./iconaction";
 type CopySource =
   | string
   | Readonly<{ key: string; read: () => Promise<string> }>;
+
+export type ClipboardCopy = ReturnType<typeof useClipboardCopy>;
 
 // The copied claim follows the source identity. A lazy report is read only
 // after the click, so viewing a page cannot trigger diagnostic work.
@@ -188,5 +191,46 @@ export function CopyAction({
       />
       {copy.notice}
     </span>
+  );
+}
+
+/**
+ * A value and its worded Copy button on one line, the value taking the slack;
+ * on a narrow screen the button drops below. The failure notice takes the line
+ * under both. The caller owns `copy`, so a screen can read its copied state.
+ */
+export function CopyableRow({
+  text,
+  label,
+  copy,
+  testId,
+  ref,
+  primary = false,
+  button,
+}: Readonly<{
+  text: string;
+  label: string;
+  copy: ClipboardCopy;
+  testId?: string;
+  ref?: Ref<HTMLDivElement>;
+  primary?: boolean;
+  /** The button's own word and accessible name, where the row says more than `copy.label`. */
+  button?: Readonly<{ text?: string; name?: string }>;
+}>) {
+  return (
+    <div className="copyable-row">
+      <div className="copyable-row-line">
+        <CopyableText ref={ref} text={text} label={label} testId={testId} />
+        <Button
+          variant={primary ? "primary" : "ghost"}
+          aria-label={button?.name}
+          data-testid={testId && `${testId}-copy`}
+          onClick={copy.copy}
+        >
+          {button?.text ?? copy.label}
+        </Button>
+      </div>
+      {copy.notice}
+    </div>
   );
 }

@@ -59,8 +59,8 @@ Database migrations run on API start; restoring only old binaries does not undo 
 
 The supplied server units and Compose deployment require operator-driven upgrades.
 Margince supplies no automatic security-update setting or postpone control to turn off.
-Automatic-update applicability under Annex I remains an open conformity decision in the
-[requirements matrix](../compliance/cra/essential-requirements.md).
+This is a recorded decision, so plan each upgrade yourself. The reasons and the planned notices are in the
+[requirements matrix](../compliance/cra/essential-requirements.md#updates-and-support).
 Retrieve the release's machine-readable SBOM from its release assets; formats and verification are in
 [supply-chain.md](../reference/supply-chain.md).
 

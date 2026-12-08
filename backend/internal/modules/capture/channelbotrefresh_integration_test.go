@@ -16,6 +16,7 @@ import (
 )
 
 func TestNativeBotRefreshRetiresOnlyTheSupersededCredential(t *testing.T) {
+	t.Parallel()
 	f := newChannelFixture(t, nil)
 	f.withPushProvider()
 	connection := f.connectPush(t, pushSecret)

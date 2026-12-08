@@ -37,7 +37,7 @@ func sarSections(ctx context.Context, pkg *SARPackage, contactID ids.ContactID, 
 	sections = append(sections, sarConsentSections(pkg, contactID, emails, leads)...)
 	sections = append(sections, sarRequestSections(pkg, contactID)...)
 	sections = append(sections, sarConsentLinkSections(pkg)...)
-	sections = append(sections, sarCommunicationSections(pkg, emails, leads, identities)...)
+	sections = append(sections, sarCommunicationSections(ctx, pkg, emails, leads, identities)...)
 	sections = append(append(sections, sarJudgementSections(pkg, contactID, authored)...), sarEvidenceSections(pkg, leads)...)
 	return append(sections, sarProvenanceSections(pkg, contactID, external)...), nil
 }
@@ -183,9 +183,9 @@ func sarRecordSections(pkg *SARPackage, contactID ids.ContactID, leads, messages
 		       END AS withheld_from_mailbox_of
 		   FROM activity a WHERE a.id = ANY($1)`, []any{messages}},
 		// A filename is content: `Aufhebungsvertrag_Mueller.pdf` states what the
-		// message is about. An attachment of a limited message is therefore
-		// listed by id and size with its name withheld, under the same rule as
-		// the body above.
+		// message is about. A limited message's attachment is listed by id and
+		// size, its name withheld as the body above. Lead files follow the Leads
+		// section's list, the set whose files erasure deletes.
 		{&pkg.Attachments, `SELECT at.id, at.entity_type, at.entity_id,
 		      at.content_type, at.byte_size, at.created_at,
 		      CASE WHEN at.entity_type <> 'activity' THEN at.filename
@@ -195,7 +195,8 @@ func sarRecordSections(pkg *SARPackage, contactID ids.ContactID, leads, messages
 		      END AS filename
 		   FROM attachment at
 		   WHERE (at.entity_type = 'contact' AND at.entity_id = $1)
-		      OR (at.entity_type = 'activity' AND at.entity_id = ANY($2))`, []any{contactID.UUID, messages}},
+		      OR (at.entity_type = 'lead' AND at.entity_id = ANY($3::uuid[]))
+		      OR (at.entity_type = 'activity' AND at.entity_id = ANY($2))`, []any{contactID.UUID, messages, leads}},
 	}
 }
 

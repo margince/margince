@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/editaccess"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -30,15 +31,18 @@ var callerTxJobs = sync.OnceValues(func() (*jobs.Runner, error) {
 	return jobs.NewTxInserter(slog.Default())
 })
 
-// followDealOwnerAndTell hands a deal's pending requests to its new owner and
-// queues their announcements in the deal writer's transaction. No second
-// approval event is emitted for an existing request.
+// followDealOwnerAndTell hands a deal's pending requests and open system tasks
+// to its new owner and queues their announcements in the deal writer's
+// transaction. No second approval event is emitted for an existing request.
 func followDealOwnerAndTell(ctx context.Context, tx pgx.Tx, dealID ids.UUID, from, to *ids.UUID) error {
 	if err := editaccess.FollowOwnerTx(ctx, tx, entityDeal, dealID, to); err != nil {
 		return err
 	}
 	done, err := approvals.MoveDealRequestsInTx(ctx, tx, dealID, from, to)
 	if err != nil {
+		return err
+	}
+	if _, err := activities.FollowDealSystemTasksTx(ctx, tx, dealID, from, to); err != nil {
 		return err
 	}
 	store := notices.NewStore(nil)
@@ -106,7 +110,7 @@ func tellNewDecider(ctx context.Context, tx pgx.Tx, store *notices.Store, decide
 
 // deciderContextTx holds the recipient's current authority until commit.
 func deciderContextTx(ctx context.Context, tx pgx.Tx, seat ids.UUID) (context.Context, bool, error) {
-	rbac, seatType, err := identity.EffectiveAuthorityTx(ctx, tx, seat)
+	rbac, seatType, err := identity.EffectiveAuthorityTx(ctx, tx, installedRbacObjects(), seat)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return nil, false, nil
 	}

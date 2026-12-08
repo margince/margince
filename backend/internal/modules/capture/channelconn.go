@@ -31,6 +31,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -83,10 +85,9 @@ const (
 // workspace's bot names this. It never assumes one live row per provider.
 const botConnectionRow = "account_id IS NULL AND parent_connection_id IS NULL"
 
-// channelConnectionColumns is the read shape, spelled once so every scan
-// agrees with every select.
-const channelConnectionColumns = `id, provider, channel_id, channel_label, address, status, version, created_at, updated_at,
-	events_credential_ref IS NOT NULL`
+// channelConnectionColumns is the read shape scanChannelConnection scans.
+var channelConnectionColumns = `id, provider, channel_id, channel_label, address, status, version, created_at, updated_at,
+	events_credential_ref IS NOT NULL, last_polled_at, last_update_at, ` + storekit.ChannelEntitySQL("channel_connection")
 
 // ChannelConnection is one channel binding as read back. No vault ref rides this
 // shape: the bot token lives sealed in the vault, addressed by a ref no caller
@@ -111,6 +112,30 @@ type ChannelConnection struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	// LastPolledAt is the last getUpdates Telegram answered, and LastUpdateAt
+	// the last poll that brought an update. Both are nil for a provider that
+	// is not polled, and before the first poll.
+	LastPolledAt *time.Time
+	LastUpdateAt *time.Time
+	// LegalEntityID is the entity the connection speaks for (storekit.ChannelEntitySQL).
+	LegalEntityID *ids.UUID
+}
+
+// pollStoppedAfter is four missed ticks of the thirty-second telegram_poll_sweep
+// in api/jobs.yaml. Capture cannot import that cadence from compose.
+const pollStoppedAfter = 2 * time.Minute
+
+// PollingStopped reports a connected Telegram bot whose last poll is older than
+// the grace. A bot never polled counts from its connection.
+func (c ChannelConnection) PollingStopped(now time.Time) bool {
+	if c.Provider != ProviderTelegram || c.Status != channelStatusConnected {
+		return false
+	}
+	since := c.CreatedAt
+	if c.LastPolledAt != nil {
+		since = *c.LastPolledAt
+	}
+	return now.Sub(since) > pollStoppedAfter
 }
 
 // ConnectRequest is Connect's input: which provider, and the BotFather token to
@@ -158,7 +183,19 @@ type ChannelStore struct {
 	db    *database.DB
 	vault keyvault.Vault
 	bots  map[string]ChannelBotCheck
-	log   *slog.Logger
+	// telegram answers the Telegram setup check, which reads and never connects.
+	telegram telegram.API
+	log      *slog.Logger
+	// now is the server clock that judges poll freshness; tests inject it.
+	now func() time.Time
+	// whatsappGraph checks a WhatsApp number with Meta before and after it is
+	// connected. Nil leaves those checks unavailable.
+	whatsappGraph *whatsapp.Client
+	// zalo checks an Official Account's credentials before they are saved.
+	// Nil refuses the Zalo connect and the replacement of its credentials.
+	zalo *zalo.Client
+	// replyWork closes a business account's reply tasks when it disconnects.
+	replyWork ReplyWorkCloser
 }
 
 // NewChannelStore wires the channel-connection store. vault may be nil when the
@@ -170,7 +207,14 @@ func NewChannelStore(db *database.DB, vault keyvault.Vault, api telegram.API, lo
 		log = slog.Default()
 	}
 	bots := map[string]ChannelBotCheck{ProviderTelegram: telegramBotCheck{api: api}}
-	return &ChannelStore{db: db, vault: vault, bots: bots, log: log}
+	return &ChannelStore{db: db, vault: vault, bots: bots, telegram: api, log: log, now: time.Now}
+}
+
+// WithClock returns a copy of the store that judges poll freshness by now.
+func (s *ChannelStore) WithClock(now func() time.Time) *ChannelStore {
+	next := *s
+	next.now = now
+	return &next
 }
 
 // withVault returns a copy of the store carrying the credential custodian. The
@@ -400,6 +444,7 @@ func channelAuditImage(c ChannelConnection) map[string]any {
 		"address":           c.Address,
 		"status":            c.Status,
 		"events_secret_set": c.EventsSecretSet,
+		"legal_entity_id":   c.LegalEntityID,
 	}
 }
 
@@ -407,7 +452,7 @@ func scanChannelConnection(r pgx.Row) (ChannelConnection, error) {
 	var c ChannelConnection
 	var address *string
 	err := r.Scan(&c.ID, &c.Provider, &c.ChannelID, &c.ChannelLabel, &address,
-		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet)
+		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt, &c.LegalEntityID)
 	if address != nil {
 		c.Address = *address
 	}

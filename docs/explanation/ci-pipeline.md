@@ -19,8 +19,8 @@ both lanes, plus the craftsmanship gate, the license gate and the frontend lane,
 - an error that code drops without a trace;
 - a UI regression.
 
-Six lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget`,
-`repeat-changed-tests` and `story-plays`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
+Five lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget` and
+`repeat-changed-tests`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
 [the workflows beside the merge gate](../reference/ci-workflows.md) for why a gate that does not block needs that
 second check. Why they do not block yet is under [The `ci` aggregate](#the-ci-aggregate-is-the-only-required-build-context).
 
@@ -30,8 +30,8 @@ for one runner, so it is split into shards, each on a runner of its own.
 rendered each story the build registers once and only once. On a branch, `make fe-uat` renders only the
 stories the diff reaches, so a story that fails on `main` stays hidden until some change reaches it.
 
-`story-plays` (`make fe-plays`) runs on a ready pull request into a base other than `develop` that reaches
-the `frontend` scope. It runs the `play` of each story the diff reaches.
+`story-plays` (`make fe-plays`) runs on a ready pull request into a base other than `develop` and on the merge
+queue, when it reaches the `frontend` scope. It runs the `play` of each story the diff reaches.
 
 Once a week `scheduled.yml` also measures the PERF budgets. The use cases a model drives cost tokens, so they
 run only when a maintainer starts `mcp-sweep.yml`. No record goes to `main` from either: each opens a pull
@@ -236,12 +236,12 @@ changes ──┬─> deterministic-gates *
   craft-residue  (every non-draft change, independent)
   secret-scan    (every non-draft change, independent — + the image-pin gate)
   repeat-changed-tests  (every non-draft pull request, independent, advisory)
-  story-plays    (`frontend` scope, non-draft pull request, independent, advisory)
+  story-plays *  (`frontend` scope, non-draft pull request or merge queue, independent)
 
   ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates,
          backend-lint, craftsmanship, craft-residue, secret-scan, integration,
-         frontend, uat, license-gate, images, release-scripts (thirteen; vuln,
-         live-boot, home-budget, repeat-changed-tests, story-plays advisory)
+         frontend, uat, story-plays, license-gate, images, release-scripts (fourteen;
+         vuln, live-boot, home-budget, repeat-changed-tests advisory)
 ```
 
 ### Two lanes are called, not inlined
@@ -266,8 +266,7 @@ pass, one level down.
 **`defaults.run.working-directory` is not passed on** into a called workflow. Each lane states it again;
 without that, every step would run from the repository root.
 
-Check names inside a lane are reported as `<caller-job> / <lane-job>`, for example
-`integration / integration shard (3/8)`. No check inside a lane is required, so no ruleset names one.
+Check names inside a lane read `<caller-job> / <lane-job>`, for example `integration / integration shard (3/8)`. No check inside a lane is required, so no ruleset names one.
 
 The pipeline stays **one caller**, and does not split into `pr.yml` and `merge-queue.yml`. The `ci`
 aggregate is the single required build check. Two callers would mean two copies of it that must stay the same
@@ -288,6 +287,7 @@ at most. A suite that runs in order stays whole, and the axe sweeps reach all th
 reporter that `frontend/playwright.config.ts` sets prints each test's time in the log.
 
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
+- The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. On `redis-test`, each test leases a Redis database of its own.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
 
 Integration starts once `deterministic-gates` and `backend-lint` pass. The `integration build`
@@ -333,7 +333,7 @@ The job runs with `if: always()`. An aggregate that is skipped, together with a 
 report a **green** required check.
 
 A lane joins `needs` as its own change, so a red aggregate has one candidate cause. `license-gate`,
-`images`, `uat` and `release-scripts` each joined that way. `ci-image` is there because a failed image
+`images`, `uat`, `story-plays` and `release-scripts` each joined that way. `ci-image` is there because a failed image
 build skips every job that needs it, and a skip passes on a pull request.
 
 These jobs are not in `needs`:
@@ -350,8 +350,8 @@ These jobs are not in `needs`:
     baseline, each as its own change, so a regression has one cause.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
   that is wrong stops no merge. It skips on the merge queue, where `scripts/ci-verdict.sh` fails a skip.
-- `story-plays`: advisory until its time on small and wide diffs is measured. It skips on the
-  merge queue too.
+`story-plays` is in the aggregate. A diff of over 1,200 stories skips its captures with a note, to stay inside
+20 minutes. It runs on the merge queue, where a skip fails, and compares with the default branch there.
 
 `uat` is in the aggregate. It reads no clock. PERF-1 holds a request, and checks that the heading did not
 wait on it; the budget for opening a record belongs to `make bench-mobile`. So a busy runner cannot turn
@@ -424,7 +424,7 @@ and there it pushes out the `main` entries that every PR loads.
 |---|---|---|
 | Gate binaries, `~/go/bin` | [`gate-binaries`](../../.github/actions/gate-binaries/action.yml): the `make -n tools` recipe with its pins filled in, plus `go env GOVERSION` | `cache-warm.yml`, `main-health.yml` and `scheduled.yml`, on a miss on `main` only: the key holds no commit, so a `develop` copy would only take room |
 | golangci analysis, `~/.cache/golangci-lint` | [`golangci-cache-key`](../../.github/actions/golangci-cache-key/action.yml): `go.mod`, `go.sum`, both lint configs, then the commit | `cache-warm.yml` job `plain`, and [`lint-cache.yml`](../../.github/workflows/lint-cache.yml) after each push to `main` or `develop` |
-| Type check and compiler lint, under `frontend/node_modules` | [`frontend-cache-key`](../../.github/actions/frontend-cache-key/action.yml): `pnpm-lock.yaml`, `frontend/eslint.config.js`, then the commit | `cache-warm.yml` job `frontend`, on `main` and `develop`; `fe-quality` and `fe-bundle` load it |
+| Type check and compiler lint, under `frontend/node_modules` | [`frontend-cache-key`](../../.github/actions/frontend-cache-key/action.yml): `pnpm-lock.yaml`, `frontend/eslint.config.js`, then the commit | `cache-warm.yml` job `frontend`, on `main` and `develop`, in the CI image; `fe-quality` and `fe-bundle` load it there |
 
 - **The gate binaries key reads the recipe.** An edit elsewhere in `backend/Makefile` keeps the
   key, and a new tool or pin in `make tools` changes it.
@@ -491,7 +491,7 @@ What each job of `ci.yml` checks: [ci-jobs.md](../reference/ci-jobs.md). `determ
 - **`deterministic-gates (unit)` stages `crm-hello` last.** After the merge gate it copies the fixture
   into `extensions/`, then runs the composed build, the tests of `cmd/` and every unit's own tests. Its
   coverage profile goes to `sonarcloud`, because the shard profiles cannot reach a unit's module.
-- **`INTEGRATION_JOBS=8`**, twice the cores of a runner: the tests wait on Postgres, and 16 ran out of memory.
+- **`INTEGRATION_JOBS=8`** and **`LANE_TEST_PARALLEL=1`**: 8 packages at once, one test each. More tests at once measured slower on a 4-core runner, and 16 jobs ran out of memory. A local run keeps 3 tests at once.
 - **`deterministic-gates (unit)` and `deterministic-gates (solo)` measure coverage** when the integration
   lane runs, since the shards run only the integration packages. Go caches no run with `-shuffle`, so
   this costs one pass over the tests, where a separate job ran every package again. A local run

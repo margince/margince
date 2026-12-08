@@ -215,14 +215,7 @@ func (q Query) explainTree(ctx context.Context, p Predicate, arg func(any) int) 
 // rows the mask spares: a why that showed a value on some members and not
 // others would tell the reader which rows the mask spares.
 func (q Query) shownValue(ctx context.Context, name string, field Field) (string, bool, error) {
-	// Only whether a mask covers the field is asked, so the clause is built
-	// against arguments of its own and thrown away with them: registering
-	// them in the statement would leave parameters no SQL names.
-	var discarded []any
-	_, masked, err := auth.MaskExcludedClause(ctx, q.object(), name, "t", func(v any) int {
-		discarded = append(discarded, v)
-		return len(discarded)
-	})
+	masked, err := auth.MasksAnyRowOf(ctx, q.object(), name)
 	if err != nil {
 		return "", false, err
 	}

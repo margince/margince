@@ -166,6 +166,7 @@ func (f burstFiling) wantReaders(step string, activity ids.UUID, want int) {
 }
 
 func TestEachChatBurstIsJudgedOnItsOwnAndNoVerdictReachesAnotherBurst(t *testing.T) {
+	t.Parallel()
 	f := newBurstFiling(t, "classified", false)
 	one := f.file("1", 0, "Danke fuer das Angebot, wir melden uns.")
 	two := f.file("2", 5*time.Minute, "Passt der Liefertermin im Dezember?")
@@ -210,6 +211,7 @@ func TestEachChatBurstIsJudgedOnItsOwnAndNoVerdictReachesAnotherBurst(t *testing
 }
 
 func TestAMessageJoinsTheBurstWhenTheGapIsUnderFifteenMinutes(t *testing.T) {
+	t.Parallel()
 	f := newBurstFiling(t, "classified", false)
 	one := f.file("1", 0, "Hallo")
 	ten := f.file("2", 10*time.Minute, "Noch da?")
@@ -233,6 +235,7 @@ func TestAMessageJoinsTheBurstWhenTheGapIsUnderFifteenMinutes(t *testing.T) {
 }
 
 func TestWithNoModelEveryChatBurstStaysHeld(t *testing.T) {
+	t.Parallel()
 	f := newBurstFiling(t, "classified", false)
 	one := f.file("1", 0, "Danke fuer das Angebot.")
 	two := f.file("2", 3*time.Hour, "Und ein zweites Thema.")
@@ -243,6 +246,7 @@ func TestWithNoModelEveryChatBurstStaysHeld(t *testing.T) {
 }
 
 func TestABurstStillBeingWrittenToWaitsForItsPause(t *testing.T) {
+	t.Parallel()
 	f := newBurstFiling(t, "classified", false)
 	f.base = clocktest.Now(f.t).Add(-5 * time.Minute)
 	one := f.file("1", 0, "Danke fuer das Angebot.")
@@ -263,6 +267,7 @@ func TestABurstStillBeingWrittenToWaitsForItsPause(t *testing.T) {
 }
 
 func TestOnlyAClassifiedMemberSeatOpensABurstQuestion(t *testing.T) {
+	t.Parallel()
 	for _, seat := range []struct {
 		name, posture string
 		team          bool
@@ -284,6 +289,7 @@ func TestOnlyAClassifiedMemberSeatOpensABurstQuestion(t *testing.T) {
 // The answer covers the messages it read, and the others move to a burst of
 // their own with a question of their own.
 func TestAMessageTheVerdictDidNotReadMovesToItsOwnBurst(t *testing.T) {
+	t.Parallel()
 	f := newBurstFiling(t, "classified", false)
 	one := f.file("1", 0, "Danke fuer das Angebot.")
 	two := f.file("2", time.Minute, "Und noch etwas.")
@@ -338,6 +344,7 @@ func (f burstFiling) liveIdentities(channelUser string) int {
 }
 
 func TestAPersonalBurstRetractsAChatOnlyContactAndALaterBurstDoesNotMakeItAgain(t *testing.T) {
+	t.Parallel()
 	f := newBurstFiling(t, "classified", false)
 	const stranger = "770200"
 	first := f.fileIn(stranger, "1", 0, "Ich habe die diagnosis vom Arzt bekommen.")
@@ -371,6 +378,7 @@ func TestAPersonalBurstRetractsAChatOnlyContactAndALaterBurstDoesNotMakeItAgain(
 // A mail thread's root is the sender's own text, so it may equal any string,
 // a burst's id among them. It must neither read nor move the burst's verdict.
 func TestAMailThreadRootedAtABurstIdLeavesTheBurstVerdictAlone(t *testing.T) {
+	t.Parallel()
 	f := newBurstFiling(t, "classified", false)
 	one := f.file("1", 0, "Danke fuer das Angebot.")
 	f.share()
@@ -404,6 +412,7 @@ func (f burstFiling) edit(key, body string) {
 // A verdict covers the text the model read. An edit after it takes the message
 // out of the burst, so the old answer cannot open the new text.
 func TestAnEditedMessageOfAJudgedBurstIsNotOpenedOnItsOldText(t *testing.T) {
+	t.Parallel()
 	f := newBurstFiling(t, "classified", false)
 	one := f.file("1", 0, "Danke fuer das Angebot.")
 	two := f.file("2", time.Minute, "Passt der Liefertermin?")
@@ -428,6 +437,7 @@ func TestAnEditedMessageOfAJudgedBurstIsNotOpenedOnItsOldText(t *testing.T) {
 }
 
 func TestAnEditBeforeTheVerdictKeepsTheBurst(t *testing.T) {
+	t.Parallel()
 	f := newBurstFiling(t, "classified", false)
 	one := f.file("1", 0, "Danke fuer das Angebot.")
 	two := f.file("2", time.Minute, "Passt der Liefertermin?")

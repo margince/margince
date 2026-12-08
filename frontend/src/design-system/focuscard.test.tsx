@@ -14,6 +14,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../i18n/en";
 import { Button } from "./atoms";
@@ -44,6 +45,29 @@ const status: FocusStatus = {
 function step(over: Partial<FocusStep> & Pick<FocusStep, "key">): FocusStep {
   return { kind: "task", title: over.key, ...over };
 }
+
+describe("the status line's receipts", () => {
+  const receipts = <span>Call · 2 Dec</span>;
+
+  it("names the row the driver cites after the driver", () => {
+    render(
+      <FocusCard status={status} receipts={receipts} receiptIds={["a-2"]} />,
+    );
+    expect(document.querySelector(".focus-card-receipts")).not.toBeNull();
+  });
+
+  it("leaves the row out when the evidence already quotes it", () => {
+    render(
+      <FocusCard
+        status={status}
+        receipts={receipts}
+        receiptIds={["a-2"]}
+        evidence={{ head: "Call · 2 Dec", quote: "Rollout", activityId: "a-2" }}
+      />,
+    );
+    expect(document.querySelector(".focus-card-receipts")).toBeNull();
+  });
+});
 
 describe("the Focus card's step slot", () => {
   it("ranks a due move over what came in, and what came in over a task", () => {
@@ -141,6 +165,38 @@ describe("a reader who may not act", () => {
     );
     expect(screen.getByRole("button", { name: "Open the deal" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Log something" })).toBeNull();
+  });
+
+  it("keeps the set-aside open to a reader whose verb is locked", async () => {
+    const user = userEvent.setup();
+    const onSnooze = vi.fn();
+    render(
+      <FocusCard
+        status={status}
+        steps={[
+          step({
+            key: "Dana has gone quiet",
+            action: (
+              <Button reason="Ask Lena for edit access.">Draft email</Button>
+            ),
+            snooze: {
+              onSnooze,
+              label: "Hide for me",
+              hint: "Hides this card only for you.",
+            },
+          }),
+        ]}
+      />,
+    );
+    const hide = screen.getByRole("button", { name: "Hide for me" });
+    expect(hide).toBeEnabled();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    hide.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Hides this card only for you.",
+    );
+    await user.click(hide);
+    expect(onSnooze).toHaveBeenCalledOnce();
   });
 
   it("offers no Add with nothing next", () => {

@@ -148,12 +148,19 @@ function Moment({
   );
 }
 
+/** What the row is called: the subject, or a channel reply's own name. */
+export function sendTitle(send: ScheduledSend, t: Translator): string {
+  return send.channel_provider ? t("sched.channelReply") : send.subject;
+}
+
 /** The To line, with the rest counted rather than listed. */
 function recipientLine(
   send: ScheduledSend,
   t: Translator,
   locale: Locale,
 ): string {
+  // A channel reply names no address; it answers its conversation.
+  if (send.channel_provider) return t("sched.channelReplyTo");
   const [first, ...rest] = send.to;
   if (!first) {
     // Required on the wire and non-empty in every path that writes it. Stated
@@ -207,7 +214,7 @@ function EditVerb({
     >
       <span aria-hidden>{t("sched.edit")}</span>
       <span className="sr-only">
-        {t("sched.editFor", { subject: send.subject })}
+        {t("sched.editFor", { subject: sendTitle(send, t) })}
       </span>
     </Button>
   );
@@ -351,20 +358,22 @@ function RowSide({
       )}
       {STILL_MOVABLE.has(send.status) && (
         <div className="scheduledsends-verbs">
-          <RescheduleMenu
-            send={send}
-            now={now}
-            pending={movePending}
-            onMove={onMove}
-          />
+          {!send.channel_provider && (
+            <RescheduleMenu
+              send={send}
+              now={now}
+              pending={movePending}
+              onMove={onMove}
+            />
+          )}
           <EditVerb send={send} refusalId={refusalId} onEdit={onEdit} />
-          {send.status === "held" && (
+          {send.status === "held" && !send.channel_provider && (
             <span className="t-caption">{t("sched.retryNote")}</span>
           )}
           <Button variant="danger" onClick={() => onDelete(send)}>
             <span aria-hidden>{t("sched.delete")}</span>
             <span className="sr-only">
-              {t("sched.deleteFor", { subject: send.subject })}
+              {t("sched.deleteFor", { subject: sendTitle(send, t) })}
             </span>
           </Button>
         </div>
@@ -424,7 +433,7 @@ export function SendRow({
       htmlBody: send.html_body,
       attachmentIds: send.attachments?.map((file) => file.id),
     },
-    enabled: actionable && !held,
+    enabled: actionable && !held && !send.channel_provider,
   });
   return (
     <Card
@@ -444,7 +453,7 @@ export function SendRow({
         labelled={held || fired}
       />
       <div className="scheduledsends-summary">
-        <strong>{send.subject}</strong>
+        <strong>{sendTitle(send, t)}</strong>
         <span className="t-caption">{recipientLine(send, t, locale)}</span>
         {preview && (
           <span className="scheduledsends-preview t-caption">{preview}</span>

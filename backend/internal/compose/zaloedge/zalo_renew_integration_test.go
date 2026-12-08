@@ -109,6 +109,7 @@ func (e *env) status(t *testing.T, connection ids.UUID) string {
 }
 
 func TestARenewalRotatesBothTokensAndDestroysTheOldPair(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9991001", "k")
 	f := newFakeZalo(t)
@@ -138,6 +139,7 @@ func TestARenewalRotatesBothTokensAndDestroysTheOldPair(t *testing.T) {
 }
 
 func TestARefusedRefreshTokenParksTheConnection(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9991002", "k")
 	f := newFakeZalo(t)
@@ -160,6 +162,7 @@ func TestARefusedRefreshTokenParksTheConnection(t *testing.T) {
 }
 
 func TestAFailedVaultWriteParksTheConnectionBecauseZaloSpentTheOldToken(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9991003", "k")
 	vault := &failingPut{Vault: e.vault}
@@ -202,6 +205,7 @@ func (e *env) rollBack() func(context.Context, func(pgx.Tx) error) error {
 }
 
 func TestACommitThatReportsAnErrorAfterCommittingKeepsTheNamedPairAndRenewsAgain(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9991006", "k")
 	f := newFakeZalo(t)
@@ -232,8 +236,10 @@ func TestACommitThatReportsAnErrorAfterCommittingKeepsTheNamedPairAndRenewsAgain
 }
 
 func TestARenewalThatRollsBackAfterZaloAnsweredDestroysTheUnnamedPairAndParksTheConnection(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9991007", "k")
+	own := e.sealedPair(t, a.conn.ID)["access_token"]
 	f := newFakeZalo(t)
 	r := e.renewer(f, e.vault)
 	r.Tx = e.rollBack()
@@ -247,12 +253,13 @@ func TestARenewalThatRollsBackAfterZaloAnsweredDestroysTheUnnamedPairAndParksThe
 	if n := e.vault.(interface{ Count() int }).Count(); n != 2 {
 		t.Errorf("the vault holds %d secrets, want the connection's own 2: the unnamed pair is destroyed", n)
 	}
-	if pair := e.sealedPair(t, a.conn.ID); pair["access_token"] != "access-9991007" {
+	if pair := e.sealedPair(t, a.conn.ID); pair["access_token"] != own {
 		t.Errorf("sealed pair = %v, want the row's own pair left alone", pair)
 	}
 }
 
 func TestAThrottledRenewalIsRetriedWithTheSamePair(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9991004", "k")
 	f := newFakeZalo(t)
@@ -269,6 +276,7 @@ func TestAThrottledRenewalIsRetriedWithTheSamePair(t *testing.T) {
 }
 
 func TestConcurrentRenewalsSpendTheRefreshTokenOnce(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9991005", "k")
 	f := newFakeZalo(t)

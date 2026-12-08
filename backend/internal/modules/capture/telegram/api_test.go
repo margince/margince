@@ -122,6 +122,50 @@ func TestGetMeReportsTheBotBehindTheToken(t *testing.T) {
 	}
 }
 
+func TestGetMeReportsBusinessMode(t *testing.T) {
+	api, _ := serve(t, http.StatusOK, `{"ok":true,"result":{"id":7,"username":"biz_bot","can_connect_to_business":true}}`)
+
+	bot, err := api.GetMe(context.Background(), "7:x")
+	if err != nil {
+		t.Fatalf("GetMe: %v", err)
+	}
+	if !bot.CanConnectToBusiness {
+		t.Error("Business Mode on in getMe, but the bot reports it off")
+	}
+}
+
+func TestWebhookInfoReportsTheRegistrationAndTheBacklog(t *testing.T) {
+	cases := []struct {
+		name, body string
+		want       WebhookInfo
+	}{
+		{"none", `{"ok":true,"result":{"url":"","pending_update_count":0}}`, WebhookInfo{}},
+		{"set with a backlog", `{"ok":true,"result":{"url":"https://other.example/hook","pending_update_count":12}}`, WebhookInfo{Registered: true, PendingUpdates: 12}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			api, rec := serve(t, http.StatusOK, tc.body)
+			got, err := api.WebhookInfo(context.Background(), "7:x")
+			if err != nil {
+				t.Fatalf("WebhookInfo: %v", err)
+			}
+			if got != tc.want {
+				t.Errorf("got %+v, want %+v", got, tc.want)
+			}
+			if path := rec.lastPath(t); !strings.HasSuffix(path, "/getWebhookInfo") {
+				t.Errorf("asked %q, want getWebhookInfo", path)
+			}
+		})
+	}
+}
+
+func TestWebhookInfoPassesOnARefusedToken(t *testing.T) {
+	api, _ := serve(t, http.StatusUnauthorized, `{"ok":false,"error_code":401,"description":"Unauthorized"}`)
+	if _, err := api.WebhookInfo(context.Background(), "7:x"); !errors.Is(err, ErrTokenRejected) {
+		t.Errorf("got %v, want ErrTokenRejected", err)
+	}
+}
+
 // A 2xx getMe with no bot id is not something a connection can be keyed on, so
 // it must not read as success — the row would end up keyed on "0".
 func TestGetMeRefusesAResultWithoutABotID(t *testing.T) {
@@ -393,5 +437,40 @@ func TestValidateTokenRefusesWhatCannotBeABotToken(t *testing.T) {
 	}
 	if err := ValidateToken("  424242:AAH-a-real-looking-secret  "); err != nil {
 		t.Errorf("ValidateToken refused a well-formed token (surrounding whitespace is a paste artefact, not an error): %v", err)
+	}
+}
+
+func TestGetBusinessConnectionReadsTheLinkTheMessageNamed(t *testing.T) {
+	api, rec := serve(t, http.StatusOK, `{"ok":true,"result":{"id":"bc-1","user":{"id":880301,"first_name":"Lan"},`+
+		`"user_chat_id":880301,"date":1764720000,"rights":{"can_reply":true},"is_enabled":true}}`)
+
+	bc, err := api.GetBusinessConnection(context.Background(), "1:x", "bc-1")
+	if err != nil {
+		t.Fatalf("GetBusinessConnection: %v", err)
+	}
+	if bc.ID != "bc-1" || bc.OwnerID != "880301" || bc.OwnerLabel != "Lan" || !bc.Enabled || bc.CanReply == nil || !*bc.CanReply {
+		t.Errorf("link %+v, want bc-1 owned by 880301 (Lan), enabled, allowed to reply", bc)
+	}
+	if got := rec.lastPath(t); !strings.HasSuffix(got, "/getBusinessConnection") {
+		t.Errorf("request path %q, want getBusinessConnection", got)
+	}
+	if got := rec.lastBody(t); !strings.Contains(got, `"business_connection_id":"bc-1"`) {
+		t.Errorf("request body %q does not name the link", got)
+	}
+}
+
+func TestGetBusinessConnectionRefusesALinkWithoutAnOwner(t *testing.T) {
+	api, _ := serve(t, http.StatusOK, `{"ok":true,"result":{"id":"bc-1","is_enabled":true}}`)
+
+	if _, err := api.GetBusinessConnection(context.Background(), "1:x", "bc-1"); err == nil {
+		t.Fatal("GetBusinessConnection accepted a link that names no owner")
+	}
+}
+
+func TestGetBusinessConnectionPassesTheProvidersRefusalOn(t *testing.T) {
+	api, _ := serve(t, http.StatusBadRequest, `{"ok":false,"error_code":400,"description":"Bad Request: business connection not found"}`)
+
+	if _, err := api.GetBusinessConnection(context.Background(), "1:x", "bc-gone"); !errors.Is(err, ErrRequestRejected) {
+		t.Fatalf("GetBusinessConnection on a 400: got %v, want ErrRequestRejected", err)
 	}
 }

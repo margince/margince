@@ -41,6 +41,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/channelstore"
+	"github.com/margince/margince/backend/internal/compose/telegramlinks"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -197,10 +199,11 @@ type telegramPollWorker struct {
 	api      telegram.API
 	inserter telegramEnqueuer
 	log      *slog.Logger
+	links    *telegramlinks.Recoverer
 }
 
 func newTelegramPollWorker(pool *pgxpool.Pool, vault keyvault.Vault, api telegram.API, inserter telegramEnqueuer, log *slog.Logger) *telegramPollWorker {
-	return &telegramPollWorker{pool: pool, vault: vault, api: api, inserter: inserter, log: log}
+	return &telegramPollWorker{pool: pool, vault: vault, api: api, inserter: inserter, log: log, links: telegramlinks.New(pool, api, log)}
 }
 
 // Work resolves the connection, long-polls it, and persists what came back.
@@ -247,10 +250,14 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 		return jobs.FaultContext(ctx, fmt.Errorf("telegram_poll: unsealing the bot token for connection %s: %w", connID, err))
 	}
 
-	batch, highest, err := w.api.GetUpdates(ctx, string(token),
+	batch, _, err := w.api.GetUpdates(ctx, string(token),
 		target.PollOffset, telegramPollTimeoutSeconds, telegram.AllowedUpdates())
 	if err != nil {
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
+	}
+	// A failed health write must not fail the poll: the batch is still stored.
+	if err := capture.RecordChannelPoll(wsCtx, w.pool, target.ID, target.ChannelID, len(batch) > 0); err != nil {
+		w.log.WarnContext(wsCtx, "telegram_poll: could not record the poll time", "connection", target.ID.String(), "err", err)
 	}
 	if len(batch) == 0 {
 		// The long poll timed out with nothing to report — the ordinary outcome.
@@ -261,7 +268,11 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 	// numbered, so every refusal is logged. Returning early on highest == 0 would
 	// drop such a batch silently, and it would arrive again on every poll —
 	// unacknowledgeable and invisible.
-	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, highest))
+	recovered, batch, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
+	if err != nil {
+		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
+	}
+	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, telegram.HighestUpdateID(batch), recovered))
 }
 
 // persist commits the batch and the new cursor in ONE transaction.
@@ -277,7 +288,9 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 //
 // The refusals are classified BEFORE the transaction opens (classifyTelegramBatch)
 // and logged here, so nothing a refused update names ever reaches a row.
-func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.ChannelPollTarget, batch []json.RawMessage, highest int64) error {
+func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.ChannelPollTarget, batch []json.RawMessage, highest int64,
+	recovered []telegram.BusinessConnection,
+) error {
 	keep, refused := classifyTelegramBatch(batch)
 	for _, r := range refused {
 		// This log line is the ONLY trace a refused update leaves, deliberately:
@@ -305,6 +318,10 @@ func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.Chann
 			return nil
 		}
 		actorCtx := principal.WithCorrelationID(principal.WithActor(wsCtx, telegramChannelPrincipal()), ids.NewV7())
+		replyWork := channelstore.ReplyWorkCloser(InstallationDB(w.pool))
+		if err := capture.RecordTelegramBusinessConnectionsTx(actorCtx, tx, target.ID, recovered, replyWork); err != nil {
+			return err
+		}
 		keptByID := make(map[int64]telegramPolledUpdate, len(keep))
 		for _, update := range keep {
 			keptByID[update.updateID] = update
@@ -312,7 +329,7 @@ func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.Chann
 		// Telegram's order: a link change applies to the messages after it only.
 		for _, raw := range batch {
 			updateID, _ := telegram.UpdateIDOf(raw)
-			if err := capture.RecordTelegramBusinessUpdateTx(actorCtx, tx, target.ID, raw); err != nil {
+			if err := capture.RecordTelegramBusinessUpdateTx(actorCtx, tx, target.ID, raw, replyWork); err != nil {
 				return err
 			}
 			if update, kept := keptByID[updateID]; kept {
@@ -381,7 +398,7 @@ func (w *telegramPollWorker) answerPollFailure(wsCtx context.Context, target cap
 func (w *telegramPollWorker) answerRivalConsumer(wsCtx context.Context, target capture.ChannelPollTarget, token string, err error) error {
 	// Asked BEFORE the clear, because afterwards there is nothing left to ask:
 	// the answer would be "none" whichever cause was true.
-	registered, infoErr := w.api.WebhookRegistered(wsCtx, token)
+	webhook, infoErr := w.api.WebhookInfo(wsCtx, token)
 	if infoErr != nil {
 		// Not fatal, and not guessed at either. Without this answer the two
 		// causes cannot be told apart, so the report below says so rather than
@@ -399,7 +416,7 @@ func (w *telegramPollWorker) answerRivalConsumer(wsCtx context.Context, target c
 		// failure is returned for River's ladder rather than the re-ask's answer
 		// being consumed here — but WHY it polls again is now known rather than
 		// assumed, and the two readings send an operator to different places.
-		if infoErr == nil && !registered {
+		if infoErr == nil && !webhook.Registered {
 			w.log.WarnContext(wsCtx, "telegram_poll: another consumer was holding this bot's updates and has stopped; no webhook was registered; retrying",
 				"connection", target.ID.String())
 			return fmt.Errorf("telegram_poll: connection %s was refused by a rival consumer that has since stopped: %w", target.ID, err)

@@ -840,8 +840,9 @@ export const PageLongAddress: Story = {
   tags: ["uat-wide"],
   render: () => <Page view={longAddress} />,
   play: async () => {
-    // browser: layout, a long address reads whole on one line and its copy glyph ends that line
-    const link = await screen.findByRole("link", { name: LONG_ADDRESS });
+    // browser: layout, a long address reads whole on one line and its copy glyph ends that line.
+    // The page hosts the composer, so the address is the button that opens it.
+    const link = await screen.findByRole("button", { name: LONG_ADDRESS });
     const copy = link.parentElement?.querySelector<HTMLElement>(".copy-action");
     const row = link.closest(".recorddetails-reachrow");
     if (!copy || !row) {

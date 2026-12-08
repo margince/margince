@@ -1112,7 +1112,7 @@ fe-uat:
 		pnpm exec playwright install chromium >/dev/null 2>&1 && \
 		node scripts/fe-uat.mjs $(ARGS)
 
-## fe-plays — the advisory pull request job's run of fe-uat: the stories the diff
+## fe-plays — the `story-plays` CI job's run of fe-uat: the stories the diff
 ## reaches, each with its play. Beside them it builds every MCP App document,
 ## which some stories read, and not the SPA bundle: fe-quality and fe-bundle
 ## hold the type check and the bundle.
@@ -1315,7 +1315,8 @@ test-dev-dsn:
 	@./scripts/test-dev-dsn.sh
 
 ## test-testdb-redis — prove `make test-it` and scripts/test-integration-one.sh
-## settle on ONE Redis address, and that REDIS_PORT reaches both.
+## settle on ONE Redis address, the port compose publishes redis-test on, and
+## that TEST_REDIS_PORT reaches both.
 ##
 ## The failure it replaces: the script route left MARGINCE_TEST_REDIS unset, so
 ## every Redis-using test in the package failed naming Redis and telling the
@@ -1999,7 +2000,7 @@ COSIGN_IMAGE ?= gcr.io/projectsigstore/cosign@sha256:c77247c92f4dfea851c70555738
 # Bump tag and digest together, same as above.
 CYCLONEDX_IMAGE   ?= cyclonedx/cyclonedx-cli@sha256:252c2e26f468c25fea1e63ecde1bc3198ad6e9dbb57f5ed3236bddcb2281b3a7 # v0.33.1
 JSONSCHEMA_IMAGE  ?= ghcr.io/sourcemeta/jsonschema@sha256:a8931de12c23cb07a40318a9549beecf9ace73ac1af219ab61123ab46d3f1284 # v16.5.0
-SBOM_PYTHON_IMAGE ?= python@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b # 3.12-slim
+SBOM_PYTHON_IMAGE ?= python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 # 3.12-slim
 DOCKER_SBOM  := docker run --rm -v "$(CURDIR)":/src -w /src
 # The validators only read; mount the tree read-only so a swapped image cannot
 # touch the working copy it validates — the same "the tools that read the repo

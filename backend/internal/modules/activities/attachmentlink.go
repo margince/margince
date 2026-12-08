@@ -40,7 +40,7 @@ const fieldURL = "url"
 // provenance values and `link` describe how something arrived, which a user
 // adding an address cannot claim.
 var addableLinkCategories = map[string]struct{}{
-	"contract": {}, "offer": {}, "legal": {}, "other": {},
+	"contract": {}, "offer": {}, "legal": {}, categoryOther: {},
 }
 
 // LinkInput is one link a user adds to a record.
@@ -181,19 +181,19 @@ func insertAttachmentLink(ctx context.Context, tx pgx.Tx, in LinkInput, by strin
 			captured_by, contract_id, bytes_withheld, url, title, category)
 		VALUES ($1, $2, $3, $4, '', $5, $6, $7, true, $8, $9, $10)`,
 		id, in.EntityType, in.EntityID, linkHostOf(in.URL), linkSource, by,
-		in.ContractID, in.URL, nullIfEmpty(in.Title), storedCategory(in.Category)); err != nil {
+		in.ContractID, in.URL, nullIfEmpty(in.Title), storedCategory(in.Category, in.ContractID)); err != nil {
 		return ids.UUID{}, fmt.Errorf("activities: listing a link: %w", err)
 	}
 	return id, nil
 }
 
-// storedCategory files a link with no category as `other`, the column's
-// default, as an upload is.
-func storedCategory(category string) string {
+// storedCategory files a file with no category as `other`, the column's
+// default, and paper for an agreement as contract paper (categoryOnContract).
+func storedCategory(category string, contractID *ids.UUID) string {
 	if category == "" {
-		return "other"
+		category = categoryOther
 	}
-	return category
+	return categoryOnContract(category, contractID)
 }
 
 // announceAddedLink writes the audit and outbox rows of the new link. The

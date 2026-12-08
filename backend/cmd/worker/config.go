@@ -29,6 +29,9 @@ import (
 
 // workerConfig is the parsed boot configuration of the worker process.
 type workerConfig struct {
+	// extensions is the composition's extension state, registered before
+	// anything else runs and handed to every lane that serves a unit.
+	extensions          *compose.Extensions
 	dataTasksPace       time.Duration
 	databaseConnections int
 	databaseCache       int
@@ -81,8 +84,7 @@ type workerConfig struct {
 }
 
 // loadWorkerConfig resolves the boot settings from args and environ, and
-// reports every fault of the configuration in one error. Like the api's, it
-// hands compose the result before anything composes.
+// reports every fault of the configuration in one error.
 func loadWorkerConfig(args, environ []string) (workerConfig, *config.Config, error) {
 	reg, src, posture, err := workerSources(args, environ)
 	if err != nil {
@@ -95,8 +97,17 @@ func loadWorkerConfig(args, environ []string) (workerConfig, *config.Config, err
 	if err != nil {
 		return workerConfig{}, nil, fmt.Errorf("worker: %w", err)
 	}
-	compose.UseConfig(loaded)
 	return fromRegistry(loaded, posture), loaded, nil
+}
+
+// bootWorkerConfig is loadWorkerConfig for the process that boots. Like the
+// api's, it hands compose the result before anything composes.
+func bootWorkerConfig(args, environ []string) (workerConfig, *config.Config, error) {
+	cfg, loaded, err := loadWorkerConfig(args, environ)
+	if err == nil {
+		compose.UseConfig(loaded)
+	}
+	return cfg, loaded, err
 }
 
 // workerSources are what the worker loads, for a boot and a --check-config
@@ -166,10 +177,15 @@ func workerFaults(c *config.Config, posture runtimeenv.Environment) []error {
 		}
 	}
 	if dsn := config.Val(c, dbsettings.DSN); dsn != "" {
-		_, err := database.WorkerPoolConfig(dsn, compose.WorkerQueueConcurrency(), config.Val(c, ps.WorkerDatabaseConnections), config.Val(c, ps.WorkerDatabaseCache))
+		pool, err := database.WorkerPoolConfig(dsn, compose.WorkerQueueConcurrency(), config.Val(c, ps.WorkerDatabaseConnections), config.Val(c, ps.WorkerDatabaseCache))
 		if err != nil {
 			faults = append(faults, err)
+		} else if err := bulkReserveFault(config.Val(c, ps.JobBulkReservedConnections), pool.MaxConns); err != nil {
+			faults = append(faults, err)
 		}
+	}
+	if _, err := compose.ParseKindCaps(config.Val(c, ps.JobKindCaps)); err != nil {
+		faults = append(faults, fmt.Errorf("jobs.kind_caps: %w", err))
 	}
 	faults = append(faults, deployconfig.Faults(c.Files())...)
 	return append(faults, compose.MailFaults(c)...)

@@ -137,7 +137,7 @@ func (r approvalPreviewReader) commitmentSourceLine(
 }
 
 func hiddenFromRecipient(err error) bool {
-	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied)
+	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied)
 }
 
 // previewQuote is the promise sentence the preview cited for this recipient.

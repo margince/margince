@@ -12,6 +12,7 @@ import (
 )
 
 func TestSyncDirectionsAreIndependentAndEnablingReadsStartsProspectively(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	ctx := e.seat(e.rep)
 	state, err := e.store.Link(ctx, RecordDeal, e.deal, LinkRequest{Mode: ModeCreate})
@@ -74,6 +75,7 @@ func TestSyncDirectionsAreIndependentAndEnablingReadsStartsProspectively(t *test
 }
 
 func TestMessageDetailAndFrequencyChangeIndependentlyAndPostedItemsKeepTheirFormat(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	ctx := e.seat(e.rep)
 	state, err := e.store.Link(ctx, RecordDeal, e.deal, LinkRequest{Mode: ModeCreate, Verbosity: VerbosityEverything})
@@ -94,7 +96,7 @@ func TestMessageDetailAndFrequencyChangeIndependentlyAndPostedItemsKeepTheirForm
 	if err != nil || len(pending.Items) != 1 || pending.Items[0].MessageDetail != MessageDetailFull {
 		t.Fatalf("queued item kept obsolete detail: %+v %v", pending, err)
 	}
-	if err := e.store.MarkPosted(e.system(), state.Link.ID, pending.Items[0].ID, "M1", []ids.UUID{pending.Items[0].ID}, MessageDetailFull); err != nil {
+	if err := e.store.MarkPosted(e.system(), state.Link.ID, pending.Items[0].ID, "M1", []ids.UUID{pending.Items[0].ID}, nil, MessageDetailFull); err != nil {
 		t.Fatal(err)
 	}
 	brief := MessageDetailBrief
@@ -107,6 +109,7 @@ func TestMessageDetailAndFrequencyChangeIndependentlyAndPostedItemsKeepTheirForm
 }
 
 func TestAnOldFrequencyDefaultSurvivesTheFirstIndependentSettingsChange(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	ctx := e.seat(e.rep)
 	state, err := e.store.Link(ctx, RecordDeal, e.deal, LinkRequest{Mode: ModeCreate, Verbosity: VerbosityEverything})

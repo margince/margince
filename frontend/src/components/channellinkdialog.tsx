@@ -7,6 +7,7 @@ import type { components } from "../api/schema";
 import { Button, Checkbox, Field, Modal } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { ComboBox } from "../design-system/combobox";
+import { ErrorLine } from "../design-system/errorline";
 import { Heading } from "../design-system/heading";
 import { useFieldFaults } from "../design-system/savepage";
 import { Select } from "../design-system/select";
@@ -14,7 +15,6 @@ import { type Translator, useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { labelFor } from "../lib/labelfor";
 import { blankRequired, problemMessageOf } from "../lib/problem";
-import { ChannelConversationPicker } from "./channelconversationpicker";
 
 type ChannelLinkState = components["schemas"]["ChannelLinkState"];
 type LinkChannelRequest = components["schemas"]["LinkChannelRequest"];
@@ -72,23 +72,24 @@ function suggestedValue(
 // The form that links a channel the team already talks in. The history summary
 // is asked for by default, as the talk so far is what a new reader of the
 // record lacks. The field offers the channels the bot is in, and still takes a
-// typed name or link.
+// typed name or link. A failed read of those channels shows under the field.
+// Otherwise an empty list would look like a bot that is in no channel.
 export function LinkExistingDialog({
   open,
   onClose,
   link,
   channels,
+  channelsError,
+  onRetryChannels,
   provider = "dispact",
-  recordType,
-  recordId,
 }: Readonly<{
   provider?: components["schemas"]["MessengerProvider"];
-  recordType?: components["schemas"]["ChannelLinkRecordType"];
-  recordId?: string;
   open: boolean;
   onClose: () => void;
   link: UseMutationResult<ChannelLinkState, Error, LinkChannelRequest>;
   channels: readonly LinkableChannel[] | undefined;
+  channelsError?: unknown;
+  onRetryChannels?: () => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -96,22 +97,16 @@ export function LinkExistingDialog({
   const formId = useId();
   const [faults, faultsRoot] = useFieldFaults();
   const [channel, setChannel] = useState("");
-  const [root, Root] = useState("");
-  const [specific, Specific] = useState(false);
   const [summarize, setSummarize] = useState(true);
   const [verbosity, setVerbosity] = useState<Verbosity>(DEFAULT_VERBOSITY);
   const channelLabel = t("channelLink.channelField");
   const failed = link.isError && link.variables?.mode === "existing";
+  const close = () => {
+    faults.show(new Map());
+    onClose();
+  };
   return (
-    <Modal
-      open={open}
-      onClose={() => {
-        faults.show(new Map());
-        onClose();
-      }}
-      labelledBy={headingId}
-      intent="form"
-    >
+    <Modal open={open} onClose={close} labelledBy={headingId} intent="form">
       <Heading size="large" id={headingId} className="t-h2 modal-title">
         {t("channelLink.linkExisting")}
       </Heading>
@@ -125,13 +120,11 @@ export function LinkExistingDialog({
           const blank = blankRequired(locale, {
             channel: [channelLabel, channel],
           });
-          if (faults.show(blank) || link.isPending || (specific && !root))
-            return;
+          if (faults.show(blank) || link.isPending) return;
           link.mutate(
             {
               mode: "existing",
               provider,
-              ...(specific ? { root_id: root } : {}),
               channel: suggestedValue(channel, channels),
               verbosity,
               summarize_history: summarize,
@@ -152,7 +145,6 @@ export function LinkExistingDialog({
               value={channel}
               onChange={(next) => {
                 setChannel(next);
-                Root("");
                 faults.edited("channel");
               }}
               suggestions={(channels ?? []).map((offered) => ({
@@ -162,29 +154,14 @@ export function LinkExistingDialog({
             />
           )}
         </Field>
-        {provider !== "dispact" && recordType && recordId && (
-          <>
-            <Checkbox
-              label={t("channelLink.specificConversation")}
-              checked={specific}
-              onChange={(event) => {
-                Specific(event.target.checked);
-                Root("");
-              }}
-            />
-            {specific && channel && (
-              <ChannelConversationPicker
-                key={channel}
-                provider={provider}
-                recordType={recordType}
-                recordId={recordId}
-                channel={channel}
-                value={root}
-                onChange={Root}
-              />
-            )}
-          </>
-        )}
+        <ErrorLine
+          error={channelsError}
+          actions={
+            onRetryChannels && (
+              <Button onClick={onRetryChannels}>{t("common.retry")}</Button>
+            )
+          }
+        />
         <Field label={t("channelLink.verbosity")}>
           {(control) => (
             <Select
@@ -217,7 +194,7 @@ export function LinkExistingDialog({
         )}
       </form>
       <div className="actions">
-        <Button type="button" onClick={onClose} disabled={link.isPending}>
+        <Button type="button" onClick={close} disabled={link.isPending}>
           {t("create.cancel")}
         </Button>
         <Button
@@ -225,7 +202,6 @@ export function LinkExistingDialog({
           type="submit"
           form={formId}
           pending={link.isPending}
-          disabled={specific && !root}
           busyLabel={t("create.saving")}
         >
           {t("channelLink.linkCta")}
