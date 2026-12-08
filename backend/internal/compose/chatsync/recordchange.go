@@ -10,6 +10,7 @@ package chatsync
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -25,6 +26,9 @@ const (
 	detailBefore = "before"
 	detailAfter  = "after"
 )
+
+// unnamedActor stands in for a colleague whose name cannot be read.
+const unnamedActor = "Someone"
 
 // sentenceFields are the changed fields whose old and new values a sentence
 // names. The amount is left out: the channel's members may not see it.
@@ -71,12 +75,14 @@ func actorName(ctx context.Context, tx pgx.Tx, actor events.Actor) (string, erro
 	}
 	id, err := ids.Parse(strings.TrimPrefix(actor.ID, "human:"))
 	if err != nil {
-		return "Someone", nil
+		// A bad actor id must not hold up the deal's channel posts for good.
+		slog.Warn("chat: a record change names an actor that is no user id", "actor", actor.ID, "reason", err.Error())
+		return unnamedActor, nil
 	}
 	var name string
 	err = tx.QueryRow(ctx, `SELECT coalesce(nullif(display_name, ''), email) FROM app_user WHERE id = $1`, id).Scan(&name)
-	if err == pgx.ErrNoRows {
-		return "Someone", nil
+	if errors.Is(err, pgx.ErrNoRows) {
+		return unnamedActor, nil
 	}
 	return name, err
 }
@@ -87,7 +93,7 @@ func recordChangeLine(kind string, detail map[string]any) string {
 	fields, _ := detail[detailFields].(map[string]any)
 	actor, _ := detail[detailActor].(string)
 	if actor == "" {
-		actor = "Someone"
+		actor = unnamedActor
 	}
 	actor = chatSafe(actor)
 	from, _ := detail[detailBefore].(map[string]any)
