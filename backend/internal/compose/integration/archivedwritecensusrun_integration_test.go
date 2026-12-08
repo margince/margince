@@ -15,6 +15,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -59,6 +60,7 @@ type censusAnswer struct {
 	wrote       bool
 	seatStatus  int
 	seatProblem censusProblem
+	seatWrote   bool
 	// seatHidden is whether the own-records member's read of the record is
 	// 404 or 403.
 	seatHidden bool
@@ -68,19 +70,22 @@ func (a censusAnswer) archived() bool {
 	if a.wrote {
 		return false
 	}
-	if a.hidden && (a.status == http.StatusNotFound || a.problem.refusesAReference()) {
+	if a.hidden && (a.status == http.StatusNotFound || a.status == http.StatusUnprocessableEntity && a.problem.refusesAReference()) {
 		return true
 	}
 	return a.status == http.StatusConflict && a.problem.Code == "record_archived" && a.problem.Details["restorable"] == a.restorable
 }
 
 // answerText is how a waiver names an answer: the status, the problem code,
-// and whether the write left a trace of the record. A waiver stops matching
+// each field fault, and whether the write left a trace of the record. A waiver stops matching
 // when the answer changes.
 func answerText(status int, problem censusProblem, wrote bool) string {
 	text := strconv.Itoa(status)
 	if problem.Code != "" {
 		text += " " + problem.Code
+	}
+	for _, fault := range problem.fieldFaults() {
+		text += " (" + fault + ")"
 	}
 	if wrote {
 		text += " and writes"
@@ -99,6 +104,21 @@ func (a censusAnswer) seatRefused() bool {
 		return a.seatProblem.refusesAReference()
 	}
 	return false
+}
+
+// fieldFaults names each field error of a refusal as "field code".
+func (p censusProblem) fieldFaults() []string {
+	errs, ok := p.Details["errors"].([]any)
+	if !ok {
+		return nil
+	}
+	var faults []string
+	for _, e := range errs {
+		if entry, ok := e.(map[string]any); ok {
+			faults = append(faults, fmt.Sprint(entry["field"], " ", entry["code"]))
+		}
+	}
+	return faults
 }
 
 // refusesAReference is whether a 422 says a body id names nothing the caller
@@ -141,8 +161,8 @@ func TestEveryWriteOnAnArchivedRecordAnswersArchived(t *testing.T) {
 				}
 				return
 			}
-			seatWaiver := place.String() + " answers " + answerText(answer.seatStatus, answer.seatProblem, false)
-			if !answer.seatRefused() && !hiddenRecordAnswers.Waived(t, seatWaiver) {
+			seatWaiver := place.String() + " answers " + answerText(answer.seatStatus, answer.seatProblem, answer.seatWrote)
+			if (!answer.seatRefused() || answer.seatWrote) && !hiddenRecordAnswers.Waived(t, seatWaiver) {
 				t.Errorf("a member who cannot see the archived record → %d %q, want 404 or 403 as on a live one (waiver key %q)",
 					answer.seatStatus, answer.seatProblem.Code, seatWaiver)
 			}
@@ -241,7 +261,9 @@ func (run *censusRun) answer(t *testing.T, place recordPlace) censusAnswer {
 	answer.seatHidden = seatRead == http.StatusNotFound || seatRead == http.StatusForbidden
 	req.headers["Idempotency-Key"] = ids.NewV7().String()
 	req.readVersion(t, run.e)
+	before = tracesOf(t, run.e, archivedID)
 	answer.seatStatus, answer.seatProblem = req.send(t, run.seat)
+	answer.seatWrote = tracesOf(t, run.e, archivedID) != before
 	if !answer.archived() {
 		t.Logf("sent %s %s %v", req.method, req.path, req.body)
 	}

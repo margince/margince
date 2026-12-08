@@ -64830,7 +64830,7 @@ components:
       description: One selected record and the version the caller was shown.
       required: [id, version]
       properties:
-        id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead] }
+        id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveActivity] }
         version: { type: integer, format: int64, description: 'The version the caller read. A record whose version has moved since is skipped as `changed_since_preview`.' }
 
     BulkChangePreviewRequest:
@@ -67148,7 +67148,7 @@ components:
             identifies a row: the lanes mint ids independently, so an id alone can name a
             row in a lane the caller was not looking at.
         row_id:
-          x-names-record: false
+          x-names-record: [archiveActivity]
           type: string
           description: |
             The row's own id within that lane. A string rather than a uuid: most rows

@@ -41,6 +41,10 @@ var censusRequestFixes = map[string]func(b *requestBuilder, req *censusRequest){
 	"shareCompanyContacts":      toColleague("subject_id"),
 	"createRecordGrant":         toColleague("subject_id"),
 	"createSignal":              signalOnLiveCompany,
+	"pinWorklistRow":            activityRowSource,
+	"unpinWorklistRow":          activityRowSource,
+	"markWorklistRowsDone":      activityRowSource,
+	"reopenWorklistRows":        activityRowSource,
 	"executeBulkChange":         bulkVerbOfPlace,
 	"previewBulkChange":         bulkVerbOfPlace,
 	"linkContactEmployer":       withLiveCompany,
@@ -92,6 +96,10 @@ func (r *censusRequest) pathRecord() string {
 // bulkVerbOfPlace picks the verb that takes the field the census place is.
 func bulkVerbOfPlace(b *requestBuilder, req *censusRequest) {
 	body := req.fields()
+	if b.kind == "activity" {
+		body["verb"], body["record_type"] = "complete", "worklist_item"
+		return
+	}
 	switch b.place.at {
 	case "tag_id":
 		body["verb"] = "add_tag"
@@ -122,6 +130,19 @@ func policyOfPathForm(b *requestBuilder, req *censusRequest) {
 	}
 	policy["form_id"] = req.pathRecord()
 	policy["routing"] = AnyMap{"owners": []string{b.me}}
+}
+
+// activityRowSource names a Worklist lane whose rows carry an activity id.
+func activityRowSource(_ *requestBuilder, req *censusRequest) {
+	rows := []any{req.fields()}
+	if listed, ok := req.fields()["rows"].([]any); ok {
+		rows = listed
+	}
+	for _, row := range rows {
+		if fields, ok := row.(map[string]any); ok {
+			fields["source"] = "customer_waiting"
+		}
+	}
 }
 
 // toColleague names the own-records member in field: the write needs a

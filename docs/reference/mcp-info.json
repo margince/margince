@@ -13112,7 +13112,9 @@
                     "row_id": {
                       "description": "The row's own id within that lane. A string rather than a uuid: most rows carry a record id, but a folded group carries a synthetic key its lane mints, and a uuid-only field would leave those rows unpinnable for a reason no reader could see.",
                       "type": "string",
-                      "x-names-record": false
+                      "x-names-record": [
+                        "archiveActivity"
+                      ]
                     },
                     "source": {
                       "description": "The lane the row came from. Paired with `row_id` because that pair is what identifies a row: the lanes mint ids independently, so an id alone can name a row in a lane the caller was not looking at.",
@@ -13146,7 +13148,9 @@
               "row_id": {
                 "description": "The row's own id within that lane. A string rather than a uuid: most rows carry a record id, but a folded group carries a synthetic key its lane mints, and a uuid-only field would leave those rows unpinnable for a reason no reader could see.",
                 "type": "string",
-                "x-names-record": false
+                "x-names-record": [
+                  "archiveActivity"
+                ]
               },
               "source": {
                 "description": "The lane the row came from. Paired with `row_id` because that pair is what identifies a row: the lanes mint ids independently, so an id alone can name a row in a lane the caller was not looking at.",
@@ -13218,7 +13222,9 @@
                     "row_id": {
                       "description": "The row's own id within that lane. A string rather than a uuid: most rows carry a record id, but a folded group carries a synthetic key its lane mints, and a uuid-only field would leave those rows unpinnable for a reason no reader could see.",
                       "type": "string",
-                      "x-names-record": false
+                      "x-names-record": [
+                        "archiveActivity"
+                      ]
                     },
                     "source": {
                       "description": "The lane the row came from. Paired with `row_id` because that pair is what identifies a row: the lanes mint ids independently, so an id alone can name a row in a lane the caller was not looking at.",
