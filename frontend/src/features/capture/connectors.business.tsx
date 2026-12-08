@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type UseMutationResult,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type LucideIcon, MessageCircle, MessagesSquare } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
-import { ConfirmModal } from "../../design-system/confirmmodal";
 import { OverflowMenu } from "../../design-system/overflowmenu";
 import {
   Panel,
@@ -27,7 +22,6 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
-import { problemMessageOf } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { AddChannelDialog, useSetUpFocus } from "./connectors.addchannel";
 import type { CustomerChannel } from "./connectors.addchannel.model";
@@ -43,6 +37,7 @@ import {
 import {
   BusinessCredentialsDialog,
   BusinessReadersDialog,
+  DisconnectAccountDialog,
 } from "./connectors.businessdialogs";
 import {
   businessAccountProgress,
@@ -322,40 +317,6 @@ function BusinessAccountsBody({
         onClose={() => setDisconnecting(null)}
       />
     </>
-  );
-}
-
-function DisconnectAccountDialog({
-  account,
-  disconnect,
-  returnFocusTo,
-  onClose,
-}: Readonly<{
-  account: BusinessAccount | null;
-  disconnect: UseMutationResult<unknown, Error, BusinessAccount>;
-  returnFocusTo: () => HTMLElement | null;
-  onClose: () => void;
-}>) {
-  const t = useT();
-  return (
-    <ConfirmModal
-      open={account !== null}
-      // A removed account takes its row and menu with it once the list reloads.
-      returnFocusTo={returnFocusTo}
-      onClose={onClose}
-      title={t("connectors.business.disconnectTitle", {
-        name: account?.name ?? "",
-      })}
-      confirmLabel={t("connectors.disconnect")}
-      confirmVariant="danger"
-      pending={disconnect.isPending}
-      error={disconnect.isError ? problemMessageOf(disconnect.error, t) : null}
-      onConfirm={() => {
-        if (account) disconnect.mutate(account);
-      }}
-    >
-      <p>{t("connectors.business.disconnectHelp")}</p>
-    </ConfirmModal>
   );
 }
 

@@ -19,8 +19,8 @@ import (
 )
 
 // ChatRouting hands a business account's new conversation to a reader of the
-// account, the way Routing hands out a website inquiry: the customer's owner
-// keeps it, else the plan's colleagues, else its coordinator.
+// account, the way Routing hands out a website inquiry. The customer's owner
+// keeps it, else the plan's colleagues get it, else its coordinator.
 type ChatRouting struct {
 	db       *database.DB
 	replies  *activities.Store
@@ -110,9 +110,9 @@ const (
 	chatReasonCoordinator = "coordinator_review"
 )
 
-// chooseChatHolder is the plan's order: the customer's owner who may take the
-// task, then the colleague of the pool holding the fewest of the account's
-// open reply tasks, then the coordinator. Someone who left the reader team or
+// chooseChatHolder is the plan's order. First comes the customer's owner who
+// may take the task. Then comes the colleague of the pool who holds the fewest
+// open reply tasks of the account, then the coordinator. Someone who left the reader team or
 // the company is not a taker, so the next step is tried.
 func chooseChatHolder(policy crmcontracts.ChatConversationPolicy, reply activities.BusinessReply, takers map[ids.UUID]int) automation.ChatHandOut {
 	if owner := reply.ContactOwner; owner != nil {

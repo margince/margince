@@ -79,9 +79,9 @@ func (s *Store) LockBusinessReplyTx(ctx context.Context, tx pgx.Tx, account, tas
 	return reply, true, nil
 }
 
-// BusinessReplyTakersTx answers which candidates may take a reply task: a live
-// colleague who can hold work, reads the task's account and can read its
-// message, so a hand-out never widens who reads. Each one maps to the number of
+// BusinessReplyTakersTx answers which candidates may take a reply task. A taker
+// is a live colleague who can hold work, reads the task's account and can read
+// its message. So a hand-out never widens who reads. Each one maps to the number of
 // open reply tasks of the account they already hold.
 func (s *Store) BusinessReplyTakersTx(ctx context.Context, tx pgx.Tx, reply BusinessReply, candidates []ids.UUID) (map[ids.UUID]int, error) {
 	rows, err := tx.Query(ctx, `SELECT taker.id, (SELECT count(*) FROM activity held

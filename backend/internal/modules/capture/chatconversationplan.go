@@ -32,7 +32,7 @@ func (h ChannelHandlers) WithConversationHandling(settings ChatConversationSetti
 }
 
 // BusinessChatReaders answers which candidates may hold the work of a company
-// business account: a live colleague who can hold work and is in the
+// business account. Each is a live colleague who can hold work and is in the
 // account's reader team. Admin only. An account that is not a connected
 // company Telegram Business, WhatsApp or Zalo OA account is not found.
 func (s *ChannelStore) BusinessChatReaders(ctx context.Context, account ids.UUID, candidates []ids.UUID) (map[ids.UUID]bool, error) {

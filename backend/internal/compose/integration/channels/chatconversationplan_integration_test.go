@@ -97,7 +97,7 @@ func (p *planEnv) save(t *testing.T, policy crmcontracts.ChatConversationPolicy)
 }
 
 // write files one inbound Zalo message from customer through the live link and
-// the real sink, then runs the workflow engine over the events it raised.
+// the real sink. It then runs the workflow engine over the events raised.
 func (p *planEnv) write(t *testing.T, customer string) {
 	t.Helper()
 	p.message++
@@ -239,7 +239,7 @@ func TestAChatPlanGivesANewCustomerAnOwnerAndTheirReplyTask(t *testing.T) {
 	p.write(t, "900001")
 	p.expectHeldBy(t, p.conversation(t, "900001"), p.e.Rep1, policy)
 
-	// An owner outside the reader team cannot read a held account, so the plan
+	// An owner outside the reader team cannot read a held account. The plan
 	// gives the task to its colleague and leaves the owner as it is.
 	p.answer(t, "900001")
 	p.e.WsExec(t, `UPDATE contact SET owner_id = $1 WHERE id = $2`, p.e.Rep3, first.contact)

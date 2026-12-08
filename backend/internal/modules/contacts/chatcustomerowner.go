@@ -14,8 +14,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// OwnUnownedContactTx makes owner the owner of a live contact that has none,
-// the step a business account's conversation plan takes for a customer it
+// OwnUnownedContactTx makes owner the owner of a live contact that has none.
+// A business account's conversation plan takes this step for a customer it
 // hands out. A contact someone owns keeps its owner, and the call reports false.
 func (s *Store) OwnUnownedContactTx(ctx context.Context, tx pgx.Tx, id, owner ids.UUID) (bool, error) {
 	if _, err := storekit.LockRow(ctx, tx, entityContact, id, storekit.LiveOnly); err != nil {
