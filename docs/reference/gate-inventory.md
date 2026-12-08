@@ -144,6 +144,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `grouprolemapcap_test.go` | H3 | The ceiling on the group to role map is read in three places, and they have to be one number. |
 | `heldsendtwin_test.go` | H3 | The held-message reuse rule is written twice, and the two copies must agree. |
 | `hiddensection_test.go` | H2 | A list's hidden count is read from the statement the list reads. |
+| `historyentrylink_test.go` | H1 | A channel post links to one History entry by a query parameter. |
 | `homerepairreasons_test.go` | H3 | Home repair labels cover the reasons emitted by its canonical classifiers and reviewed projections. |
 | `humanonlyenforcement_test.go` | H1 | The declaration reaches the thing that enforces it. |
 | `idempotencymap_test.go` | H3 | The contract decides which operations promise Idempotency-Key retry safety, and internal/compose's hand-maintained replayableOperations map must list the same operations. |
@@ -495,6 +496,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `ratparsebound_test.go` | H2 | A decimal string is shape-checked before math/big parses it. |
 | `readersetaside_test.go` | H1 | Every read that hides a message a reader set aside goes through one predicate, activities.readerSetAsideSQL. |
 | `recencyorigins_test.go` | H2 | Every reading of "when was this record last touched" excludes the origins the system wrote itself. |
+| `recentsigninseals_test.go` | H2 | Every function that seals a secret into the key vault asks for a recent sign-in first, or says here why it does not. |
 | `recordpagefields_test.go` | H2 | Every sidecar field the company and contact pages render is one an agent can read through read\_record and find in record\_fields. |
 | `recordsourcespelling_test.go` | H2 | A record's `source` names where the row came from, and whoever uses this product is one origin with one spelling. |
 | `recordwritekeys_test.go` | H3 | A record write names the fields the record has, or a cf\_ key. |

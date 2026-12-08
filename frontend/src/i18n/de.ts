@@ -14666,10 +14666,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.verbosityHint":
     "Die Karte im Kanal bleibt auf jeder Stufe aktuell.",
   "channelLink.verbosityFailed": "Einstellung nicht gespeichert",
-  "channelLink.verbosity.everything": "Alles",
+  "channelLink.verbosity.everything": "Alle Änderungen",
   "channelLink.verbosity.important": "Wichtige Änderungen",
-  "channelLink.verbosity.milestones": "Nur Meilensteine",
-  "channelLink.verbosity.silent": "Nur Übersichtskarte",
+  "channelLink.verbosity.silent": "Keine Beiträge (nur Übersichtskarte)",
   "channelLink.open": "{name} im Team-Chat öffnen",
   "channelLink.copy": "Kanallink kopieren",
   "channelLink.copied": "Kanallink kopiert",
@@ -26903,8 +26902,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.externalMember": "Externes Konto",
   "messenger.inactiveMember": "Inaktives Konto",
   "messenger.accountMenu": "Nachrichtenkonto",
-  "channelLink.detailBrief": "Kurz",
-  "channelLink.detailFull": "Vollständig",
   "channelLink.coverageThrough": "Kanal geprüft bis {at}.",
   "channelLink.syncDetails": "Details zur Synchronisierung",
   "channelLink.notificationsDelayed": "Kanalaktualisierungen verzögert",
@@ -26974,7 +26971,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelPreview.channel": "Aktualisierungen erscheinen in diesem Kanal.",
   "channelPreview.audience": "Wer das jetzt lesen kann",
   "channelPreview.settings":
-    "Häufigkeit: {frequency}. Nachrichtendetails: {detail}.",
+    "Beiträge: {frequency}. Eine E-Mail oder WhatsApp-Nachricht wird nur als kurze Zusammenfassung mit einem Link zu ihrem Eintrag im Verlauf gepostet.",
   "channelPreview.overview": "Aktuelle Übersichtskarte",
   "channelPreview.updates": "Beiträge zum Veröffentlichen",
   "channelPreview.noUpdates":

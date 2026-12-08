@@ -297,8 +297,9 @@ const (
 	// job worker. Raised by 113 for a Telegram bot's first poll and a token
 	// replaced mid-poll, which drive the unexported poll worker and its fake Bot API.
 	// Raised by 42 for the guest booking notice's mail case, which drives the
-	// unexported notification mail worker.
-	composeRootTestLines = 369_888
+	// unexported notification mail worker. Raised by 6 for the extension
+	// registration cases that now pass when one process repeats them.
+	composeRootTestLines = 369_894
 )
 
 // A read under these floors stopped early or read the wrong place, and would

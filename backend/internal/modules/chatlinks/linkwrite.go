@@ -62,7 +62,7 @@ func (s *Store) insertLink(ctx context.Context, kind string, id ids.UUID, sessio
 		includeHistory := req.SummarizeHistory != nil && *req.SummarizeHistory
 		args := []any{
 			session.ConnectionID, req.Provider, channel.Slug, channel.Name, deal, project,
-			req.Verbosity, includeHistory, actor, company, MessageDetailBrief, optionalRoot(req.RootID), includeHistory, channel.PostingAllowed == nil || *channel.PostingAllowed, true, nativeIdentity,
+			req.Verbosity, includeHistory, actor, company, optionalRoot(req.RootID), includeHistory, channel.PostingAllowed == nil || *channel.PostingAllowed, true, nativeIdentity,
 		}
 		holders := make([]string, len(args))
 		for i := range args {
@@ -70,7 +70,7 @@ func (s *Store) insertLink(ctx context.Context, kind string, id ids.UUID, sessio
 		}
 		out, err = scanLink(tx.QueryRow(ctx, `INSERT INTO chat_link
             (connection_id, provider, channel_slug, channel_name, deal_id, project_id,
-             verbosity, backfill_requested, linked_by, company_id,message_detail,root_id,include_history,post_supported,post_disabled,native_identity)
+             verbosity, backfill_requested, linked_by, company_id,root_id,include_history,post_supported,post_disabled,native_identity)
             VALUES (`+strings.Join(holders, ",")+`) RETURNING `+linkColumns, args...))
 		if err != nil {
 			return linkUniqueness(err)
@@ -166,7 +166,6 @@ type SyncOptions struct {
 	ExpectedVersion *int64
 	Verbosity       *string
 	Read, Post      *bool
-	MessageDetail   *string
 	Root            *string
 }
 
@@ -301,16 +300,13 @@ func (options SyncOptions) validate() error {
 			return err
 		}
 	}
-	if options.MessageDetail != nil && *options.MessageDetail != MessageDetailBrief && *options.MessageDetail != MessageDetailFull {
-		return apperrors.ErrInvalidArgument
-	}
 	if options.Root != nil && (*options.Root == "" || len(*options.Root) > 1024) {
 		return apperrors.ErrInvalidArgument
 	}
 	if options.Root != nil && options.ExpectedLink == nil {
 		return fmt.Errorf("name the link the conversation is chosen for in expected_link_id: %w", apperrors.ErrInvalidArgument)
 	}
-	if options.Verbosity == nil && options.Read == nil && options.Post == nil && options.MessageDetail == nil && options.Root == nil {
+	if options.Verbosity == nil && options.Read == nil && options.Post == nil && options.Root == nil {
 		return apperrors.ErrInvalidArgument
 	}
 	return nil
@@ -397,13 +393,6 @@ func prepareSyncPatch(ctx context.Context, tx pgx.Tx, before Link, options SyncO
 	}
 	if options.Verbosity != nil {
 		patch.Set("verbosity", before.Verbosity, *options.Verbosity)
-	}
-	detail := before.MessageDetail
-	if options.MessageDetail != nil {
-		detail = *options.MessageDetail
-	}
-	if before.storedMessageDetail == nil || options.MessageDetail != nil {
-		patch.Set("message_detail", before.storedMessageDetail, &detail)
 	}
 	patch.Set("read_disabled", before.ReadDisabled, readDisabled)
 	patch.Set("post_disabled", before.PostDisabled, postDisabled)

@@ -701,8 +701,8 @@ paths:
       description: >
         An admin act on a session whose member last proved who they are more than 15 minutes ago
         is refused with 403 and `code: recent_sign_in_required`. The admin acts are changes to
-        roles, members and teams, setting up a connection's credentials, and minting a passport
-        by hand. This call takes the current password or a current authenticator or recovery code,
+        roles, members and teams, saving or replacing a stored credential or secret, changing
+        who may sign in and how, and minting a passport by hand. This call takes the current password or a current authenticator or recovery code,
         and renews the time of the proof on this session only. The session keeps its lifetime.
         Wrong answers count toward the same limits as a password change and a second-factor
         sign-in. Audited.
@@ -20361,9 +20361,9 @@ paths:
       x-mcp-tool: { verb: set_channel_verbosity, router: change_capture, action: set_channel_verbosity, tier: auto_execute, scope: write, served_by: route }
       summary: Choose how much Margince posts into a record's channel.
       description: |
-        `everything` posts every change, `important` (the default) the changes a team acts on,
-        `milestones` only stage, offer and contract steps, and `silent` posts nothing but keeps the
-        card current.
+        `important` (the default) posts the changes a team acts on, `everything` (All updates) also
+        routine changes, and `silent` posts nothing but keeps the card current. An email or WhatsApp
+        message is posted only as a short summary of what happened, with a link to its History entry.
       requestBody:
         required: true
         content:
@@ -20376,7 +20376,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ChannelLinkState' }
         '400':
-          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` or `message_detail` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
+          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -52247,15 +52247,11 @@ components:
       type: string
       enum: [company, deal, project]
       description: The kind of record a chat channel is linked to.
-    ChannelMessageDetail:
-      type: string
-      enum: [brief, full]
-      x-extensible-enum: true
     ChannelVerbosity:
       type: string
-      enum: [everything, important, milestones, silent]
+      enum: [everything, important, silent]
       x-extensible-enum: true
-      description: How much Margince posts into a linked channel.
+      description: How much Margince posts into a linked channel. `everything` is All updates.
     ChannelLinkState:
       type: object
       additionalProperties: false
@@ -52305,7 +52301,7 @@ components:
     ChannelDeliveryPreview:
       type: object
       additionalProperties: false
-      required: [link_id, version, provider, workspace, channel_name, audience, overview_text, update_text, pending_updates, excluded_updates, verbosity, message_detail]
+      required: [link_id, version, provider, workspace, channel_name, audience, overview_text, update_text, pending_updates, excluded_updates, verbosity]
       properties:
         link_id: { type: string, format: uuid }
         version: { type: integer, format: int64 }
@@ -52319,7 +52315,6 @@ components:
         pending_updates: { type: integer, minimum: 0 }
         excluded_updates: { type: integer, minimum: 0 }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
-        message_detail: { $ref: '#/components/schemas/ChannelMessageDetail' }
     ChannelProviderCopies:
       type: object
       additionalProperties: false
@@ -52377,7 +52372,6 @@ components:
         channel_slug: { type: string }
         channel_name: { type: string }
         channel_url: { type: string, description: The channel's address in the chat. }
-        message_detail: { $ref: '#/components/schemas/ChannelMessageDetail' }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
         status: { type: string, enum: [active, channel_gone, identity_needs_review], x-extensible-enum: true }
         company_id: { type: [string, 'null'], format: uuid }
@@ -52513,7 +52507,6 @@ components:
       properties:
         expected_link_id: { type: string, format: uuid }
         expected_version: { type: integer, format: int64 }
-        message_detail: { $ref: '#/components/schemas/ChannelMessageDetail' }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
         save_channel_updates: { type: boolean }
         send_crm_updates: { type: boolean }

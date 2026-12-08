@@ -70,6 +70,10 @@ case_is "pr admits a skip" pull_request "$one_skip" 0
 PROVEN="$probe_job" case_is "queue admits a proven skip" merge_group "$one_skip" 0 "$probe_job"
 PROVEN="deterministic-gates" case_is "queue rejects a skip proven for another job" merge_group "$one_skip" 1 "$probe_job"
 PROVEN="$probe_job" case_is "queue rejects a proven job's failure" merge_group "$one_fail" 1 "$probe_job"
+# The lane and its build are two jobs, and one proof covers both.
+two_skips='{"deterministic-gates":{"result":"success"},"integration-build":{"result":"skipped"},"integration":{"result":"skipped"}}'
+PROVEN="integration-build $probe_job" case_is "queue admits two proven skips" merge_group "$two_skips" 0
+PROVEN="$probe_job" case_is "queue rejects the skip the proof leaves out" merge_group "$two_skips" 1 "integration-build"
 
 case_is "queue rejects a failure" merge_group "$one_fail" 1 "$probe_job"
 case_is "pr rejects a failure" pull_request "$one_fail" 1 "$probe_job"

@@ -4,7 +4,9 @@
 package compose
 
 import (
+	"context"
 	"io"
+	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -51,5 +53,32 @@ func (s Server) writeMetricsSections(w io.Writer) {
 	s.writeAgentVolumeSection(w)
 	s.writeWorklistStageSection(w)
 	homecache.WriteMetrics(w)
-	sendmetrics.WriteProcessMetrics(w)
+	s.sendCounts().WriteMetrics(w)
+}
+
+// WithOwnSendCounts gives this server its own send families instead of the
+// process ones, bound to every request it serves. Two servers in one process,
+// as in the integration tests, then count only their own sends.
+func WithOwnSendCounts() Option {
+	return func(s *Server, _ *pgxpool.Pool) {
+		s.ownSendCounts = sendmetrics.NewCollector()
+	}
+}
+
+// sendCounts is the Collector this server renders on /metrics.
+func (s Server) sendCounts() *sendmetrics.Collector {
+	if s.ownSendCounts != nil {
+		return s.ownSendCounts
+	}
+	return sendmetrics.For(context.Background())
+}
+
+// countingOwnSends binds the server's own send families to each request.
+func countingOwnSends(own *sendmetrics.Collector, next http.Handler) http.Handler {
+	if own == nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(sendmetrics.Bind(r.Context(), own)))
+	})
 }

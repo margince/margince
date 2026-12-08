@@ -25,6 +25,7 @@ import { useLocale, useT } from "../../i18n";
 import { useTargetApprovals } from "../../lib/approvals.queries";
 import { useDeal } from "../../lib/dealread";
 import { usePipeline } from "../../lib/deals.queries";
+import { useHistoryChange, useHistoryEntry } from "../../lib/historyentry";
 import { useLegalReviewAvailable } from "../../lib/legalreviews.queries";
 import { useDealChangesWhere } from "../../lib/marginchanges";
 import { fromHere } from "../../lib/navigatefrom";
@@ -133,7 +134,12 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
   // Minted here because the band that carries the sentence and the verbs that
   // point at it are two different slots of the same header.
   const readOnlyReasonId = useId();
-  const [tab, setTab] = useState<DealTab>("overview");
+  // A channel post links to one History entry; the page then opens on History.
+  const entry = useHistoryEntry();
+  const change = useHistoryChange();
+  const [tab, setTab] = useState<DealTab>(
+    entry || change ? "history" : "overview",
+  );
   // The tab lives in state, so no move of the address opens the new one at its
   // top. A door in a tab's body does that here; the strip keeps the place.
   const openTab = (next: DealTab) => {

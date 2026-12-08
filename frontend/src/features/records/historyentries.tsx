@@ -13,6 +13,10 @@ import { formatDateTimeAbbrev, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { EntityKind } from "../../lib/entity";
+import {
+  useHistoryChange,
+  useScrollToHistoryEntry,
+} from "../../lib/historyentry";
 import { historyFieldLabel } from "../../lib/historyfieldlabels";
 import { historyLine } from "../../lib/historyline";
 import { undoRefusalKey, VERSION_SKEW_CODE } from "../../lib/historyundo";
@@ -308,7 +312,7 @@ function HistoryEntryRow({
   const edge = entry.edge;
   const changes = entryFieldChanges(entry);
   return (
-    <li>
+    <li data-entry={entry.id} tabIndex={-1}>
       <span className="tl-body">
         <span className="tl-title">{historyLine(entry, t)}</span>
         <span className="tl-meta">
@@ -366,6 +370,7 @@ export function RecordHistory({
   const t = useT();
   const { locale } = useLocale();
   const query = useRecordHistory(kind, id);
+  useScrollToHistoryEntry(useHistoryChange(), !query.isPending);
   const entries = query.data?.pages.flatMap((page) => page.data) ?? [];
   const left = useLeftBehind(kind, id);
   const panelRestore = restore && { ...restore, onLeftBehind: left.report };
