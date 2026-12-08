@@ -55,4 +55,23 @@ describe("whether what the address names is gone", () => {
     await cached.finishRead();
     expect(result.current).toBe(true);
   });
+
+  it("asks again for a name it called gone once another name was found between", async () => {
+    const cached = list();
+    let named = "oa-1";
+    let found = false;
+    const { result, rerender } = renderHook(() =>
+      useNamedGone(cached, named, found),
+    );
+    await cached.finishRead();
+    expect(result.current).toBe(true);
+    named = "oa-2";
+    found = true;
+    rerender();
+    named = "oa-1";
+    found = false;
+    rerender();
+    expect(result.current).toBe(false);
+    expect(cached.refetch).toHaveBeenCalledTimes(2);
+  });
 });
