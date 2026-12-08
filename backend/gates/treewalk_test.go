@@ -48,11 +48,11 @@ func walkTextFiles(t *testing.T, root string, visit func(path, text string)) {
 		if !d.Type().IsRegular() {
 			return nil
 		}
-		b, err := gatekit.ReadFile(path) // #nosec G304 G122 -- path comes from walking a fixed root inside the trusted source tree
+		text, err := gatekit.ReadText(path) // #nosec G304 G122 -- path comes from walking a fixed root inside the trusted source tree
 		if err != nil {
 			return err
 		}
-		visit(filepath.ToSlash(path), string(b))
+		visit(filepath.ToSlash(path), text)
 		return nil
 	})
 	if err != nil {

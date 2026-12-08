@@ -145,14 +145,14 @@ func publishedTokenOperations(t *testing.T) []string {
 func coveredTokenOperations(t *testing.T) map[string]bool {
 	t.Helper()
 	const census = "internal/compose/integration/publictokencache_integration_test.go"
-	raw, err := gatekit.ReadFile(census)
+	raw, err := gatekit.ReadText(census)
 	if err != nil {
 		t.Fatalf("reading the census: %v", err)
 	}
 
 	// Each declared pair is written as "//   COVERS: GET /public/confirm/{token}".
 	declared := regexp.MustCompile(`(?m)^//\s+COVERS:\s+([A-Z]+)\s+(\S+)\s*$`)
-	matches := declared.FindAllStringSubmatch(string(raw), -1)
+	matches := declared.FindAllStringSubmatch(raw, -1)
 	if len(matches) == 0 {
 		t.Fatalf("%s declares no COVERS line, so this gate has nothing to compare against the "+
 			"contract and would pass while covering nothing", census)

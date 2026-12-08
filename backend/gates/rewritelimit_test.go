@@ -25,11 +25,11 @@ var rewriteMaxConstant = regexp.MustCompile(`export const REWRITE_MAX_CHARACTERS
 
 func TestTheComposersRewriteLimitIsTheServersOwn(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendRewrites)
+	source, err := gatekit.ReadText(frontendRewrites)
 	if err != nil {
 		t.Fatalf("reading %s: %v", frontendRewrites, err)
 	}
-	found := rewriteMaxConstant.FindAllStringSubmatch(string(source), -1)
+	found := rewriteMaxConstant.FindAllStringSubmatch(source, -1)
 	if len(found) != 1 {
 		t.Fatalf("%s declares REWRITE_MAX_CHARACTERS %d times, want once", frontendRewrites, len(found))
 	}

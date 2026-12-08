@@ -264,12 +264,12 @@ func TestNoScreenDecidesAuthorizationFromARoleKey(t *testing.T) {
 		if filepath.ToSlash(rel) == capabilityModule {
 			return nil
 		}
-		src, readErr := gatekit.ReadFile(path) // #nosec G304 -- a .ts file from walking the trusted source tree
+		src, readErr := gatekit.ReadText(path) // #nosec G304 -- a .ts file from walking the trusted source tree
 		if readErr != nil {
 			return readErr
 		}
 		scanned++
-		if hits := roleKeyComparisons(string(src), keys); len(hits) > 0 {
+		if hits := roleKeyComparisons(src, keys); len(hits) > 0 {
 			sort.Strings(hits)
 			t.Errorf("%s compares the role key(s) %v.\n"+
 				"A screen decides from what /me says the seat MAY DO — `useCan(object, action)` for an\n"+

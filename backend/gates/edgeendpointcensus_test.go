@@ -113,11 +113,11 @@ func endpointColumnsFromShapeConstraints(t *testing.T) ([]string, []string) {
 	t.Helper()
 	bodies := map[string]string{}
 	for _, path := range sortedMigrationsUp(t) {
-		raw, err := gatekit.ReadFile(path) // #nosec G304 -- a *.up.sql name from the trusted migrations tree, test-only
+		raw, err := gatekit.ReadText(path) // #nosec G304 -- a *.up.sql name from the trusted migrations tree, test-only
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		maps.Copy(bodies, shapeCheckBodies(t, path, withCurrentNames(string(raw))))
+		maps.Copy(bodies, shapeCheckBodies(t, path, withCurrentNames(raw)))
 	}
 	columns := map[string]bool{}
 	names := make([]string, 0, len(bodies))

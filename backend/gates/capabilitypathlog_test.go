@@ -182,11 +182,11 @@ func TestTheOneTrustedPathWrapperStillRedacts(t *testing.T) {
 	t.Parallel()
 
 	const wrapper = trustedPathWrapperFile
-	body, err := gatekit.ReadFile(wrapper)
+	body, err := gatekit.ReadText(wrapper)
 	if err != nil {
 		t.Fatalf("reading the trusted path wrapper: %v", err)
 	}
-	src := string(body)
+	src := body
 	if !strings.Contains(src, "func loggedPath(r *http.Request) string {") {
 		t.Fatalf("%s no longer declares loggedPath; this gate trusts that name as "+
 			"already-redacted, so either restore it or drop it from redactedPathRead", wrapper)

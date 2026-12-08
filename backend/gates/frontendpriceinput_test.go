@@ -53,11 +53,11 @@ func priceCorpus() []string {
 
 func TestTheFrontendPriceInputPatternMatchesTheServersDomain(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendPriceInput)
+	source, err := gatekit.ReadText(frontendPriceInput)
 	if err != nil {
 		t.Fatalf("reading the frontend price pattern: %v", err)
 	}
-	m := tsPriceLiteral.FindStringSubmatch(string(source))
+	m := tsPriceLiteral.FindStringSubmatch(source)
 	if m == nil {
 		t.Fatalf("%s no longer declares PER_MTOK_PRICE as a regex literal — this gate is reading a shape that is gone", frontendPriceInput)
 	}

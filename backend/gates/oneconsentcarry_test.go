@@ -117,11 +117,7 @@ func TestTheConsentCarryIsSpelledOnceInContacts(t *testing.T) {
 // record holding it retires".
 func TestEveryConsentWriteInTheCarryFileBelongsToTheCarry(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(theCarryFile)
-	if err != nil {
-		t.Fatalf("reading the carry: %v", err)
-	}
-	file := parseGateFile(t, theCarryFile, source)
+	file := parseGateFile(t, theCarryFile)
 	reachable := calledFrom(file, "carryConsent")
 	reachable["carryConsent"] = true
 	for _, decl := range file.Decls {

@@ -256,11 +256,11 @@ func TestEverySourcePathNamedInProseExists(t *testing.T) {
 
 	idx := indexTree(t)
 	for _, page := range prosePages(t) {
-		body, err := gatekit.ReadFile(filepath.Join(repoRoot, page))
+		body, err := gatekit.ReadText(filepath.Join(repoRoot, page))
 		if err != nil {
 			t.Fatalf("reading %s: %v", page, err)
 		}
-		for _, cited := range citedSourcePaths(string(body)) {
+		for _, cited := range citedSourcePaths(body) {
 			if !idx.resolves(cited.path) {
 				t.Errorf("%s:%d names `%s`, which no file in the tree matches — a reader following this page arrives nowhere. Point it at what replaced the file, or drop the path and name the thing in prose", page, cited.line, cited.path)
 			}

@@ -28,10 +28,9 @@ type pairCensus struct {
 
 func emittedProblemStatusPairs(t *testing.T) map[problemStatusPair]bool {
 	t.Helper()
-	units := readGoUnits(t, "internal")
-	body := newEmittedCensus(t, units)
+	body := censusOver(t, internalEmittedIndex(t))
 	body.readSources()
-	p := pairCensus{codes: newEmittedCensus(t, units), known: body.codes, pairs: map[problemStatusPair]bool{}}
+	p := pairCensus{codes: censusOver(t, body.emittedIndex), known: body.codes, pairs: map[problemStatusPair]bool{}}
 	p.codes.fieldCodes = true
 	for name := range bodyCodeCarriers {
 		shape := p.codes.structs[problemWriterDir][name]

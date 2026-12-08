@@ -65,7 +65,7 @@ func TestEveryCalendarPullListsOccurrencesRatherThanSeriesMasters(t *testing.T) 
 	for where, want := range occurrenceExpansion {
 		t.Run(where, func(t *testing.T) {
 			t.Parallel()
-			source, err := gatekit.ReadFile(filepath.FromSlash(where))
+			source, err := gatekit.ReadText(filepath.FromSlash(where))
 			if err != nil {
 				// The pull moved or the file was renamed. That is exactly the
 				// edit this gate exists to notice: a census that cannot find
@@ -73,7 +73,7 @@ func TestEveryCalendarPullListsOccurrencesRatherThanSeriesMasters(t *testing.T) 
 				t.Fatalf("reading %s: %v — if the pull moved, move its row in "+
 					"occurrenceExpansion with it rather than deleting the row", where, err)
 			}
-			if !strings.Contains(string(source), want.marker) {
+			if !strings.Contains(source, want.marker) {
 				t.Errorf("%s no longer names %q, so this calendar may be pulling recurring "+
 					"series masters. %s — and a cancellation keys on the event id, so one "+
 					"declined occurrence would close every occurrence in the series",

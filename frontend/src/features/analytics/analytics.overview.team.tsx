@@ -157,18 +157,22 @@ export function TeamProspecting({
           </>
         }
         caption={periodCaption(query.data, locale, t)}
-      />
-      <OverviewViewMenu
-        footer={
-          <>
-            <OverviewSaveActions
-              selection={
-                query.data ? { ...query.data.selection, blocks } : undefined
-              }
-              scope={scopeKey(scope)}
-            />
-            {query.data && <ReportingExportButton evaluation={query.data} />}
-          </>
+        view={
+          <OverviewViewMenu
+            footer={
+              <>
+                <OverviewSaveActions
+                  selection={
+                    query.data ? { ...query.data.selection, blocks } : undefined
+                  }
+                  scope={scopeKey(scope)}
+                />
+                {query.data && (
+                  <ReportingExportButton evaluation={query.data} />
+                )}
+              </>
+            }
+          />
         }
       />
       {team ? (

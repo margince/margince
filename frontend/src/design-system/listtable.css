@@ -71,6 +71,10 @@
 .lt-views {
   display: flex;
   gap: var(--space-1);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .lt-vtab {
@@ -87,7 +91,7 @@
   border: 0;
   background: transparent;
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--r-full);
+  border-radius: var(--r-control);
   cursor: pointer;
 }
 .lt-vtab:hover {
@@ -184,7 +188,7 @@
   min-block-size: var(--controlHeight);
   background: var(--bgField);
   border: 1px solid var(--borderControl);
-  border-radius: var(--r-full);
+  border-radius: var(--r-control);
 }
 .lt-search:focus-within {
   outline: var(--focus-ring-forced);
@@ -193,7 +197,7 @@
   color: var(--accentText);
 }
 
-/* A place to type inside the toolbar's own pill, so it wears the field's type
+/* A place to type inside the toolbar's own box, so it wears the field's type
  * rather than the engine's: the app reset hands a form control the body FAMILY
  * and nothing else, which left this box at the browser's default size beside a
  * `.input` sized by the house. The shell around it owns the box. */
@@ -211,27 +215,13 @@
 }
 
 /* Controls a body brings with it (the deals pipeline picker and its stage and
- * company selects). A bare `.input` is a full-width form control; in the
- * toolbar it is one item in a row of pills, so it shrinks to its content and
- * takes the pill silhouette instead of claiming its own line. Silhouette only:
- * the HEIGHT and the INSET are not the toolbar's to choose — a control here is
- * the same control as one in a form, and a field that is 40px in a form and
- * something else here is two answers to what a field is. --inputHeight, for the
- * trigger as much as for the text box, arrives from atoms.css. */
+ * company selects). In the toolbar a field is one item in a row of verbs. So
+ * it shrinks to its content and stands at the verbs' height, not a form's. */
 .lt-tools .select-control.input,
 .lt-tools input.input {
   width: auto;
-  border-radius: var(--r-full);
-}
-
-/* The toolbar's verbs carry a pill silhouette so the row reads as one kind of
- * thing rather than several. The SILHOUETTE is the only thing the toolbar
- * chooses: everything else is `Button`'s own — the height, the inset, the
- * icon-to-label gap, the hover, the ring — because a verb in a toolbar is the
- * same object as a verb in a form, and a 30px pill beside a 32px button was one
- * control answering the question of its own height twice. */
-.lt-tools .btn {
-  border-radius: var(--r-full);
+  min-block-size: var(--controlHeight);
+  padding-block: 0;
 }
 
 /* EVERY CARET ON THIS SURFACE, at one size: the product's other carets are
@@ -2026,6 +2016,8 @@
 @media (pointer: coarse) {
   .lt-search,
   .lt-vtrigger,
+  .lt-tools .select-control.input,
+  .lt-tools input.input,
   .lt-vpanel :is(.lt-mi, .lt-mback),
   .lt-vfoot .btn {
     min-block-size: max(var(--controlHeight), 44px);

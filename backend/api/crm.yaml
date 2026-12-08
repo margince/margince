@@ -690,6 +690,48 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/reauthenticate:
+    post:
+      tags: [Identity]
+      operationId: reauthenticate
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Prove who you are again on this session.
+      description: >
+        An admin act on a session whose member last proved who they are more than 15 minutes ago
+        is refused with 403 and `code: recent_sign_in_required`. The admin acts are changes to
+        roles, members and teams, setting up a connection's credentials, and minting a passport
+        by hand. This call takes the current password or a current authenticator or recovery code,
+        and renews the time of the proof on this session only. The session keeps its lifetime.
+        Wrong answers count toward the same limits as a password change and a second-factor
+        sign-in. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReauthenticateRequest' }
+      responses:
+        '204': { description: 'Proved; an admin act on this session is allowed for the next 15 minutes.' }
+        '401':
+          description: >
+            No session, or a refused proof. The machine `code` separates them:
+            `current_password_invalid` (the password is wrong), `account_locked` (the lockout is in
+            force, and waiting is the remedy) and `mfa_code_invalid` (the code is wrong or used).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '403':
+          description: 'The caller has no user behind it.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429':
+          description: 'Too many wrong answers for this account.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /admin/reset-data:
     post:
       tags: [Identity]
@@ -46693,6 +46735,13 @@ components:
         otpauth_uri:
           type: string
           description: The otpauth:// URI the same app scans as a QR code.
+    ReauthenticateRequest:
+      type: object
+      additionalProperties: false
+      description: Exactly one of the current password or an authenticator or recovery code.
+      properties:
+        password: { type: string, minLength: 1, maxLength: 256 }
+        code: { type: string, minLength: 1, maxLength: 64 }
     TotpConfirmRequest:
       type: object
       additionalProperties: false

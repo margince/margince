@@ -9387,7 +9387,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.sectionForecast": "Dự báo",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Tổng quan",
-  "analytics.overview.views": "Chế độ xem tổng quan",
   "analytics.overview.sales": "Tổng kết bán hàng",
   "analytics.overview.prospecting": "Tìm khách của tôi",
   "analytics.overview.readings": "Chỉ số chính",
@@ -9484,6 +9483,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.doNext.open": "Mở",
   "analytics.doNext.openNamed": "Mở {title}",
   "analytics.overview.team": "Tìm khách của nhóm",
+  "analytics.overview.views": "Chế độ xem tổng quan",
   "analytics.team.chooseTeam": "Chọn một nhóm",
   "analytics.team.chooseTeamBody":
     "Tìm khách của nhóm xem một nhóm hoặc cả công ty. Hãy chọn ở phạm vi phía trên; công việc của một thành viên nằm trong Tìm khách của tôi.",
@@ -15134,6 +15134,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Sai mật khẩu quá nhiều lần. Chờ một phút rồi thử lại.",
   "mfa.passwordHint":
     "Mật khẩu Margince của bạn, không phải mật khẩu Google hay Microsoft.",
+  "reauth.title": "Xác nhận đó là bạn",
+  "reauth.body":
+    "Việc này cần đăng nhập gần đây. Xác nhận đó là bạn, rồi Margince sẽ gửi lại yêu cầu của bạn.",
+  "reauth.confirm": "Xác nhận danh tính",
+  "reauth.useCode": "Dùng mã từ ứng dụng",
+  "reauth.usePassword": "Dùng mật khẩu",
+  "reauth.providerHint":
+    "Đăng nhập bằng Google hay Microsoft và không có mật khẩu Margince? Đăng xuất, đăng nhập lại, rồi thực hiện lại thay đổi.",
   "mfa.confirmFailedTitle": "Chưa bật đăng nhập hai bước",
   "mfa.onTitle": "Đã bật đăng nhập hai bước",
   "mfa.onBody": "Mọi thiết bị khác đã bị đăng xuất.",
@@ -25269,8 +25277,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.onlyType": "Chỉ hiển thị: {finding}.",
   "review.showAll": "Hiện mọi phát hiện",
   "review.readOnly": "Chỉ xem",
-  "analytics.hero.attainment": "Doanh số đã thắng so với mục tiêu quý",
-  "analytics.hero.attained": "{percent}% mục tiêu {target}",
   "analytics.hero.remaining": "Còn {amount} cần thắng",
   "analytics.hero.shortfall": "Thiếu hụt dự kiến {amount}",
   "analytics.hero.surplus": "Vượt dự kiến {amount}",
@@ -25285,9 +25291,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.trajectory.projection": "Dự kiến {amount}",
   "analytics.trajectory.range": "Kết quả mô hình",
   "analytics.trajectory.pace": "Nhịp đều",
+  "analytics.overview.chartTabs": "Biểu đồ",
+  "analytics.lead.share": "{percent}% mục tiêu",
+  "analytics.lead.meter":
+    "Đã thắng {won} và {landing} tính theo {basis}, trên mục tiêu {target}",
+  "analytics.lead.meterUnknown":
+    "Đã thắng {won} và dự kiến {landing}, trên mục tiêu {target}",
   "analytics.hero.chart.won": "Doanh số đã thắng trong kỳ",
-  "analytics.hero.chart.forecast": "Quý có thể kết thúc ở đâu",
-  "analytics.hero.chart.range": "Kết quả quý theo mô hình",
   "analytics.hero.key.won": "Doanh số đã thắng",
   "analytics.hero.key.goal": "Mục tiêu",
   "analytics.hero.openForecast": "Mở dự báo",
@@ -25332,9 +25342,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chipCountry": "Quốc gia: {name}",
   "analytics.overview.chipIndustry": "Ngành: {name}",
   "analytics.overview.chipBasis": "Giá trị: {basis}",
-  "analytics.overview.profileCompany": "Doanh số công ty",
-  "analytics.overview.profileTeam": "Doanh số nhóm",
-  "analytics.overview.profileSeller": "Doanh số theo nhân viên kinh doanh",
   "analytics.overview.profileProduct": "Doanh số sản phẩm",
   "analytics.overview.removeFilter": "Bỏ {filter}",
   "analytics.intervention.scope":

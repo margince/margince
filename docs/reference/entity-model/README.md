@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 367 |
-| Columns | 4505 |
+| Columns | 4506 |
 | Foreign keys | 651 |
 | Owning areas | 40 |
 
@@ -448,7 +448,7 @@ erDiagram
 | [`sdr_handoff`](contacts.md#sdr_handoff) | contacts | 17 | 1 |
 | [`sdr_handoff_event`](contacts.md#sdr_handoff_event) | contacts | 10 | 0 |
 | [`sdr_handoff_reason`](contacts.md#sdr_handoff_reason) | contacts | 7 | 2 |
-| [`session`](identity.md#session) | identity | 11 | 0 |
+| [`session`](identity.md#session) | identity | 12 | 0 |
 | [`setting`](platform.md#setting) | platform | 3 | 0 |
 | [`setup_token`](identity.md#setup_token) | identity | 4 | 0 |
 | [`signal`](signals.md#signal) | signals | 31 | 3 |

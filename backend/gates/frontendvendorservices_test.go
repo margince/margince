@@ -31,11 +31,11 @@ var tsVendorPair = regexp.MustCompile(
 
 func TestTheFrontendVendorPairsMatchTheServersChain(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendVendorServices)
+	source, err := gatekit.ReadText(frontendVendorServices)
 	if err != nil {
 		t.Fatalf("reading the frontend vendor table: %v", err)
 	}
-	text := string(source)
+	text := source
 	declared := strings.Index(text, "export const VENDOR_SERVICES")
 	if declared < 0 {
 		t.Fatalf("%s no longer exports VENDOR_SERVICES; this gate is reading a shape that is gone",

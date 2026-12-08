@@ -27,11 +27,11 @@ func camelIndustryKey(code string) string {
 
 func readFrontendFile(t *testing.T, elems ...string) string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(filepath.Join(append([]string{repoRoot, "frontend", "src"}, elems...)...))
+	raw, err := gatekit.ReadText(filepath.Join(append([]string{repoRoot, "frontend", "src"}, elems...)...))
 	if err != nil {
 		t.Fatalf("reading the frontend file: %v", err)
 	}
-	return string(raw)
+	return raw
 }
 
 // The industry list lives in the contract, the vocabulary owner in the contacts

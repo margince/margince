@@ -33,11 +33,11 @@ var (
 
 func TestTheFrontendPictureLimitsMatchTheServer(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile(frontendPictureLimits)
+	raw, err := gatekit.ReadText(frontendPictureLimits)
 	if err != nil {
 		t.Fatalf("reading the frontend picture limits: %v", err)
 	}
-	source := gatekit.TSWithoutComments(string(raw))
+	source := gatekit.TSWithoutComments(raw)
 
 	list := tsPictureTypes.FindStringSubmatch(source)
 	if list == nil {

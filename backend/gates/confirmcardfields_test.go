@@ -90,12 +90,12 @@ var sqlLiteralRe = regexp.MustCompile("(?s)`([^`]*(?:SELECT|FROM)[^`]*)`")
 
 func TestTheConfirmCardDisclosesOnlyWhatItsSubjectMaySee(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(theConfirmProjection)
+	source, err := gatekit.ReadText(theConfirmProjection)
 	if err != nil {
 		t.Fatalf("read the confirm projection: %v", err)
 	}
 
-	statements := sqlLiteralRe.FindAllStringSubmatch(string(source), -1)
+	statements := sqlLiteralRe.FindAllStringSubmatch(source, -1)
 	if len(statements) == 0 {
 		t.Fatalf("no SQL found in %s — the extractor has stopped reading it", theConfirmProjection)
 	}

@@ -163,8 +163,8 @@ export const ACCEPTED = new Map<string, string>([
       "inside it keeps its own height, so a row of marks keeps one line",
   ],
   [
-    ".lt-search, .lt-vtrigger, .lt-vpanel :is(.lt-mi, .lt-mback), .lt-vfoot .btn",
-    "the list's search field and View button, the panel's rows, its way back " +
+    ".lt-search, .lt-vtrigger, .lt-tools .select-control.input, .lt-tools input.input, .lt-vpanel :is(.lt-mi, .lt-mback), .lt-vfoot .btn",
+    "the list's search field, View button and toolbar fields, the panel's rows, its way back " +
       "and its footer verbs take the coarse-pointer 44px floor; at a fine " +
       "pointer they are --controlHeight",
   ],
