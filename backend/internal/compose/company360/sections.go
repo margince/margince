@@ -61,6 +61,22 @@ func scopeClause(ctx context.Context, object, alias string, arg func(any) int) (
 	return clause, nil
 }
 
+// companyDealScope is scopeClause for the deals read under one company, as
+// alias d. Such a read pairs each deal with the account through
+// deal.company_id, so a caller whose role masks that reference reads no deal
+// through the account: the pairing is what the mask withholds.
+func companyDealScope(ctx context.Context, tx pgx.Tx, arg func(any) int) (string, error) {
+	scope, err := scopeClause(ctx, "deal", "d", arg)
+	if err != nil {
+		return "", err
+	}
+	paired, masked, err := auth.MaskExcludedClause(ctx, tx, "deal", "company_id", "d", arg)
+	if err != nil || !masked {
+		return scope, err
+	}
+	return "(" + scope + ") AND (" + paired + ")", nil
+}
+
 // edgeAlias is the alias every statement in this package gives the
 // relationship table. Named rather than passed, because it is a property of how
 // these statements are written and not a choice a caller makes — and a caller

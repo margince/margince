@@ -289,8 +289,9 @@ const (
 	// unexported pass and its scripted brain. Raised by 1 for the folder entry
 	// the import-at-connect test compares. Raised by 19 test lines for the
 	// standing line check on an archived activity, which drives the unexported
-	// job worker.
-	composeRootTestLines = 369_733
+	// job worker. Raised by 10 test lines for the account coverage case under a
+	// masked company reference, which drives the unexported coverage read.
+	composeRootTestLines = 369_743
 )
 
 // A read under these floors stopped early or read the wrong place, and would
