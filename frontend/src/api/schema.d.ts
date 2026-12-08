@@ -114467,7 +114467,9 @@ export interface operations {
                      * @description Optional. When present and not empty, only documents whose `meta.audience` is one
                      *     of these values are searched and cited. Values compare with no case, no accents and
                      *     `đ` as `d`. A document with no audience is left out. When no document matches, the
-                     *     outcome is `not_covered`. Absent or empty, every document is searched.
+                     *     outcome is `not_covered`. Absent or empty, every document is searched. The value
+                     *     narrows this search only and decides no access: every reader of the corpus can ask
+                     *     with no audience, list each document and download it.
                      */
                     audiences?: string[];
                 };
