@@ -85266,7 +85266,7 @@ type AskCorpusJSONBody struct {
 	// outcome is `not_covered`. Absent or empty, every document is searched. The value
 	// narrows this search only and decides no access, so a reader of the corpus may also ask
 	// with no audience. Listing and downloading documents take the separate document read
-	// grant, and a document whose ingest failed keeps no file to download.
+	// grant, and a document whose ingest failed cannot be downloaded.
 	Audiences *[]string `json:"audiences,omitempty"`
 	Question  string    `json:"question"`
 }
