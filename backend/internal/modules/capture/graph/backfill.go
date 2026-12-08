@@ -76,19 +76,19 @@ func (c *Connector) walk() (pageSize int, walk orderedfetch.Walk[[]byte]) {
 
 // EstimateBackfill asks the provider how many messages the window holds.
 //
-// Never a floor: Graph answers an exact `$count` for the filter, so there is
-// no cap to bind and nothing to qualify.
+// Graph answers an exact `$count` for each folder. It is a floor only when the
+// listing of Archive's subfolders stopped short, so some went uncounted.
 func (c *Connector) EstimateBackfill(ctx context.Context, auth connector.Auth, after time.Time) (connector.BackfillEstimate, error) {
 	st, err := graphconn.Read(connectorName, auth)
 	if err != nil {
 		return connector.BackfillEstimate{}, err
 	}
 	return authorized(ctx, c, st, func(refreshed oauthflow.TokenRefresh) (connector.BackfillEstimate, error) {
-		folders, err := c.historyFolderRefs(ctx, refreshed.AccessToken)
+		folders, partial, err := c.historyFolderRefs(ctx, refreshed.AccessToken)
 		if err != nil {
 			return connector.BackfillEstimate{}, err
 		}
-		var est connector.BackfillEstimate
+		est := connector.BackfillEstimate{Floor: partial}
 		for _, folder := range folders {
 			count, err := c.api.CountAfter(ctx, refreshed.AccessToken, after, folder.ID)
 			if err != nil {
@@ -200,48 +200,32 @@ func (c *Connector) historyFolderList() []string {
 // subfolders follow it under their path, because Graph files a message in the
 // subfolder, not in Archive. An extra folder the mailbox lacks is left out.
 // A missing synced folder stops the page, since Sent Items proves the owner sent mail.
-func (c *Connector) historyFolderRefs(ctx context.Context, access string) ([]connector.NamedContainer, error) {
+// Its bool says the subfolder listing stopped short, so some went unlisted.
+func (c *Connector) historyFolderRefs(ctx context.Context, access string) ([]connector.NamedContainer, bool, error) {
 	var out []connector.NamedContainer
+	partial := false
 	for _, folder := range c.historyFolderList() {
 		id, err := c.api.FolderID(ctx, access, folder)
 		if errors.Is(err, errFolderAbsent) && !slices.Contains(syncedFolders[:], folder) {
 			continue
 		}
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		out = append(out, connector.NamedContainer{ID: id, Name: folder})
 		if folder != FolderArchive {
 			continue
 		}
-		children, err := c.archiveChildren(ctx, access, id)
+		children, cut, err := c.api.ListChildFolders(ctx, access, id)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
-		out = append(out, children...)
-	}
-	return out, nil
-}
-
-// archiveChildren finds the descendants of the Archive folder in the mailbox's
-// folder tree, named by their path below it.
-func (c *Connector) archiveChildren(ctx context.Context, access, archiveID string) ([]connector.NamedContainer, error) {
-	all, _, err := c.api.ListFolders(ctx, access)
-	if err != nil {
-		return nil, err
-	}
-	i := slices.IndexFunc(all, func(f connector.NamedContainer) bool { return f.ID == archiveID })
-	if i < 0 {
-		return nil, nil
-	}
-	prefix := all[i].Name + "/"
-	var out []connector.NamedContainer
-	for _, f := range all {
-		if rest, ok := strings.CutPrefix(f.Name, prefix); ok {
-			out = append(out, connector.NamedContainer{ID: f.ID, Name: FolderArchive + "/" + rest})
+		partial = partial || cut
+		for _, child := range children {
+			out = append(out, connector.NamedContainer{ID: child.ID, Name: FolderArchive + "/" + child.Name})
 		}
 	}
-	return out, nil
+	return out, partial, nil
 }
 
 // folderLabel is what the preview calls a folder: the well-known names read as
@@ -261,7 +245,8 @@ func folderLabel(name string) string {
 
 // historyFolderIDs maps each history folder's opaque id to its name.
 func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[string]string, error) {
-	list, err := c.historyFolderRefs(ctx, access)
+	// A short listing was already reported as a floor by the preview.
+	list, _, err := c.historyFolderRefs(ctx, access)
 	if err != nil {
 		return nil, err
 	}
