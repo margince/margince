@@ -35,9 +35,9 @@ export type PreparedFor = Readonly<{
 function facesOf(meeting?: MeetingFacts, preparedFor?: PreparedFor) {
   const participants = meeting?.participants ?? [];
   if (participants.length > 0) {
-    return participants.map((person) => ({
-      name: person.full_name,
-      identity: person.contact_id,
+    return participants.map((participant) => ({
+      name: participant.full_name,
+      identity: participant.contact_id,
     }));
   }
   return preparedFor
