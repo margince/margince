@@ -41,11 +41,11 @@ var tsLayoutRead = regexp.MustCompile(`\.layout\.([A-Za-z_][A-Za-z0-9_]*)`)
 
 func TestTheOfferTemplateFormWritesTheKeysTheRendererPrints(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(offerTemplateForm)
+	source, err := gatekit.ReadText(offerTemplateForm)
 	if err != nil {
 		t.Fatalf("reading the offer-template form: %v", err)
 	}
-	form := gatekit.TSWithoutComments(string(source))
+	form := gatekit.TSWithoutComments(source)
 	printed := slices.Sorted(slices.Values(deals.OfferTemplateLayoutTextKeys()))
 
 	literals := tsLayoutLiteral.FindAllStringSubmatch(form, -1)

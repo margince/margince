@@ -81,11 +81,11 @@ func trackedBinaries(t *testing.T) []string {
 func sonarExclusions(t *testing.T) []string {
 	t.Helper()
 	const property = "sonar.exclusions="
-	raw, err := gatekit.ReadFile(filepath.Join(repoRoot, "sonar-project.properties"))
+	raw, err := gatekit.ReadText(filepath.Join(repoRoot, "sonar-project.properties"))
 	if err != nil {
 		t.Fatalf("reading the scan configuration: %v", err)
 	}
-	joined := strings.ReplaceAll(string(raw), "\\\n", "")
+	joined := strings.ReplaceAll(raw, "\\\n", "")
 	var value string
 	for line := range strings.SplitSeq(joined, "\n") {
 		if after, ok := strings.CutPrefix(line, property); ok {

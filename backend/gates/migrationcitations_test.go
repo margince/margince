@@ -323,7 +323,7 @@ func scanTreeForCitations(t *testing.T, known map[string]map[string]bool) (found
 			unread[f.path] = true
 			continue
 		}
-		body, err := gatekit.ReadFile(filepath.Join("..", f.path))
+		body, err := gatekit.ReadText(filepath.Join("..", f.path))
 		if err != nil {
 			// A tracked path can be absent mid-rebase, and a gitlink
 			// (submodule) reads as a directory.
@@ -335,7 +335,7 @@ func scanTreeForCitations(t *testing.T, known map[string]map[string]bool) (found
 			t.Fatalf("reading %s: %v", f.path, err)
 		}
 		scanned++
-		found = append(found, danglingCitationsIn(f.path, string(body), known)...)
+		found = append(found, danglingCitationsIn(f.path, body, known)...)
 	}
 	sort.Slice(found, func(i, j int) bool { return found[i].key() < found[j].key() })
 	return found, unread, scanned, skipped
@@ -545,11 +545,11 @@ func knownMigrationVersions(t *testing.T) map[string]map[string]bool {
 // embeddedNamespaces reads the //go:embed line that declares them.
 func embeddedNamespaces(t *testing.T) []string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(namespaceOwner)
+	raw, err := gatekit.ReadText(namespaceOwner)
 	if err != nil {
 		t.Fatalf("reading %s: %v", namespaceOwner, err)
 	}
-	m := embedLine.FindStringSubmatch(string(raw))
+	m := embedLine.FindStringSubmatch(raw)
 	if m == nil {
 		t.Fatalf("%s carries no //go:embed line, so the namespace set cannot be derived from the "+
 			"product's own declaration", namespaceOwner)
@@ -577,12 +577,12 @@ func readCitationRegister(t *testing.T, path string) map[string]bool {
 // stated here rather than in a pull request.
 func registerEntries(t *testing.T, path string) []string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(path)
+	raw, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
 	var entries []string
-	for _, line := range strings.Split(string(raw), "\n") {
+	for _, line := range strings.Split(raw, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
 			continue

@@ -46,22 +46,22 @@ var tsHostEntry = regexp.MustCompile(`["']([a-z0-9.-]+\.[a-z]{2,})["']`)
 
 func TestTheFrontendLinkedInHostsMatchTheGoDeclaration(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendWebURL)
+	source, err := gatekit.ReadText(frontendWebURL)
 	if err != nil {
 		t.Fatalf("reading the frontend link gate: %v", err)
 	}
 	const marker = "LINKEDIN_HOSTS"
-	start := indexAfter(string(source), marker+" = [")
+	start := indexAfter(source, marker+" = [")
 	if start < 0 {
 		t.Fatalf("%s no longer declares %s as an array literal — this gate is reading a shape that is gone",
 			frontendWebURL, marker)
 	}
-	end := indexAfter(string(source)[start:], "]")
+	end := indexAfter(source[start:], "]")
 	if end < 0 {
 		t.Fatalf("%s's %s literal is unterminated", frontendWebURL, marker)
 	}
 
-	literal := gatekit.TSWithoutComments(string(source)[start : start+end])
+	literal := gatekit.TSWithoutComments(source[start : start+end])
 	var inTS []string
 	for _, m := range tsHostEntry.FindAllStringSubmatch(literal, -1) {
 		inTS = append(inTS, m[1])

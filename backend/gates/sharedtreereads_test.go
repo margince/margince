@@ -36,12 +36,13 @@ var diskReads = map[string][]string{
 }
 
 // sharedTreeReaders are the gatekit calls a gate reads the tree through.
-var sharedTreeReaders = []string{"ReadFile", "ReadDir", "WalkDir", "Glob", "ParseFile"}
+var sharedTreeReaders = []string{"ReadFile", "ReadText", "ReadDir", "WalkDir", "Glob", "ParseFile"}
 
 // directDiskReads are the functions that must reach the disk themselves,
 // keyed "path:function".
 var directDiskReads = gatekit.Waive(map[string]string{
 	"internal/shared/gatekit/tree.go:ReadFile": "is the shared view itself, and reads each file version once",
+	"internal/shared/gatekit/tree.go:ReadText": "is the shared view itself, and reads a fixture outside it from the disk",
 	"internal/shared/gatekit/tree.go:ReadDir":  "is the shared view itself, and lists each directory version once",
 	"internal/shared/gatekit/cacheinputs.go:DeclareInputs": "must open the directory itself, since Go's test cache " +
 		"records only what the test process opens",
@@ -238,6 +239,7 @@ func reads(fset *token.FileSet, src []byte) {
 	parser.ParseFile(fset, "a.go", nil, 0)
 	parser.ParseFile(fset, "a.go", src, 0)
 	gatekit.ReadFile("a")
+	gatekit.ReadText("a")
 	gatekit.Glob("a/*")
 	gatekit.ParseFile("a.go", 0)
 }
@@ -259,7 +261,7 @@ func reads(fset *token.FileSet, src []byte) {
 	if !slices.Equal(direct, want) {
 		t.Errorf("the census saw the disk reads %v, want %v: a parse of source the gate already holds is no read", direct, want)
 	}
-	if reads.shared != 3 {
-		t.Errorf("the census saw %d shared reads, want 3", reads.shared)
+	if reads.shared != 4 {
+		t.Errorf("the census saw %d shared reads, want 4", reads.shared)
 	}
 }

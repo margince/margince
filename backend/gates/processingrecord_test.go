@@ -55,11 +55,11 @@ var citedGoFile = regexp.MustCompile("`([a-z][a-zA-Z0-9_]*(?:/[a-zA-Z0-9_]+)*\\.
 func TestTheProcessingRecordCitesCodeThatExists(t *testing.T) {
 	t.Parallel()
 	for _, record := range processingRecords {
-		body, err := gatekit.ReadFile(record)
+		body, err := gatekit.ReadText(record)
 		if err != nil {
 			t.Fatalf("reading the processing record %s: %v", record, err)
 		}
-		cited := citedGoFile.FindAllStringSubmatch(string(body), -1)
+		cited := citedGoFile.FindAllStringSubmatch(body, -1)
 		// A record citing nothing has either lost its Durchsetzung rows or the
 		// pattern has stopped matching them. Either way this gate is passing
 		// vacuously, which is the one failure a census must not have.

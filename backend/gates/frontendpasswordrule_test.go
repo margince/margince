@@ -50,21 +50,21 @@ func passwordBounds(t *testing.T, source string, re *regexp.Regexp) map[string]s
 
 func TestThePasswordRuleMirrorsTheServer(t *testing.T) {
 	t.Parallel()
-	goSource, err := gatekit.ReadFile(identityPasswordRule)
+	goSource, err := gatekit.ReadText(identityPasswordRule)
 	if err != nil {
 		t.Fatalf("reading the identity password rule: %v", err)
 	}
-	tsSource, err := gatekit.ReadFile(frontendPasswordRule)
+	tsSource, err := gatekit.ReadText(frontendPasswordRule)
 	if err != nil {
 		t.Fatalf("reading the frontend password rule: %v", err)
 	}
-	copySource, err := gatekit.ReadFile(frontendEnglishCopy)
+	copySource, err := gatekit.ReadText(frontendEnglishCopy)
 	if err != nil {
 		t.Fatalf("reading the English copy: %v", err)
 	}
 
-	goBounds := passwordBounds(t, string(goSource), goPasswordBound)
-	tsBounds := passwordBounds(t, gatekit.TSWithoutComments(string(tsSource)), tsPasswordBound)
+	goBounds := passwordBounds(t, goSource, goPasswordBound)
+	tsBounds := passwordBounds(t, gatekit.TSWithoutComments(tsSource), tsPasswordBound)
 	for _, edge := range []string{"min", "max"} {
 		if goBounds[edge] != tsBounds[edge] {
 			t.Errorf("the server's %s password length is %s and the browser's is %s", edge, goBounds[edge], tsBounds[edge])
@@ -73,18 +73,18 @@ func TestThePasswordRuleMirrorsTheServer(t *testing.T) {
 
 	wantHint := fmt.Sprintf("%s to %s characters", goBounds["min"], goBounds["max"])
 	for _, key := range []string{"password.hint", "auth.passwordHint", "setup.passwordHint"} {
-		if !strings.Contains(string(copySource), fmt.Sprintf("%q: %q", key, wantHint)) {
+		if !strings.Contains(copySource, fmt.Sprintf("%q: %q", key, wantHint)) {
 			t.Errorf("the English hint %s does not state %q", key, wantHint)
 		}
 	}
 
-	start := indexAfter(string(goSource), "func passwordRuleError(")
-	end := indexAfter(string(goSource)[start:], "\n}\n")
+	start := indexAfter(goSource, "func passwordRuleError(")
+	end := indexAfter(goSource[start:], "\n}\n")
 	if start < 0 || end < 0 {
 		t.Fatal("passwordRuleError is no longer a function this gate can read")
 	}
 	serverReasons := []string{}
-	for _, m := range goPasswordCode.FindAllStringSubmatch(string(goSource)[start:start+end], -1) {
+	for _, m := range goPasswordCode.FindAllStringSubmatch(goSource[start:start+end], -1) {
 		serverReasons = append(serverReasons, m[1])
 	}
 	// The server names both length bounds with one code; the browser has a key for each.
@@ -98,7 +98,7 @@ func TestThePasswordRuleMirrorsTheServer(t *testing.T) {
 	}
 	slices.Sort(got)
 
-	declared := tsPasswordFaults.FindStringSubmatch(string(tsSource))
+	declared := tsPasswordFaults.FindStringSubmatch(tsSource)
 	if declared == nil {
 		t.Fatalf("%s no longer declares PasswordFault as a union", frontendPasswordRule)
 	}
@@ -111,7 +111,7 @@ func TestThePasswordRuleMirrorsTheServer(t *testing.T) {
 		t.Errorf("the server refuses a password as %v and the browser as %v", got, inTS)
 	}
 	for _, reason := range inTS {
-		if !strings.Contains(string(copySource), fmt.Sprintf("%q:", "password."+reason)) {
+		if !strings.Contains(copySource, fmt.Sprintf("%q:", "password."+reason)) {
 			t.Errorf("the English copy has no text for password.%s", reason)
 		}
 	}

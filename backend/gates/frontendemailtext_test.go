@@ -112,11 +112,11 @@ func TestBothEmailSplittersAreHeldToTheSameBodies(t *testing.T) {
 // and this gate would report parity that the tables do not have.
 func bodiesIn(t *testing.T, path string, pattern *regexp.Regexp, groups []caseGroup) map[string]bool {
 	t.Helper()
-	source, err := gatekit.ReadFile(path)
+	source, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	text := gatekit.TSWithoutComments(string(source))
+	text := gatekit.TSWithoutComments(source)
 	out := map[string]bool{}
 	for _, match := range pattern.FindAllStringSubmatch(text, -1) {
 		// Whichever alternative matched: reading only the first would drop

@@ -107,12 +107,12 @@ func elapsedCallerFiles(t *testing.T) []string {
 			strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, "_gen.go") {
 			return nil
 		}
-		raw, err := gatekit.ReadFile(path)
+		raw, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
-		counts := strings.Contains(string(raw), elapsedImport) || strings.Contains(string(raw), occurreddayImport) ||
-			strings.Contains(string(raw), ".daysAgo(") || strings.Contains(string(raw), ".daysUntil(")
+		counts := strings.Contains(raw, elapsedImport) || strings.Contains(raw, occurreddayImport) ||
+			strings.Contains(raw, ".daysAgo(") || strings.Contains(raw, ".daysUntil(")
 		if counts && !strings.HasPrefix(path, filepath.Join("internal", "shared", "kernel", "elapsed")) {
 			out = append(out, path)
 		}

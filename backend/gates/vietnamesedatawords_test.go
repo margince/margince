@@ -54,11 +54,11 @@ func tsArray(t *testing.T, source, marker string) ([]string, bool) {
 
 func TestEveryVietnameseDataPhraseHasAServerCounterpart(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile(frontendQuestionWords)
+	raw, err := gatekit.ReadText(frontendQuestionWords)
 	if err != nil {
 		t.Fatalf("reading the search box word table: %v", err)
 	}
-	source := string(raw)
+	source := raw
 	counts, _ := tsArray(t, source, "const VIETNAMESE_COUNTS = [")
 	vi := indexAfter(source, "\n  vi: {")
 	if vi < 0 {

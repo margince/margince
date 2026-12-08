@@ -69,11 +69,11 @@ func TestTheSelectionMetricsCapMatchesTheContract(t *testing.T) {
 // The bound sits within two lines of the items' $ref, in every spelling used.
 func contractMetricListCaps(t *testing.T) (map[int]int, int) {
 	t.Helper()
-	raw, err := gatekit.ReadFile(contractPath)
+	raw, err := gatekit.ReadText(contractPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := strings.Split(string(raw), "\n")
+	lines := strings.Split(raw, "\n")
 	caps := map[int]int{}
 	selectionStart, selectionLine := -1, 0
 	for i, line := range lines {

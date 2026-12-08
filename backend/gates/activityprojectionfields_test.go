@@ -135,11 +135,11 @@ func testExists(t *testing.T, name string) bool {
 		if found || d.IsDir() || !strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		src, readErr := gatekit.ReadFile(path)
+		src, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}
-		if strings.Contains(string(src), needle) {
+		if strings.Contains(src, needle) {
 			found = true
 		}
 		return nil

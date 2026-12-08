@@ -33,11 +33,11 @@ func auditMigrationTypes(t *testing.T, root string) (types map[string]string, op
 		if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".up.sql") || strings.Contains(path, "testdata") {
 			return err
 		}
-		source, err := gatekit.ReadFile(path)
+		source, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
-		sql := sqlLineComment.ReplaceAllString(string(source), " ")
+		sql := sqlLineComment.ReplaceAllString(source, " ")
 		for _, at := range auditInsertAnywhere.FindAllStringIndex(sql, -1) {
 			rest := sql[at[1]:]
 			if end := topLevelWord(rest, ""); end >= 0 {

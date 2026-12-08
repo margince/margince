@@ -60,7 +60,7 @@ func TestEveryComposedFrontendBuilderInstallsTheWorkspace(t *testing.T) {
 		if file.symlink || file.path == "backend/gates/composedfrontendbuilders_test.go" {
 			continue
 		}
-		body, err := gatekit.ReadFile(filepath.Join(repoRoot, file.path))
+		body, err := gatekit.ReadText(filepath.Join(repoRoot, file.path))
 		if err != nil {
 			// Tracked but absent happens mid-rebase and after `git rm`.
 			if os.IsNotExist(err) {
@@ -68,7 +68,7 @@ func TestEveryComposedFrontendBuilderInstallsTheWorkspace(t *testing.T) {
 			}
 			t.Fatalf("reading %s: %v", file.path, err)
 		}
-		lines := strings.Split(string(body), "\n")
+		lines := strings.Split(body, "\n")
 		if !buildsTheComposedLane(lines) {
 			continue
 		}

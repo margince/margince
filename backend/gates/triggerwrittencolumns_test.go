@@ -467,11 +467,11 @@ func TestNothingInGoTurnsOffTheTouchTrigger(t *testing.T) {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
 				return err
 			}
-			raw, err := gatekit.ReadFile(path) // #nosec G304 -- a *.go path from walking this repository's own tree
+			raw, err := gatekit.ReadText(path) // #nosec G304 -- a *.go path from walking this repository's own tree
 			if err != nil {
 				return err
 			}
-			if strings.Contains(string(raw), guc) {
+			if strings.Contains(raw, guc) {
 				found++
 				t.Errorf("%s names %s, which suppresses the touch trigger — every assignment this gate ruled dead is live inside that scope. Either the statement keeps its own updated_at/version and is waived here, or the GUC goes back to being the trigger functions' own",
 					filepath.ToSlash(path), guc)

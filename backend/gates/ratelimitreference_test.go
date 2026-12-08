@@ -111,11 +111,11 @@ Regenerate with ` + "`cd backend && go test ./gates -run TestRateLimitReferenceM
 		}
 		return
 	}
-	got, err := gatekit.ReadFile(path)
+	got, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(got) != body {
+	if got != body {
 		t.Fatal("rate-limit reference differs from constructors; run go test ./gates -run TestRateLimitReferenceMatchesTheEnforcedConstructors -update-rate-limits")
 	}
 }

@@ -45,21 +45,21 @@ var tsMinorUnitEntry = regexp.MustCompile(`["']?\b([A-Z]{3})\b["']?:\s*(\d+)\b`)
 
 func TestTheFrontendMinorUnitTableMatchesTheGoOne(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendMinorUnits)
+	source, err := gatekit.ReadText(frontendMinorUnits)
 	if err != nil {
 		t.Fatalf("reading the frontend minor-unit table: %v", err)
 	}
 	const marker = "MINOR_UNIT_EXCEPTIONS"
-	start := indexAfter(string(source), marker+": Readonly<Record<string, number>> = {")
+	start := indexAfter(source, marker+": Readonly<Record<string, number>> = {")
 	if start < 0 {
 		t.Fatalf("%s no longer declares %s as an object literal — this gate is reading a shape that is gone", frontendMinorUnits, marker)
 	}
-	end := indexAfter(string(source)[start:], "};")
+	end := indexAfter(source[start:], "};")
 	if end < 0 {
 		t.Fatalf("%s's %s literal is unterminated", frontendMinorUnits, marker)
 	}
 
-	table := gatekit.TSWithoutComments(string(source)[start : start+end])
+	table := gatekit.TSWithoutComments(source[start : start+end])
 	inTS := map[string]int{}
 	for _, m := range tsMinorUnitEntry.FindAllStringSubmatch(table, -1) {
 		digits, convErr := strconv.Atoi(m[2])

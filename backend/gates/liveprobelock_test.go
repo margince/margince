@@ -170,12 +170,12 @@ func moduleDirsWith(t *testing.T, identifiers ...string) []string {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		source, readErr := gatekit.ReadFile(path) // #nosec G304 -- a *.go path from the trusted module tree
+		source, readErr := gatekit.ReadText(path) // #nosec G304 -- a *.go path from the trusted module tree
 		if readErr != nil {
 			t.Fatalf("reading %s: %v", path, readErr)
 		}
 		if slices.ContainsFunc(identifiers, func(id string) bool {
-			return strings.Contains(string(source), id)
+			return strings.Contains(source, id)
 		}) {
 			dirs[filepath.ToSlash(filepath.Dir(path))] = true
 		}
