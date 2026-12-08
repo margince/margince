@@ -185,10 +185,10 @@ async function fetchWithDeadline(
   }
   reportAnswer(response, request);
   refuseForeignReadAnswer(response, request);
-  const answer = withRequestReference(withGatewayProblem(response, request));
+  const answer = withGatewayProblem(response, request);
   return answer.status === 403 && again !== null
     ? sendOnceProved(answer, again)
-    : answer;
+    : withRequestReference(answer);
 }
 
 // A request without a body can be sent twice as it is.
@@ -204,7 +204,7 @@ async function sendOnceProved(
   again: Request,
 ): Promise<Response> {
   if (!(await asksForRecentSignIn(refused)) || !(await reauthenticate())) {
-    return refused;
+    return withRequestReference(refused);
   }
   return fetchWithDeadline(again, false);
 }
