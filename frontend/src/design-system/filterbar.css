@@ -111,6 +111,11 @@
   background: none;
   box-shadow: none;
 }
+/* The calendar button keeps its whole 32px target and overlaps the chip's
+   edges, so a date chip stays the height of every other chip. */
+.filter-bar[data-labels="inside"] .field .date-input > .icon-action {
+  margin-block: -1px;
+}
 .filter-bar[data-labels="inside"] .field .input-icon > .input {
   min-block-size: 0;
   border: 0;

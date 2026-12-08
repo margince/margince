@@ -15,6 +15,7 @@ import {
 } from "../../testing/story-utils";
 import type { AnalyticsSelection } from "./analytics.context";
 import { ForecastView, SharedForecastView } from "./analytics.forecast";
+import { ForecastBoard } from "./analytics.forecast.board";
 import { forecastEvaluation } from "./reporting.scenarios";
 import { reportingStoryRoutes } from "./reporting.story-fixtures";
 
@@ -184,20 +185,21 @@ export const WithLandingDark: Story = {
 function LandingWithCharts({
   charts,
 }: Readonly<{ charts: "hangs" | "fails" }>) {
-  const landed = readings({
+  const ranged = readings({
     range_low_minor: 180_000_00,
     range_high_minor: 310_000_00,
   });
+  const landed: Readings = {
+    ...ranged,
+    landing: {
+      amount_minor: ranged.won_minor + ranged.evidence_minor,
+      measure: "likely",
+      won_minor: ranged.won_minor,
+      remaining_minor: ranged.evidence_minor,
+    },
+  };
   installFetchStub({
-    ...routes({
-      ...landed,
-      landing: {
-        amount_minor: landed.won_minor + landed.evidence_minor,
-        measure: "likely",
-        won_minor: landed.won_minor,
-        remaining_minor: landed.evidence_minor,
-      },
-    }),
+    ...routes(landed),
     "GET /analytics/evaluate": () =>
       charts === "hangs"
         ? new Promise(() => undefined)
@@ -205,7 +207,12 @@ function LandingWithCharts({
   });
   return (
     <StoryProviders>
-      <ForecastView selection={SELECTION} canSubmit={false} />
+      <ForecastBoard
+        readings={landed}
+        scope={SELECTION.scope}
+        period="quarter"
+        locale="en"
+      />
     </StoryProviders>
   );
 }
