@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Mail } from "lucide-react";
 import { expect, userEvent, within } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
@@ -9,6 +10,7 @@ import { expectFocusStepHoldsItsText } from "../testing/focusstepchecks";
 import { UNBROKEN_SUBJECT } from "../testing/unbrokentext";
 import { Button } from "./atoms";
 import { FocusCard, type FocusSignal, type FocusStep } from "./focuscard";
+import { SourceLink } from "./sourcelink";
 import { StandingCitations } from "./standingcitations";
 import { StandingDims } from "./standingdims";
 import { StandingTimeline } from "./standingtimeline";
@@ -145,11 +147,6 @@ export const Rich: Story = {
     driving: "meeting",
     measures,
     timeline,
-    glance: [
-      { key: "momentum", tone: "success" },
-      { key: "risk", tone: "warning" },
-      { key: "coverage", tone: "warning" },
-    ],
   },
 };
 export const RichPhone: Story = { ...Rich, ...PHONE };
@@ -304,6 +301,46 @@ export const ReceiptQuoted: Story = {
   args: {
     ...WithReceipts.args,
     evidence: { ...Rich.args?.evidence, activityId: "a-2" },
+  },
+};
+
+const basedOnStep: FocusStep = {
+  ...meetingStep,
+  insight: (
+    <>
+      <span>Based on</span>{" "}
+      <SourceLink icon={<Mail aria-hidden="true" />} onOpen={noop}>
+        Neuer Terminvorschlag für die Abstimmung zum Rollout
+      </SourceLink>
+    </>
+  ),
+  insightIds: ["a-3"],
+};
+
+/** The step names the row it was read from at the end of its sentence, on the
+ *  sentence's own line height; a narrow card gives it a line of its own. */
+export const BasedOn: Story = {
+  args: { ...Rich.args, steps: [basedOnStep] },
+};
+export const BasedOnPhone: Story = { ...BasedOn, ...PHONE };
+
+/** The evidence quotes the row the step was read from, so the step does not
+ *  link it a second time. */
+export const BasedOnQuoted: Story = {
+  args: {
+    ...BasedOn.args,
+    evidence: { ...Rich.args?.evidence, activityId: "a-3" },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByText("Based on")).toBeNull();
+  },
+};
+
+/** Evidence with no words to quote is its byline alone, with no quote rule. */
+export const BylineOnly: Story = {
+  args: {
+    ...Closed.args,
+    evidence: { head: "Meeting · 3 Oct", onOpen: noop },
   },
 };
 

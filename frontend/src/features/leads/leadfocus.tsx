@@ -34,11 +34,7 @@ import {
 import type { Lead, LeadWriter } from "./leads";
 import { useLeadScore } from "./leadscore.queries";
 import { standingReasons } from "./leadstanding";
-import {
-  leadDims,
-  leadNext,
-  type ReadingContext,
-} from "./leadstandingparts";
+import { leadDims, leadNext, type ReadingContext } from "./leadstandingparts";
 import { LeadHistoryTimeline } from "./leadtimeline";
 
 type Activity = components["schemas"]["Activity"];
@@ -135,10 +131,12 @@ export function LeadFocusCard({
         }
         signals={leadFocusSignals(lead, factors, ctx)}
         driving={focus.driving}
-        glance={lead.archived_at ? undefined : leadDims(factors, ctx)}
         measures={
           lead.archived_at ? undefined : (
-            <StandingDims label={t("lead.score")} dims={leadDims(factors, ctx)} />
+            <StandingDims
+              label={t("lead.score")}
+              dims={leadDims(factors, ctx)}
+            />
           )
         }
         timeline={

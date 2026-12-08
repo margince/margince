@@ -170,7 +170,7 @@ describe("contactVerdict", () => {
     [
       "overdue_promise",
       [{ kind: "replied_after_gap", at: AS_OF, days: 30 }],
-      "They replied after 30 quiet days.",
+      "First message after 30 days without contact.",
     ],
     [
       "re_engaged",
@@ -329,9 +329,9 @@ describe("contactDims", () => {
     );
     expect(dims.map((dim) => [dim.key, dim.value, dim.sub, dim.tone])).toEqual([
       ["promises", "1 overdue", "of 2 open · Promise c-1", "danger"],
-      ["exchange", "4 in · 6 out", "Last 90 days", "success"],
+      ["exchange", "4 received · 6 sent", "Last 90 days", "success"],
       // One colleague in touch is a single thread, not coverage.
-      ["reach", "1 colleague in touch", "Lena Fischer", "warning"],
+      ["reach", "1 colleague", "Lena Fischer", "warning"],
     ]);
   });
 
@@ -509,7 +509,7 @@ describe("contactDims", () => {
       "en",
     );
     expect(dims.find((dim) => dim.key === "reach")).toMatchObject({
-      value: "No colleague in touch",
+      value: "None",
       tone: "neutral",
     });
   });
@@ -541,7 +541,7 @@ describe("contactDims", () => {
 
     it("names a colleague who wrote without a reply after those in touch", () => {
       expect(reach([inTouch, colleague("Carl Writer", {})])).toMatchObject({
-        value: "1 colleague in touch",
+        value: "1 colleague",
         sub: "Bea Owner · also wrote: Carl Writer",
         tone: "warning",
       });
@@ -550,12 +550,12 @@ describe("contactDims", () => {
     it("does not name a colleague who was only copied", () => {
       expect(
         reach([inTouch, colleague("Cleo Copied", { sent_90d: 0 })]),
-      ).toMatchObject({ value: "1 colleague in touch", sub: "Bea Owner" });
+      ).toMatchObject({ value: "1 colleague", sub: "Bea Owner" });
     });
 
     it("reads no two-way contact when colleagues only wrote", () => {
       expect(reach([colleague("Carl Writer", {})])).toMatchObject({
-        value: "No two-way contact",
+        value: "None yet",
         sub: "Carl Writer wrote, no reply yet",
         tone: "neutral",
       });
@@ -564,7 +564,7 @@ describe("contactDims", () => {
     it("treats a missing sent_90d as not written", () => {
       expect(
         reach([colleague("Old Payload", { sent_90d: undefined })]),
-      ).toMatchObject({ value: "No colleague in touch", sub: undefined });
+      ).toMatchObject({ value: "None", sub: undefined });
     });
   });
 
@@ -576,7 +576,7 @@ describe("contactDims", () => {
     );
     expect(dims.map((dim) => [dim.value, dim.tone])).toEqual([
       ["None open", "neutral"],
-      ["No colleague in touch", "neutral"],
+      ["None", "neutral"],
     ]);
   });
 
@@ -661,7 +661,7 @@ describe("the timeline", () => {
     ).toEqual({
       from: "2026-08-01T09:00:00Z",
       title: "12 days",
-      sub: "since last recorded contact exchange",
+      sub: "since last contact",
     });
   });
 

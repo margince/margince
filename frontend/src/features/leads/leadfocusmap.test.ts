@@ -109,7 +109,7 @@ describe("a lead's signals", () => {
     ]);
     expect(signals[0]).toMatchObject({
       value: t("standing.noneYet"),
-      detail: "Added 5 days ago",
+      detail: undefined,
     });
     expect(signals[1]).toMatchObject({ value: "72" });
     expect(signals[1].detail).toBe(t("lead.factor.decision_maker_title"));

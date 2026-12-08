@@ -69,6 +69,58 @@ describe("the status line's receipts", () => {
   });
 });
 
+describe("the step's link to what it was read from", () => {
+  const based = step({
+    key: "quiet",
+    sub: "No reply in 13 days.",
+    insight: <span>Based on Re: rollout</span>,
+    insightIds: ["a-3"],
+  });
+
+  it("stays in the step's sentence while the evidence quotes another row", () => {
+    render(
+      <FocusCard
+        status={status}
+        steps={[based]}
+        evidence={{ head: "Email · 25 Nov", quote: "Hallo", activityId: "a-9" }}
+      />,
+    );
+    expect(screen.getByText("Based on Re: rollout")).toBeVisible();
+  });
+
+  it("goes when the evidence below already quotes that row", () => {
+    render(
+      <FocusCard
+        status={status}
+        steps={[based]}
+        evidence={{ head: "Email · 25 Nov", quote: "Hallo", activityId: "a-3" }}
+      />,
+    );
+    expect(screen.queryByText("Based on Re: rollout")).toBeNull();
+  });
+});
+
+describe("the evidence", () => {
+  it("opens from its byline, naming the verb as a tip", async () => {
+    const onOpen = vi.fn();
+    render(
+      <FocusCard
+        status={status}
+        evidence={{
+          head: "Email · 25 Nov",
+          quote: "Hallo",
+          onOpen,
+          openLabel: "Open in History",
+        }}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /Email · 25 Nov/ }),
+    );
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+});
+
 describe("the Focus card's step slot", () => {
   it("ranks a due move over what came in, and what came in over a task", () => {
     const ranked = rankFocusSteps([

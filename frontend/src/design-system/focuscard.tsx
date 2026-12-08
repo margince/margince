@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { ArrowRight } from "lucide-react";
 import { type CSSProperties, type ReactNode, useId, useState } from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
@@ -10,7 +11,6 @@ import { useFoldBody } from "./focuscard.fold";
 import {
   FOCUS_SIGNAL_LIMIT,
   type FocusEvidence,
-  type FocusGlance,
   type FocusMore,
   type FocusSignal,
   type FocusSnooze,
@@ -63,7 +63,6 @@ export function FocusCard({
   signals = [],
   driving,
   measures,
-  glance,
   timeline,
 }: Readonly<{
   status: FocusStatus;
@@ -85,18 +84,21 @@ export function FocusCard({
   driving?: string;
   // The measures the status is read from, opened from the status line.
   measures?: ReactNode;
-  // Their tones, drawn as dots on the button that opens them.
-  glance?: readonly FocusGlance[];
   // The record's time, always shown across the card's foot.
   timeline?: ReactNode;
 }>) {
   const t = useT();
   const headId = useId();
-  const [step, ...rest] = rankFocusSteps(steps);
+  const [step, ...rest] = rankFocusSteps(
+    steps.map((each) =>
+      quotedAlready(evidence, each.insightIds)
+        ? { ...each, insight: undefined }
+        : each,
+    ),
+  );
   const colours = readingColours(status.tone);
   const neutral = status.tone === "neutral";
   const vars: ToneVars = {
-    "--focus-mark": colours.mark,
     "--focus-ink": neutral ? "var(--textPrimary)" : colours.ink,
     "--focus-wash": colours.wash,
   };
@@ -122,7 +124,6 @@ export function FocusCard({
             <Popover
               label={
                 <>
-                  {glance && glance.length > 0 && <Glance glance={glance} />}
                   {t("focus.measures")}
                   <ExpanderChevron />
                 </>
@@ -164,7 +165,7 @@ export function FocusCard({
   );
 }
 
-// The card's heading: the dot and the word, then the one fact behind it.
+// The card's heading: the word in its tone, then the one fact behind it.
 function StatusLine({
   status,
   modelSources,
@@ -182,7 +183,6 @@ function StatusLine({
     <>
       <div className="focus-card-line">
         <Heading size="xsmall" as="h2" id={id} className="focus-card-status">
-          <span className="focus-card-dot" aria-hidden="true" />
           <span className="focus-card-word">{status.word}</span>
           {status.driver ? (
             <>
@@ -209,26 +209,6 @@ function StatusLine({
       )}
     </>
   );
-}
-
-// The tone of each measure, a dot apiece; the measures themselves are the
-// panel's, so the dots are only seen.
-function Glance({ glance }: Readonly<{ glance: readonly FocusGlance[] }>) {
-  return (
-    <span className="focus-card-glance" aria-hidden="true">
-      {glance.map((each) => (
-        <span
-          key={each.key}
-          className="focus-card-glance-dot"
-          style={markOf(each.tone)}
-        />
-      ))}
-    </span>
-  );
-}
-
-function markOf(tone: ReadingTone): ToneVars {
-  return { "--glance-mark": readingColours(tone).mark };
 }
 
 function NoStep({
@@ -310,17 +290,11 @@ function Signal({
 }: Readonly<{ signal: FocusSignal; driving: boolean; tone: ReadingTone }>) {
   const lit = driving && tone !== "neutral";
   const shownTone = lit ? tone : signal.tone;
-  const toned = shownTone && shownTone !== "neutral" ? shownTone : undefined;
-  const mark: ToneVars | undefined = toned
-    ? { "--signal-mark": readingColours(toned).mark }
-    : undefined;
   return (
     <div
       className="focus-card-signal"
       data-driving={lit ? "" : undefined}
-      data-toned={toned ? "" : undefined}
       data-absent={signal.absent ? "" : undefined}
-      style={mark}
     >
       <StatCard
         label={signal.label}
@@ -365,8 +339,16 @@ function StepBody({
         {(step.sub || step.insight) && (
           <span className="focus-card-sub">
             {step.sub}
-            {step.sub && step.insight ? " · " : null}
-            {step.insight}
+            {step.insight && (
+              <span className="focus-card-insight">
+                {step.sub ? (
+                  <span className="focus-card-sep" aria-hidden="true">
+                    ·
+                  </span>
+                ) : null}
+                {step.insight}
+              </span>
+            )}
           </span>
         )}
       </div>
@@ -442,27 +424,58 @@ function HintedSnooze({
   );
 }
 
+// One quoted message: who and when as its byline, then its words. The byline
+// is the way in, so the block has one door and no link of its own.
 function EvidenceLine({ evidence }: Readonly<{ evidence: FocusEvidence }>) {
   const t = useT();
   return (
-    <div className="focus-card-evidence">
+    <div
+      className="focus-card-evidence"
+      data-quoted={evidence.quote ? "" : undefined}
+    >
       <p className="focus-card-evidence-head">
         {evidence.byMargince && (
           <Badge job="category" tone="ai">
             {t("agentJob.margince")}
           </Badge>
         )}
-        {evidence.head ? <span>{evidence.head}</span> : null}
-        {evidence.onOpen && (
-          <Button variant="link" onClick={evidence.onOpen}>
-            {evidence.openLabel ?? t("standing.latest.open")}
-          </Button>
+        {evidence.onOpen ? (
+          <EvidenceOpen
+            onOpen={evidence.onOpen}
+            label={evidence.openLabel ?? t("standing.latest.open")}
+          >
+            {evidence.head}
+          </EvidenceOpen>
+        ) : (
+          evidence.head
         )}
       </p>
       {evidence.quote ? (
         <ClampedText text={evidence.quote} className="focus-card-quote" />
       ) : null}
     </div>
+  );
+}
+
+// The byline as a button, its verb said on hover and focus.
+function EvidenceOpen({
+  onOpen,
+  label,
+  children,
+}: Readonly<{ onOpen: () => void; label: string; children?: ReactNode }>) {
+  const { ref, trigger, tip } = useTooltip<HTMLButtonElement>(label);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className="focus-card-evidence-open"
+      onClick={onOpen}
+      {...trigger}
+    >
+      {children ?? label}
+      <ArrowRight aria-hidden="true" />
+      {tip}
+    </button>
   );
 }
 

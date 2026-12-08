@@ -227,6 +227,10 @@ function momentStep(
     insight: basisAddsARecord(moment) ? (
       <MomentSource moment={moment} view={view} onOpenEmail={onOpenEmail} />
     ) : undefined,
+    insightIds: moment.evidence
+      .filter((item) => item.type === "activity")
+      .slice(0, 1)
+      .map((item) => item.id ?? item.label),
     ...momentVerbs(moment, view, onAction, notNow.failure),
     // The may-be-done verbs carry their own "Not yet", which is this same
     // dismissal, so a snooze beside them would offer one act twice.

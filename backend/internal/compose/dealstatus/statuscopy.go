@@ -91,7 +91,7 @@ var statusWords = struct {
 	ReviewReply:      langcopy.Phrase{En: "Review whether this thread needs a follow-up: %s", De: "Prüfen Sie, ob dieser Thread eine Rückmeldung braucht: %s", Vi: "Xem lại xem chuỗi trao đổi này có cần phản hồi tiếp hay không: %s"},
 	Closed:           langcopy.Phrase{En: "This deal is %s. There is no next step to take.", De: "Dieser Deal ist %s. Es steht kein nächster Schritt an.", Vi: "Deal này ở trạng thái %s. Không có bước tiếp theo cần thực hiện."},
 	Agree:            langcopy.Phrase{En: "Agree the next step on %s", De: "Vereinbaren Sie den nächsten Schritt für %s", Vi: "Thống nhất bước tiếp theo cho %s"},
-	Book:             langcopy.Phrase{En: "The last recorded exchange was %s and no meeting is recorded. Book a meeting with %s.", De: "Der letzte erfasste Austausch war %s und es ist keine Besprechung erfasst. Vereinbaren Sie eine Besprechung mit %s.", Vi: "Trao đổi gần nhất được ghi nhận là %s và chưa ghi nhận cuộc họp nào. Đặt lịch họp với %s."},
+	Book:             langcopy.Phrase{En: "Last contact was %s, and no meeting is recorded. Book a meeting with %s.", De: "Der letzte Kontakt war %s, und es ist keine Besprechung erfasst. Vereinbaren Sie eine Besprechung mit %s.", Vi: "Lần liên hệ gần nhất là %s và chưa ghi nhận cuộc họp nào. Đặt lịch họp với %s."},
 	BookNamed:        langcopy.Phrase{En: "Book a meeting with %s", De: "Besprechung mit %s vereinbaren", Vi: "Đặt lịch họp với %s"},
 	BookRole:         langcopy.Phrase{En: "Book a meeting with the %s on %s", De: "Besprechung mit dem zuständigen Kontakt (%s) für %s vereinbaren", Vi: "Đặt lịch họp với vai trò %s cho %s"},
 	Never:            langcopy.Phrase{En: "never", De: "noch nie", Vi: "chưa từng"},

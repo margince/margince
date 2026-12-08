@@ -11,8 +11,7 @@ type DimVars = CSSProperties & Record<`--${string}`, string>;
 /**
  * One dimension of a record's standing. `value` is the reading in words or a
  * count ("1 overdue", "Not rated"); `sub` is what it rests on, one line under
- * it. `tone` colours the dot and the value; `neutral` is a dimension nobody
- * rated.
+ * it. `tone` colours the value; `neutral` is a dimension nobody rated.
  */
 export type StandingDim = Readonly<{
   key: string;
@@ -32,8 +31,8 @@ export type StandingPeek = PeekContent &
   Readonly<{ on?: "value" | "sub" | "both" }>;
 
 /**
- * The three readings behind a Focus card's Details: a dot, the
- * dimension's name, and its value with the line it rests on.
+ * The three readings behind a Focus card's Breakdown: the dimension's name,
+ * and its value in its tone with the line it rests on.
  */
 export function StandingDims({
   dims,
@@ -54,10 +53,7 @@ export function StandingDims({
 
 function Dim({ dim }: Readonly<{ dim: StandingDim }>) {
   const colours = readingColours(dim.tone);
-  const vars: DimVars = {
-    "--standing-dim-mark": colours.mark,
-    "--standing-dim-ink": colours.ink,
-  };
+  const vars: DimVars = { "--standing-dim-ink": colours.ink };
   const card = dim.peek && dim.peek.items.length > 0 ? dim.peek : undefined;
   const {
     ref: peekRef,
@@ -80,10 +76,7 @@ function Dim({ dim }: Readonly<{ dim: StandingDim }>) {
   );
   return (
     <div className="standing-dim" data-tone={dim.tone} style={vars}>
-      <dt className="standing-dim-label">
-        <span className="standing-dim-dot" aria-hidden="true" />
-        {dim.label}
-      </dt>
+      <dt className="standing-dim-label">{dim.label}</dt>
       <dd className="standing-dim-reading">
         {card ? (
           <>

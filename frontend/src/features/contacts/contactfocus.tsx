@@ -23,7 +23,7 @@ import { withStandingLine } from "../../lib/standingline";
 import { useViewerZone } from "../../lib/viewerzone";
 import { contactFocusSignals, contactFocusStatus } from "./contactfocusmap";
 import { ContactMeasures, ContactTimeline } from "./contacthowitstands";
-import { contactDims, contactVerdict } from "./contactstanding";
+import { contactVerdict } from "./contactstanding";
 import { useContactNext } from "./contacttoday";
 
 type Contact360 = components["schemas"]["Contact360"];
@@ -105,7 +105,6 @@ export function ContactFocusCard({
         meeting: { onOpen: () => onOpenTab("meetings") },
       })}
       driving={focus.driving}
-      glance={contactDims(view, t, locale, { zone, companyZone })}
       measures={
         <ContactMeasures view={view} verdict={verdict} onOpenTab={onOpenTab} />
       }

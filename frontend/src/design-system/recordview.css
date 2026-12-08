@@ -48,10 +48,10 @@
     border-color: transparent;
   }
   /* Room for a focus ring on content that stands on the sheet's edge, and for
-     the tab strip that reaches past it (recordtabs.css). */
+     the first tab's box, which reaches one tab pad past it (recordtabs.css). */
   .record-split-sheet {
     overflow: clip;
-    overflow-clip-margin: var(--space-2);
+    overflow-clip-margin: var(--space-3);
   }
   .record-split-feed {
     --sectionRuleInset: var(--padPanel);
@@ -320,8 +320,29 @@
   }
 }
 
+/* The strip heads the sheet: one hairline across the column, on the panes'
+   edges, and the open tab's rule sits on it. */
 .record-split-tabs {
   padding: 0;
+  box-shadow: inset 0 -1px var(--borderSubtle);
+}
+/* On a long tab the strip stays at the top of the work area on the card's
+   ground, which also covers the scroller's top padding so nothing shows above it. */
+@media (width > 700px) {
+  .record-split-tabs {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: var(--pageCard);
+  }
+  .record-split-tabs::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    block-size: var(--scrollPadTop);
+    background-color: var(--pageCard);
+  }
 }
 /* The strip is as wide as the sheet it sits in. The page's breakout (a strip
    as wide as the work column) would run it past the sheet's edge, where the
@@ -335,30 +356,9 @@
 .record-split-tabs .recordtabs-row {
   padding-inline: 0;
 }
-/* A count as a quiet figure after its label, so a record's tabs fit the sheet. */
+/* A count closes up on its label, so a record's tabs fit the sheet. */
 .record-split-tabs .recordtabs-tab {
   gap: var(--space-1);
-}
-.record-split-tabs .recordtabs-tab .optioncount {
-  display: inline-block;
-  align-self: center;
-  min-inline-size: 0;
-  padding: 0 var(--space-1);
-  border-radius: var(--r-full);
-  background: var(--bgInset);
-  color: var(--textSecondary);
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
-  transition:
-    background-color var(--dur-state) var(--ease-out),
-    color var(--dur-state) var(--ease-out);
-}
-/* The open tab's count takes the ink of its underline, so the pill reads as
-   part of where the reader stands. */
-.record-split-tabs .recordtabs-tab[aria-pressed="true"] .optioncount,
-.record-split-tabs .recordtabs-tab[aria-current="page"] .optioncount {
-  background: var(--textPrimary);
-  color: var(--bgPage);
 }
 /* On a laptop the sheet is too narrow for eight tabs and their counts, and a
    strip that scrolls hides its last tabs. The details card gives up 40px, the

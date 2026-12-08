@@ -71,13 +71,17 @@ export function useOlderHistory(
 
 /** The zoom at the line's top right, as quiet words rather than a block of
  *  buttons, and a note while older rows load or once the cap leaves them to
- *  History. */
+ *  History. A zoom that would show what a narrower one shows is offered but
+ *  not pressable, and says which one it matches. */
 export function ZoomBar({
   zoom,
+  same,
   onZoom,
   older,
 }: Readonly<{
   zoom: TimelineZoom;
+  // Each zoom that shows the window a narrower one does, and which.
+  same: Partial<Record<TimelineZoom, TimelineZoom>>;
   onZoom: (next: TimelineZoom) => void;
   older: OlderHistory;
 }>) {
@@ -91,17 +95,32 @@ export function ZoomBar({
       )}
       <fieldset className="standing-timeline-zoom">
         <legend className="sr-only">{t("standing.timeline.zoom")}</legend>
-        {TIMELINE_ZOOMS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            className="standing-timeline-zoom-option"
-            aria-pressed={option === zoom}
-            onClick={() => onZoom(option)}
-          >
-            {t(ZOOM_LABEL[option])}
-          </button>
-        ))}
+        {TIMELINE_ZOOMS.map((option) => {
+          const match = same[option];
+          return (
+            <button
+              key={option}
+              type="button"
+              className="standing-timeline-zoom-option"
+              aria-pressed={option === zoom}
+              aria-disabled={match ? true : undefined}
+              title={
+                match
+                  ? t("standing.timeline.zoom.same", {
+                      range: t(ZOOM_LABEL[match]),
+                    })
+                  : undefined
+              }
+              onClick={() => {
+                if (!match) {
+                  onZoom(option);
+                }
+              }}
+            >
+              {t(ZOOM_LABEL[option])}
+            </button>
+          );
+        })}
       </fieldset>
     </div>
   );

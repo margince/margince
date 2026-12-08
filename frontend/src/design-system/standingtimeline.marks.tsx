@@ -6,7 +6,7 @@ import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { type PeekContent, type PeekItem, usePeek } from "./peek";
 import type { TimelineEvent, TimelineMark } from "./standingtimeline";
-import { clusterEvents, groupMarks } from "./standingtimeline.layout";
+import { clusterEvents, groupMarks, MARK_PX } from "./standingtimeline.layout";
 import { TIMELINE_ICON } from "./timelineentry";
 
 // The marks' and markers' own layers, beside the canvas rather than inside
@@ -81,16 +81,20 @@ export function TimelineControls({
   );
   const markers = clusters.flatMap(({ lead, members }): Placed[] => {
     const event = events[lead];
-    const pct = eventPcts[lead] ?? 0;
+    // A marker at either end of the axis stays whole on the canvas.
+    const px = Math.min(
+      Math.max(((eventPcts[lead] ?? 0) / 100) * canvasPx, MARK_PX / 2),
+      canvasPx - MARK_PX / 2,
+    );
     return event
       ? [
           {
-            px: (pct / 100) * canvasPx,
+            px,
             node: (
               <EventMarker
                 key={event.key}
                 lead={event}
-                pct={pct}
+                px={px}
                 members={members.flatMap((index) => events[index] ?? [])}
               />
             ),
@@ -107,20 +111,25 @@ export function TimelineControls({
   );
 }
 
-/** Which lane is whose, shown only while the line holds a chip. */
+/** Which lane is whose, shown only while the line holds a chip: each side
+ *  as a small chip of the shape its marks take, filled on a stem down for
+ *  theirs and hollow on a stem up for ours, so the key reads as the marks do. */
 export function SidesKey({ marks }: Readonly<{ marks: readonly TimelineMark[] }>) {
   const t = useT();
   if (marks.length === 0) {
     return null;
   }
+  const Glyph = TIMELINE_ICON.email;
   return (
     <span className="standing-timeline-key">
-      <span className="standing-timeline-key-item" data-side="theirs">
-        {t("standing.timeline.theirs")}
-      </span>
-      <span className="standing-timeline-key-item" data-side="ours">
-        {t("standing.timeline.ours")}
-      </span>
+      {SIDES.map((side) => (
+        <span key={side} className="standing-timeline-key-item" data-side={side}>
+          <span className="standing-timeline-key-chip" aria-hidden="true">
+            <Glyph />
+          </span>
+          {t(`standing.timeline.${side}`)}
+        </span>
+      ))}
     </span>
   );
 }
@@ -218,11 +227,11 @@ function markRow(mark: TimelineMark): PeekItem {
 // its most telling event, and its card lists them all.
 function EventMarker({
   lead,
-  pct,
+  px,
   members,
 }: Readonly<{
   lead: TimelineEvent;
-  pct: number;
+  px: number;
   members: readonly TimelineEvent[];
 }>) {
   const plural = usePlural();
@@ -255,7 +264,7 @@ function EventMarker({
         className="standing-timeline-marker"
         data-kind={lead.kind}
         data-outcome={lead.outcome}
-        style={{ left: `${pct}%` }}
+        style={{ left: `${px}px` }}
         aria-label={
           others === 0 && lead.sub ? `${lead.title}, ${lead.sub}` : head
         }

@@ -176,6 +176,8 @@ export function tickLabelsShown(
   ticks: readonly Readonly<{
     pct: number;
     chars: number;
+    // The drawn width, where it was measured; else estimated from `chars`.
+    width?: number;
     namesYear?: boolean;
   }>[],
   canvasPx: number,
@@ -187,7 +189,7 @@ export function tickLabelsShown(
   };
   ticks.forEach((tick, index) => {
     const at = (tick.pct / 100) * canvasPx;
-    const width = tick.chars * TICK_CHAR_PX;
+    const width = tick.width ?? tick.chars * TICK_CHAR_PX;
     const span: Span =
       tick.pct > RIGHT_ALIGN_AFTER
         ? [at - TICK_INSET_PX - width, at - TICK_INSET_PX]
@@ -403,18 +405,23 @@ export function groupMarks(
     lowest,
     Math.min((nowPct / 100) * canvasPx - TODAY_CLEAR_PX, canvasPx - lowest),
   );
+  const room = (group: MarkGroup) =>
+    group.members.length > 1 ? COUNT_PX / 2 : 0;
+  // A chip that counts is wider, so it stands further in from the left end.
+  const inside = (group: { px: number; members: number[] }) => {
+    group.px = Math.max(group.px, lowest + room(group));
+  };
   const groups: { px: number; members: number[] }[] = [];
   pcts.forEach((share, index) => {
     const px = Math.min(Math.max((share / 100) * canvasPx, lowest), highest);
     const open = groups.at(-1);
     if (open && px - open.px < MARK_PX) {
       open.members.push(index);
+      inside(open);
     } else {
       groups.push({ px, members: [index] });
     }
   });
-  const room = (group: MarkGroup) =>
-    group.members.length > 1 ? COUNT_PX / 2 : 0;
   for (let index = 1; index < groups.length; ) {
     const before = groups[index - 1];
     const after = groups[index];
@@ -424,6 +431,7 @@ export function groupMarks(
       after.px - before.px < MARK_PX + room(before) + room(after)
     ) {
       before.members.push(...after.members);
+      inside(before);
       groups.splice(index, 1);
       index = Math.max(1, index - 1);
     } else {

@@ -17,8 +17,8 @@
   gap: var(--space-1) var(--space-4);
 }
 
-/* Whose lane is whose: a filled dot for theirs, a hollow one for ours, as
-   the chips are drawn. */
+/* Whose lane is whose: a small chip of each side's shape, filled on a stem
+   down to the axis for theirs, hollow on a stem up for ours. */
 .standing-timeline-key {
   display: inline-flex;
   flex-wrap: wrap;
@@ -32,18 +32,38 @@
   align-items: center;
   gap: var(--space-2);
 }
-.standing-timeline-key-item::before {
-  content: "";
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
+.standing-timeline-key-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 14px;
+  block-size: 14px;
   box-sizing: border-box;
   border: 1px solid var(--borderStrong);
   border-radius: var(--r-full);
   background: var(--pane);
+  color: var(--textSecondary);
 }
-.standing-timeline-key-item[data-side="theirs"]::before {
+.standing-timeline-key-chip > svg {
+  inline-size: 8px;
+  block-size: 8px;
+}
+.standing-timeline-key-chip::after {
+  content: "";
+  position: absolute;
+  inset-block: -5px 100%;
+  inset-inline-start: calc(50% - 0.5px);
+  border-inline-start: 1px solid var(--borderStrong);
+}
+.standing-timeline-key-item[data-side="theirs"] .standing-timeline-key-chip {
   border-color: var(--accent);
   background: var(--accent);
+  color: var(--textOnAccentControl);
+}
+.standing-timeline-key-item[data-side="theirs"] .standing-timeline-key-chip::after {
+  inset-block: 100% -5px;
+  border-color: var(--accent);
 }
 
 .standing-timeline-range {
@@ -75,6 +95,12 @@
 .standing-timeline-zoom-option:hover {
   color: var(--textPrimary);
 }
+/* A zoom that would show what a narrower one does: still named, not pressable. */
+.standing-timeline-zoom-option[aria-disabled="true"] {
+  color: var(--textSecondary);
+  opacity: 0.5;
+  cursor: default;
+}
 .standing-timeline-zoom-option[aria-pressed="true"] {
   background: var(--bgChip);
   color: var(--textPrimary);
@@ -84,16 +110,17 @@
   outline-offset: 1px;
 }
 
-.standing-timeline-scroll {
+/* The line fits its box at any width and never scrolls: every label is
+   placed inside the canvas, and the frame clips anything that could still
+   reach past it. */
+.standing-timeline-frame {
   position: relative;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
+  min-inline-size: 0;
+  overflow: clip;
 }
 .standing-timeline-stage {
   --standing-timeline-axis: 50px;
   position: relative;
-  min-inline-size: 280px;
   block-size: 100px;
 }
 /* The drawn axis, and the layer of controls over it. The layer takes no
@@ -115,24 +142,13 @@
   color: var(--textSecondary);
 }
 
-/* A month's line runs from under the axis to its name on the foot, never
-   through a word. */
-.standing-timeline-tick {
-  position: absolute;
-  inset-block: calc(var(--standing-timeline-axis) + 4px) 0;
-  border-inline-start: 1px solid var(--borderSubtle);
-}
+/* The month names on the foot, just past the day each month begins. */
 .standing-timeline-tick-label {
   position: absolute;
   inset-block-end: 0;
-  inset-inline-start: var(--space-2);
   font: var(--fontBodySmall);
   color: var(--textSecondary);
   white-space: nowrap;
-}
-.standing-timeline-tick.hangs-left .standing-timeline-tick-label {
-  inset-inline-start: auto;
-  inset-inline-end: var(--space-2);
 }
 
 .standing-timeline-spine {
@@ -191,7 +207,6 @@
 .standing-timeline-today {
   position: absolute;
   inset-block-end: 0;
-  transform: translateX(-50%);
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
   color: var(--textPrimary);
@@ -257,9 +272,7 @@
 }
 .standing-timeline-break-label {
   position: absolute;
-  inset-block-start: calc(100% + var(--space-1));
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
+  inset-block-start: calc(var(--standing-timeline-axis) + 12px);
   font: var(--fontBodySmall);
   color: var(--textSecondary);
   white-space: nowrap;

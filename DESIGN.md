@@ -490,9 +490,11 @@ takes the product's own features back in small form: each one there, and none at
   facts line that wraps never breaks the head. Then the facts with the live dot
   (`In conversation · Hamburg · Freight forwarding · 240 employees · Owner`), and three verbs. No
   badges past the standing, and no second line.
-- **A quiet tab row** under the head (no pane, no rule, a 2px accent line under the current tab). So
-  every tab page (History, Contacts, Deals, Tasks, Finance, Documents, Profile, Partner) is one click
-  away. The links inside the panes ("All deals", "Full history") open the same tabs.
+- **A quiet tab row** heads the record's column (no pane; one hairline across the column, on
+  the panes' edges, with a 2px accent line on it under the current tab; it stays at the top of the
+  work area on a long tab). So every tab page (History, Contacts, Deals, Tasks, Finance, Documents,
+  Profile, Partner) is one click away. The links inside the panes ("All deals", "Full history")
+  open the same tabs.
 - **Five readings as cards with room**: 138px tall, with an upper-case label. Each has one figure at
   26px in the display face with tabular figures (22px under 1400px). One line of basis sits at the foot, with
   empty space between the cards.
@@ -621,7 +623,7 @@ draws its panes from them, and the tab pages carry the rest, one more click in.
    The facts are site · industry · size · owner · way in. Then one quiet line (last contact ·
    date added · captured by), and the verbs: Write email, Log activity, Add task, more.
 2. **Where this account stands**. Health carries the call: the standing word, whose move it is, and
-   the three rated measures as dots.
+   the three rated measures behind its Breakdown.
 
    Beside it sit Open pipeline, Invoiced and Conversation, each a door into its tab. The glance
    draws five readings (see the table above), with the call of Health in the 360. `Not shown` and
@@ -913,7 +915,7 @@ The primitives in the catalog keep their names and `props`; this is how each one
 | `StatCard` | The **reading card**: the ground of its level with its hairline and an 8px corner, 138px tall. The eyebrow is its label, with the basis as words with a dotted underline at the end of the label. The figure is at 26px in the display face, tabular (down to 20px where five share a small row). The basis is at 12.5px at the foot. |
 | `FieldGrid` / `FieldRow` | The field row in the details panel: a 96px label with its glyph in `--ink3`, the value in `--ink`, "Add …" in `--ink4` when empty, and the dotted evidence underline when a machine read it. |
 | `ListTable` / `DataTable` | Headers at 11.5px 500 in `--ink3`; 44px rows; hairlines; figures aligned right; the selected row on `--accentBg`. Edge to edge inside its zone. |
-| `RecordTabs` | Quiet: no rule under the strip; the open tab in `--ink` with a 2px accent underline; counts at 11px in `--ink4`. |
+| `RecordTabs` | Quiet: the open tab in `--ink` with a 2px accent underline, a neutral one on hover and never a fill; counts as plain tabular figures at the small body size. The page decides the rule under the strip: a record page draws one hairline across its column. |
 | `SegmentedControl` | `--bg3` track, the pressed part white on the resting shadow, 12px. |
 | `Modal` | White, `--r-lg` (8px) radius, `--shadow-pop`, a scrim of `rgba(24,24,27,.4)`. Five intents, each one a fixed width, but never wider than the glass: a confirm at 440px, a form at 600px, a drawer at 560px, a reading drawer at 880px, and the lightbox at 1240px. The drawers come in from the right with the same surface. On a phone a confirm stays a card over the scrim, and the rest become a full-screen sheet. On a desktop, a form, or a drawer with no bands whose body is one form stack followed by its action row, scrolls that stack, so the title and the actions stay put. A drawer with bands scrolls its body between its head and foot. |
 | `EmptyState` | Aligned left in its own zone, `--ink3`, one sentence and one verb. |

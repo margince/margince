@@ -40,7 +40,7 @@ import {
 import { useCompanyNext } from "./companynextbar";
 import { overdueWords } from "./companyoverdue";
 import { DismissFailed } from "./companysetaside";
-import { companyDimRows, companyVerdict } from "./companystanding";
+import { companyVerdict } from "./companystanding";
 
 type Company360 = components["schemas"]["Company360"];
 
@@ -179,7 +179,6 @@ export function CompanyFocusCard({
           },
         )}
         driving={focus.driving}
-        glance={companyDimRows(dimensions, withheld)}
         measures={
           <CompanyMeasures
             view={view}

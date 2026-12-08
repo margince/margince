@@ -186,7 +186,6 @@ export function ProjectFocusCard({
         won: { onOpen: reveal(PROJECT_DEALS_ANCHOR) },
       })}
       driving={focus.driving}
-      glance={projectDims(view, ctx)}
       measures={
         <>
           <StandingDims

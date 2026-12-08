@@ -101,9 +101,17 @@ export function openDealStatus(
 ): DealFocusStatus {
   const fromRecords = open !== head.verdict;
   const served = fromRecords ? undefined : card?.verdict?.driver;
+  // The meeting move's own sentence counts the days since the last exchange,
+  // so the status line beside it says only that nothing is agreed.
+  const moveCounts =
+    served?.kind === "no_next_step" &&
+    card?.next?.recommendation?.rule === "meeting_request";
   const servedWords =
     served && head.sources.by !== "model"
-      ? driverWords(served, { t, locale })
+      ? driverWords(moveCounts ? { ...served, days: undefined } : served, {
+          t,
+          locale,
+        })
       : undefined;
   const driver: ReactNode =
     servedWords ??

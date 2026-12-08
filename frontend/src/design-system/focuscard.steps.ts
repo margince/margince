@@ -24,7 +24,7 @@ export type FocusStepKind = (typeof FOCUS_STEP_KINDS)[number];
 /** The most signals a card shows: past four, the row stops being read. */
 export const FOCUS_SIGNAL_LIMIT = 4;
 
-/** The status line: a tone dot, one word, and the one fact behind the word. */
+/** The status line: one word in its tone, and the one fact behind it. */
 export type FocusStatus = Readonly<{
   word: string;
   tone: ReadingTone;
@@ -55,6 +55,8 @@ export type FocusStep = Readonly<{
   sub?: ReactNode;
   // A link to what the step was read from.
   insight?: ReactNode;
+  // The rows that link names; the card drops it when its evidence quotes them.
+  insightIds?: readonly string[];
   // Verbs that write nothing, only open a place; a `statement` keeps them.
   open?: ReactNode;
   action?: ReactNode;
@@ -95,10 +97,6 @@ export const withDoors = (
   doors: Readonly<Record<string, Pick<FocusSignal, "onOpen" | "href">>>,
 ): FocusSignal[] => signals.map((each) => ({ ...each, ...doors[each.key] }));
 
-/** One reading behind Details, drawn as a dot on the Details button so the
- *  closed card still shows how its parts stand. */
-export type FocusGlance = Readonly<{ key: string; tone: ReadingTone }>;
-
 /** The other open tasks behind the step: how many, where the list is, and
  *  which they are. */
 export type FocusMore = Readonly<{
@@ -120,17 +118,17 @@ export function rankFocusSteps(steps: readonly FocusStep[]): FocusStep[] {
     .map(({ step }) => step);
 }
 
-// The evidence line already quotes every row the receipts name, so naming
-// them again on the status line would say one fact twice.
+// The evidence line already quotes every row `ids` names, so a receipt or a
+// step's link to them would say one fact twice.
 export function quotedAlready(
   evidence: FocusEvidence | undefined,
-  receiptIds: readonly string[] | undefined,
+  ids: readonly string[] | undefined,
 ): boolean {
   const quoted = evidence?.activityId;
   return (
     quoted !== undefined &&
-    receiptIds !== undefined &&
-    receiptIds.length > 0 &&
-    receiptIds.every((id) => id === quoted)
+    ids !== undefined &&
+    ids.length > 0 &&
+    ids.every((id) => id === quoted)
   );
 }

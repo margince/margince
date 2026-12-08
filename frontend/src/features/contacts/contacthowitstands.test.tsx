@@ -11,7 +11,7 @@ import { ContactFocusCard } from "./contactfocus";
 type Contact360 = components["schemas"]["Contact360"];
 
 const AS_OF = "2026-08-13T09:00:00Z";
-const REPLIED = "They replied after 30 quiet days.";
+const REPLIED = "First message after 30 days without contact.";
 const COOLED = "The relationship cooled from strong to moderate.";
 
 // A band-only reading (nothing_needed) over a moderate band, with changes that

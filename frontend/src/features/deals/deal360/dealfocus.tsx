@@ -19,7 +19,11 @@ import { useLocale, useT } from "../../../i18n";
 import { useCanWrite } from "../../../lib/capability";
 import { useLossReasons } from "../../../lib/lossreasons.queries";
 import { useViewerId } from "../../../lib/session";
-import { latestEvidence, latestWord } from "../../../lib/standinglatest";
+import {
+  latestEvidence,
+  latestWord,
+  rowEvidence,
+} from "../../../lib/standinglatest";
 import { useViewerZone } from "../../../lib/viewerzone";
 import type { DealMoveFocus } from "../dealstatus";
 import {
@@ -32,7 +36,6 @@ import {
 import { DealTimeline } from "./dealfigures";
 import {
   closedVerdict,
-  dealDims,
   DealMeasures,
   type DealStandingHead,
 } from "./dealhowitstands";
@@ -85,10 +88,22 @@ export function DealFocusCard({
   const steps = [move.step, inbound].filter(
     (step): step is FocusStep => step !== undefined,
   );
+  // A row the page holds is quoted in its own words, as on every record.
+  const inWords = (cited: FocusEvidence | undefined) => {
+    const row = inputs.activities.find((each) => each.id === cited?.activityId);
+    if (!row || !cited) {
+      return cited;
+    }
+    const onOpen = cited.onOpen ?? onOpenHistory;
+    return {
+      ...rowEvidence(row, { ...words, onOpen }),
+      openLabel: cited.onOpen ? cited.openLabel : undefined,
+    };
+  };
   const evidence =
-    move.evidence ??
+    inWords(move.evidence) ??
     focus.note ??
-    exchange ??
+    inWords(exchange) ??
     latestEvidence(
       latestWord(inputs.activities, {
         ...words,
@@ -130,7 +145,6 @@ export function DealFocusCard({
             )
       }
       driving={focus.driving}
-      glance={dealDims(inputs, words)}
       measures={<DealMeasures inputs={inputs} />}
       timeline={
         <DealTimeline inputs={inputs} onOpenHistory={onOpenHistory} bare />

@@ -20,11 +20,11 @@ import {
   isYearly,
   placeStops,
   RIGHT_ALIGN_AFTER,
-  stopWidthPx,
   type TimelineAxis,
   tickLabelsShown,
   ticksOf,
 } from "./standingtimeline.layout";
+import type { MeasureCaption } from "./standingtimeline.measure";
 import { STOPS_NAMED, type Stop } from "./standingtimeline.stops";
 import {
   type SpineRun,
@@ -46,6 +46,7 @@ export function Axis({
   record,
   canvasPx,
   stops,
+  measure,
 }: Readonly<{
   axis: TimelineAxis;
   nowPct: number;
@@ -54,6 +55,7 @@ export function Axis({
   record: string;
   canvasPx: number;
   stops: readonly Stop[];
+  measure: MeasureCaption;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -67,13 +69,25 @@ export function Axis({
   );
   const pctOf = (at: string) => axisPct(instant(at), axis);
   const todayPx = (nowPct / 100) * canvasPx;
+  const todayWord = t("co.spine.today");
+  const todayWidth = measure(todayWord, true);
+  // Today's word is centred on its bar, held inside the canvas at either end.
+  const todayLeft = within(todayPx - todayWidth / 2, todayWidth, canvasPx);
+  const todayRoom = todayPx - todayLeft + WORD_AIR_PX;
+  // The silence's words stand over the middle of its band.
+  const pxOf = (stop: Stop) =>
+    ((stop.tone === "gap" ? (bandPct + nowPct) / 2 : pctOf(stop.at)) / 100) *
+    canvasPx;
+  const named = nameStops(stops, pxOf, canvasPx, measure);
+  // A stage a stop already names (a deal's Won) is not named twice.
   const names = stretchNames(
     stretches,
     (at) => (pctOf(at) / 100) * canvasPx,
     todayPx,
-    TODAY_WORD_PX,
+    todayRoom,
     { t, locale, record },
-  );
+    measure,
+  ).filter((name) => !named.some(({ lead }) => lead === name.name));
   const tone = readingColours(
     gap?.tone && gap.tone !== "neutral" ? gap.tone : "warning",
   );
@@ -81,11 +95,11 @@ export function Axis({
     "--standing-timeline-gap-mark": tone.mark,
     "--standing-timeline-gap-ink": tone.ink,
   };
-  // The silence's words stand over the middle of its band.
-  const pxOf = (stop: Stop) =>
-    ((stop.tone === "gap" ? (bandPct + nowPct) / 2 : pctOf(stop.at)) / 100) *
-    canvasPx;
-  const named = nameStops(stops, pxOf, canvasPx);
+  const farLabel =
+    axis.far === undefined
+      ? undefined
+      : monthAndYear(new Date(axis.far), locale, UTC_ZONE);
+  const farPx = (BREAK_MARK_AT / 100) * canvasPx;
   return (
     <div className="standing-timeline-canvas" aria-hidden="true" style={vars}>
       {gap && nowPct > bandPct && (
@@ -98,8 +112,9 @@ export function Axis({
         axis={axis}
         locale={locale}
         canvasPx={canvasPx}
-        nowPct={nowPct}
+        today={[todayLeft, todayLeft + todayWidth]}
         names={names}
+        measure={measure}
       />
       <Spine
         runs={spineRuns(stretches, pctOf, nowPct, gapPct)}
@@ -109,19 +124,25 @@ export function Axis({
         className="standing-timeline-spine is-ahead"
         style={{ left: `${nowPct}%` }}
       />
-      {axis.far !== undefined && (
-        <span
-          className="standing-timeline-break"
-          style={{ left: `${BREAK_MARK_AT}%` }}
-        >
-          <span className="standing-timeline-break-label">
-            {monthAndYear(new Date(axis.far), locale, UTC_ZONE)}
+      {farLabel !== undefined && (
+        <>
+          <span
+            className="standing-timeline-break"
+            style={{ left: `${BREAK_MARK_AT}%` }}
+          />
+          <span
+            className="standing-timeline-break-label"
+            style={{
+              left: `${within(farPx - measure(farLabel) / 2, measure(farLabel), canvasPx)}px`,
+            }}
+          >
+            {farLabel}
           </span>
-        </span>
+        </>
       )}
       <span className="standing-timeline-now" style={{ left: `${nowPct}%` }} />
-      <span className="standing-timeline-today" style={{ left: `${nowPct}%` }}>
-        {t("co.spine.today")}
+      <span className="standing-timeline-today" style={{ left: `${todayLeft}px` }}>
+        {todayWord}
       </span>
       {names.map((name) => (
         <span
@@ -150,6 +171,13 @@ export function Axis({
 
 // The least width the silence's band is drawn at.
 const GAP_MIN_PX = 24;
+// The air a word on the foot keeps from Today's word.
+const WORD_AIR_PX = 8;
+
+// A label's left edge, held so the whole label stays on the canvas.
+function within(left: number, width: number, canvasPx: number): number {
+  return Math.min(Math.max(left, 0), Math.max(canvasPx - width, 0));
+}
 
 // The stops named in words, at most `STOPS_NAMED`, each in the fullest
 // wording that leaves room for the others.
@@ -157,12 +185,13 @@ function nameStops(
   stops: readonly Stop[],
   pxOf: (stop: Stop) => number,
   canvasPx: number,
+  measure: MeasureCaption,
 ): { stop: Stop; lead: string; rest: string; left: number }[] {
   const places = placeStops(
     stops.map((stop) => ({
       px: pxOf(stop),
-      widths: stop.wordings.map(([lead, rest]) =>
-        stopWidthPx(lead.length + (rest ? rest.length + 1 : 0)),
+      widths: stop.wordings.map(
+        ([lead, rest]) => measure(lead, true) + (rest ? measure(` ${rest}`) : 0),
       ),
     })),
     canvasPx,
@@ -218,25 +247,30 @@ function tickText(
     : monthName(day.getUTCMonth() + 1, locale);
 }
 
-// The room Today's word takes either side of its bar on the bottom row, which
-// a grid line's name gives way to.
-const TODAY_WORD_PX = 32;
-// The air a grid line's name keeps from a stage name beside it.
+// The air a grid line's name keeps from a word beside it on the foot, and
+// how far past its date it starts.
 const TICK_GAP_PX = 8;
+const TICK_INSET_PX = 8;
 
+// The month (or week, or year) names along the foot. A name that would run
+// into Today's word or a stage name is left off; its date still reads from
+// the names either side.
 function Ticks({
   axis,
   locale,
   canvasPx,
-  nowPct,
+  today,
   names,
+  measure,
 }: Readonly<{
   axis: TimelineAxis;
   locale: Locale;
   canvasPx: number;
-  nowPct: number;
-  // The stage names on the foot, which a grid line's name gives way to.
+  // Where Today's word stands on the foot.
+  today: readonly [number, number];
+  // The stage names on the foot.
   names: readonly StretchName[];
+  measure: MeasureCaption;
 }>) {
   const ticks = ticksOf(axis.range).map((tick, index, all) => {
     const day = new Date(tick.at);
@@ -248,46 +282,43 @@ function Ticks({
       namesYear ? prior : undefined,
       locale,
     );
-    return { ...tick, pct: axisPct(tick.at, axis), text, namesYear };
+    const pct = axisPct(tick.at, axis);
+    const width = measure(text);
+    const at = (pct / 100) * canvasPx;
+    const left =
+      pct > RIGHT_ALIGN_AFTER ? at - TICK_INSET_PX - width : at + TICK_INSET_PX;
+    return { at: tick.at, pct, text, namesYear, width, left };
   });
   const shown = tickLabelsShown(
-    ticks.map(({ pct, text, namesYear }) => ({
+    ticks.map(({ pct, text, namesYear, width }) => ({
       pct,
       chars: text.length,
+      width,
       namesYear,
     })),
     canvasPx,
   );
-  const todayPx = (nowPct / 100) * canvasPx;
-  const clearOfToday = (pct: number, chars: number) => {
-    const at = (pct / 100) * canvasPx;
-    const [start, end] =
-      pct > RIGHT_ALIGN_AFTER
-        ? [at - 8 - stopWidthPx(chars), at - 8]
-        : [at + 8, at + 8 + stopWidthPx(chars)];
-    const clearOfNames = names.every(
-      (name) =>
-        end + TICK_GAP_PX < name.left ||
-        start > name.left + name.width + TICK_GAP_PX,
-    );
-    return (
-      clearOfNames &&
-      (end < todayPx - TODAY_WORD_PX || start > todayPx + TODAY_WORD_PX)
-    );
-  };
-  return ticks.map((tick, index) => (
-    <span
-      key={tick.at}
-      className={
-        tick.pct > RIGHT_ALIGN_AFTER
-          ? "standing-timeline-tick hangs-left"
-          : "standing-timeline-tick"
-      }
-      style={{ left: `${tick.pct}%` }}
-    >
-      {shown[index] && clearOfToday(tick.pct, tick.text.length) && (
-        <span className="standing-timeline-tick-label">{tick.text}</span>
-      )}
-    </span>
-  ));
+  const taken: (readonly [number, number])[] = [
+    today,
+    ...names.map((name) => [name.left, name.left + name.width] as const),
+  ];
+  return ticks.map((tick, index) => {
+    const end = tick.left + tick.width;
+    const clear =
+      tick.left >= 0 &&
+      end <= canvasPx &&
+      taken.every(
+        ([start, stop]) =>
+          end + TICK_GAP_PX <= start || tick.left >= stop + TICK_GAP_PX,
+      );
+    return shown[index] && clear ? (
+      <span
+        key={tick.at}
+        className="standing-timeline-tick-label"
+        style={{ left: `${tick.left}px` }}
+      >
+        {tick.text}
+      </span>
+    ) : null;
+  });
 }

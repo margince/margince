@@ -14,7 +14,6 @@ import {
 import { useLocale, usePlural, useT } from "../i18n";
 import { Panel, PanelBody } from "./panel";
 import type { ReadingTone } from "./readingtone";
-import { useScrollRegion } from "./scrollregion";
 import { Axis } from "./standingtimeline.axis";
 import {
   axisOf,
@@ -23,10 +22,12 @@ import {
   type TimelineKind,
 } from "./standingtimeline.layout";
 import { SidesKey, TimelineControls } from "./standingtimeline.marks";
+import { useMeasureCaption } from "./standingtimeline.measure";
 import { quietGap, stopsOf } from "./standingtimeline.stops";
 import type { TimelineStretch } from "./standingtimeline.stretches";
 import {
   defaultZoom,
+  sameWindows,
   type TimelineZoom,
   zoomStart,
 } from "./standingtimeline.zoom";
@@ -160,47 +161,65 @@ export function StandingTimeline({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const canvasPx = useWidth(canvas);
-  const region = useScrollRegion(scroller, label);
+  const measure = useMeasureCaption(canvas);
   const [chosen, setChosen] = useState<TimelineZoom>();
   const today = instant(asOf);
   const begun = [
     ...marks.map((mark) => instant(mark.at)),
     ...stretches.map((stretch) => instant(stretch.from)),
   ];
-  const zoom =
+  const whole = !history?.hasNextPage;
+  const windowOf = (zoom: TimelineZoom) => {
+    const from = zoomStart(zoom, today, [
+      ...events.map((event) => instant(event.at)),
+      ...begun,
+    ]);
+    const shown = events
+      .filter((event) => instant(event.at) >= from)
+      .sort((a, b) => instant(a.at) - instant(b.at));
+    const lane = marks
+      .filter(
+        (mark) =>
+          instant(mark.at) >= from &&
+          activityHasBegun(mark.at, mark.precision, today, record),
+      )
+      .sort((a, b) => instant(a.at) - instant(b.at));
+    const axis = axisOf(
+      today,
+      shown.map((event) => instant(event.at)),
+      from,
+    );
+    // All time still pages older rows in until the history is whole, so it
+    // differs from every narrower zoom until then.
+    const reach =
+      zoom === "all" && !whole
+        ? "older"
+        : `${axis.range.start}:${axis.range.end}:${axis.far}:${shown.length}:${lane.length}`;
+    return { from, shown, lane, axis, reach };
+  };
+  const windows: Record<TimelineZoom, ReturnType<typeof windowOf>> = {
+    month: windowOf("month"),
+    quarter: windowOf("quarter"),
+    year: windowOf("year"),
+    all: windowOf("all"),
+  };
+  const same = sameWindows((zoom) => windows[zoom].reach);
+  const wanted =
     chosen ??
     defaultZoom(
       today,
       // With no event, the logged items are all the line holds, so it opens on them.
       (events.length > 0 ? events : marks).map((e) => instant(e.at)),
       begun,
-      !history?.hasNextPage,
+      whole,
     );
-  const from = zoomStart(zoom, today, [
-    ...events.map((event) => instant(event.at)),
-    ...begun,
-  ]);
+  // A zoom that shows what a narrower one does stands for that one.
+  const zoom = same[wanted] ?? wanted;
+  const { from, shown, lane, axis } = windows[zoom];
   const older = useOlderHistory(history, zoom === "all" ? null : from);
-  const shown = events
-    .filter((event) => instant(event.at) >= from)
-    .sort((a, b) => instant(a.at) - instant(b.at));
-  const axis = axisOf(
-    today,
-    shown.map((event) => instant(event.at)),
-    from,
-  );
   const nowPct = axisPct(today, axis);
-  useTodayInView(scroller, canvasPx, nowPct);
-  const lane = marks
-    .filter(
-      (mark) =>
-        instant(mark.at) >= from &&
-        activityHasBegun(mark.at, mark.precision, today, record),
-    )
-    .sort((a, b) => instant(a.at) - instant(b.at));
   const onLane = new Set(lane.map((mark) => mark.key));
   const markers = shown.filter(
     (event) =>
@@ -209,16 +228,24 @@ export function StandingTimeline({
   );
   const pctOf = (at: string) => axisPct(instant(at), axis);
   const empty = events.length === 0 && marks.length === 0;
-  const silence = gap ?? quietGap(marks, today, { t, plural, locale });
+  // A decided record waits on nobody, so it draws no silence of its own.
+  const decided = events.some((event) => event.outcome !== undefined);
+  const silence =
+    gap ?? (decided ? undefined : quietGap(marks, today, { t, plural, locale }));
   return (
-    <div className="standing-timeline">
+    <div className="standing-timeline" role="group" aria-label={label}>
       {!empty && (
         <div className="standing-timeline-head">
           <SidesKey marks={lane} />
-          <ZoomBar zoom={zoom} onZoom={setChosen} older={older} />
+          <ZoomBar
+            zoom={zoom}
+            same={same}
+            onZoom={setChosen}
+            older={older}
+          />
         </div>
       )}
-      <div ref={scroller} className="standing-timeline-scroll" {...region}>
+      <div className="standing-timeline-frame">
         <div ref={canvas} className="standing-timeline-stage">
           <Axis
             axis={axis}
@@ -228,6 +255,7 @@ export function StandingTimeline({
             record={record}
             canvasPx={canvasPx}
             stops={empty ? [] : stopsOf(shown, silence, { t, locale, record })}
+            measure={measure}
           />
           {empty ? (
             <p className="standing-timeline-empty">
@@ -249,8 +277,9 @@ export function StandingTimeline({
   );
 }
 
-// The canvas's drawn width, so stops and chips are measured against the room
-// they really have; 760px, the design's canvas, until the first layout.
+// The canvas's drawn width, which is its box's: the line always fits the box
+// it is given, and stops and chips are measured against the room they really
+// have. 760px, the design's canvas, until the first layout.
 function useWidth(target: RefObject<HTMLDivElement | null>): number {
   const [width, setWidth] = useState(760);
   useLayoutEffect(() => {
@@ -267,38 +296,4 @@ function useWidth(target: RefObject<HTMLDivElement | null>): number {
     return () => observer.disconnect();
   }, [target]);
   return width;
-}
-
-const END_SLIVER_PX = 64;
-
-// A canvas wider than its box opens scrolled to today, which is what a reader
-// came to see; the past is a swipe back. A sliver left over at the end is
-// shown too, and a stop name the left edge would cut is brought in whole
-// while today stays in view.
-function useTodayInView(
-  scroller: RefObject<HTMLDivElement | null>,
-  canvasPx: number,
-  nowPct: number,
-) {
-  useLayoutEffect(() => {
-    const box = scroller.current;
-    const overflow = box ? box.scrollWidth - box.clientWidth : 0;
-    if (box && overflow > 0) {
-      const today = (nowPct / 100) * box.scrollWidth;
-      const left = Math.min(
-        overflow,
-        Math.max(0, today - box.clientWidth * 0.7),
-      );
-      const end = overflow - left < END_SLIVER_PX ? overflow : left;
-      const cut = [
-        ...box.querySelectorAll<HTMLElement>(".standing-timeline-stop-label"),
-      ].find(
-        (label) =>
-          label.offsetLeft < end &&
-          label.offsetLeft + label.offsetWidth > end &&
-          today + END_SLIVER_PX < label.offsetLeft + box.clientWidth,
-      );
-      box.scrollLeft = cut ? Math.max(0, cut.offsetLeft - 4) : end;
-    }
-  }, [scroller, canvasPx, nowPct]);
 }

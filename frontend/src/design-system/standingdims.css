@@ -1,5 +1,5 @@
-/* StandingDims: three readings, each a dot, a name, and a value over the line
-   it rests on. The dot and the value take their tone from readingtone.ts. */
+/* StandingDims: three readings, each a name and a value over the line it
+   rests on. The value takes its tone from readingtone.ts. */
 
 .standing-dims {
   display: flex;
@@ -25,13 +25,6 @@
   font: var(--fontBody);
   color: var(--textPrimary);
   white-space: nowrap;
-}
-.standing-dim-dot {
-  flex: none;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: var(--r-full);
-  background: var(--standing-dim-mark);
 }
 .standing-dim-reading {
   display: flex;

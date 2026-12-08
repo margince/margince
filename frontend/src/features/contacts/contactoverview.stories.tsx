@@ -246,7 +246,7 @@ export const OpenTasksUnderAWait: Story = {
         rule: "awaiting_reply",
         headline: "Waiting for their reply",
         why_now:
-          "Your last message went out 2 days ago. The rule flags a missing reply after 7 days.",
+          "Your team wrote 2 days ago. Margince flags a missing reply after 7 days.",
         confidence: "observed_fact",
         claim_key: "moment:awaiting_reply",
         evidence_fingerprint: "fp",

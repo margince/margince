@@ -1,9 +1,9 @@
 /* FocusCard: one pane. The status line heads it with the Breakdown button at
    its end, the next step is its largest words, then the evidence, the signals
    on the card's own ground and the timeline across its foot. The status tone
-   arrives as --focus-mark, --focus-ink and --focus-wash (readingtone.ts); the
-   glow is one still wash in the start corner, and only the "+N more" fold
-   moves. */
+   arrives as --focus-ink and --focus-wash (readingtone.ts) and sits on words,
+   never on dots; the glow is one still wash in the start corner, and only the
+   "+N more" fold moves. */
 
 /* The wash tokens hold their weight in both themes; an unjudged status lights
    its corner in the brand's own. */
@@ -100,15 +100,6 @@
     white-space: pre;
   }
 }
-.focus-card-dot {
-  display: inline-block;
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  margin-inline-end: var(--space-2);
-  border-radius: var(--r-full);
-  background: var(--focus-mark);
-  vertical-align: 0.05em;
-}
 .focus-card-word {
   font-weight: var(--fontWeightBold);
   color: var(--focus-ink);
@@ -144,16 +135,6 @@
 .focus-card-more-toggle > .expander-chevron {
   inline-size: 1rem;
   block-size: 1rem;
-}
-.focus-card-glance {
-  display: inline-flex;
-  gap: var(--space-1);
-}
-.focus-card-glance-dot {
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border-radius: var(--r-full);
-  background: var(--glance-mark);
 }
 
 /* The step: its title, then everything about it close under it. */
@@ -231,6 +212,11 @@
   flex: none;
   max-inline-size: 100%;
 }
+/* Why the reader takes no verb is a line of its own; the verbs they keep
+   follow it in one row, never split around it. */
+.focus-card-verbs > .focus-card-statement {
+  flex-basis: 100%;
+}
 /* The other steps, opened in place: compact rows parted by hairlines. */
 .focus-card-more-list {
   margin: 0;
@@ -245,12 +231,52 @@
 .focus-card-row .focus-card-sub {
   font: var(--fontBodySmall);
 }
+/* The link to what the step was read from is a phrase of the sentence: no box
+   of its own, the sentence's line height, a glyph one letter high. */
+.focus-card-insight :is(.source-link, .today-evidence, .today-evidence > li) {
+  display: inline;
+}
+/* A narrow card gives the link a line of its own, so the label never strands
+   at the end of the sentence's last line. */
+@container (max-width: 520px) {
+  .focus-card-insight {
+    display: block;
+  }
+  .focus-card-insight > .focus-card-sep {
+    display: none;
+  }
+}
+.focus-card-insight .btn.btn-link.source-link {
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+.focus-card-insight .btn.source-link > svg,
+.focus-card-insight .source-link > svg {
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  margin: 0 var(--space-1) 0 0;
+  vertical-align: -0.15em;
+}
+.focus-card-insight .today-evidence > li + li {
+  margin-inline-start: var(--space-3);
+}
 
+/* One quoted message: a rule down its start marks the byline and the words
+   as the record's, not the card's own. With no words, the byline stands alone. */
 .focus-card-evidence {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   max-inline-size: 72ch;
+}
+.focus-card-evidence[data-quoted] {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--borderSubtle);
 }
 .focus-card-evidence-head {
   display: flex;
@@ -261,15 +287,39 @@
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
-/* A hairline before the words marks them as quoted, not the card's own. */
+/* The byline is quiet until pointed at; the arrow alone says it opens. */
+.focus-card-evidence-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.focus-card-evidence-open > svg {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  color: var(--accentText);
+}
+.focus-card-evidence-open:hover {
+  color: var(--textPrimary);
+  text-decoration: underline;
+}
+.focus-card-evidence-open:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
 .focus-card-quote {
-  padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--borderSubtle);
   font: var(--fontBody);
   color: var(--textPrimary);
-}
-.focus-card-quote + .clamped-text-toggle {
-  margin-inline-start: calc(var(--space-3) - 2px);
 }
 
 /* ClampedText: two lines until Show more. */
@@ -348,17 +398,6 @@
   padding-block: var(--space-1);
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
-}
-/* A toned signal says so by its figure's ink and a dot before its name. */
-.focus-card-signal[data-toned] .stat-card-label-text::before {
-  content: "";
-  display: inline-block;
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  margin-inline-end: var(--space-2);
-  border-radius: var(--r-full);
-  background: var(--signal-mark);
-  vertical-align: 0.05em;
 }
 @container (max-width: 520px) {
   .focus-card .focus-card-pane .stat-strip[data-density="plate"] {

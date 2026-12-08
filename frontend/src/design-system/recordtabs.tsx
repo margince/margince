@@ -96,11 +96,8 @@ type RecordTabsLone<Option extends string> = Readonly<{
 /**
  * RecordTabs is one row of tabs, with the current one marked.
  *
- * The strip sits between hairlines that run the full width of the window
- * rather than stopping at the record's own column. It divides the record's
- * IDENTITY from its CONTENT, and those are two halves of the page rather than
- * two blocks inside it — a rule inset to the column would read as a border
- * around the tabs.
+ * The strip draws no rule of its own; the page that places it decides whether
+ * a hairline runs under it, and how far.
  *
  * A strip with a single body draws that body as a label rather than a button:
  * it still wears the tab's box and the current tab's underline, so the row
@@ -150,7 +147,10 @@ export function RecordTabs<Option extends string>({
     const strip = rowRef.current;
     if (press?.option !== value || !strip) return;
     const { pane, below } = press.place;
-    return seekScrollTop(pane, offsetShowingStrip(pane, strip, below));
+    const offset = measuredUnstuck(strip, pane, () =>
+      offsetShowingStrip(pane, strip, below),
+    );
+    return seekScrollTop(pane, offset);
   }, [value]);
   const choose = (option: Option) => {
     const place =
@@ -260,6 +260,28 @@ export function RecordTabs<Option extends string>({
       </div>
     </div>
   );
+}
+
+// A strip held at the pane's top by a sticky ancestor is drawn where the pane
+// starts, not where its body does, so the new tab's offset is taken unstuck.
+function measuredUnstuck<T>(
+  strip: HTMLElement,
+  pane: HTMLElement,
+  measure: () => T,
+): T {
+  let held = strip.parentElement;
+  while (held && held !== pane) {
+    if (getComputedStyle(held).position === "sticky") break;
+    held = held.parentElement;
+  }
+  if (!held || held === pane) return measure();
+  const { position } = held.style;
+  held.style.position = "static";
+  try {
+    return measure();
+  } finally {
+    held.style.position = position;
+  }
 }
 
 // The strip hides its scrollbar, so an end that hides tabs fades instead. A tab

@@ -25,7 +25,8 @@ export type StandingLatest = Readonly<{
   // Who it was from or to, when the row names them.
   detail?: string;
   when: string;
-  text: string;
+  // Its words; absent, the evidence is its byline alone.
+  text?: string;
   // Opens the record's History, where the whole row is.
   onOpen?: () => void;
 }>;
@@ -69,8 +70,21 @@ export function latestWord(
   if (!newest) {
     return undefined;
   }
-  const { row, text } = newest;
-  const { t, locale, zone } = words;
+  return latestOf(newest.row, newest.text, words);
+}
+
+type LatestWords = Readonly<{
+  t: Translator;
+  locale: Locale;
+  zone: string;
+  onOpen?: () => void;
+}>;
+
+function latestOf(
+  row: Activity,
+  text: string | undefined,
+  { t, locale, zone, onOpen }: LatestWords,
+): StandingLatest {
   return {
     id: row.id,
     byMargince: row.automatic_kind === "product",
@@ -84,8 +98,21 @@ export function latestWord(
       formatDayMonth,
     ),
     text,
-    onOpen: words.onOpen,
+    onOpen,
   };
+}
+
+/**
+ * One row the card names as its evidence, in the shape of the newest word: who,
+ * what and when as the byline, and its own words, else its subject, as the
+ * quote. A withheld row has no words to quote, so it is a byline alone.
+ */
+export function rowEvidence(row: Activity, words: LatestWords): FocusEvidence {
+  const text =
+    row.content_state === "withheld"
+      ? undefined
+      : (saidIn(row) ?? (displayedSubject(row)?.trim() || undefined));
+  return evidenceOf(latestOf(row, text, words));
 }
 
 /** The newest word as a Focus card's evidence: what said it and when, then
@@ -93,9 +120,10 @@ export function latestWord(
 export function latestEvidence(
   latest: StandingLatest | undefined,
 ): FocusEvidence | undefined {
-  if (!latest) {
-    return undefined;
-  }
+  return latest ? evidenceOf(latest) : undefined;
+}
+
+function evidenceOf(latest: StandingLatest): FocusEvidence {
   return {
     head: [latest.kind, latest.detail, latest.when].filter(Boolean).join(" · "),
     quote: latest.text,

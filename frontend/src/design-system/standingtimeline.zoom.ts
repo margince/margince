@@ -68,3 +68,23 @@ export function defaultZoom(
   const young = zoomStart("month", today, []) <= first;
   return fits === "quarter" && young ? "month" : fits;
 }
+
+/**
+ * For each zoom whose window (`reach`, any key that tells two windows apart)
+ * is one a narrower zoom already shows, that narrower zoom: pressing it would
+ * change nothing, so it is offered as the same.
+ */
+export function sameWindows(
+  reach: (zoom: TimelineZoom) => string,
+): Partial<Record<TimelineZoom, TimelineZoom>> {
+  const same: Partial<Record<TimelineZoom, TimelineZoom>> = {};
+  TIMELINE_ZOOMS.forEach((zoom, index) => {
+    const narrower = TIMELINE_ZOOMS.slice(0, index).find(
+      (other) => !same[other] && reach(other) === reach(zoom),
+    );
+    if (narrower) {
+      same[zoom] = narrower;
+    }
+  });
+  return same;
+}

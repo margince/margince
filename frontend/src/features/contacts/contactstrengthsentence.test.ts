@@ -49,20 +49,20 @@ describe("strengthSentence", () => {
       weak({ all: 2, inbound: 2, outbound: 0 }),
     ];
     for (const strength of recent) {
-      expect(sentence(strength)).toMatch(/^Weak: recent contact/);
+      expect(sentence(strength)).toMatch(/^Recent contact/);
       expect(sentence(strength)).not.toMatch(/rarely|a while/);
     }
   });
 
   it("states outbound-only evidence as no reply counted, not none sent", () => {
     expect(sentence(weak({ all: 3, inbound: 0, outbound: 3 }))).toBe(
-      "Weak: recent contact, but no reply from this contact counted among shared interactions.",
+      "Recent contact, but no reply from them in shared messages.",
     );
   });
 
   it("names how few interactions hold back a balanced two-way exchange", () => {
     expect(sentence(weak({ all: 4, inbound: 2, outbound: 2 }))).toBe(
-      "Weak: recent contact, but few shared interactions in the last 90 days.",
+      "Recent contact, but little of it in the last 90 days.",
     );
   });
 
@@ -71,7 +71,7 @@ describe("strengthSentence", () => {
       "few shared interactions",
     );
     expect(sentence(weak({ all: 18, inbound: 1, outbound: 17 }))).toBe(
-      "Weak: recent contact, but the shared exchange runs mostly one way.",
+      "Recent contact, but mostly one way.",
     );
   });
 
@@ -103,7 +103,7 @@ describe("strengthSentence", () => {
       },
     );
     expect(sentence(old)).toBe(
-      "Weak: it has been a while. They last wrote to you or met you on 1 May.",
+      "It has been a while. They last wrote or met you on 1 May.",
     );
   });
 
@@ -139,7 +139,7 @@ describe("strengthSentence", () => {
 
   it("falls back to the factors when the counts are not on the wire", () => {
     expect(sentence(weak({ all: 2 }, { inbound_90d: undefined }))).toBe(
-      "Weak: recent contact, but the shared exchange runs mostly one way.",
+      "Recent contact, but mostly one way.",
     );
   });
 
@@ -148,6 +148,6 @@ describe("strengthSentence", () => {
       { all: 10, inbound: 5, outbound: 5 },
       { bucket: "moderate" },
     );
-    expect(sentence(moderate)).toMatch(/^Moderate:/);
+    expect(sentence(moderate)).toMatch(/^In touch now and then/);
   });
 });

@@ -87,7 +87,7 @@ function strengthDim(
     label: t("contact.standing.dim.strength"),
     value:
       strength.bucket === "none"
-        ? t("standing.ring.noInteractions")
+        ? t("contact.standing.none")
         : t(`contact.bandBadge.${strength.bucket}`),
     sub:
       change && change !== verdict?.sentence

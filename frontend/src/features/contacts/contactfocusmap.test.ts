@@ -150,7 +150,7 @@ describe("contactFocusSignals", () => {
 
   it("says no message is visible rather than that nobody wrote", () => {
     const [lastFrom] = contactFocusSignals(VIEW, words, 0);
-    expect(lastFrom?.value).toBe("None visible to you");
+    expect(lastFrom?.value).toBe("Not yet");
   });
 
   it("counts a reply owed on any channel, not only an email flagged", () => {
@@ -203,7 +203,7 @@ describe("contactFocusSignals", () => {
       ["lastFrom", "1 Aug"],
       ["owe", "1 reply"],
       ["deal", "None"],
-      ["meeting", "None scheduled"],
+      ["meeting", "None booked"],
     ]);
   });
 

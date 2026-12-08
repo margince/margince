@@ -74,7 +74,7 @@ describe("useHealthReason", () => {
       });
     expect(say(1)).toBe(englishCopy["co.health.reason.singleThreaded_one"]);
     expect(say(2)).toBe(
-      "In contact, but only 2 contacts carry the whole company relationship.",
+      "In touch, but through only 2 contacts.",
     );
   });
 

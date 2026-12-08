@@ -108,6 +108,7 @@ function lastFromSignal(view: Contact360, words: StandingWords): FocusSignal {
     return {
       ...base,
       value: t("contact.standing.noneAccessible"),
+      detail: t("contact.focus.inOpenable"),
       absent: true,
     };
   }

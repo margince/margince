@@ -18,7 +18,7 @@ const dims = (
 const activity = {
   word: "co.verdict.active",
   tone: "success",
-  sentence: "No activity recorded since the company was added 1 Aug.",
+  sentence: "No shared activity since the company was added 1 Aug.",
 } as const;
 
 describe("companyVerdict", () => {

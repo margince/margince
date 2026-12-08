@@ -4,7 +4,7 @@
 import { formatDayMonth } from "../format/format.dates";
 import { UTC_ZONE } from "../format/timezone";
 import type { Locale, Translator } from "../i18n";
-import { stopWidthPx } from "./standingtimeline.layout";
+import type { MeasureCaption } from "./standingtimeline.measure";
 
 /** A stretch of the record's life in one stage or phase, from the day it
  *  entered it; it runs until the next stretch begins, the last to today. */
@@ -66,6 +66,8 @@ export function spineRuns(
 /** A stretch's name on the line's foot: its words, left edge and width. */
 export type StretchName = Readonly<{
   key: string;
+  // The stretch's own name, which `text` may carry a start day after.
+  name: string;
   text: string;
   left: number;
   width: number;
@@ -86,6 +88,7 @@ export function stretchNames(
   todayPx: number,
   todayWordPx: number,
   words: Readonly<{ t: Translator; locale: Locale; record: string }>,
+  measure: MeasureCaption,
 ): StretchName[] {
   const current = stretches.at(-1);
   if (!current) {
@@ -101,23 +104,24 @@ export function stretchNames(
       current.from.length === 10 ? UTC_ZONE : words.record,
     ),
   });
-  const width = stopWidthPx(text.length);
+  const width = measure(text, true);
   const inside = start + NAME_INSET_PX;
   const left = inside + width <= limit ? inside : limit - width;
   if (left < 0) {
     return [];
   }
   const named: StretchName[] = [
-    { key: current.key, text, left, width, current: true },
+    { key: current.key, name: current.name, text, left, width, current: true },
   ];
   const before = stretches.at(-2);
   if (before) {
     const from = Math.max(pxOf(before.from), 0) + NAME_INSET_PX;
     const room = Math.min(pxOf(current.from), left) - NAME_INSET_PX - from;
-    const beforeWidth = stopWidthPx(before.name.length);
+    const beforeWidth = measure(before.name);
     if (beforeWidth <= room) {
       named.unshift({
         key: before.key,
+        name: before.name,
         text: before.name,
         left: from,
         width: beforeWidth,

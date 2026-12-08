@@ -14,8 +14,10 @@ import {
 import { Panel, PanelBody } from "../../design-system/panel";
 import { activityDay } from "../../format/activitywhen";
 import { formatDayMonth } from "../../format/format";
-import { type Translator, useLocale, useT } from "../../i18n";
+import { ACTIVITY_KIND_LABEL } from "../../design-system/timelineentry";
+import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { labelFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
 import { setAsideSnooze, useSetAsideWords } from "../../lib/setasidewords";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -52,6 +54,7 @@ import "./dealstatus.css";
 
 type DealStatusCard = components["schemas"]["DealStatusCard"];
 type DealStatusCardSection = components["schemas"]["DealStatusCardSection"];
+type MoveBasis = components["schemas"]["DealNextBestActionEvidence"];
 type DealRef = Readonly<{ id: string; name: string; stalled?: boolean }>;
 
 // The verdict words the server may send. A word this build does not know
@@ -450,21 +453,48 @@ function useDealMoveFocus(
     statement: move.blocked_reason,
     about: [source, ...move.evidence.map((row) => row.activity_id)],
     evidence: basis && {
-      head: basis.occurred_at
-        ? activityDay(
-            basis.occurred_at,
-            basis.occurred_precision,
-            locale,
-            zone,
-            formatDayMonth,
-          )
-        : undefined,
-      quote: basis.text,
+      ...basisWords(basis, { t, locale, zone }),
       activityId: basis.activity_id ?? undefined,
       onOpen: message && onOpenEmail ? () => onOpenEmail(message) : undefined,
       openLabel: t("deal.standing.next.openMessage"),
     },
     failure: notNow.failure,
+  };
+}
+
+// The cited row in its own words: a message's channel, its far side, its date
+// and its text. The rule's `text` is the server's sentence about the row, not
+// the row's words, so it is never the quote.
+function basisWords(
+  basis: MoveBasis,
+  {
+    t,
+    locale,
+    zone,
+  }: Readonly<{ t: Translator; locale: Locale; zone: string }>,
+): Pick<FocusEvidence, "head" | "quote"> {
+  const mail = basis.email_summary;
+  const day = basis.occurred_at
+    ? activityDay(
+        basis.occurred_at,
+        basis.occurred_precision,
+        locale,
+        zone,
+        formatDayMonth,
+      )
+    : undefined;
+  const who = mail?.counterparty?.trim();
+  const side =
+    who && mail?.direction === "outbound"
+      ? t("timeline.sentTo", { who })
+      : who && mail?.direction === "inbound"
+        ? t("timeline.receivedFrom", { who })
+        : who;
+  return {
+    head: [mail && t(labelFor(ACTIVITY_KIND_LABEL, "email")), side, day]
+      .filter(Boolean)
+      .join(" · "),
+    quote: mail?.preview?.trim() || mail?.subject?.trim() || undefined,
   };
 }
 

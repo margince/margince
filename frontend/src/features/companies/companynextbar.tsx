@@ -235,6 +235,7 @@ function momentStep(
     detail: task && taskDetail(task),
     sub: heldBy(sentence ?? moment.why_now),
     insight: momentBasis(moment),
+    insightIds: moment.evidence.map((item) => item.id ?? item.label),
     ...verbs,
   };
 }

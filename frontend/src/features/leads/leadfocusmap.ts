@@ -200,7 +200,9 @@ function speedSignal(lead: Lead, ctx: ReadingContext): FocusSignal {
     label,
     value: t("standing.noneYet"),
     absent: true,
-    detail: wait.words,
+    // The status line carries the wait, except on an Engaged lead, whose
+    // status names its missing evidence instead.
+    detail: lead.status === "engaged" ? wait.words : undefined,
     tone: wait.tone === "neutral" ? undefined : wait.tone,
   };
 }
