@@ -5,6 +5,7 @@ package graph
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -251,5 +252,36 @@ func TestListFoldersSaysNothingWhenItFinished(t *testing.T) {
 	}
 	if len(got) != 1 || truncated {
 		t.Errorf("a finished walk over %d folder(s) reports truncated=%v", len(got), truncated)
+	}
+}
+
+// A subfolder nested as deep as folderDepthLimit allows is listed, so Archive
+// keeps five levels of subfolders for the preview and the import. One level
+// more is not read, and the listing says so.
+func TestListFoldersReadsFiveLevelsBelowArchiveAndFlagsTheNext(t *testing.T) {
+	mux := http.NewServeMux()
+	level := func(n int) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, map[string]any{"value": []map[string]any{
+				{"id": fmt.Sprintf("f%d", n), "displayName": fmt.Sprintf("L%d", n), "childFolderCount": 1},
+			}})
+		}
+	}
+	mux.HandleFunc("/me/mailFolders", level(0))
+	for n := 0; n < 8; n++ {
+		mux.HandleFunc(fmt.Sprintf("/me/mailFolders/f%d/childFolders", n), level(n+1))
+	}
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	got, truncated, err := NewAPI(srv.Client(), srv.URL).ListFolders(context.Background(), "access-1")
+	if err != nil {
+		t.Fatalf("ListFolders: %v", err)
+	}
+	if len(got) != folderDepthLimit+1 || got[len(got)-1].Name != "L0/L1/L2/L3/L4/L5" {
+		t.Fatalf("got %+v, want the root folder and %d levels below it", got, folderDepthLimit)
+	}
+	if !truncated {
+		t.Error("a level the walk did not read goes unreported")
 	}
 }

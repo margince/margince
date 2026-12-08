@@ -21,9 +21,10 @@ import (
 const folderListMaxPages = 20
 
 // folderDepthLimit bounds how far the walk descends. Outlook nests a few
-// levels in practice; past this the names are longer than a picker can show
-// anyway, and the bound keeps a pathological tree from spending the whole
-// page budget on depth.
+// levels in practice. Past this the names are longer than a picker can show.
+// The bound also keeps a pathological tree from spending the page budget on
+// depth. Archive keeps five levels of subfolders. Anything deeper is not
+// listed, and the walk reports it as truncated.
 const folderDepthLimit = 5
 
 // foldersPage is one /me/mailFolders response.
