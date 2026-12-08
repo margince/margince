@@ -1393,7 +1393,7 @@ plan for:
 ### Read deals and colleagues from a handler
 
 Your SQL may touch only your own tables. So a handler reads a core deal, and the colleagues on it, through
-system reads. Call the forms that take `actAs`, your unit's service member; each answers what that member's role shows
+system reads. Each takes `actAs`, your unit's service member, and answers what that member's role shows
 in the app. They answer on a job tick or a bus delivery, where no user gets the answer.
 
 In all other places the deal and directory reads, `Activities().Mail` and `SetAside` answer `extension.ErrAttendedRead`. Those places are a tool call, a route, the inbound
@@ -1441,10 +1441,10 @@ mail, err := rt.Activities().Mail(ctx, member, d.Entity.ID, extension.MailQuery{
   and the expected close date. It also holds the owner, and whether the deal is archived.
 - **Show the value as `AmountDisplay`** (`12,500.00 EUR`, `120,000 JPY`). Each currency shows its own number of
   digits after the point, and the core holds that table, not your unit.
-- **`Responsible` names who works the deal.** That is the owner, the users on the deal, and the members of the
+- **`ResponsibleAs` names who works the deal.** That is the owner, the users on the deal, and the members of the
   teams on it. It leaves out agents, members who cannot sign in, users taken off the deal, and archived teams. It stops at
   `extension.MaxResponsible` colleagues.
-- **`Emails` takes at most `extension.MaxResponsible` users**, so the list `Responsible` gave always fits.
+- **`EmailsAs` takes at most `extension.MaxResponsible` users**, so the list `ResponsibleAs` gave always fits.
 - **`ByRole` names who holds a role.** `Directory().ByRole(ctx, actAs, []string{"reviewer"})` answers the ids of the
   human members who hold at least one of the roles, named by role key. A unit uses it to file a task for each
   reviewer.
@@ -1522,10 +1522,8 @@ mail, err := rt.Activities().Mail(ctx, member, d.Entity.ID, extension.MailQuery{
   A read is never bound to a colleague, so it does not
   stop when a colleague leaves. Each read writes one `system_log` row that names the unit, the read, the record
   and `actAs`.
-- **The forms without `actAs` are deprecated.** `Deals().Get`, `Deals().Responsible` and `Directory().Emails`
-  run as the system, so no grant, row scope or field mask limits them. Use the `As` form of each.
-  `backend/gates/extensiondeprecatedreads_test.go` fails a unit in this tree that calls one. A deal the
-  service member cannot open answers `ErrNotFound`. A value field its role masks comes back empty.
+- **Every deal and directory read takes `actAs`.** A deal the service member cannot open answers
+  `ErrNotFound`. A value field its role masks comes back empty.
 - **A private reply is not seen.** A reply that sits only in a private mailbox is not in `Mail`. So "no reply
   yet" is a reminder for a colleague to check, not a fact. Never act on it alone, for example by sending a
   message.

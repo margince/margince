@@ -49,7 +49,7 @@ export type MeetingDayPart = Readonly<{
 }>;
 
 // One day's free times as short time buttons, several to a row, under a
-// caption for each part of the day, so a full day stays about as tall as a
+// caption for each part of the day. A full day then stays about as tall as a
 // month grid. The caption names each group for a screen reader too.
 export function MeetingDayParts({
   parts,

@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -76,6 +77,7 @@ type captureLabelStore interface {
 	SetCaptureLabelAndReply(ctx context.Context, id ids.UUID, label string, readVersion int64, verdict, classifier string) (bool, error)
 	MarkCaptureLabelDeclined(ctx context.Context, id ids.UUID, ruleset string) (bool, error)
 	MarkCaptureLabelUnsure(ctx context.Context, id ids.UUID, ruleset string, readVersion int64) (bool, error)
+	DelayCaptureLabel(ctx context.Context, id ids.UUID, readVersion int64, backoff time.Duration) (bool, error)
 }
 
 // unusableClassifyAnswer is a model reply the pass could not read: it did not
@@ -121,8 +123,10 @@ type classifyPayload struct {
 // bound in ctx. A budget stop, or no provider bound, ends the pass cleanly — the
 // remainder requeues implicitly (it is simply still unlabeled). A message the
 // models decline or stay unsure about is stamped and leaves the backlog
-// (classifyEach); any other failure fails the pass. The pass is bounded by the
-// model calls it makes as well as by rows settled (sweepCalls).
+// (classifyEach). One whose call fails for any other reason waits out
+// verdictRetryBackoff, and the rest of its batch is asked alone. A store error
+// fails the pass. The pass is bounded by the model calls it makes as well as
+// by rows settled (sweepCalls).
 //
 // The cap is PER WORKSPACE, matching capture_counterparty_verdict, whose own
 // counter is declared inside its workspace loop for a stated reason: a shared
@@ -154,13 +158,8 @@ func (c *CaptureClassifier) RunWorkspace(ctx context.Context, maxLabels int) err
 			return nil
 		}
 		if err != nil {
-			// This workspace's pass FAILS. Each workspace has its own row, so
-			// there is no fleet to starve and swallowing it would report green.
-			//
-			// The cost is named rather than hidden: the backlog read re-selects
-			// the same rows, so a fault that reliably breaks a batch is met
-			// MaxAttempts times per tick instead of once. The capped ladder and
-			// the workspace's model budget are what bound it.
+			// A store error, a cancelled pass or an unreadable answer. A
+			// failed call never gets here: classifyOne delays its message.
 			return fmt.Errorf("classify: draining the backlog: %w", err)
 		}
 		if n == 0 {
@@ -175,15 +174,16 @@ func (c *CaptureClassifier) RunWorkspace(ctx context.Context, maxLabels int) err
 
 // classifyBatch labels one batch with ONE model call and commits the
 // labels — the per-call commit IS the checkpoint (AIRT-PARAM-35). Items
-// below the confidence floor are re-asked solo. A batch the models decline is
-// asked message by message, so the one message they will not label is stamped
-// and the rest proceed. Returns how many rows were labeled or stamped.
+// below the confidence floor are re-asked solo. A batch the models decline, or
+// whose call fails, is asked message by message. So the one message at fault is
+// stamped or delayed, and the rest proceed. Returns how many rows were labeled,
+// stamped or delayed.
 func (c *CaptureClassifier) classifyBatch(ctx context.Context, batch []unlabeledMessage, calls *sweepCalls) (int, error) {
 	if !calls.take() {
 		return 0, nil
 	}
 	verdicts, judge, err := c.ask(ctx, batch)
-	if declinedByTheModels(err) {
+	if declinedByTheModels(err) || modelFault(ctx, err) {
 		return c.classifyEach(ctx, batch, calls)
 	}
 	if err != nil {
@@ -227,7 +227,8 @@ func (c *CaptureClassifier) classifyBatch(ctx context.Context, batch []unlabeled
 // above the floor. A call starts at the first rung and moves up only after a
 // provider error or two refused answers. A message every rung declines stays
 // unlabeled and is stamped. So does one whose solo answer is still below the
-// floor. The stamp keeps it out of the backlog until the prompt changes.
+// floor. The stamp keeps it out of the backlog until the prompt changes. A
+// message whose call fails waits out verdictRetryBackoff instead.
 func (c *CaptureClassifier) classifyEach(ctx context.Context, msgs []unlabeledMessage, calls *sweepCalls) (int, error) {
 	settled := 0
 	for _, msg := range msgs {
@@ -255,6 +256,12 @@ func (c *CaptureClassifier) classifyOne(ctx context.Context, msg unlabeledMessag
 			"activity_id", msg.ID, "recorded", recorded, "err", err)
 		return recorded, markErr
 	}
+	if modelFault(ctx, err) {
+		delayed, delayErr := c.store.DelayCaptureLabel(ctx, msg.ID, msg.Version, verdictRetryBackoff)
+		c.log.WarnContext(ctx, "capture classify: labelling one message failed, so it waits before it is asked again",
+			"activity_id", msg.ID, "delayed", delayed, "backoff", verdictRetryBackoff, "err", err)
+		return delayed, delayErr
+	}
 	if err != nil {
 		return false, err
 	}
@@ -262,6 +269,17 @@ func (c *CaptureClassifier) classifyOne(ctx context.Context, msg unlabeledMessag
 		return c.store.MarkCaptureLabelUnsure(ctx, msg.ID, capturelabel.Ruleset, msg.Version)
 	}
 	return c.commitLabel(ctx, msg, solo[0], soloJudge)
+}
+
+// modelFault reports whether a labelling call failed for a reason of its own:
+// not a decline, not a pause and not a cancelled pass. Such a fault may be the
+// message's own doing, so the message waits and the rest of the pass goes on.
+// An answer that passed the validator and still could not be read ends the
+// pass, so a certification run counts it against the model.
+func modelFault(ctx context.Context, err error) bool {
+	var unusable *unusableClassifyAnswer
+	return err != nil && !declinedByTheModels(err) && !sweepPaused(err) &&
+		!errors.As(err, &unusable) && ctx.Err() == nil
 }
 
 // commitLabel writes one label and the reply verdict this call also produced,
