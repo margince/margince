@@ -42,7 +42,7 @@ func (s *ChannelStore) BusinessChatReaders(ctx context.Context, account ids.UUID
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
 		return nil, err
 	}
-	return s.businessChatReaders(ctx, account, candidates)
+	return s.readersOfChatAccount(ctx, account, candidates)
 }
 
 // ChatAccountReaders lists the colleagues BusinessChatReaders names for an
@@ -52,7 +52,7 @@ func (s *ChannelStore) ChatAccountReaders(ctx context.Context, account ids.UUID)
 	if err := auth.Require(ctx, "channel_connection", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	readers, err := s.businessChatReaders(ctx, account, nil)
+	readers, err := s.readersOfChatAccount(ctx, account, nil)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return nil, nil
 	}
@@ -67,7 +67,7 @@ func (s *ChannelStore) ChatAccountReaders(ctx context.Context, account ids.UUID)
 	return every, nil
 }
 
-func (s *ChannelStore) businessChatReaders(ctx context.Context, account ids.UUID, candidates []ids.UUID) (map[ids.UUID]bool, error) {
+func (s *ChannelStore) readersOfChatAccount(ctx context.Context, account ids.UUID, candidates []ids.UUID) (map[ids.UUID]bool, error) {
 	readers := map[ids.UUID]bool{}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var seat ids.UUID
