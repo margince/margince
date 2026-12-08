@@ -33,6 +33,9 @@ function panelStory(
     // finished run with no counts.
     installFetchStub({
       [`GET /connectors/${provider}/backfill`]: () => jsonResponse(initial),
+      // Start waits for the folder listing, so every story answers it.
+      [`GET /connectors/${provider}/backfill/folders`]: () =>
+        jsonResponse({ folders: [] }),
       ...routes,
     });
     return (
