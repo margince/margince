@@ -67,7 +67,8 @@ func (e RecentSignInRequiredError) MessageFault() (code, message string) {
 
 // RequireRecentSignIn refuses a human whose session proved them too long ago.
 // A call with no session behind it (an agent, a job, the system) has nothing
-// to prove again and passes.
+// to prove again and passes. Writes that seal a secret or change a sign-in rule
+// call it directly, so a harmless setting saved beside them asks for nothing.
 func RequireRecentSignIn(ctx context.Context) error {
 	recent, bound := ctx.Value(sessionProofKey{}).(bool)
 	if !bound || recent {
