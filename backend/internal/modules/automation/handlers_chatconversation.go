@@ -9,7 +9,9 @@ import (
 	"errors"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
@@ -28,6 +30,9 @@ func (chatConversation) Spec() workflow.Spec {
 		// A repeat finds the task already held and declines, so it never takes
 		// a task off the reader who has it.
 		RedrivableWithoutDuplicating: true,
+		// Every capture reaches every account's plan; only its reply tasks
+		// belong in the plan's run history.
+		IgnoreUnmatchedEvents: true,
 	}
 }
 
@@ -66,7 +71,11 @@ func (c chatConversation) Apply(ctx context.Context, ev workflow.Event, effect w
 	if c.ex.Conversations == nil {
 		return workflow.RunResult{}, errors.New("automation: chat conversation plans are not configured")
 	}
-	out, err := c.ex.Conversations.HandOut(ctx, ev.Entity.ID, policy)
+	mayOwnCustomer, err := c.ownerMayOwnCustomers(ctx, ev.OwnerID)
+	if err != nil {
+		return workflow.RunResult{}, err
+	}
+	out, err := c.ex.Conversations.HandOut(ctx, ev.Entity.ID, policy, mayOwnCustomer)
 	if err != nil {
 		return workflow.RunResult{}, err
 	}
@@ -74,6 +83,20 @@ func (c chatConversation) Apply(ctx context.Context, ev workflow.Event, effect w
 		return workflow.RunResult{}, workflow.Declined(chatHandOutDecline(out.Reason))
 	}
 	return workflow.RunResult{Applied: effect.Actions}, nil
+}
+
+// ownerMayOwnCustomers asks the plan owner's live grants whether the hand-out
+// may give a customer an owner. The engine's gate checks only the reply task,
+// and the hand-out writes the contact as the system.
+func (c chatConversation) ownerMayOwnCustomers(ctx context.Context, owner ids.UUID) (bool, error) {
+	if owner == ids.Nil {
+		return true, nil
+	}
+	admit, err := ownerContext(ctx, c.ex.Authority, owner)
+	if err != nil {
+		return false, err
+	}
+	return auth.AllowsWrite(admit, "contact", principal.ActionUpdate), nil
 }
 
 // IdempotencyKey is the task: a redelivered event hands it out once.

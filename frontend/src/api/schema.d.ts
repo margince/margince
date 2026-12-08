@@ -11785,14 +11785,15 @@ export interface paths {
          * Read how a business messaging account hands out new conversations.
          * @description Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA accounts with a reader
          *     team. `automation` is absent while the account has no plan; its `params` hold a
-         *     `ChatConversationPolicy`.
+         *     `ChatConversationPolicy`. `reader_ids` lists the colleagues a plan can name.
          */
         get: operations["getChatConversationHandling"];
         /**
          * Save who handles new conversations of a business messaging account.
          * @description Admin only, audited. Saves the account's one plan as an automation. A new conversation's
          *     reply task then goes to the contact's owner when that owner reads the account, else to the
-         *     plan's colleague, else to its coordinator. A contact with no owner gets the colleague as owner.
+         *     plan's colleague, else to its coordinator. A contact with no owner gets the colleague as owner
+         *     while the plan's owner may change contacts.
          *     Only live members of the account's reader team can be named; anyone else answers `422`.
          *     Send `automation_id` and `automation_version` to edit the saved plan; a second plan answers `409`.
          */
@@ -29861,6 +29862,8 @@ export interface components {
         };
         ChatConversationHandling: {
             automation?: components["schemas"]["Automation"];
+            /** @description The live members of the account's reader team who can hold work, the only colleagues a plan can name. */
+            reader_ids: string[];
         };
         WebsiteInquiryHandlingRequest: {
             name: string;
@@ -35662,6 +35665,13 @@ export interface components {
              * @enum {string|null}
              */
             mailVisibility?: "held" | "shared" | "classified" | null;
+            /**
+             * Format: date-time
+             * @description When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.
+             */
+            readonly linkChangedAt?: string | null;
+            /** @description New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved. */
+            readonly heldForApproval?: number | null;
         };
         ApproveTelegramBusinessConnectionRequest: {
             /**

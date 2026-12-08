@@ -2627,6 +2627,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.capture_part_slim_worker": "Dọn dẹp dữ liệu thư đã lưu",
   "systemJob.business_chat_reply": "Việc trả lời tin nhắn doanh nghiệp",
   "systemJob.chat_clarification": "Câu hỏi về tin nhắn chuyển tiếp",
+  "systemJob.channel_credential_reap": "Dọn dẹp thông tin xác thực kênh chat",
   "systemJob.capture_trace_sweep": "Dọn dẹp dấu vết thư",
   "systemJob.capture_which_deal": "Câu hỏi về cơ hội từ thư",
   "systemJob.close_date": "Kiểm tra ngày chốt",
@@ -14015,7 +14016,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botStopped":
     "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động.",
   "connectors.tgbiz.approveAgain":
-    "Telegram đã gửi lại liên kết này: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
+    "Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
+  "connectors.tgbiz.changedOn":
+    "Đang chờ phê duyệt lại từ {date}: Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại tài khoản.",
+  "connectors.tgbiz.changedHeld_one":
+    "Đang chờ phê duyệt lại từ {date}: Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Từ đó, {count} tin nhắn mới không được lưu. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại tài khoản.",
+  "connectors.tgbiz.changedHeld_other":
+    "Đang chờ phê duyệt lại từ {date}: Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Từ đó, {count} tin nhắn mới không được lưu. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại tài khoản.",
   "connectors.tgbiz.offReason":
     "Chủ tài khoản đã tắt liên kết này trong Telegram. Không có gì mới được ghi nhận. Nếu họ liên kết lại bot, tài khoản sẽ lại chờ phê duyệt.",
   "connectors.tgbiz.approve": "Phê duyệt",
@@ -15799,7 +15806,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Soạn email tiếp theo khi cuộc họp với khách hàng đã diễn ra và có ghi chú dùng được. Bản nháp chờ một đồng nghiệp và quy tắc không bao giờ tự gửi.",
   "auto.template.chat_conversation.name": "Phân công cuộc trò chuyện mới",
   "auto.template.chat_conversation.description":
-    "Giao mỗi cuộc trò chuyện mới của tài khoản nhắn tin doanh nghiệp cho một thành viên nhóm đọc, kèm hạn xử lý. Thiết lập từ dòng của tài khoản.",
+    "Giao mỗi cuộc trò chuyện mới của tài khoản nhắn tin doanh nghiệp cho một thành viên nhóm đọc có thể nhận, kèm hạn xử lý. Cuộc trò chuyện không ai nhận được sẽ ở hàng chưa giao, không có hạn. Thiết lập từ dòng của tài khoản.",
   "auto.param.chatAccount": "Tài khoản nhắn tin",
   "auto.template.website_inquiry.name": "Xử lý yêu cầu từ trang web",
   "auto.template.website_inquiry.description":
@@ -20041,9 +20048,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "chatplan.defaultName": "Xử lý cuộc trò chuyện · {name}",
   "chatplan.mode": "Ai xử lý cuộc trò chuyện mới?",
   "chatplan.keepOwner":
-    "Nếu khách hàng đã được giao cho một đồng nghiệp đọc tài khoản này, đồng nghiệp đó giữ các cuộc trò chuyện. Khách hàng chưa được giao sẽ được giao cho đồng nghiệp đã chọn.",
+    "Nếu khách hàng đã được giao cho một đồng nghiệp đọc tài khoản này và nhận được việc, đồng nghiệp đó giữ các cuộc trò chuyện. Khách hàng chưa được giao sẽ được giao cho đồng nghiệp đã chọn khi đồng nghiệp đó nhận việc trả lời.",
   "chatplan.coordinatorHint":
-    "Nhận việc trả lời khi không đồng nghiệp đã chọn nào nhận được.",
+    "Nhận việc trả lời khi cả đồng nghiệp phụ trách khách hàng lẫn các đồng nghiệp đã chọn đều không nhận được. Nếu điều phối viên cũng không nhận được, việc sẽ ở hàng chưa giao.",
   "chatplan.dueDays": "Số ngày lịch sau tin nhắn",
   "chatplan.readersOnly": "Chỉ chọn được thành viên của nhóm đọc {team}.",
   "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",

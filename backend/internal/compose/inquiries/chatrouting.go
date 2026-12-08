@@ -61,9 +61,10 @@ func (r ChatRouting) Validate(ctx context.Context, policy crmcontracts.ChatConve
 }
 
 // HandOut gives the task its holder and due date, under the account's lock.
-// A customer with no owner gets a colleague the plan chose as owner; the
-// coordinator only reviews, so the customer stays unowned.
-func (r ChatRouting) HandOut(ctx context.Context, task ids.UUID, policy crmcontracts.ChatConversationPolicy) (automation.ChatHandOut, error) {
+// A customer with no owner gets a colleague the plan chose as owner when
+// mayOwnCustomer allows it. The coordinator only reviews, so the customer
+// stays unowned.
+func (r ChatRouting) HandOut(ctx context.Context, task ids.UUID, policy crmcontracts.ChatConversationPolicy, mayOwnCustomer bool) (automation.ChatHandOut, error) {
 	var out automation.ChatHandOut
 	run := func() error {
 		out = automation.ChatHandOut{}
@@ -89,7 +90,11 @@ func (r ChatRouting) HandOut(ctx context.Context, task ids.UUID, policy crmcontr
 			if out.Holder.IsZero() {
 				return nil
 			}
-			return r.give(ctx, tx, policy, reply, customer, out)
+			var unowned ids.UUID
+			if mayOwnCustomer && out.Reason == chatReasonColleague && customer.owner == nil {
+				unowned = customer.id
+			}
+			return r.give(ctx, tx, policy, reply, unowned, out.Holder)
 		})
 	}
 	return out, storekit.RetryLockCycles(ctx, run)
@@ -113,9 +118,11 @@ func (r ChatRouting) lockCustomer(ctx context.Context, tx pgx.Tx, contact ids.UU
 	return chatCustomer{id: contact, owner: owner}, nil
 }
 
-func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.ChatConversationPolicy, reply activities.BusinessReply, customer chatCustomer, out automation.ChatHandOut) error {
-	if out.Reason == chatReasonColleague && !customer.id.IsZero() && customer.owner == nil {
-		if _, err := r.records.OwnUnownedContactTx(ctx, tx, customer.id, out.Holder); err != nil {
+// give assigns the reply task to holder, and makes holder the owner of the
+// unowned customer when that id is not zero.
+func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.ChatConversationPolicy, reply activities.BusinessReply, unowned, holder ids.UUID) error {
+	if !unowned.IsZero() {
+		if _, err := r.records.OwnUnownedContactTx(ctx, tx, unowned, holder); err != nil {
 			return err
 		}
 	}
@@ -123,7 +130,7 @@ func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.Ch
 	if err != nil {
 		return err
 	}
-	return r.replies.AssignBusinessReplyTx(ctx, tx, reply, out.Holder, due)
+	return r.replies.AssignBusinessReplyTx(ctx, tx, reply, holder, due)
 }
 
 const (

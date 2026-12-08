@@ -2606,6 +2606,7 @@ export const en = {
   "systemJob.capture_part_slim_worker": "Mail storage cleanup",
   "systemJob.business_chat_reply": "Business message reply task",
   "systemJob.chat_clarification": "Question about forwarded messages",
+  "systemJob.channel_credential_reap": "Chat credential cleanup",
   "systemJob.capture_trace_sweep": "Mail trace cleanup",
   "systemJob.capture_which_deal": "Deal question from mail",
   "systemJob.close_date": "Close date check",
@@ -14287,7 +14288,13 @@ export const en = {
   "connectors.tgbiz.botStopped":
     "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs.",
   "connectors.tgbiz.approveAgain":
-    "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
+    "Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve it again.",
+  "connectors.tgbiz.changedOn":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve the account again.",
+  "connectors.tgbiz.changedHeld_one":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new message was not kept. Messages are not kept until you approve the account again.",
+  "connectors.tgbiz.changedHeld_other":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new messages were not kept. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.offReason":
     "The owner switched this link off in Telegram. Nothing new is captured. If they link the bot again, the account waits for approval again.",
   "connectors.tgbiz.approve": "Approve",
@@ -16135,7 +16142,7 @@ export const en = {
     "Drafts a follow-up once a customer meeting is held and has usable notes. The draft waits for a colleague and is never sent by the rule.",
   "auto.template.chat_conversation.name": "Hand out new chat conversations",
   "auto.template.chat_conversation.description":
-    "Gives each new conversation of a business messaging account to a reader of the account, with a due date. Set it up from the account’s row.",
+    "Gives each new conversation of a business messaging account to a reader of the account who can take it, with a due date. A conversation nobody can take waits unassigned, with no due date. Set it up from the account’s row.",
   "auto.param.chatAccount": "Messaging account",
   "auto.template.website_inquiry.name": "Handle website inquiries",
   "auto.template.website_inquiry.description":
@@ -20351,9 +20358,9 @@ export const en = {
   "chatplan.defaultName": "Conversation handling · {name}",
   "chatplan.mode": "Who handles new conversations?",
   "chatplan.keepOwner":
-    "A customer’s owner who reads this account keeps their conversations. A customer with no owner gets the chosen colleague as owner.",
+    "A customer’s owner who reads this account and can take the task keeps their conversations. A customer with no owner gets the chosen colleague as owner when that colleague takes the task.",
   "chatplan.coordinatorHint":
-    "Gets the reply task when no chosen colleague can take it.",
+    "Gets the reply task when neither the customer’s owner nor a chosen colleague can take it. If the coordinator cannot take it either, it waits unassigned.",
   "chatplan.dueDays": "Calendar days after the message",
   "chatplan.readersOnly":
     "Only members of the reader team {team} can be picked.",

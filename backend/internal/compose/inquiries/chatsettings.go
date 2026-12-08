@@ -4,8 +4,12 @@
 package inquiries
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"slices"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/automation"
@@ -33,14 +37,31 @@ func NewChatSettings(db *database.DB, routing ChatRouting) ChatSettings {
 // Get answers the account's plan. Asking who reads the account first refuses
 // a caller who may not manage it, and an account that takes no plan.
 func (s ChatSettings) Get(ctx context.Context, account ids.UUID) (crmcontracts.ChatConversationHandling, error) {
-	if _, err := s.routing.channels.BusinessChatReaders(ctx, account, nil); err != nil {
+	readers, err := s.readerIDs(ctx, account)
+	if err != nil {
 		return crmcontracts.ChatConversationHandling{}, err
 	}
 	plan, found, err := s.policies.ChatConversationPlan(ctx, account)
 	if err != nil || !found {
-		return crmcontracts.ChatConversationHandling{}, err
+		return crmcontracts.ChatConversationHandling{ReaderIds: readers}, err
 	}
-	return wireChatHandling(plan)
+	return wireChatHandling(plan, readers)
+}
+
+// readerIDs are the colleagues a plan of the account can name, in id order.
+// The roster names a member's teams only to a member administrator, so the
+// plan dialog reads them here.
+func (s ChatSettings) readerIDs(ctx context.Context, account ids.UUID) ([]openapi_types.UUID, error) {
+	readers, err := s.routing.channels.BusinessChatReaders(ctx, account, nil)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]openapi_types.UUID, 0, len(readers))
+	for id := range readers {
+		out = append(out, openapi_types.UUID(id))
+	}
+	slices.SortFunc(out, func(a, b openapi_types.UUID) int { return bytes.Compare(a[:], b[:]) })
+	return out, nil
 }
 
 // Save creates the account's plan, or edits the one the caller reviewed, and
@@ -54,11 +75,16 @@ func (s ChatSettings) Save(ctx context.Context, account ids.UUID, in crmcontract
 	if err := json.Unmarshal(raw, &params); err != nil {
 		return crmcontracts.ChatConversationHandling{}, err
 	}
+	// Read first, so a failed roster read leaves the plan as it was.
+	readers, err := s.readerIDs(ctx, account)
+	if err != nil {
+		return crmcontracts.ChatConversationHandling{}, err
+	}
 	saved, err := s.savePlan(ctx, account, in, params)
 	if err != nil {
 		return crmcontracts.ChatConversationHandling{}, err
 	}
-	return wireChatHandling(saved)
+	return wireChatHandling(saved, readers)
 }
 
 func (s ChatSettings) savePlan(ctx context.Context, account ids.UUID, in crmcontracts.ChatConversationHandlingRequest, params map[string]any) (automation.Automation, error) {
@@ -87,10 +113,10 @@ func (s ChatSettings) savePlan(ctx context.Context, account ids.UUID, in crmcont
 	return s.policies.Update(ctx, current.ID, automation.UpdateAutomationInput{Name: &in.Name, Params: params, Enabled: &in.Enabled, IfVersion: &version})
 }
 
-func wireChatHandling(plan automation.Automation) (crmcontracts.ChatConversationHandling, error) {
+func wireChatHandling(plan automation.Automation, readers []openapi_types.UUID) (crmcontracts.ChatConversationHandling, error) {
 	wire, err := automation.WireAutomation(plan)
 	if err != nil {
 		return crmcontracts.ChatConversationHandling{}, err
 	}
-	return crmcontracts.ChatConversationHandling{Automation: &wire}, nil
+	return crmcontracts.ChatConversationHandling{Automation: &wire, ReaderIds: readers}, nil
 }

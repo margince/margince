@@ -89,17 +89,18 @@ export function useRecordOwnerOptions(enabled = true): UserOptions {
 }
 
 /**
- * The record owners in one team, for a plan that may only hand work to a
- * reader team. The roster names a member's teams only to an admin.
+ * The record owners among the colleagues the server named, for a plan that may
+ * only hand work to them. The roster names a member's teams only to a member
+ * administrator, so the plan's own read says who they are.
  */
-export function useTeamOwnerOptions(team: string, enabled = true): UserOptions {
+export function useNamedOwnerOptions(
+  named: readonly string[],
+  enabled = true,
+): UserOptions {
   const { locale } = useLocale();
   return ownerOptions(
     useRoster("user", enabled),
-    (entry) =>
-      mayOwnRecords(entry) &&
-      "team_ids" in entry &&
-      (entry.team_ids ?? []).includes(team),
+    (entry) => mayOwnRecords(entry) && named.includes(entry.id),
     locale,
   );
 }

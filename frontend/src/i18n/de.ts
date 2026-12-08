@@ -2704,6 +2704,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.capture_part_slim_worker": "Bereinigung des E-Mail-Speichers",
   "systemJob.business_chat_reply": "Aufgabe für eine Kundennachricht",
   "systemJob.chat_clarification": "Frage zu weitergeleiteten Nachrichten",
+  "systemJob.channel_credential_reap": "Bereinigung von Chat-Zugangsdaten",
   "systemJob.capture_trace_sweep": "Bereinigung der E-Mail-Spuren",
   "systemJob.capture_which_deal": "Deal-Frage aus E-Mail",
   "systemJob.close_date": "Prüfung der Abschlussdaten",
@@ -14404,7 +14405,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botStopped":
     "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft.",
   "connectors.tgbiz.approveAgain":
-    "Telegram hat diese Verknüpfung erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
+    "Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
+  "connectors.tgbiz.changedOn":
+    "Wartet seit {date} erneut auf Freigabe: Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
+  "connectors.tgbiz.changedHeld_one":
+    "Wartet seit {date} erneut auf Freigabe: Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Seitdem wurde {count} neue Nachricht nicht gespeichert. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
+  "connectors.tgbiz.changedHeld_other":
+    "Wartet seit {date} erneut auf Freigabe: Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Seitdem wurden {count} neue Nachrichten nicht gespeichert. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
   "connectors.tgbiz.offReason":
     "Diese Verknüpfung wurde in Telegram ausgeschaltet. Es wird nichts Neues erfasst. Wird der Bot erneut verknüpft, wartet das Konto wieder auf Freigabe.",
   "connectors.tgbiz.approve": "Freigeben",
@@ -16255,7 +16262,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Entwirft ein Follow-up, sobald ein Kundentermin stattgefunden hat und brauchbare Notizen vorliegen. Der Entwurf wartet auf ein Teammitglied und wird von der Regel nie gesendet.",
   "auto.template.chat_conversation.name": "Neue Chat-Gespräche verteilen",
   "auto.template.chat_conversation.description":
-    "Gibt jedes neue Gespräch eines geschäftlichen Messaging-Kontos mit Fälligkeit an jemanden aus dem Leserkreis. Einrichten über die Zeile des Kontos.",
+    "Gibt jedes neue Gespräch eines geschäftlichen Messaging-Kontos mit Fälligkeit an jemanden aus dem Leserkreis, der es übernehmen kann. Ein Gespräch, das niemand übernehmen kann, bleibt nicht zugewiesen und ohne Fälligkeit. Einrichten über die Zeile des Kontos.",
   "auto.param.chatAccount": "Messaging-Konto",
   "auto.template.website_inquiry.name": "Website-Anfragen bearbeiten",
   "auto.template.website_inquiry.description":
@@ -20608,9 +20615,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chatplan.defaultName": "Gesprächsbearbeitung · {name}",
   "chatplan.mode": "Wer bearbeitet neue Gespräche?",
   "chatplan.keepOwner":
-    "Wer für einen Kunden verantwortlich ist und dieses Konto liest, behält die Gespräche. Für einen Kunden ohne Verantwortliche wird das gewählte Mitglied verantwortlich.",
+    "Wer für einen Kunden verantwortlich ist, dieses Konto liest und die Aufgabe übernehmen kann, behält die Gespräche. Für einen Kunden ohne Verantwortliche wird das gewählte Mitglied verantwortlich, wenn es die Aufgabe bekommt.",
   "chatplan.coordinatorHint":
-    "Bekommt die Antwortaufgabe, wenn kein gewähltes Teammitglied sie übernehmen kann.",
+    "Bekommt die Antwortaufgabe, wenn weder die Verantwortliche des Kunden noch ein gewähltes Teammitglied sie übernehmen kann. Kann auch die Koordination sie nicht übernehmen, bleibt sie nicht zugewiesen.",
   "chatplan.dueDays": "Kalendertage nach der Nachricht",
   "chatplan.readersOnly":
     "Nur Mitglieder des Leserkreises {team} sind wählbar.",

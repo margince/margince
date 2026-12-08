@@ -18,9 +18,9 @@ import {
 } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { formatDateTime } from "../../format/format";
+import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
@@ -30,6 +30,7 @@ import {
   businessAccountProgress,
   businessAccountState,
   pollStopped,
+  reapprovalReason,
 } from "./connectors.businesshealth";
 import {
   CaptureButton,
@@ -103,8 +104,24 @@ export function readers(
 // An approval's answer is a snapshot that may predate a pause another admin
 // made since, so the cache takes only the fields approving sets.
 function approvalFields(approved: BusinessConnection) {
-  const { status, approvedAt, seatId, readerTeamId, mailVisibility } = approved;
-  return { status, approvedAt, seatId, readerTeamId, mailVisibility };
+  const {
+    status,
+    approvedAt,
+    seatId,
+    readerTeamId,
+    mailVisibility,
+    linkChangedAt,
+    heldForApproval,
+  } = approved;
+  return {
+    status,
+    approvedAt,
+    seatId,
+    readerTeamId,
+    mailVisibility,
+    linkChangedAt,
+    heldForApproval,
+  };
 }
 
 function BusinessRow({
@@ -139,7 +156,18 @@ function BusinessRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const health = { now, botStopped: stopped };
+  const plural = usePlural();
+  const date = (instant: string) => formatDateTime(instant, locale, zone);
+  const health = {
+    now,
+    botStopped: stopped,
+    reapproval: reapprovalReason(
+      connection,
+      { t, plural },
+      (count) => formatNumber(count, locale),
+      date,
+    ),
+  };
   const status = businessAccountState(connection, health);
   const writing = useConnectionWriting(connection.id);
   const connected = connection.status === "connected";
@@ -179,12 +207,7 @@ function BusinessRow({
         name={connection.ownerLabel}
         status={{ tone: status.tone, label: t(status.label) }}
         facts={readBy}
-        reason={businessAccountProgress(
-          connection,
-          t,
-          (instant) => formatDateTime(instant, locale, zone),
-          health,
-        )}
+        reason={businessAccountProgress(connection, t, date, health)}
         action={action}
         menu={
           (changeReaders || plan || pause || onRetry || onDisconnect) && (

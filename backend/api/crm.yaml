@@ -18379,7 +18379,7 @@ paths:
       description: |
         Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA accounts with a reader
         team. `automation` is absent while the account has no plan; its `params` hold a
-        `ChatConversationPolicy`.
+        `ChatConversationPolicy`. `reader_ids` lists the colleagues a plan can name.
       responses:
         '200':
           description: The account's plan, if it has one.
@@ -18405,7 +18405,8 @@ paths:
       description: |
         Admin only, audited. Saves the account's one plan as an automation. A new conversation's
         reply task then goes to the contact's owner when that owner reads the account, else to the
-        plan's colleague, else to its coordinator. A contact with no owner gets the colleague as owner.
+        plan's colleague, else to its coordinator. A contact with no owner gets the colleague as owner
+        while the plan's owner may change contacts.
         Only live members of the account's reader team can be named; anyone else answers `422`.
         Send `automation_id` and `automation_version` to edit the saved plan; a second plan answers `409`.
       requestBody:
@@ -45067,8 +45068,13 @@ components:
     ChatConversationHandling:
       type: object
       additionalProperties: false
+      required: [reader_ids]
       properties:
         automation: { $ref: '#/components/schemas/Automation' }
+        reader_ids:
+          type: array
+          description: The live members of the account's reader team who can hold work, the only colleagues a plan can name.
+          items: { type: string, format: uuid }
     WebsiteInquiryHandlingRequest:
       type: object
       required: [name, policy, enabled]
@@ -51691,6 +51697,8 @@ components:
           enum: [held, shared, classified, null]
           x-extensible-enum: true
           description: What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.
+        linkChangedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.' }
+        heldForApproval: { type: [integer, 'null'], minimum: 0, readOnly: true, description: 'New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved.' }
     ApproveTelegramBusinessConnectionRequest:
       type: object
       properties:

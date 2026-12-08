@@ -221,6 +221,9 @@ func TestAChatPlanGivesANewCustomerAnOwnerAndTheirReplyTask(t *testing.T) {
 	p.write(t, "900001")
 	first := p.conversation(t, "900001")
 	p.expectHeldBy(t, first, p.e.Rep1, policy)
+	if n := p.e.WsCount(t, `SELECT count(*) FROM workflow_run WHERE handler = $1 AND status = 'skipped'`, automation.ChatConversationRecipe); n != 0 {
+		t.Fatalf("the customer's message left %d skipped runs in the plan's history", n)
+	}
 	if first.owner == nil || *first.owner != p.e.Rep1 {
 		t.Fatalf("new customer owned by %v, want the plan's colleague", first.owner)
 	}
@@ -291,7 +294,18 @@ func TestWithoutAChatPlanANewCustomerStaysOwnerlessAndTheTaskUnassigned(t *testi
 func TestAChatPlanNamesOnlyReadersOfTheAccount(t *testing.T) {
 	t.Parallel()
 	p := newPlanEnv(t)
-	err := p.save(t, p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep3))
+	handling, err := p.settings.Get(p.admin, p.link)
+	if err != nil {
+		t.Fatalf("read the account's plan: %v", err)
+	}
+	offered := map[ids.UUID]bool{}
+	for _, id := range handling.ReaderIds {
+		offered[ids.UUID(id)] = true
+	}
+	if !offered[p.e.Rep1] || !offered[p.e.Rep2] || offered[p.e.Rep3] {
+		t.Fatalf("the plan offers %v, want the reader team's Rep1 and Rep2 and not Rep3", handling.ReaderIds)
+	}
+	err = p.save(t, p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep3))
 	if field, ok := errors.AsType[*automation.ParamError](err); !ok || field.Field != "params.routing.owners" {
 		t.Fatalf("a colleague outside the reader team was saved: %v", err)
 	}

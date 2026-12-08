@@ -104,8 +104,8 @@ func batchBefore(batch []json.RawMessage, links []string) []json.RawMessage {
 	}
 	first := int64(math.MaxInt64)
 	for _, raw := range batch {
-		link, _, business, err := telegram.BusinessDeliveryOf(raw)
-		if number, numbered := telegram.UpdateIDOf(raw); numbered && err == nil && business && slices.Contains(links, link) {
+		delivery, business, err := telegram.BusinessDeliveryOf(raw)
+		if number, numbered := telegram.UpdateIDOf(raw); numbered && err == nil && business && slices.Contains(links, delivery.ConnectionID) {
 			first = min(first, number)
 		}
 	}
@@ -171,7 +171,8 @@ func unannouncedLinks(batch []json.RawMessage) []string {
 	}
 	var named []string
 	for _, raw := range batch {
-		id, _, business, err := telegram.BusinessDeliveryOf(raw)
+		delivery, business, err := telegram.BusinessDeliveryOf(raw)
+		id := delivery.ConnectionID
 		if err != nil || !business || id == "" || announced[id] || slices.Contains(named, id) {
 			continue
 		}
