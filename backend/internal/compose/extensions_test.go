@@ -35,13 +35,9 @@ type fakeRetention struct{ classes []jurisdiction.RetentionClass }
 
 func (r fakeRetention) Classes() []jurisdiction.RetentionClass { return r.classes }
 
-// composable fills the fields the boot requires of EVERY unit but which most
-// tests here are not about — a name is the subject of one test, a description
-// of none. It leaves whatever the caller set: a fixture testing the refusal of
-// an empty name or version passes its own and gets it back unchanged.
-//
-// Without it each of these tests would restate a sentence it does not care
-// about, and the next required field would mean editing all of them again.
+// composable fills the fields the boot requires of every unit but most tests
+// here are not about. It keeps what the caller set, so a test of the refusal of
+// an empty name or version passes its own.
 func composable(e extension.Extension) extension.Extension {
 	if e.Version == "" {
 		e.Version = "0.0.1"
@@ -111,19 +107,13 @@ func TestRegisterExtensionsAppliesDeclaredMessagingRules(t *testing.T) {
 	}
 }
 
-// TestNoMessagingRulesApplyWhenTheSetIsInvalid is the other half: a rejected
-// composition must leave the registry untouched.
+// TestNoMessagingRulesApplyWhenTheSetIsInvalid is the other half: a refused
+// composition leaves the registry, which has no deregister, untouched.
 //
-// The registry is process-wide and has no deregister, so a rule set applied by
-// a boot that then aborted would still be answering for that jurisdiction in
-// whatever came next.
-//
-// The set is refused by an UNDECLARED JOB, which is deliberate.
-// buildExtensionJobs is the last of the five fallible steps that run before
-// anything applies, so a refusal there holds the whole validate-then-apply
-// window. A refusal from the first step would say nothing about the other four:
-// TestRegisterExtensionsRejectsAnInvalidUnitName beside it asserts the error and
-// nothing about the registry, which is the shape this must not take.
+// An undeclared job refuses the set. buildExtensionJobs is the last of the five
+// fallible steps before anything applies, so a refusal there holds the whole
+// validate-then-apply window. A refusal from the first step would say nothing
+// about the other four.
 func TestNoMessagingRulesApplyWhenTheSetIsInvalid(t *testing.T) {
 	_, err := RegisterExtensions(composableAll([]extension.Extension{{
 		Name:          "undeclared-job-msg",
