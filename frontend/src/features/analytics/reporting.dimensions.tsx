@@ -12,9 +12,7 @@ import { countryOptions } from "../../format/assignedcountries";
 import { formatAnalyticsNumber } from "../../format/format";
 import { INDUSTRY_CODES, industryLabelKey } from "../../format/industry";
 import { type Translator, useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
 import { useHealthScope } from "../../lib/healthscope";
-import { valueFor } from "../../lib/labelfor";
 import { useSalesInitiatives } from "./reporting.initiatives.queries";
 import type { ReportingSelection } from "./reporting.model";
 import { VALUE_BASES, valueBasisOf } from "./reporting.selection";
@@ -258,25 +256,14 @@ export function FoldedDimensions({
   );
 }
 
-// A manager's own teams read as one team's sales, never as the company's.
-const SCOPE_PROFILE: Readonly<
-  Record<ReportingSelection["scope"]["kind"], MessageKey>
-> = {
-  workspace: "analytics.overview.profileCompany",
-  managed_teams: "analytics.overview.profileTeam",
-  team: "analytics.overview.profileTeam",
-  owner: "analytics.overview.profileSeller",
-};
-// A scope this build does not know claims no one's sales, company or team.
-const UNNAMED_PROFILE: MessageKey = "reporting.sales";
-
 function industryName(code: string, t: Translator): string {
   const key = industryLabelKey(code);
   return key ? t(key) : code;
 }
 
 /**
- * The profile the selection reads under and the dimensions it holds, each
+ * The profile an initiative or product puts the selection under, and the
+ * dimensions it holds, each
  * chip removable on its own. The product's name comes from the answered
  * context when there is one, so the chip never waits on the catalog read.
  */
@@ -348,13 +335,15 @@ export function DimensionChips({
   }
   return (
     <>
-      <Badge>
-        {selection.initiative_id
-          ? t("analytics.overview.profileInitiative")
-          : selection.product_id
-            ? t("analytics.overview.profileProduct")
-            : t(valueFor(SCOPE_PROFILE, selection.scope.kind, UNNAMED_PROFILE))}
-      </Badge>
+      {/* A scope's own profile goes unnamed: Record scope says whose numbers
+          these are. An initiative or a product changes what is counted. */}
+      {(selection.initiative_id || selection.product_id) && (
+        <Badge>
+          {selection.initiative_id
+            ? t("analytics.overview.profileInitiative")
+            : t("analytics.overview.profileProduct")}
+        </Badge>
+      )}
       {items.length > 0 && (
         <TokenList
           items={items}

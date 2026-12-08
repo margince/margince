@@ -128,11 +128,11 @@ func TestTheServerTrimCorpusIsWhatGoAnswers(t *testing.T) {
 		return
 	}
 
-	committed, err := gatekit.ReadFile(serverTrimCorpus)
+	committed, err := gatekit.ReadText(serverTrimCorpus)
 	if err != nil {
 		t.Fatalf("reading %s: %v — regenerate it with -update-server-trim", serverTrimCorpus, err)
 	}
-	if string(committed) != string(rendered) {
+	if committed != string(rendered) {
 		t.Errorf("%s no longer says what strings.TrimSpace answers.\n\tRegenerate it with:\n"+
 			"\t  go test ./gates -run TestTheServerTrimCorpus -update-server-trim\n"+
 			"\tand commit it with the change that moved it — frontend/src/format/servertrim.test.ts "+

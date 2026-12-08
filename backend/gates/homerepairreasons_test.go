@@ -56,15 +56,15 @@ func TestHomeRepairExplainsEveryOwnerReason(t *testing.T) {
 	if len(census.reasons) == 0 {
 		t.Fatal("repair reason census is empty")
 	}
-	source, err := gatekit.ReadFile("../frontend/src/features/settings/homerepair.tsx")
+	source, err := gatekit.ReadText("../frontend/src/features/settings/homerepair.tsx")
 	if err != nil {
 		t.Fatal(err)
 	}
-	start := strings.Index(string(source), "export const HOME_REPAIR_REASON_LABELS")
+	start := strings.Index(source, "export const HOME_REPAIR_REASON_LABELS")
 	if start < 0 {
 		t.Fatal("repair label map is missing")
 	}
-	body := string(source)[start:]
+	body := source[start:]
 	body, _, found := strings.Cut(body, "\n};")
 	if !found {
 		t.Fatal("repair label map is incomplete")

@@ -94,7 +94,7 @@ The 11 tables owned by `chatlinks`, as the migrations build them. [Back to the e
 
 ## chat_link
 
-35 columns · primary key `(id)` · referenced by 3 foreign keys
+34 columns · primary key `(id)` · referenced by 3 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -113,7 +113,6 @@ The 11 tables owned by `chatlinks`, as the migrations build them. [Back to the e
 | `include_history` | `boolean`, default `false` | yes |  |
 | `last_post_error` | `text` |  |  |
 | `linked_by` | `uuid` | yes | Points at `app_user.id`. |
-| `message_detail` | `text` |  | One of `brief`, `full`. |
 | `native_coverage_at` | `timestamp with time zone` |  |  |
 | `native_cursor` | `text` |  |  |
 | `native_identity` | `boolean`, default `false` | yes |  |
@@ -128,7 +127,7 @@ The 11 tables owned by `chatlinks`, as the migrations build them. [Back to the e
 | `read_since` | `timestamp with time zone` |  |  |
 | `root_id` | `text` |  |  |
 | `status` | `text`, default `'active'::text` | yes | One of `active`, `channel_gone`, `identity_needs_review`. |
-| `verbosity` | `text`, default `'important'::text` | yes | One of `everything`, `important`, `milestones`, `silent`. |
+| `verbosity` | `text`, default `'important'::text` | yes | One of `everything`, `important`, `silent`. |
 | `archived_at` | `timestamp with time zone` |  | Soft-delete marker. `NULL` means live, and nearly every read filters on it. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 | `updated_at` | `timestamp with time zone`, default `now()` | yes | When the row last changed. Refreshed on every write. |
@@ -147,11 +146,10 @@ The 11 tables owned by `chatlinks`, as the migrations build them. [Back to the e
 **Rules**
 
 - `chat_link_history_cursor_js_safe`: `CHECK (((history_cursor IS NULL) OR ((history_cursor >= 0) AND (history_cursor <= '9007199254740991'::bigint))))`
-- `chat_link_message_detail_check`: `CHECK ((message_detail = ANY (ARRAY['brief', 'full'])))`
 - `chat_link_provider_check`: `CHECK ((provider = ANY (ARRAY['dispact', 'slack', 'teams'])))`
 - `chat_link_record_check`: `CHECK ((((company_id IS NOT NULL) AND (deal_id IS NULL) AND (project_id IS NULL)) OR ((company_id IS NULL) AND ((deal_id IS NOT NULL) OR (project_id IS NOT NULL)))))`
 - `chat_link_status_check`: `CHECK ((status = ANY (ARRAY['active', 'channel_gone', 'identity_needs_review'])))`
-- `chat_link_verbosity_check`: `CHECK ((verbosity = ANY (ARRAY['everything', 'important', 'milestones', 'silent'])))`
+- `chat_link_verbosity_check`: `CHECK ((verbosity = ANY (ARRAY['everything', 'important', 'silent'])))`
 - `chat_link_version_js_safe`: `CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))`
 
 **Indexes**
@@ -168,8 +166,8 @@ The 11 tables owned by `chatlinks`, as the migrations build them. [Back to the e
 
 **Triggers**
 
-- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "message_detail": 120, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"message_detail":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')`
-- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "message_detail": 120, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"message_detail":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')`
+- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')`
+- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')`
 - `trg_chat_link_updated`: `BEFORE UPDATE FOR EACH ROW WHEN (((to_jsonb(old.*) - ARRAY['history_cursor', 'history_synced_at', 'card_message_id', 'card_fingerprint', 'native_cursor', 'native_scan_started_at', 'native_coverage_at', 'native_scan_error', 'last_post_error', 'native_refresh_at']) IS DISTINCT FROM (to_jsonb(new.*) - ARRAY['history_cursor', 'history_synced_at', 'card_message_id', 'card_fingerprint', 'native_cursor', 'native_scan_started_at', 'native_coverage_at', 'native_scan_error', 'last_post_error', 'native_refresh_at']))) EXECUTE FUNCTION set_updated_at_bump_version()`
 
 ## chat_member_grant
@@ -256,7 +254,7 @@ The 11 tables owned by `chatlinks`, as the migrations build them. [Back to the e
 
 ## chat_post_item
 
-15 columns · primary key `(id)` · referenced by 0 foreign keys
+14 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -267,7 +265,6 @@ The 11 tables owned by `chatlinks`, as the migrations build them. [Back to the e
 | `event_type` | `text` | yes |  |
 | `last_error` | `text` |  |  |
 | `link_id` | `uuid` | yes | Points at `chat_link.id`. |
-| `message_detail` | `text` |  | One of `legacy`, `brief`, `full`. |
 | `message_id` | `text` |  |  |
 | `post_id` | `uuid` |  |  |
 | `posted_at` | `timestamp with time zone` |  |  |
@@ -284,7 +281,6 @@ The 11 tables owned by `chatlinks`, as the migrations build them. [Back to the e
 
 **Rules**
 
-- `chat_post_item_message_detail_check`: `CHECK ((message_detail = ANY (ARRAY['legacy', 'brief', 'full'])))`
 - `chat_post_item_posted_check`: `CHECK (((posted_at IS NULL) OR (post_id IS NOT NULL)))`
 
 **Indexes**
@@ -297,8 +293,8 @@ The 11 tables owned by `chatlinks`, as the migrations build them. [Back to the e
 
 **Triggers**
 
-- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"event_type": 20000, "last_error": 120, "message_id": 500, "message_detail": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_detail":120,"message_id":500}')`
-- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"event_type": 20000, "last_error": 120, "message_id": 500, "message_detail": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_detail":120,"message_id":500}')`
+- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"event_type": 20000, "last_error": 120, "message_id": 500}')) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_id":500}')`
+- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"event_type": 20000, "last_error": 120, "message_id": 500}')) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_id":500}')`
 
 ## chat_root
 

@@ -15,12 +15,13 @@ package gates
 
 import (
 	"go/ast"
-	"go/parser"
 	"go/token"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
 // selectToAttachment spans from a `SELECT` to the first `FROM attachment` after it.
@@ -46,8 +47,8 @@ func TestEveryAttachmentKeyReaderTestsBytesWithheld(t *testing.T) {
 	t.Parallel()
 	var seen int
 	for _, root := range []string{"internal", "../extensions"} {
-		for path, src := range goSourcesUnder(t, root) {
-			file, err := parser.ParseFile(token.NewFileSet(), path, src, parser.SkipObjectResolution)
+		for path := range goSourcesUnder(t, root) {
+			file, err := gatekit.ParseFile(path, 0)
 			if err != nil {
 				t.Fatalf("parsing %s: %v", path, err)
 			}

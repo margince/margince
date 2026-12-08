@@ -73,11 +73,11 @@ const (
 // its place.
 func readFiscalSource(t *testing.T, path string) string {
 	t.Helper()
-	body, err := gatekit.ReadFile(path)
+	body, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	return blankComments(string(body))
+	return blankComments(body)
 }
 
 // blankComments replaces every // and /* */ comment with spaces, preserving

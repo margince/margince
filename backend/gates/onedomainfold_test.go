@@ -73,13 +73,13 @@ func TestOnlyMailIdentitySpellsTheCorrespondenceLockKey(t *testing.T) {
 			if walkErr != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") {
 				return walkErr
 			}
-			source, readErr := gatekit.ReadFile(path) // #nosec G304 -- a *.go path from the trusted source tree
+			source, readErr := gatekit.ReadText(path) // #nosec G304 -- a *.go path from the trusted source tree
 			if readErr != nil {
 				return readErr
 			}
 			judged++
 			rel := filepath.ToSlash(path)
-			if !strings.Contains(string(source), call) {
+			if !strings.Contains(source, call) {
 				return nil
 			}
 			if rel == lockKeyOwner {
@@ -227,12 +227,12 @@ func TestOnlyOwndomainCallsTheKernelDomainParser(t *testing.T) {
 			rel == owner || strings.HasPrefix(rel, "internal/shared/kernel/values/") {
 			return err
 		}
-		src, err := gatekit.ReadFile(path)
+		src, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
 		seen++
-		if strings.Contains(string(src), "values.ParseDomain(") {
+		if strings.Contains(src, "values.ParseDomain(") {
 			t.Errorf("%s calls values.ParseDomain: use owndomain.ParseDomain, which stores the punycode form", rel)
 		}
 		return nil

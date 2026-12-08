@@ -11,10 +11,23 @@
 # `defaults.run.working-directory` does NOT inherit from a calling workflow, so
 # it is restated below. Without it every step would run from the repository root
 # and the Go jobs would fail to find their module.
+#
+# The binaries the shards run come from _lane-integration-build.yml, which the
+# caller runs first and names in `binaries`.
 name: _lane-integration
 
 on:
   workflow_call:
+    inputs:
+      binaries:
+        description: The artifact of _lane-integration-build.yml. A re-run may pass it empty; the shards then take the newest build of the run.
+        type: string
+        required: false
+        default: ''
+      build-result:
+        description: The result of the caller's integration-build job. The fan-in fails on any other than success.
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -32,114 +45,8 @@ env:
   # The test order of the run, as ci.yml states it; a called workflow reads the
   # caller's run number.
   TEST_SHUFFLE_SEED: ${{ github.run_number }}
-  # How the build packs the test binaries and the shards unpack them. The
-  # binaries share most of their code, and a 1 GB window finds it in an earlier
-  # binary: the pack is about 0.6 GB in place of 1.05 GB at the default window.
-  # The unpack needs the same window, so both sides read this one value.
-  LANE_BIN_ZSTD: zstd -T0 --long=30
 
 jobs:
-  # The lane's one compile. A shard's slice is per-TEST, so every shard runs
-  # nearly every package, and each used to compile and link nearly the whole
-  # lane itself. This job builds every package's covered test binary once, with
-  # the flags the shards ran (scripts/test-integration-parallel.sh,
-  # INTEGRATION_BUILD_OUT), and the shards run those binaries.
-  integration-build:
-    name: integration build
-    timeout-minutes: 30
-    outputs:
-      artifact: ${{ steps.artifact.outputs.name }}
-    # The compile scales with cores (`go test` and `zstd -T0` take them all), so
-    # a larger runner is one repository variable away. A label no runner has
-    # queues the job for up to 24 hours, which timeout-minutes does not bound.
-    runs-on: ${{ vars.INTEGRATION_BUILD_RUNNER || 'ubuntu-latest' }}
-    permissions:
-      contents: read
-    steps:
-      # The shards run these binaries on x64 `ubuntu-latest`, so a label that
-      # names another platform must fail here and not in every shard.
-      - name: The runner is the shards' platform
-        working-directory: .
-        run: |
-          [[ "$RUNNER_OS/$RUNNER_ARCH" == Linux/X64 ]] && exit 0
-          echo "INTEGRATION_BUILD_RUNNER must name a Linux x64 runner; this one is $RUNNER_OS/$RUNNER_ARCH."
-          exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: backend/go.mod
-          cache: false
-      - name: Restore the Go module cache
-        uses: ./.github/actions/go-module-cache
-      # The `integration` flavour, which cache-warm.yml writes on `main` by
-      # running one shard from source.
-      - name: Restore the Go build cache
-        uses: ./.github/actions/go-build-cache
-        with:
-          flavor: integration
-      - name: Compile every integration test binary
-        env:
-          INTEGRATION_BUILD_OUT: ${{ runner.temp }}/integration-bin
-        run: make test-integration
-      # The test durations the shards split by: the newest entry the
-      # `integration-timing` job of cache-warm.yml saved on main. The key never
-      # matches, so the restore takes the newest entry by prefix.
-      - name: Restore the measured test durations
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/integration-test-timing.txt
-          key: integration-test-timing-${{ github.run_id }}
-          restore-keys: integration-test-timing-
-      # Chosen once and packed with the binaries, so every shard of the run
-      # deals from the same file; the fan-in checks that they did. With no cache
-      # entry, the committed file stands in.
-      - name: Add the test durations to the binaries
-        run: |
-          timing="$RUNNER_TEMP/integration-test-timing.txt"
-          if [[ -s "$timing" ]]; then
-            echo "The shards split by the cached test durations ($(grep -vc '^#' "$timing") lines)."
-          else
-            timing="$GITHUB_WORKSPACE/scripts/integration-test-timing.txt"
-            echo "No cached test durations: the shards split by the committed scripts/integration-test-timing.txt."
-          fi
-          cp "$timing" "$RUNNER_TEMP/integration-bin/test-timing.txt"
-      # The shards share one queue of parts in the cache service
-      # (scripts/lib-shardqueue.sh). Asked once here and packed with the
-      # binaries, so every shard of the run works the same way; a run that may
-      # not write caches gets the fixed split.
-      - name: Expose the results service to the next steps
-        uses: ./.github/actions/results-service-env
-      - name: Choose how the shards share the lane
-        env:
-          QUEUE_PREFIX: shard-queue-${{ github.run_id }}-${{ github.run_attempt }}
-        run: |
-          mode="$("$GITHUB_WORKSPACE/scripts/shard-queue-mode.sh" "$QUEUE_PREFIX")"
-          printf 'mode=%s\nattempt=%s\n' "$mode" "$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/integration-bin/shard-queue.txt"
-          echo "The shards share the lane by: $mode"
-      # A tarball because an artifact keeps no file mode, and a binary without
-      # its execute bit fails every slot. The binaries come to about 3.2 GB;
-      # the upload stores the pack as it is, since a second compression buys
-      # nothing.
-      - name: Pack the test binaries
-        run: tar -I "$LANE_BIN_ZSTD" -cf "$RUNNER_TEMP/integration-bin.tar.zst" -C "$RUNNER_TEMP/integration-bin" .
-      # Not named `integration-*`: the fan-in downloads that pattern and has no
-      # use for the binaries. The attempt is in the name because a run lists
-      # the artifacts of all its attempts, and a shard runs only its own
-      # attempt's binaries unless this attempt does not build.
-      - name: Name this attempt's artifact
-        id: artifact
-        run: echo "name=test-binaries-integration-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-      - name: Upload the test binaries
-        uses: ./.github/actions/upload-artifact-retried
-        with:
-          name: ${{ steps.artifact.outputs.name }}
-          path: ${{ runner.temp }}/integration-bin.tar.zst
-          compression-level: '0'
-          if-no-files-found: error
-          retention-days: 1
-
   # Sharded across independent runners. One runner already fans packages out
   # onto per-package clone DBs, but the heaviest package (compose/integration,
   # minutes of serial tests) floors any package-level split — so the lane is cut
@@ -151,7 +58,6 @@ jobs:
   # the caller's Sonar job merges their pods into one coverage profile.
   integration-shards:
     name: integration shard (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: integration-build
     timeout-minutes: 25
     runs-on: ubuntu-latest
     permissions:
@@ -213,7 +119,7 @@ jobs:
         id: binaries
         working-directory: .
         env:
-          BUILT_ARTIFACT: ${{ needs.integration-build.outputs.artifact }}
+          BUILT_ARTIFACT: ${{ inputs.binaries }}
         run: |
           name="$(scripts/resolve-lane-binaries.sh)"
           echo "name=$name" >> "$GITHUB_OUTPUT"
@@ -229,6 +135,7 @@ jobs:
       - name: Unpack the test binaries
         run: |
           mkdir -p "$RUNNER_TEMP/integration-bin"
+          source "$GITHUB_WORKSPACE/scripts/lib-lanebinaries.sh"
           tar -I "$LANE_BIN_ZSTD" -xf "$RUNNER_TEMP/integration-bin.tar.zst" -C "$RUNNER_TEMP/integration-bin"
           test -x "$RUNNER_TEMP/integration-bin/migrate"
           echo "MARGINCE_MIGRATE_BIN=$RUNNER_TEMP/integration-bin/migrate" >> "$GITHUB_ENV"
@@ -330,7 +237,7 @@ jobs:
       # failed one. That is why the probe on the step above writes to stdout
       # instead: those runs are read from the log, not from an artifact.
       #
-      # A shard that stopped before its tests, as when the build failed, has no
+      # A shard that stopped before its tests, as when its artifact was gone, has no
       # directory, and an upload would add a second error to the one it gave.
       # Postgres logs each slow plan and each statement the timeout cancelled;
       # the shard log alone cannot show either.
@@ -362,7 +269,7 @@ jobs:
   integration:
     name: integration (isolation + erasure + HTTP e2e)
     timeout-minutes: 20
-    needs: [integration-build, integration-shards]
+    needs: [integration-shards]
     # always(), and not !cancelled(): the latter is false for every job once a
     # run is cancelled, so cancelling mid-lane would have skipped this check and
     # greened it. The assertion below sees `cancelled` and fails on it.
@@ -374,13 +281,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The build first: when it fails the shards stop without tests, and
-      # "shards: failure" would name the wrong job. The shards are checked after
-      # the reconcile, which names the tests a red or lost shard took.
+      # The build first. On a re-run, shards can pass on an earlier attempt's
+      # binaries while this attempt's build failed, and the lane must not be green.
       - name: The build is green
         working-directory: .
         env:
-          BUILD_RESULT: ${{ needs.integration-build.result }}
+          BUILD_RESULT: ${{ inputs.build-result }}
         run: '[ "$BUILD_RESULT" = "success" ] || { echo "integration build: $BUILD_RESULT"; exit 1; }'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:

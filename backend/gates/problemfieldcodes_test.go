@@ -17,7 +17,7 @@ import (
 // Field codes travel inside details.errors and have their own server census.
 func emittedFieldCodes(t *testing.T) map[string]string {
 	t.Helper()
-	c := newEmittedCensus(t, readGoUnits(t, "internal"))
+	c := censusOver(t, internalEmittedIndex(t))
 	c.fieldCodes = true
 	c.readPluralFieldSources()
 	for name := range fieldCodeCarriers {
@@ -86,7 +86,7 @@ func (r *problemFileReader) fieldProblemContext(open int) (statusRead, bool) {
 }
 
 func (r *problemFileReader) holdsMember(open int, key string, value int) bool {
-	for _, entry := range r.tree.entries(open) {
+	for entry := range r.tree.eachEntry(open) {
 		if entry.key == key && entry.value.from <= value && value < entry.value.to {
 			return true
 		}

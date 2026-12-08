@@ -117,6 +117,13 @@ func (s *Store) reconcileInvitation(ctx context.Context, observed invitationRow,
 		if _, err := tx.Exec(ctx, `UPDATE meeting_invitation SET appointment=`+args.add(row.Appointment)+`,status=`+args.add(row.Status)+`,version=`+args.add(row.Version)+`,next_attempt_at=`+args.add(s.now().Add(15*time.Minute))+`,updated_at=now() WHERE activity_id=`+args.add(row.ID), args...); err != nil {
 			return err
 		}
-		return auditInvitation(ctx, tx, &before, row)
+		if err := auditInvitation(ctx, tx, &before, row); err != nil {
+			return err
+		}
+		change := GuestMoved
+		if state.Canceled {
+			change = GuestCanceled
+		}
+		return s.keepFirstMeetingPrepTx(ctx, tx, row, change)
 	})
 }

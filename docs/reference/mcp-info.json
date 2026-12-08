@@ -13963,14 +13963,6 @@
                 "format": "int64",
                 "type": "integer"
               },
-              "message_detail": {
-                "enum": [
-                  "brief",
-                  "full"
-                ],
-                "type": "string",
-                "x-extensible-enum": true
-              },
               "save_channel_updates": {
                 "type": "boolean"
               },
@@ -13978,11 +13970,10 @@
                 "type": "boolean"
               },
               "verbosity": {
-                "description": "How much Margince posts into a linked channel.",
+                "description": "How much Margince posts into a linked channel. `everything` is All updates.",
                 "enum": [
                   "everything",
                   "important",
-                  "milestones",
                   "silent"
                 ],
                 "type": "string",
@@ -30185,11 +30176,10 @@
                 "type": "boolean"
               },
               "verbosity": {
-                "description": "How much Margince posts into a linked channel.",
+                "description": "How much Margince posts into a linked channel. `everything` is All updates.",
                 "enum": [
                   "everything",
                   "important",
-                  "milestones",
                   "silent"
                 ],
                 "type": "string",

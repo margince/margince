@@ -2704,6 +2704,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.capture_part_slim_worker": "Bereinigung des E-Mail-Speichers",
   "systemJob.business_chat_reply": "Aufgabe für eine Kundennachricht",
   "systemJob.chat_clarification": "Frage zu weitergeleiteten Nachrichten",
+  "systemJob.channel_credential_reap": "Bereinigung von Chat-Zugangsdaten",
   "systemJob.capture_trace_sweep": "Bereinigung der E-Mail-Spuren",
   "systemJob.capture_which_deal": "Deal-Frage aus E-Mail",
   "systemJob.close_date": "Prüfung der Abschlussdaten",
@@ -2730,6 +2731,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Lesen des Schalters für die KI-Tool-Prüfung",
   "systemJob.client_registration_read": "Lesen der Registrierung von KI-Tools",
   "systemJob.erasure_replay": "Erneute Löschung nach einer Wiederherstellung",
+  "systemJob.first_meeting_prep":
+    "Verschieben der Vorbereitungsaufgabe für ein erstes Treffen",
   "systemJob.privacy_review": "Datenschutzprüfung nach einer Löschung",
   "systemJob.extension_inventory": "Bestandsaufnahme der Erweiterungen",
   "systemJob.extension_privacy": "Datenschutzprüfung der Erweiterungen",
@@ -9618,6 +9621,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Aufgabe gehört zu einer Website-Anfrage.",
   "tasks.origin.lead_for_contact":
     "Erstellt, weil für diesen Kontakt ein neuer Lead eingegangen ist. Es wurde kein Lead erstellt; die Aufgabe nennt, was eingegangen ist und woher.",
+  "tasks.origin.first_meeting_prep":
+    "Erstellt, weil ein Gast über eine Buchungsseite ein erstes Treffen gebucht hat: In Margince ist kein früheres, noch gültiges Treffen mit ihm erfasst. Informiere dich vor Beginn über ihn. Wird der Termin verschoben, wandert diese Aufgabe mit, solange sie offen ist, und eine Absage schließt sie.",
   "tasks.origin.lead_replied":
     "Erstellt, weil dieser Lead geschrieben oder einen Termin gebucht hat. Eine Antwort wandelt niemanden um: Qualifiziere den Lead, wenn er so weit ist.",
   "tasks.origin.assurance":
@@ -9652,7 +9657,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.sectionForecast": "Prognose",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Überblick",
-  "analytics.overview.views": "Ansicht im Überblick",
   "analytics.overview.sales": "Vertriebsüberblick",
   "analytics.overview.prospecting": "Meine Akquise",
   "analytics.overview.readings": "Wichtigste Kennzahlen",
@@ -9757,6 +9761,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.doNext.open": "Öffnen",
   "analytics.doNext.openNamed": "{title} öffnen",
   "analytics.overview.team": "Team-Akquise",
+  "analytics.overview.views": "Ansicht im Überblick",
   "analytics.team.chooseTeam": "Wähle ein Team",
   "analytics.team.chooseTeamBody":
     "Die Team-Akquise zeigt ein Team oder das ganze Unternehmen. Wähle eines oben im Bereich; die Arbeit eines Mitglieds steht unter Meine Akquise.",
@@ -14400,7 +14405,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botStopped":
     "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft.",
   "connectors.tgbiz.approveAgain":
-    "Telegram hat diese Verknüpfung erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
+    "Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
+  "connectors.tgbiz.changedOn":
+    "Wartet seit {date} erneut auf Freigabe: Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
+  "connectors.tgbiz.changedHeld_one":
+    "Wartet seit {date} erneut auf Freigabe: Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Seitdem wurde {count} neue Nachricht nicht gespeichert. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
+  "connectors.tgbiz.changedHeld_other":
+    "Wartet seit {date} erneut auf Freigabe: Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Seitdem wurden {count} neue Nachrichten nicht gespeichert. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
   "connectors.tgbiz.offReason":
     "Diese Verknüpfung wurde in Telegram ausgeschaltet. Es wird nichts Neues erfasst. Wird der Bot erneut verknüpft, wartet das Konto wieder auf Freigabe.",
   "connectors.tgbiz.approve": "Freigeben",
@@ -14645,10 +14656,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.verbosityHint":
     "Die Karte im Kanal bleibt auf jeder Stufe aktuell.",
   "channelLink.verbosityFailed": "Einstellung nicht gespeichert",
-  "channelLink.verbosity.everything": "Alles",
+  "channelLink.verbosity.everything": "Alle Änderungen",
   "channelLink.verbosity.important": "Wichtige Änderungen",
-  "channelLink.verbosity.milestones": "Nur Meilensteine",
-  "channelLink.verbosity.silent": "Nur Übersichtskarte",
+  "channelLink.verbosity.silent": "Keine Beiträge (nur Übersichtskarte)",
   "channelLink.open": "{name} im Team-Chat öffnen",
   "channelLink.copy": "Kanallink kopieren",
   "channelLink.copied": "Kanallink kopiert",
@@ -15535,6 +15545,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zu viele falsche Passwörter. Warte eine Minute und versuche es dann erneut.",
   "mfa.passwordHint":
     "Dein Margince-Passwort, nicht das von Google oder Microsoft.",
+  "reauth.title": "Bestätige, dass du es bist",
+  "reauth.body":
+    "Dafür braucht es eine frische Anmeldung. Bestätige, dass du es bist, dann sendet Margince deine Anfrage erneut.",
+  "reauth.confirm": "Identität bestätigen",
+  "reauth.useCode": "Code aus der App verwenden",
+  "reauth.usePassword": "Passwort verwenden",
+  "reauth.providerHint":
+    "Mit Google oder Microsoft angemeldet und kein Margince-Passwort? Melde dich ab, melde dich erneut an und wiederhole dann die Änderung.",
   "mfa.confirmFailedTitle": "Zweistufige Anmeldung nicht eingeschaltet",
   "mfa.onTitle": "Zweistufige Anmeldung an",
   "mfa.onBody": "Alle anderen Geräte wurden abgemeldet.",
@@ -16242,6 +16260,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nach einem Termin ein Follow-up entwerfen",
   "auto.template.post_meeting_recap.description":
     "Entwirft ein Follow-up, sobald ein Kundentermin stattgefunden hat und brauchbare Notizen vorliegen. Der Entwurf wartet auf ein Teammitglied und wird von der Regel nie gesendet.",
+  "auto.template.chat_conversation.name": "Neue Chat-Gespräche verteilen",
+  "auto.template.chat_conversation.description":
+    "Gibt jedes neue Gespräch eines geschäftlichen Messaging-Kontos mit Fälligkeit an jemanden aus dem Leserkreis, der es übernehmen kann. Ein Gespräch, das niemand übernehmen kann, bleibt nicht zugewiesen und ohne Fälligkeit. Einrichten über die Zeile des Kontos.",
+  "auto.param.chatAccount": "Messaging-Konto",
   "auto.template.website_inquiry.name": "Website-Anfragen bearbeiten",
   "auto.template.website_inquiry.description":
     "Leitet angenommene Website-Anfragen weiter und gibt einem Teammitglied für jede Anfrage eine Aufgabe zur Antwort.",
@@ -20453,6 +20475,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
     "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung.",
+  "notifications.class.meeting_booking.label":
+    "Buchungen über Buchungsseiten und Team-Links",
+  "notifications.class.meeting_booking.help":
+    "Ein Gast hat einen Termin mit dir gebucht, verschoben oder abgesagt.",
   "webForms.field.consentRequired":
     "Einwilligung verlangen, bevor eine Sendung angenommen wird",
   "webForms.field.consentWording": "Einwilligungstext",
@@ -20585,6 +20611,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "inquiry.pausedConversionWarning":
     "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Mit „Pausiert speichern“ bleibt der Plan aus: Neue Anfragen erhalten erst nach dem Einschalten automatisch eine Aufgabe.",
   "inquiry.savePaused": "Pausiert speichern",
+  "chatplan.menu": "Gesprächsbearbeitung",
+  "chatplan.defaultName": "Gesprächsbearbeitung · {name}",
+  "chatplan.mode": "Wer bearbeitet neue Gespräche?",
+  "chatplan.keepOwner":
+    "Wer für einen Kunden verantwortlich ist, dieses Konto liest und die Aufgabe übernehmen kann, behält die Gespräche. Für einen Kunden ohne Verantwortliche wird das gewählte Mitglied verantwortlich, wenn es die Aufgabe bekommt.",
+  "chatplan.coordinatorHint":
+    "Bekommt die Antwortaufgabe, wenn weder die Verantwortliche des Kunden noch ein gewähltes Teammitglied sie übernehmen kann. Kann auch die Koordination sie nicht übernehmen, bleibt sie nicht zugewiesen.",
+  "chatplan.dueDays": "Kalendertage nach der Nachricht",
+  "chatplan.readersOnly":
+    "Nur Mitglieder des Leserkreises {team} sind wählbar.",
+  "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":
     "Bestehende Anfragen bleiben unverändert. Dies gilt für künftig angenommene Einsendungen.",
@@ -25948,9 +25985,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.onlyType": "Nur angezeigt: {finding}.",
   "review.showAll": "Alle Befunde zeigen",
   "review.readOnly": "Nur lesen",
-  "analytics.hero.attainment":
-    "Gewonnener Umsatz im Vergleich zum Quartalsziel",
-  "analytics.hero.attained": "{percent} % des Ziels von {target}",
   "analytics.hero.remaining": "Noch {amount} zu gewinnen",
   "analytics.hero.shortfall": "Erwartete Lücke {amount}",
   "analytics.hero.surplus": "Erwarteter Überschuss {amount}",
@@ -25965,9 +25999,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.trajectory.projection": "{amount} erwartet",
   "analytics.trajectory.range": "Modellierter Abschluss",
   "analytics.trajectory.pace": "Gleichmäßiges Tempo",
+  "analytics.overview.chartTabs": "Diagramme",
+  "analytics.lead.share": "{percent}\u00a0% vom Ziel",
+  "analytics.lead.meter":
+    "{won} gewonnen und {landing} mit {basis}, vom Ziel {target}",
+  "analytics.lead.meterUnknown":
+    "{won} gewonnen und {landing} erwartet, vom Ziel {target}",
   "analytics.hero.chart.won": "Gewonnener Umsatz im Zeitraum",
-  "analytics.hero.chart.forecast": "Wo das Quartal enden kann",
-  "analytics.hero.chart.range": "Modelliertes Quartalsende",
   "analytics.hero.key.won": "Gewonnener Umsatz",
   "analytics.hero.key.goal": "Ziel",
   "analytics.hero.openForecast": "Prognose öffnen",
@@ -26013,9 +26051,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chipCountry": "Land: {name}",
   "analytics.overview.chipIndustry": "Branche: {name}",
   "analytics.overview.chipBasis": "Wert: {basis}",
-  "analytics.overview.profileCompany": "Unternehmensumsatz",
-  "analytics.overview.profileTeam": "Teamumsatz",
-  "analytics.overview.profileSeller": "Umsatz eines Teammitglieds",
   "analytics.overview.profileProduct": "Produktumsatz",
   "analytics.overview.removeFilter": "{filter} entfernen",
   "analytics.intervention.scope":
@@ -26872,8 +26907,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.externalMember": "Externes Konto",
   "messenger.inactiveMember": "Inaktives Konto",
   "messenger.accountMenu": "Nachrichtenkonto",
-  "channelLink.detailBrief": "Kurz",
-  "channelLink.detailFull": "Vollständig",
   "channelLink.coverageThrough": "Kanal geprüft bis {at}.",
   "channelLink.syncDetails": "Details zur Synchronisierung",
   "channelLink.notificationsDelayed": "Kanalaktualisierungen verzögert",
@@ -26943,7 +26976,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelPreview.channel": "Aktualisierungen erscheinen in diesem Kanal.",
   "channelPreview.audience": "Wer das jetzt lesen kann",
   "channelPreview.settings":
-    "Häufigkeit: {frequency}. Nachrichtendetails: {detail}.",
+    "Beiträge: {frequency}. Eine E-Mail oder WhatsApp-Nachricht wird nur als kurze Zusammenfassung mit einem Link zu ihrem Eintrag im Verlauf gepostet.",
   "channelPreview.overview": "Aktuelle Übersichtskarte",
   "channelPreview.updates": "Beiträge zum Veröffentlichen",
   "channelPreview.noUpdates":

@@ -156,7 +156,7 @@ func (h Handlers) SetChannelVerbosity(w http.ResponseWriter, r *http.Request, ki
 		httperr.Write(w, r, err)
 		return
 	}
-	state, err := h.store.SetSyncOptions(r.Context(), string(kind), ids.UUID(id), SyncOptions{ExpectedLink: (*ids.UUID)(req.ExpectedLinkId), ExpectedVersion: req.ExpectedVersion, Verbosity: (*string)(req.Verbosity), Read: req.SaveChannelUpdates, Post: req.SendCrmUpdates, MessageDetail: (*string)(req.MessageDetail), Root: req.RootId})
+	state, err := h.store.SetSyncOptions(r.Context(), string(kind), ids.UUID(id), SyncOptions{ExpectedLink: (*ids.UUID)(req.ExpectedLinkId), ExpectedVersion: req.ExpectedVersion, Verbosity: (*string)(req.Verbosity), Read: req.SaveChannelUpdates, Post: req.SendCrmUpdates, Root: req.RootId})
 	if err != nil {
 		writeErr(w, r, err)
 		return
@@ -210,7 +210,6 @@ func wireState(s State) crmcontracts.ChannelLinkState {
 }
 
 func wireLink(l Link, address, workspace string) crmcontracts.ChannelLink {
-	detail := crmcontracts.ChannelMessageDetail(l.MessageDetail)
 	sourceURL := ProviderChannelURL(l.Provider, workspace, address, l.ChannelSlug)
 	if l.Provider == ProviderDispact && !l.NativeIdentity {
 		sourceURL = ChannelURL(address, l.ChannelSlug)
@@ -226,7 +225,6 @@ func wireLink(l Link, address, workspace string) crmcontracts.ChannelLink {
 		RootId:             optionalRoot(l.RootID),
 		CanSendCrmUpdates:  new(l.PostSupported),
 		Verbosity:          crmcontracts.ChannelVerbosity(l.Verbosity),
-		MessageDetail:      &detail,
 		Status:             crmcontracts.ChannelLinkStatus(l.Status),
 		CompanyId:          (*openapi_types.UUID)(l.CompanyID),
 		SaveChannelUpdates: new(!l.ReadDisabled), SendCrmUpdates: new(!l.PostDisabled),

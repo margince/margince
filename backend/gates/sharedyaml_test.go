@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -45,11 +46,13 @@ var yamlParses struct {
 }
 
 // unmarshalYAML answers what yaml.Unmarshal answers. A large document is parsed
-// once and each call decodes the held tree into its own value.
+// once, and each call decodes the held tree into its own value. A yaml.Node
+// gets its own copy of the tree.
 //
 //craft:ignore naked-any it takes what yaml.Unmarshal takes, so every call site keeps its own typed value
 func unmarshalYAML(raw []byte, out any) error {
-	if len(raw) < sharedYAMLMinSize || !decodesWithoutNodes(reflect.TypeOf(out)) {
+	root, wantsTree := out.(*yaml.Node)
+	if len(raw) < sharedYAMLMinSize || !wantsTree && !decodesWithoutNodes(reflect.TypeOf(out)) {
 		return yaml.Unmarshal(raw, out)
 	}
 	held := heldYAML(raw)
@@ -60,7 +63,35 @@ func unmarshalYAML(raw []byte, out any) error {
 	if held.doc.IsZero() {
 		return nil // no document: yaml.Unmarshal leaves out as it was
 	}
+	if wantsTree {
+		*root = *cloneYAMLNode(&held.doc, map[*yaml.Node]*yaml.Node{})
+		return nil
+	}
 	return held.doc.Decode(out)
+}
+
+// cloneYAMLNode copies node and every node under it, so a caller may change
+// its tree. An alias points at the copy of its anchor, as in a parse of its own.
+func cloneYAMLNode(node *yaml.Node, anchors map[*yaml.Node]*yaml.Node) *yaml.Node {
+	if node == nil {
+		return nil
+	}
+	if copied, ok := anchors[node]; ok {
+		return copied
+	}
+	copied := new(yaml.Node)
+	*copied = *node
+	if node.Anchor != "" {
+		anchors[node] = copied
+	}
+	if node.Content != nil {
+		copied.Content = make([]*yaml.Node, len(node.Content))
+		for i, child := range node.Content {
+			copied.Content[i] = cloneYAMLNode(child, anchors)
+		}
+	}
+	copied.Alias = cloneYAMLNode(node.Alias, anchors)
+	return copied
 }
 
 func heldYAML(raw []byte) *yamlParse {
@@ -133,6 +164,8 @@ var directYAMLDecodes = gatekit.Waive(map[string]string{
 	"gates/openchannelinboundschema_test.go:readOpenAPIDoc": "is in the external test package, which cannot call " +
 		"unmarshalYAML, and decodes one small extension contract",
 	"gates/sharedyaml_test.go:TestASharedDecodeAnswersWhatADirectDecodeAnswers": "compares the shared parse " +
+		"against yaml.Unmarshal itself",
+	"gates/sharedyaml_test.go:TestASharedTreeIsACopyOfWhatADirectParseBuilds": "compares the shared tree " +
 		"against yaml.Unmarshal itself",
 })
 
@@ -219,6 +252,37 @@ func TestASharedDecodeAnswersWhatADirectDecodeAnswers(t *testing.T) {
 	delete(first.Paths, firstKey(first.Paths))
 	if reflect.DeepEqual(first, second) {
 		t.Fatal("two decodes from the held tree share their maps, so one reader's change reaches the next")
+	}
+}
+
+// A yaml.Node read through the shared parse is the tree a parse of its own
+// builds, aliases included. A change to one copy reaches no other.
+func TestASharedTreeIsACopyOfWhatADirectParseBuilds(t *testing.T) {
+	t.Parallel()
+	raw := []byte(readFile(t, filepath.Join("api", "crm.yaml")))
+	var direct, first, second yaml.Node
+	if err := yaml.Unmarshal(raw, &direct); err != nil {
+		t.Fatalf("parsing api/crm.yaml: %v", err)
+	}
+	for _, out := range []*yaml.Node{&first, &second} {
+		if err := unmarshalYAML(raw, out); err != nil {
+			t.Fatalf("parsing api/crm.yaml through the shared parse: %v", err)
+		}
+	}
+	if !reflect.DeepEqual(&direct, &first) {
+		t.Fatal("a tree from the shared parse differs from yaml.Unmarshal of the same text")
+	}
+	first.Content[0].Content[0].Value += " changed"
+	if !reflect.DeepEqual(&direct, &second) {
+		t.Fatal("two trees from the shared parse share their nodes, so one reader's change reaches the next")
+	}
+	anchored := yaml.Node{}
+	if err := unmarshalYAML([]byte("a: &x {k: v}\nb: *x\n"+strings.Repeat("#\n", sharedYAMLMinSize)), &anchored); err != nil {
+		t.Fatal(err)
+	}
+	mapping := anchored.Content[0]
+	if mapping.Content[3].Alias != mapping.Content[1] {
+		t.Error("an alias in a shared tree does not point at its own anchor's copy")
 	}
 }
 

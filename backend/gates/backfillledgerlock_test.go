@@ -79,11 +79,11 @@ func functionsWritingTheBackfillLedger(t *testing.T) map[string]string {
 		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		raw, err := gatekit.ReadFile(path)
+		raw, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
-		source := string(raw)
+		source := raw
 		// Cheap skip before parsing: most of the tree never names this table.
 		if !strings.Contains(source, ledgerTable) {
 			return nil

@@ -169,10 +169,9 @@
   border-block-end: 2px solid transparent;
   background: none;
   font-family: var(--fontFamilyBody);
-  /* Medium, the weight of text inside a component and of anything that may sit
-     beside a line icon: a tab carries a count and a mark on the same line, and
-     the stroke of the glyph and the stroke of the letter should match. */
-  font-weight: var(--fontWeightMedium);
+  /* Regular, so the tab a reader is on is the one word in the row set heavier:
+     ten medium labels read as ten equal claims on the eye. */
+  font-weight: var(--fontWeightRegular);
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -213,6 +212,7 @@
    filter pill is neutral: it says where the reader is, not what to press. */
 .recordtabs-tab[aria-pressed="true"] {
   color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
   border-block-end-color: var(--textPrimary);
 }
 
@@ -222,6 +222,7 @@
    answers nothing is a promise the strip cannot keep. */
 .recordtabs-tab[aria-current="page"] {
   color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
   border-block-end-color: var(--textPrimary);
   cursor: default;
 }
@@ -340,7 +341,6 @@
   box-shadow: none;
   color: inherit;
   font: inherit;
-  font-weight: var(--fontWeightMedium);
 }
 .recordtabs-more .overflow-menu-labelled:hover {
   border-block-end-color: var(--borderStrong);

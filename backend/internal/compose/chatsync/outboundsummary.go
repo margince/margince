@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/chatsummary"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
+	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -25,14 +26,10 @@ func (w *Flusher) outboundSummary(ctx context.Context, link chatlinks.Link, reco
 		return "", errIncompleteActivityBody
 	}
 	body := strings.TrimSpace(source.body)
-	limit := chatsummary.BriefSummaryRunes
-	if link.MessageDetail == chatlinks.MessageDetailFull {
-		limit = chatsummary.MaxSummaryRunes
-	}
-	if utf8.RuneCountInString(body) <= limit {
+	if utf8.RuneCountInString(body) <= chatsummary.BriefSummaryRunes {
 		return body, nil
 	}
-	in := chatsummary.Input{Record: record.kind + " " + record.name, Channel: link.ChannelName, FromCRM: true, Brief: link.MessageDetail == chatlinks.MessageDetailBrief, Messages: []chatsummary.Message{{ID: item.ActivityID.String(), Author: "CRM " + source.kind + " record", At: item.CreatedAt, Text: source.subject + "\n\n" + body}}}
+	in := chatsummary.Input{Record: record.kind + " " + record.name, Channel: link.ChannelName, FromCRM: true, Brief: true, Messages: []chatsummary.Message{{ID: item.ActivityID.String(), Author: "CRM " + source.kind + " record", At: item.CreatedAt, Text: source.subject + "\n\n" + body}}}
 	reply, err := w.askSummary(ctx, in, item, source)
 	if err != nil {
 		return "", err
@@ -207,11 +204,14 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 			return outboundLine{state: lineSkipped, source: source, unfiled: true}, nil
 		}
 	}
-	if postsMaterialEmailsOnly(link, source) {
-		return w.materialLine(ctx, link, record, item, source, audience, budget)
+	if summarizedOnly(source) {
+		return w.summaryLine(ctx, link, record, item, source, audience, budget)
 	}
 	line := chatItemLine(item, source)
 	if item.ActivityID == nil {
+		if line != "" {
+			line += w.changeLink(record, item)
+		}
 		return outboundLine{text: line, state: lineReady}, nil
 	}
 	summary, err := w.outboundSummary(ctx, link, record, item, source)
@@ -224,7 +224,32 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 		}
 		line += "\n" + summary
 	}
-	return outboundLine{text: line, source: source, state: lineReady}, nil
+	return outboundLine{text: line + w.historyLink(record, *item.ActivityID), source: source, state: lineReady}, nil
+}
+
+// historyLink opens the activity's entry in its record's History, or is empty
+// when the installation has no address to link to.
+func (w *Flusher) historyLink(record chatRecord, activity ids.UUID) string {
+	target := mailcopy.Destination(w.Origin, mailcopy.HistoryEntryFragment(record.kind, record.id.String(), activity.String()))
+	if target == "" {
+		return ""
+	}
+	return "\nOpen in History: " + target
+}
+
+// changeLink opens the change a record-change item recorded in its record's
+// History, or is empty for any other item. A deal's change posted into its
+// project's channel has no entry in the project's History, so it gets none.
+func (w *Flusher) changeLink(record chatRecord, item chatlinks.Item) string {
+	audit, _ := item.Detail[detailAudit].(string)
+	if audit == "" || changedKind[item.EventType] != record.kind {
+		return ""
+	}
+	target := mailcopy.Destination(w.Origin, mailcopy.HistoryChangeFragment(record.kind, record.id.String(), audit))
+	if target == "" {
+		return ""
+	}
+	return "\nOpen in History: " + target
 }
 
 // deferSummaryFailure holds one item for a retry. A material email is held even

@@ -2627,6 +2627,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.capture_part_slim_worker": "Dọn dẹp dữ liệu thư đã lưu",
   "systemJob.business_chat_reply": "Việc trả lời tin nhắn doanh nghiệp",
   "systemJob.chat_clarification": "Câu hỏi về tin nhắn chuyển tiếp",
+  "systemJob.channel_credential_reap": "Dọn dẹp thông tin xác thực kênh chat",
   "systemJob.capture_trace_sweep": "Dọn dẹp dấu vết thư",
   "systemJob.capture_which_deal": "Câu hỏi về cơ hội từ thư",
   "systemJob.close_date": "Kiểm tra ngày chốt",
@@ -2653,6 +2654,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Đọc công tắc kiểm tra công cụ AI",
   "systemJob.client_registration_read": "Đọc cách đăng ký công cụ AI",
   "systemJob.erasure_replay": "Xóa lại dữ liệu sau khi khôi phục",
+  "systemJob.first_meeting_prep": "Dời việc chuẩn bị cho cuộc họp đầu tiên",
   "systemJob.privacy_review": "Kiểm tra quyền riêng tư sau khi xóa",
   "systemJob.extension_inventory": "Kiểm kê tiện ích mở rộng",
   "systemJob.extension_privacy": "Kiểm tra quyền riêng tư của tiện ích mở rộng",
@@ -9351,6 +9353,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Việc cần làm này theo dõi một yêu cầu từ trang web.",
   "tasks.origin.lead_for_contact":
     "Việc này được tạo vì có một lead mới cho liên hệ này. Không lead nào được tạo; việc này ghi những gì đã đến và từ đâu.",
+  "tasks.origin.first_meeting_prep":
+    "Việc này được tạo vì một khách đã đặt cuộc họp đầu tiên qua một trang đặt lịch: Margince chưa ghi nhận cuộc họp nào trước đó với họ mà vẫn còn hiệu lực. Hãy tìm hiểu về họ trước khi bắt đầu. Dời cuộc họp sẽ dời việc này khi việc còn mở, và hủy cuộc họp sẽ đóng việc này.",
   "tasks.origin.lead_replied":
     "Việc này được tạo vì lead này đã gửi thư hoặc đặt lịch hẹn. Một câu trả lời không tự chuyển đổi ai: hãy xác nhận lead đủ điều kiện khi họ sẵn sàng.",
   "tasks.origin.assurance":
@@ -9384,7 +9388,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.sectionForecast": "Dự báo",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Tổng quan",
-  "analytics.overview.views": "Chế độ xem tổng quan",
   "analytics.overview.sales": "Tổng kết bán hàng",
   "analytics.overview.prospecting": "Tìm khách của tôi",
   "analytics.overview.readings": "Chỉ số chính",
@@ -9481,6 +9484,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.doNext.open": "Mở",
   "analytics.doNext.openNamed": "Mở {title}",
   "analytics.overview.team": "Tìm khách của nhóm",
+  "analytics.overview.views": "Chế độ xem tổng quan",
   "analytics.team.chooseTeam": "Chọn một nhóm",
   "analytics.team.chooseTeamBody":
     "Tìm khách của nhóm xem một nhóm hoặc cả công ty. Hãy chọn ở phạm vi phía trên; công việc của một thành viên nằm trong Tìm khách của tôi.",
@@ -14012,7 +14016,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botStopped":
     "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động.",
   "connectors.tgbiz.approveAgain":
-    "Telegram đã gửi lại liên kết này: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
+    "Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
+  "connectors.tgbiz.changedOn":
+    "Đang chờ phê duyệt lại từ {date}: Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại tài khoản.",
+  "connectors.tgbiz.changedHeld_one":
+    "Đang chờ phê duyệt lại từ {date}: Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Từ đó, {count} tin nhắn mới không được lưu. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại tài khoản.",
+  "connectors.tgbiz.changedHeld_other":
+    "Đang chờ phê duyệt lại từ {date}: Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Từ đó, {count} tin nhắn mới không được lưu. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại tài khoản.",
   "connectors.tgbiz.offReason":
     "Chủ tài khoản đã tắt liên kết này trong Telegram. Không có gì mới được ghi nhận. Nếu họ liên kết lại bot, tài khoản sẽ lại chờ phê duyệt.",
   "connectors.tgbiz.approve": "Phê duyệt",
@@ -14249,10 +14259,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.verbosity": "Margince đăng những gì",
   "channelLink.verbosityHint": "Ở mọi mức, thẻ trong kênh luôn được cập nhật.",
   "channelLink.verbosityFailed": "Chưa lưu được cài đặt",
-  "channelLink.verbosity.everything": "Mọi thứ",
+  "channelLink.verbosity.everything": "Mọi cập nhật",
   "channelLink.verbosity.important": "Thay đổi quan trọng",
-  "channelLink.verbosity.milestones": "Chỉ các mốc chính",
-  "channelLink.verbosity.silent": "Chỉ thẻ tổng quan",
+  "channelLink.verbosity.silent": "Tắt bài đăng (chỉ thẻ tổng quan)",
   "channelLink.open": "Mở {name} trong chat nhóm",
   "channelLink.copy": "Sao chép liên kết kênh",
   "channelLink.copied": "Đã sao chép liên kết kênh",
@@ -15116,6 +15125,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Sai mật khẩu quá nhiều lần. Chờ một phút rồi thử lại.",
   "mfa.passwordHint":
     "Mật khẩu Margince của bạn, không phải mật khẩu Google hay Microsoft.",
+  "reauth.title": "Xác nhận đó là bạn",
+  "reauth.body":
+    "Việc này cần đăng nhập gần đây. Xác nhận đó là bạn, rồi Margince sẽ gửi lại yêu cầu của bạn.",
+  "reauth.confirm": "Xác nhận danh tính",
+  "reauth.useCode": "Dùng mã từ ứng dụng",
+  "reauth.usePassword": "Dùng mật khẩu",
+  "reauth.providerHint":
+    "Đăng nhập bằng Google hay Microsoft và không có mật khẩu Margince? Đăng xuất, đăng nhập lại, rồi thực hiện lại thay đổi.",
   "mfa.confirmFailedTitle": "Chưa bật đăng nhập hai bước",
   "mfa.onTitle": "Đã bật đăng nhập hai bước",
   "mfa.onBody": "Mọi thiết bị khác đã bị đăng xuất.",
@@ -15787,6 +15804,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "auto.template.post_meeting_recap.name": "Soạn email tiếp theo sau cuộc họp",
   "auto.template.post_meeting_recap.description":
     "Soạn email tiếp theo khi cuộc họp với khách hàng đã diễn ra và có ghi chú dùng được. Bản nháp chờ một đồng nghiệp và quy tắc không bao giờ tự gửi.",
+  "auto.template.chat_conversation.name": "Phân công cuộc trò chuyện mới",
+  "auto.template.chat_conversation.description":
+    "Giao mỗi cuộc trò chuyện mới của tài khoản nhắn tin doanh nghiệp cho một thành viên nhóm đọc có thể nhận, kèm hạn xử lý. Cuộc trò chuyện không ai nhận được sẽ ở hàng chưa giao, không có hạn. Thiết lập từ dòng của tài khoản.",
+  "auto.param.chatAccount": "Tài khoản nhắn tin",
   "auto.template.website_inquiry.name": "Xử lý yêu cầu từ trang web",
   "auto.template.website_inquiry.description":
     "Chuyển các yêu cầu đã tiếp nhận từ trang web và giao cho một đồng nghiệp một việc để trả lời mỗi yêu cầu.",
@@ -19891,6 +19912,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Lead mới từ trang web",
   "notifications.class.website_lead.help":
     "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách.",
+  "notifications.class.meeting_booking.label":
+    "Lượt đặt lịch qua trang đặt lịch và liên kết nhóm",
+  "notifications.class.meeting_booking.help":
+    "Khách đã đặt, dời hoặc hủy một cuộc họp với bạn.",
   "webForms.field.consentRequired": "Yêu cầu đồng ý trước khi nhận bài gửi",
   "webForms.field.consentWording": "Nội dung đồng ý",
   "webForms.field.consentWordingHint":
@@ -20019,6 +20044,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "inquiry.pausedConversionWarning":
     "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Nếu lưu ở trạng thái tạm dừng, yêu cầu mới sẽ chưa có việc tự động cho đến khi bạn bật kế hoạch.",
   "inquiry.savePaused": "Lưu và tạm dừng",
+  "chatplan.menu": "Xử lý cuộc trò chuyện",
+  "chatplan.defaultName": "Xử lý cuộc trò chuyện · {name}",
+  "chatplan.mode": "Ai xử lý cuộc trò chuyện mới?",
+  "chatplan.keepOwner":
+    "Nếu khách hàng đã được giao cho một đồng nghiệp đọc tài khoản này và nhận được việc, đồng nghiệp đó giữ các cuộc trò chuyện. Khách hàng chưa được giao sẽ được giao cho đồng nghiệp đã chọn khi đồng nghiệp đó nhận việc trả lời.",
+  "chatplan.coordinatorHint":
+    "Nhận việc trả lời khi cả đồng nghiệp phụ trách khách hàng lẫn các đồng nghiệp đã chọn đều không nhận được. Nếu điều phối viên cũng không nhận được, việc sẽ ở hàng chưa giao.",
+  "chatplan.dueDays": "Số ngày lịch sau tin nhắn",
+  "chatplan.readersOnly": "Chỉ chọn được thành viên của nhóm đọc {team}.",
+  "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",
   "inquiry.enable": "Bật cách xử lý này",
   "inquiry.futureOnly":
     "Yêu cầu hiện có được giữ nguyên. Cách này áp dụng cho các lần gửi được tiếp nhận từ nay.",
@@ -25247,8 +25282,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.onlyType": "Chỉ hiển thị: {finding}.",
   "review.showAll": "Hiện mọi phát hiện",
   "review.readOnly": "Chỉ xem",
-  "analytics.hero.attainment": "Doanh số đã thắng so với mục tiêu quý",
-  "analytics.hero.attained": "{percent}% mục tiêu {target}",
   "analytics.hero.remaining": "Còn {amount} cần thắng",
   "analytics.hero.shortfall": "Thiếu hụt dự kiến {amount}",
   "analytics.hero.surplus": "Vượt dự kiến {amount}",
@@ -25263,9 +25296,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.trajectory.projection": "Dự kiến {amount}",
   "analytics.trajectory.range": "Kết quả mô hình",
   "analytics.trajectory.pace": "Nhịp đều",
+  "analytics.overview.chartTabs": "Biểu đồ",
+  "analytics.lead.share": "{percent}% mục tiêu",
+  "analytics.lead.meter":
+    "Đã thắng {won} và {landing} tính theo {basis}, trên mục tiêu {target}",
+  "analytics.lead.meterUnknown":
+    "Đã thắng {won} và dự kiến {landing}, trên mục tiêu {target}",
   "analytics.hero.chart.won": "Doanh số đã thắng trong kỳ",
-  "analytics.hero.chart.forecast": "Quý có thể kết thúc ở đâu",
-  "analytics.hero.chart.range": "Kết quả quý theo mô hình",
   "analytics.hero.key.won": "Doanh số đã thắng",
   "analytics.hero.key.goal": "Mục tiêu",
   "analytics.hero.openForecast": "Mở dự báo",
@@ -25310,9 +25347,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chipCountry": "Quốc gia: {name}",
   "analytics.overview.chipIndustry": "Ngành: {name}",
   "analytics.overview.chipBasis": "Giá trị: {basis}",
-  "analytics.overview.profileCompany": "Doanh số công ty",
-  "analytics.overview.profileTeam": "Doanh số nhóm",
-  "analytics.overview.profileSeller": "Doanh số theo nhân viên kinh doanh",
   "analytics.overview.profileProduct": "Doanh số sản phẩm",
   "analytics.overview.removeFilter": "Bỏ {filter}",
   "analytics.intervention.scope":
@@ -26146,8 +26180,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.externalMember": "Tài khoản bên ngoài",
   "messenger.inactiveMember": "Tài khoản không hoạt động",
   "messenger.accountMenu": "Tài khoản nhắn tin",
-  "channelLink.detailBrief": "Ngắn gọn",
-  "channelLink.detailFull": "Đầy đủ",
   "channelLink.coverageThrough": "Đã kiểm tra kênh đến {at}.",
   "channelLink.syncDetails": "Chi tiết đồng bộ",
   "channelLink.notificationsDelayed": "Cập nhật kênh đang chậm",
@@ -26212,7 +26244,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelPreview.channel": "Cập nhật sẽ được gửi vào kênh này.",
   "channelPreview.audience": "Ai hiện có thể đọc nội dung này",
   "channelPreview.settings":
-    "Tần suất: {frequency}. Chi tiết tin nhắn: {detail}.",
+    "Bài đăng: {frequency}. Email hoặc tin nhắn WhatsApp chỉ được đăng dưới dạng tóm tắt ngắn kèm liên kết đến mục trong Lịch sử.",
   "channelPreview.overview": "Thẻ tổng quan hiện tại",
   "channelPreview.updates": "Cập nhật sẵn sàng đăng",
   "channelPreview.noUpdates":

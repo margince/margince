@@ -72,6 +72,11 @@ const (
 	LeadForContactSource = "lead_for_contact"
 )
 
+// FirstMeetingPrepSource names the task a guest's first booking on a host's
+// booking page files for the host. Its source_id is the meeting, so the move
+// or cancel that follows finds it again.
+const FirstMeetingPrepSource = "first_meeting_prep"
+
 // PrivacyRequestTaskSource names the task a data-subject request owes under a
 // pack with deadlines of its own. Its source_id names the request's act.
 const PrivacyRequestTaskSource = "privacy_request"
@@ -169,6 +174,7 @@ var internalSourceSystems = map[string]bool{
 	WebFormSource:                true,
 	WebsiteInquirySource:         true,
 	ChatSummarySource:            true,
+	FirstMeetingPrepSource:       true,
 }
 
 // ReservedSourceSystem reports whether a client-supplied source system
@@ -227,7 +233,7 @@ func EngineTaskSource(source string) bool { return slices.Contains(EngineTaskSou
 func RoutedTaskSource(source string) bool {
 	switch source {
 	case PrivacyRequestTaskSource, LeadSLATaskSource, LeadQualifyTaskSource, AssuranceTaskSource,
-		OvernightReconcileSource, LeadRepliedSource, CommitmentTaskSource:
+		OvernightReconcileSource, LeadRepliedSource, CommitmentTaskSource, FirstMeetingPrepSource:
 		return true
 	}
 	return EngineTaskSource(source)

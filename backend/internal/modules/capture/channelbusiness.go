@@ -58,6 +58,12 @@ type BusinessConnection struct {
 	Owner            *ids.UUID
 	CanAskColleagues *bool
 	ChatHealth
+	// LinkChangedAt is when a link approved before started to wait again, read
+	// from its audit trail. Nil for a link that is approved or never was.
+	LinkChangedAt *time.Time
+	// HeldForApproval counts the new messages not kept during that wait; nil
+	// for a wait that began before Margince counted them, or one with no seat.
+	HeldForApproval *int
 }
 
 // businessReadersSeat is the seat whose readers a link shows. That is its own
@@ -68,14 +74,27 @@ var businessReadersSeat = `coalesce(channel_connection.seat_id, CASE WHEN channe
 
 var businessConnectionColumns = `id, account_id, channel_label, status, version, created_at, approved_at, seat_id,
 	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = ` + businessReadersSeat + `),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = ` + businessReadersSeat + `), owner_user_id, business_can_reply` + chatHealthColumns
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = ` + businessReadersSeat + `), owner_user_id, business_can_reply` + chatHealthColumns + `,
+	CASE WHEN status = '` + channelStatusPendingApproval + `' AND seat_id IS NOT NULL THEN (SELECT max(a.occurred_at) FROM audit_log a
+	 WHERE a.entity_type = '` + channelConnectionObject + `' AND a.entity_id = channel_connection.id
+	   AND a.after->>'status' = '` + channelStatusPendingApproval + `'
+	   AND a.before->>'status' IS DISTINCT FROM '` + channelStatusPendingApproval + `') END,
+	CASE WHEN status = '` + channelStatusPendingApproval + `' THEN
+	 (SELECT h.held_for_approval FROM capture_sync_state h WHERE h.connection_id = channel_connection.seat_id) ELSE 0 END`
+
+// businessTargets lines up with businessConnectionColumns, column for column.
+func (c *BusinessConnection) businessTargets() []any {
+	targets := []any{
+		&c.ID, &c.AccountID, &c.OwnerLabel, &c.Status, &c.Version, &c.ConnectedAt, &c.ApprovedAt,
+		&c.SeatID, &c.ReaderTeam, &c.Visibility, &c.Owner, &c.CanAskColleagues,
+	}
+	targets = append(targets, c.scanTargets()...)
+	return append(targets, &c.LinkChangedAt, &c.HeldForApproval)
+}
 
 func scanBusinessConnection(r pgx.Row) (BusinessConnection, error) {
 	var c BusinessConnection
-	err := r.Scan(append([]any{
-		&c.ID, &c.AccountID, &c.OwnerLabel, &c.Status, &c.Version, &c.ConnectedAt, &c.ApprovedAt,
-		&c.SeatID, &c.ReaderTeam, &c.Visibility, &c.Owner, &c.CanAskColleagues,
-	}, c.scanTargets()...)...)
+	err := r.Scan(c.businessTargets()...)
 	return c, err
 }
 
@@ -125,10 +144,7 @@ func recordTelegramBusinessConnection(ctx context.Context, tx pgx.Tx, botConnect
 		SELECT `+businessConnectionColumns+`, channel_id FROM channel_connection
 		 WHERE provider = $1 AND account_id = $2 AND archived_at IS NULL FOR UPDATE`,
 		telegram.BusinessProvider, bc.OwnerID).
-		Scan(append(append([]any{
-			&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
-			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues,
-		}, current.scanTargets()...), &storedID)...)
+		Scan(append(current.businessTargets(), &storedID)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if !bc.Enabled {
 			return nil
@@ -178,6 +194,11 @@ func updateBusinessConnectionTx(ctx context.Context, tx pgx.Tx, botConnection id
 	}
 	if err := moveBusinessSeatTx(ctx, tx, current.SeatID, want); err != nil {
 		return err
+	}
+	if want == channelStatusPendingApproval && current.Status != channelStatusPendingApproval && current.SeatID != nil {
+		if err := clearHeldForApprovalTx(ctx, tx, *current.SeatID); err != nil {
+			return err
+		}
 	}
 	return auditLifecycle(ctx, tx, "update", channelConnectionObject, current.ID,
 		businessAuditImage(current, botConnection), businessAuditImage(after, botConnection))
@@ -334,6 +355,9 @@ func (s *ChannelStore) ApproveBusinessConnection(ctx context.Context, id, reader
 		if err != nil {
 			return err
 		}
+		if err := clearHeldForApprovalTx(ctx, tx, seat); err != nil {
+			return err
+		}
 		out, err = scanBusinessConnection(tx.QueryRow(ctx, `
 			UPDATE channel_connection SET status = $2, approved_at = coalesce(approved_at, now()), seat_id = $4
 			 WHERE id = $1 AND version = $3 AND archived_at IS NULL
@@ -398,10 +422,7 @@ func lockBusinessConnection(ctx context.Context, tx pgx.Tx, id ids.UUID) (Busine
 	err := tx.QueryRow(ctx, `
 		SELECT `+businessConnectionColumns+`, parent_connection_id FROM channel_connection
 		 WHERE id = $1 AND archived_at IS NULL AND `+businessConnectionRow+` FOR UPDATE`, id).
-		Scan(append(append([]any{
-			&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
-			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues,
-		}, current.scanTargets()...), &parent)...)
+		Scan(append(current.businessTargets(), &parent)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return BusinessConnection{}, ids.Nil, apperrors.ErrNotFound
 	}

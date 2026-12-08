@@ -287,7 +287,7 @@ func (c *emittedCensus) readRouteProblemRelay(expr ast.Expr, unit *goUnit, in *a
 	if !decoded {
 		return false
 	}
-	source := newEmittedCensus(c.t, c.units)
+	source := censusOver(c.t, c.emittedIndex)
 	source.readSources()
 	c.faults = append(c.faults, source.faults...)
 	maps.Copy(c.codes, source.codes)

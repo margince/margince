@@ -16,7 +16,7 @@ import { LocaleProvider } from "../i18n";
 import { Badge } from "./atoms";
 import { Avatar } from "./avatar";
 import { ProviderMark } from "./provider-mark";
-import { BarList, Chip, Meter, Sparkline } from "./readings";
+import { BarList, Chip, Meter, SparkBars, Sparkline } from "./readings";
 
 // The three reading primitives: a proportion, a series, an attribute.
 const meta: Meta = {
@@ -116,6 +116,17 @@ export const Sparklines: Story = {
       />
       <Sparkline points={[8, 8, 8, 8]} label="Unchanged over four months" />
     </>
+  ),
+};
+
+export const SparkBarRuns: Story = {
+  render: () => (
+    <div style={{ inlineSize: "7.5rem" }}>
+      <SparkBars
+        values={[340, 580, 440]}
+        label="Open pipeline by stage: Discovery, Proposal, Negotiation"
+      />
+    </div>
   ),
 };
 

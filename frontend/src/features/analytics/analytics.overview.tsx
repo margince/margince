@@ -4,12 +4,9 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import type { components } from "../../api/schema";
-import {
-  EmptyState,
-  PendingBody,
-  SegmentedControl,
-} from "../../design-system/atoms";
+import { EmptyState, PendingBody } from "../../design-system/atoms";
 import { QueryGate } from "../../design-system/querystates";
+import { ViewTabs } from "../../design-system/viewtabs";
 import { useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import { useMe } from "../../lib/session";
@@ -120,17 +117,20 @@ function OverviewBoard({
   if (waitsForWork || restore)
     return <PendingBody label={t("analytics.sectionOverview")} />;
   if (!view) return <EmptyState>{t("reporting.noViews")}</EmptyState>;
+  const viewLabels = {
+    sales: t("analytics.overview.sales"),
+    prospecting: t("analytics.overview.prospecting"),
+    team: t("analytics.overview.team"),
+  };
   const switcher =
     offered.length > 1 ? (
-      <SegmentedControl
+      <ViewTabs
+        views={offered.map((id) => ({ id, label: viewLabels[id] }))}
+        activeView={offered.indexOf(view)}
         label={t("analytics.overview.views")}
-        options={offered}
-        value={view}
-        onChange={(next) => chooseView(account, next)}
-        labels={{
-          sales: t("analytics.overview.sales"),
-          prospecting: t("analytics.overview.prospecting"),
-          team: t("analytics.overview.team"),
+        onViewChange={(index) => {
+          const next = offered[index];
+          if (next) chooseView(account, next);
         }}
       />
     ) : null;

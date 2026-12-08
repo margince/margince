@@ -124,16 +124,11 @@ func decidedKinds(t *testing.T) map[string]bool {
 	return out
 }
 
-// parseModuleFile reads a module source file for this census. It reads the
-// bytes and hands them to the package's own parseGateFile rather than parsing
-// a second way, so both censuses see a file identically.
+// parseModuleFile reads a module source file for this census through the
+// package's own parseGateFile. Both censuses then see a file identically.
 func parseModuleFile(t *testing.T, path string) *ast.File {
 	t.Helper()
-	source, err := gatekit.ReadFile(path)
-	if err != nil {
-		t.Fatalf("reading %s: %v", path, err)
-	}
-	return parseGateFile(t, path, source)
+	return parseGateFile(t, path)
 }
 
 // literalString returns the text of a quoted string literal, decoded.

@@ -224,6 +224,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The automation deadline story shows the policy's saved IANA zone so the calendar-day configuration is visible independently of the viewer's settings.",
   },
   {
+    file: "features/capture/connectors.conversationhandling.test.tsx",
+    why: "The saved chat plan pins its IANA zone, and the test checks that a save sends that zone back unchanged.",
+  },
+  {
     file: "components/websiteinquiry.fixtures.ts",
     why: "The inquiry policy fixture pins Berlin so its deadline example covers a change to daylight saving time independently of the reader's zone.",
   },

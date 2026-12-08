@@ -240,6 +240,9 @@ func (s *ConnectorAppStore) Store(ctx context.Context, p AppProvider, in AppInpu
 	if err != nil {
 		return err
 	}
+	if err := auth.RequireRecentSignIn(ctx); err != nil {
+		return err
+	}
 	ref, err := s.vault.Put(ctx, ws, sealed)
 	if err != nil {
 		return fmt.Errorf("capture: sealing the %s client secret: %w", k.name, err)

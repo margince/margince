@@ -69,7 +69,7 @@ func TestOnlyTheBootBuildsTheDeclaredTables(t *testing.T) {
 			if strings.HasSuffix(path, "_test.go") {
 				continue
 			}
-			body, err := gatekit.ReadFile(path)
+			body, err := gatekit.ReadText(path)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -78,7 +78,7 @@ func TestOnlyTheBootBuildsTheDeclaredTables(t *testing.T) {
 				t.Fatal(err)
 			}
 			for call, owner := range want {
-				if !strings.Contains(string(body), call) {
+				if !strings.Contains(body, call) {
 					continue
 				}
 				found[call]++

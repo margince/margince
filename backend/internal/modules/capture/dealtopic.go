@@ -50,7 +50,20 @@ func (b DealBasis) NeedsTopicCheck() bool {
 }
 
 // DealTopicCandidates bounds the deals one check weighs for an ambiguous mail.
+// A mail with more eligible deals is not checked. A check over part of them
+// could pick the wrong one with confidence, so a colleague is asked instead.
 const DealTopicCandidates = 5
+
+// DealQuestionCandidates bounds the eligible deals of one ambiguous mail: the
+// set the "Which deal?" question offers.
+const DealQuestionCandidates = 50
+
+// weighsStakeholdersElsewhere says which company verdicts can widen into a
+// question. A proven participant's seat at another company widens them. They
+// are the rungs that only suggest a deal of the company.
+func (b DealBasis) weighsStakeholdersElsewhere() bool {
+	return b.NeedsTopicCheck() || b == DealBasisDeliveringCompany
+}
 
 // DealTopic is a topic check's answer. A confident zero Deal says the mail is
 // about none of the deals asked about.
@@ -195,7 +208,7 @@ func decideFiling(f dealFiling, tx pgx.Tx, facts dealFacts, candidates DealCandi
 	if !verdict.Basis.NeedsTopicCheck() || len(verdict.Candidates) == 0 {
 		return verdict, nil, nil
 	}
-	if f.topic == nil {
+	if f.topic == nil || len(verdict.Candidates) > DealTopicCandidates {
 		return settleSuggestion(verdict, topicAnswer{}), nil, nil
 	}
 	digest, err := f.topic.check.Digest(f.decider, tx, facts.activity, verdict.Candidates)

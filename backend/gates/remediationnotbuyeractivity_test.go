@@ -264,7 +264,7 @@ func TestRecencyReadersOutsideTheHelpersExcludeRemediation(t *testing.T) {
 	t.Parallel()
 
 	for file, what := range recencyReadersOutsideTheHelpers {
-		raw, err := gatekit.ReadFile(file)
+		raw, err := gatekit.ReadText(file)
 		if err != nil {
 			t.Errorf("%s (%s): %v — a reader named here must exist, or this "+
 				"census is guarding a file that moved", file, what, err)
@@ -275,7 +275,7 @@ func TestRecencyReadersOutsideTheHelpersExcludeRemediation(t *testing.T) {
 		// TestEveryRecencyReadingExcludesTheSystemOrigins refuses a hand-spelled
 		// exclusion anyway. This census stays because it names which files ask
 		// the question at all, which a pattern-matching gate cannot recover.
-		body := string(raw)
+		body := raw
 		if !slices.ContainsFunc(engagementFragments, func(f string) bool { return strings.Contains(body, f) }) {
 			t.Errorf("%s computes %s and calls none of %v — a second spelling of last_activity_at "+
 				"that still counts work the product filed about the record", file, what, engagementFragments)

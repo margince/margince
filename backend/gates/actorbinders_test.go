@@ -382,11 +382,11 @@ func systemActingCallsInText(t *testing.T) int {
 			strings.HasSuffix(path, "_test.go") || isIntegrationTagged(path) {
 			return err
 		}
-		source, err := gatekit.ReadFile(path)
+		source, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
-		for line := range strings.SplitSeq(string(source), "\n") {
+		for line := range strings.SplitSeq(source, "\n") {
 			if !strings.HasPrefix(strings.TrimSpace(line), "//") {
 				count += strings.Count(line, "principal.SystemActing(")
 			}

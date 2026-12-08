@@ -220,10 +220,14 @@ const (
 	// resolves when a number lands.
 	// Raised by 3 production lines measured when main's newest commits met this
 	// tree in the merge.
+	// Raised by 23 for the mail worker's branch that sends a guest booking's
+	// notice alone; the notice writer itself lives in compose/bookingnotice.
 	// Raised by 39 for the meeting delivery wake's job kind, worker and enqueue,
 	// which jobkinds_gen can only declare in this package. Its consumer is
 	// compose/meetingwake.
-	composeRootProductionLines = 234_397
+	// Raised by 27 where the disconnect retry's job and the chat reader
+	// handover, which both add wiring here, first meet.
+	composeRootProductionLines = 234_447
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -294,7 +298,10 @@ const (
 	// standing line check on an archived activity, which drives the unexported
 	// job worker. Raised by 113 for a Telegram bot's first poll and a token
 	// replaced mid-poll, which drive the unexported poll worker and its fake Bot API.
-	composeRootTestLines = 369_846
+	// Raised by 42 for the guest booking notice's mail case, which drives the
+	// unexported notification mail worker. Raised by 6 for the extension
+	// registration cases that now pass when one process repeats them.
+	composeRootTestLines = 369_894
 )
 
 // A read under these floors stopped early or read the wrong place, and would

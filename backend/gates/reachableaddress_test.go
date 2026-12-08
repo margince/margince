@@ -111,11 +111,11 @@ func TestOneAnswerToWhichAddressAContactIsKnownBy(t *testing.T) {
 		if at := filepath.ToSlash(path); at == reachableOrderOwner || at == reachableOrderProbes {
 			continue
 		}
-		src, err := gatekit.ReadFile(path)
+		src, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		if !mayHoldFolded(string(src), readsTheTableWords...) {
+		if !mayHoldFolded(src, readsTheTableWords...) {
 			continue
 		}
 		file, err := gatekit.ParseFile(path, parser.ParseComments)

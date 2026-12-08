@@ -10,9 +10,9 @@
 // obligation — a list of measured inks that the tree has outgrown is a gate
 // reporting PASS over a case it never looked at.
 export const chipInks: readonly string[] = [
-  // --textSecondary is absent: no rule paints --bgChip under it.
-  // census/rules/chipfill.census.ts fails the day one does, until this list grows.
   "--textPrimary",
+  // A readings tray's unshown figures and names (statstrip.css).
+  "--textSecondary",
   "--tealText",
   "--accentText",
   "--aiText",
