@@ -45073,7 +45073,6 @@ components:
         automation: { $ref: '#/components/schemas/Automation' }
         reader_ids:
           type: array
-          maxItems: 10000
           description: The live members of the account's reader team who can hold work, the only colleagues a plan can name.
           items: { type: string, format: uuid }
     WebsiteInquiryHandlingRequest:
