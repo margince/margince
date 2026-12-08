@@ -41,6 +41,13 @@ func sharedMailboxOf(ctx context.Context) (ids.UUID, bool) {
 	return connection, ok && !connection.IsZero()
 }
 
+// SyncedSharedMailbox answers the shared mailbox connection a run syncs, when it
+// syncs one. The bounce sink asks it. A report in a shared mailbox has no
+// owner, so it is checked against the mailbox the mail went out from.
+func SyncedSharedMailbox(ctx context.Context) (ids.UUID, bool) {
+	return sharedMailboxOf(ctx)
+}
+
 // sharedMailboxPrincipal acts for the connector alone. A capture that mints no
 // contact, lead or task writes only the activity, and reads the records an
 // address or a link files it under. captured_by is then the bare connector id,
