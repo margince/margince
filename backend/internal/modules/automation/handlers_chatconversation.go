@@ -99,8 +99,8 @@ func (c chatConversation) ownerMayOwnCustomers(ctx context.Context, owner ids.UU
 	return auth.AllowsWrite(admit, "contact", principal.ActionUpdate), nil
 }
 
-// TeamReaders is the plan's account's reader team: the audience gate asks them,
-// not the admin who saved the plan, whether the reply task may be handed out.
+// TeamReaders is the reader team of the plan's account. The audience gate asks
+// them, not the admin who saved the plan, whether the task may be handed out.
 func (c chatConversation) TeamReaders(ctx context.Context, ev workflow.Event) ([]ids.UUID, error) {
 	policy, err := ParseChatConversationPolicy(ev.Params)
 	if err != nil {
