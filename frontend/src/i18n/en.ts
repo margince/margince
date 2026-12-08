@@ -2606,6 +2606,7 @@ export const en = {
   "systemJob.capture_part_slim_worker": "Mail storage cleanup",
   "systemJob.business_chat_reply": "Business message reply task",
   "systemJob.chat_clarification": "Question about forwarded messages",
+  "systemJob.channel_credential_reap": "Chat credential cleanup",
   "systemJob.capture_trace_sweep": "Mail trace cleanup",
   "systemJob.capture_which_deal": "Deal question from mail",
   "systemJob.close_date": "Close date check",

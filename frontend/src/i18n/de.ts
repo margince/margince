@@ -2704,6 +2704,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.capture_part_slim_worker": "Bereinigung des E-Mail-Speichers",
   "systemJob.business_chat_reply": "Aufgabe für eine Kundennachricht",
   "systemJob.chat_clarification": "Frage zu weitergeleiteten Nachrichten",
+  "systemJob.channel_credential_reap": "Bereinigung von Chat-Zugangsdaten",
   "systemJob.capture_trace_sweep": "Bereinigung der E-Mail-Spuren",
   "systemJob.capture_which_deal": "Deal-Frage aus E-Mail",
   "systemJob.close_date": "Prüfung der Abschlussdaten",
