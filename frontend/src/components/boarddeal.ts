@@ -106,6 +106,13 @@ export function toBoardDeal(
           }
         : null,
     lastEmail: boardMail(deal.last_email, measuredAt),
+    mainContact: deal.main_contact
+      ? {
+          name: deal.main_contact.name,
+          role: deal.main_contact.role ?? null,
+          others: deal.main_contact.others,
+        }
+      : null,
   };
 }
 

@@ -63097,6 +63097,18 @@ components:
             Which way the mail went. Null on a logged email that named no direction,
             which is a fact about how it was captured rather than about the exchange.
 
+    DealMainContact:
+      type: object
+      description: The stakeholder `Deal.main_contact` names.
+      required: [contact_id, name, others]
+      properties:
+        contact_id: { type: string, format: uuid }
+        name: { type: string, description: 'The contact''s full name; empty when none is recorded.' }
+        role:
+          type: [string, 'null']
+          description: The seat's buying role, as `Relationship.role` stores it. Null when the seat records none.
+        others: { type: integer, minimum: 0, description: 'Other contacts on the committee the reader may see; a contact holding two roles counts once.' }
+
     Deal:
       type: object
       description: A deal. Mirrors the `deal` table.
@@ -63330,6 +63342,15 @@ components:
             participants must not move a date every colleague reads, and a mail the
             installation sent itself is not the buyer engaging. The rows a reader may
             discover through `GET /activities` can therefore be newer than this instant.
+        main_contact:
+          allOf: [{ $ref: '#/components/schemas/DealMainContact' }]
+          readOnly: true
+          description: >-
+            The one stakeholder a board card names: the best-ranked buying role on the
+            deal's current committee (champion first, then economic buyer), and how many
+            other contacts on it the reader may see. A hidden seat is neither named nor
+            counted. Absent when the deal has no visible stakeholder or the reader may
+            not read contacts or relationships.
         source: { type: string, description: 'The channel this record arrived by, one of the values `CreateDealRequest.source` lists. A record written before the list was fixed may still carry an older value until the background correction reaches it.' }
         captured_by: { type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.' }
         created_by:
