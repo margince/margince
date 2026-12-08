@@ -2,7 +2,7 @@
 # The workflows next to the merge gate
 
 `ci.yml` is the merge gate, and the `_lane-*.yml` workflows are part of it.
-`ci.yml` calls them, and nothing else starts them (see
+`ci.yml` calls them, `main-health.yml` calls the integration lanes, and nothing else starts them (see
 [Two lanes are called](../explanation/ci-pipeline.md#two-lanes-are-called-not-inlined)). Every other
 workflow is outside the gate:
 

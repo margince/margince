@@ -24,6 +24,10 @@ on:
         type: string
         required: false
         default: ''
+      build-result:
+        description: The result of the caller's integration-build job. The fan-in fails on any other than success.
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -277,6 +281,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The build first. On a re-run, shards can pass on an earlier attempt's
+      # binaries while this attempt's build failed, and the lane must not be green.
+      - name: The build is green
+        working-directory: .
+        env:
+          BUILD_RESULT: ${{ inputs.build-result }}
+        run: '[ "$BUILD_RESULT" = "success" ] || { echo "integration build: $BUILD_RESULT"; exit 1; }'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod

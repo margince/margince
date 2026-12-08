@@ -919,6 +919,7 @@ jobs:
     uses: ./.github/workflows/_lane-integration.yml
     with:
       binaries: ${{ needs.integration-build.outputs.artifact }}
+      build-result: ${{ needs.integration-build.result }}
 
   vuln:
     name: govulncheck
