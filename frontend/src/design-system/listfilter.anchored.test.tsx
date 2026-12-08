@@ -103,3 +103,38 @@ it("closes on Escape and gives focus back to the trigger", async () => {
   expect(openMenu()).toBeUndefined();
   expect(more()).toHaveFocus();
 });
+
+it("takes Shift+Tab from the chosen value back to its trigger", async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <ListTable
+      rows={[]}
+      columns={columns}
+      rowKey={(row) => row.id}
+      unit="rows"
+      chips={[
+        {
+          key: "owner",
+          label: "Owner",
+          allLabel: "Any owner",
+          options: [
+            { value: "ada", label: "Ada" },
+            { value: "me", label: "You" },
+          ],
+        },
+      ]}
+      chosen={{ owner: "me" }}
+    />,
+  );
+  const trigger = container.querySelector<HTMLElement>(".lt-frow-value");
+  if (!trigger) {
+    throw new Error("the value trigger did not render");
+  }
+  await user.click(trigger);
+  // Tab reaches a radio group at its chosen radio, past the unchosen above it.
+  await user.tab();
+  const chosen = openMenu()?.querySelector<HTMLElement>("input:checked");
+  chosen?.focus();
+  await user.tab({ shift: true });
+  expect(trigger).toHaveFocus();
+});

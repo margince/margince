@@ -2,7 +2,7 @@ import { MoreVertical } from "lucide-react";
 import {
   type ComponentProps,
   Fragment,
-  type RefObject,
+  type ReactNode,
   useId,
   useRef,
   useState,
@@ -154,37 +154,35 @@ function FilterConditionMenu({
 }>) {
   const t = useT();
   const group = useId();
-  const wrap = useRef<HTMLSpanElement>(null);
   return (
-    <span className="lt-menu-wrap" ref={wrap}>
-      <button
-        type="button"
-        className="lt-frow-seg"
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        {t("table.filterIs")}
-      </button>
-      <HostedMenu
-        host={menuHost}
-        wrap={wrap}
-        open={open}
-        head={t("table.filterCondition")}
-      >
-        {/* The one condition, standing. `defaultChecked` and not `checked`,
+    <MenuSegment
+      host={menuHost}
+      open={open}
+      head={t("table.filterCondition")}
+      trigger={
+        <button
+          type="button"
+          className="lt-frow-seg"
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          {t("table.filterIs")}
+        </button>
+      }
+    >
+      {/* The one condition, standing. `defaultChecked` and not `checked`,
             because a group of one has no second answer for a change event to
             report: the press closes the menu and nothing else, and a controlled
             radio whose `onChange` can never fire would be a handler that lies
             about what runs. */}
-        <Radio
-          className="lt-mi"
-          name={group}
-          defaultChecked
-          label={t("table.filterIs")}
-          onClick={onToggle}
-        />
-      </HostedMenu>
-    </span>
+      <Radio
+        className="lt-mi"
+        name={group}
+        defaultChecked
+        label={t("table.filterIs")}
+        onClick={onToggle}
+      />
+    </MenuSegment>
   );
 }
 
@@ -226,8 +224,6 @@ export function FilterRow({
   const valueLabel = appliedLabel(chip, value, pickedLabel);
   const { ref, trigger, tip } =
     useTruncationTooltip<HTMLButtonElement>(valueLabel);
-  const valueWrap = useRef<HTMLSpanElement>(null);
-  const moreWrap = useRef<HTMLSpanElement>(null);
   return (
     <fieldset className="lt-frow" aria-label={`${chip.label}: ${valueLabel}`}>
       <span className="lt-frow-attr">{chip.label}</span>
@@ -236,73 +232,81 @@ export function FilterRow({
         onToggle={() => onToggleSegment("cond")}
         menuHost={menuHost}
       />
-      <span className="lt-menu-wrap" ref={valueWrap}>
-        <button
-          type="button"
-          className="lt-frow-seg lt-frow-value"
-          ref={ref}
-          {...trigger}
-          aria-expanded={openSegment === "value"}
-          onClick={() => onToggleSegment("value")}
-        >
-          <span className="lt-frow-valuetext">
-            <WholeWords text={valueLabel} />
-          </span>
-          {tip}
-        </button>
-        <HostedMenu
-          host={menuHost}
-          wrap={valueWrap}
-          open={openSegment === "value"}
-          head={chip.label}
-        >
-          <ChipValueList chip={chip} value={value} onPick={onPick} />
-        </HostedMenu>
-      </span>
-      <span className="lt-menu-wrap" ref={moreWrap}>
-        <button
-          type="button"
-          className="lt-frow-more"
-          aria-label={t("table.filterMore", { filter: chip.label })}
-          aria-expanded={openSegment === "menu"}
-          onClick={() => onToggleSegment("menu")}
-        >
-          <MoreVertical size={14} strokeWidth={1.8} aria-hidden="true" />
-        </button>
-        <HostedMenu
-          host={menuHost}
-          wrap={moreWrap}
-          open={openSegment === "menu"}
-          head={chip.label}
-          align="right"
-        >
-          <DeleteFilter onDelete={onDelete} />
-        </HostedMenu>
-      </span>
+      <MenuSegment
+        host={menuHost}
+        open={openSegment === "value"}
+        head={chip.label}
+        trigger={
+          <button
+            type="button"
+            className="lt-frow-seg lt-frow-value"
+            ref={ref}
+            {...trigger}
+            aria-expanded={openSegment === "value"}
+            onClick={() => onToggleSegment("value")}
+          >
+            <span className="lt-frow-valuetext">
+              <WholeWords text={valueLabel} />
+            </span>
+            {tip}
+          </button>
+        }
+      >
+        <ChipValueList chip={chip} value={value} onPick={onPick} />
+      </MenuSegment>
+      <MenuSegment
+        host={menuHost}
+        open={openSegment === "menu"}
+        head={chip.label}
+        align="right"
+        trigger={
+          <button
+            type="button"
+            className="lt-frow-more"
+            aria-label={t("table.filterMore", { filter: chip.label })}
+            aria-expanded={openSegment === "menu"}
+            onClick={() => onToggleSegment("menu")}
+          >
+            <MoreVertical size={14} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        }
+      >
+        <DeleteFilter onDelete={onDelete} />
+      </MenuSegment>
     </fieldset>
   );
 }
 
-// The row's menus are drawn under the folded line when it gives a `host`, and
-// otherwise portalled and fixed beside their segment (`useAnchoredMenu`).
-function HostedMenu({
+// One segment of the row and its menu. The menu is drawn under the folded line
+// when the row gives a `host`, and otherwise portalled and fixed beside the
+// segment (`useAnchoredMenu`).
+function MenuSegment({
   host,
-  wrap,
+  trigger,
   align = "left",
+  children,
   ...menu
 }: Readonly<
   {
     host: HTMLElement | null;
-    wrap: RefObject<HTMLSpanElement | null>;
+    trigger: ReactNode;
   } & Omit<ComponentProps<typeof Menu>, "anchored">
 >) {
-  const { layer, anchored } = useAnchoredMenu(menu.open && !host, wrap, align);
-  if (host) {
-    return createPortal(<Menu {...menu} align={align} />, host);
-  }
+  const { holdTrigger, layer, anchored } = useAnchoredMenu(
+    menu.open && !host,
+    align,
+  );
+  const drawn = (
+    <Menu {...menu} align={align} anchored={host ? undefined : anchored}>
+      {children}
+    </Menu>
+  );
+  const into = host ?? layer;
   return (
-    layer &&
-    createPortal(<Menu {...menu} align={align} anchored={anchored} />, layer)
+    <span className="lt-menu-wrap" ref={holdTrigger}>
+      {trigger}
+      {into && createPortal(drawn, into)}
+    </span>
   );
 }
 
