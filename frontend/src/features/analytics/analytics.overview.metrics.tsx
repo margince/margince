@@ -27,9 +27,9 @@ import {
 } from "./reporting.model";
 
 /**
- * The figures that qualify Sales won, under it in the review's lead: on a
- * quarter Won + Likely, the modeled finish and the pipeline due, each with its
- * own door; on another period the open pipeline and the win rate.
+ * The figures that qualify Sales won, under it in the review's lead. On a
+ * quarter they are Won + Likely, the modeled finish and the pipeline due, each
+ * with its own door. On another period, the open pipeline and the win rate.
  */
 export function SalesLeadFigures(
   props: Parameters<typeof QuarterOverviewMetrics>[0],

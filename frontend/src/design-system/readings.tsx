@@ -199,9 +199,9 @@ export function Sparkline({
 }
 
 /**
- * A few values as bare bars, side by side and scaled to the largest: the shape
- * of a split (stages, members, kinds) at a glance, beside the figure that
- * names it. Like `Sparkline` it has no axis; the chart it previews has one.
+ * A few values as bare bars, side by side and scaled to the largest. It shows
+ * the shape of a split (stages, members, kinds) beside the figure that names
+ * it. Like `Sparkline` it has no axis; the chart it previews has one.
  */
 export function SparkBars({
   values,

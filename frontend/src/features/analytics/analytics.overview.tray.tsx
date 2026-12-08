@@ -39,10 +39,10 @@ type Evidence = (
 ) => void;
 
 /**
- * The review's charts as a tray of tabs over one chart: Sales won through the
- * period, the open pipeline by stage, sales by team member and the breakdown.
+ * The review's charts as a tray of tabs over one chart. The tabs are Sales won
+ * through the period, the open pipeline by stage, sales by member, the split.
  * A tab whose chart has nothing to draw is left out. While the chart read is
- * out, or when it failed, its place says so and the figures above it stand.
+ * out or failed, its place says so. The figures above it still stand.
  */
 export function SalesTray({
   evaluation,
@@ -182,7 +182,13 @@ function WonPlot({
   if (!children) return null;
   return (
     <section className="analytics-hero-plot" aria-labelledby={title}>
-      <Heading id={title} size="small" className="analytics-hero-plot-title">
+      <Heading
+        id={title}
+        size="small"
+        // The tray's other charts title their panels at h2, so this one does.
+        as="h2"
+        className="analytics-hero-plot-title"
+      >
         {t("analytics.hero.chart.won")}
       </Heading>
       {children}

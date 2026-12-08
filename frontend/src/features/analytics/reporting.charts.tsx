@@ -142,8 +142,8 @@ export function ReportingCharts({
 }
 
 // The board form of one evaluation. On a tab of its own the figures lead
-// beside what to act on, and the charts sit behind one tray of tabs over a
-// single chart. Drawn into a sheet the page holds, every section stays on it.
+// beside what to act on. The charts sit behind one tray of tabs over a single
+// chart. Drawn into a sheet the page holds, every section stays on it.
 function BoardResults({
   inSheet,
   evaluation,
@@ -219,8 +219,8 @@ function BoardTray({
 }
 
 /**
- * Each chart as a tab of a tray: its name, the figure that heads it and a
- * small drawing of its points, over the chart itself.
+ * Each chart as a tab of a tray, over the chart itself. A tab holds the
+ * chart's name, the figure that heads it and a small drawing of its points.
  */
 export function useChartTabs(
   evaluation: ReportingEvaluation,
@@ -280,8 +280,8 @@ function ChartGlyph({
   return <SparkBars values={values} label={label} />;
 }
 
-// The sections of a sheet the page already holds: the figures, then what to
-// act on, then each chart, a split by group paired with the next one.
+// The sections of a sheet the page already holds. The figures come first,
+// then what to act on. Then each chart, a split by group paired with the next.
 function SheetResults({
   figures,
   evaluation,

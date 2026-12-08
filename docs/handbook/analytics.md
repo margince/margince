@@ -82,13 +82,15 @@ Two sections appear only for some seats. **My outcomes** is for a seat that sees
 
 Analytics opens on **Overview**, on the view that follows your work and the view you last chose. Its views sit beside the page name. Above the figures, the record scope, **Date range** and **View** stand in one row. **View** holds the rest: on Sales review the pipeline, the **Expected close window** and **Filters**, each with what it holds now. Under them are **Save view**, **Report templates** and **Export CSV**.
 
-**Sales review** opens with sales won in large type, its share of the goal and one bar: sales won as the solid part of the forecast, against the goal. The goal, what is still to win and **View records** stand on the line under the bar. Under them are the applicable forecast, the modeled range and pipeline due this quarter. Each has one short line, such as how far the forecast falls short of the goal, and the small **i** beside it opens what it rests on. Sales won carries its goal when a matching target or published sales goals are available, with a link to **Progress**. When its basis is recorded, the forecast’s label names it, such as **Manager’s call**, **Won + Likely deals** or **Won + weighted open deals**. A manager call shows its date.
+**Sales review** opens with sales won in large type, its share of the goal and one bar. The bar shows sales won as part of the forecast, against the goal. The goal, what is still to win and **View records** stand on the line under the bar.
+
+Under them are the applicable forecast, the modeled range and pipeline due this quarter. Each has one short line, such as how far the forecast falls short of the goal. The small **i** beside it opens what it rests on. Sales won carries its goal when a matching target or published sales goals are available, with a link to **Progress**. When its basis is recorded, the forecast’s label names it, such as **Manager’s call**, **Won + Likely deals** or **Won + weighted open deals**. A manager call shows its date.
 
 The modeled range is separate from that forecast. The chart shows sales won so far. When there is a target, it is a line across, and an even rate to it is a broken line. While the period is still running and the forecast can be shown, the chart carries it on to the period's end as a broken line. With it, the modeled range shows as a band that opens from today to its low and high ends, when both are set. Point at the chart to read a week's total beside that day's even rate.
 
-A row of tabs over the chart chooses what it shows: sales won through the period, the open pipeline by stage, sales by team member and any breakdown. Each tab names its figure and a small drawing of its chart. The foot of the sales chart offers **Open forecast** on this quarter. Pipeline due this quarter opens its records, and the forecast and modeled range open the **Forecast** section.
+A row of tabs over the chart chooses what it shows. The tabs are sales won through the period, the open pipeline by stage, sales by team member and any breakdown. Each tab names its figure beside a small chart. The foot of the sales chart offers **Open forecast** on this quarter. Pipeline due this quarter opens its records, and the forecast and modeled range open the **Forecast** section.
 
-**Quarter outlook** sits beside sales won. **Needs your attention** and the decisions stand side by side under the chart. It leads with one sentence on where the quarter stands, followed by the rest of that paragraph; **Read the full outlook** opens the later paragraphs. It uses the figures and evidence for the selected view. **View supporting records** opens its sources. Available actions stay usable while the text loads or cannot be written. Empty summaries and empty decision sections are left out.
+**Quarter outlook** sits beside sales won. **Needs your attention** and the decisions stand side by side under the chart. It leads with one sentence on where the quarter stands, followed by the rest of that paragraph; **Read the full outlook** opens the later paragraphs. It uses the figures and evidence for the selected view, and **View supporting records** opens its sources. Available actions stay usable while the text loads or cannot be written. Empty summaries and empty decision sections are left out.
 
 **Needs your attention** names the three most urgent open forecast checks. Each says which deal to review and why, who owns it (or **Unassigned**), when it was found and how much money it puts in question. **Answer** opens that check on the forecast review, and a seat that may only read it gets **Open**. Below, all open checks are counted by kind, in checks and in deals, and **Show** lists one kind. The checks cover every pipeline and close date of the record scope. A data source the last check could not read shows as **Connection maintenance**, apart from the checks.
 
@@ -168,37 +170,23 @@ report cards.
 
 ## Deals
 
-The **Pipeline** section of Analytics holds the pipeline reports, under totals for the whole open pipeline. **Open deals by stage** and **Open pipeline by close month** stand on the left, **Forecast by probability** beside them, and **Open deals per company** across the page under them.
+The **Pipeline** section of Analytics holds the pipeline reports, under totals for the whole open pipeline. **Open deals by stage** and **Open pipeline by close month** stand on the left, with **Forecast by probability** beside them. **Open deals per company** runs across the page under them.
 
-**Open deals by stage**: one row per stage, in pipeline order. It shows the
-stage, how many deals, and the value without and with weighting. Every figure
-is turned into one base currency, so a stage is one row with no currency
-column. A deal with no exchange rate or no value is left out of a total, and a
-note says how many deals and why. Such a figure carries a **Partial** mark.
+**Open deals by stage**: one row per stage, in pipeline order. It shows the stage, how many deals, and the value without and with weighting. Every figure is turned into one base currency, so a stage is one row with no currency column. A deal with no exchange rate or no value is left out of a total, and a note says how many deals and why. Such a figure carries a **Partial** mark.
 
-**Forecast by probability**: a tile per band (0%, 1 to 29%, 30 to 59%, 60 to
-89%, 90% or more). Each shows the raw total as the value
-and the weighted total under it. A note that always shows, **How to read these
-tiles**, says: "Each tile shows the raw total and, below it, the
-probability-weighted total. Rounding is per deal, so it always matches Explain
-this number."
+**Forecast by probability**: a tile per band (0%, 1 to 29%, 30 to 59%, 60 to 89%, 90% or more). Each shows the raw total as the value and the weighted total under it. A note that always shows, **How to read these tiles**, says: "Each tile shows the raw total and, below it, the probability-weighted total. Rounding is per deal, so it always matches Explain this number."
 
 A tile with nothing in it says **"No deals"**, never an empty mark.
 
-**Open pipeline by close month**: deals, value and weighted value per expected
-close month, in calendar order. **No close date** comes last.
+**Open pipeline by close month**: deals, value and weighted value per expected close month, in calendar order. **No close date** comes last.
 
-**Open deals per company**: company, currency, open deals, value without
-weighting, and share of open pipeline. These rows stay in their own currency
-and are grouped by company *and* currency. So two currencies on one company are
-two rows.
+**Open deals per company**: company, currency, open deals, value without weighting, and share of open pipeline. These rows stay in their own currency and are grouped by company *and* currency. So two currencies on one company are two rows.
 
-The share is of the open pipeline in the same currency. It shows only when the
-list holds every row and no deal is hidden from you.
+The share is of the open pipeline in the same currency. It shows only when the list holds every row and no deal is hidden from you.
 
 ## Performance
 
-**Performance** shows sales won, target progress when targets are set, trends and pipeline charts. The figures lead the page. Under them, one row of tabs names each chart with its figure and a small drawing of it, and the chart you pick opens below. **All metrics** closes the page. The **Filters** chip holds **Product**, **Sales initiative**, **Country · company address**, **Industry** and **Value basis**, and opens by itself when one of them is set. **View records**, at the foot of each chart with data, opens its evidence, and each chart offers a table of numbers. Small groups are held back rather than shown as zero. See [Performance and saved sales reports](sales-reporting.md).
+**Performance** leads with its figures: sales won, target progress when targets are set, and trends. Under them, one row of tabs names each chart with its figure, and the chart you pick opens below. The **Filters** chip holds **Product**, **Sales initiative**, **Country · company address**, **Industry** and **Value basis**, and opens by itself when one of them is set. **View records**, at the foot of each chart with data, opens its evidence, and each chart offers a table of numbers. Small groups are held back rather than shown as zero, and **All metrics** closes the page. See [Performance and saved sales reports](sales-reporting.md).
 
 The default **SDR outcomes** tab follows your workflow: first qualifications without handoffs, or accepted handoffs when used. It also shows held meetings, first response time and leads still waiting for a reply. The period’s count includes only leads that came in during that period. Saved reports keep their chosen figures.
 

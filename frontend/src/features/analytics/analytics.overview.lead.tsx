@@ -15,9 +15,9 @@ import {
 import { useMetricNames } from "./reporting.queries";
 
 /**
- * The review's lead: Sales won at display size, its share of the goal, one bar
- * of won inside Won + Likely against the goal, the goal line, and the figures
- * that qualify it. Every amount and share is the server's.
+ * The review's lead: Sales won at display size and its share of the goal. One
+ * bar sets won inside Won + Likely against the goal, and the figures that
+ * qualify it follow. Every amount and share is the server's.
  */
 export function SalesLead({
   evaluation,

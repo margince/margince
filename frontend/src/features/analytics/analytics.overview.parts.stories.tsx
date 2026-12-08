@@ -10,6 +10,7 @@ import { Panel, PanelBody } from "../../design-system/panel";
 import { StoryProviders } from "../../testing/story-utils";
 import { useAnalyticsContext } from "./analytics.context";
 import { DecisionsPanel } from "./analytics.decisions";
+import { BoardChart } from "./analytics.overview.board";
 import { ForecastCoverage } from "./analytics.overview.decision";
 import { DoNext } from "./analytics.overview.donext";
 import { ADMIN_GRANTS, SELF } from "./analytics.overview.fixtures";
@@ -162,8 +163,18 @@ function SalesReadings({
   );
 }
 
+// The open pipeline line, and the stage chart the tray shows behind its tab.
 function Charts() {
-  return <OpenPipelineLine evaluation={sales} onEvidence={() => {}} />;
+  return (
+    <>
+      <OpenPipelineLine evaluation={sales} onEvidence={() => {}} />
+      <BoardChart
+        evaluation={sales}
+        kind="stage_distribution"
+        onEvidence={() => {}}
+      />
+    </>
+  );
 }
 
 function ProspectingFigures() {

@@ -27,9 +27,9 @@ import { ReportingForecastGraphs } from "./reporting.forecast";
 type Readings = components["schemas"]["ForecastReadings"];
 
 /**
- * The Forecast tab in the Analytics grammar: the answer leads beside the
- * checks to clear before a call, the landing and the quarter's movement sit
- * behind one tray, and the deals and the record of past calls close it.
+ * The Forecast tab in the Analytics grammar. The answer leads beside the
+ * checks to clear before a call. The landing and the quarter's charts share
+ * one tray, and the deals, accuracy and receipt close the page.
  */
 export function ForecastBoard({
   readings,

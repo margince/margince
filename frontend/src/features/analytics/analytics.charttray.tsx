@@ -27,7 +27,9 @@ const CHART_DIAL = "chart";
 /**
  * An Analytics tab's charts as one tray of tabs over a single chart panel.
  * Each tab names its chart, the figure that heads it and a small drawing of
- * it. One chart alone is drawn without a tray.
+ * it. One chart alone is drawn without a tray. On a phone the tray folds to
+ * one column by its own rule. A tab takes no narrow shape, which would move
+ * its switch off the cell.
  */
 export function ChartTray({ items }: Readonly<{ items: readonly TrayItem[] }>) {
   const t = useT();
@@ -43,7 +45,6 @@ export function ChartTray({ items }: Readonly<{ items: readonly TrayItem[] }>) {
           {items.map((item) => (
             <StatCard
               key={item.key}
-              narrow="stack"
               label={item.label}
               value={item.value}
               detail={item.detail}
