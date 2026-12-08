@@ -68,21 +68,10 @@ func (a *httpAPI) ListHistoryFolders(ctx context.Context, accessToken string) ([
 
 // walkFolders reads the mailbox's folders, nested ones included.
 //
-// /me/mailFolders lists only what sits directly under the root, and the folder
-// somebody wants kept out of capture is usually NOT there — it is under Inbox,
-// which is where a mail client puts a folder you make while reading. A listing
-// of the root alone offers everything except the folders somebody actually
-// wants.
-//
-// So the walk descends. A child's name is qualified with its parents'
-// ("Inbox/Private"), which is both what the owner reads in Outlook and what
-// tells two folders of the same name apart; the stored rule still names the
-// provider's own id, so a later rename does not break it.
-//
-// Bounded two ways: folderListMaxPages across the whole walk, and
-// folderDepthLimit on how deep it goes. Hitting either returns what was read
-// rather than an error, because a long list that stops is more useful to a
-// picker than no list at all.
+// The root listing misses folders made under Inbox, so the walk descends. A
+// child's name is qualified with its parents ("Inbox/Private"); a stored rule
+// names the provider's id. Hitting folderListMaxPages or folderDepthLimit
+// returns what was read, not an error.
 func (a *httpAPI) walkFolders(ctx context.Context, accessToken string) ([]FolderNode, bool, error) {
 	type pending struct {
 		url    string

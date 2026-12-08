@@ -14,6 +14,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -93,4 +95,38 @@ func pageStart(ctx context.Context, cursor, folders []byte) (context.Context, st
 	}
 	ctx, err = withStoredFolders(ctx, folders)
 	return ctx, token, err
+}
+
+// backfillProvider resolves the user's connection to its connector and
+// unsealed credential. A member who may not capture gets nothing before the
+// credential is unsealed or the provider asked.
+//
+//nolint:ireturn // the connector port's own seam; each provider is a different struct behind it.
+func (r *Registry) backfillProvider(ctx context.Context, mailbox Mailbox, userID ids.UserID) (ids.UUID, connector.Connector, connector.Auth, error) {
+	if err := r.requireCapturingMember(ctx, userID); err != nil {
+		return ids.Nil, nil, nil, err
+	}
+	var connID ids.UUID
+	var name string
+	var credentialRef *string
+	var authBytes []byte
+	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
+		id, err := r.connectionForUser(ctx, tx, mailbox, userID)
+		if err != nil {
+			return err
+		}
+		connID = id
+		return tx.QueryRow(ctx, `
+			SELECT provider, credential_ref, auth FROM capture_connection WHERE id = $1`, connID).
+			Scan(&name, &credentialRef, &authBytes)
+	})
+	if err != nil {
+		return ids.Nil, nil, nil, err
+	}
+	c, err := r.connector(name)
+	if err != nil {
+		return ids.Nil, nil, nil, err
+	}
+	auth, err := r.resolveCredential(ctx, credentialRef, authBytes)
+	return connID, c, auth, err
 }
