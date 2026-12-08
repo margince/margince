@@ -135,6 +135,9 @@ run_test_migrate() {
 db_admin() {
   ( cd backend && MARGINCE_OWNER_DSN="${O_PREFIX}/postgres${O_QUERY:+?$O_QUERY}" run_test_migrate "$@" )
 }
+# The lane's workers are fresh bash processes under xargs, which see only
+# exported functions, and every clone they make goes through these two.
+export -f run_test_migrate db_admin
 
 # ---------------------------------------------------------------------------
 # The lane's CONNECTION budget, and it is a product the way the lock budget in

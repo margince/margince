@@ -88,6 +88,15 @@ export -f run_one
 run_integration_packages "$batch_fixture/work" 2 "$batch_fixture"
 subjects="$(cat "$batch_fixture/"{1,2,3,4,5} | cut -d'|' -f2 | paste -sd, -)"
 check one,two,three,four,five "$subjects" "every package runs once, under its own line number"
+# A worker makes its clone through db_admin, so the migrate tool must reach it.
+printf '#!/usr/bin/env bash\necho "migrate $1"\n' > "$batch_fixture/migrate"
+chmod +x "$batch_fixture/migrate"
+run_one() {
+    MARGINCE_MIGRATE_BIN="$3/migrate" db_admin "$1" > "$3/$2" 2>&1
+}
+export -f run_one
+run_integration_packages "$batch_fixture/work" 2 "$batch_fixture" || true
+check "migrate one" "$(cat "$batch_fixture/1")" "a worker reaches the migrate tool through db_admin"
 if run_integration_packages "$batch_fixture/work" 0 "$batch_fixture" 2>/dev/null; then
     check rejected accepted "zero jobs is rejected"
 fi

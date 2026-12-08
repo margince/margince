@@ -538,7 +538,7 @@ run_binary() {
   printf '%s\t%s\t%ss\n' "$verdict" "$rel" "$(lane_elapsed "$t0" "$t1")"
   return "$st"
 }
-export -f run_one run_binary lane_elapsed lane_micros owner_clone_dsn app_clone_dsn make_clone drop_clone db_admin bucket_for
+export -f run_one run_binary lane_elapsed lane_micros owner_clone_dsn app_clone_dsn make_clone drop_clone bucket_for
 
 # Compile this run's tests in one build before fanning out. `go build` above stops
 # short of test code. Each slot would otherwise compile its own while the first
