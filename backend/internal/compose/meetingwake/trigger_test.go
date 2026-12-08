@@ -29,8 +29,13 @@ func TestOnlyAnInvitationStillOwedToItsCalendarWakesDelivery(t *testing.T) {
 		status string
 		wakes  bool
 	}{
-		{"pending", true}, {"rescheduling", true}, {"canceling", true},
-		{"confirmed", false}, {"canceled", false}, {"needs_attention", false}, {"erased", false},
+		{"pending", true},
+		{"rescheduling", true},
+		{"canceling", true},
+		{"confirmed", false},
+		{"canceled", false},
+		{"needs_attention", false},
+		{"erased", false},
 	} {
 		woken = nil
 		payload, err := json.Marshal(map[string]any{"status": tc.status, "version": 7})
