@@ -4,7 +4,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
-import { hitCounts } from "../../app/palettesearch";
 import { EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { FilterPills } from "../../design-system/filterpills";
@@ -19,6 +18,7 @@ import { useHealthScope } from "../../lib/healthscope";
 import { unwrap } from "../../lib/problem";
 import { useRecordKindDirectory } from "../../lib/recordkinds";
 import { useRoute } from "../../lib/router";
+import { hitCounts } from "../../lib/searchcommands";
 import {
   SEARCH_HIT_ORDER,
   type SearchHitType,

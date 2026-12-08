@@ -3211,8 +3211,6 @@ export const en = {
   // the catalogue by gen-composition (see i18n/index.tsx).
 
   "search.bestMatch": "Best match",
-  "search.placeholder":
-    "Search contacts, companies, deals, projects, products, activities, leads…",
   "search.prompt": "Type what you are looking for in the search bar above.",
   "search.summary": "Matches for “{q}”, best match first.",
   "search.emptyHint":

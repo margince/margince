@@ -12,9 +12,10 @@ import {
 } from "../features/analytics/reporting.story-fixtures";
 import { type Locale, LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
+import type { Command } from "../lib/palettecommand";
 import { type GrantSpec, meFixture } from "../testing/mefixture";
 import { steppedClock } from "../testing/steppedclock";
-import { type Command, CommandPalette } from "./palette";
+import { CommandPalette } from "./palette";
 
 // A question typed into the search box is asked of the handbook, and the answer
 // shows above the record rows. A name is still looked up, and Enter on it

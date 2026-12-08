@@ -1,4 +1,3 @@
-import type { LucideIcon } from "lucide-react";
 import {
   type ComponentProps,
   useEffect,
@@ -7,89 +6,41 @@ import {
   useRef,
   useState,
 } from "react";
-import { Kbd, PendingBody, SearchField } from "../design-system/atoms";
-import { useBackdropDismiss } from "../design-system/backdrop";
-import { Callout } from "../design-system/callout";
-import { useDialogFocus } from "../design-system/dialogfocus";
-import { comboboxAria } from "../design-system/listoption";
-import { usePresence } from "../design-system/presence";
-import type { StatusKind } from "../design-system/statusbadge";
-import { holdsEveryWordStart, searchWords } from "../format/collate";
-import { type Translator, useT } from "../i18n";
-import { isImeCommit } from "../lib/imecommit";
-import type { ShortcutId } from "../lib/keymap";
-import { navigate, type Route } from "../lib/router";
-import {
-  type CoreSearchHitType,
-  type SearchHitGroup,
-  searchTimedOutLines,
-} from "../lib/searchkinds";
-import { pressShortcut } from "../lib/shortcuts";
-import { openAsk, type UrlParams } from "../lib/urlstate";
-import { PaletteAnswer, usePaletteAsk } from "./paletteanswer";
 import {
   PaletteAskDocuments,
   PaletteEmpty,
   PaletteFilter,
   PaletteKeys,
   PaletteRecentHeading,
-} from "./palettechrome";
+} from "../components/palettechrome";
+import { PaletteOptions, paletteOptionId } from "../components/paletterow";
+import { Kbd, PendingBody, SearchField } from "../design-system/atoms";
+import { useBackdropDismiss } from "../design-system/backdrop";
+import { Callout } from "../design-system/callout";
+import { useDialogFocus } from "../design-system/dialogfocus";
+import { comboboxAria } from "../design-system/listoption";
+import { usePresence } from "../design-system/presence";
+import { holdsEveryWordStart, searchWords } from "../format/collate";
+import { type Translator, useT } from "../i18n";
+import { isImeCommit } from "../lib/imecommit";
+import type { Command } from "../lib/palettecommand";
+import { recentIdentity } from "../lib/paletterecents.storage";
+import { navigate } from "../lib/router";
+import {
+  type CoreSearchHitType,
+  searchTimedOutLines,
+} from "../lib/searchkinds";
+import { pressShortcut } from "../lib/shortcuts";
+import { openAsk } from "../lib/urlstate";
+import { PaletteAnswer, usePaletteAsk } from "./paletteanswer";
 import { useBuiltinCommands } from "./palettecommands";
 import { useConfigurationCommand } from "./paletteconfiguration";
 import type { PaletteMode } from "./palettehotkey";
 import { recentCommand, usePaletteRecents } from "./paletterecents";
-import { type RecentEntry, recentIdentity } from "./paletterecents.storage";
-import { PaletteOptions, paletteOptionId } from "./paletterow";
 import { SEARCH_PENDING_DELAY_MS, useSearchCommands } from "./palettesearch";
 
 // ⌘K command palette. Each command is a screen, setting, action or record;
 // record rows come from the search seam.
-
-export type Command = {
-  id: string;
-  label: string;
-  subtitle?: string;
-  // Extra terms the row answers to but does not display. A nav label is a
-  // presentation choice and the domain vocabulary outlives it: Pipeline is still
-  // the place deals live, Decisions is still the inbox, and someone typing the
-  // older word must not be told the screen does not exist.
-  keywords?: readonly string[];
-  // A settings page is a "setting": several share a list screen's name, and the
-  // badge is what tells the two rows apart.
-  type: "screen" | "setting" | "action" | "record";
-  // The heading the row is drawn under, already translated. A record hit names
-  // its kind here rather than in a badge, so a list holding a company and three
-  // emails reads as two groups and not as four rows saying "Record".
-  group?: string;
-  // A message, drawn as the product's one citation of an email (subject and
-  // date) in place of the label and second line. The date arrives formatted:
-  // the caller owns the reader's timezone.
-  cite?: Readonly<{ subject: string | null | undefined; occurredAt: string }>;
-  // A contact's or a company's mark, drawn in place of the row's glyph: the
-  // same chip the record wears everywhere else, keyed on its id.
-  mark?: Readonly<{ identity: string; name: string; logo?: string | null }>;
-  // Where the row goes. Absent on a row that opens something OVER the page
-  // instead of leaving it — asking does that, and a route it never follows
-  // would be a claim about where the reader ends up that is simply untrue.
-  route?: Route;
-  // A binding the row presses instead of going anywhere, as the keyboard
-  // shortcuts list does.
-  presses?: ShortcutId;
-  // How the page at `route` opens narrowed: the query half of the address.
-  dials?: UrlParams;
-  // Execution provenance keeps replay separate from recording a new search.
-  executedQuery?: string;
-  searchedRecord?: Extract<RecentEntry, { kind: "record" }>;
-  recent?: RecentEntry;
-  pending?: boolean;
-  // The row's glyph where it has no mark: a screen's own nav icon.
-  icon?: LucideIcon;
-  // The kind of record a hit is, which picks its glyph.
-  kind?: SearchHitGroup;
-  // Where the record stands, drawn on the right: a status, or a quiet fact.
-  status?: Readonly<{ kind: StatusKind; label: string; dot?: boolean }>;
-  aside?: string;
-};
 
 /**
  * The commands where every query word BEGINS a word of the label, subtitle or

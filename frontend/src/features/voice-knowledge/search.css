@@ -18,7 +18,6 @@
 /* One panel holds every group, each under its quiet heading, divided by a
    hairline rather than boxed: the palette's list, set on the page. */
 .search-panel {
-  background: var(--pane);
   padding: var(--space-2);
 }
 .search-group + .search-group,
@@ -48,7 +47,9 @@
   color: inherit;
   text-decoration: none;
 }
-.search-row > .palette-row:hover .palette-chevron,
+.search-row
+  > .palette-row:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .palette-chevron,
 .search-row > .palette-row:focus-visible .palette-chevron {
   visibility: visible;
 }

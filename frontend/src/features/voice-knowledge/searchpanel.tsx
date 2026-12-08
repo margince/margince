@@ -3,10 +3,8 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
-import type { Command } from "../../app/palette";
-import { PaletteAskDocuments } from "../../app/palettechrome";
-import { PaletteRowParts } from "../../app/paletterow";
-import { searchHitCommands, withBestMatch } from "../../app/palettesearch";
+import { PaletteAskDocuments } from "../../components/palettechrome";
+import { PaletteRowParts } from "../../components/paletterow";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Button } from "../../design-system/atoms";
 import { EmailEntry } from "../../design-system/emailentry";
@@ -18,8 +16,10 @@ import { useNow } from "../../format/now";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import { companyTabRoute } from "../../lib/companytab";
 import { useCompanyZone } from "../../lib/companyzone";
+import type { Command } from "../../lib/palettecommand";
 import { useRecordKindDirectory } from "../../lib/recordkinds";
 import { routeHash } from "../../lib/router";
+import { searchHitCommands, withBestMatch } from "../../lib/searchcommands";
 import {
   type SearchHitType,
   searchFilterLabel,
@@ -262,10 +262,18 @@ function withHitFacts(
 // names the system, because the hit carries no provider.
 function tierMarks(hit: SearchResult, t: Translator): ReactNode {
   if (hit.trust_tier === "external") {
-    return <Badge tone="accent">{t("search.tier.mirrored")}</Badge>;
+    return (
+      <Badge job="category" tone="accent">
+        {t("search.tier.mirrored")}
+      </Badge>
+    );
   }
   if (hit.trust_tier === "unverified") {
-    return <Badge tone="warning">{t("search.tier.unverified")}</Badge>;
+    return (
+      <Badge job="category" tone="warning">
+        {t("search.tier.unverified")}
+      </Badge>
+    );
   }
   return null;
 }

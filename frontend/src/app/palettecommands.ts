@@ -10,6 +10,7 @@ import type { MessageKey } from "../i18n/en";
 import { useCompanyContextShown } from "../lib/companycontextreach";
 import { screenEnabled, useHiddenCoreFeatures } from "../lib/corefeatures";
 import { type EntityKind, SCREEN_ENTITY } from "../lib/entity";
+import type { Command } from "../lib/palettecommand";
 import { useReadsTeamProgress } from "../lib/progressreader";
 import { settingsHref } from "../lib/settingsrouting";
 import {
@@ -18,7 +19,6 @@ import {
   resolveCustomLabel,
 } from "./custom";
 import { CREATE_ID, CREATE_SCREENS, NAV, navLabelKey } from "./nav";
-import type { Command } from "./palette";
 import { settingsCommandId } from "./paletteconfiguration";
 
 // Each kind's "New …" label; the commands follow `CREATE_SCREENS`' order.

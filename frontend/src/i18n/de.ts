@@ -3318,12 +3318,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "In dieser Installation ist keine Erweiterung namens „{name}“ aktiviert.",
 
   "search.bestMatch": "Bester Treffer",
-  "search.placeholder":
-    "Kontakte, Unternehmen, Deals, Projekte, Produkte, Aktivitäten, Leads durchsuchen…",
   "search.prompt": "Gib oben in der Suchleiste ein, was du suchst.",
   "search.summary": "Treffer für „{q}“, der beste zuerst.",
   "search.emptyHint":
-    "Prüfe die Schreibweise oder suche nach einem Teil eines Namens, einer Firma oder einer E-Mail-Adresse.",
+    "Prüfe die Schreibweise oder suche nach einem Teil eines Namens, eines Unternehmens oder einer E-Mail-Adresse.",
   "search.empty": "Keine Treffer für „{q}“.",
   "search.timedOut":
     "{kind} konnten für dieses Wort nicht rechtzeitig durchsucht werden. Füge ein weiteres Wort hinzu, um sie zu durchsuchen.",

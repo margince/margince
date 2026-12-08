@@ -17,7 +17,6 @@ import {
   Tag,
 } from "lucide-react";
 import { createElement, Fragment, type ReactNode } from "react";
-import { RECORD_CHIP_ICONS } from "../components/recordlinks";
 import { Avatar, Badge, BusyMark } from "../design-system/atoms";
 import { EmailReference } from "../design-system/emailreference";
 import { Heading } from "../design-system/heading";
@@ -26,8 +25,9 @@ import { StatusBadge } from "../design-system/statusbadge";
 import { wordStartSpans } from "../format/collate";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import type { Command } from "../lib/palettecommand";
 import type { SearchHitGroup } from "../lib/searchkinds";
-import type { Command } from "./palette";
+import { RECORD_CHIP_ICONS } from "./recordlinks";
 
 const TYPE_KEY: Record<Command["type"], MessageKey> = {
   screen: "palette.typeScreen",

@@ -3,12 +3,12 @@
 
 import { Search } from "lucide-react";
 import type { components } from "../../api/schema";
-import type { Command } from "../../app/palette";
-import { PaletteRowParts } from "../../app/paletterow";
+import { PaletteRowParts } from "../../components/paletterow";
 import { AppLink } from "../../design-system/applink";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Panel } from "../../design-system/panel";
 import { useT } from "../../i18n";
+import type { Command } from "../../lib/palettecommand";
 import { routeHash } from "../../lib/router";
 import { searchHitRoute } from "../../lib/searchkinds";
 import { echoedQuery } from "./searchecho";

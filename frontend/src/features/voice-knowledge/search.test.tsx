@@ -706,9 +706,28 @@ describe("SearchScreen — narrowing by type", () => {
         }),
       ),
     );
+    globalThis.location.hash = "#/search/zzz?type=deal";
     render(<SearchScreen q="zzz" />);
     expect(await screen.findByText(/No matches/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "All" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Deals/ })).toBeTruthy();
+  });
+
+  // A lone "All" offers no choice, so nothing found unnarrowed shows no pills.
+  it("shows no pills when the unnarrowed search finds nothing", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          data: [],
+          page: { next_cursor: null, has_more: false },
+        }),
+      ),
+    );
+    globalThis.location.hash = "#/search/zzz";
+    render(<SearchScreen q="zzz" />);
+    expect(await screen.findByText(/No matches/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "All" })).toBeNull();
   });
 });
 

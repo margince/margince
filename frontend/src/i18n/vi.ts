@@ -3213,8 +3213,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bản cài đặt này không bật tiện ích mở rộng nào tên “{name}”.",
 
   "search.bestMatch": "Kết quả phù hợp nhất",
-  "search.placeholder":
-    "Tìm liên hệ, công ty, deal, dự án, sản phẩm, hoạt động, lead…",
   "search.prompt": "Nhập nội dung cần tìm vào thanh tìm kiếm ở trên.",
   "search.summary": "Kết quả cho “{q}”, khớp nhất ở trên cùng.",
   "search.emptyHint":
