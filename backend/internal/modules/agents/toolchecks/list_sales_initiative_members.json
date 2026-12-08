@@ -1,6 +1,7 @@
 {
   "verb": "list_sales_initiative_members",
   "checks": [
+    "company.read",
     "sales_initiative.read"
   ],
   "takes": [

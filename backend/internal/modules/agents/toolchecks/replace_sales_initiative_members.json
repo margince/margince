@@ -1,6 +1,7 @@
 {
   "verb": "replace_sales_initiative_members",
   "checks": [
+    "company.read",
     "sales_initiative.read",
     "sales_initiative.update"
   ],

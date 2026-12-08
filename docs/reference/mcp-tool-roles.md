@@ -1304,7 +1304,7 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Reports and analytics | `change_reports.publish_framework` | `publish_reporting_framework` | `reporting_framework.read` `reporting_framework.update` |
 | Reports and analytics | `change_reports.record_decision` | `record_sales_decision` | `activity.create` `activity.read` |
 | Reports and analytics | `change_reports.record_decision_outcome` | `record_sales_decision_outcome` | `activity.read` `activity.update` |
-| Reports and analytics | `change_reports.replace_initiative_members` | `replace_sales_initiative_members` | `sales_initiative.read` `sales_initiative.update` |
+| Reports and analytics | `change_reports.replace_initiative_members` | `replace_sales_initiative_members` | `company.read` `sales_initiative.read` `sales_initiative.update` |
 | Reports and analytics | `change_reports.restore_report` | `restore_reporting_report` | `report_definition.delete` `report_definition.read` |
 | Reports and analytics | `change_reports.restore_revision` | `restore_reporting_report_revision` | `installation_settings.read` `report_definition.read` `report_definition.update` |
 | Reports and analytics | `change_reports.retry_execution` | `retry_reporting_execution` | `report_edition.read` `report_edition.update` |
@@ -1329,7 +1329,7 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Reports and analytics | `read_reports.run` | `run_report` | `activity.read` `installation_settings.read` |
 | Reports and analytics | `read_reports.sales_decisions` | `list_sales_decisions` | `activity.read` |
 | Reports and analytics | `read_reports.sales_initiative` | `get_sales_initiative` | `sales_initiative.read` |
-| Reports and analytics | `read_reports.sales_initiative_members` | `list_sales_initiative_members` | `sales_initiative.read` |
+| Reports and analytics | `read_reports.sales_initiative_members` | `list_sales_initiative_members` | `company.read` `sales_initiative.read` |
 | Reports and analytics | `read_reports.sales_initiatives` | `list_sales_initiatives` | `sales_initiative.read` |
 | Reports and analytics | `read_reports.sdr_handoffs` | `list_sdr_waiting_handoffs` | `lead.read` |
 | Reports and analytics | `read_reports.sdr_meetings` | `list_sdr_upcoming_meetings` |  |
@@ -1437,8 +1437,8 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Documents | `change_activities.archive_document` | `delete_attachment` | `company.update` |
 | Documents | `change_activities.attach` | `attach_document` | `activity.update,company.update,contact.update,deal.update,lead.update,project.update` |
 | Documents | `change_activities.attach_link` | `attach_link` | `activity.update,company.update,contact.update,deal.update,lead.update,project.update` |
-| Documents | `change_activities.detach_document_from_contract` | `detach_document_from_contract` | `company.update` `contract.update` |
-| Documents | `change_activities.file_document_on_contract` | `file_document_on_contract` | `company.update` `contract.update` |
+| Documents | `change_activities.detach_document_from_contract` | `detach_document_from_contract` | `company.update` `contract.read` `contract.update` |
+| Documents | `change_activities.file_document_on_contract` | `file_document_on_contract` | `company.read` `company.update` `contract.read` `contract.update` |
 | Documents | `change_activities.hide_document` | `hide_deal_document` | `activity.read` `company.read` `contact.read` `deal.read` `deal.update` `project.read` |
 | Documents | `change_activities.read_document_fields` | `read_attachment_for_fields` | `deal.update` |
 | Documents | `change_activities.request_document_access` | `request_attachment_access` | `activity.create` `activity.read` `company.read` |
