@@ -88,9 +88,9 @@ export function Axis({
     { t, locale, record },
     measure,
   ).filter((name) => !named.some(({ lead }) => lead === name.name));
-  const tone = readingColours(
-    gap?.tone && gap.tone !== "neutral" ? gap.tone : "warning",
-  );
+  // A silence is a problem stretch: red when it puts the record at risk,
+  // amber otherwise, never the all-clear's green.
+  const tone = readingColours(gap?.tone === "danger" ? "danger" : "warning");
   const vars: Pos = {
     "--standing-timeline-gap-mark": tone.mark,
     "--standing-timeline-gap-ink": tone.ink,

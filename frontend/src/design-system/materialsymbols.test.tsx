@@ -21,16 +21,20 @@ const COPIES = join(srcDir, "design-system", "material-symbols");
 // Each copied file's sha256 as published in @material-symbols/svg-500 0.48.1.
 // human-fill.svg keeps its bytes under a new name: the published name
 // spells the contact record's retired word (contactvocabulary_test.go).
+// enterprise-fill.svg and folder_open-fill.svg are Google Fonts' Rounded
+// downloads (FILL 1, wght 400, GRAD 0, opsz 24), as their figures were asked for.
 const PUBLISHED: Readonly<Record<string, string>> = {
   LICENSE: "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
   "add-fill.svg":
     "1114a2c78e7721bd01604dd9f2ed4258fcacea2f47c4a8b0fabec2ac27af98f7",
-  "apartment-fill.svg":
-    "da5ebbb678e88742f64f07dbac9e97cb4fccc6f66bcf89f709ff3eab0cc7780c",
   "check_circle-fill.svg":
     "6403fa8db865a30ba8fe4d22cb293d7df2cee74da774e2d119e401e15bb90bc2",
+  "enterprise-fill.svg":
+    "4c93aee7360679984fc6e0803653ad21cfa8f76f3be1eed35619f7ea3d727a1f",
   "error-fill.svg":
     "5b16c9672a4ec4d201a37028f6ff3821994552a93fbd806e508c8c5987c81e2c",
+  "folder_open-fill.svg":
+    "ef5f0686534d260de291cabda6ef78ff83b4497d10943e38ce7f000f1cc066f1",
   "handshake-fill.svg":
     "7207b8ea02ec48578cd745c4abe8eda7b75b5c790d9936edc30f86cf795d0e36",
   "human-fill.svg":
@@ -41,8 +45,6 @@ const PUBLISHED: Readonly<Record<string, string>> = {
     "51c84ce4cc99bb4289550b6814098a804eb7dac923b85f10311ba19d07753132",
   "warning-fill.svg":
     "f13d716ece4e68f885df9519aa586c223735df24f13b80ee856b303ea79ee3a9",
-  "work-fill.svg":
-    "5da62ee66eac530605c1de4e595eed6a75fc857daf1bd9ba71fd15ac830fbf32",
 };
 
 describe("a Material symbol", () => {

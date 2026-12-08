@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
+import { LocaleProvider } from "../i18n";
+import { EvidenceLine } from "./focuscard.evidence";
+
+const meta = {
+  title: "Components/Layout and structure/Focus card evidence",
+  component: EvidenceLine,
+  parameters: { layout: "padded" },
+  decorators: [
+    (Story) => (
+      <LocaleProvider initial="en">
+        <div style={{ maxWidth: "36rem" }}>
+          <Story />
+        </div>
+      </LocaleProvider>
+    ),
+  ],
+} satisfies Meta<typeof EvidenceLine>;
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+const noop = () => undefined;
+
+/** A quoted message: its byline opens it, its words follow under the rule. */
+export const Quoted: Story = {
+  args: {
+    evidence: {
+      head: "Email · From Dana Reyes · 2 Dec",
+      quote: "We need a quote for 40 vehicles before the board meets.",
+      onOpen: noop,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("button", { name: /Dana Reyes/ }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** A byline with no words stands alone, with no rule beside it. */
+export const BylineOnly: Story = {
+  args: { evidence: { head: "Meeting · Demo Admin · 18 Nov" } },
+};
+
+/** Margince wrote it, so the line wears the indigo source badge. */
+export const ByMargince: Story = {
+  args: {
+    evidence: {
+      head: "Note · 25 Nov",
+      quote: "Budget is frozen until the new fiscal year.",
+      byMargince: true,
+    },
+  },
+};
+
+/** Long words hold at two lines until Show more opens them. */
+export const LongQuoteClamps: Story = {
+  args: {
+    evidence: {
+      head: "Email · From Dana Reyes · 2 Dec",
+      quote:
+        "Thanks for the walkthrough on Tuesday. Before we go further we need the rollout plan for all three warehouses, the price for the second year, and a reference customer in food logistics we could call this month. Legal also asks for the data processing terms.",
+      onOpen: noop,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const more = await canvas.findByRole("button", { name: "Show more" });
+    await userEvent.click(more);
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+  },
+};

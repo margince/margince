@@ -139,10 +139,11 @@
   mask-size: auto 125%;
   mask-position: 50% 10%;
 }
+/* Raised a little so the case's body, not its handle, sits at the centre. */
 .avatar-fallback[data-kind="company"]::before {
-  mask-image: url("./material-symbols/apartment-fill.svg");
-  mask-size: auto 90%;
-  mask-position: 50% 100%;
+  mask-image: url("./material-symbols/enterprise-fill.svg");
+  mask-size: auto 72%;
+  mask-position: 50% 42%;
 }
 /* The lead's plus sits up by the head, clear of the initials band, and away
    from the bottom-end corner a company badge takes. */
@@ -162,10 +163,11 @@
   mask-size: auto 85%;
   mask-position: 50% 50%;
 }
+/* Sized as the company's; 46% because the open folder's front leans right. */
 .avatar-fallback[data-kind="project"]::before {
-  mask-image: url("./material-symbols/work-fill.svg");
-  mask-size: auto 78%;
-  mask-position: 50% 60%;
+  mask-image: url("./material-symbols/folder_open-fill.svg");
+  mask-size: auto 72%;
+  mask-position: 46% 50%;
 }
 /* Below 24px the 12px initials fill the chip and a figure under them is only
    noise; the column or line it sits in names the kind there. */

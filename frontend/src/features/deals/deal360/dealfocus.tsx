@@ -149,6 +149,7 @@ export function DealFocusCard({
       }
       driving={focus.driving}
       measures={<DealMeasures inputs={inputs} />}
+      light={deal.status === "lost" ? "danger" : undefined}
       timeline={
         <DealTimeline inputs={inputs} onOpenHistory={onOpenHistory} bare />
       }

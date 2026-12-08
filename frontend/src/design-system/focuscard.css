@@ -2,60 +2,62 @@
    it with the Breakdown button at its end, the next step is its largest words,
    then the evidence, the signals and the timeline across its foot.
 
-   It stands on a deep field of its status tone in both themes. The card
-   carries data-theme="dark", so every control inside takes the dark tokens and
-   their measured contrast; the field tokens are dark enough for those inks.
-   The tone lights the start corner and rises from the foot under the
-   timeline's wave; on words it is --focus-ink, never a dot. */
+   The card's ground is the page's own pane in either theme. Its state is light
+   on it, never paint: a 2px top edge in the state's hue and a glow from that
+   edge that is gone a third of the way down. Healthy and won light in the
+   brand accent, so the card never shows two greens; attention is amber, risk
+   and lost red; a closed, archived or unjudged record has no light. The word
+   keeps its own state ink (--focus-ink), never a dot. */
 .focus-card {
   container-type: inline-size;
-  color-scheme: dark;
-  --focus-field: var(--focusFieldNeutral);
-  --focus-light: var(--textSecondary);
-  --standing-timeline-today-ring: var(--focus-light);
+  --focus-glow: 14%;
 }
-.focus-card[data-tone="success"] {
-  --focus-field: var(--focusFieldSuccess);
-  --focus-light: var(--success);
+.focus-card[data-glow="1"] {
+  --focus-glow: 8%;
 }
-.focus-card[data-tone="warning"] {
-  --focus-field: var(--focusFieldWarning);
-  --focus-light: var(--warning);
+.focus-card[data-glow="3"] {
+  --focus-glow: 20%;
 }
-.focus-card[data-tone="danger"] {
-  --focus-field: var(--focusFieldDanger);
-  --focus-light: var(--danger);
+.focus-card[data-light="success"] {
+  --focus-hue: var(--accent);
 }
-/* A control's face, a row's hover and a hairline lift from the field itself,
-   so a red field never shows the dark theme's grey-green pane through them.
-   Two attributes, to outrank the theme's own [data-theme] rule. */
-.focus-card[data-theme] {
-  --pane: color-mix(in oklab, var(--focus-field), var(--textPrimary) 8%);
-  --bgHover: color-mix(in oklab, var(--focus-field), var(--textPrimary) 9%);
-  --borderSubtle: color-mix(in oklab, var(--focus-field), var(--textPrimary) 16%);
+.focus-card[data-light="warning"] {
+  --focus-hue: var(--warning);
+}
+.focus-card[data-light="danger"] {
+  --focus-hue: var(--danger);
 }
 .focus-card > .focus-card-pane {
   --focus-inset: var(--space-6);
   --focus-gap: var(--space-4);
+  --focus-glow-top: calc(var(--focus-glow) * var(--focusGlowScale));
   display: flex;
   flex-direction: column;
   gap: var(--focus-gap);
   padding: var(--space-5) var(--focus-inset);
-  border-color: color-mix(in oklab, var(--focus-light) 32%, var(--focus-field));
-  background-color: var(--focus-field);
-  background-image:
-    radial-gradient(
-      44rem 20rem at 0 0,
-      color-mix(in oklab, var(--focus-light) 22%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      75% 9rem at 50% 100%,
-      color-mix(in oklab, var(--focus-light) 18%, transparent),
-      transparent
-    );
+}
+/* The light eases out rather than stopping at a line: three stops along an
+   ease-out curve, clear by a third of the card's height. */
+.focus-card:not([data-light="neutral"]) > .focus-card-pane {
+  border-block-start: 2px solid var(--focus-hue);
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--focus-hue) var(--focus-glow-top), transparent),
+    color-mix(
+        in oklab,
+        var(--focus-hue) calc(var(--focus-glow-top) * 0.45),
+        transparent
+      )
+      14%,
+    color-mix(
+        in oklab,
+        var(--focus-hue) calc(var(--focus-glow-top) * 0.12),
+        transparent
+      )
+      24%,
+    transparent 33%
+  );
   background-repeat: no-repeat;
-  color: var(--textPrimary);
 }
 /* The signals and the timeline run to the card's foot, so their hover and
    hairline meet its edge. */
@@ -392,13 +394,17 @@
   > .stat-card:has(.stat-card-open):hover {
   background: var(--bgHover);
 }
-/* The signal the status rests on is the one tile in the tone: the cause, read
-   before its figure. */
+/* The signal the status rests on is the one tile in the state's hue: the
+   cause, read before its figure. */
 .focus-card
   .stat-strip[data-density="plate"]
   > .focus-card-signal[data-driving]
   > .stat-card {
-  background: color-mix(in oklab, var(--focus-light) 11%, transparent);
+  background: color-mix(
+    in oklab,
+    var(--focus-hue, transparent) var(--focusCauseTint),
+    transparent
+  );
 }
 /* Every figure on the card, signal or behind Details, in the one plate face. A
    word set there breaks only at its spaces; a name with none ends in dots. */

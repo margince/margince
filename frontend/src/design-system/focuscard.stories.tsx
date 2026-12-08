@@ -262,6 +262,21 @@ export const Closed: Story = {
 
 /** What just came in loses the slot to a due move and waits behind "+1 more",
  *  with its own verbs. */
+/** A lost deal: its word stays quiet, while the card's light is danger. */
+export const LostLightsDanger: Story = {
+  args: {
+    ...Closed.args,
+    status: { word: "Lost", tone: "neutral", driver: "Closed 2 Dec" },
+    light: "danger",
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector(".focus-card")).toHaveAttribute(
+      "data-light",
+      "danger",
+    );
+  },
+};
+
 export const NoticesRanked: Story = {
   args: {
     status: { word: "Your move", tone: "warning", driver: "Waiting 3 days" },

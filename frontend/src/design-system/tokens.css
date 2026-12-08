@@ -675,12 +675,10 @@
      record chip to sit in it without pushing the next line down. */
   --fontLead: var(--fontWeightRegular) 1.3125rem / 2.5rem var(--fontFamilyBody);
 
-  /* The Focus card's ground, one per reading tone and the same in both themes:
-     a deep field of the tone's hue that the dark theme's inks clear AA on. */
-  --focusFieldSuccess: oklch(0.285 0.05 165);
-  --focusFieldWarning: oklch(0.29 0.048 68);
-  --focusFieldDanger: oklch(0.275 0.052 22);
-  --focusFieldNeutral: oklch(0.27 0.014 190);
+  /* The Focus card's state light: how much stronger its glow is in this
+     theme, and the tint of the signal the state rests on. */
+  --focusGlowScale: 1;
+  --focusCauseTint: 8%;
 
   /* Material overlays, NOT part of the §2 Ledger-Green canon and deliberately
    * not pinned by tokens.test.ts's canonical map: a highlight and a scrim are
@@ -829,6 +827,8 @@
 
 /* Dark palette. --bgInkField is absent: it is one dark plate in both themes. */
 [data-theme="dark"] {
+  --focusGlowScale: 1.1;
+  --focusCauseTint: 12%;
   --bgPage: #111816;
   --bgElevated: #19211f;
   --bgInset: #252c2a;
@@ -1016,6 +1016,8 @@
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --focusGlowScale: 1.1;
+    --focusCauseTint: 12%;
     --bgPage: #111816;
     --bgElevated: #19211f;
     --bgInset: #252c2a;

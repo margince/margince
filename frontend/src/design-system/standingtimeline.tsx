@@ -238,6 +238,11 @@ export function StandingTimeline({
   const decided = events.some((event) => event.outcome !== undefined);
   const silence =
     gap ?? (decided ? undefined : quietGap(marks, today, { t, plural, locale }));
+  // The longest-owed slipped date on the line: from it to today is overdue.
+  const overdue = shown.find(
+    (event) => event.kind === "late" && instant(event.at) <= today,
+  );
+  const overduePct = overdue ? pctOf(overdue.at) : nowPct;
   return (
     <div className="standing-timeline" role="group" aria-label={label}>
       {!empty && (
@@ -269,6 +274,13 @@ export function StandingTimeline({
             stops={empty ? [] : stopsOf(shown, silence, { t, locale, record })}
             measure={measure}
           />
+          {nowPct > overduePct && (
+            <span
+              className="standing-timeline-overdue"
+              aria-hidden="true"
+              style={{ left: `${overduePct}%`, width: `${nowPct - overduePct}%` }}
+            />
+          )}
           {empty ? (
             <p className="standing-timeline-empty">
               {t("standing.timeline.empty")}

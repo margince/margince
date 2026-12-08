@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Badge, Button } from "./atoms";
@@ -19,8 +18,8 @@ import {
   quotedAlready,
   rankFocusSteps,
 } from "./focuscard.steps";
+import { EvidenceLine } from "./focuscard.evidence";
 import { Heading } from "./heading";
-import { useLineClamped } from "./lineclamp";
 import { Panel } from "./panel";
 import { usePeek } from "./peek";
 import { Popover } from "./popover";
@@ -37,7 +36,16 @@ import "./focuscard.css";
 
 type ToneVars = CSSProperties & Record<`--${string}`, string>;
 
+export { ClampedText } from "./focuscard.evidence";
 export * from "./focuscard.steps";
+
+// The owner's temporary strength dial for the card's light (?glow=1|2|3,
+// default 2), read once from the URL the page loaded with, since the router
+// may rewrite it before this module loads. It goes once the owner picks.
+const GLOW_LEVEL =
+  /[?&]glow=([123])/.exec(
+    `${globalThis.performance?.getEntriesByType?.("navigation")[0]?.name ?? ""} ${globalThis.location?.href ?? ""}`,
+  )?.[1] ?? "2";
 
 /**
  * The top of a record's Overview: the status line as the card's heading with
@@ -64,6 +72,7 @@ export function FocusCard({
   driving,
   measures,
   timeline,
+  light,
 }: Readonly<{
   status: FocusStatus;
   // How many records a model's status rests on. Absent, the rules over the
@@ -86,6 +95,9 @@ export function FocusCard({
   measures?: ReactNode;
   // The record's time, always shown across the card's foot.
   timeline?: ReactNode;
+  // The state the card's light shows when it is not the word's own tone: a
+  // lost deal's word stays quiet while its light is danger.
+  light?: ReadingTone;
 }>) {
   const t = useT();
   const headId = useId();
@@ -105,8 +117,9 @@ export function FocusCard({
   return (
     <section
       className="focus-card"
-      data-theme="dark"
       data-tone={status.tone}
+      data-light={light ?? status.tone}
+      data-glow={GLOW_LEVEL}
       style={vars}
       aria-labelledby={headId}
     >
@@ -421,100 +434,6 @@ function HintedSnooze({
       {snooze.label ?? t("standing.next.snooze")}
       {tip}
     </Button>
-  );
-}
-
-// One quoted message: who and when as its byline, then its words. The byline
-// is the way in, so the block has one door and no link of its own.
-function EvidenceLine({ evidence }: Readonly<{ evidence: FocusEvidence }>) {
-  const t = useT();
-  return (
-    <div
-      className="focus-card-evidence"
-      data-quoted={evidence.quote ? "" : undefined}
-    >
-      <p className="focus-card-evidence-head">
-        {evidence.byMargince && (
-          <Badge job="category" tone="ai">
-            {t("agentJob.margince")}
-          </Badge>
-        )}
-        {evidence.onOpen ? (
-          <EvidenceOpen
-            onOpen={evidence.onOpen}
-            label={evidence.openLabel ?? t("standing.latest.open")}
-          >
-            {evidence.head}
-          </EvidenceOpen>
-        ) : (
-          evidence.head
-        )}
-      </p>
-      {evidence.quote ? (
-        <ClampedText text={evidence.quote} className="focus-card-quote" />
-      ) : null}
-    </div>
-  );
-}
-
-// The byline as a button, its verb said on hover and focus.
-function EvidenceOpen({
-  onOpen,
-  label,
-  children,
-}: Readonly<{ onOpen: () => void; label: string; children?: ReactNode }>) {
-  const { ref, trigger, tip } = useTooltip<HTMLButtonElement>(label);
-  return (
-    <button
-      ref={ref}
-      type="button"
-      className="focus-card-evidence-open"
-      onClick={onOpen}
-      {...trigger}
-    >
-      {children ?? label}
-      <ArrowRight aria-hidden="true" />
-      {tip}
-    </button>
-  );
-}
-
-/**
- * Text held to two lines until asked. The whole text stays in the page: the
- * clamp only shortens it, and Show more shows only when the clamp hides
- * something.
- */
-export function ClampedText({
-  text,
-  className,
-}: Readonly<{ text: string; className: string }>) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const [setBox, clipped] = useLineClamped(open, text);
-  const textId = useId();
-  const toggle = (clipped || open) && (
-    <button
-      type="button"
-      className="link-button clamped-text-toggle"
-      aria-expanded={open}
-      aria-controls={textId}
-      onClick={() => setOpen(!open)}
-    >
-      {t(open ? "standing.noteLess" : "standing.noteMore")}
-    </button>
-  );
-  return (
-    <>
-      <p
-        ref={setBox}
-        id={textId}
-        className={`clamped-text ${className}`}
-        data-clamped={open ? undefined : ""}
-      >
-        {text}
-      </p>
-      {toggle}
-    </>
   );
 }
 

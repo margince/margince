@@ -227,19 +227,39 @@
   inset-inline-end: 0;
   border-block-start: 2px dotted var(--borderStrong);
 }
-/* The silence: a soft wash in its tone from under the stop names down to
-   the foot, behind the lanes, opened by a dashed edge; the spine runs dashed
-   through it, since nothing happened there. */
+/* The silence: a wash in its tone from under the stop names that deepens to
+   a glow at the foot, behind the lanes, opened by a dashed edge; the spine
+   runs dashed through it, since nothing happened there. */
 .standing-timeline-gap {
   position: absolute;
-  inset-block: 20px 18px;
+  inset-block: 20px 0;
   border-inline-start: 1px dashed
     color-mix(in srgb, var(--standing-timeline-gap-mark) 60%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--standing-timeline-gap-mark) 14%,
-    transparent
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--standing-timeline-gap-mark) 4%, transparent),
+    color-mix(in srgb, var(--standing-timeline-gap-mark) 16%, transparent)
   );
+}
+/* An overdue stretch, from the day it fell due to today: the spine turns red
+   there and a faint red rises from the foot under it. */
+.standing-timeline-overdue {
+  position: absolute;
+  inset-block: 20px 0;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--danger) 16%, transparent)
+  );
+  pointer-events: none;
+}
+.standing-timeline-overdue::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--standing-timeline-axis) - 21px);
+  block-size: 2px;
+  background: var(--danger);
 }
 .standing-timeline-spine.is-past[data-quiet="true"] {
   --standing-timeline-run: color-mix(in srgb, var(--textSecondary) 45%, transparent);
@@ -268,8 +288,7 @@
   block-size: 10px;
   border-radius: var(--r-full);
   background: var(--textPrimary);
-  box-shadow: 0 0 0 4px
-    color-mix(in oklab, var(--standing-timeline-today-ring, var(--textPrimary)) 22%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--textPrimary) 22%, transparent);
 }
 .standing-timeline-today {
   position: absolute;

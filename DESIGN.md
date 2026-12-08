@@ -453,7 +453,7 @@ and `min-width: 0`. A page never scrolls to the side; the thing that is too wide
 knows where it stands, what they owe, and what happened. The agent writes in one place on the page,
 and says what it rests on. Every figure is in the same face and lines up.
 
-Outside the Focus card nothing glows, and the one
+Outside the Focus card's state light nothing glows, and the one
 shadow anything rests on is too light to see as a shadow. It should feel like one folder open on a table in good
 light; a dashboard is the wrong model.
 
@@ -572,15 +572,18 @@ time goes to the depth.
    - the spine and the thread, newest first;
    - a foot that says who wrote it.
 
-   It stands on a deep field of its status tone in both themes: green when the record is well, amber
-   when it needs you, red-brown at risk, slate when it is closed or nobody judged it
-   (`--focusField*` in `tokens.css`). The card carries `data-theme="dark"`, so every control and
-   ink inside it is the dark theme's own and clears AA on the field. The tone lights the start corner
-   and rises from the foot, and the signal the status rests on is the one tinted tile.
+   Its ground is the page's own pane in either theme. The state is light on it, never paint: a 2px
+   top edge in the state's hue and a glow from that edge that is gone a third of the way down,
+   a little stronger in dark. Healthy and won light in the brand accent, so the card never shows two
+   greens; attention is amber, risk and lost red. A closed, archived or unjudged record has no light
+   and no edge. The status word keeps its own state ink, and the signal the status rests on is the
+   one tile tinted in the state's hue (`--focusCauseTint`).
 
-   On its timeline the conversation is a wave behind the chips: theirs filled above the axis, ours an
-   outline below. Each mark adds one smooth hill, so a busy week stands tall and a silence lies flat.
-   Today is a ringed point. The wave draws in once when the page arrives, and not under reduced
+   On its timeline the conversation is a wave behind the chips, in the accent: theirs filled above
+   the axis, ours an outline below. Each mark adds one smooth hill, so a busy week stands tall and a
+   silence lies flat. Only the stretch that went wrong takes a state colour: the silence band deepens
+   to amber or red at the foot, and an overdue stretch runs red from the day it fell due. Today is a
+   ringed point. The wave draws in once when the page arrives, and not under reduced
    motion. You can hover every claim in it: a source chip opens the quote it rests on, and where the
    quote is from.
 3. **What needs you**. One list. The move the call names is its lead row.
@@ -963,7 +966,7 @@ where motion is *spent*:
 ## 10. Restraint: what a screen in this language does not do
 
 - Does not pick a pane's ground by hand. How deep the pane sits picks it (section 5).
-- Does not cast a shadow of its own, a glow or a gradient. The Focus card's field (section 7, zone 2) is the one exception. The resting layer is `--shadow-rest`, from the token, and never from a rule that spells
+- Does not cast a shadow of its own, a glow or a gradient. The Focus card's state light (section 7, zone 2) is the one exception. The resting layer is `--shadow-rest`, from the token, and never from a rule that spells
   its own. The only tinted thing inside a pane is the agent's row.
 - Does not say a fact twice. One home per fact; the rest are links to it.
 - Does not fill a button, a row or a surface with the accent. The one primary verb and the current
