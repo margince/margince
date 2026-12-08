@@ -27,7 +27,7 @@ var ErrBackfillFolderUnknown = errors.New("capture: the picked folder is not one
 // BackfillFolders lists the folders the owner may pick for a history import.
 // A provider with no folder picker offers none.
 func (r *Registry) BackfillFolders(ctx context.Context, mailbox Mailbox, userID ids.UserID) ([]connector.BackfillFolder, error) {
-	_, c, unseal, err := r.backfillConnector(ctx, mailbox, userID)
+	c, unseal, err := r.backfillConnector(ctx, mailbox, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -116,29 +116,15 @@ func pageStart(ctx context.Context, cursor, folders []byte) (context.Context, st
 	return ctx, token, err
 }
 
-// backfillProvider resolves the user's connection to its connector and
-// unsealed credential. A member who may not capture gets nothing before the
-// credential is unsealed or the provider asked.
+// backfillConnector resolves the user's connection to its connector. A member
+// who may not capture gets nothing before anything else is read. unseal opens
+// the credential only for a caller that goes on to ask the provider.
 //
 //nolint:ireturn // the connector port's own seam; each provider is a different struct behind it.
-func (r *Registry) backfillProvider(ctx context.Context, mailbox Mailbox, userID ids.UserID) (ids.UUID, connector.Connector, connector.Auth, error) {
-	connID, c, unseal, err := r.backfillConnector(ctx, mailbox, userID)
-	if err != nil {
-		return ids.Nil, nil, nil, err
-	}
-	auth, err := unseal()
-	return connID, c, auth, err
-}
-
-// backfillConnector is backfillProvider up to the credential: unseal opens it
-// only for a caller that goes on to ask the provider.
-//
-//nolint:ireturn // the connector port's own seam; each provider is a different struct behind it.
-func (r *Registry) backfillConnector(ctx context.Context, mailbox Mailbox, userID ids.UserID) (ids.UUID, connector.Connector, func() (connector.Auth, error), error) {
+func (r *Registry) backfillConnector(ctx context.Context, mailbox Mailbox, userID ids.UserID) (connector.Connector, func() (connector.Auth, error), error) {
 	if err := r.requireCapturingMember(ctx, userID); err != nil {
-		return ids.Nil, nil, nil, err
+		return nil, nil, err
 	}
-	var connID ids.UUID
 	var name string
 	var credentialRef *string
 	var authBytes []byte
@@ -147,17 +133,16 @@ func (r *Registry) backfillConnector(ctx context.Context, mailbox Mailbox, userI
 		if err != nil {
 			return err
 		}
-		connID = id
 		return tx.QueryRow(ctx, `
-			SELECT provider, credential_ref, auth FROM capture_connection WHERE id = $1`, connID).
+			SELECT provider, credential_ref, auth FROM capture_connection WHERE id = $1`, id).
 			Scan(&name, &credentialRef, &authBytes)
 	})
 	if err != nil {
-		return ids.Nil, nil, nil, err
+		return nil, nil, err
 	}
 	c, err := r.connector(name)
 	if err != nil {
-		return ids.Nil, nil, nil, err
+		return nil, nil, err
 	}
-	return connID, c, func() (connector.Auth, error) { return r.resolveCredential(ctx, credentialRef, authBytes) }, nil
+	return c, func() (connector.Auth, error) { return r.resolveCredential(ctx, credentialRef, authBytes) }, nil
 }
