@@ -109,16 +109,16 @@ func TestNothingReadsOrWritesTheDroppedWorkspaceTable(t *testing.T) {
 			if !isGo && !strings.HasSuffix(path, ".sql") {
 				return nil
 			}
-			body, err := gatekit.ReadFile(path)
+			body, err := gatekit.ReadText(path)
 			if err != nil {
 				return err
 			}
 			read++
 			var found []string
 			if isGo {
-				found = workspaceStatementsInGo(t, path, string(body))
+				found = workspaceStatementsInGo(t, path, body)
 			} else {
-				found = workspaceStatementsInSQL(string(body))
+				found = workspaceStatementsInSQL(body)
 			}
 			for _, statement := range found {
 				t.Errorf("%s names the dropped workspace table in %q. The installation's company is the installation_company row of installation_state; read it through database.LiveWorkspace.", slashed, statement)

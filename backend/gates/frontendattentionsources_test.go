@@ -92,16 +92,16 @@ func contractSources(t *testing.T) []string {
 // so this holds the catalog to the contract on the side the client reads.
 func surfacedSources(t *testing.T) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(frontendAttentionMap)
+	source, err := gatekit.ReadText(frontendAttentionMap)
 	if err != nil {
 		t.Fatalf("reading the frontend kind table: %v", err)
 	}
 	const opener = "export const WORKLIST_KINDS = {"
-	start := strings.Index(string(source), opener)
+	start := strings.Index(source, opener)
 	if start < 0 {
 		t.Fatalf("no %s declaration in %s", opener, frontendAttentionMap)
 	}
-	body := string(source)[start+len(opener):]
+	body := source[start+len(opener):]
 	if end := strings.Index(body, "\n}"); end >= 0 {
 		body = body[:end]
 	}

@@ -106,11 +106,11 @@ func TestOneFunctionDecidesWhetherADealsMoneyPairIsLegal(t *testing.T) {
 	// nothing. So the callers are asserted by name, which is the half a
 	// prohibition structurally cannot cover.
 	for _, caller := range moneyPairCallers {
-		src, err := gatekit.ReadFile(caller)
+		src, err := gatekit.ReadText(caller)
 		if err != nil {
 			t.Fatalf("reading %s: %v", caller, err)
 		}
-		if !strings.Contains(string(src), "moneyPairError(") {
+		if !strings.Contains(src, "moneyPairError(") {
 			t.Errorf("%s no longer calls moneyPairError.\n"+
 				"Both deal writers ask the one rule, or the create path and the update path "+
 				"admit different rows and the same request answers differently through each.", caller)

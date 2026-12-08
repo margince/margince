@@ -107,11 +107,11 @@ func TestTheFrontendEntryIconsMatchTheGoOnes(t *testing.T) {
 // so a name a comment mentions cannot stand in for a deleted entry.
 func tsLiteral(t *testing.T, path, open, closing string) string {
 	t.Helper()
-	source, err := gatekit.ReadFile(path)
+	source, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	_, rest, found := strings.Cut(string(source), open)
+	_, rest, found := strings.Cut(source, open)
 	if !found {
 		t.Fatalf("%s no longer declares %q — this gate is reading a shape that is gone", path, open)
 	}

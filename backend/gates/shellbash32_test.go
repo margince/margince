@@ -6,7 +6,6 @@
 package gates
 
 import (
-	"io/fs"
 	"regexp"
 	"slices"
 	"strings"
@@ -24,28 +23,15 @@ var bash32Breakers = regexp.MustCompile(`\[\[\s+(?:!\s+)?-v\s`)
 func TestNoShellScriptUsesATestBash32CannotParse(t *testing.T) {
 	t.Parallel()
 	read := 0
-	err := gatekit.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+	for _, path := range trackedFilesEndingIn(t, ".sh") {
+		body, err := gatekit.ReadText(path)
 		if err != nil {
-			return err
-		}
-		if d.IsDir() && (d.Name() == "node_modules" || d.Name() == ".git" || strings.HasPrefix(d.Name(), ".tmp")) {
-			return fs.SkipDir
-		}
-		if d.IsDir() || !strings.HasSuffix(path, ".sh") {
-			return nil
-		}
-		body, err := gatekit.ReadFile(path)
-		if err != nil {
-			return err
+			t.Fatal(err)
 		}
 		read++
-		for _, line := range bash32BreakerLines(string(body)) {
+		for _, line := range bash32BreakerLines(body) {
 			t.Errorf("%s:%d uses [[ -v ]], which macOS bash 3.2 cannot parse; test \"${VAR+set}\" instead", path, line)
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 	if read < 50 {
 		t.Fatalf("read %d shell scripts; the walk is short", read)

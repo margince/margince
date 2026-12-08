@@ -51,6 +51,18 @@ func SQLStatementsIn(t testing.TB, path, source string) []string {
 	return SQLStatementsOf(file)
 }
 
+// SQLStatementsAt is SQLStatementsIn over the file at path as it is on disk. It
+// reads the tree ParseFile shares, so a file many censuses read is parsed and
+// read once.
+func SQLStatementsAt(t testing.TB, path string) []string {
+	t.Helper()
+	file, err := ParseFile(path, 0)
+	if err != nil {
+		t.Fatalf("parsing %s: %v", path, err)
+	}
+	return SQLStatementsOf(file)
+}
+
 // SQLStatementsOf is SQLStatementsIn over a subtree already parsed — the shape
 // a census wants when it is walking declarations rather than whole files.
 //

@@ -47,11 +47,11 @@ var sonarWaiverKey = regexp.MustCompile(
 // sonarWaivers reads the scan configuration and parses it.
 func sonarWaivers(t *testing.T) (map[string]*sonarWaiver, []string) {
 	t.Helper()
-	raw, err := gatekit.ReadFile(filepath.Join(repoRoot, "sonar-project.properties"))
+	raw, err := gatekit.ReadText(filepath.Join(repoRoot, "sonar-project.properties"))
 	if err != nil {
 		t.Fatalf("reading the scan configuration: %v", err)
 	}
-	waivers, enrolled := parseSonarWaivers(string(raw))
+	waivers, enrolled := parseSonarWaivers(raw)
 	if len(waivers) == 0 || len(enrolled) == 0 {
 		t.Fatal("sonar-project.properties declares no rule waivers — the gate found nothing to hold")
 	}

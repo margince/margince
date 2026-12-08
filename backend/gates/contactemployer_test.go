@@ -25,14 +25,14 @@ func TestEveryContactInsertResolvesItsEmployer(t *testing.T) {
 		if strings.HasSuffix(path, "_test.go") || path == "internal/compose/integration/seed.go" {
 			continue
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if isGenerated(path, string(body)) {
+		if isGenerated(path, body) {
 			continue
 		}
-		count, missing := contactEmployerWriters(t, string(body))
+		count, missing := contactEmployerWriters(t, body)
 		writers += count
 		for _, name := range missing {
 			t.Errorf("%s: %s inserts a contact without checking resolveCreatedEmployer", path, name)
@@ -108,25 +108,25 @@ func contactEmployerWriters(t *testing.T, body string) (int, []string) {
 
 func TestContactEmployerCensusRejectsMissingAndNewWriters(t *testing.T) {
 	t.Parallel()
-	body, err := gatekit.ReadFile("internal/modules/contacts/resolvecreate.go")
+	body, err := gatekit.ReadText("internal/modules/contacts/resolvecreate.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	validCount, validMissing := contactEmployerWriters(t, string(body))
+	validCount, validMissing := contactEmployerWriters(t, body)
 	if validCount == 0 || len(validMissing) != 0 {
 		t.Fatalf("real writer census: %d, %v", validCount, validMissing)
 	}
-	removed := strings.ReplaceAll(string(body), "s.resolveCreatedEmployer", "s.omittedEmployer")
+	removed := strings.ReplaceAll(body, "s.resolveCreatedEmployer", "s.omittedEmployer")
 	if _, missing := contactEmployerWriters(t, removed); len(missing) != 1 {
 		t.Fatalf("missed removed resolver: %v", missing)
 	}
-	added := string(body) + "\nfunc bypass() { query := `INSERT INTO\\ncontact (full_name) VALUES ('Example')`; execute(query) }"
+	added := body + "\nfunc bypass() { query := `INSERT INTO\\ncontact (full_name) VALUES ('Example')`; execute(query) }"
 	added = strings.ReplaceAll(added, "INTO\\ncontact", "INTO\ncontact")
 	count, missing := contactEmployerWriters(t, added)
 	if count != validCount+1 || len(missing) != 1 || missing[0] != "bypass" {
 		t.Fatalf("missed added writer: %d, %v", count, missing)
 	}
-	copied := string(body) + `
+	copied := body + `
 func bypassCopy() { tx.CopyFrom(ctx,pgx.Identifier{"contact"},columns,rows) }`
 	if _, missing := contactEmployerWriters(t, copied); len(missing) != 1 || missing[0] != "bypassCopy" {
 		t.Fatalf("missed copy writer: %v", missing)

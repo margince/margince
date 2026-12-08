@@ -67,12 +67,12 @@ func migratedTables(t *testing.T, unitDir string) []string {
 	}
 	var tables []string
 	for _, f := range files {
-		raw, err := gatekit.ReadFile(f)
+		raw, err := gatekit.ReadText(f)
 		if err != nil {
 			t.Fatal(err)
 		}
 		var code []string
-		for line := range strings.SplitSeq(string(raw), "\n") {
+		for line := range strings.SplitSeq(raw, "\n") {
 			if !strings.HasPrefix(strings.TrimSpace(line), "--") {
 				code = append(code, line)
 			}

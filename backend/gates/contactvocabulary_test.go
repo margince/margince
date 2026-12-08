@@ -123,12 +123,12 @@ func humanSenseSentences() []string {
 	entry := regexp.MustCompile(`(?m)^\s*"(?:[^"\\]|\\.)+":\s*"((?:[^"\\]|\\.)*)",\s*$`)
 	seen := map[string]bool{}
 	for _, locale := range []string{"en", "de", "vi"} {
-		body, err := gatekit.ReadFile(filepath.Join( // #nosec G304 -- a fixed catalog name
+		body, err := gatekit.ReadText(filepath.Join( // #nosec G304 -- a fixed catalog name
 			repoRoot, "frontend", "src", "i18n", locale+".ts"))
 		if err != nil {
 			continue
 		}
-		for _, m := range entry.FindAllStringSubmatch(string(body), -1) {
+		for _, m := range entry.FindAllStringSubmatch(body, -1) {
 			value, _, _ := strings.Cut(m[1], "{")
 			value = strings.TrimSpace(value)
 			if len(value) >= 10 && namesTheRetiredWord(value) {

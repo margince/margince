@@ -161,7 +161,7 @@ func assertFileCitesNothingPrivate(t *testing.T, rel string) {
 
 	// The working copy, not the committed blob: a violation must fail before
 	// it is committed, not after.
-	body, err := gatekit.ReadFile(filepath.Join("..", rel))
+	body, err := gatekit.ReadText(filepath.Join("..", rel))
 	if err != nil {
 		// A tracked file can be absent from the working tree mid-rebase or
 		// after `git rm`. That is not this gate's business.
@@ -171,7 +171,7 @@ func assertFileCitesNothingPrivate(t *testing.T, rel string) {
 		t.Fatalf("reading %s: %v", rel, err)
 	}
 
-	for i, line := range strings.Split(string(body), "\n") {
+	for i, line := range strings.Split(body, "\n") {
 		shown := line
 		line = strings.ReplaceAll(line, registryPullTarget, "")
 		for p, f := range forbidden {
@@ -219,6 +219,29 @@ func TestMayHoldFoldedNeverSkipsTextACaseInsensitiveWordMatches(t *testing.T) {
 			if !mayHoldFolded(string(r), word) {
 				t.Errorf("(?i)%s matches U+%04X, and mayHoldFolded skips text holding it", word, r)
 			}
+		}
+	}
+}
+
+func TestMayHoldFoldedFindsAWordInAnyCase(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		text, word string
+		want       bool
+	}{
+		{"DELETE FROM contact", "delete", true},
+		{"Delete one row", "from", false},
+		{"naïve DeLeTe", "delete", true},
+		{"naïve Delete", "from", false},
+		{"", "delete", false},
+	} {
+		if got := mayHoldFolded(tc.text, tc.word); got != tc.want {
+			t.Errorf("mayHoldFolded(%q, %q) = %v, want %v", tc.text, tc.word, got, tc.want)
+		}
+	}
+	for _, text := range []string{"SELECT — Ω", "Kİ", "broken \xff UTF-8", ""} {
+		if got, want := string(appendLower(nil, text)), strings.ToLower(text); got != want {
+			t.Errorf("appendLower(%q) = %q, strings.ToLower answers %q", text, got, want)
 		}
 	}
 }
@@ -318,7 +341,7 @@ func TestPublicTreeCitesNoDocumentGitIgnores(t *testing.T) {
 		if filepath.Ext(rel) != ".md" {
 			continue
 		}
-		body, err := gatekit.ReadFile(filepath.Join("..", rel))
+		body, err := gatekit.ReadText(filepath.Join("..", rel))
 		if err != nil {
 			// Absent mid-rebase or after `git rm`; not this gate's business.
 			if os.IsNotExist(err) {
@@ -326,7 +349,7 @@ func TestPublicTreeCitesNoDocumentGitIgnores(t *testing.T) {
 			}
 			t.Fatalf("reading %s: %v", rel, err)
 		}
-		for i, line := range strings.Split(string(body), "\n") {
+		for i, line := range strings.Split(body, "\n") {
 			for _, cand := range citedDocument.FindAllString(line, -1) {
 				for _, resolved := range unresolvedTargets(rel, cand, tracked) {
 					cited[resolved] = append(cited[resolved],

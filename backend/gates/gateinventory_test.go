@@ -185,12 +185,12 @@ func TestTheGateInventoryPageIsCurrent(t *testing.T) {
 		}
 		return
 	}
-	got, err := gatekit.ReadFile(gateInventoryPage)
+	got, err := gatekit.ReadText(gateInventoryPage)
 	if err != nil {
 		t.Fatalf("reading %s: %v\nRegenerate it from the backend directory with:\n"+
 			"  go test ./gates -run GateInventory -update-gate-inventory", gateInventoryPage, err)
 	}
-	if string(got) == want {
+	if got == want {
 		return
 	}
 	t.Errorf("%s no longer matches the //gate:kind declarations in the tree.\n"+

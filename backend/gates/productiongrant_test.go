@@ -38,11 +38,11 @@ func productionSeatPromise(paragraph string) bool {
 
 func TestNoMarkdownPageGrantsProductionSeatsTheLicenseWithholds(t *testing.T) {
 	t.Parallel()
-	license, err := gatekit.ReadFile(filepath.Join(repoRoot, "LICENSE"))
+	license, err := gatekit.ReadText(filepath.Join(repoRoot, "LICENSE"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := requireProductionTrialGrant(string(license)); err != nil {
+	if err := requireProductionTrialGrant(license); err != nil {
 		t.Fatal(err)
 	}
 	pages := 0
@@ -52,11 +52,11 @@ func TestNoMarkdownPageGrantsProductionSeatsTheLicenseWithholds(t *testing.T) {
 			continue
 		}
 		pages++
-		raw, err := gatekit.ReadFile(filepath.Join(repoRoot, file.path))
+		raw, err := gatekit.ReadText(filepath.Join(repoRoot, file.path))
 		if err != nil {
 			t.Fatal(err)
 		}
-		for paragraph := range strings.SplitSeq(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n\n") {
+		for paragraph := range strings.SplitSeq(strings.ReplaceAll(raw, "\r\n", "\n"), "\n\n") {
 			if productionSeatPromise(paragraph) {
 				t.Errorf("%s promises free production seats beyond the finite trial; link LICENSING.md for the terms", file.path)
 			}
@@ -113,11 +113,11 @@ func requireProductionTrialGrant(license string) error {
 
 func TestAChangedProductionGrantRequiresReview(t *testing.T) {
 	t.Parallel()
-	license, err := gatekit.ReadFile(filepath.Join(repoRoot, "LICENSE"))
+	license, err := gatekit.ReadText(filepath.Join(repoRoot, "LICENSE"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	original := string(license)
+	original := license
 	for _, changed := range []string{
 		strings.Replace(original, fmt.Sprintf("%d-day", licensecheck.TrialLength/(24*time.Hour)), fmt.Sprintf("%d-day", licensecheck.TrialLength/(24*time.Hour)+1), 1),
 		strings.Replace(original, "initial ", "unlimited ", 1),

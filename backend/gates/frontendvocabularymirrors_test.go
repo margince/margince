@@ -197,11 +197,11 @@ func (m frontendVocabularyMirror) browserValues(t *testing.T) []string {
 // either would let the read differ from the list the screen holds.
 func tsArrayStrings(t *testing.T, path, marker string) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(path)
+	source, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	text := gatekit.TSWithoutComments(string(source))
+	text := gatekit.TSWithoutComments(source)
 	at := indexAfter(text, marker)
 	if at < 0 {
 		t.Fatalf("%s no longer declares %q as an array literal, so this gate reads a shape that is gone", path, marker)

@@ -128,11 +128,11 @@ var (
 // schema's enum (there is none today, but nothing stops one) never leaks in.
 func parseSubscribableEventTypeEnum(t *testing.T) []string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(publicEventsPath)
+	raw, err := gatekit.ReadText(publicEventsPath)
 	if err != nil {
 		t.Fatalf("read %s: %v", publicEventsPath, err)
 	}
-	lines := strings.Split(string(raw), "\n")
+	lines := strings.Split(raw, "\n")
 	schemaIdx := -1
 	for i, line := range lines {
 		if strings.TrimSpace(line) == "SubscribableEventType:" {
@@ -307,13 +307,13 @@ var (
 // line, and an event with no following entity is reported as a contract bug.
 func parseContractEntityTypes(t *testing.T) map[string]string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(publicEventsPath)
+	raw, err := gatekit.ReadText(publicEventsPath)
 	if err != nil {
 		t.Fatalf("read %s: %v", publicEventsPath, err)
 	}
 	out := map[string]string{}
 	var pendingEvent string
-	for line := range strings.SplitSeq(string(raw), "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		if m := contractEventKey.FindStringSubmatch(line); m != nil {
 			if pendingEvent != "" {
 				t.Errorf("%s: x-event-type %q has no x-entity-type before the next event", publicEventsPath, pendingEvent)

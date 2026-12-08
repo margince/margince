@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"unsafe"
 )
 
 // The tree the gates read, held once per test binary. ReadFile, ReadDir and
@@ -123,6 +124,20 @@ func ReadFile(path string) ([]byte, error) {
 		return heldBody{bytes: body, sum: maphash.Bytes(bodySeed, body)}, readErr
 	})
 	return body.bytes, err
+}
+
+// ReadText is ReadFile as a string, with no copy. A conversion copied each file
+// once per gate. Over the whole tree, the copies and their collection cost more
+// CPU than any one gate.
+//
+// The string views the bytes ReadFile shares, which no gate may modify:
+// CheckSharedBytes fails a run in which one did.
+func ReadText(path string) (string, error) {
+	body, err := ReadFile(path)
+	if len(body) == 0 {
+		return "", err
+	}
+	return unsafe.String(&body[0], len(body)), err // #nosec G103 -- the bytes are never written; CheckSharedBytes holds that
 }
 
 // ReadDir is os.ReadDir, listed from the disk once per version of the

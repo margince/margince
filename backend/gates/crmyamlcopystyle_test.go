@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -44,15 +45,73 @@ type contractCopy struct {
 
 func readCopyContract(t *testing.T) *yaml.Node {
 	t.Helper()
+	root, err := decodedCopyContract()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return copyYAMLNode(root, map[*yaml.Node]*yaml.Node{})
+}
+
+// decodedCopyContract is the contract decoded once. readCopyContract hands out
+// copies, because a plant case writes into the tree it is given.
+var decodedCopyContract = sync.OnceValues(func() (*yaml.Node, error) {
 	raw, err := gatekit.ReadFile(copyContract)
 	if err != nil {
-		t.Fatalf("reading %s: %v", copyContract, err)
+		return nil, fmt.Errorf("reading %s: %w", copyContract, err)
 	}
 	var root yaml.Node
 	if err := unmarshalYAML(raw, &root); err != nil {
-		t.Fatalf("parsing %s: %v", copyContract, err)
+		return nil, fmt.Errorf("parsing %s: %w", copyContract, err)
 	}
-	return &root
+	return &root, nil
+})
+
+// copyYAMLNode copies a tree. An alias in the copy points at the copy of its
+// anchor, so the copy shares nothing with the original.
+func copyYAMLNode(node *yaml.Node, copies map[*yaml.Node]*yaml.Node) *yaml.Node {
+	if node == nil {
+		return nil
+	}
+	if done, ok := copies[node]; ok {
+		return done
+	}
+	out := *node
+	copies[node] = &out
+	out.Alias = copyYAMLNode(node.Alias, copies)
+	out.Content = make([]*yaml.Node, len(node.Content))
+	for i, child := range node.Content {
+		out.Content[i] = copyYAMLNode(child, copies)
+	}
+	return &out
+}
+
+// judgedCopy is one member as the style judge reads it: where it is and what it says.
+type judgedCopy struct{ where, text string }
+
+// copyJudgments holds what the judge said of each member. Every plant case
+// judges the whole contract again, and only the planted member differs.
+var copyJudgments sync.Map // judgedCopy -> []string
+
+// judgeContractCopy reports what langcopytest.EnglishMarkdown says of text.
+func judgeContractCopy(t testing.TB, where, text string) {
+	t.Helper()
+	for _, message := range contractCopyFindings(t, where, text) {
+		t.Errorf("%s", message)
+	}
+}
+
+func contractCopyFindings(t testing.TB, where, text string) []string {
+	t.Helper()
+	key := judgedCopy{where: where, text: text}
+	if held, ok := copyJudgments.Load(key); ok {
+		if messages, isMessages := held.([]string); isMessages {
+			return messages
+		}
+	}
+	findings := &parityFindings{TB: t}
+	langcopytest.EnglishMarkdown(findings, where, text)
+	copyJudgments.Store(key, findings.messages)
+	return findings.messages
 }
 
 // contractCopyCensus is read from the decoded contract, without the walk's code.
@@ -237,7 +296,7 @@ func checkContractCopy(t testing.TB, root *yaml.Node, census contractCopyCensus)
 		t.Errorf("%s", short)
 	}
 	for _, said := range copies {
-		langcopytest.EnglishMarkdown(t, fmt.Sprintf("%s:%d %s", copyContract, said.Line, said.Path), said.Text)
+		judgeContractCopy(t, fmt.Sprintf("%s:%d %s", copyContract, said.Line, said.Path), said.Text)
 	}
 }
 
@@ -418,9 +477,7 @@ func plantContractCopy(t testing.TB, root *yaml.Node, at func(string) bool, plan
 		if !at(said.Path) {
 			continue
 		}
-		findings := &parityFindings{TB: t}
-		langcopytest.EnglishMarkdown(findings, said.Path, said.Text)
-		if len(findings.messages) == 0 {
+		if len(contractCopyFindings(t, said.Path, said.Text)) == 0 {
 			said.node.Value += plant
 			return said.Path, true
 		}

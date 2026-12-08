@@ -25,7 +25,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -182,24 +181,13 @@ type taskCensus struct {
 }
 
 // internalTaskCensuses holds the census of internal/ once per test binary: two
-// tests read it. built stays false when a walk fails, so the next caller fails
-// the same way.
-var internalTaskCensuses struct {
-	sync.Mutex
-	built  bool
-	census taskCensus
-}
+// tests read it.
+var internalTaskCensuses sharedCensus[taskCensus]
 
 // internalTaskCensus answers the shared census of internal/, read-only.
 func internalTaskCensus(t *testing.T) taskCensus {
 	t.Helper()
-	internalTaskCensuses.Lock()
-	defer internalTaskCensuses.Unlock()
-	if !internalTaskCensuses.built {
-		internalTaskCensuses.census = scanTaskCensus(t, "internal", nil)
-		internalTaskCensuses.built = true
-	}
-	return internalTaskCensuses.census
+	return internalTaskCensuses.get(t, func() taskCensus { return scanTaskCensus(t, "internal", nil) })
 }
 
 // scanTaskCensus reads every hand-written Go file under root, plus any

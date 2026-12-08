@@ -137,15 +137,11 @@ func sqlStatementsUnder(t *testing.T, root string) []pathStatement {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		body, err := gatekit.ReadFile(path)
-		if err != nil {
-			t.Fatalf("reading %s: %v", path, err)
-		}
 		rel, err := filepath.Rel(root, path)
 		if err != nil {
 			t.Fatalf("relative path of %s: %v", path, err)
 		}
-		for _, sql := range gatekit.SQLStatementsIn(t, path, string(body)) {
+		for _, sql := range gatekit.SQLStatementsAt(t, path) {
 			found = append(found, pathStatement{where: rel, sql: sql})
 		}
 	}

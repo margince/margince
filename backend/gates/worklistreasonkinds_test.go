@@ -96,16 +96,16 @@ func TestEveryDeclaredReasonKindIsOneTheClientCanSay(t *testing.T) {
 // stripped, so a kind only named in prose does not count as an entry.
 func clientReasonCensus(t *testing.T) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(frontendReasonCensus)
+	source, err := gatekit.ReadText(frontendReasonCensus)
 	if err != nil {
 		t.Fatalf("reading the client's reason census: %v", err)
 	}
 	const opener = "export const KNOWN_REASONS = {"
-	start := strings.Index(string(source), opener)
+	start := strings.Index(source, opener)
 	if start < 0 {
 		t.Fatalf("no %q in %s: this gate reads that literal and cannot judge what it cannot find", opener, frontendReasonCensus)
 	}
-	body := string(source)[start+len(opener):]
+	body := source[start+len(opener):]
 	if end := strings.Index(body, "\n}"); end >= 0 {
 		body = body[:end]
 	}

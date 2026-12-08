@@ -197,11 +197,11 @@ func namesLocal(expr ast.Expr, packageLevel map[any]bool) bool {
 // problemCodeCopy reads the screen's code→catalog-key map.
 func problemCodeCopy(t *testing.T) map[string]string {
 	t.Helper()
-	source, err := gatekit.ReadFile(problemCopyOwner)
+	source, err := gatekit.ReadText(problemCopyOwner)
 	if err != nil {
 		t.Fatalf("reading %s: %v", problemCopyOwner, err)
 	}
-	copied, err := parseProblemCodeCopy(string(source))
+	copied, err := parseProblemCodeCopy(source)
 	if err != nil {
 		t.Fatalf("%s: %v", problemCopyOwner, err)
 	}

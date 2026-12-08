@@ -221,6 +221,18 @@ var surfaceConstants = map[string]string{"extension.MigrationsDir": extension.Mi
 // composedLayers is the unit subdirectories the composer reads.
 func composedLayers(t *testing.T) []string {
 	t.Helper()
+	return composedLayerCensus.get(t, func() []string { return readComposedLayers(t) })
+}
+
+// composedLayerCensus and liveUnitCensus are read once: every unit's layers
+// are judged against the composed ones, and four gates read the units.
+var (
+	composedLayerCensus sharedCensus[[]string]
+	liveUnitCensus      sharedCensus[[]unit]
+)
+
+func readComposedLayers(t *testing.T) []string {
+	t.Helper()
 	entries, err := gatekit.ReadDir(composerDir)
 	if err != nil {
 		t.Fatalf("reading %s: %v", composerDir, err)
@@ -235,7 +247,7 @@ func composedLayers(t *testing.T) []string {
 		}
 	}
 	sort.Strings(layers)
-	return slices.Compact(layers)
+	return slices.Clip(slices.Compact(layers))
 }
 
 // resolveLayer reads a layer constant's value. It fails on a spelling it cannot
@@ -260,6 +272,11 @@ func resolveLayer(t *testing.T, expr string) string {
 // drop without a word.
 func liveUnits(t *testing.T) []unit {
 	t.Helper()
+	return liveUnitCensus.get(t, func() []unit { return readLiveUnits(t) })
+}
+
+func readLiveUnits(t *testing.T) []unit {
+	t.Helper()
 	entries, err := gatekit.ReadDir(tierDir)
 	if err != nil {
 		t.Fatalf("reading %s: %v", tierDir, err)
@@ -277,7 +294,7 @@ func liveUnits(t *testing.T) []unit {
 			units = append(units, u)
 		}
 	}
-	return units
+	return slices.Clip(units)
 }
 
 // readUnit reads one unit directory. The generated manifest beside it is what

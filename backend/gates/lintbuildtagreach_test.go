@@ -45,7 +45,6 @@ package gates
 import (
 	"fmt"
 	"go/build"
-	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -56,37 +55,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
-
-// generatedTrees are skipped by PATH rather than by directory name. `build` is
-// an ordinary package name, and skipping every directory called that would drop
-// a real package out of the census silently — the direction a census must never
-// fail in.
-//
-// These two and no more, matching what .gitignore anchors. It names each one
-// and says why, so an unrelated future /build asset is never hidden. A name-based skip here would hide precisely what that anchoring went
-// out of its way to keep visible. Each holds generated copies of files already
-// counted, present or absent depending on whether anyone has run the generator.
-var generatedTrees = []string{
-	filepath.Join(repoRoot, "build", "composition"),
-	filepath.Join(repoRoot, "build", "composition-frontend"),
-}
-
-// skipForeignTree reports whether a directory holds something other than this
-// repository's own source: dependencies somebody else wrote, a nested checkout,
-// or a tool's output. Every gate that walks this tree asks the same question, so
-// it is asked in one place — a second list drifts, and the half that goes stale
-// is the half that silently widens or narrows a census.
-//
-// Worktrees are the entry that earns this: this repository is worked in several
-// at once by design, and one placed inside the tree is a whole second checkout
-// whose files answer no question about this branch.
-func skipForeignTree(name string) bool {
-	switch name {
-	case "node_modules", ".git", ".tmp", "worktrees", ".claude", "dist", "coverage":
-		return true
-	}
-	return false
-}
 
 // compilingPass is one assignment the merge gate compiles this tree under.
 //
@@ -431,43 +399,17 @@ var govetDisables = gatekit.Waive(map[string]string{
 	"shadow":         "high-noise on idiomatic Go — every `err :=` inside a block trips it — and the cases that are real bugs are reported by revive's early-return and by errcheck, so the coverage lost is the false-positive half",
 })
 
-// forEachGoFile visits every Go file in this repository, handing the callback the
-// repository-relative path — what a waiver is keyed by and what a failure names,
-// identical on every machine — alongside the directory and base name go/build
-// needs.
+// forEachGoFile visits each tracked Go file. The callback gets the path from
+// the repository root, which keys a waiver on every machine, and the directory
+// and base name go/build needs. A generated tree, an install or another
+// worktree in the checkout is not in the index, so it is never visited.
 func forEachGoFile(t *testing.T, visit func(rel, dir, name string)) {
 	t.Helper()
-	err := gatekit.WalkDir(repoRoot, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			// Foreign trees first — a linked worktree under .claude/ or a
-			// scratch file under .tmp/ is ANOTHER checkout's source, and
-			// reporting one of its files here prints a remedy that cannot be
-			// followed because the file is not in this tree. The generated
-			// trees are then skipped by path, for the reason on generatedTrees.
-			if skipForeignTree(d.Name()) {
-				return fs.SkipDir
-			}
-			if slices.ContainsFunc(generatedTrees, func(tree string) bool {
-				return filepath.Clean(path) == filepath.Clean(tree)
-			}) {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(path, ".go") || !d.Type().IsRegular() {
-			return nil
-		}
+	for _, path := range trackedFilesEndingIn(t, ".go") {
 		rel, err := filepath.Rel(repoRoot, path)
 		if err != nil {
-			return err
+			t.Fatalf("spelling %s relative to %s: %v", path, repoRoot, err)
 		}
 		visit(filepath.ToSlash(rel), filepath.Dir(path), filepath.Base(path))
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("walking %s: %v", repoRoot, err)
 	}
 }

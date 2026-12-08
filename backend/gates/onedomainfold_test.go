@@ -227,12 +227,12 @@ func TestOnlyOwndomainCallsTheKernelDomainParser(t *testing.T) {
 			rel == owner || strings.HasPrefix(rel, "internal/shared/kernel/values/") {
 			return err
 		}
-		src, err := gatekit.ReadFile(path)
+		src, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
 		seen++
-		if strings.Contains(string(src), "values.ParseDomain(") {
+		if strings.Contains(src, "values.ParseDomain(") {
 			t.Errorf("%s calls values.ParseDomain: use owndomain.ParseDomain, which stores the punycode form", rel)
 		}
 		return nil

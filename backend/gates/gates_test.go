@@ -22,12 +22,15 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"regexp/syntax"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
@@ -131,6 +134,25 @@ func trackedFiles(t *testing.T) []trackedFile {
 	return slices.Clone(files)
 }
 
+// trackedFilesEndingIn lists the tracked files, symlinks aside, whose path
+// ends in suffix, spelled from the module root as repoRoot spells the
+// repository. A walk of the repository root reads what the checkout holds
+// besides: an install, a build, the worktrees under .claude/worktrees.
+func trackedFilesEndingIn(t *testing.T, suffix string) []string {
+	t.Helper()
+	files, err := trackedIndex()
+	if err != nil {
+		t.Fatalf("listing tracked files: %v (this test must run inside the git worktree)", err)
+	}
+	var paths []string
+	for _, file := range files {
+		if !file.symlink && strings.HasSuffix(file.path, suffix) {
+			paths = append(paths, filepath.Join(repoRoot, file.path))
+		}
+	}
+	return paths
+}
+
 // trackedIndex is the index as one git call per test binary; the run does not
 // change it.
 var trackedIndex = sync.OnceValues(func() ([]trackedFile, error) { return trackedIndexAt(repoRoot) })
@@ -232,11 +254,40 @@ func mayHoldFolded(text string, words ...string) bool {
 	if strings.ContainsRune(text, foldsToASCIIUnlowered) {
 		return true
 	}
-	folded := strings.ToLower(text)
+	buffer, ok := foldBuffers.Get().(*[]byte)
+	if !ok {
+		buffer = new([]byte)
+	}
+	defer foldBuffers.Put(buffer)
+	*buffer = appendLower((*buffer)[:0], text)
 	for _, word := range words {
-		if strings.Contains(folded, word) {
+		if bytes.Contains(*buffer, []byte(word)) {
 			return true
 		}
 	}
 	return false
+}
+
+// foldBuffers hold the lowered copy mayHoldFolded searches. The gates ask it
+// of whole files, and a new copy per question cost more than the search.
+var foldBuffers = sync.Pool{New: func() any { return new([]byte) }}
+
+// appendLower appends strings.ToLower(text): each rune through unicode.ToLower,
+// and each byte that is no UTF-8 as utf8.RuneError, as strings.Map writes it.
+func appendLower(folded []byte, text string) []byte {
+	for i := 0; i < len(text); {
+		c := text[i]
+		if c < utf8.RuneSelf {
+			if 'A' <= c && c <= 'Z' {
+				c += 'a' - 'A'
+			}
+			folded = append(folded, c)
+			i++
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(text[i:])
+		folded = utf8.AppendRune(folded, unicode.ToLower(r))
+		i += size
+	}
+	return folded
 }

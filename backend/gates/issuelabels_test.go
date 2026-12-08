@@ -227,12 +227,12 @@ func listedIn(page, heading, prefix string, bare bool) []string {
 
 func declaredLabels(t *testing.T) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(labelSourcePath)
+	source, err := gatekit.ReadText(labelSourcePath)
 	if err != nil {
 		t.Fatalf("reading %s: %v", labelSourcePath, err)
 	}
 	var declared []string
-	for _, match := range declaredLabel.FindAllStringSubmatch(string(source), -1) {
+	for _, match := range declaredLabel.FindAllStringSubmatch(source, -1) {
 		declared = append(declared, match[1])
 	}
 	// A parse that found nothing would agree with a page that lists nothing,
@@ -247,9 +247,9 @@ func declaredLabels(t *testing.T) []string {
 
 func readLabelDoc(t *testing.T) string {
 	t.Helper()
-	page, err := gatekit.ReadFile(labelDocPath)
+	page, err := gatekit.ReadText(labelDocPath)
 	if err != nil {
 		t.Fatalf("reading %s: %v", labelDocPath, err)
 	}
-	return string(page)
+	return page
 }

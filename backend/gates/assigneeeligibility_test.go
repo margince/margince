@@ -43,11 +43,11 @@ func TestSeatEligibilityIsAskedTheSameWayEverywhereItIsAsked(t *testing.T) {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return err
 		}
-		body, readErr := gatekit.ReadFile(path)
+		body, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}
-		text := string(body)
+		text := body
 		// Only SQL that reads app_user can be asking this question; a Go
 		// struct field named is_agent is not a seat-eligibility decision.
 		if !strings.Contains(text, "app_user") {
@@ -118,7 +118,7 @@ func TestTheAssigneePredicatesKeepEveryClauseOfTheirRule(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parsing %s: %v", path, err)
 	}
-	src, err := gatekit.ReadFile(path)
+	src, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
@@ -126,7 +126,7 @@ func TestTheAssigneePredicatesKeepEveryClauseOfTheirRule(t *testing.T) {
 	ast.Inspect(file, func(n ast.Node) bool {
 		if fn, ok := n.(*ast.FuncDecl); ok {
 			span := gatekit.SourceFileSet().File(fn.Pos())
-			bodies[fn.Name.Name] = string(src)[span.Offset(fn.Pos()):span.Offset(fn.End())]
+			bodies[fn.Name.Name] = src[span.Offset(fn.Pos()):span.Offset(fn.End())]
 		}
 		return true
 	})

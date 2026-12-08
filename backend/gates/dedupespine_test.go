@@ -25,8 +25,10 @@ import (
 	"io/fs"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -72,11 +74,11 @@ func TestEveryIdentityInsertGoesThroughTheChokepoint(t *testing.T) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("read %s: %v", path, err)
 		}
-		text := string(body)
+		text := body
 		if isGenerated(path, text) || !mintSite.MatchString(text) {
 			continue
 		}
@@ -134,14 +136,14 @@ func TestLeadIdentityProbesAreSingleSourced(t *testing.T) {
 		if rel == home {
 			continue
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("read %s: %v", path, err)
 		}
-		if isGenerated(path, string(body)) {
+		if isGenerated(path, body) {
 			continue
 		}
-		if leadClaimCheckSQL.MatchString(string(body)) {
+		if leadClaimCheckSQL.MatchString(body) {
 			t.Errorf("%s decides whether a lead identity key is claimed with its own SQL.\n"+
 				"Both lead write shapes share one definition of \"already claimed\" — "+
 				"use storekit.LiveLeadByEmail / storekit.LiveLeadByLinkedInURL (%s) "+
@@ -173,14 +175,14 @@ func TestOnlyTheMergePathRetiresARecord(t *testing.T) {
 			continue
 		}
 		rel := filepath.ToSlash(path)
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("read %s: %v", path, err)
 		}
-		if isGenerated(path, string(body)) {
+		if isGenerated(path, body) {
 			continue
 		}
-		if !mergedIntoWrite.MatchString(string(body)) {
+		if !mergedIntoWrite.MatchString(body) {
 			continue
 		}
 		if sanctionedMergeWriters.Waived(t, rel) {
@@ -194,8 +196,21 @@ func TestOnlyTheMergePathRetiresARecord(t *testing.T) {
 }
 
 // goSourceFiles lists every .go file under root, sorted so failures report in
-// a stable order.
+// a stable order. Each root is listed once per run: eight gates list the
+// whole module.
 func goSourceFiles(t *testing.T, root string) []string {
+	t.Helper()
+	held, _ := goSourceListings.LoadOrStore(filepath.Clean(root), &sharedCensus[[]string]{})
+	listing, ok := held.(*sharedCensus[[]string])
+	if !ok {
+		t.Fatalf("the listing of %s is held as %T", root, held)
+	}
+	return listing.get(t, func() []string { return listGoSourceFiles(t, root) })
+}
+
+var goSourceListings sync.Map // clean root -> *sharedCensus[[]string]
+
+func listGoSourceFiles(t *testing.T, root string) []string {
 	t.Helper()
 	var out []string
 	err := gatekit.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -214,5 +229,5 @@ func goSourceFiles(t *testing.T, root string) []string {
 		t.Fatalf("no Go files under %s — the fitness function would pass vacuously", root)
 	}
 	sort.Strings(out)
-	return out
+	return slices.Clip(out)
 }

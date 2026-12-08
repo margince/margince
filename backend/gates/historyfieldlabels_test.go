@@ -342,15 +342,15 @@ var tsLabelEntry = regexp.MustCompile(`\[\s*["']([A-Za-z0-9_.]+)["']\s*,`)
 // historyLabelMaps reads both label maps out of the screen module.
 func historyLabelMaps(t *testing.T) (contract, synthetic map[string]bool) {
 	t.Helper()
-	source, err := gatekit.ReadFile(historyLabelSource)
+	source, err := gatekit.ReadText(historyLabelSource)
 	if err != nil {
 		t.Fatalf("reading the history label maps: %v", err)
 	}
-	contract = tsMapKeys(t, historyLabelSource, string(source), contractLabelMap)
-	for key := range historyAuxiliaryLabels(t, string(source)) {
+	contract = tsMapKeys(t, historyLabelSource, source, contractLabelMap)
+	for key := range historyAuxiliaryLabels(t, source) {
 		contract[key] = true
 	}
-	return contract, tsMapKeys(t, historyLabelSource, string(source), syntheticLabelMap)
+	return contract, tsMapKeys(t, historyLabelSource, source, syntheticLabelMap)
 }
 
 // tsMapKeys reads the keys of the Map literal opened by marker in path's source.

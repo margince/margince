@@ -35,11 +35,11 @@ func enMessage(t *testing.T, catalog, key string) string {
 
 func TestThePassportPageSpeaksOfWorkAreasAsTheServerDoes(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile(workAreaCatalog)
+	raw, err := gatekit.ReadText(workAreaCatalog)
 	if err != nil {
 		t.Fatalf("reading %s: %v", workAreaCatalog, err)
 	}
-	catalog := string(raw)
+	catalog := raw
 	areas := workarea.Choosable()
 	if len(areas) < 2 {
 		t.Fatalf("the table offers %d areas", len(areas))

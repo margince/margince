@@ -65,12 +65,12 @@ type principalLabels struct {
 // to each other, in both directions.
 func assertPrincipalLabels(t *testing.T, row principalLabels) {
 	t.Helper()
-	source, err := gatekit.ReadFile(frontendCatalogue)
+	source, err := gatekit.ReadText(frontendCatalogue)
 	if err != nil {
 		t.Fatalf("reading the frontend catalogue: %v", err)
 	}
 	labelled := map[string]bool{}
-	for _, m := range row.key.FindAllStringSubmatch(gatekit.TSWithoutComments(string(source)), -1) {
+	for _, m := range row.key.FindAllStringSubmatch(gatekit.TSWithoutComments(source), -1) {
 		labelled[m[1]] = true
 	}
 	if len(row.bound) == 0 || len(labelled) == 0 {

@@ -18,6 +18,7 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -199,8 +200,16 @@ func markSeen(n ast.Node, seen map[ast.Node]bool) {
 
 // handWrittenGoSources walks the module for source a contact maintains.
 // Generated files are left out: nobody edits them, and a shape a generator
-// emitted is the generator's defect, not a call site's.
+// emitted is the generator's defect, not a call site's. The module is walked
+// once per run, for the thirty-odd gates that read it.
 func handWrittenGoSources(t *testing.T) []string {
+	t.Helper()
+	return handWrittenGoCensus.get(t, func() []string { return listHandWrittenGoSources(t) })
+}
+
+var handWrittenGoCensus sharedCensus[[]string]
+
+func listHandWrittenGoSources(t *testing.T) []string {
 	t.Helper()
 	var paths []string
 	err := gatekit.WalkDir(".", func(path string, entry fs.DirEntry, err error) error {
@@ -226,5 +235,5 @@ func handWrittenGoSources(t *testing.T) []string {
 	if len(paths) < 500 {
 		t.Fatalf("the walk found only %d Go files, so this census covered almost nothing", len(paths))
 	}
-	return paths
+	return slices.Clip(paths)
 }

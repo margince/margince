@@ -79,11 +79,11 @@ func TestEveryAuditVerbTheCodeWritesIsLegal(t *testing.T) {
 	found := map[string][]string{}
 	for _, dir := range []string{"internal", "../extensions"} {
 		for _, path := range goSourceFiles(t, dir) {
-			src, err := gatekit.ReadFile(path)
+			src, err := gatekit.ReadText(path)
 			if err != nil {
 				t.Fatalf("read %s: %v", path, err)
 			}
-			for _, m := range call.FindAllStringSubmatch(string(src), -1) {
+			for _, m := range call.FindAllStringSubmatch(src, -1) {
 				found[m[1]] = append(found[m[1]], path)
 			}
 		}
@@ -109,11 +109,11 @@ func TestEveryAuditVerbTheCodeWritesIsLegal(t *testing.T) {
 // AuditLogEntry and AuditHistoryEntry must both $ref AuditAction.
 func auditLogContractActorType(t *testing.T) []string {
 	t.Helper()
-	raw, err := gatekit.ReadFile("api/crm.yaml")
+	raw, err := gatekit.ReadText("api/crm.yaml")
 	if err != nil {
 		t.Fatalf("read contract: %v", err)
 	}
-	doc := string(raw)
+	doc := raw
 	block := schemaBlock(t, doc, "AuditLogEntry")
 	actionRef := regexp.MustCompile(`(?m)^        action:\s*\n\s+\$ref: '#/components/schemas/AuditAction'`)
 	for _, reader := range []string{"AuditLogEntry", "AuditHistoryEntry"} {

@@ -160,6 +160,24 @@ func clientMadeSites(scans map[string]*problemFileScan) (vouched map[problemMock
 // included, and answers the Problem codes they answer.
 func frontendProblemMocks(t *testing.T) ([]problemMock, map[string]*problemFileScan) {
 	t.Helper()
+	read := problemMockCensus.get(t, func() problemMockRead {
+		mocks, scans := readFrontendProblemMocks(t)
+		return problemMockRead{mocks: slices.Clip(mocks), scans: scans}
+	})
+	return read.mocks, read.scans
+}
+
+// problemMockRead is the frontend's Problem mocks and the file scans that
+// found them. Four gates judge them, and the scan does not change between them.
+type problemMockRead struct {
+	mocks []problemMock
+	scans map[string]*problemFileScan
+}
+
+var problemMockCensus sharedCensus[problemMockRead]
+
+func readFrontendProblemMocks(t *testing.T) ([]problemMock, map[string]*problemFileScan) {
+	t.Helper()
 	takers := problemTakers(t)
 	moduleFile := frontendModuleFile(t)
 	scans := map[string]*problemFileScan{}
@@ -167,11 +185,11 @@ func frontendProblemMocks(t *testing.T) ([]problemMock, map[string]*problemFileS
 		if file.symlink || !moduleFile.MatchString(file.path) {
 			continue
 		}
-		raw, err := gatekit.ReadFile(filepath.Join(repoRoot, file.path))
+		raw, err := gatekit.ReadText(filepath.Join(repoRoot, file.path))
 		if err != nil {
 			t.Fatalf("reading %s: %v", file.path, err)
 		}
-		source := string(raw)
+		source := raw
 		// A file that never spells `code` holds no mock. Skipping it was measured
 		// to cut the scan from 0.6s to 0.4s with the same mocks read.
 		if !strings.Contains(source, "code") {
@@ -263,11 +281,11 @@ func problemTakers(t *testing.T) map[string]bool {
 	t.Helper()
 	takers := map[string]bool{}
 	for _, owner := range problemTakerOwners {
-		raw, err := gatekit.ReadFile(filepath.Join(repoRoot, owner))
+		raw, err := gatekit.ReadText(filepath.Join(repoRoot, owner))
 		if err != nil {
 			t.Fatalf("reading %s: %v", owner, err)
 		}
-		tree, err := parseTS(string(raw), owner)
+		tree, err := parseTS(raw, owner)
 		if err != nil {
 			t.Fatalf("%s: %v", owner, err)
 		}
@@ -431,16 +449,16 @@ func plantedScans(t *testing.T) (map[string]*problemFileScan, map[string]string)
 		"planted/problemmockhelper.ts":  "gates/testdata/problemmockhelper.ts.txt",
 		"planted/client.ts":             "gates/testdata/problemclient.ts.txt",
 	} {
-		raw, err := gatekit.ReadFile(planted)
+		raw, err := gatekit.ReadText(planted)
 		if err != nil {
 			t.Fatalf("reading %s: %v", planted, err)
 		}
-		tree, err := parseTS(string(raw), virtual)
+		tree, err := parseTS(raw, virtual)
 		if err != nil {
 			t.Fatalf("%s: %v", planted, err)
 		}
-		sources[virtual] = string(raw)
-		scans[virtual] = scanProblemFile(virtual, string(raw), tree, problemTakers(t))
+		sources[virtual] = raw
+		scans[virtual] = scanProblemFile(virtual, raw, tree, problemTakers(t))
 	}
 	return scans, sources
 }

@@ -20,6 +20,18 @@ import (
 
 func historyEvidenceFields(t *testing.T) map[string][]string {
 	t.Helper()
+	return evidenceFieldCensus.get(t, func() map[string][]string { return readHistoryEvidenceFields(t) })
+}
+
+// evidenceFieldCensus and reachEntityCensus are read once: every audit door the
+// label gate follows asks for both.
+var (
+	evidenceFieldCensus sharedCensus[map[string][]string]
+	reachEntityCensus   sharedCensus[[]string]
+)
+
+func readHistoryEvidenceFields(t *testing.T) map[string][]string {
+	t.Helper()
 	raw, err := gatekit.ReadFile("migrations/testdata/head_catalog.txt")
 	if err != nil {
 		t.Fatal(err)
@@ -45,11 +57,19 @@ func historyEvidenceFields(t *testing.T) map[string][]string {
 			out["company"] = append(out["company"], field[1])
 		}
 	}
+	for kind, fields := range out {
+		out[kind] = slices.Clip(fields)
+	}
 	return out
 }
 
 // The merge reads reach declarations, not record columns chosen by a caller.
 func historyReachEntities(t *testing.T) []string {
+	t.Helper()
+	return reachEntityCensus.get(t, func() []string { return readHistoryReachEntities(t) })
+}
+
+func readHistoryReachEntities(t *testing.T) []string {
 	t.Helper()
 	var entities []string
 	for _, owned := range corereach.Tables() {
@@ -63,7 +83,7 @@ func historyReachEntities(t *testing.T) []string {
 	if len(entities) == 0 {
 		t.Fatal("no core reach metadata read")
 	}
-	return entities
+	return slices.Clip(entities)
 }
 
 func (r historyImageReader) metadataStrings(in historyImageArg, expr ast.Expr) ([]string, bool) {

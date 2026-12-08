@@ -116,12 +116,12 @@ func TestSignatureEligibilityHasOneSpelling(t *testing.T) {
 			}
 			continue
 		}
-		body, err := gatekit.ReadFile(filepath.Join(dir, name))
+		body, err := gatekit.ReadText(filepath.Join(dir, name))
 		if err != nil {
 			t.Fatalf("reading %s: %v", name, err)
 		}
 		scanned++
-		text := withoutGoLineComments(string(body))
+		text := withoutGoLineComments(body)
 		if !strings.Contains(text, "signature") && !strings.Contains(text, "Signature") {
 			continue
 		}

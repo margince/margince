@@ -111,11 +111,11 @@ func foldedColumns(t *testing.T) []foldedColumn {
 	}
 	var columns []foldedColumn
 	for _, path := range paths {
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		for _, match := range addsAFoldedColumn.FindAllStringSubmatch(string(body), -1) {
+		for _, match := range addsAFoldedColumn.FindAllStringSubmatch(body, -1) {
 			source := strings.TrimSuffix(match[2], "_domain_folded")
 			if source == match[2] {
 				source = strings.TrimSuffix(match[2], "_folded")

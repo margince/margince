@@ -44,11 +44,11 @@ func projectionEdgeTables(t *testing.T) []string {
 		if !strings.HasSuffix(entry.Name(), ".up.sql") {
 			continue
 		}
-		ddl, err := gatekit.ReadFile(filepath.Join("migrations", "core", entry.Name()))
+		ddl, err := gatekit.ReadText(filepath.Join("migrations", "core", entry.Name()))
 		if err != nil {
 			t.Fatalf("reading %s: %v", entry.Name(), err)
 		}
-		for _, m := range pattern.FindAllStringSubmatch(string(ddl), -1) {
+		for _, m := range pattern.FindAllStringSubmatch(ddl, -1) {
 			seen[m[1]] = true
 		}
 	}
