@@ -1374,7 +1374,7 @@
       ]
     },
     "graph_history_folders": {
-      "description": "Extra Microsoft folders that Import older email may read besides Inbox and Sent Items. archive adds the Archive folder to every import. pickable lets the mailbox owner choose from the mailbox's own folders (never Deleted Items or Drafts), and a choice replaces the extras for that import. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. Unset keeps Inbox and Sent Items.",
+      "description": "Extra Microsoft folders that Import older email may read besides Inbox and Sent Items. archive adds the Archive folder to every import. `pickable` lets the mailbox owner choose from the mailbox's own folders (never Deleted Items or Drafts), and a choice replaces the extras for that import. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. Unset keeps Inbox and Sent Items.",
       "type": [
         "array",
         "null"
