@@ -403,7 +403,13 @@ describe("an account approved before that waits for approval again", () => {
 
   it("says when the link changed and how many new messages were not kept", () => {
     expect(reason({ ...waiting, heldForApproval: 4 })).toBe(
-      "Telegram sent this link again on 2026-11-03T08:00:00Z: the owner changed which chats the bot may see, or linked the bot again. Since then, 4 new messages were not kept. Approve it again to keep the next ones.",
+      "Waiting for approval again since 2026-11-03T08:00:00Z: the owner changed which chats the bot may see, or linked the bot again. Since then, 4 new messages were not kept. Messages are not kept until you approve the account again.",
+    );
+  });
+
+  it("gives the date alone when the count is not known", () => {
+    expect(reason({ ...waiting, heldForApproval: null })).toBe(
+      t("connectors.tgbiz.changedOn", { date: waiting.linkChangedAt }),
     );
   });
 

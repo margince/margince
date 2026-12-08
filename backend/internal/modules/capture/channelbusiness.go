@@ -61,8 +61,9 @@ type BusinessConnection struct {
 	// LinkChangedAt is when a link approved before started to wait again, read
 	// from its audit trail. Nil for a link that is approved or never was.
 	LinkChangedAt *time.Time
-	// HeldForApproval counts the new messages not kept during that wait.
-	HeldForApproval int
+	// HeldForApproval counts the new messages not kept during that wait; nil
+	// for a wait that began before Margince counted them.
+	HeldForApproval *int
 }
 
 // businessReadersSeat is the seat whose readers a link shows. That is its own
@@ -78,7 +79,8 @@ var businessConnectionColumns = `id, account_id, channel_label, status, version,
 	 WHERE a.entity_type = '` + channelConnectionObject + `' AND a.entity_id = channel_connection.id
 	   AND a.after->>'status' = '` + channelStatusPendingApproval + `'
 	   AND a.before->>'status' IS DISTINCT FROM '` + channelStatusPendingApproval + `') END,
-	coalesce((SELECT h.held_for_approval FROM capture_sync_state h WHERE h.connection_id = channel_connection.seat_id), 0)`
+	CASE WHEN status = '` + channelStatusPendingApproval + `' AND seat_id IS NOT NULL THEN
+	 (SELECT h.held_for_approval FROM capture_sync_state h WHERE h.connection_id = channel_connection.seat_id) ELSE 0 END`
 
 // businessTargets lines up with businessConnectionColumns, column for column.
 func (c *BusinessConnection) businessTargets() []any {

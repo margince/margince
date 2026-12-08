@@ -14286,11 +14286,11 @@ export const en = {
   "connectors.tgbiz.approveAgain":
     "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
   "connectors.tgbiz.changedOn":
-    "Telegram sent this link again on {date}: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
+    "Waiting for approval again since {date}: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.changedHeld_one":
-    "Telegram sent this link again on {date}: the owner changed which chats the bot may see, or linked the bot again. Since then, {count} new message was not kept. Approve it again to keep the next ones.",
+    "Waiting for approval again since {date}: the owner changed which chats the bot may see, or linked the bot again. Since then, {count} new message was not kept. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.changedHeld_other":
-    "Telegram sent this link again on {date}: the owner changed which chats the bot may see, or linked the bot again. Since then, {count} new messages were not kept. Approve it again to keep the next ones.",
+    "Waiting for approval again since {date}: the owner changed which chats the bot may see, or linked the bot again. Since then, {count} new messages were not kept. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.offReason":
     "The owner switched this link off in Telegram. Nothing new is captured. If they link the bot again, the account waits for approval again.",
   "connectors.tgbiz.approve": "Approve",

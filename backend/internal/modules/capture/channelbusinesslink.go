@@ -65,13 +65,16 @@ func AdmitTelegramUpdateTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, update 
 
 // countHeldForApprovalTx counts a new message refused because its link waits for
 // approval again, on the link's own seat. A link never approved has no seat and
-// counts nothing. The link is locked before the count, the order approval takes.
+// counts nothing. A counted wait always has its row, so a missing row or NULL
+// is a wait from before the count, and stays unknown. The link is locked
+// before the count, the order approval takes.
 func countHeldForApprovalTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, connectionID string) error {
 	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, held_for_approval)
- SELECT seat_id, 1 FROM (SELECT seat_id FROM channel_connection
+ SELECT seat_id, NULL FROM (SELECT seat_id FROM channel_connection
   WHERE provider=@provider AND channel_id=@channel AND parent_connection_id=@bot
     AND status=@status AND archived_at IS NULL AND seat_id IS NOT NULL FOR UPDATE) waiting
- ON CONFLICT (connection_id) DO UPDATE SET held_for_approval=least(capture_sync_state.held_for_approval, 2147483646)+1`,
+ ON CONFLICT (connection_id) DO UPDATE SET held_for_approval=capture_sync_state.held_for_approval
+   + CASE WHEN capture_sync_state.held_for_approval < 2147483647 THEN 1 ELSE 0 END`,
 		pgx.NamedArgs{sqlArgProvider: telegram.BusinessProvider, sqlArgChannel: connectionID, "bot": bot, columnStatus: channelStatusPendingApproval})
 	if err != nil {
 		return fmt.Errorf("capture: counting a message held for approval: %w", err)
@@ -81,7 +84,8 @@ func countHeldForApprovalTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, connec
 
 // clearHeldForApprovalTx starts the count again, when a wait begins or ends.
 func clearHeldForApprovalTx(ctx context.Context, tx pgx.Tx, seat ids.UUID) error {
-	if _, err := tx.Exec(ctx, `UPDATE capture_sync_state SET held_for_approval=0 WHERE connection_id=$1 AND held_for_approval<>0`, seat); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, held_for_approval) VALUES ($1, 0)
+ ON CONFLICT (connection_id) DO UPDATE SET held_for_approval=0 WHERE capture_sync_state.held_for_approval IS DISTINCT FROM 0`, seat); err != nil {
 		return fmt.Errorf("capture: clearing the messages held for approval: %w", err)
 	}
 	return nil

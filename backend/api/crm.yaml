@@ -51552,8 +51552,8 @@ components:
           enum: [held, shared, classified, null]
           x-extensible-enum: true
           description: What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.
-        linkChangedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When an account approved before started to wait for approval again, because the owner changed the chats the bot sees or linked the bot again. Null while approved, and for an account never approved.' }
-        heldForApproval: { type: integer, minimum: 0, readOnly: true, description: 'New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0. Always 0 for an account never approved.' }
+        linkChangedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When Margince recorded that an account approved before waits for approval again, because the owner changed the chats the bot sees or linked the bot again. Absent while approved, and for an account never approved.' }
+        heldForApproval: { type: [integer, 'null'], minimum: 0, readOnly: true, description: 'New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0. 0 for an account never approved or approved now. Absent when the wait began before Margince counted these messages, so the count is not known.' }
     ApproveTelegramBusinessConnectionRequest:
       type: object
       properties:

@@ -16,7 +16,7 @@ type BusinessHealth = Readonly<{
   canAskColleagues?: boolean | null;
   readerTeamId?: string | null;
   linkChangedAt?: string | null;
-  heldForApproval?: number;
+  heldForApproval?: number | null;
 }>;
 
 /** What a row knows beyond the account itself. `now` turns on the lag check;

@@ -307,7 +307,7 @@ Find what the account's row under **Telegram Business accounts** shows in the ta
 | You see | It means | Do this |
 |---|---|---|
 | No account row, only a **Telegram Business** row with **Set up** | The owner has not linked the bot yet, or no message has arrived since | Ask the owner to link the bot. A missed link shows as **Waiting for approval** after a later message from it, and messages before approval are not kept |
-| **Waiting for approval** | Not approved yet, or Telegram sent the link again because the owner changed the chats the bot may see or linked the bot again. The account keeps its row, but its messages are not kept until you approve it again. The row gives the date of the change and how many new messages were not kept since | Approve the account again |
+| **Waiting for approval** | Not approved yet, or Telegram sent the link again because the owner changed the chats the bot may see or linked the bot again. The account keeps its row, but its messages are not kept until you approve it again. The row gives the date it started waiting again and how many new messages were not kept since | Approve the account again |
 | **Waiting for first message** | The account is approved, but no message has arrived yet | Send a test message from another Telegram account, as the row says |
 | **Paused** | Someone chose **Pause capture**, so new messages stay in Telegram | Choose **Resume capture** on the row |
 | **Bot stopped** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: its row says why it stopped. When it says **Not polling**, ask whoever runs Margince to check the background worker. For any other cause, choose **Replace token** on the bot's row or in its **…** menu |
