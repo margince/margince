@@ -20,6 +20,12 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { PageHeadAction } from "../components/pageheadaction";
 import { Button, Card } from "../design-system/atoms";
+import { ViewTabs } from "../design-system/listsurface";
+import { SlotFill } from "../design-system/portalslot";
+import {
+  AnalyticsViewsSlot,
+  PageHeadVerbs,
+} from "../features/analytics/analytics.headverbs";
 import { SettingsSearchBox } from "../features/settings/settingssearchbox";
 import type { Locale } from "../i18n";
 import { en } from "../i18n/en";
@@ -49,6 +55,7 @@ import { TopBar } from "./topbar";
 // so without this the frame would draw an uncapped column and quietly
 // misrepresent the one thing it exists to show.
 import "../features/settings/settings.css";
+import "../features/analytics/analytics.css";
 
 // fullscreen: the shell sizes itself to the viewport, so Storybook's default
 // canvas padding would clip the sidebar foot and misrepresent the layout — and
@@ -195,6 +202,67 @@ export const SettingsHeadWithActionPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: () => <SettingsHeadWithVerb />,
+};
+
+// Analytics holds its views and verbs beside the page's name, in the same
+// slot a settings verb uses; on a phone they wrap under the name.
+function AnalyticsHeadWithVerbs() {
+  stubSession();
+  const [views, setViews] = useState<HTMLElement | null>(null);
+  const [view, setView] = useState(0);
+  return (
+    <StoryProviders>
+      <SeedInstallation>
+        <ShellExample at="#/analytics">
+          <PageHeadAction>
+            <PageHeadVerbs
+              library="reports"
+              setup={["targets", "definitions"]}
+              section="overview"
+              viewsSlot={setViews}
+            />
+          </PageHeadAction>
+          <AnalyticsViewsSlot.Provider value={views}>
+            <AnalyticsViewsFill view={view} onView={setView} />
+          </AnalyticsViewsSlot.Provider>
+          <div className="wrap">
+            <Card as="div">Content</Card>
+          </div>
+        </ShellExample>
+      </SeedInstallation>
+    </StoryProviders>
+  );
+}
+
+function AnalyticsViewsFill({
+  view,
+  onView,
+}: Readonly<{ view: number; onView: (view: number) => void }>) {
+  return (
+    <SlotFill slot={AnalyticsViewsSlot} className="analytics-views-inline">
+      <ViewTabs
+        views={[
+          { id: "sales", label: en["analytics.overview.sales"] },
+          { id: "team", label: "Team prospecting" },
+        ]}
+        activeView={view}
+        onViewChange={onView}
+        label="Overview view"
+      />
+    </SlotFill>
+  );
+}
+
+export const AnalyticsHead: Story = {
+  name: "Analytics — views and verbs beside the page's name",
+  render: () => <AnalyticsHeadWithVerbs />,
+};
+
+export const AnalyticsHeadPhone: Story = {
+  name: "Analytics — views and verbs under the name on a phone",
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  render: () => <AnalyticsHeadWithVerbs />,
 };
 
 /** A company with only a wide wordmark wears its monogram in the head. A
