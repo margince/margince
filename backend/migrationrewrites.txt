@@ -404,3 +404,4 @@
 1796706798_a_channel_posts_important_or_all_updates.up.sql | chat_link | one row per record linked to a team chat channel, and only those saved as milestones change
 1796706799_a_channel_link_text_guards_drop_the_detail.up.sql | * | replaces text-limit trigger declarations for chat_link and chat_post_item without scanning or rewriting their rows
 1796706799_a_channel_link_text_guards_drop_the_detail.down.sql | * | restores text-limit trigger declarations for chat_link and chat_post_item without scanning or rewriting their rows
+1796746624_an_archived_connection_records_its_destroyed_credentials.down.sql | * | the down migration recreates the version trigger and drops one column; it changes no row
