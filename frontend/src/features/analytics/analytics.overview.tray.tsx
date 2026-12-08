@@ -4,46 +4,34 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import { AppLink } from "../../design-system/applink";
-import { StatCard } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
-import { Panel } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SparkBars, Sparkline } from "../../design-system/readings";
-import { StatStrip } from "../../design-system/statstrip";
 import { formatAnalyticsNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import { ChartTray, leadFigure, type TrayItem } from "./analytics.charttray";
 import { BoardChart, drawnChart } from "./analytics.overview.board";
-import {
-  MetricReading,
-  metricOf,
-  readingValue,
-} from "./analytics.overview.readings";
+import { metricOf, readingValue } from "./analytics.overview.readings";
 import {
   OpenPipelineMeta,
   OpenPipelineNote,
 } from "./analytics.overview.salesreadings";
 import { chartTitle } from "./reporting.chartlabel";
-import {
-  type ReportingChart,
-  type ReportingEvaluation,
-  type ReportingEvidenceRef,
-  reportingCompactAmount,
+import type {
+  ReportingChart,
+  ReportingEvaluation,
+  ReportingEvidenceRef,
 } from "./reporting.model";
 import { useMetricNames } from "./reporting.queries";
 
-/** Which reading the review's chart shows. */
-export type TrayChart = "won" | "stage" | "team" | "mix";
+type SalesChart = "stage" | "team" | "mix";
 
-const TRAY_CHARTS: readonly TrayChart[] = ["won", "stage", "team", "mix"];
-const KIND: Record<Exclude<TrayChart, "won">, ReportingChart["kind"]> = {
+// The board's charts behind Sales won, in the tray's order.
+const KIND: Record<SalesChart, ReportingChart["kind"]> = {
   stage: "stage_distribution",
   team: "owner_attainment",
   mix: "breakdown",
 };
-// The shown tab is in the address, so Back from a door at the chart's foot
-// returns to the same tab.
-const CHART_DIAL = "chart";
 
 type Evidence = (
   reference: ReportingEvidenceRef,
@@ -51,10 +39,10 @@ type Evidence = (
 ) => void;
 
 /**
- * The review's readings as a tray of tabs over one chart: Sales won through
- * the period, the open pipeline by stage, sales by team member and the
- * breakdown. A tab whose chart has nothing to draw is left out, and while the
- * chart read is out Sales won stands alone.
+ * The review's charts as a tray of tabs over one chart: Sales won through the
+ * period, the open pipeline by stage, sales by team member and the breakdown.
+ * A tab whose chart has nothing to draw is left out. While the chart read is
+ * out, or when it failed, its place says so and the figures above it stand.
  */
 export function SalesTray({
   evaluation,
@@ -70,120 +58,71 @@ export function SalesTray({
   onEvidence: Evidence;
 }>) {
   const t = useT();
-  const [params] = useUrlParams();
+  const { locale } = useLocale();
+  const metricName = useMetricNames();
+  const tab = useChartTab(evaluation);
   const read = charts?.isError ? undefined : charts?.data;
-  const drawn = TRAY_CHARTS.filter((tab) =>
-    tab === "won" ? Boolean(trajectory) : read && drawnChart(read, KIND[tab]),
-  );
-  const shown =
-    drawn.find((tab) => tab === params.get(CHART_DIAL)) ?? drawn[0] ?? "won";
-  const tab = (chart: TrayChart) => ({
-    pressed: shown === chart,
-    onShow: () => replaceDial(CHART_DIAL, chart === "won" ? undefined : chart),
-  });
-  // While the chart read is out, or when it failed, its place says so and
-  // the figures above it stand.
   if (charts && !read)
     return (
       <QueryGate query={charts} pendingLabel={t("analytics.overview.charts")}>
         {() => null}
       </QueryGate>
     );
-  if (drawn.length === 0) return null;
+  const won = metricOf(evaluation, "bookings_won");
   const trend = read?.charts.find((chart) => chart.kind === "bookings_trend");
-  return (
-    <>
-      <StatStrip label={t("analytics.overview.chartTabs")} density="tray">
-        {trajectory && (
-          <MetricReading
-            narrow="stack"
-            evaluation={evaluation}
-            id="bookings_won"
-            chart={tab("won")}
-            glyph={
-              trend && (
-                <Sparkline
-                  points={trend.points.map((point) => point.value ?? 0)}
-                  label={t("analytics.hero.chart.won")}
-                />
-              )
-            }
-            onEvidence={onEvidence}
-          />
-        )}
-        {read &&
-          drawn
-            .filter((chart) => chart !== "won")
-            .map((chart) => (
-              <ChartReading
-                key={chart}
-                evaluation={evaluation}
-                read={read}
-                chart={chart}
-                tab={tab(chart)}
+  const items: TrayItem[] = [
+    ...(trajectory
+      ? [
+          {
+            key: "won",
+            label: metricName("bookings_won"),
+            value:
+              won?.coverage.withheld && won.value == null
+                ? t("analytics.prospect.withheld")
+                : readingValue(won, evaluation, t, locale),
+            glyph: trend && (
+              <Sparkline
+                points={trend.points.map((point) => point.value ?? 0)}
+                label={t("analytics.hero.chart.won")}
               />
-            ))}
-      </StatStrip>
-      <Panel className="analytics-tray-surface">
-        {shown === "won" || !read ? (
-          <WonPlot evaluation={evaluation} forecastHref={forecastHref}>
-            {trajectory}
-          </WonPlot>
-        ) : (
-          <BoardChart
-            evaluation={read}
-            kind={KIND[shown]}
-            onEvidence={(reference) => onEvidence(reference, read)}
-            section
-            meta={
-              shown === "stage" ? (
-                <OpenPipelineMeta evaluation={evaluation} />
-              ) : undefined
-            }
-            note={
-              shown === "stage" ? (
-                <OpenPipelineNote evaluation={evaluation} />
-              ) : undefined
-            }
-          />
-        )}
-      </Panel>
-    </>
-  );
+            ),
+            panel: (
+              <WonPlot evaluation={evaluation} forecastHref={forecastHref}>
+                {trajectory}
+              </WonPlot>
+            ),
+          },
+        ]
+      : []),
+    ...(read
+      ? (Object.keys(KIND) as SalesChart[]).flatMap((key) => {
+          const item = tab(read, key, onEvidence);
+          return item ? [item] : [];
+        })
+      : []),
+  ];
+  return <ChartTray items={items} />;
 }
 
 // A tab for one of the chart read's charts: its name, the figure that heads
-// it and the shape of its bars.
-function ChartReading({
-  evaluation,
-  read,
-  chart,
-  tab,
-}: Readonly<{
-  evaluation: ReportingEvaluation;
-  read: ReportingEvaluation;
-  chart: Exclude<TrayChart, "won">;
-  tab: Readonly<{ pressed: boolean; onShow: () => void }>;
-}>) {
+// it, the shape of its bars and the chart itself.
+function useChartTab(evaluation: ReportingEvaluation) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const metricName = useMetricNames();
-  const drawn = drawnChart(read, KIND[chart]);
-  if (!drawn) return null;
-  const { currency } = evaluation.context;
-  const bars = drawn.points.map((point) => point.value ?? 0);
-  const lead = drawn.points.reduce<(typeof drawn.points)[number] | undefined>(
-    (best, point) =>
-      (point.value ?? 0) > (best?.value ?? Number.NEGATIVE_INFINITY)
-        ? point
-        : best,
-    undefined,
-  );
-  const open = metricOf(evaluation, "open_pipeline");
-  const count = open?.coverage.eligible_count;
-  const reading =
-    chart === "stage"
+  return (
+    read: ReportingEvaluation,
+    key: SalesChart,
+    onEvidence: Evidence,
+  ): TrayItem | undefined => {
+    const drawn = drawnChart(read, KIND[key]);
+    if (!drawn) return undefined;
+    const title = chartTitle(drawn, read, t, metricName);
+    const stage = key === "stage";
+    const open = metricOf(evaluation, "open_pipeline");
+    const count = open?.coverage.eligible_count;
+    const figure = stage
       ? {
           value: readingValue(open, evaluation, t, locale),
           detail:
@@ -193,30 +132,33 @@ function ChartReading({
                   count: formatAnalyticsNumber(count, locale),
                 }),
         }
-      : {
-          value: lead?.label ?? "—",
-          detail: lead
-            ? reportingCompactAmount(
-                lead.value ?? undefined,
-                drawn.unit,
-                currency,
-                locale,
-              )
-            : undefined,
-        };
-  const title = chartTitle(drawn, read, t, metricName);
-  return (
-    <StatCard
-      narrow="stack"
-      label={title}
-      value={reading.value}
-      detail={reading.detail}
-      opens="chart"
-      pressed={tab.pressed}
-      onOpen={tab.onShow}
-      glyph={<SparkBars values={bars} label={title} />}
-    />
-  );
+      : leadFigure(drawn, evaluation.context.currency, locale);
+    return {
+      key,
+      label: title,
+      ...figure,
+      glyph: (
+        <SparkBars
+          values={drawn.points.map((point) => point.value ?? 0)}
+          label={title}
+        />
+      ),
+      panel: (
+        <BoardChart
+          evaluation={read}
+          kind={KIND[key]}
+          onEvidence={(reference) => onEvidence(reference, read)}
+          section
+          meta={
+            stage ? <OpenPipelineMeta evaluation={evaluation} /> : undefined
+          }
+          note={
+            stage ? <OpenPipelineNote evaluation={evaluation} /> : undefined
+          }
+        />
+      ),
+    };
+  };
 }
 
 // Sales won through the period: its name, the chart, and its key. On a

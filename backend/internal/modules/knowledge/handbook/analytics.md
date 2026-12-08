@@ -168,8 +168,7 @@ report cards.
 
 ## Deals
 
-The **Pipeline** section of Analytics holds the pipeline reports, under totals
-for the whole open pipeline. **Forecast by probability** sits beside the tables.
+The **Pipeline** section of Analytics holds the pipeline reports, under totals for the whole open pipeline. **Open deals by stage** and **Open pipeline by close month** stand on the left, **Forecast by probability** beside them, and **Open deals per company** across the page under them.
 
 **Open deals by stage**: one row per stage, in pipeline order. It shows the
 stage, how many deals, and the value without and with weighting. Every figure
@@ -199,7 +198,7 @@ list holds every row and no deal is hidden from you.
 
 ## Performance
 
-**Performance** shows sales won, target progress when targets are set, trends and pipeline charts. The figures and charts sit on one sheet, and progress to target for each member sits beside them. The **Filters** chip holds **Product**, **Sales initiative**, **Country · company address**, **Industry** and **Value basis**, and opens by itself when one of them is set. **View records**, at the foot of each chart with data, opens its evidence, and each chart offers a table of numbers. Small groups are held back rather than shown as zero. See [Performance and saved sales reports](sales-reporting.md).
+**Performance** shows sales won, target progress when targets are set, trends and pipeline charts. The figures lead the page. Under them, one row of tabs names each chart with its figure and a small drawing of it, and the chart you pick opens below. **All metrics** closes the page. The **Filters** chip holds **Product**, **Sales initiative**, **Country · company address**, **Industry** and **Value basis**, and opens by itself when one of them is set. **View records**, at the foot of each chart with data, opens its evidence, and each chart offers a table of numbers. Small groups are held back rather than shown as zero. See [Performance and saved sales reports](sales-reporting.md).
 
 The default **SDR outcomes** tab follows your workflow: first qualifications without handoffs, or accepted handoffs when used. It also shows held meetings, first response time and leads still waiting for a reply. The period’s count includes only leads that came in during that period. Saved reports keep their chosen figures.
 
@@ -221,7 +220,7 @@ The **My outcomes** section of Analytics shows your own work, in up to six panel
 
 ## Delivery
 
-The **Delivery** section of Analytics holds the project reports.
+The **Delivery** section of Analytics holds the project reports. **Open project tasks** leads, with **Projects inactive for 30 days** beside it, and **Projects by phase** runs across the page under them.
 
 **Projects by phase**: phase, projects, open deal value, won deal value. **Open project tasks**: project, phase, open tasks, overdue tasks. **Projects inactive for 30 days**: project, phase, quiet since.
 
@@ -259,7 +258,7 @@ Problems with single records are shown in the review of the Forecast section.
 
 ## Forecast
 
-The **Forecast** section of Analytics answers one question (where will this period land?) and keeps three kinds of claim apart. The forecast, the checks before the call, the deals and the charts sit on one sheet. **Where the period lands** and **Data and evidence checked** sit beside it.
+The **Forecast** section of Analytics answers one question (where will this period land?) and keeps three kinds of claim apart. The forecast leads, with **Checks before the call** beside it. Under them, one row of tabs holds **Where the period lands** and the quarter’s charts, and the tab you pick opens below. The deals, **Forecast accuracy** and **Data and evidence checked** close the page.
 
 | Reading | What kind of claim it is |
 |---|---|

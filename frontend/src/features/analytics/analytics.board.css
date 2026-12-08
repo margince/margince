@@ -197,6 +197,7 @@
   }
 }
 .analytics-body .stat-strip[data-density="plate"] .stat-card-label {
+  /* ds:ignore a plate's name reads a step below the figures it names */
   font: var(--fontBodySmall);
   /* ds:ignore a plate's name sits a step above its figure */
   margin-block-end: var(--space-2);

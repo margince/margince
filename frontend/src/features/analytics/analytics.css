@@ -189,27 +189,6 @@
   margin: 0;
 }
 
-/* Personal outcomes and the work awaiting the reader share the first row. */
-.analytics-lead {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-  align-items: stretch;
-  gap: var(--gapCards);
-  column-gap: var(--gapPanes);
-}
-/* One column of the lead row: its cards stacked at the gap between cards. */
-.analytics-column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gapCards);
-  min-width: 0;
-}
-@media (max-width: 1100px) {
-  .analytics-lead {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* The assessment's sentences: one reading per row, its kind first. */
 .assessment-lines {
   list-style: none;
@@ -242,7 +221,6 @@
   margin-bottom: 0;
 }
 
-.analytics-lead > .panel,
 .analytics-pair > .panel {
   align-self: start;
 }
@@ -440,6 +418,12 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: var(--gapCards) var(--gapPanes);
+}
+/* A column of the work row holding more than one panel. */
+.analytics-review-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gapCards);
 }
 .analytics-review-work > :only-child {
   grid-column: 1 / -1;
