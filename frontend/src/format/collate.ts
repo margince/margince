@@ -140,14 +140,17 @@ export function wordStartSpans(text: string, query: string): TextSpan[] {
   if (words.length === 0) return [];
   let folded = "";
   const origin: number[] = [];
+  const originEnd: number[] = [];
   let offset = 0;
   for (const character of text) {
     const piece = foldForSearch(character);
     folded += piece;
-    for (let k = 0; k < piece.length; k++) origin.push(offset);
+    for (let k = 0; k < piece.length; k++) {
+      origin.push(offset);
+      originEnd.push(offset + character.length);
+    }
     offset += character.length;
   }
-  origin.push(text.length);
   const spans: TextSpan[] = [];
   for (const word of words) {
     for (
@@ -158,7 +161,7 @@ export function wordStartSpans(text: string, query: string): TextSpan[] {
       if (at === 0 || !WORD_CHARACTER.test(folded.charAt(at - 1))) {
         spans.push({
           start: origin[at] ?? 0,
-          end: origin[at + word.length] ?? text.length,
+          end: originEnd[at + word.length - 1] ?? text.length,
         });
       }
     }

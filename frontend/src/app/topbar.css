@@ -240,6 +240,13 @@
 /* A thumb gets 44px-tall targets (WCAG 2.5.8 AA asks 24px). Under
    `pointer: coarse`, not a width, because a narrow desktop window is a mouse. */
 @media (pointer: coarse) {
+  .topbar-searchslot-term .topbar-search {
+    padding-inline-end: var(--topbarTarget);
+  }
+  .topbar-searchclear .icon-action {
+    inline-size: var(--topbarTarget);
+    block-size: var(--topbarTarget);
+  }
   .topbar {
     --topbarTarget: max(var(--controlHeight), 44px);
     --topbarTargetInset: calc((var(--topbarTarget) - var(--controlHeight)) / 2);

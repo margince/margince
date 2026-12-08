@@ -209,7 +209,7 @@ function SearchFilter({
             label: t("search.filter.all"),
             // No figure on an empty answer: the sentence below already says so.
             count: known && total > 0 ? total : undefined,
-            floor: kinds.some((kind) => floors[kind]),
+            floor: kinds.some((kind) => floors[kind] || timedOut.has(kind)),
           },
           ...kinds.map((kind) => ({
             value: kind as TypeFilter,

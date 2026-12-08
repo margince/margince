@@ -154,10 +154,11 @@ words found shows how many it found, such as **Companies 2** or **Emails and act
 number with + means that kind has more matches than the page shows. Press a kind to show only that
 kind, and **All** to show every kind again.
 
-The results are one list in groups by kind: Contacts, Companies, Deals, Leads, Projects, Products,
-Offer templates, Emails, Activities and Tags. A record whose whole name you typed comes first, under
+The results are one list in groups by kind, such as Contacts, Companies, Deals, Emails and
+Activities. A record whose email address or web domain matches your words comes first, under
 **Best match**. Each kind shows its best few matches, so a company stays on the page, whatever the
-number of emails that name it. **Show all** under a kind with more shows every match of that kind.
+number of emails that name it. **Show all** under a kind with more shows only that kind. Press
+**Load more** at the end of that list for more matches.
 
 A company's name also finds the contacts who work there now, each with the line **Works at** and the
 company's name. They come after the contacts whose own name matched. A result that came from a

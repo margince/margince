@@ -3214,7 +3214,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
 
   "search.bestMatch": "Kết quả phù hợp nhất",
   "search.prompt": "Nhập nội dung cần tìm vào thanh tìm kiếm ở trên.",
-  "search.summary": "Kết quả cho “{q}”, khớp nhất ở trên cùng.",
+  "search.summary": "Kết quả cho “{q}”, kết quả phù hợp nhất ở trên cùng.",
   "search.emptyHint":
     "Kiểm tra chính tả, hoặc tìm một phần của tên, công ty hoặc địa chỉ email.",
   "search.empty": "Không có kết quả cho “{q}”.",

@@ -170,10 +170,10 @@ export function CommandPalette({
   }, [open, seed]);
   // A seeded box opens selected, so the first key typed starts a new search.
   useEffect(() => {
-    if (open && seed) {
+    if (open && seed && query === seed) {
       panel.current?.querySelector("input")?.select();
     }
-  }, [open, seed]);
+  }, [open, seed, query]);
 
   const creates = mode === "create";
   const commands = useMemo(

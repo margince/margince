@@ -50,9 +50,11 @@
   text-decoration: none;
 }
 .search-row
-  > .palette-row:hover:where(:not(:disabled, [aria-disabled="true"]))
+  > :is(a, button).palette-row:hover:where(
+    :not(:disabled, [aria-disabled="true"])
+  )
   .palette-chevron,
-.search-row > .palette-row:focus-visible .palette-chevron {
+.search-row > :is(a, button).palette-row:focus-visible .palette-chevron {
   visibility: visible;
 }
 /* On a narrow page it wraps under the name, lined up with the row's text. */

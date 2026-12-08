@@ -39,7 +39,7 @@ export type MoreOf = Readonly<{
   onNarrow: (type: SearchHitType) => void;
 }>;
 
-type Run = { heading: string; group: string; rows: Command[] };
+type Run = { heading: string; group: Command["kind"]; rows: Command[] };
 
 // Consecutive rows under one heading, in the order the rows arrive.
 function runsOf(commands: readonly Command[]): Run[] {
@@ -47,10 +47,10 @@ function runsOf(commands: readonly Command[]): Run[] {
   for (const command of commands) {
     const heading = command.group ?? "";
     const last = runs.at(-1);
-    if (last && last.heading === heading) {
+    if (last && last.heading === heading && last.group === command.kind) {
       last.rows.push(command);
     } else {
-      runs.push({ heading, group: command.kind ?? "", rows: [command] });
+      runs.push({ heading, group: command.kind, rows: [command] });
     }
   }
   return runs;
@@ -131,15 +131,14 @@ function showAll(
   t: Translator,
   directory: Parameters<typeof searchFilterLabel>[2],
 ): ReactNode {
-  if (!more || run.rows[0]?.id.startsWith("best:")) return null;
-  const type = searchGroupType(
-    run.group as Parameters<typeof searchGroupType>[0],
-  );
+  const group = run.group;
+  if (!more || !group || run.rows[0]?.id.startsWith("best:")) return null;
+  const type = searchGroupType(group);
   const first = runs.findIndex(
     (other) =>
       !other.rows[0]?.id.startsWith("best:") &&
-      searchGroupType(other.group as Parameters<typeof searchGroupType>[0]) ===
-        type,
+      other.group !== undefined &&
+      searchGroupType(other.group) === type,
   );
   if (!more.types.includes(type) || first !== index) return null;
   return (

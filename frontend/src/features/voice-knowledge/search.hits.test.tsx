@@ -288,7 +288,7 @@ describe("the search address", () => {
     expect(asked.some((url) => url.includes("q=bob"))).toBe(true);
   });
 
-  it("asks for a term in the top bar when the address carries none", async () => {
+  it("shows the page prompt when the address carries no term", async () => {
     serve([]);
     window.location.hash = "#/search";
     render(<SearchRoute />);
