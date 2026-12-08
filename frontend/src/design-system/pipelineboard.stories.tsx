@@ -7,6 +7,7 @@ import { expect, within } from "storybook/test";
 import { lastEmailAgo } from "../testing/dealmail";
 import { AnsweredSearch } from "./answeredsearch";
 import { Button, SegmentedControl } from "./atoms";
+import { ColumnHead, StageChance } from "./boardcolumnhead";
 import { ListSurface } from "./listsurface";
 import {
   type BoardColumn,
@@ -589,4 +590,18 @@ export const AtPhoneWidth: Story = {
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
+};
+
+// A stage head alone: the name, the count and the stage's usual chance.
+export const StageHeadAlone: Story = {
+  render: () => (
+    <div className="board" style={{ width: 300 }}>
+      <div className="board-col">
+        <ColumnHead label="Negotiation" fold={{}}>
+          <span className="stage">Negotiation</span>
+          <StageChance percent={60} />
+        </ColumnHead>
+      </div>
+    </div>
+  ),
 };

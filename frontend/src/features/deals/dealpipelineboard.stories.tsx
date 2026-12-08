@@ -181,12 +181,16 @@ export const WithCardVerbsDark: Story = {
 const openSummary: Story["play"] = async ({ canvasElement }) => {
   // state: the summary opens on a press
   const canvas = within(canvasElement);
-  const [first] = await canvas.findAllByRole("button", {
-    name: /^Deal summary:/,
-  });
-  if (!first) throw new Error("the board drew no deal summary");
-  await userEvent.click(first);
-  await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(
+    await canvas.findByRole("button", {
+      name: "More actions for deal-de-nordwind-x-gradion-admin-fleetops",
+    }),
+  );
+  await userEvent.click(
+    await body.findByRole("button", { name: "Deal summary" }),
+  );
+  await body.findByRole("dialog", {
     name: "deal-de-nordwind-x-gradion-admin-fleetops",
   });
 };
