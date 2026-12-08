@@ -184,7 +184,7 @@ func mintPassport(ctx context.Context, tx pgx.Tx, id Identity, in IssuePassportI
 	if in.Label != nil {
 		label := strings.TrimSpace(*in.Label)
 		if label == "" {
-			return IssuedPassport{}, &InvalidPassportFieldError{Field: "label", Code: requiredFieldCode, Message: "label must not be blank"}
+			return IssuedPassport{}, &InvalidPassportFieldError{Field: passportLabelField, Code: requiredFieldCode, Message: "label must not be blank"}
 		}
 		in.Label = &label
 	}
@@ -229,7 +229,7 @@ func mintPassport(ctx context.Context, tx pgx.Tx, id Identity, in IssuePassportI
 	// scopes and label are the row's own fields, so they are its after image
 	// rather than evidence about the write.
 	if _, err := storekit.Audit(actorCtx(ctx, id), tx, "create", "passport", out.ID.UUID,
-		nil, map[string]any{auditFieldScopes: in.Scopes, "label": in.Label, auditFieldAreas: areasColumn(in.Areas)}); err != nil {
+		nil, map[string]any{auditFieldScopes: in.Scopes, passportLabelField: in.Label, auditFieldAreas: areasColumn(in.Areas)}); err != nil {
 		return IssuedPassport{}, err
 	}
 	return out, nil

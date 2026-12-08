@@ -91,7 +91,9 @@ describe("the prompt", () => {
     );
     const minting = api.POST("/passports", { body: passport });
 
-    const field = await screen.findByLabelText(en["password.current"]);
+    const field = await screen.findByLabelText(en["password.current"], {
+      exact: false,
+    });
     fireEvent.change(field, { target: { value: "wrong" } });
     fireEvent.click(screen.getByRole("button", { name: en["reauth.confirm"] }));
     expect(await screen.findByText(en["password.currentWrong"])).toBeTruthy();

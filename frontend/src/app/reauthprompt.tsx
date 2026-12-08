@@ -7,11 +7,12 @@ import { Button } from "../design-system/button";
 import { ConfirmModal } from "../design-system/confirmmodal";
 import { Field, TextInput } from "../design-system/field";
 import { usePasswordReveal } from "../design-system/passwordreveal";
+import { useFieldFaults } from "../design-system/savepage";
 import { MfaCodeField } from "../features/sign-in/mfacode";
-import { useT } from "../i18n";
+import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { writeFailureKey } from "../lib/connectivity";
-import { problemCode } from "../lib/problem";
+import { blankRequired, problemCode } from "../lib/problem";
 import { onReauthentication } from "../lib/reauthentication";
 
 type Proof = "password" | "code";
@@ -41,6 +42,8 @@ export function reauthRefusalKey(
  *  A proof sends the refused act once more; Cancel leaves it refused. */
 export function ReauthenticationPrompt() {
   const t = useT();
+  const { locale } = useLocale();
+  const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const [open, setOpen] = useState(false);
   const [proof, setProof] = useState<Proof>("password");
   const [value, setValue] = useState("");
@@ -73,6 +76,10 @@ export function ReauthenticationPrompt() {
   };
 
   const submit = async () => {
+    const label = proof === "password" ? t("password.current") : t("mfa.code");
+    if (faults.show(blankRequired(locale, { [proof]: [label, value] }))) {
+      return;
+    }
     setPending(true);
     const body = proof === "password" ? { password: value } : { code: value };
     try {
@@ -104,16 +111,19 @@ export function ReauthenticationPrompt() {
       intent="form"
       title={t("reauth.title")}
       confirmLabel={t("reauth.confirm")}
-      confirmDisabled={value === ""}
       onConfirm={() => void submit()}
       pending={pending}
+      bodyRef={faultsRoot}
     >
       <p>{t("reauth.body")}</p>
       {proof === "password" ? (
         <Field
           label={t("password.current")}
           hint={t("mfa.passwordHint")}
-          error={refusal === null ? undefined : t(refusal)}
+          required
+          error={
+            faults.of("password") ?? (refusal === null ? undefined : t(refusal))
+          }
           trailing={reveal.trailing}
         >
           {(control) => (
@@ -123,16 +133,24 @@ export function ReauthenticationPrompt() {
               name="current-password"
               autoComplete="current-password"
               value={value}
-              onChange={(event) => setValue(event.target.value)}
+              onChange={(event) => {
+                setValue(event.target.value);
+                faults.edited("password");
+              }}
             />
           )}
         </Field>
       ) : (
         <MfaCodeField
           label={t("mfa.code")}
-          error={refusal === null ? undefined : t(refusal)}
+          error={
+            faults.of("code") ?? (refusal === null ? undefined : t(refusal))
+          }
           value={value}
-          onChange={setValue}
+          onChange={(next) => {
+            setValue(next);
+            faults.edited("code");
+          }}
         />
       )}
       <Button variant="ghost" onClick={switchProof}>

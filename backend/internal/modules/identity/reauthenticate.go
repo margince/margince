@@ -32,25 +32,9 @@ func (s *Service) Reauthenticate(ctx context.Context, rawToken, currentPassword,
 	}
 	human := ids.From[ids.UserKind](self)
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		method := "password"
-		if currentPassword != "" {
-			if err := s.proveCurrentPassword(ctx, tx, human, currentPassword); err != nil {
-				return err
-			}
-		} else {
-			method = "second factor"
-			// Resolved only here: a password proof needs no vault.
-			_, wsID, err := s.selfWorkspace(ctx)
-			if err != nil {
-				return err
-			}
-			verified, err := s.verifyMFA(ctx, tx, wsID, human, code)
-			if errors.Is(err, errMFANotEnrolled) || (err == nil && !verified) {
-				return errBadMFACode
-			}
-			if err != nil {
-				return err
-			}
+		method, err := s.proveMember(ctx, tx, human, currentPassword, code)
+		if err != nil {
+			return err
 		}
 		tag, err := tx.Exec(ctx,
 			`UPDATE session SET proved_at = now()
@@ -69,6 +53,24 @@ func (s *Service) Reauthenticate(ctx context.Context, rawToken, currentPassword,
 		}
 	}
 	return err
+}
+
+// proveMember checks the current password, or else a second-factor code, and
+// names the proof it took.
+func (s *Service) proveMember(ctx context.Context, tx pgx.Tx, human ids.UserID, currentPassword, code string) (string, error) {
+	if currentPassword != "" {
+		return "password", s.proveCurrentPassword(ctx, tx, human, currentPassword)
+	}
+	// Resolved only here: a password proof needs no vault.
+	_, wsID, err := s.selfWorkspace(ctx)
+	if err != nil {
+		return "", err
+	}
+	verified, err := s.verifyMFA(ctx, tx, wsID, human, code)
+	if errors.Is(err, errMFANotEnrolled) || (err == nil && !verified) {
+		return "", errBadMFACode
+	}
+	return "second factor", err
 }
 
 // Reauthenticate implements POST /auth/reauthenticate. Each kind of proof spends

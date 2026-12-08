@@ -135,7 +135,10 @@ function reportFailure(
 // An AbortController on a timer rather than the shorter `AbortSignal.timeout`:
 // that one counts on a clock inside the platform, which no test can advance, and
 // a deadline nothing can exercise is a deadline nobody knows still works.
-async function fetchWithDeadline(request: Request): Promise<Response> {
+async function fetchWithDeadline(
+  request: Request,
+  mayProveAgain = true,
+): Promise<Response> {
   // A model route gets the longer deadline; every other request keeps the
   // shorter one. modelWaitOf is declared further down this file — safe to
   // call here because nothing calls fetchWithDeadline until the module has
@@ -165,6 +168,8 @@ async function fetchWithDeadline(request: Request): Promise<Response> {
   }, timeoutMs);
   // Read as the request leaves: a device offline then sent nothing at all.
   const unsent = connectivityNow() === "offline";
+  // Taken before the send consumes the body, for sendOnceProved.
+  const again = mayProveAgain ? copyForAgain(request) : null;
   let response: Response;
   try {
     response = await globalThis.fetch(request, {
@@ -180,7 +185,28 @@ async function fetchWithDeadline(request: Request): Promise<Response> {
   }
   reportAnswer(response, request);
   refuseForeignReadAnswer(response, request);
-  return withRequestReference(withGatewayProblem(response, request));
+  const answer = withRequestReference(withGatewayProblem(response, request));
+  return answer.status === 403 && again !== null
+    ? sendOnceProved(answer, again)
+    : answer;
+}
+
+// A request without a body can be sent twice as it is.
+function copyForAgain(request: Request): Request {
+  return request.body === null ? request : request.clone();
+}
+
+// A call refused for an old sign-in is sent once more after the member proves
+// who they are. A read can be refused too: the member handover reads what a
+// retirement moves.
+async function sendOnceProved(
+  refused: Response,
+  again: Request,
+): Promise<Response> {
+  if (!(await asksForRecentSignIn(refused)) || !(await reauthenticate())) {
+    return refused;
+  }
+  return fetchWithDeadline(again, false);
 }
 
 // The success statuses no read in the contract answers with; client.test.ts
@@ -431,21 +457,9 @@ export const api = createClient<paths>({
     if (request.method === "GET" && !request.headers.has("Prefer")) {
       request.headers.set("Prefer", ABSENT_PREFERENCE);
     }
-    return sendProvingAgain(request);
+    return send(request);
   },
 });
-
-// A call refused for an old sign-in is sent once more after the member proves
-// who they are. The copy is taken before the first send consumes the body. A
-// read can be refused too: the member handover reads what a retirement moves.
-async function sendProvingAgain(request: Request): Promise<Response> {
-  const again = request.clone();
-  const response = await send(request);
-  if (!(await asksForRecentSignIn(response)) || !(await reauthenticate())) {
-    return response;
-  }
-  return send(again);
-}
 
 function send(request: Request): Promise<Response> {
   // The chrome learns the agent is working here, where it is already known,
