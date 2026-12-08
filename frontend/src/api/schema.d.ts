@@ -35578,6 +35578,13 @@ export interface components {
              * @description Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
              */
             readonly webhookUrl?: string;
+            /**
+             * Format: date-time
+             * @description When an unsigned empty request or Zalo's unsigned registration sample, the checks a URL gets when it is saved, last reached Margince's Zalo webhook route. The route does not check which host the request was sent to, and anyone can send an empty request, so this says a request reached the route, not that `webhookUrl` is reachable or who called it. The route serves every Official Account, so this is one moment for the installation. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
+             */
+            readonly webhookReachedAt?: string | null;
+            /** @description True when the moment could not be read for this answer, so an absent `webhookReachedAt` says nothing about whether a check came. Absent when it was read. */
+            readonly webhookReachedUnread?: boolean;
         };
         CreateZaloOAConnectionRequest: {
             /**
@@ -35744,6 +35751,11 @@ export interface components {
              * @description Most recent recorded refusal naming this number.
              */
             readonly lastRefusedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When a verification request with this number's verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
+             */
+            readonly webhookVerifiedAt?: string | null;
             /** Format: uuid */
             id: string;
             /** @description The WhatsApp Business Account id. */

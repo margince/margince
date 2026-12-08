@@ -16,33 +16,77 @@ export const CUSTOMER_CHANNELS = [
 ] as const;
 export type CustomerChannel = (typeof CUSTOMER_CHANNELS)[number];
 
+/** A step as the page address names it. */
+export type StepId =
+  | "token"
+  | "checks"
+  | "owner"
+  | "approve"
+  | "app"
+  | "connect"
+  | "webhook"
+  | "message";
+
+export const STEP_TITLES: Readonly<Record<StepId, MessageKey>> = {
+  token: "addChannel.step.token",
+  checks: "addChannel.step.checks",
+  owner: "addChannel.step.ownerLinks",
+  approve: "addChannel.step.approve",
+  app: "addChannel.step.zaloApp",
+  connect: "addChannel.step.connect",
+  webhook: "addChannel.step.webhook",
+  message: "addChannel.step.firstMessage",
+};
+
 /** The steps of each channel, in the order its setup works. */
 export const CHANNEL_STEPS: Readonly<
-  Record<CustomerChannel, readonly MessageKey[]>
+  Record<CustomerChannel, readonly StepId[]>
 > = {
-  bot: [
-    "addChannel.step.token",
-    "addChannel.step.checks",
-    "addChannel.step.firstMessage",
-  ],
-  account: [
-    "addChannel.step.checks",
-    "addChannel.step.ownerLinks",
-    "addChannel.step.approve",
-    "addChannel.step.firstMessage",
-  ],
-  whatsapp: [
-    "addChannel.step.connect",
-    "addChannel.step.webhook",
-    "addChannel.step.firstMessage",
-  ],
-  zalo: [
-    "addChannel.step.zaloApp",
-    "addChannel.step.webhook",
-    "addChannel.step.connect",
-    "addChannel.step.firstMessage",
-  ],
+  bot: ["token", "checks", "message"],
+  account: ["checks", "owner", "approve", "message"],
+  whatsapp: ["connect", "webhook", "message"],
+  zalo: ["app", "webhook", "connect", "message"],
 };
+
+/** The step that makes or picks the account the later steps work on. A later
+ *  step whose account is missing or gone goes back to it. */
+export const ACCOUNT_STEP: Readonly<Record<CustomerChannel, StepId>> = {
+  bot: "token",
+  account: "owner",
+  whatsapp: "connect",
+  zalo: "connect",
+};
+
+/** Whether `step` comes after the step that names the account. */
+export function needsAccount(channel: CustomerChannel, step: StepId): boolean {
+  const steps = CHANNEL_STEPS[channel];
+  return steps.indexOf(step) > steps.indexOf(ACCOUNT_STEP[channel]);
+}
+
+/** How a business account was connected: `meta` is Embedded Signup. */
+export type ConnectedVia = "meta";
+
+/** Steps an account connected `via` has no need of. Meta checks a signup
+ *  number's callback before it subscribes it, so no webhook is pasted. */
+export function skippedSteps(
+  channel: CustomerChannel,
+  via: ConnectedVia | undefined,
+): readonly StepId[] {
+  return channel === "whatsapp" && via === "meta" ? ["webhook"] : [];
+}
+
+/** The first step after `channel`'s account step that the account still needs. */
+export function stepAfterConnect(
+  channel: CustomerChannel,
+  via: ConnectedVia | undefined,
+): StepId {
+  const steps = CHANNEL_STEPS[channel];
+  const skipped = skippedSteps(channel, via);
+  const after = steps
+    .slice(steps.indexOf(ACCOUNT_STEP[channel]) + 1)
+    .find((step) => !skipped.includes(step));
+  return after ?? "message";
+}
 
 /** Where the first message stands. `starting` is before the listening has
  *  read what came earlier, so no test message is asked for yet. */
