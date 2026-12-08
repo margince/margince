@@ -174,7 +174,7 @@ var registrations = []Registration{{
 	Sources:     []Source{SourceDerived},
 	Reasons: []Reason{
 		ReasonTransportNotRead, ReasonSenderUndecided, ReasonArchived,
-		ReasonNotConnectorCaptured, ReasonAudienceLimited, ReasonModelsDeclined, ReasonAwaitingBatch,
+		ReasonNotConnectorCaptured, ReasonAudienceLimited, ReasonModelsDeclined, ReasonLabelCallFailed, ReasonAwaitingBatch,
 		ReasonLabelled, ReasonRecordNotAvailable,
 	},
 }, {

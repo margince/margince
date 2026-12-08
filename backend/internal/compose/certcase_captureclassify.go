@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
@@ -212,6 +213,7 @@ const (
 	classifySettledLabeled  = "labeled"
 	classifySettledUnsure   = "unsure"
 	classifySettledDeclined = "declined"
+	classifySettledDelayed  = "delayed"
 	classifySettledOpen     = "open"
 )
 
@@ -272,6 +274,10 @@ func (b *classifyBacklog) MarkCaptureLabelDeclined(_ context.Context, id ids.UUI
 
 func (b *classifyBacklog) MarkCaptureLabelUnsure(_ context.Context, id ids.UUID, _ string, _ int64) (bool, error) {
 	return b.settle(id, classifyOutcome{Settled: classifySettledUnsure})
+}
+
+func (b *classifyBacklog) DelayCaptureLabel(_ context.Context, id ids.UUID, _ int64, _ time.Duration) (bool, error) {
+	return b.settle(id, classifyOutcome{Settled: classifySettledDelayed})
 }
 
 // outcomes is what the pass stored for each message, in fixture order.
