@@ -45109,10 +45109,10 @@ components:
       additionalProperties: false
       required: [chat_account_id, mode, routing, coordinator_id, due_in_days, timezone]
       properties:
-        chat_account_id: { type: string, format: uuid, description: 'The Telegram Business, WhatsApp or Zalo OA account the plan belongs to.' }
+        chat_account_id: { type: string, format: uuid, description: 'The Telegram Business, WhatsApp or Zalo OA account the plan belongs to.', x-names-record: [disconnectTelegramBusinessConnection, disconnectWhatsAppConnection, disconnectZaloOAConnection] }
         mode: { $ref: '#/components/schemas/WebsiteInquiryMode' }
         routing: { $ref: '#/components/schemas/LeadRoutingConfig' }
-        coordinator_id: { type: string, format: uuid, description: 'Reader-team member who gets the reply task when no colleague of the plan can take it.' }
+        coordinator_id: { type: string, format: uuid, description: 'Reader-team member who gets the reply task when no colleague of the plan can take it.', x-names-record: false }
         due_in_days: { type: integer, minimum: 1, maximum: 30, default: 1, description: 'Calendar days after the message; due at the end of that day in timezone.' }
         timezone: { type: string, description: 'Saved IANA timezone for calendar-day deadlines.' }
     ChatConversationHandlingRequest:
@@ -45123,7 +45123,7 @@ components:
         name: { x-single-line: true, type: string, minLength: 1, maxLength: 200 }
         policy: { $ref: '#/components/schemas/ChatConversationPolicy' }
         enabled: { type: boolean }
-        automation_id: { type: string, format: uuid }
+        automation_id: { type: string, format: uuid, x-names-record: deleteAutomation }
         automation_version: { $ref: '#/components/schemas/RowVersion' }
     ChatConversationHandling:
       type: object
