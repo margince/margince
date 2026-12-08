@@ -557,6 +557,19 @@ stale_repeated_gates() { # seen-file...
   ( cd "$ROOT/backend" && go run ./tools/sql-census stale -allow "$REPEATED_GATES_ALLOW" "$@" )
 }
 
+# settle_repeated_gates SEEN SHARD_TOTAL SHARD_OUT — staleness needs every
+# statement of the lane. A shard with a fan-in hands its seen senders on; a
+# shard without one saw a slice, so it judges nothing and says so.
+settle_repeated_gates() {
+  if [[ -n "$3" ]]; then
+    cp "$1" "$3/repeated-gates.txt"
+  elif (( $2 > 0 )); then
+    echo "test-integration-parallel: a shard with no fan-in does not judge stale repeated-gate entries"
+  else
+    stale_repeated_gates "$1"
+  fi
+}
+
 # run_integration_packages WORK JOBS OUTDIR — run each line of WORK as
 # `run_one LINE n OUTDIR`, up to JOBS at once. The line number n names the
 # package's clone, shard filter and log.

@@ -899,11 +899,7 @@ if (( SHARD_TOTAL > 0 )) && [[ ! -s "$ASSIGNED" ]]; then
 else
   check_repeated_gates "$MARGINCE_SQL_CENSUS_DIR" "$OUTDIR/repeated-gates.txt"
 fi
-if [[ -n "$SHARD_OUT" ]]; then
-  cp "$OUTDIR/repeated-gates.txt" "$SHARD_OUT/repeated-gates.txt"
-else
-  stale_repeated_gates "$OUTDIR/repeated-gates.txt"
-fi
+settle_repeated_gates "$OUTDIR/repeated-gates.txt" "$SHARD_TOTAL" "$SHARD_OUT"
 
 # Keep the exact success sentinel the gates grep for; the count is informational.
 if (( SHARD_TOTAL > 0 )); then

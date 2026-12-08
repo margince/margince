@@ -101,6 +101,14 @@ if run_integration_packages "$batch_fixture/work" 0 "$batch_fixture" 2>/dev/null
     check rejected accepted "zero jobs is rejected"
 fi
 
+# Staleness is judged over a whole lane only; a slice's census is short by design.
+stale_repeated_gates() { echo judged; }
+check judged "$(settle_repeated_gates /dev/null 0 "")" "a whole lane judges stale repeated-gate entries"
+check "" "$(settle_repeated_gates /dev/null 3 "" | grep -x judged || true)" "a shard without a fan-in judges none"
+mkdir "$batch_fixture/shard-out"
+settle_repeated_gates "$batch_fixture/work" 3 "$batch_fixture/shard-out" > /dev/null
+check present "$([[ -s "$batch_fixture/shard-out/repeated-gates.txt" ]] && echo present)" "a shard with a fan-in hands its seen senders on"
+
 if [[ "$failures" -ne 0 ]]; then
     echo "FAIL: $failures check(s) failed" >&2
     exit 1
