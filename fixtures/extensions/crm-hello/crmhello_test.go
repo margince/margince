@@ -75,7 +75,11 @@ type readerRuntime struct {
 
 func (r readerRuntime) Deals() extension.Deals { return r.deals }
 
+// Caller answers as production does: the zero Caller when no member is bound.
 func (r readerRuntime) Caller() extension.Caller {
+	if r.member == "" {
+		return extension.Caller{}
+	}
 	return extension.Caller{Type: extension.CallerHuman, UserID: r.member}
 }
 
