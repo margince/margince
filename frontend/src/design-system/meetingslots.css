@@ -37,3 +37,33 @@
   border-radius: var(--r-control);
   color: var(--textSecondary);
 }
+
+.meeting-day-parts {
+  display: grid;
+  gap: var(--space-4);
+}
+.meeting-day-part {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.meeting-day-part > legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+/* A time is five characters, so a button only needs room for them: the
+   track is two control heights, which fits four across a phone and the
+   narrow third column of the booking page. */
+.meeting-day-times {
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(calc(var(--controlHeight) * 2), 1fr)
+    );
+  gap: var(--gapActions);
+}
+.meeting-day-times > .btn {
+  min-inline-size: 0;
+  padding-inline: 0;
+}

@@ -21,15 +21,19 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://www.legislation.gov.au/C2004A01214/latest/text",
 			TextURL:       "https://www.legislation.gov.au/C2004A01214/2016-03-10/2016-03-10/text/original/epub/OEBPS/document_1/document_1.html",
 			TextDigest:    "013e7d926da51b0284bd80138e13247344f07c7a32057b79b39acdd3b1bf019b",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}, {
-			Name:      "Spam Regulations 2021 (Cth)",
-			SourceURL: "https://www.legislation.gov.au/F2021L00285/latest/text",
+			Name:          "Spam Regulations 2021 (Cth)",
+			SourceURL:     "https://www.legislation.gov.au/F2021L00285/latest/text",
+			TextDigest:    "33b490707eb088f69aec316e35f68ac188d33c466f7696ab4b265b384386a638",
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Privacy Act 1988 (Cth), Schedule 1",
 			EffectiveFrom: time.Date(2014, time.March, 12, 0, 0, 0, 0, time.UTC),
 			Provision:     "APP 7",
 			SourceURL:     "https://www.legislation.gov.au/C2004A03712/latest/text",
+			TextDigest:    "3b9202fd4b89b5c5d2f1918496d25a7ac67435af7c8f78b91061c69f0fd514ba",
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -49,7 +53,7 @@ func messagingRules() []messaging.Rules {
 		}},
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_marketing_consent",
@@ -92,7 +96,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Spam Act 2003 (Cth)",
 			Provision:  "Schedule 2, cl. 6",
 		}},
-		Digest: "67bf85fcc8aa8d63c98ff786863cdd9371b4e228221ba1df1a35767e4e4285f9",
+		Digest: "ae6dd9561fcca1019f6235c277a09ef74c0188d919cd8af985c32871edde292a",
 	}, {
 		Jurisdiction: "cn",
 		Version:      1,
@@ -102,21 +106,21 @@ func messagingRules() []messaging.Rules {
 			Provision:     "arts. 13 and 14",
 			SourceURL:     "https://www.gov.cn/zhengce/2022-08/23/content_5722728.htm",
 			TextDigest:    "b58d6462eac5f6f8d9599ad8d75451d429437bd176ae50269c292f31bf4ba770",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Advertising Law of the PRC",
 			EffectiveFrom: time.Date(2015, time.September, 1, 0, 0, 0, 0, time.UTC),
 			Provision:     "art. 43",
 			SourceURL:     "https://scjgj.beijing.gov.cn/cxfw/flfgcxfw/ggl/202204/t20220401_2646388.html",
 			TextDigest:    "f79fdabce09cc7ac6f46c1f8526a83cc42c6e5c16ae9d7d74205ee2d35bba4f0",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Personal Information Protection Law of the PRC (PIPL)",
 			EffectiveFrom: time.Date(2021, time.November, 1, 0, 0, 0, 0, time.UTC),
 			Provision:     "arts. 13 and 17",
 			SourceURL:     "https://www.cac.gov.cn/2021-08/20/c_1631050028355286.htm",
 			TextDigest:    "b003ad1a08795d192844ef7ca3147384996513924d965f8b0e48985e4aa5a006",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -137,7 +141,7 @@ func messagingRules() []messaging.Rules {
 		NoLegitimateInterests: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_marketing_consent",
@@ -204,7 +208,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Personal Information Protection Law of the PRC (PIPL)",
 			Provision:  "art. 17(1)",
 		}},
-		Digest: "83f84512875bc5a1df88f98506c584be71d79d248984d87b981773e618c7d4bf",
+		Digest: "09c3a777ca38a691daa70d7228b7dd528220f4f63846dd2f91faf9683c911f38",
 	}, {
 		Jurisdiction: "hk",
 		Version:      1,
@@ -327,10 +331,13 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://laws.e-gov.go.jp/law/414AC0100000026",
 			TextURL:       "https://laws.e-gov.go.jp/api/2/law_data/414AC0100000026?response_format=xml",
 			TextDigest:    "5a418a3003c3ec77bbc5923dfdff9d835c80d582cba508062d14e0d828fb62d7",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Act No. 54 of 2008, amending Act No. 26 of 2002",
 			EffectiveFrom: time.Date(2008, time.December, 1, 0, 0, 0, 0, time.UTC),
+			SourceURL:     "https://www.shugiin.go.jp/internet/itdb_housei.nsf/html/housei/16920080606054.htm",
+			TextDigest:    "67423606a3c0d12055fb0b2f7128276461034c6023d08aab89ee1181f6901259",
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -350,7 +357,7 @@ func messagingRules() []messaging.Rules {
 		}},
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_marketing_consent",
@@ -393,7 +400,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Act on Regulation of Transmission of Specified Electronic Mail (Act No. 26 of 2002)",
 			Provision:  "art. 4(ii)",
 		}},
-		Digest: "ee3391fd03575c07c755b6869b2311408daa386e719d9146bfe420bc87b1ff5c",
+		Digest: "90347d5417a9f892b2e43395ad694034326df746704fdcd108faf22143e8f6cd",
 	}, {
 		Jurisdiction: "kr",
 		Version:      1,
@@ -404,14 +411,14 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률",
 			TextURL:       "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=290001&efYd=20261002&chrClsCd=010202&ancYnChk=0",
 			TextDigest:    "337e1748f0440b0b07fc563077c819f2db3b7d1f7f01d92be8d83036fa303f90",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Enforcement Decree of the Act on Promotion of Information and Communications Network Utilization and Information Protection",
 			Provision:     "arts. 61 and 62-2",
 			SourceURL:     "https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률시행령",
 			TextURL:       "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=290483&efYd=20261002&chrClsCd=010202&ancYnChk=0",
 			TextDigest:    "dd29911852573b53770a4eb336394924d580defe5bc3c8a108ce4580409030ae",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -431,7 +438,7 @@ func messagingRules() []messaging.Rules {
 		ConsentRequestFirstFor:          []messaging.PurposeClass{"marketing", "phone_outreach"},
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_marketing_consent",
@@ -474,7 +481,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Act on Promotion of Information and Communications Network Utilization and Information Protection",
 			Provision:  "art. 50(4)",
 		}},
-		Digest: "74a3f11215e8b068b144f6a2ebd152b753f3a06f8b9a9189154c3c6c22dffe53",
+		Digest: "b21987aaadd3c24d2619845f3ebbb33b417c36b2d02991a4f1404552e04a73d7",
 	}, {
 		Jurisdiction: "my",
 		Version:      1,
@@ -563,11 +570,15 @@ func messagingRules() []messaging.Rules {
 			EffectiveFrom: time.Date(2012, time.September, 8, 0, 0, 0, 0, time.UTC),
 			Provision:     "ss. 12 and 16",
 			SourceURL:     "https://privacy.gov.ph/data-privacy-act/",
+			TextDigest:    "c827ac4afb9163152ef870c2c283f80024816acea45304ff61265fc6ccbda877",
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Implementing Rules and Regulations of the Data Privacy Act of 2012",
 			EffectiveFrom: time.Date(2016, time.September, 9, 0, 0, 0, 0, time.UTC),
 			Provision:     "s. 34",
 			SourceURL:     "https://privacy.gov.ph/implementing-rules-regulations-data-privacy-act-2012/",
+			TextDigest:    "c2f423e352617ca9326d2bb2a9041e3c9bcb4155462345ed07d065434b1d1e0c",
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -580,9 +591,10 @@ func messagingRules() []messaging.Rules {
 			MarketingOnly: true,
 		}},
 		Provenance: messaging.Provenance{
-			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		},
-		Digest: "a26614425c9a0756dba742cbb5f2bf816aa446cd62d86a0c96ce9a04079330e7",
+		Digest: "ecacd2d620fe903f71eeed34771aefb2910c9585278c9c0f937a518a28b52f67",
 	}, {
 		Jurisdiction: "sg",
 		Version:      1,
@@ -725,10 +737,13 @@ func messagingRules() []messaging.Rules {
 			EffectiveFrom: time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC),
 			SourceURL:     "https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/6/45578/57730-1-2025971-97291-2025-qh15.pdf",
 			TextDigest:    "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Decree 356/2025/ND-CP",
 			EffectiveFrom: time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC),
+			SourceURL:     "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/356-nd.signed.pdf",
+			TextDigest:    "5b36a060c22db1df6c32b8c66da63b0c36571a1f7fa01765e719baac215b6c12",
+			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Advertising Law 16/2012/QH13, as amended by Law 75/2025/QH15",
 			EffectiveFrom: time.Date(2013, time.January, 1, 0, 0, 0, 0, time.UTC),
@@ -842,6 +857,6 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Advertising Law 16/2012/QH13, as amended by Law 75/2025/QH15",
 			Provision:  "Art. 39(2)",
 		}},
-		Digest: "db0fc499a28b29a3c5b9a07a9ba38e550cebd986a26992efa22294b6c111abff",
+		Digest: "d260a60e7dd83553d8475f266e9fb347c8ee5f6b82f398b79f096b82c08c5dff",
 	}}
 }

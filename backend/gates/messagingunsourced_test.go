@@ -29,7 +29,7 @@ import (
 
 // unsourcedInstrumentCeiling is today's count, with no headroom. Lower it in
 // the change that gives a waived instrument its source.
-const unsourcedInstrumentCeiling = 11
+const unsourcedInstrumentCeiling = 7
 
 func TestNoMessagingInstrumentJoinsTheUnsourcedWaivers(t *testing.T) {
 	t.Parallel()
@@ -63,7 +63,7 @@ func TestNoMessagingInstrumentJoinsTheUnsourcedWaivers(t *testing.T) {
 // hold. The base's list must hold the line, when the base has a list, and the
 // base's layer must name the instrument with no source. So a new list cannot
 // waive an instrument that had a source before.
-func assertWaiversAlreadyHeld(t *testing.T, folder string, lines map[string]bool) {
+func assertWaiversAlreadyHeld(t *testing.T, folder string, lines map[string]string) {
 	t.Helper()
 	base := os.Getenv("CHECK_BASE_REF")
 	if base == "" {
@@ -80,7 +80,7 @@ func assertWaiversAlreadyHeld(t *testing.T, folder string, lines map[string]bool
 			t.Fatalf("%s at %s: %v", list, base, err)
 		}
 		for line := range lines {
-			if !held[line] {
+			if _, ok := held[line]; !ok {
 				t.Errorf("%s waives %q, which %s does not: give that instrument its official source-url instead "+
 					"of a new waiver", list, line, base)
 			}

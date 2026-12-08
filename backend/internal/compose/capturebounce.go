@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -61,20 +62,18 @@ func (b commsBounceSink) RecordBounce(ctx context.Context, report connector.Boun
 	// The marked/not-marked answer stays here: a report naming mail this
 	// installation never sent is a normal capture input, not a connector
 	// fault, so the connector only ever hears about real write failures.
+	if connection, shared := capture.SyncedSharedMailbox(ctx); shared {
+		_, err := b.store.RecordSharedMailboxBounce(ctx, report, connection)
+		return err
+	}
 	_, err := b.store.RecordBounce(ctx, report)
 	return err
 }
 
 // newBounceSink binds delivery reports to the comms store, exactly as the
-// send path constructs it.
-// newBounceSink binds delivery reports to the comms store, exactly as the
-// send path constructs it — plus the observer that stops the dead address.
-//
-// The observer is wired HERE and not on every comms store: this is the one
-// construction that receives delivery reports, so it is the only one whose
-// RecordBounce ever fires. A read-only store built elsewhere carrying a
-// suppression writer would be a capability nothing uses and everything has to
-// reason about.
+// send path constructs it, plus the observer that stops the dead address.
+// The observer is wired here, not on every comms store. Only sinks built here
+// receive delivery reports, so only they ever reach RecordBounce.
 func newBounceSink(pool *pgxpool.Pool, blob blobstore.Store) commsBounceSink {
 	return commsBounceSink{store: comms.NewStore(
 		InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool)),
