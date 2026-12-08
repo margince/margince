@@ -281,3 +281,74 @@ export const briefModelPlan: MeetingBrief = {
     generated_by: "model",
   },
 };
+
+// A model's full plan: the request, every move, a watch-out with its response,
+// what they may ask, and a history of three moments. The shape a prepared
+// meeting with a model lane serves, built on the rep's plan with a request.
+export const briefPrepared: MeetingBrief = {
+  ...briefWithRequest,
+  generated_by: "model",
+  plan: {
+    ...(briefWithRequest.plan as NonNullable<MeetingBrief["plan"]>),
+    generated_by: "model",
+    top_risk: {
+      text: {
+        text: "Anna Weber may push the start to October, because the depot survey is still open.",
+        nature: "assessment",
+        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+      },
+      response_plan: {
+        say: "Your team runs the survey, so Anna only signs off the result.",
+        show: "The depot survey findings for the first region.",
+        avoid: "A start date before the survey is signed off.",
+      },
+    },
+    likely_asks: [
+      {
+        question: "Can the pilot run without a second licence fee?",
+        relevance: "high",
+        basis: {
+          text: "Anna Weber asked about licence costs twice in May.",
+          nature: "fact",
+          evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+        },
+        prepare:
+          "Have the pilot terms ready: one depot licence, credited if they sign.",
+      },
+      {
+        question: "Who maps the routes that did not import?",
+        relevance: "medium",
+        basis: {
+          text: "The depot survey lists two routes that need a hand mapping.",
+          nature: "fact",
+          evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+        },
+        prepare: "Say who maps them and by when.",
+      },
+    ],
+    company_arc: [
+      {
+        from: "2026-03-10T09:00:00Z",
+        to: "2026-03-20T09:00:00Z",
+        title: "First calls",
+        summary: {
+          text: "10 Mar–20 Mar: 3 conversations, on depot capacity.",
+          evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+        },
+      },
+      ...(briefWithRequest.plan as NonNullable<MeetingBrief["plan"]>)
+        .company_arc,
+      {
+        from: "2026-05-04T09:00:00Z",
+        to: "2026-05-22T09:00:00Z",
+        title: "Proposal",
+        summary: {
+          text: "4 May–22 May: 5 conversations, on pricing and the pilot scope.",
+          evidence: [
+            { entity_type: "deal", entity_id: DEAL, name: "Fleet retrofit" },
+          ],
+        },
+      },
+    ],
+  },
+};
