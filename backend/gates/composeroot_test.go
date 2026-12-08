@@ -292,8 +292,9 @@ const (
 	// unexported pass and its scripted brain. Raised by 1 for the folder entry
 	// the import-at-connect test compares. Raised by 19 test lines for the
 	// standing line check on an archived activity, which drives the unexported
-	// job worker.
-	composeRootTestLines = 369_733
+	// job worker. Raised by 113 for a Telegram bot's first poll and a token
+	// replaced mid-poll, which drive the unexported poll worker and its fake Bot API.
+	composeRootTestLines = 369_846
 )
 
 // A read under these floors stopped early or read the wrong place, and would

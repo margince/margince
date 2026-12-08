@@ -162,6 +162,9 @@ func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot Chan
 		if _, err := rearmClarificationQuestionsTx(ctx, tx, current.ID); err != nil {
 			return err
 		}
+		if err := s.pollNowTx(ctx, tx, current.Provider, out.ID); err != nil {
+			return err
+		}
 		after := channelAuditImage(out)
 		if refs.events != "" {
 			// Set-to-set reads as no change, so a replaced secret says so itself.

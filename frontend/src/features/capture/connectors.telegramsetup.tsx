@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -17,6 +17,7 @@ import { formatNumber } from "../../format/format";
 import { type PluralBase, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
+import { CHANNEL_CONNECTIONS_KEY } from "./channelconfiguration";
 
 type TelegramBotSetup = components["schemas"]["TelegramBotSetup"];
 
@@ -137,6 +138,18 @@ export function useTelegramSetupCheck(connectionId: string) {
   });
 }
 
+/** Asks Telegram again, and reads the bots again: whether Margince polls a bot
+ *  is on its row, not in the check. */
+export function useCheckAgain(
+  check: Pick<ReturnType<typeof useTelegramSetupCheck>, "refetch">,
+): () => void {
+  const qc = useQueryClient();
+  return () => {
+    void check.refetch();
+    void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
+  };
+}
+
 /** What the check found, one step per answer, and the press that asks again. */
 export function TelegramSetupChecklist({
   check,
@@ -154,6 +167,7 @@ export function TelegramSetupChecklist({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
+  const checkAgain = useCheckAgain(check);
   const steps = check.data
     ? telegramSetupSteps(check.data, stopReason, silentNote)
     : [];
@@ -181,12 +195,7 @@ export function TelegramSetupChecklist({
       )}
       <ErrorLine error={!check.isFetching && check.isError && check.error} />
       <div>
-        <Button
-          pending={check.isFetching}
-          onClick={() => {
-            void check.refetch();
-          }}
-        >
+        <Button pending={check.isFetching} onClick={checkAgain}>
           {t("connectors.telegramSetup.checkAgain")}
         </Button>
       </div>
