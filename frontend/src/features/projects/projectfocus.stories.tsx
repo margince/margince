@@ -47,7 +47,6 @@ function Card({
       canUpdateTask={mayChange}
       onOpenTask={() => undefined}
       onRate={() => undefined}
-      onOpenDocuments={() => undefined}
       onOpenHistory={() => undefined}
     />
   );

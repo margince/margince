@@ -7,13 +7,12 @@ import {
   meRoute,
   StoryProviders,
 } from "../../../testing/story-utils";
-import { DealDetails } from "./dealhowitstands";
+import { DealMeasures } from "./dealhowitstands";
 import { DEAL, drifting, stageHistory } from "./dealstanding.fixtures";
 
-// What the deal's Focus card keeps behind Details: the stage ladder with the
-// time spent on each rung, the three readings, the dated story and the four
-// figures. The last story is a deal nobody has read yet: every reading says so
-// in words, never with a zero.
+// What the deal's Focus card opens from its Breakdown: the three readings,
+// each with what it counts. The last story is a deal nobody has read yet:
+// every reading says so in words, never with a zero.
 
 const meta: Meta = {
   title: "Records/Deal 360/Details",
@@ -32,7 +31,7 @@ export const Drifting: Story = {
     });
     return (
       <StoryProviders>
-        <DealDetails inputs={drifting} />
+        <DealMeasures inputs={drifting} />
       </StoryProviders>
     );
   },
@@ -49,7 +48,7 @@ export const Won: Story = {
     });
     return (
       <StoryProviders>
-        <DealDetails
+        <DealMeasures
           inputs={{
             ...drifting,
             deal: { ...DEAL, status: "won", closed_at: "2026-08-12T12:00:00Z" },
@@ -70,7 +69,7 @@ export const NotAssessed: Story = {
     });
     return (
       <StoryProviders>
-        <DealDetails
+        <DealMeasures
           inputs={{
             ...drifting,
             deal: {

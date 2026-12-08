@@ -33,7 +33,7 @@ import {
   type ActivityDrawer,
   CompanyHeaderActions,
 } from "./companyheaderactions";
-import { CompanyHeadLines } from "./companyheaderfacts";
+import { CompanyHeadFacts, CompanyHeadLines } from "./companyheaderfacts";
 import { CompanyMarks } from "./companymarks";
 import { OverdueWarning, useOverdueWarning } from "./companyoverdue";
 import { CompanyRail, useCompanyRename } from "./companyrail";
@@ -185,8 +185,9 @@ export function CompanyPage({
       rename={rename}
       identity={company.id}
       avatarSrc={company.logo_url}
-      // The best way in.
-      nameBadge={<CompanyHeadLines view={view} loading={loading} />}
+      nameBadge={<CompanyHeadFacts company={company} />}
+      // The best way in is how to reach the account, not what it is.
+      meta={<CompanyHeadLines view={view} loading={loading} />}
       // Where it stands, what it is to us and who may read it.
       pulse={
         <>

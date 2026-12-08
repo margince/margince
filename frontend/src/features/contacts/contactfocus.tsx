@@ -22,7 +22,7 @@ import { saidEvidence } from "../../lib/standinglatest";
 import { withStandingLine } from "../../lib/standingline";
 import { useViewerZone } from "../../lib/viewerzone";
 import { contactFocusSignals, contactFocusStatus } from "./contactfocusmap";
-import { ContactStandingDetails } from "./contacthowitstands";
+import { ContactMeasures, ContactTimeline } from "./contacthowitstands";
 import { contactDims, contactVerdict } from "./contactstanding";
 import { useContactNext } from "./contacttoday";
 
@@ -33,8 +33,8 @@ type ContactMomentAction = components["schemas"]["ContactMomentAction"];
  * The contact's Focus card on its Overview. The status is the moment the
  * server's ladder picked, else the strength band; the step is that moment's
  * move, else the most urgent task, else what just came in; the evidence is the
- * newest thing said on the record. Ring, readings and timeline wait behind
- * Details.
+ * newest thing said on the record. The band and readings open from the
+ * status line, and the contact's time runs across the card's foot.
  */
 export function ContactFocusCard({
   view,
@@ -106,11 +106,14 @@ export function ContactFocusCard({
       })}
       driving={focus.driving}
       glance={contactDims(view, t, locale, { zone, companyZone })}
-      details={
-        <ContactStandingDetails
+      measures={
+        <ContactMeasures view={view} verdict={verdict} onOpenTab={onOpenTab} />
+      }
+      timeline={
+        <ContactTimeline
           view={view}
-          verdict={verdict}
           history={history}
+          gapTone={focus.driving === "lastFrom" ? focus.status.tone : undefined}
           onOpenTab={onOpenTab}
         />
       }
@@ -127,7 +130,7 @@ function dealDoor(view: Contact360, onOpenTab: (tab: ContactTab) => void) {
     : { onOpen: () => onOpenTab("deals") };
 }
 
-// The contact's call, as the status line and the ring behind Details read it:
+// The contact's call, as the status line and its Breakdown read it:
 // the moment's word, else the band, with a model's line in place of the
 // reason where one was written.
 function useContactStanding(

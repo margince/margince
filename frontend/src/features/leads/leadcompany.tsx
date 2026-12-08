@@ -155,6 +155,25 @@ export function useLeadCompanyNameReading(lead: Lead): {
   };
 }
 
+// The match a reader may link: one who may not change the lead gets no offer.
+function linkableMatch(lead: Lead, mayLink: boolean) {
+  return !lead.company_id &&
+    lead.company_match &&
+    lead.writable &&
+    !lead.archived_at &&
+    mayLink
+    ? lead.company_match
+    : undefined;
+}
+
+// The offer alone, for the page head, which names the company on its own line.
+export function LeadCompanyOffer({
+  lead,
+}: Readonly<{ lead: Lead }>): ReactNode {
+  const match = linkableMatch(lead, useCanWrite("lead", "update"));
+  return match ? <LinkCompanyOffer lead={lead} match={match} /> : null;
+}
+
 // The company a lead names. `nameShown` is for a place that draws the typed
 // name itself, such as an editable field. It then adds only the offer.
 export function LeadCompany({
@@ -165,11 +184,7 @@ export function LeadCompany({
   if (lead.company_id) {
     return nameShown ? null : <LeadCompanyName lead={lead} />;
   }
-  // A reader who may not change the lead cannot link it, so they get no offer.
-  const match =
-    lead.company_match && lead.writable && !lead.archived_at && mayLink
-      ? lead.company_match
-      : undefined;
+  const match = linkableMatch(lead, mayLink);
   const typed = Boolean(lead.company_name?.trim());
   const qualifiable =
     lead.writable &&

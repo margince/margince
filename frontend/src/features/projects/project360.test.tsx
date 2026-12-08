@@ -113,15 +113,6 @@ describe("ProjectScreen", () => {
     expect(screen.queryByText("Closed")).toBeNull();
     fireEvent.click(phaseChip);
 
-    // The figures, behind the card's Details: the phase's days, the open
-    // tasks, no file attached.
-    fireEvent.click(screen.getByText(en["focus.details"]));
-    const figures = screen.getByTestId("project-figures");
-    expect(within(figures).getByText("31 days")).toBeTruthy();
-    expect(within(figures).getByText("4 open")).toBeTruthy();
-    expect(
-      within(figures).getByText(en["project.standing.noDocuments"]),
-    ).toBeTruthy();
     expect(screen.queryByTestId("project-coverage")).toBeNull();
 
     // The cards: a linked deal row, the phase history with its visit, an

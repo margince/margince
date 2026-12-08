@@ -233,8 +233,9 @@ export const AcrossNewYear: Story = {
   },
 };
 
-/** Five events in one week: the canvas opens rows under the three rather
- *  than print one label on another. */
+/** Five events in one week: they share one marker that lists them all,
+ *  and the line names only the stop a reader needs, never one word on
+ *  another. */
 export const Crowded: Story = {
   args: {
     label: "A busy week over time",
@@ -256,16 +257,58 @@ export const Crowded: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    // browser: layout, crowded labels stack at distinct heights
-    const labels = canvasElement.querySelectorAll(".standing-timeline-label");
-    const tops = new Set(
-      [...labels].map((label) => label.getBoundingClientRect().top),
+    // browser: layout, no two stop labels overlap
+    const boxes = [
+      ...canvasElement.querySelectorAll(".standing-timeline-stop-label"),
+    ].map((label) => label.getBoundingClientRect());
+    const clashes = boxes.filter((box, index) =>
+      boxes
+        .slice(index + 1)
+        .some((other) => box.left < other.right && other.left < box.right),
     );
-    await expect(tops.size).toBe(labels.length);
+    await expect(clashes).toHaveLength(0);
   },
 };
 
-/** A record with nothing dated: one quiet sentence, no empty axis. */
+/** A deal through its stages: the past spine cut where each stage began,
+ *  the one it stands in in the accent and named with its start on the
+ *  foot, the silence as a wash behind the lanes, and the close named by
+ *  what it is. */
+export const Staged: Story = {
+  args: {
+    label: "Fleet retrofit over time",
+    asOf: "2026-08-13T09:00:00Z",
+    events: [
+      {
+        key: "close",
+        at: "2026-09-04",
+        title: "Expected close",
+        noun: "Close",
+        kind: "end",
+      },
+    ],
+    stretches: [
+      { key: "qualify", from: "2026-05-20T09:00:00Z", name: "Qualify" },
+      { key: "proposal", from: "2026-06-18T09:00:00Z", name: "Proposal" },
+      {
+        key: "negotiation",
+        from: "2026-07-22T09:00:00Z",
+        name: "Negotiation",
+      },
+    ],
+    gap: { from: "2026-07-28", title: "16 days", sub: "since they last wrote" },
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the current stage is named with the day it began
+    const names = [
+      ...canvasElement.querySelectorAll(".standing-timeline-stretch-name"),
+    ].map((name) => name.textContent);
+    await expect(names).toContain("Negotiation since 22 Jul");
+  },
+};
+
+/** A record with nothing dated: one quiet sentence over a bare axis, with
+ *  Today on it. */
 export const NothingDated: Story = {
   args: {
     label: "A new record over time",

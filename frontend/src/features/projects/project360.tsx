@@ -227,7 +227,6 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
               />
             )
           }
-          onOpenDocuments={() => setDrawer("documents")}
           onOpenHistory={() => setDrawer("history")}
         />
       </ProjectLatestInbound>

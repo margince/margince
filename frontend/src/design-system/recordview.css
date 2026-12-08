@@ -58,22 +58,24 @@
   }
 }
 
-/* The head: mark and name, one fact per line, the pills, the verbs, on the
-   card's own ground; the detail panels under it bring their own edges. */
-.record-split-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: 0 0 var(--space-3);
+/* The head: the record's profile, centred on a panel like the details under it.
+   Each part carries its own top margin, so an absent part leaves no gap. */
+.record-split-head.panel {
+  --headVerb: calc(var(--controlHeight) + var(--space-1));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  padding: var(--space-6) var(--padPanel) var(--padPanel);
+  /* Nothing here bleeds to the edge, and a focus ring must not be cut. */
+  overflow: visible;
 }
-.record-split-identity {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+.record-split-head > :is(.record-split-name, .record-split-rename) {
+  margin-block-start: var(--space-3);
 }
 .record-split-name {
-  flex: 1;
   min-inline-size: 0;
+  max-inline-size: 100%;
   color: var(--textPrimary);
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -86,8 +88,8 @@
 /* The name as its own edit pill, in the heading's type. The text inside the
    pill holds the clamp, so the h1 clips nothing and the focus ring shows whole. */
 .record-split-rename {
-  flex: 1;
   min-inline-size: 0;
+  max-inline-size: 100%;
 }
 .record-split-rename .record-split-name {
   display: block;
@@ -98,6 +100,7 @@
 .record-split-rename .editable-value {
   font: inherit;
   color: inherit;
+  text-align: inherit;
 }
 /* The pill is one box on the h1's one line, so the text inside it holds the
    three-line clamp; the face's padding stays outside the clip. */
@@ -109,12 +112,8 @@
   overflow: hidden;
 }
 /* Where a pointer can hover, the pencil overlays the name's corner instead of
-   holding a column beside it, so an editor's name wraps as wide as a reader's. */
+   holding a column beside it, so an editor's name sits where a reader's does. */
 @media (hover: hover) {
-  .record-split-rename .editable-value {
-    max-inline-size: calc(100% + 2 * var(--space-2));
-    margin-inline-end: calc(-1 * var(--space-2));
-  }
   .record-split-rename .editable-value-press {
     position: relative;
   }
@@ -128,22 +127,40 @@
     background: var(--editableFill);
   }
 }
-.record-split-lines:empty {
-  display: none;
+/* Under a thumb the pencil trails the name; the same room before it keeps the
+   name centred. */
+@media (hover: none) {
+  .record-split-rename .editable-value {
+    padding-inline-start: calc(1lh + 3 * var(--space-1));
+  }
 }
+/* Who the record is, as one line: each fact a part, a dot between two parts
+   that a screen reader does not read. */
 .record-split-lines {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  margin-block-start: var(--space-1);
   min-inline-size: 0;
+  max-inline-size: 100%;
   overflow-wrap: anywhere;
   color: var(--textSecondary);
+}
+.record-split-lines > * {
+  display: inline;
+}
+.record-split-lines > :not(:empty) ~ :not(:empty)::before {
+  content: "·" / "";
+  margin-inline: var(--space-1);
+}
+.record-split-head
+  > :is(.record-split-lines, .record-split-meta, .record-split-latest):empty {
+  display: none;
 }
 .record-split-pills {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: var(--space-2);
+  margin-block-start: var(--space-3);
 }
 /* Every pill in the row at the badge's type and 20px box, so a stage chip
    reads as one more status beside the badges and the visibility mark. */
@@ -152,33 +169,57 @@
   min-block-size: 20px;
   font: var(--fontBodySmall);
 }
-/* The verbs as one row of icon buttons, each named by its `aria-label` and
-   its tooltip. The one filled verb runs the full width above them; a refusal
-   sentence the verbs point at drops under. */
+.record-split-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  margin-block-start: var(--space-3);
+  overflow-wrap: anywhere;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.record-split-latest {
+  justify-self: stretch;
+  margin-block-start: var(--space-3);
+}
+.record-split-foot {
+  justify-self: stretch;
+  margin-block-start: var(--space-4);
+  text-align: start;
+}
+/* The verbs as round icon buttons under a hairline, named by label and tooltip.
+   The one filled verb runs the full width under them, a refusal under that. */
 .record-split-verbs {
+  justify-self: stretch;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: var(--space-3) var(--space-2);
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--groundSeam);
 }
 /* A verb's wrapper (a tooltip anchor, a menu, a refusal) lays out as its button. */
 .record-split-verbs > * {
   display: flex;
 }
-/* A verb drawn as a worded `Button` or a popover face with a glyph takes the
-   icon button's square too; its words stay for a screen reader. One with no
-   glyph keeps its words, so it never shows an empty square. */
+/* A worded verb with a glyph shows the glyph alone, its words kept for a screen
+   reader; one with no glyph keeps its words rather than an empty circle. */
 .record-split-verbs .btn:not(.btn-primary):has(svg) {
-  inline-size: var(--controlHeight);
-  min-inline-size: var(--controlHeight);
-  block-size: var(--controlHeight);
+  inline-size: var(--headVerb);
+  min-inline-size: var(--headVerb);
+  block-size: var(--headVerb);
   padding-inline: 0;
   justify-content: center;
+  border-radius: var(--r-full);
 }
 @media (pointer: coarse) {
   .record-split-verbs .btn:not(.btn-primary):has(svg) {
-    inline-size: max(var(--controlHeight), 44px);
-    min-inline-size: max(var(--controlHeight), 44px);
+    inline-size: max(var(--headVerb), 44px);
+    min-inline-size: max(var(--headVerb), 44px);
   }
 }
 /* An extension's entry shows its own label elsewhere; here its glyph is the face. */
@@ -193,7 +234,7 @@
 .record-split-verbs > .btn-primary,
 .record-split-verbs > .btn-with-reason:has(> .btn-primary) {
   flex-basis: 100%;
-  order: -1;
+  order: 1;
   justify-content: center;
 }
 .record-split-verbs > .btn-with-reason:has(> .btn-primary) {
@@ -221,7 +262,62 @@
 }
 .record-split-verbs > p {
   flex-basis: 100%;
-  order: 1;
+  order: 2;
+}
+/* A full-width column (a row under 900px) is too wide for a centred stack, so
+   the profile lies as a row: the mark, the lines beside it, the verbs at the end. */
+@container (min-width: 600px) and (max-width: 900px) {
+  .record-split-head.panel {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "mark name verbs"
+      "mark lines verbs"
+      "mark pills verbs"
+      "mark meta verbs"
+      "mark latest verbs"
+      "foot foot foot";
+    column-gap: var(--space-5);
+    justify-items: start;
+    text-align: start;
+    padding: var(--padPanel);
+  }
+  .record-split-head > .avatar {
+    grid-area: mark;
+  }
+  .record-split-head > :is(.record-split-name, .record-split-rename) {
+    grid-area: name;
+    margin-block-start: 0;
+  }
+  .record-split-head > .record-split-lines {
+    grid-area: lines;
+  }
+  .record-split-head > .record-split-pills {
+    grid-area: pills;
+    justify-content: start;
+  }
+  .record-split-head > .record-split-meta {
+    grid-area: meta;
+    align-items: start;
+  }
+  .record-split-head > .record-split-latest {
+    grid-area: latest;
+  }
+  .record-split-head > .record-split-foot {
+    grid-area: foot;
+  }
+  .record-split-head > .record-split-verbs {
+    grid-area: verbs;
+    align-self: center;
+    justify-self: end;
+    justify-content: end;
+    max-inline-size: calc(6 * var(--headVerb) + 5 * var(--space-3));
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .record-split-rename .editable-value {
+    padding-inline-start: 0;
+  }
 }
 
 .record-split-tabs {
@@ -328,8 +424,9 @@
     border-radius: var(--r-lg);
     box-shadow: var(--shadow-rest);
   }
-  .record-split-head {
-    padding: var(--padPane);
+  /* The profile stands in from the card's edge as the detail panels do. */
+  .record-split-head.panel {
+    margin: var(--space-3) var(--space-3) 0;
   }
   .record-split-tabs {
     padding: var(--space-3) var(--padPane) 0;
@@ -352,49 +449,6 @@
   }
   .record-split-feed .record-timeline:not(:first-child) {
     margin-block-start: 0;
-  }
-}
-/* On a phone the head is one centred block: mark, name and facts close as one
-   identity, then the pills and the verbs one step further each. */
-@media (max-width: 700px) {
-  .record-split-head {
-    align-items: center;
-    gap: 0;
-    text-align: center;
-  }
-  .record-split-head > * + * {
-    margin-block-start: var(--space-3);
-  }
-  .record-split-head > .record-split-identity + .record-split-lines {
-    margin-block-start: var(--space-2);
-  }
-  .record-split-head > .record-split-lines + .record-split-lines {
-    margin-block-start: var(--space-1);
-  }
-  .record-split-head > .record-split-verbs {
-    align-self: stretch;
-    justify-content: center;
-  }
-  .record-split-identity {
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-  .record-split-identity > :is(.record-split-name, .record-split-rename) {
-    flex: none;
-    max-inline-size: 100%;
-  }
-  .record-split-lines {
-    align-items: center;
-  }
-  .record-split-pills {
-    justify-content: center;
-  }
-  /* The pencil and its gap trail the name; the same room before it centres the name. */
-  .record-split-rename .editable-value {
-    max-inline-size: 100%;
-    margin-inline: 0;
-    padding-inline-start: calc(1lh + 3 * var(--space-1));
-    text-align: center;
   }
 }
 /* The visibility mark's 44px touch box spills into the space around its row,

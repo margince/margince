@@ -52,7 +52,7 @@ import {
 import { DealActions } from "./deal360/dealactions";
 import { dealBand } from "./deal360/dealband";
 import { DealTimeline } from "./deal360/dealfigures";
-import { DealSubtitle } from "./deal360/dealheaderfacts";
+import { DealHeadValue, DealSubtitle } from "./deal360/dealheaderfacts";
 import { DealHistoryTab, DealLatestInbound } from "./deal360/dealhistorytab";
 import { DealLegalTab } from "./deal360/deallegaltab";
 import { marginceLineOf } from "./deal360/dealmarginceline";
@@ -316,14 +316,15 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
               aside={<DealAside deal={deal} stages={stages} />}
               name={deal.name}
               identity={deal.id}
-              // One fact per line under the name: the account, then the
-              // project the deal delivers into.
+              // Whose deal it is and how big; the project it delivers
+              // into is where it goes, so it reads as meta.
               nameBadge={
                 <>
                   <DealSubtitle deal={deal} />
-                  <DealProjectLine deal={deal} />
+                  <DealHeadValue deal={deal} />
                 </>
               }
+              meta={<DealProjectLine deal={deal} />}
               zone={readerZone}
               pulse={
                 <>

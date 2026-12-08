@@ -35,7 +35,6 @@ import type {
 } from "../../../lib/standingverdict";
 import { useViewerZone } from "../../../lib/viewerzone";
 import { wonReasonParts } from "../dealwinreason";
-import { DealFigures } from "./dealfigures";
 import { closeWords } from "./dealheaderfacts";
 import { committeeRows } from "./dealoverviewrows";
 import {
@@ -65,24 +64,21 @@ export type DealStandingHead = Readonly<{
 }>;
 
 /**
- * What the deal's Focus card keeps behind Details: the three readings and the
- * figures. The stage ladder opens from the stage chip in the head, and the
- * dated story heads the History tab.
+ * What the deal's status rests on, behind the Focus card's Breakdown: the
+ * three readings, each with what it counts. The stage ladder opens from the
+ * stage chip in the head.
  */
-export function DealDetails({
+export function DealMeasures({
   inputs,
 }: Readonly<{ inputs: DealStandingInputs }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   return (
-    <>
-      <StandingDims
-        label={t("deal.standing.dims")}
-        dims={dealDims(inputs, { t, locale, zone })}
-      />
-      <DealFigures inputs={inputs} />
-    </>
+    <StandingDims
+      label={t("deal.standing.dims")}
+      dims={dealDims(inputs, { t, locale, zone })}
+    />
   );
 }
 

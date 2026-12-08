@@ -4,7 +4,6 @@
 import { useEffect, useEffectEvent } from "react";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { SegmentedControl } from "./atoms";
 import type { RecordTimeline } from "./recordtimeline";
 import { TIMELINE_ZOOMS, type TimelineZoom } from "./standingtimeline.zoom";
 
@@ -70,8 +69,9 @@ export function useOlderHistory(
   return capped ? "capped" : "loading";
 }
 
-/** The zoom over the line's right end, and a note while older rows load or
- *  once the cap leaves them to History. */
+/** The zoom at the line's top right, as quiet words rather than a block of
+ *  buttons, and a note while older rows load or once the cap leaves them to
+ *  History. */
 export function ZoomBar({
   zoom,
   onZoom,
@@ -83,24 +83,26 @@ export function ZoomBar({
 }>) {
   const t = useT();
   return (
-    <div className="standing-timeline-head">
+    <div className="standing-timeline-range">
       {older !== "done" && (
         <span className="standing-timeline-older t-caption">
           {t(OLDER_NOTE[older])}
         </span>
       )}
-      <SegmentedControl
-        label={t("standing.timeline.zoom")}
-        options={TIMELINE_ZOOMS}
-        value={zoom}
-        onChange={onZoom}
-        labels={{
-          month: t(ZOOM_LABEL.month),
-          quarter: t(ZOOM_LABEL.quarter),
-          year: t(ZOOM_LABEL.year),
-          all: t(ZOOM_LABEL.all),
-        }}
-      />
+      <fieldset className="standing-timeline-zoom">
+        <legend className="sr-only">{t("standing.timeline.zoom")}</legend>
+        {TIMELINE_ZOOMS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className="standing-timeline-zoom-option"
+            aria-pressed={option === zoom}
+            onClick={() => onZoom(option)}
+          >
+            {t(ZOOM_LABEL[option])}
+          </button>
+        ))}
+      </fieldset>
     </div>
   );
 }

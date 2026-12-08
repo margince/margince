@@ -10,14 +10,14 @@ import { ContactFocusCard } from "./contactfocus";
 import { meetingPrepMoment, populated } from "./contactpage.fixtures";
 import "./contact360.css";
 
-// What waits behind the contact's Focus card's Details: the strength ring with
-// the three readings, then the dated timeline. Each story opens Details.
+// The contact's Focus card with its Breakdown open: the strength band and the
+// three readings as rows over the dated timeline, which the card always shows.
 const meta = {
   title: "Records/Contact 360/Focus details",
   parameters: { layout: "padded" },
   play: async ({ canvasElement }) => {
     await userEvent.click(
-      await within(canvasElement).findByText(en["focus.details"]),
+      await within(canvasElement).findByText(en["focus.measures"]),
     );
   },
 } satisfies Meta;

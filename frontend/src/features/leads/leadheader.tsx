@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The lead page's head, in the registers the contact page reads in: one fact
-// per line under the name, then a pills row. Who holds the lead, and how it
-// reached its status, are rows of its details.
+// The lead page's head, in the registers the contact page reads in: its facts
+// joined on one line under the name, then a pills row. Who holds the lead, and
+// how it reached its status, are rows of its details.
 
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
@@ -22,26 +22,25 @@ import { useCan, useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
-import { LeadCompany } from "./leadcompany";
+import { LeadCompanyName } from "./leadcompany";
 import type { LeadWriter } from "./leads";
 
 type Lead = components["schemas"]["Lead"];
 
-// Under the name, one fact per line: what this lead does, and where. The
-// company is a link once a human linked it, and the typed name before. A
-// company the server matched is offered to an editor even with no typed name.
+// The parts of the line under the name: what this lead does, and where. The
+// company is a link once a human linked it, and the typed name before; the
+// offer to link a match is the head's meta (`LeadCompanyOffer`).
 export function LeadSubtitle({ lead }: Readonly<{ lead: Lead }>): ReactNode {
-  const offered = lead.company_match && lead.writable && !lead.archived_at;
   const mayReadCompany = useCan("company", "read");
   return (
     <>
       {lead.title && <span>{lead.title}</span>}
-      {(lead.company_id || lead.company_name?.trim() || offered) && (
+      {(lead.company_id || lead.company_name?.trim()) && (
         <span>
           {lead.company_id && mayReadCompany ? (
             <CompanyPeekLink companyId={lead.company_id} />
           ) : (
-            <LeadCompany lead={lead} />
+            <LeadCompanyName lead={lead} />
           )}
         </span>
       )}

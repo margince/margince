@@ -15,12 +15,14 @@ import {
   formatDateAbbrev,
   formatDayMonth,
   formatMoneyOrAbsent,
+  formatMoneyWhole,
   formatNumber,
 } from "../../../format/format";
 import {
   type Locale,
   type Translator,
   translatePlural,
+  useLocale,
   useT,
 } from "../../../i18n";
 import { closeDayOf } from "../../../lib/closeday";
@@ -90,18 +92,38 @@ export function DealSubtitle({
   const masked = deal.masked_fields ?? [];
   if (masked.includes("company_id")) {
     return (
-      <div>
+      <span>
         {t("create.relatedCompany")} <FieldGuard mode="masked" />
-      </div>
+      </span>
     );
   }
   if (!deal.company_id) {
     return null;
   }
   return (
-    <div>
+    <span>
       <CompanyPeekLink companyId={deal.company_id} />
-    </div>
+    </span>
+  );
+}
+
+// The deal's size beside its account, in whole units as its rows write it. A
+// withheld or unpriced value draws nothing here; the About panel says which.
+export function DealHeadValue({
+  deal,
+}: Readonly<{
+  deal: Pick<Deal, "amount_minor" | "currency" | "masked_fields">;
+}>): ReactNode {
+  const { locale } = useLocale();
+  if (
+    deal.masked_fields?.includes("amount_minor") ||
+    deal.amount_minor == null ||
+    !deal.currency
+  ) {
+    return null;
+  }
+  return (
+    <span>{formatMoneyWhole(deal.amount_minor, deal.currency, locale)}</span>
   );
 }
 

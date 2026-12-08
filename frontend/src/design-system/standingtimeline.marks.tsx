@@ -1,31 +1,127 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { type PeekContent, type PeekItem, usePeek } from "./peek";
-import type { TimelineMark } from "./standingtimeline";
-import type { MarkGroup } from "./standingtimeline.layout";
+import type { TimelineEvent, TimelineMark } from "./standingtimeline";
+import { clusterEvents, groupMarks } from "./standingtimeline.layout";
 import { TIMELINE_ICON } from "./timelineentry";
 
-// The marks' own layer, beside the canvas rather than inside it. The canvas is
-// drawn for the eye and hidden from assistive technology. A chip is a control
-// a reader must be able to reach.
-export function MarkLane({
+// The marks' and markers' own layers, beside the canvas rather than inside
+// it. The canvas is drawn for the eye and hidden from assistive technology;
+// a chip or a marker is a control a reader must be able to reach.
+
+type Side = "theirs" | "ours";
+
+const SIDES: readonly Side[] = ["theirs", "ours"];
+
+// A mark nobody's side is known for (a note, a meeting held) is ours to have
+// logged, so it sits on our lane.
+const sideOf = (mark: TimelineMark): Side =>
+  mark.side === "theirs" ? "theirs" : "ours";
+
+type Placed = Readonly<{ px: number; node: ReactNode }>;
+
+/**
+ * The line's controls in time order, so Tab walks the line as it reads: the
+ * logged items as chips, theirs on the lane above the axis and ours below, each
+ * lane grouped on its own so a busy side never swallows the other; and the
+ * dated events no chip stands for, as markers on the axis.
+ */
+export function TimelineControls({
   marks,
-  groups,
-}: Readonly<{ marks: readonly TimelineMark[]; groups: readonly MarkGroup[] }>) {
+  markPcts,
+  events,
+  eventPcts,
+  canvasPx,
+  nowPct,
+}: Readonly<{
+  marks: readonly TimelineMark[];
+  markPcts: readonly number[];
+  events: readonly TimelineEvent[];
+  eventPcts: readonly number[];
+  canvasPx: number;
+  nowPct: number;
+}>) {
+  const chips = SIDES.flatMap((side): Placed[] => {
+    const onSide = marks.flatMap((mark, index) =>
+      sideOf(mark) === side ? [index] : [],
+    );
+    const groups = groupMarks(
+      onSide.map((index) => markPcts[index] ?? 0),
+      canvasPx,
+      nowPct,
+    );
+    return groups.map((group) => {
+      const members = group.members.flatMap(
+        (at) => marks[onSide[at] ?? -1] ?? [],
+      );
+      return {
+        px: group.px,
+        node: (
+          <MarkChip
+            key={members[0]?.key}
+            side={side}
+            px={group.px}
+            members={members}
+          />
+        ),
+      };
+    });
+  });
+  const clusters = clusterEvents(
+    events.map((event, index) => ({
+      pct: eventPcts[index] ?? 0,
+      kind: event.kind,
+      decided: event.outcome !== undefined,
+    })),
+    canvasPx,
+  );
+  const markers = clusters.flatMap(({ lead, members }): Placed[] => {
+    const event = events[lead];
+    const pct = eventPcts[lead] ?? 0;
+    return event
+      ? [
+          {
+            px: (pct / 100) * canvasPx,
+            node: (
+              <EventMarker
+                key={event.key}
+                lead={event}
+                pct={pct}
+                members={members.flatMap((index) => events[index] ?? [])}
+              />
+            ),
+          },
+        ]
+      : [];
+  });
   return (
     <div className="standing-timeline-marks">
-      {groups.map((group) => (
-        <MarkChip
-          key={marks[group.members[0] ?? 0]?.key}
-          px={group.px}
-          members={group.members.flatMap((index) => marks[index] ?? [])}
-        />
-      ))}
+      {[...chips, ...markers]
+        .sort((a, b) => a.px - b.px)
+        .map((placed) => placed.node)}
     </div>
+  );
+}
+
+/** Which lane is whose, shown only while the line holds a chip. */
+export function SidesKey({ marks }: Readonly<{ marks: readonly TimelineMark[] }>) {
+  const t = useT();
+  if (marks.length === 0) {
+    return null;
+  }
+  return (
+    <span className="standing-timeline-key">
+      <span className="standing-timeline-key-item" data-side="theirs">
+        {t("standing.timeline.theirs")}
+      </span>
+      <span className="standing-timeline-key-item" data-side="ours">
+        {t("standing.timeline.ours")}
+      </span>
+    </span>
   );
 }
 
@@ -33,9 +129,10 @@ export function MarkLane({
 const CARD_ROWS = 6;
 
 function MarkChip({
+  side,
   px,
   members,
-}: Readonly<{ px: number; members: readonly TimelineMark[] }>) {
+}: Readonly<{ side: Side; px: number; members: readonly TimelineMark[] }>) {
   const plural = usePlural();
   const t = useT();
   const { locale } = useLocale();
@@ -44,6 +141,8 @@ function MarkChip({
   const content: PeekContent | undefined =
     newest && oldest
       ? {
+          // A lone mark with no subject would name its kind twice.
+          headHidden: members.length === 1 && newest.title === newest.what,
           head:
             members.length === 1
               ? newest.what
@@ -76,32 +175,24 @@ function MarkChip({
     return null;
   }
   const Icon = TIMELINE_ICON[newest.kind];
+  const name =
+    members.length === 1
+      ? t("standing.mark.label", { what: newest.what, when: newest.when })
+      : content.head;
   return (
     <>
       <button
         ref={peekRef}
         type="button"
         className="standing-timeline-mark"
+        data-side={side}
         style={{ left: `${px}px` }}
-        aria-label={
-          members.length === 1
-            ? t("standing.mark.label", { what: newest.what, when: newest.when })
-            : content.head
-        }
+        aria-label={`${name}, ${t(`standing.timeline.${side}`)}`}
         aria-haspopup="true"
         aria-expanded={peekOpen}
         {...peekProps}
       >
         <Icon aria-hidden="true" />
-        {members.length === 1 && newest.side && (
-          <span className="standing-timeline-mark-way">
-            {newest.side === "theirs" ? (
-              <ArrowDownLeft aria-hidden="true" />
-            ) : (
-              <ArrowUpRight aria-hidden="true" />
-            )}
-          </span>
-        )}
         {members.length > 1 && (
           <span className="standing-timeline-mark-count">
             {formatNumber(members.length, locale)}
@@ -120,4 +211,59 @@ function markRow(mark: TimelineMark): PeekItem {
     sub: [mark.detail, mark.when].filter(Boolean).join(" · "),
     onOpen: mark.onOpen,
   };
+}
+
+// A dated event as a marker: solid behind today, hollow ahead of it, a flag
+// for a deal's result. Markers closer than a press target share one, led by
+// its most telling event, and its card lists them all.
+function EventMarker({
+  lead,
+  pct,
+  members,
+}: Readonly<{
+  lead: TimelineEvent;
+  pct: number;
+  members: readonly TimelineEvent[];
+}>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const others = members.length - 1;
+  const head =
+    others > 0
+      ? `${lead.title}, ${plural("standing.timeline.more", others, {
+          count: formatNumber(others, locale),
+        })}`
+      : lead.title;
+  const content: PeekContent = {
+    head,
+    headHidden: others === 0,
+    items: members.map((event) => ({
+      key: event.key,
+      title: event.title,
+      sub: event.sub,
+    })),
+  };
+  const { ref, props, panel, open } = usePeek<HTMLButtonElement>({
+    content,
+    pressOpens: true,
+  });
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        className="standing-timeline-marker"
+        data-kind={lead.kind}
+        data-outcome={lead.outcome}
+        style={{ left: `${pct}%` }}
+        aria-label={
+          others === 0 && lead.sub ? `${lead.title}, ${lead.sub}` : head
+        }
+        aria-haspopup="true"
+        aria-expanded={open}
+        {...props}
+      />
+      {panel}
+    </>
+  );
 }

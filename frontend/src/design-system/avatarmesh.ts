@@ -163,7 +163,7 @@ export function meshStyle(mesh: AvatarMesh): MeshVars {
  */
 export function monogramOf(name: string): string {
   return name
-    .split(/[\s@._+-]+/)
+    .split(/[\s@._+\p{Pd}]+/u)
     .filter(Boolean)
     .slice(0, 2)
     .map(initialOf)

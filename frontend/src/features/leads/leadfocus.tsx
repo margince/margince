@@ -13,11 +13,8 @@ import {
   type FocusMore,
   type FocusStep,
 } from "../../design-system/focuscard";
-import { statTone } from "../../design-system/readingtone";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
 import { StandingDims } from "../../design-system/standingdims";
-import { StatCard } from "../../design-system/statcard";
-import { StatStrip } from "../../design-system/statstrip";
 import { taskDueOnDay } from "../../format/calendarday";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -28,7 +25,6 @@ import { navigate } from "../../lib/router";
 import { latestEvidence, latestWord } from "../../lib/standinglatest";
 import { type PeekTask, tasksPeek } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
-import { LeadCompany, useLeadCompanyName } from "./leadcompany";
 import {
   type LeadFocusMove,
   leadFocusMove,
@@ -40,10 +36,10 @@ import { useLeadScore } from "./leadscore.queries";
 import { standingReasons } from "./leadstanding";
 import {
   leadDims,
-  leadFigures,
   leadNext,
   type ReadingContext,
 } from "./leadstandingparts";
+import { LeadHistoryTimeline } from "./leadtimeline";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -51,8 +47,8 @@ type Activity = components["schemas"]["Activity"];
  * The lead's Focus card on its Overview. The status says how long the lead
  * has waited or what engaged it; the step is the move, with Log call for the
  * touch; the signals are speed to the first
- * touch, fit, source and an unlinked company. The score's rows and the full
- * figures wait behind Details.
+ * touch, fit, source and an unlinked company. The score's rows open from the
+ * status line, and the lead's time runs across the card's foot.
  */
 export function LeadFocusCard({
   lead,
@@ -140,12 +136,18 @@ export function LeadFocusCard({
         signals={leadFocusSignals(lead, factors, ctx)}
         driving={focus.driving}
         glance={lead.archived_at ? undefined : leadDims(factors, ctx)}
-        details={
-          <LeadDetailsBody
+        measures={
+          lead.archived_at ? undefined : (
+            <StandingDims label={t("lead.score")} dims={leadDims(factors, ctx)} />
+          )
+        }
+        timeline={
+          <LeadHistoryTimeline
             lead={lead}
             thread={thread}
-            factors={factors}
-            ctx={ctx}
+            asOf={asOf}
+            gapTone={focus.driving === "speed" ? focus.status.tone : undefined}
+            bare
           />
         }
       />
@@ -250,53 +252,4 @@ function otherTasks(
       dueHasTime: row.due_has_time,
       dueIntent: row.due_intent,
     }));
-}
-
-// Behind Details: the score's two rows and the full figures.
-function LeadDetailsBody({
-  lead,
-  thread,
-  factors,
-  ctx,
-}: Readonly<{
-  lead: Lead;
-  thread: RecordTimeline;
-  factors: Parameters<typeof leadDims>[0];
-  ctx: ReadingContext;
-}>) {
-  const companyName = useLeadCompanyName(lead);
-  return (
-    <>
-      {!lead.archived_at && (
-        <StandingDims
-          label={ctx.t("lead.score")}
-          dims={leadDims(factors, ctx)}
-        />
-      )}
-      <StatStrip density="plate">
-        {leadFigures(
-          lead,
-          thread.activities,
-          ctx,
-          thread.isSuccess && !thread.hasNextPage,
-          companyName,
-        ).map((figure) => (
-          <StatCard
-            key={figure.key}
-            label={figure.label}
-            value={figure.value}
-            detail={
-              figure.key === "company" && lead.company_match ? (
-                <LeadCompany lead={lead} nameShown />
-              ) : (
-                figure.detail
-              )
-            }
-            href={figure.href}
-            tone={figure.tone ? statTone(figure.tone) : undefined}
-          />
-        ))}
-      </StatStrip>
-    </>
-  );
 }

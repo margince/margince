@@ -56,12 +56,14 @@ export type RecordViewProps = Readonly<{
   avatarSrc?: string | null;
   // The linked company's logo, laid on the mark of a contact, lead or deal.
   avatarBadge?: string | null;
-  // One line under the name that is the record's standing (the company's
-  // editable lifecycle badge), where a reader looks for it first.
+  // Who the record is, one fact per element (a contact's role and employer, a
+  // deal's account and value); the head joins them on one line under the name.
   nameBadge?: ReactNode;
-  // One line of joined facts, or a node for a record that needs structure
-  // under its name.
+  // More facts for the same line, after `nameBadge`.
   subtitle?: ReactNode;
+  // One quiet line under the pills for what is not identity: the best way in,
+  // an offer to link a match, the project a deal delivers into.
+  meta?: ReactNode;
   // A closing strip in the head (the contact's facts).
   badges?: ReactNode;
   // The record's state as pills: warmth, last touch, owner.
@@ -105,8 +107,8 @@ export type RecordViewProps = Readonly<{
 }>;
 
 /**
- * The record as two cards. On the left, who the record is (its mark, name,
- * lines, pills and verbs) over its details. On the right, the tabs over the
+ * The record as two cards. On the left, who the record is (a profile panel of
+ * its mark, name, lines, pills and verbs) over its details. On the right, the tabs over the
  * open tab's feed. The DOM runs in the order the cards are drawn, so the
  * page's one `h1` is read before the feed.
  *
@@ -177,6 +179,7 @@ function RecordHead({
   avatarBadge,
   nameBadge,
   subtitle,
+  meta,
   pulse,
   latest,
   badges,
@@ -190,6 +193,7 @@ function RecordHead({
   | "avatarBadge"
   | "nameBadge"
   | "subtitle"
+  | "meta"
   | "pulse"
   | "latest"
   | "badges"
@@ -197,27 +201,30 @@ function RecordHead({
   | "identity"
 >) {
   return (
-    <header className="record-split-head">
-      <div className="record-split-identity">
-        <Avatar
-          name={name}
-          identity={identity}
-          src={avatarSrc}
-          badge={avatarBadge}
-          size="md"
-        />
-        {rename ? (
-          <RecordName name={name} rename={rename} />
-        ) : (
-          <RecordTitle name={name}>{name}</RecordTitle>
-        )}
-      </div>
-      {nameBadge && <div className="record-split-lines">{nameBadge}</div>}
-      {subtitle && <div className="record-split-lines">{subtitle}</div>}
+    <header className="panel record-split-head">
+      <Avatar
+        name={name}
+        identity={identity}
+        src={avatarSrc}
+        badge={avatarBadge}
+        size="xl"
+      />
+      {rename ? (
+        <RecordName name={name} rename={rename} />
+      ) : (
+        <RecordTitle name={name}>{name}</RecordTitle>
+      )}
+      {(nameBadge || subtitle) && (
+        <div className="record-split-lines">
+          {nameBadge}
+          {subtitle}
+        </div>
+      )}
       {pulse && <div className="record-split-pills">{pulse}</div>}
-      {latest}
+      {meta && <div className="record-split-meta">{meta}</div>}
+      {latest && <div className="record-split-latest">{latest}</div>}
       {actions && <div className="record-split-verbs">{actions}</div>}
-      {badges}
+      {badges && <div className="record-split-foot">{badges}</div>}
     </header>
   );
 }

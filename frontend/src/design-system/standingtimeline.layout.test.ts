@@ -11,17 +11,10 @@ import {
   instant,
   isWeekly,
   isYearly,
-  LABEL_MAX_PX,
-  LABEL_ROWS,
-  type LabelBox,
-  labelSpan,
-  labelWidthPx,
   MARK_PX,
-  MAX_LABELS,
   pct,
-  placeLabels,
+  placeStops,
   rangeOf,
-  type TimelineKind,
   TODAY_CLEAR_PX,
   tickLabelsShown,
   ticksOf,
@@ -43,13 +36,18 @@ describe("the axis's span", () => {
     expect(isWeekly(range)).toBe(false);
   });
 
-  it("counts whole weeks, four at least, for a record under six weeks old", () => {
+  it("counts whole weeks for a record under six weeks old", () => {
     const range = rangeOf([day("2026-08-02"), day("2026-08-15")]);
     expect(new Date(range.start).toISOString()).toBe(
       "2026-08-01T00:00:00.000Z",
     );
-    expect(new Date(range.end).toISOString()).toBe("2026-08-29T00:00:00.000Z");
+    expect(new Date(range.end).toISOString()).toBe("2026-08-22T00:00:00.000Z");
     expect(isWeekly(range)).toBe(true);
+  });
+
+  it("counts two weeks at least, so a few days do not fill the line", () => {
+    const range = rangeOf([day("2026-08-02"), day("2026-08-04")]);
+    expect(new Date(range.end).toISOString()).toBe("2026-08-15T00:00:00.000Z");
   });
 
   it("reads a date alone as its UTC midnight", () => {
@@ -107,7 +105,7 @@ describe("the grid lines", () => {
   it("mark each week on a span of weeks", () => {
     const ticks = ticksOf(rangeOf([day("2026-08-02"), day("2026-08-15")]));
     expect(ticks.map((tick) => new Date(tick.at).getUTCDate())).toEqual([
-      1, 8, 15, 22, 29,
+      1, 8, 15, 22,
     ]);
   });
 });
@@ -172,14 +170,7 @@ describe("a date far ahead", () => {
 });
 
 const CANVAS = 760;
-const box = (
-  pct: number,
-  kind: TimelineKind = "done",
-  titleChars = 12,
-  subChars = 12,
-): LabelBox => ({ pct, kind, titleChars, subChars });
-
-describe("the dots that share a label", () => {
+describe("the events that share a marker", () => {
   it("are the ones closer than the cluster width, led by the most telling", () => {
     const groups = clusterEvents(
       [
@@ -220,103 +211,6 @@ describe("the dots that share a label", () => {
   });
 });
 
-describe("the label rows", () => {
-  const rows = (labels: readonly LabelBox[]) =>
-    placeLabels(labels, CANVAS).map((place) => place?.row ?? null);
-  const sides = (labels: readonly LabelBox[]) =>
-    placeLabels(labels, CANVAS).map((place) => place?.hangsLeft ?? null);
-
-  it("keep labels far apart on the first row", () => {
-    expect(rows([box(5), box(40), box(80)])).toEqual([0, 0, 0]);
-  });
-
-  it("step a label down when the one before it has not ended", () => {
-    expect(rows([box(10, "done", 20), box(35), box(60)])).toEqual([0, 0, 0]);
-    expect(rows([box(10, "done", 20), box(14), box(50)])).toEqual([1, 0, 0]);
-  });
-
-  it("leave a label off rather than open a fourth row", () => {
-    const places = rows([
-      box(10, "done", 30),
-      box(12, "done", 30),
-      box(14, "done", 30),
-      box(16, "done", 30),
-    ]);
-    expect(places.filter((row) => row !== null)).toHaveLength(LABEL_ROWS);
-    expect(Math.max(...places.map((row) => row ?? 0))).toBeLessThan(LABEL_ROWS);
-  });
-
-  it("name an overdue promise before an older meeting it crowds", () => {
-    const places = rows([
-      box(40, "done", 30),
-      box(42, "done", 30),
-      box(44, "done", 30),
-      box(46, "late", 30),
-    ]);
-    expect(places[3]).toBe(0);
-  });
-
-  it("hang left near the end, or where the words would run off the axis", () => {
-    expect(sides([box(92, "done", 4, 4)])).toEqual([false]);
-    expect(sides([box(92.5, "done", 4, 4)])).toEqual([true]);
-    expect(sides([box(85, "done", 30)])).toEqual([true]);
-  });
-
-  it("place at most six labels on a crowded axis, none on another or on a lead line", () => {
-    const crowd: [number, TimelineKind][] = [
-      ...Array.from({ length: 10 }, (_, index): [number, TimelineKind] => [
-        30 + index * 1.5,
-        "done",
-      ]),
-      [52, "late"],
-      [56, "last"],
-      [80, "ahead"],
-      [100, "end"],
-    ];
-    const kinds = crowd.map(([, kind]) => kind);
-    const labels = crowd.map(([at, kind]) => box(at, kind, 16, 16));
-    const places = placeLabels(labels, CANVAS);
-    const shown = labels.flatMap((label, index) => {
-      const place = places[index];
-      return place
-        ? [
-            {
-              row: place.row,
-              span: labelSpan(label, CANVAS, place.hangsLeft),
-              at: (label.pct / 100) * CANVAS,
-            },
-          ]
-        : [];
-    });
-    expect(shown.length).toBeLessThanOrEqual(MAX_LABELS);
-    expect(shown.every((label) => label.row < LABEL_ROWS)).toBe(true);
-    for (const a of shown) {
-      for (const b of shown) {
-        if (a === b) continue;
-        if (a.row === b.row) {
-          expect(a.span[0] < b.span[1] && b.span[0] < a.span[1]).toBe(false);
-        }
-        if (b.row > a.row) {
-          expect(a.span[0] < b.at && b.at < a.span[1]).toBe(false);
-        }
-      }
-      expect(a.span[0]).toBeGreaterThanOrEqual(0);
-      expect(a.span[1]).toBeLessThanOrEqual(CANVAS + 16);
-    }
-    const named = kinds.filter((_, index) => places[index] !== null);
-    expect(named).toEqual(
-      expect.arrayContaining(["late", "last", "ahead", "end"]),
-    );
-  });
-
-  it("name a deal's outcome before six more telling labels", () => {
-    const late = [5, 20, 35, 50, 65, 80].map((at) => box(at, "late", 4, 4));
-    const outcome: LabelBox = { ...box(12, "done", 4, 4), decided: true };
-    const places = placeLabels([outcome, ...late], CANVAS);
-    expect(places[0]).not.toBeNull();
-  });
-});
-
 describe("the grid-line labels", () => {
   it("are all drawn when the lines are far apart", () => {
     const ticks = [0, 25, 50, 75].map((at) => ({ pct: at, chars: 8 }));
@@ -351,16 +245,6 @@ describe("the grid-line labels", () => {
   });
 });
 
-describe("a label's width", () => {
-  it("stops at the cap, so one long title cannot take a row to itself", () => {
-    const long = box(10, "done", 80, 80);
-    expect(labelWidthPx(long)).toBeLessThanOrEqual(LABEL_MAX_PX + 16);
-    expect(labelWidthPx(box(10, "done", 5, 5))).toBeLessThan(
-      labelWidthPx(long),
-    );
-  });
-});
-
 describe("the mark lane", () => {
   const canvas = 760;
 
@@ -390,11 +274,90 @@ describe("the mark lane", () => {
     expect(groups.at(-1)?.members).toEqual([1, 2]);
   });
 
+  it("lets chips that count their marks share one rather than touch", () => {
+    const groups = groupMarks([10, 10.5, 13.5, 14], canvas, 90);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.members).toEqual([0, 1, 2, 3]);
+  });
+
+  it("keeps a lone chip apart from a counting one when there is room", () => {
+    const groups = groupMarks([10, 10.5, 16], canvas, 90);
+    expect(groups.map((group) => group.members)).toEqual([[0, 1], [2]]);
+  });
+
   it("keeps a mark at the axis's start on the canvas", () => {
     expect(groupMarks([0], canvas, 90)[0]?.px).toBe(MARK_PX / 2);
   });
 
   it("draws nothing for no marks", () => {
     expect(groupMarks([], canvas, 90)).toEqual([]);
+  });
+});
+
+describe("the stop labels", () => {
+  it("centres a label over its point", () => {
+    expect(placeStops([{ px: 100, widths: [60] }], 760)).toEqual([
+      { left: 70, wording: 0 },
+    ]);
+  });
+
+  it("reads a crowded label on from its point rather than over its neighbour", () => {
+    const [, next] = placeStops(
+      [
+        { px: 100, widths: [60] },
+        { px: 150, widths: [80] },
+      ],
+      760,
+    );
+    expect(next).toEqual({ left: 142, wording: 0 });
+  });
+
+  it("leaves off a label with no room in any wording, never cutting it", () => {
+    const [, next] = placeStops(
+      [
+        { px: 100, widths: [60] },
+        { px: 120, widths: [80, 30] },
+      ],
+      760,
+    );
+    expect(next).toBeNull();
+  });
+
+  it("keeps a label at the axis's end on the canvas", () => {
+    expect(placeStops([{ px: 750, widths: [60] }], 760)[0]?.left).toBe(700);
+  });
+
+  it("moves a more telling label off its centre when that names one more", () => {
+    const [first, second] = placeStops(
+      [
+        { px: 100, widths: [120] },
+        { px: 150, widths: [60] },
+      ],
+      760,
+    );
+    expect(first).toEqual({ left: 0, wording: 0 });
+    expect(second).toEqual({ left: 142, wording: 0 });
+  });
+
+  it("never shortens a more telling label to name a less telling one", () => {
+    const [first, second] = placeStops(
+      [
+        { px: 100, widths: [190, 40] },
+        { px: 120, widths: [60] },
+      ],
+      760,
+    );
+    expect(first?.wording).toBe(0);
+    expect(second).toBeNull();
+  });
+
+  it("names no more than the limit", () => {
+    const places = placeStops(
+      [100, 300, 500].map((px) => ({ px, widths: [40] })),
+      760,
+      2,
+    );
+    expect(places.filter(Boolean)).toHaveLength(2);
+    expect(places[2]).toBeNull();
   });
 });

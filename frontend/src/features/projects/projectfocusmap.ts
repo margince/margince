@@ -7,6 +7,7 @@
 
 import type { components } from "../../api/schema";
 import type { FocusSignal, FocusStatus } from "../../design-system/focuscard";
+import type { StandingDim } from "../../design-system/standingdims";
 import { activityDay } from "../../format/activitywhen";
 import { formatMoneyWhole, formatNumber } from "../../format/format";
 import {
@@ -24,6 +25,7 @@ import {
 import {
   deliveryVerdict,
   phaseName,
+  projectDims,
   projectVerdict,
 } from "./projectstanding.words";
 
@@ -143,21 +145,44 @@ function phaseStatus(view: Project360, ctx: Ctx): FocusStatus {
 }
 
 /**
- * The four signals: the planned end against today, the overdue tasks, the
- * last word from the customer and the value won. A tile with nothing to say
- * is left out, so a new project's card shrinks to what it has.
+ * The signals: the planned end against today, the overdue tasks, the last
+ * word from the customer and the value won. Where the end, the tasks or the
+ * value have nothing to say, the delivery reading on that subject takes the
+ * tile ("No dates set", "None open", "No deals yet"), so a new project's card
+ * still says what it lacks.
  */
 export function projectFocusSignals(
   view: Project360,
   lastInbound: Activity | undefined,
   ctx: Ctx,
 ): FocusSignal[] {
+  const [tasks, time, deals] = projectDims(view, ctx);
   return [
-    endSignal(view, ctx),
-    tasksSignal(view, ctx),
+    endSignal(view, ctx) ?? readingSignal("end", time),
+    tasksSignal(view, ctx) ?? readingSignal("tasks", tasks),
     updateSignal(lastInbound, ctx),
-    wonSignal(view, ctx),
+    wonSignal(view, ctx) ?? readingSignal("won", deals),
   ].filter((signal): signal is FocusSignal => signal !== undefined);
+}
+
+// A reading in a signal's place: an unjudged one says nothing is there, so it
+// is no figure.
+function readingSignal(
+  key: ProjectSignalKey,
+  dim: StandingDim | undefined,
+): FocusSignal | undefined {
+  if (!dim || typeof dim.value !== "string" || typeof dim.label !== "string") {
+    return undefined;
+  }
+  const judged = dim.tone !== "neutral";
+  return {
+    key,
+    label: dim.label,
+    value: dim.value,
+    detail: typeof dim.sub === "string" ? dim.sub : undefined,
+    absent: !judged,
+    tone: judged ? dim.tone : undefined,
+  };
 }
 
 function endSignal(view: Project360, ctx: Ctx): FocusSignal | undefined {

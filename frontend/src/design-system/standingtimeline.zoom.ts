@@ -45,16 +45,26 @@ const WIDENING: readonly TimelineZoom[] = ["quarter", "year"];
 
 /**
  * The zoom a line opens at: the narrowest from a quarter up that holds every
- * event the record names. The default never cuts a named event, and never
- * shows less than three months.
+ * event the record names, or a month for a young record whose events and
+ * logged `marks` all fall inside the last month. With its `whole` history on
+ * hand, a record younger than that zoom opens on All time, its own span, so
+ * the line is not mostly empty before it began. The default never cuts a
+ * named event.
  */
 export function defaultZoom(
   today: number,
   events: readonly number[],
+  marks: readonly number[] = [],
+  whole = false,
 ): TimelineZoom {
   const earliest = Math.min(today, ...events);
+  const first = Math.min(earliest, ...marks);
   const fits = WIDENING.find(
     (zoom) => zoomStart(zoom, today, events) <= earliest,
   );
-  return fits ?? "all";
+  if (!fits || (whole && zoomStart(fits, today, []) < first)) {
+    return "all";
+  }
+  const young = zoomStart("month", today, []) <= first;
+  return fits === "quarter" && young ? "month" : fits;
 }

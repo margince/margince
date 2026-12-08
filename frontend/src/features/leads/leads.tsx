@@ -21,6 +21,7 @@ import { unwrap } from "../../lib/problem";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { leadBand } from "./leadband";
+import { LeadCompanyOffer } from "./leadcompany";
 import { LeadDetails } from "./leaddetails";
 import { useLeadRenameSave } from "./leadedit";
 import { LeadPulse, LeadSubtitle } from "./leadheader";
@@ -182,6 +183,7 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
       }}
       identity={lead.id}
       nameBadge={<LeadSubtitle lead={lead} />}
+      meta={<LeadCompanyOffer lead={lead} />}
       // A reader has to know this is a prospect and not a contact before they
       // read anything else about them.
       pulse={

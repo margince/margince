@@ -16,8 +16,8 @@
   justify-content: center;
   flex: none;
   /* The monogram is two letters standing in for a record, not prose, so it
-     takes the heading face at its smallest rung — declared HERE rather than per
-     rung, because a chip that changed its type with its diameter would tell a
+     takes the heading face at its smallest rung (the page mark aside, below) —
+     declared HERE rather than per rung, because a chip that changed its type with its diameter would tell a
      reader the same two letters were two different kinds of thing. Inheriting
      was not neutral either: the initials wore whatever the row around them was
      set in, so the same contact was one size in a list and another in a card. */
@@ -53,6 +53,14 @@
 .avatar-xl {
   width: 72px;
   height: 72px;
+  /* The one rung whose letters step up: at 12px two letters floated in a
+     72px circle like a missing picture. */
+  font: var(--fontHeadingMedium);
+}
+/* The company's mark on a page mark stays a mark, not a second picture. */
+.avatar-xl > .avatar-badge {
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
 }
 
 /* An avatar beside its label on one line — a list cell, a search hit, a node

@@ -424,8 +424,9 @@ and `min-width: 0`. A page never scrolls to the side; the thing that is too wide
   field (`⌘K`), then the actions and the reader's monogram, pushed to the right. The bar's side padding is half the page gutter. The field's own padding is the full gutter, so its icon lines up with the page content. It is the app's one bar, and
   every screen has it, settings included. Nothing of a record sits in it: the record's head and details are in
   the page.
-- **Record head**: a 56px mark, and the name in the display face with its badges on the same line.
-  One line of facts sits under it, and the verbs sit on the right. The verbs are the record type's base actions,
+- **Record head**: a profile panel at the top of the details column: a 72px mark, the name in the
+  display face, one line of facts, the pills, then the verbs as a row of round icon buttons under a
+  hairline. The verbs are the record type's base actions,
   never the task of the day:
   - a company: Write email · Log activity · Add task · more;
   - a contact: Write email · Call · Add task · more;
@@ -436,7 +437,7 @@ and `min-width: 0`. A page never scrolls to the side; the thing that is too wide
   **None of them is filled**. The head's verbs all have outlines, so the page has one filled verb.
   That verb is the move the call names ("Confirm the rate", "Reply on her thread"), inside What
   needs you, where its reason sits beside it. A lead is the one case apart: its Qualify is filled,
-  because to qualify is the whole job of the record. The **more** button (a 36px square with an
+  because to qualify is the whole job of the record. The **more** button (a 36px circle with an
   outline and the three dots) holds Archive, Share, Merge and the rest.
 - **Details panel**: a 340px card on the left, under the record head, always open. It stays in view
   while the sheet on the right scrolls. It holds Ask, and the fields as label and value rows. A

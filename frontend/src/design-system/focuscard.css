@@ -1,8 +1,9 @@
-/* FocusCard: one pane. The status line heads it with Details at its end, the
-   next step is its largest words, then the evidence, the signals on the card's
-   own ground and, when asked, Details. The status tone arrives as
-   --focus-mark, --focus-ink and --focus-wash (readingtone.ts); the glow is one
-   still wash in the start corner, and only the two folds move. */
+/* FocusCard: one pane. The status line heads it with the Breakdown button at
+   its end, the next step is its largest words, then the evidence, the signals
+   on the card's own ground and the timeline across its foot. The status tone
+   arrives as --focus-mark, --focus-ink and --focus-wash (readingtone.ts); the
+   glow is one still wash in the start corner, and only the "+N more" fold
+   moves. */
 
 /* The wash tokens hold their weight in both themes; an unjudged status lights
    its corner in the brand's own. */
@@ -28,13 +29,9 @@
   );
   background-repeat: no-repeat;
 }
-/* The signals and Details run to the card's foot, so their hover and hairline
-   meet its edge. */
-.focus-card
-  > .focus-card-pane:has(
-    > .stat-strip-wrap,
-    > .focus-card-details:not([hidden])
-  ) {
+/* The signals and the timeline run to the card's foot, so their hover and
+   hairline meet its edge. */
+.focus-card > .focus-card-pane:has(> .stat-strip-wrap, > .focus-card-timeline) {
   padding-block-end: 0;
 }
 @container (max-width: 520px) {
@@ -77,8 +74,8 @@
 .focus-card .focus-card-receipts > * > * + * {
   margin-inline-start: var(--space-1);
 }
-/* On a narrow card the word keeps the first line beside Details, and the
-   driver takes the full width under it from the same edge. */
+/* On a narrow card the word keeps the first line beside the Breakdown, and
+   the driver takes the full width under it from the same edge. */
 @container (max-width: 520px) {
   .focus-card-head {
     display: grid;
@@ -90,7 +87,7 @@
   .focus-card-head > .focus-card-line {
     grid-row: 1;
   }
-  .focus-card-head > .focus-card-details-toggle {
+  .focus-card-head > .focus-card-measures-toggle {
     grid-column: 2;
     grid-row: 1;
     align-self: start;
@@ -124,8 +121,9 @@
   color: var(--textSecondary);
 }
 
-/* The two quiet toggles: Details at the head's end, "+N more" under the step. */
-.focus-card-details-toggle,
+/* The two quiet toggles: the Breakdown at the head's end, "+N more" under the
+   step. */
+.focus-card-measures-toggle,
 .focus-card-more-toggle {
   display: inline-flex;
   align-items: center;
@@ -135,14 +133,14 @@
   font-weight: var(--fontWeightMedium);
   white-space: nowrap;
 }
-.focus-card-details-toggle {
+.focus-card-measures-toggle {
   margin-inline-start: auto;
 }
 .focus-card-more-toggle {
   align-self: flex-start;
   gap: var(--space-1);
 }
-.focus-card-details-toggle > .expander-chevron,
+.focus-card-measures-toggle > .expander-chevron,
 .focus-card-more-toggle > .expander-chevron {
   inline-size: 1rem;
   block-size: 1rem;
@@ -380,62 +378,36 @@
   }
 }
 
-/* Details opens under the signals, across the card under one hairline. The
-   fold's height moves (atoms.css [data-folding]); its words fade in. */
-.focus-card-details {
+/* The timeline runs across the card's foot under one hairline, straight
+   after the signals' own row. */
+.focus-card-timeline {
   margin-inline: calc(-1 * var(--focus-inset));
-}
-.stat-strip-wrap + .focus-card-details {
-  margin-block-start: calc(-1 * var(--focus-gap));
-}
-/* A plate behind Details starts its first figure on the card's one edge, and
-   the body's own air parts it from the rows above. */
-.focus-card-details-body .stat-strip-wrap {
-  margin-inline: calc(-1 * var(--padCard));
-}
-.focus-card-details-body .stat-strip[data-density="plate"] {
-  border-block-start: 0;
-}
-.focus-card-details-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-5) var(--focus-inset);
+  padding: var(--space-3) var(--focus-inset);
   border-block-start: 1px solid var(--borderSubtle);
-  transition: opacity var(--dur-move) var(--ease-out);
+}
+.stat-strip-wrap + .focus-card-timeline {
+  margin-block-start: calc(-1 * var(--focus-gap));
 }
 .focus-card-more > .focus-card-more-list {
   transition: opacity var(--dur-move) var(--ease-out);
 }
 @starting-style {
-  .focus-card-details-body,
   .focus-card-more > .focus-card-more-list {
     opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .focus-card-details-body,
   .focus-card-more > .focus-card-more-list {
     transition: none;
   }
 }
-/* A ring beside its readings behind Details; the rows go under the ring once
-   the card is too narrow for both. */
-.focus-card-readings {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: center;
+
+/* The Breakdown's panel: the measures as rows, a peek on each that counts. */
+.focus-card-measures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
-.focus-card-readings > :only-child {
-  grid-column: 1 / -1;
-}
-@container (max-width: 520px) {
-  .focus-card-readings {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-  }
-  .focus-card-readings > :not(:first-child) {
-    justify-self: stretch;
-  }
+.focus-card-measures .standing-dims {
+  min-inline-size: 18rem;
 }

@@ -32,7 +32,11 @@ import { withStandingLine } from "../../lib/standingline";
 import { useViewerZone } from "../../lib/viewerzone";
 import { companyActivityVerdict } from "./companyactivity";
 import { companyFocusSignals, companyFocusStatus } from "./companyfocusmap";
-import { CompanyStandingDetails, ratedDimensions } from "./companyhowitstands";
+import {
+  CompanyMeasures,
+  CompanyTimeline,
+  ratedDimensions,
+} from "./companyhowitstands";
 import { useCompanyNext } from "./companynextbar";
 import { overdueWords } from "./companyoverdue";
 import { DismissFailed } from "./companysetaside";
@@ -92,7 +96,8 @@ export function CompanyFocus({
  * The account's Focus card. The status is the worst rated dimension with its
  * reason, else the dormancy rung; the step is the moment's promise, else the
  * first open task, else what just came in or the overdue invoice; the evidence
- * is the newest thing said. Ring, readings and timeline wait behind Details.
+ * is the newest thing said. The ratings open from the status line, and the
+ * account's time runs across the card's foot.
  */
 export function CompanyFocusCard({
   view,
@@ -175,14 +180,20 @@ export function CompanyFocusCard({
         )}
         driving={focus.driving}
         glance={companyDimRows(dimensions, withheld)}
-        details={
-          <CompanyStandingDetails
+        measures={
+          <CompanyMeasures
             view={view}
             dimensions={dimensions}
             withheld={withheld}
-            word={focus.status.word}
-            tone={focus.status.tone}
+          />
+        }
+        timeline={
+          <CompanyTimeline
+            view={view}
             history={history}
+            gapTone={
+              focus.driving === "lastContact" ? focus.status.tone : undefined
+            }
             onOpenTab={onOpenTab}
           />
         }
@@ -192,7 +203,7 @@ export function CompanyFocusCard({
   );
 }
 
-// The account's call, as the status line and the ring behind Details read it:
+// The account's call, as the status line and its Breakdown read it:
 // the worst rated dimension with its reason, else the dormancy rung, with a
 // model's line in place of the reason where one was written.
 function useCompanyStanding(

@@ -29,10 +29,11 @@ import {
   openDealSignals,
   openDealStatus,
 } from "./dealfocusmap";
+import { DealTimeline } from "./dealfigures";
 import {
   closedVerdict,
-  DealDetails,
   dealDims,
+  DealMeasures,
   type DealStandingHead,
 } from "./dealhowitstands";
 import { useStageTimes } from "./dealstagehistory";
@@ -44,7 +45,8 @@ import { openDealVerdict } from "./dealverdict";
  * fact on the record that outranks it; the step is the card's move, or what
  * just came in; the evidence is what the step rests on, else the last
  * exchange, else the newest word on the record. A closed deal heads with its
- * outcome and has no step slot unless the card names one.
+ * outcome and has no step slot unless the card names one. The deal's time
+ * runs across the card's foot.
  */
 export function DealFocusCard({
   head,
@@ -129,7 +131,10 @@ export function DealFocusCard({
       }
       driving={focus.driving}
       glance={dealDims(inputs, words)}
-      details={<DealDetails inputs={inputs} />}
+      measures={<DealMeasures inputs={inputs} />}
+      timeline={
+        <DealTimeline inputs={inputs} onOpenHistory={onOpenHistory} bare />
+      }
     />
   );
 }

@@ -91,8 +91,8 @@
   padding: 0;
 }
 
-/* The offer to link a matched company is a line of its own under the name:
-   the verb in the body's type, the reason it was matched as quiet meta. */
+/* The offer to link a matched company is the head's meta line: the verb in the
+   body's type, the reason it was matched as quiet meta. */
 .lead-company-offer-line {
   display: flex;
   flex-wrap: wrap;

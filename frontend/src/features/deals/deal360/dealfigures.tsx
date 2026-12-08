@@ -3,9 +3,11 @@
 
 import type { components } from "../../../api/schema";
 import {
+  StandingTimeline,
   StandingTimelinePanel,
   type TimelineEvent,
   type TimelineGap,
+  type TimelineStretch,
 } from "../../../design-system/standingtimeline";
 import { StatCard } from "../../../design-system/statcard";
 import { StatStrip } from "../../../design-system/statstrip";
@@ -43,9 +45,9 @@ import { useViewerId } from "../../../lib/session";
 import { activityMarks } from "../../../lib/standingmarks";
 import { useViewerZone } from "../../../lib/viewerzone";
 import { probabilityWords } from "../dealprobability";
-import { useStageTimes } from "./dealstagehistory";
+import { useDealStageHistory, useStageTimes } from "./dealstagehistory";
 import type { DealStandingInputs } from "./dealstanding";
-import { nextStepOf, standingOffer } from "./dealstanding";
+import { nextStepOf, stageEntries, standingOffer } from "./dealstanding";
 import { daysWaiting, waitingSince } from "./dealwaiting";
 
 type Activity = components["schemas"]["Activity"];
@@ -251,17 +253,23 @@ function NextStepFigure({ inputs, words }: FigureProps) {
   );
 }
 
+/** The deal's dated line: its own pane at the head of History, or `bare`
+ *  across the foot of the Focus card. */
 export function DealTimeline({
   inputs,
   onOpenHistory,
+  bare = false,
 }: Readonly<{
   inputs: DealStandingInputs;
   // Where a logged item on the line leads: the History tab.
   onOpenHistory?: () => void;
+  bare?: boolean;
 }>) {
   const words = useWords();
+  const stageHistory = useDealStageHistory(inputs.deal.id, true).data;
+  const Line = bare ? StandingTimeline : StandingTimelinePanel;
   return (
-    <StandingTimelinePanel
+    <Line
       label={words.t("standing.timeline.label", {
         name: inputs.deal.name,
       })}
@@ -269,6 +277,18 @@ export function DealTimeline({
       record={words.zone}
       gap={timelineGap(inputs, words)}
       events={timelineEvents(inputs, words)}
+      stretches={
+        stageHistory?.data
+          ? stageStretches(
+              inputs,
+              stageEntries(
+                stageHistory.data,
+                inputs.deal,
+                !stageHistory.page?.has_more,
+              ),
+            )
+          : []
+      }
       history={inputs.history}
       marks={activityMarks(inputs.activities, {
         ...words,
@@ -278,6 +298,21 @@ export function DealTimeline({
       })}
     />
   );
+}
+
+// The stages the deal stood in, from the day it entered each. A stage it
+// entered twice is drawn from its latest entry; one no longer configured has
+// no name to show and is left to the run before it.
+function stageStretches(
+  { stages }: DealStandingInputs,
+  entries: ReadonlyMap<string, string>,
+): TimelineStretch[] {
+  return [...entries]
+    .flatMap(([id, from]) => {
+      const name = stages.find((stage) => stage.id === id)?.name;
+      return name ? [{ key: id, from, name }] : [];
+    })
+    .sort((a, b) => Date.parse(a.from) - Date.parse(b.from));
 }
 
 function timelineGap(
@@ -331,6 +366,7 @@ export function timelineEvents(
         title: titleOf(row),
         sub: `${dayOf(row)} · ${t(labelFor(ACTIVITY_KIND_LABEL, row.kind))}`,
         kind: "done",
+        noun: t(labelFor(ACTIVITY_KIND_LABEL, row.kind)),
         activityIds: [row.id],
       }),
     );
@@ -348,6 +384,7 @@ export function timelineEvents(
         title: titleOf(row),
         sub: `${dayOf(row)} · ${t("deal.standing.timeline.booked")}`,
         kind: "ahead",
+        noun: t("standing.timeline.stop.meeting"),
       }),
     );
   const tasks = activities.flatMap((row): TimelineEvent[] => {
@@ -377,6 +414,7 @@ export function timelineEvents(
           row.due_intent,
         ),
         kind: Date.parse(dueOn) < now ? "late" : "ahead",
+        noun: t("standing.timeline.stop.due"),
       },
     ];
   });
@@ -446,6 +484,7 @@ function closeEvent(
       title: t(labelFor(CLOSE_TITLE, deal.status)),
       sub: day(closeDay),
       kind: "end",
+      noun: t("standing.timeline.stop.close"),
       outcome: deal.status === "open" ? undefined : deal.status,
     },
   ];

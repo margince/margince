@@ -36,7 +36,6 @@ function Card({
       canUpdateTask={mayChange}
       onOpenTask={() => undefined}
       onRate={() => undefined}
-      onOpenDocuments={() => undefined}
       onOpenHistory={() => undefined}
     />
   );
@@ -69,13 +68,13 @@ describe("a project nobody has rated", () => {
 });
 
 describe("a health reading the health job wrote", () => {
-  it("carries the agent tag and its reason, with the undo behind Details", () => {
+  it("carries the agent tag and its reason, with the undo in its Breakdown", () => {
     focus(aiJudgedProject360());
     expect(screen.getByText("Automated by Project health check")).toBeTruthy();
     expect(screen.getByRole("heading")).toHaveTextContent(
       "Nothing has been filed on this project for at least 30 days.",
     );
-    fireEvent.click(screen.getByText(englishCopy["focus.details"]));
+    fireEvent.click(screen.getByText(englishCopy["focus.measures"]));
     expect(
       screen.getByRole("button", { name: englishCopy["projectHealth.undoAI"] }),
     ).toBeTruthy();

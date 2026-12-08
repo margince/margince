@@ -6,6 +6,7 @@ import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
 import { AppLink } from "../../design-system/applink";
 import { formatNumber } from "../../format/format";
+import { industryWords } from "../../format/industry";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { routeHash } from "../../lib/router";
 import "./companyheaderfacts.css";
@@ -13,9 +14,25 @@ import "./companyheaderfacts.css";
 // The lines under the account's name.
 
 type Company360 = components["schemas"]["Company360"];
+type Company = components["schemas"]["Company"];
 
-// The line under the account's name: the best way in. Without one nothing is
-// drawn, so the head never opens on an empty line.
+// What the account is and where, as the parts of the head's one line under
+// the name. A company with neither draws no line.
+export function CompanyHeadFacts({
+  company,
+}: Readonly<{ company: Company }>): ReactNode {
+  const t = useT();
+  const city = company.address?.city?.trim();
+  return (
+    <>
+      {company.industry && <span>{industryWords(t, company.industry)}</span>}
+      {city && <span>{city}</span>}
+    </>
+  );
+}
+
+// The quiet line under the account's pills: the best way in. Without one
+// nothing is drawn, so the head never holds an empty line.
 export function CompanyHeadLines({
   view,
   loading,

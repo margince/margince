@@ -23,6 +23,7 @@ import { Heading } from "./heading";
 import { useLineClamped } from "./lineclamp";
 import { Panel } from "./panel";
 import { usePeek } from "./peek";
+import { Popover } from "./popover";
 import {
   badgeTone,
   type ReadingTone,
@@ -40,12 +41,13 @@ export * from "./focuscard.steps";
 
 /**
  * The top of a record's Overview: the status line as the card's heading with
- * Details at its end, the next step as its largest words with the verbs that
- * settle it, the evidence it rests on, and up to four signals. The step is the
- * best ranked of `steps`; the others wait behind "+N more". A `statement`
- * replaces every verb, for a reader who may not take them. With no step the
- * card says so (`empty`) and offers `add`; `empty={null}` draws no step
- * slot, for a record that has no next step by nature, such as a closed deal.
+ * the Breakdown of its measures at its end, the next step as its largest words
+ * with the verbs that settle it, the evidence it rests on, up to four signals
+ * and the record's timeline across its foot. The step is the best ranked of
+ * `steps`; the others wait behind "+N more". A `statement` replaces every
+ * verb, for a reader who may not take them. With no step the card says so
+ * (`empty`) and offers `add`; `empty={null}` draws no step slot, for a
+ * record that has no next step by nature, such as a closed deal.
  */
 export function FocusCard({
   status,
@@ -60,8 +62,9 @@ export function FocusCard({
   evidence,
   signals = [],
   driving,
-  details,
+  measures,
   glance,
+  timeline,
 }: Readonly<{
   status: FocusStatus;
   // How many records a model's status rests on. Absent, the rules over the
@@ -80,13 +83,15 @@ export function FocusCard({
   signals?: readonly FocusSignal[];
   // The key of the signal the status word rests on, drawn in its tone.
   driving?: string;
-  details?: ReactNode;
-  // The readings Details holds, previewed as dots while it is shut.
+  // The measures the status is read from, opened from the status line.
+  measures?: ReactNode;
+  // Their tones, drawn as dots on the button that opens them.
   glance?: readonly FocusGlance[];
+  // The record's time, always shown across the card's foot.
+  timeline?: ReactNode;
 }>) {
   const t = useT();
   const headId = useId();
-  const detailsFold = useFoldBody();
   const [step, ...rest] = rankFocusSteps(steps);
   const colours = readingColours(status.tone);
   const neutral = status.tone === "neutral";
@@ -113,16 +118,23 @@ export function FocusCard({
             }
             id={headId}
           />
-          {details && (
-            <button
-              type="button"
-              className="link-button focus-card-details-toggle"
-              {...detailsFold.toggle}
+          {measures && (
+            <Popover
+              label={
+                <>
+                  {glance && glance.length > 0 && <Glance glance={glance} />}
+                  {t("focus.measures")}
+                  <ExpanderChevron />
+                </>
+              }
+              className="link-button focus-card-measures-toggle"
+              dialog
+              width="wide"
+              align="end"
+              panelClassName="focus-card-measures"
             >
-              {glance && glance.length > 0 && <Glance glance={glance} />}
-              {t("focus.details")}
-              <ExpanderChevron />
-            </button>
+              {measures}
+            </Popover>
           )}
         </div>
         {step ? (
@@ -146,13 +158,7 @@ export function FocusCard({
             ))}
           </StatStrip>
         )}
-        {details && (
-          <div className="focus-card-details" {...detailsFold.body}>
-            {detailsFold.shown && (
-              <div className="focus-card-details-body">{details}</div>
-            )}
-          </div>
-        )}
+        {timeline && <div className="focus-card-timeline">{timeline}</div>}
       </Panel>
     </section>
   );
@@ -205,8 +211,8 @@ function StatusLine({
   );
 }
 
-// The tone of each reading behind Details, a dot apiece; the readings
-// themselves are the body's, so the dots are only seen.
+// The tone of each measure, a dot apiece; the measures themselves are the
+// panel's, so the dots are only seen.
 function Glance({ glance }: Readonly<{ glance: readonly FocusGlance[] }>) {
   return (
     <span className="focus-card-glance" aria-hidden="true">

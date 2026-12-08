@@ -1,8 +1,5 @@
 import type { components } from "../../api/schema";
-import {
-  HEALTH_DIMENSION_LABEL,
-  type useHealthReason,
-} from "../../components/companylookups";
+import type { useHealthReason } from "../../components/companylookups";
 import type {
   HealthRating,
   ReadingTone,
@@ -12,7 +9,6 @@ import {
   StandingDims,
   type StandingPeek,
 } from "../../design-system/standingdims";
-import { HealthRing } from "../../design-system/standingring";
 import { StandingTimeline } from "../../design-system/standingtimeline";
 import { formatNumber } from "../../format/format";
 import {
@@ -32,83 +28,93 @@ import { contactsInTouch, openDeals } from "./companystanding.peeks";
 
 type Company360 = components["schemas"]["Company360"];
 
-/**
- * What sits behind the account's Focus card's Details: the three ratings as a
- * ring with their rows, then the account's time. Every part is read from the
- * CRM's own rows.
- */
-export function CompanyStandingDetails({
+/** The account's three ratings as rows, each with what it counts, behind the
+ *  Focus card's Breakdown. Every part is read from the CRM's own rows. */
+export function CompanyMeasures({
   view,
   dimensions,
   withheld,
-  word,
-  tone,
-  history,
-  onOpenTab,
 }: Readonly<{
   view: Company360;
   dimensions: readonly RatedDimension[];
   // The health section was not shown to this reader.
   withheld: boolean;
-  // The status word and tone, which the ring's centre repeats.
-  word: string;
-  tone: ReadingTone;
-  history: RecordTimeline;
-  onOpenTab?: (tab: CompanyTab) => void;
 }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const companyZone = useCompanyZone();
-  const words = { t, plural, locale, zone, companyZone };
-  const { events, gap } = companyTimeline(view, words);
+  const words = useStandingWords();
   const peeks: Partial<Record<RatedDimension["key"], StandingPeek>> = {
     relationship: contactsInTouch(view, words),
     commercial: openDeals(view, words),
   };
-  const openHistory = onOpenTab && (() => onOpenTab("timeline"));
   return (
-    <>
-      <div className="focus-card-readings">
-        <HealthRing
-          arcs={dimensions.map((dimension) => ({
-            key: dimension.key,
-            label: t(HEALTH_DIMENSION_LABEL[dimension.key]),
-            rating: dimension.rating,
-          }))}
-          word={word}
-          tone={tone}
-        />
-        <StandingDims
-          dims={companyDimRows(dimensions, withheld).map((row) => ({
-            key: row.key,
-            label: t(row.label),
-            value: t(row.value),
-            sub: row.sub,
-            tone: row.tone,
-            peek: peeks[row.key],
-          }))}
-        />
-      </div>
-      <StandingTimeline
-        label={view.company.display_name}
-        asOf={view.as_of}
-        record={zone}
-        gap={gap}
-        events={events}
-        history={history}
-        marks={activityMarks(history.activities, {
-          t,
-          locale,
-          zone,
-          record: zone,
-          asOf: view.as_of,
-          onOpen: openHistory,
-        })}
-      />
-    </>
+    <StandingDims
+      dims={companyDimRows(dimensions, withheld).map((row) => ({
+        key: row.key,
+        label: t(row.label),
+        value: t(row.value),
+        sub: row.sub,
+        tone: row.tone,
+        peek: peeks[row.key],
+      }))}
+    />
   );
+}
+
+/** The account's time across the foot of its Focus card. */
+export function CompanyTimeline({
+  view,
+  history,
+  gapTone,
+  onOpenTab,
+}: Readonly<{
+  view: Company360;
+  history: RecordTimeline;
+  // The status's tone, when the silence is what the status says.
+  gapTone?: ReadingTone;
+  onOpenTab?: (tab: CompanyTab) => void;
+}>) {
+  const words = useStandingWords();
+  const { t, locale, zone } = words;
+  const { events, gap } = companyTimeline(view, words);
+  // The account's line keys its expected close, booked meetings and due steps
+  // by these words, so each stop can be named by what it is.
+  const nouns: Readonly<Record<string, string>> = {
+    close: t("standing.timeline.stop.close"),
+    meeting: t("standing.timeline.stop.meeting"),
+    step: t("standing.timeline.stop.due"),
+  };
+  return (
+    <StandingTimeline
+      label={view.company.display_name}
+      asOf={view.as_of}
+      record={zone}
+      gap={gap && { ...gap, tone: gapTone }}
+      events={events.map((event) => ({
+        ...event,
+        noun: nouns[event.key.split("-")[0] ?? ""],
+      }))}
+      history={history}
+      marks={activityMarks(history.activities, {
+        t,
+        locale,
+        zone,
+        record: zone,
+        asOf: view.as_of,
+        onOpen: onOpenTab && (() => onOpenTab("timeline")),
+      })}
+    />
+  );
+}
+
+function useStandingWords() {
+  const { locale } = useLocale();
+  return {
+    t: useT(),
+    plural: usePlural(),
+    locale,
+    zone: useViewerZone(),
+    companyZone: useCompanyZone(),
+  };
 }
 
 /** The three dimensions as this page rates them: relationship and commercial

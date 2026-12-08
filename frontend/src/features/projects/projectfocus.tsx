@@ -46,7 +46,6 @@ import { useUndoProjectHealth } from "./projecthealth.queries";
 import {
   PROJECT_COMMITMENTS_ANCHOR,
   PROJECT_DEALS_ANCHOR,
-  ProjectFigures,
 } from "./projectreadings";
 import type { Project360 } from "./projectsections";
 import {
@@ -56,6 +55,7 @@ import {
 } from "./projectstanding";
 import { commitmentsPeek, dealsPeek, timePeek } from "./projectstanding.peeks";
 import { projectDims } from "./projectstanding.words";
+import { ProjectHistoryTimeline } from "./projecttimeline";
 
 type TaskUpdate = ReturnType<typeof useTaskUpdate>;
 
@@ -64,7 +64,9 @@ type TaskUpdate = ReturnType<typeof useTaskUpdate>;
  * schedule, or the phase; the step is the soonest open task with its own
  * verbs, what the customer just sent, or a rating nobody has given yet; the
  * signals are the planned end, overdue tasks, the last word from the customer
- * and the value won. The readings and figures wait behind Details.
+ * and the value won, or the delivery reading where one has nothing to say.
+ * The readings open from the status line, and the project's time runs across
+ * the card's foot.
  */
 export function ProjectFocusCard({
   view,
@@ -76,7 +78,6 @@ export function ProjectFocusCard({
   onOpenTask,
   onRate,
   add,
-  onOpenDocuments,
   onOpenHistory,
 }: Readonly<{
   view: Project360;
@@ -91,7 +92,6 @@ export function ProjectFocusCard({
   onRate: () => void;
   // The page's own Add task, for a project with no step.
   add?: ReactNode;
-  onOpenDocuments: () => void;
   onOpenHistory: () => void;
 }>) {
   const t = useT();
@@ -187,15 +187,8 @@ export function ProjectFocusCard({
       })}
       driving={focus.driving}
       glance={projectDims(view, ctx)}
-      details={
+      measures={
         <>
-          {focus.byAI && (
-            <AIReadingUndo
-              view={view}
-              mayChange={mayChange}
-              refusedReasonId={refusedReasonId}
-            />
-          )}
           <StandingDims
             label={t("project.standing.dims")}
             dims={projectDims(view, ctx).map((dim) => ({
@@ -203,8 +196,21 @@ export function ProjectFocusCard({
               peek: dimPeek(dim.key, view, ctx),
             }))}
           />
-          <ProjectFigures view={view} onOpenDocuments={onOpenDocuments} />
+          {focus.byAI && (
+            <AIReadingUndo
+              view={view}
+              mayChange={mayChange}
+              refusedReasonId={refusedReasonId}
+            />
+          )}
         </>
+      }
+      timeline={
+        <ProjectHistoryTimeline
+          view={view}
+          onOpenHistory={onOpenHistory}
+          bare
+        />
       }
     />
   );
@@ -228,7 +234,7 @@ function dimPeek(
 }
 
 // The health job's reading can be taken back, which puts back what stood
-// before it. It is a write, so it sits with the details, not in the headline.
+// before it. It is a write, so it sits with the readings, not in the headline.
 function AIReadingUndo({
   view,
   mayChange,

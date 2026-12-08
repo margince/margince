@@ -14,14 +14,14 @@ import {
 import { en } from "../../i18n/en";
 import { CompanyFocusCard } from "./companyfocus";
 
-// What waits behind the account's Focus card's Details: the three ratings as
-// a ring with their rows, then the account's time. Each story opens Details.
+// The account's Focus card with its Breakdown open: the three ratings as rows
+// over the account's time, which the card always shows.
 const meta = {
   title: "Records/Company 360/Focus details",
   parameters: { layout: "padded" },
   play: async ({ canvasElement }) => {
     await userEvent.click(
-      await within(canvasElement).findByText(en["focus.details"]),
+      await within(canvasElement).findByText(en["focus.measures"]),
     );
   },
 } satisfies Meta;

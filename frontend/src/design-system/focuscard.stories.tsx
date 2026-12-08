@@ -3,12 +3,15 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
+import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { expectFocusStepHoldsItsText } from "../testing/focusstepchecks";
 import { UNBROKEN_SUBJECT } from "../testing/unbrokentext";
 import { Button } from "./atoms";
 import { FocusCard, type FocusSignal, type FocusStep } from "./focuscard";
 import { StandingCitations } from "./standingcitations";
+import { StandingDims } from "./standingdims";
+import { StandingTimeline } from "./standingtimeline";
 
 const meta: Meta<typeof FocusCard> = {
   title: "Components/Layout and structure/Focus card",
@@ -70,12 +73,59 @@ const signals: FocusSignal[] = [
   },
 ];
 
-const details = (
-  <p>The stage ladder, the readings, the timeline and every figure.</p>
+const measures = (
+  <StandingDims
+    dims={[
+      {
+        key: "momentum",
+        label: "Momentum",
+        value: "Active",
+        sub: "last activity 2 Dec",
+        tone: "success",
+      },
+      { key: "risk", label: "Risk", value: "2 signals", tone: "warning" },
+      { key: "coverage", label: "Coverage", value: "4 named", tone: "warning" },
+    ]}
+  />
+);
+
+const timeline = (
+  <StandingTimeline
+    label="Fleet retrofit over time"
+    asOf="2026-12-08T09:00:00Z"
+    record={UTC_ZONE}
+    events={[
+      { key: "k", at: "2026-10-02", title: "Kickoff call", kind: "done" },
+      { key: "c", at: "2026-12-23", title: "Close", kind: "end" },
+    ]}
+    marks={[
+      {
+        key: "m1",
+        at: "2026-11-16T09:00:00Z",
+        precision: "instant",
+        kind: "email",
+        side: "theirs",
+        what: "Email",
+        title: "Re: rollout plan",
+        when: "16 Nov",
+      },
+      {
+        key: "m2",
+        at: "2026-12-01T09:00:00Z",
+        precision: "instant",
+        kind: "email",
+        side: "ours",
+        what: "Email",
+        title: "Follow-up",
+        when: "1 Dec",
+      },
+    ]}
+  />
 );
 
 /** A deal with everything on hand: the status with its driver, the step with
- *  its verbs, the evidence, four signals with the driving one lit, Details. */
+ *  its verbs, the evidence, four signals with the driving one lit, the
+ *  Breakdown of its measures and the timeline across its foot. */
 export const Rich: Story = {
   args: {
     status: {
@@ -93,7 +143,8 @@ export const Rich: Story = {
     },
     signals,
     driving: "meeting",
-    details,
+    measures,
+    timeline,
     glance: [
       { key: "momentum", tone: "success" },
       { key: "risk", tone: "warning" },
@@ -104,15 +155,17 @@ export const Rich: Story = {
 export const RichPhone: Story = { ...Rich, ...PHONE };
 export const RichDark: Story = { ...Rich, globals: { theme: "dark" } };
 
-/** Details opens in place under the signals, from its button at the head. */
-export const DetailsOpen: Story = {
+/** The Breakdown opens the measures in a panel off the status line; the
+ *  timeline stays on the card either way. */
+export const BreakdownOpen: Story = {
   args: Rich.args,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const toggle = canvas.getByRole("button", { name: "Details" });
+    const toggle = canvas.getByRole("button", { name: /Breakdown/ });
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(await canvas.findByText(/stage ladder/)).toBeVisible();
+    const panel = within(canvasElement.ownerDocument.body);
+    await expect(await panel.findByText("Momentum")).toBeVisible();
   },
 };
 
@@ -206,7 +259,7 @@ export const Closed: Story = {
       { key: "cycle", label: "Time to close", value: "71 days" },
       { key: "project", label: "Project", value: "Fleet retrofit delivery" },
     ],
-    details,
+    timeline,
   },
 };
 
