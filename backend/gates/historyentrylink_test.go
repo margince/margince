@@ -4,8 +4,8 @@
 package gates
 
 // A channel post links to one History entry by a query parameter. The server
-// writes it (mailcopy) and the record page reads it (historyentry.ts), so the
-// two spellings must agree or every link opens the page at its top.
+// writes it (mailcopy) and the record page reads it (historyentry.ts). If the
+// two spellings differ, every link opens the page at its top.
 
 import (
 	"regexp"

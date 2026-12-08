@@ -62,7 +62,7 @@ func TestAnEmailNotFiledOnTheDealPostsNothing(t *testing.T) {
 }
 
 // A deal rename reads as a sentence naming who renamed the deal and from what
-// to what, in both levels, and links the change in the deal's History.
+// to what, in both levels. It links the change in the deal's History.
 func TestADealRenameReadsAsASentence(t *testing.T) {
 	t.Parallel()
 	for _, level := range []string{chatlinks.VerbosityImportant, chatlinks.VerbosityEverything} {

@@ -6,7 +6,7 @@ import { useUrlParams } from "./urlstate";
 
 /**
  * The History entry a record page was opened on, as a channel post links to
- * it: an activity, or a record change by its audit row. Spelled as the
+ * it. It is an activity, or a record change by its audit row. Spelled as the
  * server's mailcopy.HistoryEntryParam and mailcopy.HistoryChangeParam.
  */
 export const ENTRY_PARAM = "entry";
