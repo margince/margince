@@ -392,7 +392,7 @@ func BootstrapWorkspaceSession(t *testing.T, e *AppEnv, workspaceName, adminEmai
 	}
 }
 
-// AdminPassword is the credential the harness admin ends up holding — the one
+// AdminPassword is the credential the harness admin ends up holding: the one
 // they chose during setup, not the one the operator supplied.
 const AdminPassword = "correct-horse-battery"
 

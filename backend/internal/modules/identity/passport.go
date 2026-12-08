@@ -17,13 +17,11 @@ import (
 	"fmt"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -110,23 +108,6 @@ func (e *InvalidPassportFieldError) Error() string { return e.Field + ": " + e.M
 // requiredFieldCode is the field code of a value that must be present.
 const requiredFieldCode = "required"
 
-// maxPassportLabelRunes is the label bound crm.yaml declares as maxLength,
-// which counts characters rather than bytes.
-const maxPassportLabelRunes = 120
-
-// admitCallerChosenFields refuses what IssuePassportRequest forbids on the
-// wire. An OAuth-minted passport derives its label from the client id and is
-// not caller-chosen, so only the local doors run this.
-func admitCallerChosenFields(in IssuePassportInput) error {
-	if in.Label != nil && utf8.RuneCountInString(*in.Label) > maxPassportLabelRunes {
-		return &InvalidPassportFieldError{Field: "label", Code: "label_too_long", Message: fmt.Sprintf("must be at most %d characters", maxPassportLabelRunes)}
-	}
-	if in.TTL != nil && (*in.TTL <= 0 || *in.TTL > maxPassportTTL) {
-		return &InvalidPassportFieldError{Field: "ttl_hours", Code: "ttl_out_of_range", Message: fmt.Sprintf("must be 1 to %d hours", int(maxPassportTTL/time.Hour))}
-	}
-	return nil
-}
-
 // IssuePassport mints a passport for the authenticated human in id — the
 // A1/local path, where the passport answers to no OAuth grant.
 func (s *Service) IssuePassport(ctx context.Context, id Identity, in IssuePassportInput) (IssuedPassport, error) {
@@ -208,12 +189,7 @@ func mintPassport(ctx context.Context, tx pgx.Tx, id Identity, in IssuePassportI
 		in.Label = &label
 	}
 	if grantID == nil {
-		if err := admitCallerChosenFields(in); err != nil {
-			return IssuedPassport{}, err
-		}
-		// A passport a member mints by hand is standing authority for an
-		// agent, so a stale browser session proves the member again first.
-		if err := auth.RequireRecentSignIn(ctx); err != nil {
+		if err := admitHandMinted(ctx, in); err != nil {
 			return IssuedPassport{}, err
 		}
 	}

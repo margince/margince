@@ -448,7 +448,7 @@ async function sendProvingAgain(request: Request): Promise<Response> {
 }
 
 function send(request: Request): Promise<Response> {
-  // The chrome learns the agent is working HERE, where it is already known,
+  // The chrome learns the agent is working here, where it is already known,
   // rather than on the next poll of the activity feed seconds later.
   switch (modelWaitOf(request)) {
     case "always":

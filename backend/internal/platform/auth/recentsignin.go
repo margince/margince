@@ -5,11 +5,11 @@ package auth
 
 // Whether a browser session proved its member recently enough for an admin act.
 //
-// A session lives for days, so a browser left signed in, or a leaked cookie,
-// could otherwise change roles or seal credentials long after anyone typed a
-// password. The session read binds whether its last proof falls inside
-// RecentSignInWindow; an admin act refuses a stale one with a distinct code the
-// app answers by asking for the password or second factor again.
+// A session lives for days. A browser left signed in, or a leaked cookie, could
+// otherwise change roles or seal credentials long after anyone typed a password.
+// The session read binds whether its last proof falls inside RecentSignInWindow.
+// An admin act refuses a stale one with its own code, and the app then asks for
+// the password or second factor again.
 
 import (
 	"context"
@@ -28,13 +28,10 @@ const RecentSignInWindow = 15 * time.Minute
 // stale proof. The app turns it into a password or second-factor prompt.
 const RecentSignInRequiredCode = "recent_sign_in_required"
 
-// recentSignInActs are the grants whose use needs a recent proof. The admin
-// objects cover role, team and member changes, member retirement included. The
-// other three cover saving a connection's credentials: capture_settings update
-// seals an OAuth app, channel_connection a business channel, integrations a
-// provider key. Every route that makes one passes Require on its object, so a
-// route added later is held without being listed. Creating capture_settings is
-// left out, because a rep adds an exclusion with it.
+// recentSignInActs are the grants whose use needs a recent proof: role, team and
+// member changes, retirement included, and saving a connection's credentials.
+// Every route that makes one passes Require on its object, so a later route is
+// held without being listed. A rep creates capture_settings for an exclusion.
 var recentSignInActs = map[string][]principal.Action{
 	"role_admin":         {principal.ActionCreate, principal.ActionUpdate, principal.ActionDelete},
 	"user_admin":         {principal.ActionCreate, principal.ActionUpdate, principal.ActionDelete},
