@@ -314,20 +314,20 @@ func deadlineReaches(path string, suffixes, patterns []string) bool {
 // leaves the text as the one thing this gate can read.
 func clientModelRoutes(t *testing.T) map[string]string {
 	t.Helper()
-	source, err := gatekit.ReadFile(modelRouteClient)
+	source, err := gatekit.ReadText(modelRouteClient)
 	if err != nil {
 		t.Fatalf("reading the client: %v", err)
 	}
 	const marker = "MODEL_ROUTES"
-	start := indexAfter(string(source), marker+": Readonly<Record<string, ModelWait>> = {")
+	start := indexAfter(source, marker+": Readonly<Record<string, ModelWait>> = {")
 	if start < 0 {
 		t.Fatalf("%s no longer declares %s as an object literal — this gate is reading a shape that is gone", modelRouteClient, marker)
 	}
-	end := indexAfter(string(source)[start:], "};")
+	end := indexAfter(source[start:], "};")
 	if end < 0 {
 		t.Fatalf("%s's %s literal is unterminated", modelRouteClient, marker)
 	}
-	table := gatekit.TSWithoutComments(string(source)[start : start+end])
+	table := gatekit.TSWithoutComments(source[start : start+end])
 	entries := map[string]string{}
 	for _, m := range tsModelRouteEntry.FindAllStringSubmatch(table, -1) {
 		entries[m[1]] = m[2]

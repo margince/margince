@@ -163,11 +163,11 @@ func TestTheCIImageChromiumIsTheLockedPlaywrights(t *testing.T) {
 
 func readCIImageDockerfile(t *testing.T) string {
 	t.Helper()
-	body, err := gatekit.ReadFile(filepath.Join(repoRoot, ciImageDockerfile))
+	body, err := gatekit.ReadText(filepath.Join(repoRoot, ciImageDockerfile))
 	if err != nil {
 		t.Fatalf("reading the CI image's Dockerfile: %v", err)
 	}
-	return string(body)
+	return body
 }
 
 // ciImageFindings reads a Dockerfile instruction by instruction and names every

@@ -110,11 +110,11 @@ func TestEveryScreenBoundMirrorsTheContract(t *testing.T) {
 		if name := d.Name(); !strings.HasSuffix(name, ".tsx") && !strings.HasSuffix(name, ".ts") || strings.Contains(name, ".test.") {
 			return nil
 		}
-		source, readErr := gatekit.ReadFile(path) // #nosec G304,G122 -- a walk over this repository's own frontend tree
+		source, readErr := gatekit.ReadText(path) // #nosec G304,G122 -- a walk over this repository's own frontend tree
 		if readErr != nil {
 			return readErr
 		}
-		for _, match := range frontendBoundMirror.FindAllStringSubmatch(string(source), -1) {
+		for _, match := range frontendBoundMirror.FindAllStringSubmatch(source, -1) {
 			mirrors++
 			if problem := mirrorProblem(match[1], match[2], match[3], bounded[match[1]]); problem != "" {
 				t.Errorf("%s: %s", path, problem)

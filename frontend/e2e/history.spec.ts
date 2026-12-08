@@ -257,14 +257,8 @@ test("Back from Forecast returns to Sales review's question, place and focused c
   await page.goto("/#/analytics/overview?overview=sales", {
     waitUntil: "networkidle",
   });
-  // On a quarter the second reading, the forecast, is a tab over the chart.
-  // Its door to the Forecast section is at the chart's foot.
-  await page
-    .getByRole("region", { name: de["analytics.overview.readings"] })
-    .locator("section.stat-card")
-    .nth(1)
-    .getByRole("button", { name: de["stat.chart"], exact: true })
-    .click();
+  // On a quarter the door to the Forecast section is at the foot of the
+  // sales chart, the tray's first tab.
   const door = page.getByRole("link", {
     name: de["analytics.hero.openForecast"],
     exact: true,

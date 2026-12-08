@@ -52,14 +52,14 @@ func extensionModulePaths(t *testing.T, trees map[string]string) map[string]stri
 	t.Helper()
 	paths := map[string]string{}
 	for dir := range trees {
-		raw, err := gatekit.ReadFile(filepath.Join(dir, "go.mod"))
+		raw, err := gatekit.ReadText(filepath.Join(dir, "go.mod"))
 		if os.IsNotExist(err) {
 			continue // frontend-only unit: no Go module to constrain
 		}
 		if err != nil {
 			t.Fatal(err)
 		}
-		for line := range strings.SplitSeq(string(raw), "\n") {
+		for line := range strings.SplitSeq(raw, "\n") {
 			if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "module "); ok {
 				paths[dir] = strings.TrimSpace(rest)
 				break
@@ -118,11 +118,11 @@ func allowlistedSurface(t *testing.T) map[string]bool {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return err
 		}
-		src, err := gatekit.ReadFile(path) // #nosec G304 -- path from walking the trusted source tree
+		src, err := gatekit.ReadText(path) // #nosec G304 -- path from walking the trusted source tree
 		if err != nil {
 			return err
 		}
-		for line := range strings.SplitSeq(string(src), "\n") {
+		for line := range strings.SplitSeq(src, "\n") {
 			if strings.TrimSpace(line) == extensionSurfaceMarker {
 				marked[modulePath+"/"+filepath.ToSlash(filepath.Dir(path))] = true
 				break
@@ -186,11 +186,11 @@ func TestSurfaceMarkerLivesOnlyUnderPkg(t *testing.T) {
 		if strings.HasPrefix(rel, "pkg/") {
 			return nil
 		}
-		src, err := gatekit.ReadFile(path) // #nosec G304 -- path from walking the trusted source tree
+		src, err := gatekit.ReadText(path) // #nosec G304 -- path from walking the trusted source tree
 		if err != nil {
 			return err
 		}
-		if strings.Contains(string(src), extensionSurfaceMarker) {
+		if strings.Contains(src, extensionSurfaceMarker) {
 			t.Errorf("%s carries %s: the surface marker belongs only on backend/pkg packages", rel, extensionSurfaceMarker)
 		}
 		return nil

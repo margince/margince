@@ -171,12 +171,12 @@ const (
 
 func readDirectionRegister(t *testing.T) map[string]bool {
 	t.Helper()
-	body, err := gatekit.ReadFile(directionRegisterPath)
+	body, err := gatekit.ReadText(directionRegisterPath)
 	if err != nil {
 		t.Fatalf("reading %s: %v", directionRegisterPath, err)
 	}
 	out := map[string]bool{}
-	for line := range strings.SplitSeq(string(body), "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

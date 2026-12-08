@@ -104,12 +104,12 @@ func TestEveryMintedUUIDIsAV7(t *testing.T) {
 			"smaller tree than the one this gate is about", len(paths), mintedV7FileFloor)
 	}
 	for _, path := range paths {
-		body, readErr := gatekit.ReadFile(path) // #nosec G304 -- a repo-relative path from the walk above
+		body, readErr := gatekit.ReadText(path) // #nosec G304 -- a repo-relative path from the walk above
 		if readErr != nil {
 			t.Fatalf("reading %s: %v", path, readErr)
 		}
 		rel := filepath.ToSlash(strings.TrimPrefix(path, root+string(filepath.Separator)))
-		for i, line := range strings.Split(string(body), "\n") {
+		for i, line := range strings.Split(body, "\n") {
 			if mintsAUUIDValue(line) {
 				t.Errorf("internal/%s:%d mints a uuid with gen_random_uuid(). Use uuidv7() — or cast it "+
 					"to text if it is a random token rather than a key, which is what the cast says.",

@@ -214,7 +214,6 @@ func TestOnlyOnePlaceDerivesACalendarDay(t *testing.T) {
 
 	var sites []string
 	judged := 0
-	fset := gatekit.SourceFileSet()
 	for _, root := range []string{"internal", "../extensions"} {
 		err := gatekit.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
 			if walkErr != nil {
@@ -237,12 +236,8 @@ func TestOnlyOnePlaceDerivesACalendarDay(t *testing.T) {
 			if rel == calendarDayOwner || strings.HasPrefix(rel, calendarDayOwner+"/") {
 				return nil
 			}
-			source, readErr := gatekit.ReadFile(path) // #nosec G304 -- a *.go path from walking the trusted source tree
-			if readErr != nil {
-				return readErr
-			}
 			judged++
-			file, parseErr := parser.ParseFile(fset, path, source, 0)
+			file, parseErr := gatekit.ParseFile(path, 0)
 			if parseErr != nil {
 				return parseErr
 			}

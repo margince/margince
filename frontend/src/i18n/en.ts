@@ -9604,7 +9604,6 @@ export const en = {
   "analytics.sectionForecast": "Forecast",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Overview",
-  "analytics.overview.views": "Overview view",
   "analytics.overview.sales": "Sales review",
   "analytics.overview.prospecting": "My prospecting",
   "analytics.overview.readings": "Opening readings",
@@ -9701,6 +9700,7 @@ export const en = {
   "analytics.doNext.open": "Open",
   "analytics.doNext.openNamed": "Open {title}",
   "analytics.overview.team": "Team prospecting",
+  "analytics.overview.views": "Overview view",
   "analytics.team.chooseTeam": "Choose a team",
   "analytics.team.chooseTeamBody":
     "Team prospecting reviews a team or the whole company. Choose one in the scope above; one colleague’s work is in My prospecting.",
@@ -15451,6 +15451,14 @@ export const en = {
   "mfa.tooManyPasswords":
     "Too many wrong passwords. Wait a minute, then retry.",
   "mfa.passwordHint": "Your Margince password, not a Google or Microsoft one.",
+  "reauth.title": "Confirm it is you",
+  "reauth.body":
+    "This needs a recent sign-in. Confirm it is you, and Margince sends your request again.",
+  "reauth.confirm": "Confirm",
+  "reauth.useCode": "Use a code from the app",
+  "reauth.usePassword": "Use your password",
+  "reauth.providerHint":
+    "Signed in with Google or Microsoft and have no Margince password? Sign out, sign in again, then repeat the change.",
   "mfa.confirmFailedTitle": "Two-step sign-in not turned on",
   "mfa.onTitle": "Two-step sign-in on",
   "mfa.onBody": "All other devices were signed out.",
@@ -25518,8 +25526,6 @@ export const en = {
   "review.onlyType": "Showing only: {finding}.",
   "review.showAll": "Show every finding",
   "review.readOnly": "Read only",
-  "analytics.hero.attainment": "Sales won against the quarter’s goal",
-  "analytics.hero.attained": "{percent}% of the {target} goal",
   "analytics.hero.remaining": "{amount} still to win",
   "analytics.hero.shortfall": "Projected shortfall {amount}",
   "analytics.hero.surplus": "Projected surplus {amount}",
@@ -25534,9 +25540,13 @@ export const en = {
   "analytics.trajectory.projection": "{amount} projected",
   "analytics.trajectory.range": "Modeled finish",
   "analytics.trajectory.pace": "Even pace",
+  "analytics.overview.chartTabs": "Charts",
+  "analytics.lead.share": "{percent}% of goal",
+  "analytics.lead.meter":
+    "{won} won and {landing} with {basis}, of the {target} goal",
+  "analytics.lead.meterUnknown":
+    "{won} won and {landing} expected, of the {target} goal",
   "analytics.hero.chart.won": "Sales won through the period",
-  "analytics.hero.chart.forecast": "Where the quarter can finish",
-  "analytics.hero.chart.range": "Modeled quarter finish",
   "analytics.hero.key.won": "Sales won",
   "analytics.hero.key.goal": "Goal",
   "analytics.hero.openForecast": "Open forecast",
@@ -25581,9 +25591,6 @@ export const en = {
   "analytics.overview.chipCountry": "Country: {name}",
   "analytics.overview.chipIndustry": "Industry: {name}",
   "analytics.overview.chipBasis": "Value: {basis}",
-  "analytics.overview.profileCompany": "Company sales",
-  "analytics.overview.profileTeam": "Team sales",
-  "analytics.overview.profileSeller": "Seller sales",
   "analytics.overview.profileProduct": "Product sales",
   "analytics.overview.removeFilter": "Remove {filter}",
   "analytics.intervention.scope":

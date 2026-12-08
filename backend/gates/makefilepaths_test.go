@@ -59,11 +59,11 @@ func TestEveryConfigPathAMakefileNamesExists(t *testing.T) {
 	makefiles := []string{"Makefile", "../Makefile"}
 	checked := 0
 	for _, mk := range makefiles {
-		raw, err := gatekit.ReadFile(mk)
+		raw, err := gatekit.ReadText(mk)
 		if err != nil {
 			t.Fatalf("read %s: %v", mk, err)
 		}
-		for _, match := range configPath.FindAllString(string(raw), -1) {
+		for _, match := range configPath.FindAllString(raw, -1) {
 			// A glob is a pattern over a directory rather than one file; it is
 			// checked by whether it matches anything at all.
 			path := filepath.Join("..", strings.TrimPrefix(match, "../"))

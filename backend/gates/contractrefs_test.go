@@ -37,11 +37,11 @@ var (
 func TestContractRefsResolve(t *testing.T) {
 	t.Parallel()
 	const path = "api/crm.yaml"
-	raw, err := gatekit.ReadFile(path)
+	raw, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("read contract: %v", err)
 	}
-	lines := strings.Split(string(raw), "\n")
+	lines := strings.Split(raw, "\n")
 
 	// defined[section] = the component names declared under components.<section>.
 	// Names sit at 4-space indent; a 2-space key or an un-indented line closes

@@ -72,11 +72,11 @@ func TestEveryDealRecencyReaderAsksTheDealEvidenceCheck(t *testing.T) {
 			strings.HasSuffix(rel, "_test.go") || strings.HasSuffix(rel, "_gen.go") {
 			return err
 		}
-		body, err := gatekit.ReadFile(rel) // #nosec G304 -- a *.go file from walking the trusted backend tree
+		body, err := gatekit.ReadText(rel) // #nosec G304 -- a *.go file from walking the trusted backend tree
 		if err != nil {
 			return err
 		}
-		src := string(body)
+		src := body
 		if !dealRecencyRuleRe.MatchString(src) || !dealNameRe.MatchString(src) {
 			return nil
 		}
@@ -102,12 +102,12 @@ func TestEveryDealRecencyReaderAsksTheDealEvidenceCheck(t *testing.T) {
 		}
 	}
 	for _, rel := range dealEvidenceReaders {
-		src, err := gatekit.ReadFile(rel)
+		src, err := gatekit.ReadText(rel)
 		if err != nil {
 			t.Errorf("%s: %v", rel, err)
 			continue
 		}
-		if !strings.Contains(string(src), dealEvidenceCall) {
+		if !strings.Contains(src, dealEvidenceCall) {
 			t.Errorf("%s no longer calls relstrength.DealEvidenceSQL, so a personal thread or a link marked not about the deal can keep it warm", rel)
 		}
 	}

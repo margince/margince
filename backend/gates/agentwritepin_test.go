@@ -90,11 +90,11 @@ func agentToolMethods(t *testing.T) (resolvers map[string]bool, handlers map[str
 			continue
 		}
 		path := filepath.Join(dir, entry.Name())
-		raw, err := gatekit.ReadFile(path)
+		raw, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		source := string(raw)
+		source := raw
 		fset := gatekit.SourceFileSet()
 		file, err := parser.ParseFile(fset, path, source, 0)
 		if err != nil {

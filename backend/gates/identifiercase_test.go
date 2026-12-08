@@ -23,11 +23,11 @@ func TestIdentifierSQLCaseMappingMatchesEveryGoLowercaseRune(t *testing.T) {
 	pattern := regexp.MustCompile(`translate\(value, '([^']+)', '([^']+)'\)`)
 	var from, to []rune
 	for _, path := range paths {
-		raw, err := gatekit.ReadFile(path)
+		raw, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if m := pattern.FindStringSubmatch(string(raw)); m != nil {
+		if m := pattern.FindStringSubmatch(raw); m != nil {
 			from, to = []rune(m[1]), []rune(m[2])
 		}
 	}

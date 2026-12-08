@@ -125,7 +125,7 @@ func (s *Service) ChangePassword(ctx context.Context, current, next string) (str
 		}
 		// AFTER the revocation, which ends every session by user id: minted
 		// before it, the fresh session would be revoked in the same breath.
-		if err := insertSession(ctx, tx, userID, tokenHash, false); err != nil {
+		if err := insertSession(ctx, tx, s.sessionLifetimes(), userID, tokenHash, false); err != nil {
 			return err
 		}
 		return logAuthEvent(ctx, tx, userID, "password_changed",
@@ -322,7 +322,7 @@ func (h Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	// value would hand the browser a token that now authenticates nothing and
 	// read as a broken session rather than a completed rotation. Same 204 as
 	// before: the outcome is the cookie, not a body.
-	setSessionCookie(w, token)
+	setSessionCookie(w, token, h.svc.sessionLifetimes().Absolute)
 	w.WriteHeader(http.StatusNoContent)
 }
 

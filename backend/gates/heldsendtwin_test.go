@@ -169,11 +169,11 @@ func heldTwinWrappingName(wrapping string) string {
 // a column named elsewhere in the file cannot satisfy the check above.
 func readHeldTwinSource(t *testing.T, path, from string) string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(path)
+	raw, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	body := string(raw)
+	body := raw
 	start := strings.Index(body, from)
 	if start < 0 {
 		t.Fatalf("%s no longer contains %q — the held-message reuse rule moved and this gate "+

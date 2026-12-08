@@ -22,11 +22,11 @@ func TestEveryCheckedIdentifierColumnHasALegacyRepair(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, path := range paths {
-		raw, err := gatekit.ReadFile(path)
+		raw, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, m := range pattern.FindAllStringSubmatch(string(raw), -1) {
+		for _, m := range pattern.FindAllStringSubmatch(raw, -1) {
 			checked[m[1]+"."+m[2]] = true
 		}
 	}

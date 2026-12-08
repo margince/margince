@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -183,6 +184,13 @@ func (s *Service) ReleaseAppBinding(ctx context.Context, id Identity, passportID
 		}
 		if err := mayManagePassport(ctx, tx, s.rbac, id, onBehalfOf); err != nil {
 			return err
+		}
+		// A release lets the chat user be bound again, which gives access back.
+		// Unlike a revocation, a colleague's release therefore needs a recent sign-in.
+		if onBehalfOf != id.UserID {
+			if err := auth.Require(ctx, objectUserAdmin, principal.ActionUpdate); err != nil {
+				return err
+			}
 		}
 		if issuer == nil {
 			return apperrors.ErrNotFound

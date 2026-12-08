@@ -64,11 +64,11 @@ func checkValues(t *testing.T, constraint string) []string {
 	}
 	re := regexp.MustCompile(regexp.QuoteMeta(constraint) + `[^(]*\(\s*status IN \(([^)]*)\)`)
 	for _, path := range matches {
-		raw, err := gatekit.ReadFile(path) // #nosec G304 -- the path comes from this test's own glob
+		raw, err := gatekit.ReadText(path) // #nosec G304 -- the path comes from this test's own glob
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		m := re.FindStringSubmatch(string(raw))
+		m := re.FindStringSubmatch(raw)
 		if m == nil {
 			continue
 		}

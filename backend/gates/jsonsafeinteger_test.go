@@ -116,12 +116,12 @@ func TestABigintReachingAJSONClientIsBoundedToWhatItCanHold(t *testing.T) {
 // and the ones it sends as strings.
 func publishedIntegerFields(t *testing.T, root string) map[string]bool {
 	t.Helper()
-	body, err := gatekit.ReadFile(filepath.Join(root, "api", "crm.yaml"))
+	body, err := gatekit.ReadText(filepath.Join(root, "api", "crm.yaml"))
 	if err != nil {
 		t.Fatalf("reading the contract: %v", err)
 	}
 	int64Fields := map[string]bool{}
-	lines := strings.Split(string(body), "\n")
+	lines := strings.Split(body, "\n")
 	for i, line := range lines {
 		if found := inlineInt64.FindStringSubmatch(line); found != nil {
 			int64Fields[found[1]] = true
