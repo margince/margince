@@ -24,14 +24,22 @@ import {
 export const SIGNUP_DIAL = "whatsapp_signup";
 
 /** The flow's place in the page address, so a reload, a shared link and
- *  Meta's return open the same step. `add_from` is present while it is open. */
+ *  Meta's return open the same step. `add_from` is present while it is open.
+ *  `add_pick` keeps Meta's answer through a close, until a number is picked
+ *  or the pick is cancelled. `add_since` is what a waiting step read first, so
+ *  a check that came while the flow was closed still counts on reopening. */
 export const FLOW_DIALS = {
   from: "add_from",
   channel: "add_channel",
   step: "add_step",
   account: "add_account",
   via: "add_via",
+  pick: "add_pick",
+  since: "add_since",
 } as const;
+
+/** The `add_since` of a step whose first read found no check at all. */
+export const NOTHING_SINCE = "none";
 
 /** Who draws the open flow: the page's Add customer channel button, or the
  *  card whose Set up opened it, so focus returns where it left. */
@@ -99,12 +107,16 @@ export function readPlace(params: UrlParams): FlowPlace | undefined {
     named && !account && needsAccount(channel, named)
       ? ACCOUNT_STEP[channel]
       : named;
+  const picking =
+    channel === "whatsapp" &&
+    step === "connect" &&
+    params.get(FLOW_DIALS.pick) === "ready";
   return {
     from,
     ...(step ? { channel, step } : {}),
     account,
     via: account ? oneOf(["meta"], params.get(FLOW_DIALS.via)) : undefined,
-    signup,
+    signup: signup ?? (picking ? "ready" : undefined),
   };
 }
 
@@ -132,6 +144,8 @@ function onChannel(
   }
   next.delete(FLOW_DIALS.account);
   next.delete(FLOW_DIALS.via);
+  next.delete(FLOW_DIALS.pick);
+  next.delete(FLOW_DIALS.since);
   if (channel) {
     next.set(FLOW_DIALS.channel, channel);
     next.set(FLOW_DIALS.step, CHANNEL_STEPS[channel][0] ?? "connect");
@@ -159,8 +173,11 @@ export type FlowMove =
   | Readonly<{ choose: CustomerChannel | null }>
   | Readonly<{ step: StepId; account?: string | null; via?: ConnectedVia }>;
 
+/** Every move leaves the step, with Meta's number pick and what it read first. */
 export function movedTo(params: UrlParams, move: FlowMove): UrlParams {
   const next = withoutSignup(params);
+  next.delete(FLOW_DIALS.pick);
+  next.delete(FLOW_DIALS.since);
   if ("choose" in move && move.choose) return onChannel(next, move.choose);
   if ("choose" in move) {
     next.delete(FLOW_DIALS.step);
@@ -176,9 +193,18 @@ export function movedTo(params: UrlParams, move: FlowMove): UrlParams {
 }
 
 /** A closed flow keeps its channel, step and account, so opening it again
- *  resumes them; a finished one leaves nothing behind. */
+ *  resumes them; a finished one leaves nothing behind. A close during Meta's
+ *  number pick keeps the pick, so opening WhatsApp again offers the numbers. */
 export function closedAt(params: UrlParams, finished: boolean): UrlParams {
   const next = new Map(params);
+  const place = readPlace(params);
+  if (!finished && place?.signup === "ready" && place.step === "connect") {
+    next.set(FLOW_DIALS.channel, META_RETURN.channel);
+    next.set(FLOW_DIALS.step, META_RETURN.step);
+    next.set(FLOW_DIALS.pick, "ready");
+    next.delete(FLOW_DIALS.account);
+    next.delete(FLOW_DIALS.via);
+  }
   const dropped = finished ? Object.values(FLOW_DIALS) : [FLOW_DIALS.from];
   for (const dial of [...dropped, SIGNUP_DIAL]) next.delete(dial);
   return next;
@@ -195,6 +221,12 @@ export function useFlowAddress() {
     open: (from: FlowOpener, channel?: CustomerChannel) =>
       replaceParams(openedAt(currentParams(), from, channel)),
     move: (move: FlowMove) => replaceParams(movedTo(currentParams(), move)),
+    since: params.get(FLOW_DIALS.since),
+    keepSince: (first: string) => {
+      const next = new Map(currentParams());
+      next.set(FLOW_DIALS.since, first);
+      replaceParams(next);
+    },
     close: () => replaceParams(closedAt(currentParams(), false)),
     finish: () => replaceParams(closedAt(currentParams(), true)),
   };

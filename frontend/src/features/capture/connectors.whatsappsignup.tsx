@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { TeamPicker } from "../../components/readerteam";
+import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
@@ -13,7 +14,11 @@ import { QueryStates } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
 import { useOAuthApp } from "../../lib/oauth-app";
-import { blankRequired, problemMessageOf } from "../../lib/problem";
+import {
+  blankRequired,
+  problemCodeOf,
+  problemMessageOf,
+} from "../../lib/problem";
 import {
   type BusinessProvider,
   businessAccountsKey,
@@ -34,7 +39,12 @@ type Team = components["schemas"]["Team"];
  *  Embedded Signup configuration. */
 export function WhatsAppSignupButton({
   provider,
-}: Readonly<{ provider: BusinessProvider }>) {
+  onLeave,
+}: Readonly<{
+  provider: BusinessProvider;
+  /** Runs as the browser leaves for Meta, to drop what the login replaces. */
+  onLeave?: () => void;
+}>) {
   const t = useT();
   const metaApp = useOAuthApp("meta");
   const [open, setOpen] = useState(false);
@@ -45,20 +55,28 @@ export function WhatsAppSignupButton({
       <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {t("connectors.whatsapp.signup")}
       </Button>
-      {open && <WhatsAppSignupStart onClose={() => setOpen(false)} />}
+      {open && (
+        <WhatsAppSignupStart onClose={() => setOpen(false)} onLeave={onLeave} />
+      )}
     </>
   );
 }
 
 /** Asks whether the number stays in the WhatsApp Business app, then sends the
  *  browser to Meta's login, which returns to this page. */
-function WhatsAppSignupStart({ onClose }: Readonly<{ onClose: () => void }>) {
+function WhatsAppSignupStart({
+  onClose,
+  onLeave,
+}: Readonly<{ onClose: () => void; onLeave?: () => void }>) {
   const t = useT();
   const [kind, setKind] = useState<SignupKind>("standard");
   const start = useMutation({
     mutationFn: (chosen: SignupKind) =>
       startWhatsAppSignup(chosen === "coexistence"),
-    onSuccess: (address) => globalThis.location.assign(address),
+    onSuccess: (address) => {
+      onLeave?.();
+      globalThis.location.assign(address);
+    },
   });
   return (
     <ConfirmModal
@@ -97,13 +115,16 @@ function WhatsAppSignupStart({ onClose }: Readonly<{ onClose: () => void }>) {
 
 /** After Meta's login returned to the steps: the admin picks one of the
  *  numbers the business gave access to and the team that reads it. The
- *  connect answers the new account, and the steps go on with it. */
+ *  connect answers the new account, and the steps go on with it. Cancel
+ *  leaves the pick; a login that expired offers Connect with Meta again. */
 export function SignupNumberPicker({
   teams,
   onConnected,
+  onCancel,
 }: Readonly<{
   teams: readonly Team[];
   onConnected: (account: CreatedBusinessAccount) => void;
+  onCancel: () => void;
 }>) {
   const t = useT();
   const qc = useQueryClient();
@@ -150,6 +171,7 @@ export function SignupNumberPicker({
       <QueryStates
         query={numbers}
         pendingLabel={t("connectors.whatsapp.pickNumber")}
+        gone={<SignupExpired error={numbers.error} onRestart={onCancel} />}
       >
         {numbers.isSuccess && choices.length === 0 && (
           <p>{t("connectors.whatsapp.noNumbers")}</p>
@@ -178,31 +200,57 @@ export function SignupNumberPicker({
           faults.edited("readerTeamId");
         }}
       />
-      {connect.isError && (
-        <ErrorLine inline>
-          {readersDifferMessage(connect.error, teams, t) ??
-            problemMessageOf(connect.error, t)}
-        </ErrorLine>
-      )}
-      <div>
-        <Button
-          pending={connect.isPending}
-          onClick={() => {
-            const blank = blankRequired(locale, {
-              picked: [t("connectors.whatsapp.pickNumber"), picked],
-              readerTeamId: [t("sharedMailboxes.readerTeam"), readerTeamId],
-            });
-            if (!faults.show(blank)) {
-              connect.mutate(
-                { picked, readerTeamId },
-                { onSuccess: onConnected },
-              );
-            }
-          }}
-        >
-          {t("connectors.whatsapp.signupConnect")}
-        </Button>
-      </div>
+      {connect.isError &&
+        (problemCodeOf(connect.error) === SIGNUP_EXPIRED ? (
+          <SignupExpired error={connect.error} onRestart={onCancel} />
+        ) : (
+          <ErrorLine inline>
+            {readersDifferMessage(connect.error, teams, t) ??
+              problemMessageOf(connect.error, t)}
+          </ErrorLine>
+        ))}
+      <ActionRow
+        primary={
+          <Button
+            pending={connect.isPending}
+            onClick={() => {
+              const blank = blankRequired(locale, {
+                picked: [t("connectors.whatsapp.pickNumber"), picked],
+                readerTeamId: [t("sharedMailboxes.readerTeam"), readerTeamId],
+              });
+              if (!faults.show(blank)) {
+                connect.mutate(
+                  { picked, readerTeamId },
+                  { onSuccess: onConnected },
+                );
+              }
+            }}
+          >
+            {t("connectors.whatsapp.signupConnect")}
+          </Button>
+        }
+      >
+        <Button onClick={onCancel}>{t("create.cancel")}</Button>
+      </ActionRow>
     </div>
+  );
+}
+
+/** The backend's answer once the login it held has expired or was used. */
+const SIGNUP_EXPIRED = "whatsapp_signup_expired";
+
+/** Why the pick cannot go on, beside the way to log in to Meta again. */
+function SignupExpired({
+  error,
+  onRestart,
+}: Readonly<{ error: unknown; onRestart: () => void }>) {
+  const t = useT();
+  return (
+    <>
+      <ErrorLine inline>{problemMessageOf(error, t)}</ErrorLine>
+      <div>
+        <WhatsAppSignupButton provider="whatsapp" onLeave={onRestart} />
+      </div>
+    </>
   );
 }

@@ -27,6 +27,8 @@ The last step asks you to send a test message and waits for it. Once Margince ha
 
 **Connect with Meta** leaves Margince for the Meta login. When you come back, the steps open again on the **WhatsApp Business** card, where you pick the number. They then skip the webhook step and go on to the test message.
 
+If you close the steps before you pick, opening them again shows the numbers again. **Cancel** leaves the pick and goes back to the ways to connect. Margince holds a Meta login for 10 minutes. After that the step says so and shows **Connect with Meta** to log in again.
+
 For every channel, the page address keeps your place in the steps, so they open where they were when you load the page again. If you close them before **Done**, choose **Add customer channel** again. The steps open on the step you closed them on. If the account you connected or picked, or the bot, is gone, they go back to the step that sets it up. Another channel starts at its first step.
 Also called: add customer channel, set up a customer chat, connect a messaging account.
 

@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { hashWithParams } from "../../lib/urlstate";
@@ -272,6 +272,28 @@ describe("Zalo's webhook check", () => {
     expect(screen.getByText(en["addChannel.zalo.waitReach"])).toBeVisible();
     server.zaloReachedAt = "2026-03-04T09:30:00Z";
     await poll();
+    expect(
+      await screen.findByText(/^A check reached the webhook URL on /),
+    ).toBeVisible();
+  });
+
+  it("ticks a check that came while the steps were closed", async () => {
+    const server = fakeServer();
+    const { user, client } = mountAt(server, ON_ZALO_WEBHOOK);
+    expect(await screen.findByText(`${WEBHOOK}/zalo-oa`)).toBeVisible();
+    await waitFor(() => {
+      expect(globalThis.location.hash).toContain("add_since=none");
+    });
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: en["common.close"],
+      }),
+    );
+    server.zaloReachedAt = "2026-03-04T09:30:00Z";
+    // The page's own cards read the list meanwhile, so the reopened step's
+    // first read already holds the new check.
+    await act(() => client.refetchQueries());
+    await user.click(button("addChannel.open"));
     expect(
       await screen.findByText(/^A check reached the webhook URL on /),
     ).toBeVisible();

@@ -270,4 +270,55 @@ describe("closing the flow", () => {
   it("leaves only the page's own dials once it finishes", () => {
     expect(dialsOf(closedAt(open, true))).toEqual({ tab: "channels" });
   });
+
+  it("keeps Meta's number pick through a close, so opening WhatsApp offers the numbers again", () => {
+    const closed = closedAt(
+      address({ tab: "channels", [SIGNUP_DIAL]: "ready" }),
+      false,
+    );
+    expect(dialsOf(closed)).toEqual({
+      tab: "channels",
+      add_channel: "whatsapp",
+      add_step: "connect",
+      add_pick: "ready",
+    });
+    expect(readPlace(openedAt(closed, "button"))).toMatchObject({
+      channel: "whatsapp",
+      step: "connect",
+      signup: "ready",
+    });
+  });
+
+  it("drops the pick on a cancel, on a picked number and on another channel", () => {
+    const picking = openedAt(
+      closedAt(address({ [SIGNUP_DIAL]: "ready" }), false),
+      "button",
+    );
+    const cancelled = movedTo(picking, { step: "connect", account: null });
+    expect(cancelled.has(FLOW_DIALS.pick)).toBe(false);
+    expect(readPlace(cancelled)?.signup).toBeUndefined();
+    const picked = movedTo(picking, {
+      step: "message",
+      account: "wa-1",
+      via: "meta",
+    });
+    expect(picked.has(FLOW_DIALS.pick)).toBe(false);
+    expect(openedAt(picking, "button", "zalo").has(FLOW_DIALS.pick)).toBe(
+      false,
+    );
+  });
+
+  it("keeps a waiting step's first read through a close and drops it once the step is left", () => {
+    const waiting = address({
+      add_from: "button",
+      add_channel: "zalo",
+      add_step: "webhook",
+      add_since: "none",
+    });
+    const reopened = openedAt(closedAt(waiting, false), "button");
+    expect(reopened.get(FLOW_DIALS.since)).toBe("none");
+    expect(movedTo(reopened, { step: "connect" }).has(FLOW_DIALS.since)).toBe(
+      false,
+    );
+  });
 });

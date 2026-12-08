@@ -169,6 +169,7 @@ export function WhatsAppFlow({
           <SignupNumberPicker
             teams={connect.teams}
             onConnected={(account) => connect.keep(account, "meta")}
+            onCancel={() => nav.lost("connect")}
           />
         ) : (
           <>

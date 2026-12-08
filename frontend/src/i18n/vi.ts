@@ -14170,7 +14170,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Mã xác minh khớp. Meta chỉ gửi tin nhắn khi trường messages đã được đăng ký.",
   "addChannel.whatsapp.waitVerify": "Đang chờ lượt kiểm tra Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
-    "Không có lượt kiểm tra nào được ghi nhận trong 24 giờ qua. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",
+    "Không có lượt kiểm tra gần đây nào để hiển thị. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",
   "addChannel.whatsapp.signupDone": "Đã kết nối {number} với Meta",
   "addChannel.whatsapp.signupDoneHelp":
     "Meta đã xác minh Callback URL khi đăng ký số này nên không cần dán webhook.",

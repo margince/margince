@@ -12,7 +12,11 @@ import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { FlowPlace } from "./connectors.addchannel.address";
+import {
+  type FlowPlace,
+  NOTHING_SINCE,
+  useFlowAddress,
+} from "./connectors.addchannel.address";
 import {
   accountArrival,
   type ConnectedVia,
@@ -362,13 +366,20 @@ export const ZALO_CHECK: WebhookCheckCopy = {
 /**
  * Ticked once a check reached the webhook after this step opened. The URL
  * serves every Official Account, so an older check may be another setup's:
- * only a newer one than the step's start counts.
+ * only one other than the step's first read counts. That read is kept in the
+ * address, so a close and reopen does not take a newer check as the start.
  */
 function WebhookReached({
   loaded,
   reachedAt,
 }: Readonly<{ loaded: boolean; reachedAt?: string | null }>) {
-  const baseline = useBaseline(loaded, () => reachedAt ?? null);
-  const fresh = baseline !== undefined && reachedAt !== baseline;
-  return <WebhookCheckStep at={fresh ? reachedAt : null} copy={ZALO_CHECK} />;
+  const { since, keepSince } = useFlowAddress();
+  const first = loaded && since === undefined;
+  useEffect(() => {
+    if (first) keepSince(reachedAt ?? NOTHING_SINCE);
+  }, [first, reachedAt, keepSince]);
+  const baseline = since === NOTHING_SINCE ? null : since;
+  const at = reachedAt ?? null;
+  const fresh = since !== undefined && at !== null && at !== baseline;
+  return <WebhookCheckStep at={fresh ? at : null} copy={ZALO_CHECK} />;
 }

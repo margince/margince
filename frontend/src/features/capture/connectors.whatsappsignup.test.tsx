@@ -37,7 +37,12 @@ const setUpNumber = en["connectors.channel.setUpLabel"].replace(
 );
 
 function mount(
-  options: { configId?: string; landing?: string; seatTeam?: string } = {},
+  options: {
+    configId?: string;
+    landing?: string;
+    seatTeam?: string;
+    expired?: boolean;
+  } = {},
 ) {
   globalThis.location.hash = options.landing
     ? `#/settings/integrations/telegram?whatsapp_signup=${options.landing}`
@@ -74,6 +79,16 @@ function mount(
           redirect_uris: [],
           ...(options.configId ? { config_id: options.configId } : {}),
         });
+      if (path.endsWith("/signup/numbers") && options.expired)
+        return json(
+          {
+            status: 404,
+            code: "whatsapp_signup_expired",
+            title: "Not Found",
+            detail: "No WhatsApp signup is waiting in this browser.",
+          },
+          404,
+        );
       if (path.endsWith("/signup/numbers"))
         return json({ data: [{ wabaId: "w1", number }] });
       if (path.endsWith("/channel-connections/whatsapp"))
@@ -242,6 +257,35 @@ describe("connecting WhatsApp with Meta", () => {
       { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
       { wabaId: "w1", phoneNumberId: "p1", readerTeamId: support.id },
     ]);
+  });
+
+  it("offers Connect with Meta again beside the expiry once the login it held is gone", async () => {
+    mount({ configId: "cfg", landing: "ready", expired: true });
+    expect(
+      await screen.findByText(/^No WhatsApp signup is waiting in this browser/),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole("button", {
+        name: en["connectors.whatsapp.signup"],
+      }),
+    ).toBeVisible();
+  });
+
+  it("goes back to the way to connect when the pick is cancelled", async () => {
+    mount({ configId: "cfg", landing: "ready" });
+    const user = userEvent.setup({ delay: null });
+    await screen.findByRole("radio", { name: /\+49 30 1/ });
+    await user.click(screen.getByRole("button", { name: en["create.cancel"] }));
+    expect(
+      await screen.findByRole("button", {
+        name: en["connectors.whatsapp.signup"],
+      }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("radio", { name: /\+49 30 1/ }),
+    ).not.toBeInTheDocument();
+    expect(globalThis.location.hash).not.toContain("add_pick");
+    expect(globalThis.location.hash).not.toContain("whatsapp_signup");
   });
 
   it("says inside the steps that a cancelled Meta login connected nothing", async () => {

@@ -14566,7 +14566,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das Verify token stimmt. Meta sendet Nachrichten erst, wenn das Feld messages abonniert ist.",
   "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
   "addChannel.whatsapp.waitVerifyHelp":
-    "In den letzten 24 Stunden ist keine Prüfung verzeichnet. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
+    "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
   "addChannel.whatsapp.signupDone": "{number} ist mit Meta verbunden",
   "addChannel.whatsapp.signupDoneHelp":
     "Meta hat die Callback-URL beim Abonnieren der Nummer bestätigt, daher ist kein Webhook einzufügen.",

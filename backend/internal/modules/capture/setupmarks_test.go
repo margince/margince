@@ -129,7 +129,7 @@ func (m *stalledMarks) Mark(context.Context, string, time.Time, time.Duration) e
 func TestAStalledStoreDoesNotHoldTheZaloAnswer(t *testing.T) {
 	marks := &stalledMarks{release: make(chan struct{})}
 	t.Cleanup(func() { close(marks.release) })
-	checks := NewSetupChecks(func() SetupMarks { return marks }, time.Now, slog.New(slog.DiscardHandler))
+	checks := NewSetupChecks(func() SetupMarks { return marks }, func() time.Time { return setupCheckedAt }, slog.New(slog.DiscardHandler))
 	events := NewZaloEventHandlers(&rejectingZaloReceiver{}).WithSetupChecks(checks)
 	// A request out of time stands for one past setupMarkWait, without a real wait.
 	spent, cancel := context.WithDeadline(t.Context(), time.Unix(0, 0))
