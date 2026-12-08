@@ -109,3 +109,18 @@ func TestZalosUnsignedCheckTicksTheWebhookBeforeAnyAccountIsConnected(t *testing
 		t.Error("after Zalo's check the list answered no webhookReachedAt")
 	}
 }
+
+// zaloRegistrationSample is the unsigned message Zalo sends when the URL is saved.
+const zaloRegistrationSample = `{"app_id":"1111222233334444","event_name":"user_send_text","timestamp":"1764070000123",` +
+	`"sender":{"id":"5550001"},"recipient":{"id":"9990001"},"message":{"msg_id":"This is message id","text":"This is testing message"}}`
+
+func TestZalosRegistrationSampleTicksTheWebhookThroughTheEdge(t *testing.T) {
+	t.Parallel()
+	c := setupZaloWith(t, withSetupMarks(t))
+	if status, _ := c.anonymous(t, http.MethodPost, "/v1/channel-events/zalo-oa", []byte(zaloRegistrationSample)); status != http.StatusOK {
+		t.Fatalf("Zalo's registration sample answered %d, want 200", status)
+	}
+	if !c.zaloReached(t) {
+		t.Error("after Zalo's registration sample the list answered no webhookReachedAt")
+	}
+}

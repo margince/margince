@@ -19,14 +19,18 @@ import { AccountFlow } from "./connectors.addchannel.account";
 import { type FlowPlace, openedAt } from "./connectors.addchannel.address";
 import { AccountReadiness } from "./connectors.addchannel.before";
 import {
+  ZALO_CHECK,
   ZaloFlow,
-  ZaloReachLine,
   ZaloValuesChecked,
 } from "./connectors.addchannel.business";
 import type { CustomerChannel } from "./connectors.addchannel.model";
-import { ArrivalSteps, type StepNav } from "./connectors.addchannel.parts";
+import {
+  ArrivalSteps,
+  type StepNav,
+  WebhookCheckLine,
+} from "./connectors.addchannel.parts";
 import { BotFlow } from "./connectors.addchannel.telegram";
-import { WebhookVerified } from "./connectors.addchannel.whatsapp";
+import { WHATSAPP_CHECK } from "./connectors.addchannel.whatsapp";
 
 const meta: Meta<typeof AddChannelDialog> = {
   title: "Settings/Data/Integrations/Add customer channel",
@@ -143,6 +147,7 @@ const nav: StepNav = {
   back: () => undefined,
   next: () => undefined,
   connected: () => undefined,
+  lost: () => undefined,
   done: () => undefined,
   last: false,
 };
@@ -271,7 +276,7 @@ export const AccountOwnerLinked: Story = {
   render: stepStory(
     { bots: [bot], links: [pendingLink] },
     "addChannel.account.name",
-    () => <AccountFlow step={1} nav={nav} />,
+    () => <AccountFlow step={1} place={place} nav={nav} />,
   ),
 };
 
@@ -361,10 +366,10 @@ export const WhatsAppSignupTestMessageDark: Story = {
 function SetupCheckLines() {
   return (
     <>
-      <WebhookVerified verifiedAt={null} />
-      <WebhookVerified verifiedAt={RECEIVED_AT} />
-      <ZaloReachLine />
-      <ZaloReachLine reachedAt={RECEIVED_AT} />
+      <WebhookCheckLine at={null} copy={WHATSAPP_CHECK} />
+      <WebhookCheckLine at={RECEIVED_AT} copy={WHATSAPP_CHECK} />
+      <WebhookCheckLine at={null} copy={ZALO_CHECK} />
+      <WebhookCheckLine at={RECEIVED_AT} copy={ZALO_CHECK} />
     </>
   );
 }

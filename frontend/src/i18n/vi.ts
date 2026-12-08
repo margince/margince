@@ -14199,10 +14199,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cặp mã mở tài khoản này, nên hãy kiểm tra đây đúng là tài khoản bạn đang kết nối.",
   "addChannel.zalo.connectFirst": "Nhập giá trị trước",
   "addChannel.zalo.send": "Từ một tài khoản Zalo cá nhân, nhắn đến {name}.",
-  "addChannel.zalo.reached": "Zalo đã đến webhook lúc {time}",
+  "addChannel.zalo.reached":
+    "Một lượt kiểm tra đã gọi đến URL webhook lúc {time}",
   "addChannel.zalo.reachedHelp":
-    "Margince đã trả lời lượt kiểm tra URL của Zalo.",
-  "addChannel.zalo.waitReach": "Đang chờ Zalo đến webhook",
+    "Margince đã trả lời một lượt kiểm tra URL. Zalo gửi lượt này khi URL được lưu.",
+  "addChannel.zalo.waitReach": "Đang chờ lượt kiểm tra URL webhook",
   "addChannel.zalo.waitReachHelp":
     "Lưu URL trong Zalo. Zalo kiểm tra URL và Margince trả lời.",
 

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { type Ref, useRef, useState } from "react";
+import { type Ref, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
@@ -107,6 +107,12 @@ export function BotFlow({
   const replaceButton = useRef<HTMLButtonElement>(null);
   const botForm = useBotForm(() => replaceButton.current);
   const replace = () => botForm.open(bot);
+  // A reload or a shared address may name a later step after the bot went.
+  const gone = step > 0 && query.isSuccess && !bot;
+  const { lost } = nav;
+  useEffect(() => {
+    if (gone) lost();
+  }, [gone, lost]);
   let body = null;
   if (step === 0) {
     body = (
@@ -134,7 +140,7 @@ export function BotFlow({
           )}
         </QueryStates>
         <StepActions
-          nav={nav}
+          nav={{ ...nav, next: () => nav.next(bot?.id) }}
           waitFor={bot ? undefined : t("addChannel.bot.connectFirst")}
         />
       </>

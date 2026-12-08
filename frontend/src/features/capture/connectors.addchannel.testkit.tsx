@@ -7,11 +7,12 @@
 // would read next, so no case waits on a clock.
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import type { components } from "../../api/schema";
+import { pickOption } from "../../design-system/select-testing";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en, type MessageKey } from "../../i18n/en";
@@ -345,4 +346,58 @@ export function copy(
     text = text.replace(`{${name}}`, value);
   }
   return text;
+}
+
+export const WHATSAPP_FIELDS: readonly MessageKey[] = [
+  "connectors.business.wabaId",
+  "connectors.business.accessToken",
+  "connectors.business.appSecret",
+];
+
+// In the order the setup steps reach them: the app, the webhook, API Explorer.
+export const ZALO_FIELDS: readonly MessageKey[] = [
+  "connectors.business.appId",
+  "connectors.business.appSecret",
+  "connectors.business.oaSecretKey",
+  "connectors.business.oaId",
+  "connectors.business.accessToken",
+  "connectors.business.refreshToken",
+  "connectors.business.name",
+];
+
+/** Fills the provider's existing connect dialog and submits it. */
+export async function connectInDialog(
+  user: ReturnType<typeof userEvent.setup>,
+  fields: readonly MessageKey[],
+  confirm: MessageKey,
+) {
+  const dialog = within(
+    await screen.findByRole("dialog", {
+      name: en[
+        fields === WHATSAPP_FIELDS
+          ? "connectors.business.enterWhatsApp"
+          : "connectors.business.enterZalo"
+      ],
+    }),
+  );
+  for (const [index, label] of fields.entries()) {
+    await user.type(
+      dialog.getByLabelText(en[label], { exact: false }),
+      `demo-${index}`,
+    );
+  }
+  if (fields === WHATSAPP_FIELDS) {
+    await user.click(
+      dialog.getByRole("button", {
+        name: en["connectors.whatsapp.findNumbers"],
+      }),
+    );
+    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
+  }
+  await pickOption(
+    user,
+    dialog.getByRole("combobox", { name: en["sharedMailboxes.readerTeam"] }),
+    team.name,
+  );
+  await user.click(dialog.getByRole("button", { name: en[confirm] }));
 }

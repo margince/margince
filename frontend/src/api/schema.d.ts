@@ -35487,7 +35487,7 @@ export interface components {
             readonly webhookUrl?: string;
             /**
              * Format: date-time
-             * @description When an unsigned request Margince accepts, such as the check Zalo sends when the URL is saved, last reached `webhookUrl`. The URL serves every Official Account, so this is one moment for the installation. Kept for 24 hours; null when no such request arrived in that time.
+             * @description When an unsigned empty request or Zalo's unsigned registration sample, the checks a URL gets when it is saved, last reached `webhookUrl`. Anyone can send an empty request, so this says the URL is reachable, not who called it. The URL serves every Official Account, so this is one moment for the installation. Kept for 24 hours; null when no such request arrived in that time.
              */
             readonly webhookReachedAt?: string | null;
         };

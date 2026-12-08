@@ -14,7 +14,7 @@ When **Set up** cannot be used yet, the row says why, such as "Set up the Telegr
 
 If your role may not change messaging accounts, the **Telegram** card still shows the **Telegram bot** row. Only its **Telegram Business accounts** group says "Only a role that may change messaging accounts sees them." The **WhatsApp Business** and **Zalo Official Account** cards show that line in place of their rows.
 
-Each step says what to do and shows what Margince checked. Where a step has a check, **Next** stays off until the check passes, and the text under it says what is missing. The webhook step does not hold **Next**. Its last line waits for the provider's check of the URL and is ticked, with the time, once that check reaches Margince.
+Each step says what to do and shows what Margince checked. Where a step has a check, **Next** stays off until the check passes, and the text under it says what is missing. The webhook step does not hold **Next**. Its last line waits for a check of the URL and is ticked, with the time, once that check reaches Margince.
 
 - **Telegram bot**: paste the BotFather token, then Telegram is asked whether the bot can read messages.
 - **Telegram Business**: the company bot must be connected, read messages and allow Business Mode, and a team must exist. Then the owner follows the numbered steps in Telegram, and **Copy** beside the bot name copies the name they enter. You approve the account with the team that reads it. Until you approve it, Margince keeps none of its messages. For a first approval, the dialog says before you confirm that the account starts **Held**. An account linked again keeps its earlier team and who reads it.
@@ -27,7 +27,7 @@ The last step asks you to send a test message and waits for it. Once Margince ha
 
 **Connect with Meta** leaves Margince for the Meta login. When you come back, the steps open again on the **WhatsApp Business** card, where you pick the number. They then skip the webhook step and go on to the test message.
 
-The page address keeps your place in the steps, so they open where they were when you load the page again. If you close them before **Done**, choose **Add customer channel** again. The steps open at the next step for the account you connected, such as the webhook values. Another channel starts at its first step.
+For every channel, the page address keeps your place in the steps, so they open where they were when you load the page again. If you close them before **Done**, choose **Add customer channel** again. The steps open at the next step for the account you connected or picked, such as the webhook values. If that account or the bot is gone, they go back to the step that sets it up. Another channel starts at its first step.
 Also called: add customer channel, set up a customer chat, connect a messaging account.
 
 ### How do I connect WhatsApp with Meta?
@@ -65,7 +65,7 @@ Also called: connect a company number, WhatsApp Coexistence.
 To connect a Zalo OA, choose **Add customer channel**, then **Zalo Official Account**. On a **Zalo Official Account** card with no OA yet, **Set up** on the **Official Account** row opens the same steps. The steps follow the order Zalo sets:
 
 1. **Zalo app**: create an app in **Zalo for Developers** and link the OA. Copy the App ID and app secret key. Add the domain Margince shows under **Domain verification**. Zalo gives a DNS record, a file or a tag. Whoever runs Margince adds it, then you confirm it in Zalo.
-2. **Webhook**: save the webhook URL on the app's **Webhook** page and turn on the events. Zalo then shows the OA secret key. Once the check from Zalo reaches Margince, the step shows a ticked line with its time.
+2. **Webhook**: save the webhook URL on the app's **Webhook** page and turn on the events. Zalo then shows the OA secret key. Saving the URL sends a check. Once a check of the URL reaches Margince, the step shows a ticked line with its time.
 3. **Connect**: in **API Explorer**, choose **Version 4** and **OA Access Token**, pick the OA and allow access. The OA administrator must allow it. Then choose **Enter values**, enter the values and pick the reader team.
 
 Margince checks the tokens with Zalo before it saves them. In **Add customer channel**, one ticked line shows that Zalo accepted the tokens. A second names the OA they open, as Zalo shows it, or gives its OA ID when Zalo shows no name. Check that it is the right one.

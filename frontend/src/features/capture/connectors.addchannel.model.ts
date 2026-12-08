@@ -48,6 +48,21 @@ export const CHANNEL_STEPS: Readonly<
   zalo: ["app", "webhook", "connect", "message"],
 };
 
+/** The step that makes or picks the account the later steps work on. A later
+ *  step whose account is missing or gone goes back to it. */
+export const ACCOUNT_STEP: Readonly<Record<CustomerChannel, StepId>> = {
+  bot: "token",
+  account: "owner",
+  whatsapp: "connect",
+  zalo: "connect",
+};
+
+/** Whether `step` comes after the step that names the account. */
+export function needsAccount(channel: CustomerChannel, step: StepId): boolean {
+  const steps = CHANNEL_STEPS[channel];
+  return steps.indexOf(step) > steps.indexOf(ACCOUNT_STEP[channel]);
+}
+
 /** How a business account was connected: `meta` is Embedded Signup. */
 export type ConnectedVia = "meta";
 
@@ -60,7 +75,7 @@ export function skippedSteps(
   return channel === "whatsapp" && via === "meta" ? ["webhook"] : [];
 }
 
-/** The first step after `channel`'s connect that the account still needs. */
+/** The first step after `channel`'s account step that the account still needs. */
 export function stepAfterConnect(
   channel: CustomerChannel,
   via: ConnectedVia | undefined,
@@ -68,7 +83,7 @@ export function stepAfterConnect(
   const steps = CHANNEL_STEPS[channel];
   const skipped = skippedSteps(channel, via);
   const after = steps
-    .slice(steps.indexOf("connect") + 1)
+    .slice(steps.indexOf(ACCOUNT_STEP[channel]) + 1)
     .find((step) => !skipped.includes(step));
   return after ?? "message";
 }

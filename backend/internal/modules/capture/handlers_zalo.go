@@ -88,11 +88,17 @@ func (h ZaloEventHandlers) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.R
 		h.gate.fail(w, r, err)
 		return
 	}
-	// Accepted unsigned, the request was Zalo's registration sample.
-	if unsigned {
+	if unsigned && isZaloRegistrationSample(body) {
 		h.checks.mark(r.Context(), zaloReachedKey)
 	}
 	httperr.WriteJSON(w, http.StatusOK, receipt)
+}
+
+// isZaloRegistrationSample is the sample Zalo sends unsigned when the URL is
+// saved; any other unsigned body is not a check of the URL.
+func isZaloRegistrationSample(body []byte) bool {
+	ev, err := zalo.Decode(body)
+	return err == nil && ev.IsRegistrationTest()
 }
 
 func isEmptyZaloProbe(body []byte) bool {

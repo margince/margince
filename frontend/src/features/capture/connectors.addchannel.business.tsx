@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { isTeam } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
@@ -13,12 +13,17 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { FlowPlace } from "./connectors.addchannel.address";
-import { accountArrival } from "./connectors.addchannel.model";
+import {
+  accountArrival,
+  type ConnectedVia,
+} from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
   StepActions,
   type StepNav,
   useBaseline,
+  type WebhookCheckCopy,
+  WebhookCheckLine,
 } from "./connectors.addchannel.parts";
 import {
   type BusinessProvider,
@@ -44,17 +49,17 @@ const LISTEN_MS = 5000;
  *  connect answers, such as the verify token, is kept here while it lasts. */
 export function useConnectDialog(
   provider: BusinessProvider,
-  onConnected: (id: string) => void,
+  onConnected: (id: string, via?: ConnectedVia) => void,
 ) {
   const qc = useQueryClient();
   const roster = useRoster("team", true);
   const teams = (roster.data ?? []).filter(isTeam);
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<CreatedBusinessAccount | null>(null);
-  const keep = (account: CreatedBusinessAccount) => {
+  const keep = (account: CreatedBusinessAccount, via?: ConnectedVia) => {
     setCreated(account);
     void qc.invalidateQueries({ queryKey: businessAccountsKey(provider) });
-    onConnected(account.id);
+    onConnected(account.id, via);
   };
   const dialog = open && (
     <ConnectBusinessDialog
@@ -70,27 +75,31 @@ export function useConnectDialog(
   return { roster, teams, created, keep, open: () => setOpen(true), dialog };
 }
 
-/** The account the address names, once the provider's list has it. A list
- *  read without it means the account went, and the steps start again. */
+/** The account the address names, once the provider's list has it. The one
+ *  this flow just created stays until a read names it, which may come later.
+ *  A list read without any other means it went, and `onGone` runs. */
 export function useFlowAccount(
   provider: BusinessProvider,
-  id: string | undefined,
-  listening: boolean,
+  flow: Readonly<{
+    id: string | undefined;
+    listening: boolean;
+    created: CreatedBusinessAccount | null;
+    onGone: () => void;
+  }>,
 ) {
   const list = useBusinessAccounts(provider, {
-    refetchInterval: listening ? LISTEN_MS : undefined,
+    refetchInterval: flow.listening ? LISTEN_MS : undefined,
   });
-  const row = id
-    ? list.data?.data.find((account) => account.id === id)
+  const row = flow.id
+    ? list.data?.data.find((account) => account.id === flow.id)
     : undefined;
-  return { list, row, gone: Boolean(id) && list.isSuccess && !row };
-}
-
-/** An instant a provider's check reached Margince, as the reader reads time. */
-export function useStepTime() {
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  return (instant: string) => formatDateTime(instant, locale, zone);
+  const created = flow.created?.id === flow.id ? flow.created : undefined;
+  const gone = Boolean(flow.id) && list.isSuccess && !row && !created;
+  const { onGone } = flow;
+  useEffect(() => {
+    if (gone) onGone();
+  }, [gone, onGone]);
+  return { list, row, created, id: gone ? undefined : flow.id };
 }
 
 /** Zalo's own order: the app and its domain, the webhook, which makes Zalo
@@ -101,16 +110,13 @@ export function ZaloFlow({
   nav,
 }: Readonly<{ step: number; place: FlowPlace; nav: StepNav }>) {
   const t = useT();
-  const connect = useConnectDialog("zalo-oa", (id) => nav.connected(id));
-  const { list, row, gone } = useFlowAccount(
-    "zalo-oa",
-    place.account,
-    step === 1,
-  );
-  const created =
-    connect.created?.id === place.account ? connect.created : undefined;
-  // The account just created stays until a read names it, which may come later.
-  const id = gone && !created ? undefined : place.account;
+  const connect = useConnectDialog("zalo-oa", nav.connected);
+  const { list, row, created, id } = useFlowAccount("zalo-oa", {
+    id: place.account,
+    listening: step === 1,
+    created: connect.created,
+    onGone: nav.lost,
+  });
   const webhookUrl = list.data?.webhookUrl;
   let body = null;
   if (step === 0) {
@@ -330,42 +336,23 @@ export function AccountFirstMessage({
   );
 }
 
+export const ZALO_CHECK: WebhookCheckCopy = {
+  done: "addChannel.zalo.reached",
+  doneHelp: "addChannel.zalo.reachedHelp",
+  waiting: "addChannel.zalo.waitReach",
+  waitingHelp: "addChannel.zalo.waitReachHelp",
+};
+
 /**
- * Ticked once an unsigned check reached the webhook after this step opened.
- * The URL serves every Official Account, so an older check may be another
- * setup's: only a newer one than the step's start counts.
+ * Ticked once a check reached the webhook after this step opened. The URL
+ * serves every Official Account, so an older check may be another setup's:
+ * only a newer one than the step's start counts.
  */
 function WebhookReached({
   loaded,
   reachedAt,
 }: Readonly<{ loaded: boolean; reachedAt?: string | null }>) {
   const baseline = useBaseline(loaded, () => reachedAt ?? null);
-  const fresh = baseline !== undefined && reachedAt && reachedAt !== baseline;
-  return <ZaloReachLine reachedAt={fresh ? reachedAt : undefined} />;
-}
-
-/** Whether Zalo's check reached the webhook, as one live line. */
-export function ZaloReachLine({ reachedAt }: Readonly<{ reachedAt?: string }>) {
-  const t = useT();
-  const time = useStepTime();
-  return (
-    <div aria-live="polite">
-      <Checklist label={t("addChannel.step.webhook")}>
-        {reachedAt ? (
-          <ChecklistStep
-            state="done"
-            title={t("addChannel.zalo.reached", { time: time(reachedAt) })}
-            caption={t("addChannel.zalo.reachedHelp")}
-          />
-        ) : (
-          <ChecklistStep
-            state="waiting"
-            waitingLabel={t("addChannel.listening")}
-            title={t("addChannel.zalo.waitReach")}
-            caption={t("addChannel.zalo.waitReachHelp")}
-          />
-        )}
-      </Checklist>
-    </div>
-  );
+  const fresh = baseline !== undefined && reachedAt !== baseline;
+  return <WebhookCheckLine at={fresh ? reachedAt : null} copy={ZALO_CHECK} />;
 }

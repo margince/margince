@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { components } from "../../api/schema";
 import { isTeam } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
@@ -16,8 +16,13 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
+import type { FlowPlace } from "./connectors.addchannel.address";
 import { AccountReadiness } from "./connectors.addchannel.before";
-import { accountArrival, linkChoices } from "./connectors.addchannel.model";
+import {
+  accountArrival,
+  linkChoices,
+  type StepId,
+} from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
   StepActions,
@@ -44,15 +49,18 @@ type ChannelConnection = components["schemas"]["ChannelConnection"];
  */
 export function AccountFlow({
   step,
+  place,
   nav,
-}: Readonly<{ step: number; nav: StepNav }>) {
+}: Readonly<{ step: number; place: FlowPlace; nav: StepNav }>) {
   const t = useT();
   const { query, bot } = useTelegramBot();
   const links = useBusinessConnections(Boolean(bot), LISTEN_MS);
   const roster = useRoster("team", true);
   const teams = (roster.data ?? []).filter(isTeam);
   const botForm = useBotForm();
-  const [linkId, setLinkId] = useState<string>();
+  const [picked, setPicked] = useState<string>();
+  const link = links.data?.find((candidate) => candidate.id === place.account);
+  useLostStep(step, query.isSuccess && !bot, links.isSuccess && !link, nav);
   let body = null;
   if (step === 0) {
     const before = {
@@ -72,26 +80,15 @@ export function AccountFlow({
       <OwnerLinks
         bot={bot}
         links={links}
-        picked={linkId}
-        onPick={setLinkId}
+        picked={picked ?? place.account}
+        onPick={setPicked}
         nav={nav}
       />
     );
   } else if (step === 2) {
-    body = (
-      <ApproveLink
-        link={links.data?.find((link) => link.id === linkId)}
-        teams={teams}
-        nav={nav}
-      />
-    );
+    body = <ApproveLink link={link} teams={teams} nav={nav} />;
   } else {
-    body = (
-      <LinkFirstMessage
-        link={links.data?.find((link) => link.id === linkId)}
-        nav={nav}
-      />
-    );
+    body = <LinkFirstMessage link={link} nav={nav} />;
   }
   return (
     <>
@@ -99,6 +96,24 @@ export function AccountFlow({
       {botForm.form}
     </>
   );
+}
+
+/** A step past the checks needs the bot, and the steps after the owner's
+ *  link need that link. A reload or a shared address may name either after
+ *  it went, so the step goes back to where it is made again. */
+function useLostStep(
+  step: number,
+  botGone: boolean,
+  linkGone: boolean,
+  nav: StepNav,
+) {
+  const { lost } = nav;
+  let back: StepId | undefined;
+  if (botGone && step >= 1) back = "checks";
+  else if (linkGone && step >= 2) back = "owner";
+  useEffect(() => {
+    if (back) lost(back);
+  }, [back, lost]);
 }
 
 type Team = components["schemas"]["Team"];
@@ -155,13 +170,7 @@ function OwnerLinks({
       </div>
       <ErrorLine error={links.isError && links.error} />
       <StepActions
-        nav={{
-          ...nav,
-          next: () => {
-            if (chosen) onPick(chosen.id);
-            nav.next();
-          },
-        }}
+        nav={{ ...nav, next: () => nav.next(chosen?.id) }}
         waitFor={chosen ? undefined : t("addChannel.account.linkFirst")}
       />
     </>

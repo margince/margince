@@ -25,6 +25,7 @@ var setupCheckedAt = time.Date(2026, 11, 20, 9, 30, 0, 0, time.UTC)
 type memoryMarks struct {
 	at      map[string]time.Time
 	ttl     time.Duration
+	reads   int
 	failing error
 }
 
@@ -36,8 +37,16 @@ func (m *memoryMarks) Mark(_ context.Context, key string, at time.Time, ttl time
 	return nil
 }
 
-func (m *memoryMarks) Last(_ context.Context, key string) (time.Time, error) {
-	return m.at[key], m.failing
+func (m *memoryMarks) LastOf(_ context.Context, keys []string) ([]time.Time, error) {
+	m.reads++
+	if m.failing != nil {
+		return nil, m.failing
+	}
+	moments := make([]time.Time, len(keys))
+	for i, key := range keys {
+		moments[i] = m.at[key]
+	}
+	return moments, nil
 }
 
 func checksOver(marks *memoryMarks, log *bytes.Buffer) SetupChecks {
@@ -62,6 +71,19 @@ func TestAMatchedVerificationIsAnsweredOnItsNumber(t *testing.T) {
 	}
 	if got := h.wireWhatsAppConnection(t.Context(), WhatsAppConnection{ID: other}).WebhookVerifiedAt; got != nil {
 		t.Errorf("another number answered webhookVerifiedAt %v, want none", got)
+	}
+}
+
+func TestAListOfNumbersReadsTheirMarksOnce(t *testing.T) {
+	verified, waiting := ids.NewV7(), ids.NewV7()
+	marks := &memoryMarks{at: map[string]time.Time{whatsappVerifiedKey(verified): setupCheckedAt}}
+	h := ChannelHandlers{}.WithSetupChecks(checksOver(marks, &bytes.Buffer{}))
+	wired := h.wireWhatsAppConnections(t.Context(), []WhatsAppConnection{{ID: waiting}, {ID: verified}})
+	if marks.reads != 1 {
+		t.Errorf("a list of two numbers read the marks %d times, want once", marks.reads)
+	}
+	if wired[0].WebhookVerifiedAt != nil || wired[1].WebhookVerifiedAt == nil || !wired[1].WebhookVerifiedAt.Equal(setupCheckedAt) {
+		t.Errorf("the list answered %v and %v, want none and %v", wired[0].WebhookVerifiedAt, wired[1].WebhookVerifiedAt, setupCheckedAt)
 	}
 }
 
@@ -102,14 +124,18 @@ func TestARoleWithoutAStoreAnswersNoMoment(t *testing.T) {
 	}
 }
 
-// acceptingZaloReceiver answers as the edge does for Zalo's registration sample.
+// zaloRegistrationSample is the unsigned message Zalo sends when the URL is saved.
+const zaloRegistrationSample = `{"app_id":"1111222233334444","event_name":"user_send_text","timestamp":"1764070000123",` +
+	`"sender":{"id":"5550001"},"recipient":{"id":"9990001"},"message":{"msg_id":"This is message id","text":"This is testing message"}}`
+
+// acceptingZaloReceiver answers as the edge does for an event it skips.
 type acceptingZaloReceiver struct{}
 
 func (acceptingZaloReceiver) Receive(context.Context, []byte, string) (crmcontracts.ZaloWebhookReceipt, error) {
 	return crmcontracts.ZaloWebhookReceipt{Skipped: 1}, nil
 }
 
-func TestOnlyAnUnsignedRequestTheRouteAcceptsMarksZaloReached(t *testing.T) {
+func TestOnlyZalosOwnChecksMarkTheWebhookReached(t *testing.T) {
 	for _, test := range []struct {
 		name      string
 		receiver  ZaloEventReceiver
@@ -118,7 +144,9 @@ func TestOnlyAnUnsignedRequestTheRouteAcceptsMarksZaloReached(t *testing.T) {
 		reached   bool
 	}{
 		{name: "empty probe", receiver: &rejectingZaloReceiver{}, reached: true},
-		{name: "registration sample", receiver: acceptingZaloReceiver{}, body: `{"event_name":"user_send_text"}`, reached: true},
+		{name: "registration sample", receiver: acceptingZaloReceiver{}, body: zaloRegistrationSample, reached: true},
+		{name: "unsigned body the receiver skipped", receiver: acceptingZaloReceiver{}, body: `{"event_name":"user_send_text"}`},
+		{name: "registration sample refused", receiver: &rejectingZaloReceiver{}, body: zaloRegistrationSample},
 		{name: "unsigned event refused", receiver: &rejectingZaloReceiver{}, body: `{"event_name":"user_send_text"}`},
 		{name: "signed event", receiver: acceptingZaloReceiver{}, body: `{"event_name":"user_send_text"}`, signature: "mac=1"},
 	} {

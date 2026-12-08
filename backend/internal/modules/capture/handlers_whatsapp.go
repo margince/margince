@@ -151,11 +151,7 @@ func (h ChannelHandlers) ListWhatsAppConnections(w http.ResponseWriter, r *http.
 		writeChannelErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.WhatsAppConnection, 0, len(conns))
-	for _, c := range conns {
-		data = append(data, h.wireWhatsAppConnection(r.Context(), c))
-	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppConnectionListResponse{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppConnectionListResponse{Data: h.wireWhatsAppConnections(r.Context(), conns)})
 }
 
 // DisconnectWhatsAppConnection withdraws a number and destroys its secrets.
@@ -171,11 +167,29 @@ func (h ChannelHandlers) DisconnectWhatsAppConnection(w http.ResponseWriter, r *
 }
 
 func (h ChannelHandlers) wireWhatsAppConnection(ctx context.Context, c WhatsAppConnection) crmcontracts.WhatsAppConnection {
+	return h.wireWhatsAppConnections(ctx, []WhatsAppConnection{c})[0]
+}
+
+// wireWhatsAppConnections reads every number's setup mark in one round trip.
+func (h ChannelHandlers) wireWhatsAppConnections(ctx context.Context, conns []WhatsAppConnection) []crmcontracts.WhatsAppConnection {
+	keys := make([]string, len(conns))
+	for i, c := range conns {
+		keys[i] = whatsappVerifiedKey(c.ID)
+	}
+	verified := h.setup.lastOf(ctx, keys)
+	wired := make([]crmcontracts.WhatsAppConnection, len(conns))
+	for i, c := range conns {
+		wired[i] = h.wireWhatsAppNumber(c, verified[i])
+	}
+	return wired
+}
+
+func (h ChannelHandlers) wireWhatsAppNumber(c WhatsAppConnection, verifiedAt *time.Time) crmcontracts.WhatsAppConnection {
 	return crmcontracts.WhatsAppConnection{
 		Id:             openapi_types.UUID(c.ID),
 		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
 		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt,
-		WebhookVerifiedAt:  h.setup.last(ctx, whatsappVerifiedKey(c.ID)),
+		WebhookVerifiedAt:  verifiedAt,
 		WabaId:             c.WABAID,
 		PhoneNumberId:      c.PhoneNumberID,
 		DisplayPhoneNumber: c.DisplayPhone,

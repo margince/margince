@@ -29,9 +29,11 @@ import {
 } from "./connectors.addchannel.address";
 import { ZaloFlow } from "./connectors.addchannel.business";
 import {
+  ACCOUNT_STEP,
   CHANNEL_STEPS,
   CUSTOMER_CHANNELS,
   type CustomerChannel,
+  needsAccount,
   STEP_TITLES,
   type StepId,
   skippedSteps,
@@ -207,13 +209,24 @@ export function AddChannelDialog({
       const previous = walk(-1);
       flow.move(previous ? { step: previous } : { choose: null });
     },
-    next: () => {
+    next: (account) => {
       const following = walk(1);
-      if (following) flow.move({ step: following });
+      if (following) flow.move({ step: following, account });
     },
     connected: (account, via) => {
-      const onward = via && channel && stepAfterConnect(channel, via);
-      flow.move({ step: onward || (place.step ?? "connect"), account, via });
+      if (!channel) return;
+      // A connect made where a later step waited goes on, as one via Meta does.
+      const here = place.step ?? ACCOUNT_STEP[channel];
+      const onward = via !== undefined || needsAccount(channel, here);
+      const at = onward
+        ? stepAfterConnect(channel, via)
+        : ACCOUNT_STEP[channel];
+      flow.move({ step: at, account, via });
+    },
+    lost: (to) => {
+      if (channel) {
+        flow.move({ step: to ?? ACCOUNT_STEP[channel], account: null });
+      }
     },
     done: (proved) => {
       if (channel && proved) {
@@ -248,7 +261,7 @@ export function AddChannelDialog({
       <div className="form-stack">
         {Flow ? (
           <>
-            <StepTrail steps={steps} step={step} skipped={skipped} />
+            <StepTrail steps={steps} step={step} />
             <Flow step={step} place={place} nav={nav} />
           </>
         ) : (
@@ -264,17 +277,12 @@ export function AddChannelDialog({
   );
 }
 
-/** Where the reader is. A trail, not a control: Back and Next walk it. */
+/** Where the reader is. A trail, not a control: Back and Next walk it. A
+ *  step the account had no need of is done once the flow is past it. */
 function StepTrail({
   steps,
   step,
-  skipped,
-}: Readonly<{
-  steps: readonly StepId[];
-  step: number;
-  /** Steps this account has no need of, done once the flow is past them. */
-  skipped: readonly StepId[];
-}>) {
+}: Readonly<{ steps: readonly StepId[]; step: number }>) {
   const t = useT();
   return (
     <Checklist variant="inline" label={t("addChannel.progress")}>
@@ -282,7 +290,6 @@ function StepTrail({
         let state: "done" | "current" | "open" = "open";
         if (index < step) state = "done";
         else if (index === step) state = "current";
-        else if (skipped.includes(id)) state = "done";
         return (
           <ChecklistStep key={id} state={state} title={t(STEP_TITLES[id])} />
         );

@@ -1,23 +1,28 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { hashWithParams } from "../../lib/urlstate";
 import { AddChannelDialog } from "./connectors.addchannel";
 import { useFlowAddress } from "./connectors.addchannel.address";
 import {
+  bot,
   button,
   CHANNELS_PAGE,
+  connectInDialog,
   copy,
   type FakeServer,
   fakeServer,
   findButton,
   metaNumber,
   mountWith,
+  nextButton,
+  pendingLink,
   updateAccount,
   WEBHOOK,
+  WHATSAPP_FIELDS,
 } from "./connectors.addchannel.testkit";
 
 afterEach(() => {
@@ -119,7 +124,8 @@ describe("a flow the address names", () => {
   });
 
   it("resumes a number Meta connected on its test message, past the webhook", async () => {
-    const { user } = mountAt(fakeServer({ whatsapp: [number] }), {
+    const server = fakeServer({ whatsapp: [number] });
+    const { user } = mountAt(server, {
       ...ON_WEBHOOK,
       add_step: "message",
       add_via: "meta",
@@ -134,18 +140,107 @@ describe("a flow the address names", () => {
     expect(trailState(en["addChannel.step.webhook"])).toBe("done");
     await user.click(button("addChannel.back"));
     expect(trailState(en["addChannel.step.connect"])).toBe("current");
+    // The trail marks a step the number had no need of only once it is past.
+    expect(trailState(en["addChannel.step.webhook"])).toBe("open");
     expect(
       screen.queryByRole("textbox", {
         name: en["connectors.business.callbackUrl"],
       }),
     ).not.toBeInTheDocument();
+    // Asking Meta again can subscribe the app, so it waits for the press.
+    const checkAgain = await findButton("connectors.whatsapp.checkAgain");
+    expect(server.writes).toEqual([]);
+    expect(nextButton()).toBeEnabled();
+    await user.click(checkAgain);
+    await waitFor(() =>
+      expect(server.writes).toEqual([
+        "POST /channel-connections/whatsapp/wa-1/setup",
+      ]),
+    );
   });
 
-  it("starts the connect again when the number it names is gone", async () => {
-    mountAt(fakeServer({ meta: { configured: true, config_id: "cfg" } }), {
+  it("starts the connect again when the number it names is gone, and a number entered by hand gets the webhook", async () => {
+    const server = fakeServer();
+    const { user } = mountAt(server, {
       ...ON_WEBHOOK,
+      add_step: "message",
+      add_via: "meta",
     });
-    expect(await findButton("connectors.whatsapp.signup")).toBeVisible();
+    await user.click(await findButton("addChannel.whatsapp.manual"));
+    expect(trailState(en["addChannel.step.connect"])).toBe("current");
+    expect(globalThis.location.hash).toContain("add_step=connect");
+    expect(globalThis.location.hash).not.toMatch(/add_account|add_via/);
+    await connectInDialog(
+      user,
+      WHATSAPP_FIELDS,
+      "connectors.whatsapp.verifyAndConnect",
+    );
+    await user.click(await findButton("connectors.whatsapp.checkAgain"));
+    await user.click(nextButton());
+    expect(
+      await screen.findByRole("textbox", {
+        name: en["connectors.business.callbackUrl"],
+      }),
+    ).toHaveTextContent(`${WEBHOOK}/whatsapp`);
+    expect(trailState(en["addChannel.step.webhook"])).toBe("current");
+    expect(globalThis.location.hash).toContain("add_account=wa-new");
+    expect(globalThis.location.hash).not.toContain("add_via");
+  });
+});
+
+describe("a Telegram flow the address names", () => {
+  const ON_APPROVE = {
+    add_from: "button",
+    add_channel: "account",
+    add_step: "approve",
+    add_account: pendingLink.id,
+  };
+
+  it("opens a reload on the approval of the link it picked", async () => {
+    mountAt(fakeServer({ bots: [bot], links: [pendingLink] }), ON_APPROVE);
+    expect(await findButton("connectors.tgbiz.approve")).toBeVisible();
+    expect(trailState(en["addChannel.step.approve"])).toBe("current");
+  });
+
+  it("opens a reload on the test message of the approved link", async () => {
+    const approved = { ...pendingLink, status: "connected" as const };
+    mountAt(fakeServer({ bots: [bot], links: [approved] }), {
+      ...ON_APPROVE,
+      add_step: "message",
+    });
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.send", { owner: pendingLink.ownerLabel }),
+      ),
+    ).toBeVisible();
+  });
+
+  it("goes back to the owner's link when the link it names went", async () => {
+    mountAt(fakeServer({ bots: [bot], links: [pendingLink] }), {
+      ...ON_APPROVE,
+      add_account: "a-link-that-went",
+    });
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.linkReceived", {
+          owner: pendingLink.ownerLabel,
+        }),
+      ),
+    ).toBeVisible();
+    expect(trailState(en["addChannel.step.ownerLinks"])).toBe("current");
+    expect(globalThis.location.hash).not.toContain("add_account");
+  });
+
+  it("goes back to the token when the bot a later step names is gone", async () => {
+    mountAt(fakeServer({ bots: [] }), {
+      add_from: "button",
+      add_channel: "bot",
+      add_step: "checks",
+      add_account: bot.id,
+    });
+    expect(await findButton("addChannel.bot.paste")).toBeVisible();
+    expect(trailState(en["addChannel.step.token"])).toBe("current");
+    expect(nextButton()).toBeDisabled();
   });
 });
 
@@ -164,7 +259,9 @@ describe("Zalo's webhook check", () => {
     expect(screen.getByText(en["addChannel.zalo.waitReach"])).toBeVisible();
     server.zaloReachedAt = "2026-03-04T09:30:00Z";
     await poll();
-    expect(await screen.findByText(/^Zalo reached the webhook /)).toBeVisible();
+    expect(
+      await screen.findByText(/^A check reached the webhook URL on /),
+    ).toBeVisible();
   });
 
   it("waits while no check has reached it at all", async () => {
@@ -172,6 +269,8 @@ describe("Zalo's webhook check", () => {
     expect(await screen.findByText(`${WEBHOOK}/zalo-oa`)).toBeVisible();
     await poll();
     expect(screen.getByText(en["addChannel.zalo.waitReach"])).toBeVisible();
-    expect(screen.queryByText(/^Zalo reached the webhook /)).toBeNull();
+    expect(
+      screen.queryByText(/^A check reached the webhook URL on /),
+    ).toBeNull();
   });
 });

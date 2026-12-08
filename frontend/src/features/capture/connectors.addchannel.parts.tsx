@@ -7,16 +7,25 @@ import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { Arrival, ConnectedVia } from "./connectors.addchannel.model";
+import type {
+  Arrival,
+  ConnectedVia,
+  StepId,
+} from "./connectors.addchannel.model";
 
 /** How a step moves the flow: one back, one on, and the way out at the end. */
 export type StepNav = Readonly<{
   back: () => void;
-  next: () => void;
+  /** `account` is the one this step picked, kept for the steps after it. */
+  next: (account?: string) => void;
   /** Keeps the account a connect made. One connected `via` Meta goes on to
    *  its next step at once; one entered by hand shows what the connect proved. */
   connected: (account: string, via?: ConnectedVia) => void;
+  /** What a step works on is gone: back to `to`, or to the step that makes
+   *  the account, with the account forgotten. */
+  lost: (to?: StepId) => void;
   /** `proved` says the step saw the test message filed. */
   done: (proved: boolean) => void;
   last: boolean;
@@ -37,7 +46,7 @@ export function StepActions({
         <Button
           variant="primary"
           reason={waitFor}
-          onClick={nav.last ? () => nav.done(!unproved) : nav.next}
+          onClick={nav.last ? () => nav.done(!unproved) : () => nav.next()}
         >
           {t(nav.last ? "addChannel.done" : "addChannel.next")}
         </Button>
@@ -127,6 +136,45 @@ export function ArrivalSteps({
             state="current"
             title={t("addChannel.notFiled", { time: at })}
             caption={failure}
+          />
+        )}
+      </Checklist>
+    </div>
+  );
+}
+
+/** The words of one provider's webhook check, done and waiting. */
+export type WebhookCheckCopy = Readonly<{
+  done: MessageKey;
+  doneHelp: MessageKey;
+  waiting: MessageKey;
+  waitingHelp: MessageKey;
+}>;
+
+/** Whether a check of the webhook URL reached Margince, as one live line:
+ *  ticked with its time, or waiting for it. */
+export function WebhookCheckLine({
+  at,
+  copy,
+}: Readonly<{ at?: string | null; copy: WebhookCheckCopy }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  return (
+    <div aria-live="polite">
+      <Checklist label={t("addChannel.step.webhook")}>
+        {at ? (
+          <ChecklistStep
+            state="done"
+            title={t(copy.done, { time: formatDateTime(at, locale, zone) })}
+            caption={t(copy.doneHelp)}
+          />
+        ) : (
+          <ChecklistStep
+            state="waiting"
+            waitingLabel={t("addChannel.listening")}
+            title={t(copy.waiting)}
+            caption={t(copy.waitingHelp)}
           />
         )}
       </Checklist>

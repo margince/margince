@@ -9,10 +9,12 @@ import {
   useUrlParams,
 } from "../../lib/urlstate";
 import {
+  ACCOUNT_STEP,
   CHANNEL_STEPS,
   type ConnectedVia,
   CUSTOMER_CHANNELS,
   type CustomerChannel,
+  needsAccount,
   type StepId,
   stepAfterConnect,
 } from "./connectors.addchannel.model";
@@ -82,20 +84,26 @@ function withoutSignup(params: UrlParams): Map<string, string> {
 
 /** The open flow the address names, or undefined while it is closed. Meta's
  *  return names no flow, so it opens WhatsApp's connect step on its card. A
- *  channel without a step of its own is the choice. */
+ *  channel without a step of its own is the choice, and a step that needs an
+ *  account the address does not name is the step that makes one. */
 export function readPlace(params: UrlParams): FlowPlace | undefined {
   const signup = oneOf(SIGNUP_OUTCOMES, params.get(SIGNUP_DIAL));
   const from = oneOf(FLOW_OPENERS, params.get(FLOW_DIALS.from));
   if (!from && signup) return { ...META_RETURN, signup };
   if (!from) return undefined;
   const channel = oneOf(CUSTOMER_CHANNELS, params.get(FLOW_DIALS.channel));
-  const step =
+  const named =
     channel && oneOf(CHANNEL_STEPS[channel], params.get(FLOW_DIALS.step));
+  const account = params.get(FLOW_DIALS.account);
+  const step =
+    named && !account && needsAccount(channel, named)
+      ? ACCOUNT_STEP[channel]
+      : named;
   return {
     from,
     ...(step ? { channel, step } : {}),
-    account: params.get(FLOW_DIALS.account),
-    via: oneOf(["meta"], params.get(FLOW_DIALS.via)),
+    account,
+    via: account ? oneOf(["meta"], params.get(FLOW_DIALS.via)) : undefined,
     signup,
   };
 }
@@ -141,10 +149,11 @@ export function openedAt(
 }
 
 /** The flow on another step, or back on the choice. The choice keeps a
- *  connected account, so choosing its channel again resumes it. */
+ *  connected account, so choosing its channel again resumes it. A move that
+ *  names an account names how it was connected too; `null` forgets both. */
 export type FlowMove =
   | Readonly<{ choose: CustomerChannel | null }>
-  | Readonly<{ step: StepId; account?: string; via?: ConnectedVia }>;
+  | Readonly<{ step: StepId; account?: string | null; via?: ConnectedVia }>;
 
 export function movedTo(params: UrlParams, move: FlowMove): UrlParams {
   const next = withoutSignup(params);
@@ -154,8 +163,11 @@ export function movedTo(params: UrlParams, move: FlowMove): UrlParams {
     return next;
   }
   next.set(FLOW_DIALS.step, move.step);
+  if (move.account === undefined) return next;
+  next.delete(FLOW_DIALS.account);
+  next.delete(FLOW_DIALS.via);
   if (move.account) next.set(FLOW_DIALS.account, move.account);
-  if (move.via) next.set(FLOW_DIALS.via, move.via);
+  if (move.account && move.via) next.set(FLOW_DIALS.via, move.via);
   return next;
 }
 

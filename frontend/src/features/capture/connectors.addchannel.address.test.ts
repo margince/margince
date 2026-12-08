@@ -44,6 +44,26 @@ describe("the flow's place in the address", () => {
     expect(readPlace(address({ [SIGNUP_DIAL]: "elsewhere" }))).toBeUndefined();
   });
 
+  it("opens a step that needs an account the address does not name on the step that makes one", () => {
+    expect(
+      readPlace(
+        address({
+          add_from: "button",
+          add_channel: "account",
+          add_step: "message",
+          add_via: "meta",
+        }),
+      ),
+    ).toEqual({
+      from: "button",
+      channel: "account",
+      step: "owner",
+      account: undefined,
+      via: undefined,
+      signup: undefined,
+    });
+  });
+
   it("ignores a via it does not know", () => {
     const place = readPlace(
       address({
@@ -137,6 +157,51 @@ describe("moving through the flow", () => {
       add_account: "wa-1",
       add_via: "meta",
     });
+  });
+
+  it("replaces the account and drops how the earlier one was connected", () => {
+    const moved = movedTo(
+      address({
+        add_from: "button",
+        add_channel: "whatsapp",
+        add_step: "connect",
+        add_account: "wa-1",
+        add_via: "meta",
+      }),
+      { step: "webhook", account: "wa-2" },
+    );
+    expect(dialsOf(moved)).toEqual({
+      add_from: "button",
+      add_channel: "whatsapp",
+      add_step: "webhook",
+      add_account: "wa-2",
+    });
+  });
+
+  it("forgets the account and its via when the account went", () => {
+    const moved = movedTo(
+      address({
+        add_from: "button",
+        add_channel: "whatsapp",
+        add_step: "message",
+        add_account: "wa-1",
+        add_via: "meta",
+      }),
+      { step: "connect", account: null },
+    );
+    expect(dialsOf(moved)).toEqual({
+      add_from: "button",
+      add_channel: "whatsapp",
+      add_step: "connect",
+    });
+  });
+
+  it("keeps the account on a move that names none", () => {
+    const moved = movedTo(
+      address({ add_from: "button", add_channel: "zalo", add_account: "oa-1" }),
+      { step: "message" },
+    );
+    expect(moved.get(FLOW_DIALS.account)).toBe("oa-1");
   });
 
   it("keeps the flow Meta's return opened once it moves on", () => {

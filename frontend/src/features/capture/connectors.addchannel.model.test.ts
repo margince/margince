@@ -7,6 +7,7 @@ import {
   CHANNEL_STEPS,
   CUSTOMER_CHANNELS,
   linkChoices,
+  needsAccount,
   pendingLinks,
   settledAnswer,
   skippedSteps,
@@ -40,6 +41,22 @@ describe("the step after a connect", () => {
 
   it("is the test message for Zalo, whose webhook comes before the connect", () => {
     expect(stepAfterConnect("zalo", undefined)).toBe("message");
+  });
+
+  it("follows the step that picks a Telegram account or connects the bot", () => {
+    expect(stepAfterConnect("account", undefined)).toBe("approve");
+    expect(stepAfterConnect("bot", undefined)).toBe("checks");
+  });
+});
+
+describe("the steps that need an account", () => {
+  it("are the ones after the step that names it", () => {
+    expect(needsAccount("zalo", "webhook")).toBe(false);
+    expect(needsAccount("zalo", "connect")).toBe(false);
+    expect(needsAccount("zalo", "message")).toBe(true);
+    expect(needsAccount("account", "owner")).toBe(false);
+    expect(needsAccount("account", "approve")).toBe(true);
+    expect(needsAccount("bot", "checks")).toBe(true);
   });
 });
 

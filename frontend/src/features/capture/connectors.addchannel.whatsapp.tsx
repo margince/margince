@@ -14,10 +14,13 @@ import {
   AccountFirstMessage,
   useConnectDialog,
   useFlowAccount,
-  useStepTime,
 } from "./connectors.addchannel.business";
-import { settledAnswer } from "./connectors.addchannel.model";
-import { StepActions, type StepNav } from "./connectors.addchannel.parts";
+import {
+  StepActions,
+  type StepNav,
+  type WebhookCheckCopy,
+  WebhookCheckLine,
+} from "./connectors.addchannel.parts";
 import {
   checkWhatsAppSetup,
   type WhatsAppSetup,
@@ -149,12 +152,13 @@ export function WhatsAppFlow({
   nav,
 }: Readonly<{ step: number; place: FlowPlace; nav: StepNav }>) {
   const t = useT();
-  const connect = useConnectDialog("whatsapp", (id) => nav.connected(id));
-  const { row, gone } = useFlowAccount("whatsapp", place.account, step === 1);
-  const created =
-    connect.created?.id === place.account ? connect.created : undefined;
-  // The account just created stays until a read names it, which may come later.
-  const id = gone && !created ? undefined : place.account;
+  const connect = useConnectDialog("whatsapp", nav.connected);
+  const { row, created, id } = useFlowAccount("whatsapp", {
+    id: place.account,
+    listening: step === 1,
+    created: connect.created,
+    onGone: nav.lost,
+  });
   let body = null;
   if (step === 0 && id) {
     body = <WhatsAppConfirmed id={id} setup={created?.setup} nav={nav} />;
@@ -164,10 +168,7 @@ export function WhatsAppFlow({
         {place.signup === "ready" ? (
           <SignupNumberPicker
             teams={connect.teams}
-            onConnected={(account) => {
-              connect.keep(account);
-              nav.connected(account.id, "meta");
-            }}
+            onConnected={(account) => connect.keep(account, "meta")}
           />
         ) : (
           <>
@@ -273,46 +274,23 @@ function WhatsAppWebhook({
         verifyToken={verifyToken ?? reveal.verifyToken}
         revealToken={reveal.revealToken}
       />
-      <WebhookVerified verifiedAt={verifiedAt} />
+      {/* The token is the number's own, so any check on record is this setup's. */}
+      <WebhookCheckLine at={verifiedAt} copy={WHATSAPP_CHECK} />
       {reveal.error && <ErrorLine>{reveal.error}</ErrorLine>}
     </>
   );
 }
 
-/** Ticked once Meta checked the Callback URL with this number's token. The
- *  token is the number's own, so any check on record is this setup's. */
-export function WebhookVerified({
-  verifiedAt,
-}: Readonly<{ verifiedAt?: string | null }>) {
-  const t = useT();
-  const time = useStepTime();
-  return (
-    <div aria-live="polite">
-      <Checklist label={t("addChannel.step.webhook")}>
-        {verifiedAt ? (
-          <ChecklistStep
-            state="done"
-            title={t("addChannel.whatsapp.verified", {
-              time: time(verifiedAt),
-            })}
-            caption={t("addChannel.whatsapp.verifiedHelp")}
-          />
-        ) : (
-          <ChecklistStep
-            state="waiting"
-            waitingLabel={t("addChannel.listening")}
-            title={t("addChannel.whatsapp.waitVerify")}
-            caption={t("addChannel.whatsapp.waitVerifyHelp")}
-          />
-        )}
-      </Checklist>
-    </div>
-  );
-}
+export const WHATSAPP_CHECK: WebhookCheckCopy = {
+  done: "addChannel.whatsapp.verified",
+  doneHelp: "addChannel.whatsapp.verifiedHelp",
+  waiting: "addChannel.whatsapp.waitVerify",
+  waitingHelp: "addChannel.whatsapp.waitVerifyHelp",
+};
 
 /** What Meta confirmed on connect, and the existing setup check to ask again.
- *  The way on holds while a check runs or after one failed. After a reload
- *  the connect's answer is gone, so the check asks Meta at once. */
+ *  The way on holds while a check runs or after one failed. The check can
+ *  subscribe the app on Meta, so after a reload it waits for the press. */
 function WhatsAppConfirmed({
   id,
   setup,
@@ -323,6 +301,7 @@ function WhatsAppConfirmed({
     queryKey: ["whatsapp-setup", id],
     queryFn: () => checkWhatsAppSetup(id),
     initialData: setup,
+    enabled: false,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
     retry: false,
@@ -345,7 +324,11 @@ function WhatsAppConfirmed({
       </div>
       <StepActions
         nav={nav}
-        waitFor={settledAnswer(check) ? undefined : t("addChannel.fixFirst")}
+        waitFor={
+          check.isFetching || check.isError
+            ? t("addChannel.fixFirst")
+            : undefined
+        }
       />
     </>
   );

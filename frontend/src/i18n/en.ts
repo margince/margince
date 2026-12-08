@@ -14431,13 +14431,13 @@ export const en = {
   "addChannel.whatsapp.connectFirst": "Connect a number first",
   "addChannel.whatsapp.send":
     "From another phone, send a WhatsApp message to {number}.",
-  "addChannel.whatsapp.verified": "Meta verified the Callback URL {time}",
+  "addChannel.whatsapp.verified": "Meta verified the Callback URL on {time}",
   "addChannel.whatsapp.verifiedHelp":
     "The verify token matched, so Meta can send this number’s messages to Margince.",
   "addChannel.whatsapp.waitVerify":
     "Waiting for Meta to verify the Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
-    "Click Verify and save in Meta. Meta’s check reaches Margince within seconds.",
+    "Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
   "addChannel.whatsapp.signupDone": "{number} is connected with Meta",
   "addChannel.whatsapp.signupDoneHelp":
     "Meta verified the Callback URL when it subscribed the number, so there is no webhook to paste.",
@@ -14473,9 +14473,10 @@ export const en = {
     "The tokens open this account, so check that it is the one you are connecting.",
   "addChannel.zalo.connectFirst": "Enter the values first",
   "addChannel.zalo.send": "From a personal Zalo account, write to {name}.",
-  "addChannel.zalo.reached": "Zalo reached the webhook {time}",
-  "addChannel.zalo.reachedHelp": "Margince answered Zalo’s check of the URL.",
-  "addChannel.zalo.waitReach": "Waiting for Zalo to reach the webhook",
+  "addChannel.zalo.reached": "A check reached the webhook URL on {time}",
+  "addChannel.zalo.reachedHelp":
+    "Margince answered a check of the URL. Zalo sends one when the URL is saved.",
+  "addChannel.zalo.waitReach": "Waiting for a check of the webhook URL",
   "addChannel.zalo.waitReachHelp":
     "Save the URL in Zalo. Zalo checks it, and Margince answers.",
 
