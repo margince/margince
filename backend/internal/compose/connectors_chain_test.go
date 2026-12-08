@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -252,7 +251,7 @@ func TestTheImportAskedForAtConnectStartsOnlyUnderTheCap(t *testing.T) {
 			if began := len(tc.engine.begun) == 1; began != tc.started {
 				t.Fatalf("began %d times, want started=%v", len(tc.engine.begun), tc.started)
 			}
-			if tc.started && !reflect.DeepEqual(tc.engine.begun[0], tc.engine.estimate) {
+			if tc.started && (tc.engine.begun[0].Messages != tc.engine.estimate.Messages || tc.engine.begun[0].Floor != tc.engine.estimate.Floor) {
 				t.Errorf("began with estimate %+v, want the one the callback took %+v", tc.engine.begun[0], tc.engine.estimate)
 			}
 		})
