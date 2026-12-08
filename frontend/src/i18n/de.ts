@@ -2276,6 +2276,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.changeTime": "Zeit ändern",
   "scheduling.confirmAt": "{day}, {time} bestätigen",
   "scheduling.suggestedTimes": "Vorgeschlagene Zeiten",
+  "book.dayMorning": "Vormittag",
+  "book.dayAfternoon": "Nachmittag",
+  "book.dayEvening": "Abend",
   "book.noTimesDay":
     "An diesem Tag sind keine Zeiten frei. Wählen Sie einen anderen Tag.",
   "book.noTimesMonth":
