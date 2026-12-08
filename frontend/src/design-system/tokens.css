@@ -791,6 +791,13 @@
      a reading order made briefly visible, not a sequence anyone waits through —
      six blocks are all moving within a fifth of a second. */
   --stagger-enter: 40ms;
+  /* A line drawn across a card: the Focus card's edge growing from its centre,
+     its timeline's axis left to right. Longer than a move because it crosses
+     the card's whole width, and a line across it in 200ms reads as a flash. */
+  --dur-draw: 400ms;
+  /* One cycle of a skeleton's sheen: a slow pass over the first two thirds,
+     then a rest, so a long read is never a strobe. */
+  --dur-sheen: 2400ms;
 
   /* Deceleration, for anything that ARRIVES and settles — it leaves fast and
      lands slow, which is what makes a panel read as coming to rest rather than

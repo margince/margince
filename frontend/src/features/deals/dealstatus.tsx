@@ -7,6 +7,7 @@ import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import {
   FocusCard,
+  FocusCardSkeleton,
   type FocusEvidence,
   type FocusMore,
   type FocusStep,
@@ -101,9 +102,9 @@ export type DealMoveFocus = Readonly<{
 
 /**
  * The deal's reading as a Focus card: its call and the move the card names.
- * The card is drawn in every state of the read, because what it keeps behind
- * Details is how the deal is moved. While the read is pending or unreadable
- * its status says so in its own words.
+ * The record page holds the card's place with its skeleton while the read is
+ * pending, so no call shows before the real one; an unreadable read says so
+ * in the card's own words.
  */
 export function DealStatusCardPanel({
   deal,
@@ -152,10 +153,15 @@ export function DealStatusCardPanel({
         t,
         status.isSuccess ? t("deal360.unreadable") : undefined,
       );
+  const focus = status.isPending ? (
+    <FocusCardSkeleton />
+  ) : (
+    renderFocus?.(head, move)
+  );
   return (
     <>
       {renderFocus ? (
-        renderFocus(head, move)
+        focus
       ) : (
         <CallAndMove head={head} move={move} more={more} />
       )}

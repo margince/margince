@@ -13,9 +13,15 @@ import {
   type OccurredPrecision,
 } from "../format/activitywhen";
 import { useLocale, usePlural, useT } from "../i18n";
+import {
+  TimelineHeadBones,
+  TimelineStageBones,
+  useBonesSheen,
+} from "./focuscard.skeleton";
 import { Panel, PanelBody } from "./panel";
 import type { ReadingTone } from "./readingtone";
 import { Axis } from "./standingtimeline.axis";
+import { useTimelineBuild } from "./standingtimeline.build";
 import {
   axisOf,
   axisPct,
@@ -44,6 +50,7 @@ import {
 } from "./standingtimeline.zoombar";
 import type { TIMELINE_ICON } from "./timelineentry";
 import "./standingtimeline.css";
+import "./standingtimeline.motion.css";
 
 /**
  * What a marker says. `done` happened, `late` was owed and slipped, and
@@ -153,7 +160,8 @@ export function StandingTimeline({
   // Logged items and messages to draw as chips, those inside the zoom's span;
   // on All time the earliest one starts the axis.
   marks?: readonly TimelineMark[];
-  history?: TimelineHistory;
+  // While `isPending`, no page of rows is on hand: the line draws its bones.
+  history?: TimelineHistory & Readonly<{ isPending?: boolean }>;
   // The stages or phases the record passed through, oldest first.
   stretches?: readonly TimelineStretch[];
   // The instant the record was read at: where today stands. Never the clock.
@@ -168,6 +176,9 @@ export function StandingTimeline({
   const plural = usePlural();
   const { locale } = useLocale();
   const canvas = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const sheen = useRef<HTMLSpanElement>(null);
+  const pending = history?.isPending === true;
   const canvasPx = useWidth(canvas);
   const measure = useMeasureCaption(canvas);
   const [chosen, setChosen] = useState<TimelineZoom>();
@@ -243,60 +254,89 @@ export function StandingTimeline({
     (event) => event.kind === "late" && instant(event.at) <= today,
   );
   const overduePct = overdue ? pctOf(overdue.at) : nowPct;
+  useTimelineBuild(canvas, pending, zoom);
+  useBonesSheen(root, sheen, pending);
   return (
-    <div className="standing-timeline" role="group" aria-label={label}>
-      {!empty && (
+    <div
+      ref={root}
+      className="standing-timeline"
+      role="group"
+      aria-label={label}
+      aria-busy={pending || undefined}
+      data-pending={pending ? "" : undefined}
+    >
+      {pending ? (
         <div className="standing-timeline-head">
-          <SidesKey marks={lane} />
-          <ZoomBar
-            zoom={zoom}
-            same={same}
-            onZoom={setChosen}
-            older={older}
-          />
+          <TimelineHeadBones />
         </div>
+      ) : (
+        !empty && (
+          <div className="standing-timeline-head">
+            <SidesKey marks={lane} />
+            <ZoomBar
+              zoom={zoom}
+              same={same}
+              onZoom={setChosen}
+              older={older}
+            />
+          </div>
+        )
       )}
       <div className="standing-timeline-frame">
         <div ref={canvas} className="standing-timeline-stage">
-          <Wave
-            marks={lane}
-            markPcts={lane.map((mark) => pctOf(mark.at))}
-            canvasPx={canvasPx}
-            nowPct={nowPct}
-          />
-          <Axis
-            axis={axis}
-            nowPct={nowPct}
-            gap={silence}
-            stretches={stretches}
-            record={record}
-            canvasPx={canvasPx}
-            stops={empty ? [] : stopsOf(shown, silence, { t, locale, record })}
-            measure={measure}
-          />
-          {nowPct > overduePct && (
-            <span
-              className="standing-timeline-overdue"
-              aria-hidden="true"
-              style={{ left: `${overduePct}%`, width: `${nowPct - overduePct}%` }}
-            />
-          )}
-          {empty ? (
-            <p className="standing-timeline-empty">
-              {t("standing.timeline.empty")}
-            </p>
+          {pending ? (
+            <TimelineStageBones />
           ) : (
-            <TimelineControls
-              marks={lane}
-              markPcts={lane.map((mark) => pctOf(mark.at))}
-              events={markers}
-              eventPcts={markers.map((event) => pctOf(event.at))}
-              canvasPx={canvasPx}
-              nowPct={nowPct}
-            />
+            <>
+              <Wave
+                marks={lane}
+                markPcts={lane.map((mark) => pctOf(mark.at))}
+                canvasPx={canvasPx}
+                nowPct={nowPct}
+              />
+              <Axis
+                axis={axis}
+                nowPct={nowPct}
+                gap={silence}
+                stretches={stretches}
+                record={record}
+                canvasPx={canvasPx}
+                stops={
+                  empty ? [] : stopsOf(shown, silence, { t, locale, record })
+                }
+                measure={measure}
+              />
+              {nowPct > overduePct && (
+                <span
+                  className="standing-timeline-overdue"
+                  aria-hidden="true"
+                  style={{
+                    left: `${overduePct}%`,
+                    width: `${nowPct - overduePct}%`,
+                  }}
+                />
+              )}
+              {empty ? (
+                <p className="standing-timeline-empty">
+                  {t("standing.timeline.empty")}
+                </p>
+              ) : (
+                <TimelineControls
+                  marks={lane}
+                  markPcts={lane.map((mark) => pctOf(mark.at))}
+                  events={markers}
+                  eventPcts={markers.map((event) => pctOf(event.at))}
+                  canvasPx={canvasPx}
+                  nowPct={nowPct}
+                />
+              )}
+            </>
           )}
         </div>
       </div>
+      {pending && (
+        <span ref={sheen} className="focus-bones-sheen" aria-hidden="true" />
+      )}
     </div>
   );
 }

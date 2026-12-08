@@ -1,0 +1,159 @@
+/* FocusCardSkeleton: the Focus card while its record is read. It is the
+   card's own pane and blocks with a bone in every line, so the loaded card
+   lands where the bones stood. A bone is one line box of its type token tall,
+   its bar centred in it. */
+
+.focus-bone {
+  display: block;
+  flex: none;
+  max-inline-size: 100%;
+  block-size: 0.75em;
+  margin-block: calc((1lh - 0.75em) / 2);
+  border-radius: var(--r-sm);
+  background: var(--bgInset);
+}
+.focus-bone[data-type="body"] {
+  font: var(--fontBody);
+}
+.focus-bone[data-type="small"] {
+  font: var(--fontBodySmall);
+}
+.focus-bone[data-type="step"] {
+  font: var(--fontHeadingMedium);
+}
+.focus-bone[data-type="figure"] {
+  font: var(--fontPlateFigure);
+}
+/* A verb stands as its button does: one control tall, no bar inside it. */
+.focus-bone[data-type="control"] {
+  block-size: var(--controlHeight);
+  margin-block: 0;
+  border-radius: var(--r-md);
+}
+/* The Breakdown toggle: its word's bar in the toggle's own height. */
+.focus-bone[data-type="toggle"] {
+  font: var(--fontBody);
+  margin-block: calc((var(--space-6) - 0.75em) / 2);
+  margin-inline-start: auto;
+}
+.focus-bone[data-narrow] {
+  display: none;
+}
+@container (max-width: 520px) {
+  .focus-bone[data-narrow] {
+    display: block;
+  }
+}
+/* Two headline bones are one title: no gap of the title row between them,
+   and a column, so their margins never collapse into one. */
+.focus-bones-lines {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+}
+/* Bones have no baseline to share, so the head centres them in its row. */
+.focus-card-skeleton .focus-card-head {
+  align-items: center;
+}
+.focus-card-skeleton .focus-card-line {
+  display: flex;
+  flex-direction: column;
+}
+/* On a narrow card the Breakdown keeps the first line's end, as it does. */
+@container (max-width: 520px) {
+  .focus-card-skeleton .focus-card-head > .focus-bone {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+}
+
+/* The stage's bones: the axis across its middle, three chips on their lane,
+   the month names and Today on its foot. */
+.focus-bones-stage {
+  position: absolute;
+  inset: 0;
+}
+.focus-bones-stage > .focus-bone {
+  position: absolute;
+  margin: 0;
+}
+.focus-bone[data-type="axis"] {
+  inset-inline: 0;
+  inset-block-start: calc(var(--standing-timeline-axis) - 2px);
+  block-size: 4px;
+}
+.focus-bone[data-type="dot"] {
+  inset-block-start: calc(var(--standing-timeline-axis) - 28px);
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline-start: -8px;
+  border-radius: var(--r-full);
+}
+.focus-bone[data-type="foot"] {
+  inset-block-end: 4px;
+  inline-size: 3.25rem;
+  block-size: 9px;
+}
+
+/* The bones wait a moment, their space held, before they show: a read that
+   lands inside it never flashes a skeleton. */
+.focus-card-skeleton > .focus-card-pane > *,
+.focus-bones-sheen {
+  animation: ds-arrive-fade var(--dur-enter) var(--ease-out) var(--dur-state)
+    backwards;
+}
+
+/* One sheen across the whole card, masked to the bones (useBonesSheen), that
+   moves by transform alone: a slow pass, then a rest before the next. It adds
+   light in either theme, so the bones brighten as it passes. */
+.focus-card-skeleton,
+.standing-timeline[data-pending] {
+  position: relative;
+}
+.focus-bones-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  mix-blend-mode: plus-lighter;
+}
+.focus-bones-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.07) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: focus-bones-sheen var(--dur-sheen) var(--ease-in-out) infinite;
+}
+@keyframes focus-bones-sheen {
+  66%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-card-skeleton > .focus-card-pane > * {
+    animation: none;
+  }
+  .focus-bones-sheen {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .focus-bone {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+  .focus-bones-sheen {
+    display: none;
+  }
+}

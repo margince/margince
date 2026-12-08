@@ -13,9 +13,10 @@ import {
 } from "../../components/financesummary";
 import { useJustInStep } from "../../components/latestinbound";
 import { LogActivityAction } from "../../components/logactivity.action";
-import { Button, EmptyState, Skeleton } from "../../design-system/atoms";
+import { Button, EmptyState } from "../../design-system/atoms";
 import {
   FocusCard,
+  FocusCardSkeleton,
   type FocusStep,
   withDoors,
 } from "../../design-system/focuscard";
@@ -72,13 +73,7 @@ export function CompanyFocus({
   Readonly<{ view?: Company360; loading: boolean; failed: boolean }>) {
   const t = useT();
   if (loading) {
-    return (
-      <Panel>
-        <PanelBody>
-          <Skeleton width="100%" height={160} />
-        </PanelBody>
-      </Panel>
-    );
+    return <FocusCardSkeleton />;
   }
   if (failed || !view) {
     return (

@@ -6,6 +6,7 @@ import { Mail } from "lucide-react";
 import { expect, userEvent, within } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
+import { ScreenAddress } from "../lib/screenaddress";
 import { expectFocusStepHoldsItsText } from "../testing/focusstepchecks";
 import { UNBROKEN_SUBJECT } from "../testing/unbrokentext";
 import { Button } from "./atoms";
@@ -150,6 +151,20 @@ export const Rich: Story = {
   },
 };
 export const RichPhone: Story = { ...Rich, ...PHONE };
+
+/** A record's first read: the light grows from the centre of the edge, the
+ *  contents arrive in reading order and the timeline builds, Today last. It
+ *  plays once per record per page load, so a second visit shows it still. */
+export const Reveal: Story = {
+  ...Rich,
+  decorators: [
+    (Story) => (
+      <ScreenAddress.Provider value="#/deals/focus-card-reveal">
+        <Story />
+      </ScreenAddress.Provider>
+    ),
+  ],
+};
 export const RichDark: Story = { ...Rich, globals: { theme: "dark" } };
 
 /** The Breakdown opens the measures in a panel off the status line; the

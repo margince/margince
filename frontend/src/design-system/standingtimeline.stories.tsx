@@ -354,6 +354,28 @@ export const WithMarks: Story = {
   },
 };
 
+/** The rows are still being read: the line holds its place with its bones,
+ *  and builds once they land. */
+export const Pending: Story = {
+  args: {
+    ...WithMarks.args,
+    history: {
+      activities: [],
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: () => undefined,
+      isError: false,
+      isPending: true,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    // jsdom: the line says it is busy and draws no mark yet
+    const line = canvasElement.querySelector(".standing-timeline");
+    expect(line?.getAttribute("aria-busy")).toBe("true");
+    expect(canvasElement.querySelector(".standing-timeline-mark")).toBeNull();
+  },
+};
+
 /** Only logged items, the oldest from before the last quarter: the line opens
  *  wide enough to show it. */
 export const OnlyOldMarks: Story = {

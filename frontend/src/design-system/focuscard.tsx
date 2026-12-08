@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type CSSProperties, type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode, useId, useRef } from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Badge, Button } from "./atoms";
@@ -19,6 +19,8 @@ import {
   rankFocusSteps,
 } from "./focuscard.steps";
 import { EvidenceLine } from "./focuscard.evidence";
+import { useFirstReveal, usePointerLight } from "./focuscard.motion";
+import { FocusCardGhost } from "./focuscard.skeleton";
 import { Heading } from "./heading";
 import { Panel } from "./panel";
 import { usePeek } from "./peek";
@@ -30,13 +32,16 @@ import {
   statTone,
 } from "./readingtone";
 import { StatCard } from "./statcard";
+import { TimelineBuild } from "./standingtimeline.build";
 import { StatStrip } from "./statstrip";
 import { useTooltip } from "./tooltip";
 import "./focuscard.css";
+import "./focuscard.motion.css";
 
 type ToneVars = CSSProperties & Record<`--${string}`, string>;
 
 export { ClampedText } from "./focuscard.evidence";
+export { FocusCardSkeleton } from "./focuscard.skeleton";
 export * from "./focuscard.steps";
 
 /**
@@ -93,6 +98,10 @@ export function FocusCard({
 }>) {
   const t = useT();
   const headId = useId();
+  const card = useRef<HTMLElement>(null);
+  const pointerLight = useRef<HTMLSpanElement>(null);
+  const reveal = useFirstReveal(card);
+  usePointerLight(card, pointerLight);
   const [step, ...rest] = rankFocusSteps(
     steps.map((each) =>
       quotedAlready(evidence, each.insightIds)
@@ -108,7 +117,10 @@ export function FocusCard({
   const shown = signals.slice(0, FOCUS_SIGNAL_LIMIT);
   return (
     <section
+      ref={card}
       className="focus-card"
+      data-reveal={reveal.revealing ? "" : undefined}
+      data-revealed={reveal.buildAt === null ? undefined : ""}
       data-tone={status.tone}
       data-light={light ?? status.tone}
       style={vars}
@@ -163,8 +175,20 @@ export function FocusCard({
             ))}
           </StatStrip>
         )}
-        {timeline && <div className="focus-card-timeline">{timeline}</div>}
+        {timeline && (
+          <div className="focus-card-timeline">
+            <TimelineBuild.Provider value={reveal.buildAt}>
+              {timeline}
+            </TimelineBuild.Provider>
+          </div>
+        )}
       </Panel>
+      {reveal.ghost && <FocusCardGhost />}
+      <span
+        ref={pointerLight}
+        className="focus-card-light"
+        aria-hidden="true"
+      />
     </section>
   );
 }

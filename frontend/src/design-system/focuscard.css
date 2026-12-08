@@ -33,8 +33,7 @@
 /* The light eases out rather than stopping at a line: three stops along an
    ease-out curve, clear by a third of the card's height. */
 .focus-card:not([data-light="neutral"]) > .focus-card-pane {
-  border-block-start: 2px solid var(--focus-hue);
-  background-image: linear-gradient(
+  --focus-glow-layer: linear-gradient(
     to bottom,
     color-mix(in oklab, var(--focus-hue) var(--focus-glow-top), transparent),
     color-mix(
@@ -51,6 +50,8 @@
       24%,
     transparent 33%
   );
+  border-block-start: 2px solid var(--focus-hue);
+  background-image: var(--focus-glow-layer);
   background-repeat: no-repeat;
 }
 /* The signals and the timeline run to the card's foot, so their hover and

@@ -944,7 +944,8 @@ The primitives in the catalog keep their names and `props`; this is how each one
 ## 9. Motion
 
 The current times and curves stay (`--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200ms,
-`--dur-enter` 360ms with a 40ms stagger, `--ease-out`, `--ease-spring`). What this language adds is
+`--dur-enter` 360ms with a 40ms stagger, `--dur-draw` 400ms for a line drawn across a card,
+`--dur-sheen` 2400ms for a skeleton's sheen, `--ease-out`, `--ease-spring`). What this language adds is
 where motion is *spent*:
 
 - A page's sections come in with the stagger, from a resting state you can see (an 8px move up and a
@@ -953,6 +954,10 @@ where motion is *spent*:
 - A row lights up on hover in `--dur-state`; nothing else on a row moves.
 - The agent's card, when it arrives, draws its dashed edge in over `--dur-enter`. That is the one
   show of motion, and it reports a fact: a proposal just landed.
+- The Focus card holds its place with a skeleton of its own blocks under one slow sheen. On a
+  record's first read its edge grows from the centre, its blocks arrive with the stagger and its
+  timeline draws left to right with Today last; a fine pointer lights the edge and a faint pool in
+  the state's hue, and nothing moves for it.
 - A reading whose value changed counts to the new figure over `--dur-move`. A row just saved lights
   `--accentWash` once and fades over `--dur-enter`.
 - Only `transform` and `opacity` move, with one case apart: a page column that arrives or leaves
