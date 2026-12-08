@@ -25,8 +25,8 @@ func ParseInquiryPolicy(raw json.RawMessage) (crmcontracts.WebsiteInquiryPolicy,
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return policy, inquiryParamError("", "must match the website inquiry policy")
 	}
-	if routing, present := fields["routing"]; !present || bytes.Equal(bytes.TrimSpace(routing), []byte("null")) {
-		return policy, inquiryParamError("routing", "must declare how inquiries are routed")
+	if routing, present := fields[paramRouting]; !present || bytes.Equal(bytes.TrimSpace(routing), []byte("null")) {
+		return policy, inquiryParamError(paramRouting, "must declare how inquiries are routed")
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
@@ -63,7 +63,7 @@ func checkHandlingPlan(p handlingPlan) error {
 	case p.coordinator == ids.Nil:
 		return inquiryParamError(paramCoordinatorID, "must name a colleague for review and fallback")
 	case !p.mode.Valid():
-		return inquiryParamError("mode", "must be one_colleague, rotate or coordinator")
+		return inquiryParamError(paramMode, "must be one_colleague, rotate or coordinator")
 	case p.dueInDays < 1 || p.dueInDays > 30:
 		return inquiryParamError(paramDueInDays, "must be between 1 and 30 calendar days")
 	}
@@ -75,7 +75,7 @@ func checkHandlingPlan(p handlingPlan) error {
 
 func checkInquiryRouting(p handlingPlan) error {
 	if p.routing.CapPerOwner != nil || (p.routing.Rules != nil && len(*p.routing.Rules) != 0) {
-		return inquiryParamError("routing", "a handling plan supports selected colleagues without capacity or territory rules")
+		return inquiryParamError(paramRouting, "a handling plan supports selected colleagues without capacity or territory rules")
 	}
 	owners, err := distinctRoutingOwners(p.routing)
 	if err != nil {
@@ -117,7 +117,7 @@ func checkInquiryMode(p handlingPlan, owners int) error {
 		}
 	case crmcontracts.WebsiteInquiryModeCoordinator:
 		if owners != 0 || p.routing.CapPerOwner != nil || (p.routing.Rules != nil && len(*p.routing.Rules) != 0) {
-			return inquiryParamError("routing", "coordinator review leaves the lead unowned")
+			return inquiryParamError(paramRouting, "coordinator review leaves the lead unowned")
 		}
 	}
 	return nil

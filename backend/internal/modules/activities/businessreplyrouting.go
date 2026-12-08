@@ -98,11 +98,11 @@ func (s *Store) BusinessReplyTakersTx(ctx context.Context, tx pgx.Tx, reply Busi
 		      AND held.kind = 'task' AND held.source_system = '`+provenance.BusinessReplyTaskSource+`'
 		      AND NOT held.is_done AND held.archived_at IS NULL)
 		FROM app_user taker, activity task, activity msg
-		WHERE taker.id = ANY(@candidates) AND task.id = @reply_task AND msg.id = @reply_source
+		WHERE taker.id = ANY(@candidates) AND task.id = @reply_task AND msg.id = @reply_message
 		  AND `+auth.AssigneeEligibleSQL("taker")+`
 		  AND `+businessReplyReaderSQL(replyTaskAlias, "taker.id")+`
 		  AND `+auth.SeatMayReadMailSQL("msg", "taker.id")+` AND msg.archived_at IS NULL`,
-		pgx.StrictNamedArgs{"candidates": candidates, replyTaskArg: reply.Task, "reply_source": reply.Message})
+		pgx.StrictNamedArgs{"candidates": candidates, replyTaskArg: reply.Task, "reply_message": reply.Message})
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading who may take a reply task: %w", err)
 	}

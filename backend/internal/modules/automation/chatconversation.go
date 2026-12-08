@@ -24,7 +24,11 @@ import (
 // conversation plan. Its params are a ChatConversationPolicy.
 const ChatConversationRecipe = "chat_conversation"
 
-const paramCoordinatorID = "coordinator_id"
+const (
+	paramCoordinatorID = "coordinator_id"
+	paramMode          = "mode"
+	paramRouting       = "routing"
+)
 
 // ChatConversations hands out a business account's new conversations, and
 // checks a plan before it is saved. Compose implements it with the reply task
@@ -54,8 +58,8 @@ func ParseChatConversationPolicy(raw json.RawMessage) (crmcontracts.ChatConversa
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return policy, inquiryParamError("", "must match the chat conversation policy")
 	}
-	if routing, present := fields["routing"]; !present || bytes.Equal(bytes.TrimSpace(routing), []byte("null")) {
-		return policy, inquiryParamError("routing", "must declare how conversations are handed out")
+	if routing, present := fields[paramRouting]; !present || bytes.Equal(bytes.TrimSpace(routing), []byte("null")) {
+		return policy, inquiryParamError(paramRouting, "must declare how conversations are handed out")
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
@@ -106,11 +110,11 @@ func chatConversationSchema() map[string]any {
 	}
 	return map[string]any{
 		schemaKeyType: schemaTypeObject, schemaKeyAdditionalProps: false,
-		schemaKeyRequired: []string{"chat_account_id", "mode", "routing", paramCoordinatorID, paramDueInDays, paramTaskTimezone},
+		schemaKeyRequired: []string{"chat_account_id", paramMode, paramRouting, paramCoordinatorID, paramDueInDays, paramTaskTimezone},
 		schemaKeyProperties: map[string]any{
 			"chat_account_id": uuid(), paramCoordinatorID: uuid(),
-			"mode":            map[string]any{schemaKeyType: schemaTypeString, schemaKeyEnum: []string{string(crmcontracts.WebsiteInquiryModeOneColleague), string(crmcontracts.WebsiteInquiryModeRotate), string(crmcontracts.WebsiteInquiryModeCoordinator)}},
-			"routing":         leadRoutingSchema(),
+			paramMode:         map[string]any{schemaKeyType: schemaTypeString, schemaKeyEnum: []string{string(crmcontracts.WebsiteInquiryModeOneColleague), string(crmcontracts.WebsiteInquiryModeRotate), string(crmcontracts.WebsiteInquiryModeCoordinator)}},
+			paramRouting:      leadRoutingSchema(),
 			paramDueInDays:    intParamProperty(1, 30, "Calendar days after the message before the reply task is due."),
 			paramTaskTimezone: taskTimezoneSchema(),
 		},
