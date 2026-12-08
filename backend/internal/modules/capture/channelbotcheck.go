@@ -45,12 +45,16 @@ var (
 // are kept: they are the customer's messages, and the first poll collects them.
 type TelegramBotCheck struct{ API telegram.API }
 
+// ValidateToken refuses a token without the `<bot id>:<secret>` shape.
 func (TelegramBotCheck) ValidateToken(token string) error { return telegram.ValidateToken(token) }
 
+// NeedsAddress is false: every bot lives on Telegram's one host.
 func (TelegramBotCheck) NeedsAddress() bool { return false }
 
+// FixedIdentity is false: a new token may name a different bot.
 func (TelegramBotCheck) FixedIdentity() bool { return false }
 
+// Confirm asks Telegram which bot the token belongs to, then clears its webhook.
 func (c TelegramBotCheck) Confirm(ctx context.Context, _, token string) (ChannelBot, error) {
 	bot, err := c.API.GetMe(ctx, token)
 	if err != nil {
