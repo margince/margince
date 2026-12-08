@@ -993,6 +993,6 @@ it("shows a best identifier match and retains the lead in its group", async () =
   await screen.findByRole("heading", { name: "Best match" });
   const lena = screen.getAllByRole("link", { name: /^Lena/ });
   expect(lena).toHaveLength(2);
-  await userEvent.click(lena[0]);
+  await userEvent.setup().click(lena[0]);
   expect(window.location.hash).toBe("#/leads/l1");
 });

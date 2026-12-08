@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/app/nav.ts frontend/src/app/shell.tsx frontend/src/app/palette.tsx frontend/src/app/palettesearch.ts frontend/src/app/paletterecents.ts frontend/src/app/paletterecents.reader.ts frontend/src/lib/paletterecents.storage.ts frontend/src/lib/searchcommands.ts frontend/src/features/voice-knowledge/searchpanel.tsx frontend/src/features/voice-knowledge/search.tsx backend/internal/modules/search frontend/src/lib/keymap.ts frontend/src/lib/keyguard.ts frontend/src/app/palettehotkey.ts -->
+<!-- describes: frontend/src/app/nav.ts frontend/src/app/shell.tsx frontend/src/app/palette.tsx frontend/src/app/palettesearch.ts frontend/src/app/paletterecents.ts frontend/src/app/paletterecents.reader.ts frontend/src/lib/paletterecents.storage.ts frontend/src/lib/searchkinds.ts frontend/src/lib/searchcommands.ts frontend/src/features/voice-knowledge/searchpanel.tsx frontend/src/features/voice-knowledge/search.tsx backend/internal/modules/search frontend/src/lib/keymap.ts frontend/src/lib/keyguard.ts frontend/src/app/palettehotkey.ts -->
 # What Margince is
 
 Margince is a CRM. It is one place for the contacts you sell to, the companies
@@ -151,7 +151,8 @@ Also called: find, look up, global search.
 The **Search results** page keeps your words in the top bar search field. Click the field to
 change them, or press its **✕** for a new search. Above the results, one button for each kind the
 words found shows how many it found, such as **Companies 2** or **Emails and activities 5+**. A
-number with + means that kind has more matches than the page shows. Press a kind to show only that
+number with + means that kind has more matches than the page shows. A kind that could not be
+searched in time shows no number. Press a kind to show only that
 kind, and **All** to show every kind again.
 
 The results are one list in groups by kind, such as Contacts, Companies, Deals, Emails and
@@ -180,7 +181,7 @@ lead or a project. An archived record is skipped. If you can open none of
 them, the line shows no record. An activity opens beside the results.
 
 The last row, **Ask your documents**, asks your documents about the same words. If nothing matches,
-the page says **No matches for “…”.**, lists close names under **Did you mean**, and still offers
+the page says **No matches for “…”.**, may list close names under **Did you mean**, and still offers
 **Ask your documents**.
 
 An email is found by its subject and by the words its sender wrote. An email quoted under a reply
@@ -191,7 +192,7 @@ does not find it. Three cases still find an email through quoted text:
   mail quoted under that one does not find it.
 - An email stored before this rule keeps its earlier search words until Margince has gone through it.
 
-When nothing matches, the **Search results** page offers **Did you mean:** with up to five
+When nothing matches, the **Search results** page offers **Did you mean** with up to five
 names that are written close to what you typed. It lists only names you may open.
 A long search term is cut short in the line that says nothing matched.
 
