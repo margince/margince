@@ -16,6 +16,24 @@ import (
 	"github.com/margince/margince/backend/pkg/extension/messaging"
 )
 
+// unheldCode answers a jurisdiction code that no registry in this process holds.
+// The registries have no deregister, and preflight refuses a code one holds. So a
+// test that applies a unit takes a new code on every run (-count).
+func unheldCode(t *testing.T) jurisdiction.Code {
+	t.Helper()
+	for i := range 26 * 26 {
+		code := jurisdiction.Code([]byte{byte('a' + i/26), byte('a' + i%26)})
+		_, pack := jurisdiction.For(code)
+		_, rules := messagingrules.For(code)
+		_, rights := subjectrightsrules.For(code)
+		if !pack && !rules && !rights && len(compliancedocs.For(code)) == 0 {
+			return code
+		}
+	}
+	t.Fatal("every two-letter jurisdiction code is already registered in this process")
+	return ""
+}
+
 func TestRegisterExtensionsAppliesDeadlinesAndDocuments(t *testing.T) {
 	code := unheldCode(t)
 	_, err := RegisterExtensions(composableAll([]extension.Extension{{

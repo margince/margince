@@ -8,10 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/shared/ports/compliancedocs"
 	"github.com/margince/margince/backend/internal/shared/ports/jurisdiction"
 	"github.com/margince/margince/backend/internal/shared/ports/messagingrules"
-	"github.com/margince/margince/backend/internal/shared/ports/subjectrightsrules"
 	"github.com/margince/margince/backend/pkg/extension"
 	"github.com/margince/margince/backend/pkg/extension/privacy"
 )
@@ -63,26 +61,6 @@ func composableAll(exts []extension.Extension) []extension.Extension {
 	return out
 }
 
-// unheldCode answers a jurisdiction code that no registry in this process holds.
-// The registries have no deregister, and preflight refuses a code one holds. So
-// a test that applies a unit takes a new code on every run (-count).
-func unheldCode(t *testing.T) jurisdiction.Code {
-	t.Helper()
-	for first := byte('a'); first <= 'z'; first++ {
-		for second := byte('a'); second <= 'z'; second++ {
-			code := jurisdiction.Code([]byte{first, second})
-			_, pack := jurisdiction.For(code)
-			_, messages := messagingrules.For(code)
-			_, rights := subjectrightsrules.For(code)
-			if !pack && !messages && !rights && len(compliancedocs.For(code)) == 0 {
-				return code
-			}
-		}
-	}
-	t.Fatal("every two-letter jurisdiction code is already registered in this process")
-	return ""
-}
-
 func TestRegisterExtensionsAppliesDeclaredCapabilities(t *testing.T) {
 	code := unheldCode(t)
 	_, err := RegisterExtensions(composableAll([]extension.Extension{{
@@ -99,20 +77,11 @@ func TestRegisterExtensionsAppliesDeclaredCapabilities(t *testing.T) {
 }
 
 // TestRegisterExtensionsAppliesDeclaredMessagingRules is the messaging half of
-// the test above, and it was missing.
-//
-// The capability census holds that some live unit DECLARES Messaging. Nothing
-// held that a declared rule set reaches the registry the authorization engine
-// asks. Those are different failures and only the second one is silent: with
-// the wiring gone the unit is still reported as composed while its policy is
-// absent, and every consent test goes on passing because each registers rules
-// of its own.
-//
-// This holds the MECHANISM on a synthetic unit. That the SHIPPED packs reach it
-// is a different question and a different corpus, held by
-// TestEveryDeclaredMessagingRuleSetIsRegistered (backend/gates/messagingpackreach_test.go)
-// — a test supplying its own unit cannot see an apply loop that skips somebody
-// else's.
+// the test above. Without the apply step, the unit still reports as composed
+// while the engine applies none of its rules. Every consent test would still
+// pass, because each registers rules of its own. That the shipped packs reach
+// the registry is held by TestEveryDeclaredMessagingRuleSetIsRegistered
+// (backend/gates/messagingpackreach_test.go).
 func TestRegisterExtensionsAppliesDeclaredMessagingRules(t *testing.T) {
 	const replyWindow = 9 * 24 * time.Hour
 	code := unheldCode(t)
