@@ -13583,6 +13583,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} E-Mail oder mehr. Weiter wurde nicht gezählt.",
   "backfill.estimateMessagesAtLeast_other":
     "{count} E-Mails oder mehr. Weiter wurde nicht gezählt.",
+  "backfill.estimateFolders": "Gezählte Ordner: {folders}.",
   "backfill.estimateCost": "KI-Kosten: etwa {cost}.",
   "backfill.estimateRate": "KI-Kosten pro 1.000 E-Mails: etwa {rate}.",
   "backfill.estimateRateUnder": "KI-Kosten pro 1.000 E-Mails: unter {rate}.",
