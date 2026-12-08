@@ -29235,7 +29235,7 @@
           "body": {
             "properties": {
               "folder_ids": {
-                "description": "Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read.",
+                "description": "Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run.",
                 "items": {
                   "minLength": 1,
                   "type": "string"

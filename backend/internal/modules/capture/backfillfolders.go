@@ -79,7 +79,7 @@ func pickedFoldersJSON(ctx context.Context) (json.RawMessage, error) {
 }
 
 // storedFolderIDs is the sorted ids of the pick a run stored, '[]' for none.
-const storedFolderIDs = `(SELECT coalesce(jsonb_agg(e->'id' ORDER BY e->>'id'), '[]'::jsonb)
+const storedFolderIDs = `(SELECT coalesce(jsonb_agg(e->'id' ORDER BY (e->>'id') COLLATE "C"), '[]'::jsonb)
 	FROM jsonb_array_elements(coalesce(b.folders, '[]'::jsonb)) e)`
 
 // pickedIDsJSON is the current pick's ids, sorted, to compare with storedFolderIDs.

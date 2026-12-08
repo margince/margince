@@ -172,6 +172,7 @@ export function BackfillPanel({
           preview.isError ? problemMessageOf(preview.error, t) : null
         }
         startPending={start.isPending}
+        startBlocked={importRun.foldersLoading}
         startErrorMessage={
           start.isError ? problemMessageOf(start.error, t) : null
         }
@@ -237,6 +238,7 @@ function BackfillSetup({
   offeredWindows,
   previewErrorMessage,
   startPending,
+  startBlocked = false,
   startErrorMessage,
   onStart,
   onSkip,
@@ -254,6 +256,8 @@ function BackfillSetup({
   offeredWindows: readonly ImportWindow[] | undefined;
   previewErrorMessage: string | null;
   startPending: boolean;
+  /** The folder listing is still on its way, so a start now would skip it. */
+  startBlocked?: boolean;
   startErrorMessage: string | null;
   onStart: () => void;
   onSkip: () => void;
@@ -296,6 +300,7 @@ function BackfillSetup({
           window={window}
           counting={previewPending && !previewData}
           starting={startPending}
+          blocked={startBlocked}
           onStart={onStart}
         />
         {startErrorMessage && (
@@ -319,6 +324,7 @@ export function EstimateCard({
   window,
   counting,
   starting,
+  blocked = false,
   onStart,
 }: {
   preview: components["schemas"]["BackfillPreview"] | undefined;
@@ -328,6 +334,8 @@ export function EstimateCard({
    *  is neither: its sentence is already above the card. */
   counting: boolean;
   starting: boolean;
+  /** Start waits: something the import reads is still loading. */
+  blocked?: boolean;
   onStart: () => void;
 }) {
   const t = useT();
@@ -347,6 +355,7 @@ export function EstimateCard({
       <Button
         variant="primary"
         pending={starting}
+        disabled={blocked}
         busyLabel={t("backfill.starting")}
         onClick={onStart}
       >
