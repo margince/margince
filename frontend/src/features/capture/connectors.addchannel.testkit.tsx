@@ -259,7 +259,14 @@ export function installServer(server: FakeServer) {
   );
 }
 
-export function mountWith(server: FakeServer, ui: ReactNode) {
+/** What the test's one `userEvent` needs, such as `advanceTimers` under fake timers. */
+type UserOptions = Parameters<typeof userEvent.setup>[0];
+
+export function mountWith(
+  server: FakeServer,
+  ui: ReactNode,
+  userOptions?: UserOptions,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -276,13 +283,17 @@ export function mountWith(server: FakeServer, ui: ReactNode) {
   );
   return {
     client,
-    user: userEvent.setup(),
+    user: userEvent.setup(userOptions),
     /** Reads every open query again, as the next poll would. */
     poll: () => act(() => client.refetchQueries({ type: "active" })),
   };
 }
 
-export function mountDialog(server: FakeServer, startWith?: CustomerChannel) {
+export function mountDialog(
+  server: FakeServer,
+  startWith?: CustomerChannel,
+  userOptions?: UserOptions,
+) {
   const onClose = vi.fn();
   const onDone = vi.fn();
   const mounted = mountWith(
@@ -292,6 +303,7 @@ export function mountDialog(server: FakeServer, startWith?: CustomerChannel) {
       onDone={onDone}
       startWith={startWith}
     />,
+    userOptions,
   );
   return { ...mounted, onClose, onDone };
 }

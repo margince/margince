@@ -127,7 +127,9 @@ describe("connecting a Telegram bot", () => {
     try {
       const waiting = { ...bot, lastPolledAt: null, pollingStopped: false };
       const server = fakeServer({ bots: [waiting] });
-      const { user } = mountDialog(server, "bot");
+      const { user } = mountDialog(server, "bot", {
+        advanceTimers: vi.advanceTimersByTime,
+      });
       await user.click(await screen.findByText(botConnected).then(nextButton));
       await screen.findByText(en["connectors.telegramFirstPoll"]);
       server.bots = [{ ...bot, pollingStopped: false }];

@@ -14308,7 +14308,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramNotPolled":
     "Margince hat diesen Bot seit {date} nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage wieder läuft. Wende dich an die Systemadministration, damit sie den Worker prüft.",
   "connectors.telegramFirstPoll":
-    "Margince fragt diesen Bot zum ersten Mal ab. Das dauert ein paar Sekunden.",
+    "Die erste Abfrage dieses Bots steht an und läuft meist innerhalb weniger Sekunden.",
   "connectors.telegramNeverPolled":
     "Margince hat diesen Bot noch nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage läuft. Wende dich an die Systemadministration, damit sie den Worker prüft.",
   "connectors.telegramLastPolled": "Zuletzt abgefragt {date}",
@@ -14461,7 +14461,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.connectBot": "Bot verbinden",
   "addChannel.account.botStopped": "Bot @{username} liest keine Nachrichten",
   "addChannel.account.botFirstPoll":
-    "Bot @{username} ist verbunden und beginnt, Nachrichten zu lesen",
+    "Bot @{username} ist verbunden und wartet auf die erste Abfrage",
   "addChannel.account.businessUnchecked":
     "Business Mode wird geprüft, sobald der Bot verbunden ist",
   "addChannel.account.businessUnread": "Business Mode wurde nicht geprüft",

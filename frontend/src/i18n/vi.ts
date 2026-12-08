@@ -13920,7 +13920,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramNotPolled":
     "Margince chưa truy vấn bot này từ {date}. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy lại. Liên hệ người vận hành hệ thống để kiểm tra worker.",
   "connectors.telegramFirstPoll":
-    "Margince đang truy vấn bot này lần đầu. Việc này mất vài giây.",
+    "Lần truy vấn đầu tiên của bot này đang chờ. Thường chỉ mất vài giây.",
   "connectors.telegramNeverPolled":
     "Margince chưa truy vấn bot này lần nào. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy. Liên hệ người vận hành hệ thống để kiểm tra worker.",
   "connectors.telegramLastPolled": "Truy vấn lần cuối {date}",
@@ -14068,7 +14068,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.connectBot": "Kết nối bot",
   "addChannel.account.botStopped": "Bot @{username} không đọc tin nhắn",
   "addChannel.account.botFirstPoll":
-    "Bot @{username} đã kết nối và bắt đầu đọc tin nhắn",
+    "Bot @{username} đã kết nối và đang chờ lần truy vấn đầu tiên",
   "addChannel.account.businessUnchecked":
     "Business Mode được kiểm tra khi bot đã kết nối",
   "addChannel.account.businessUnread": "Chưa kiểm tra được Business Mode",

@@ -72,7 +72,7 @@ This surface does **not** need or read any of these:
 ## What connect does
 
 Connect queues the first `telegram_poll` of the binding in its own transaction, and so does a new token.
-A poll of the old token that still runs or retries holds that job back; the next sweep turn polls the new token.
+A poll of the old token that still runs or retries holds that job back. Its retry reads the new token, and so does a sweep turn after it ends.
 That first poll asks Telegram with no wait, so the bot shows as polled within seconds while the worker runs.
 If the answer is empty, the same job then holds a long poll, so a test message need not wait for the sweep.
 After it, the `telegram_poll_sweep` dispatcher of the worker runs every `30s` and starts a long poll on each turn.
