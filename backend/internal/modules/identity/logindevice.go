@@ -23,12 +23,15 @@ package identity
 // revocation list.
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -83,4 +86,32 @@ func deviceProofMAC(user ids.UserID, issued, passwordHash string) string {
 	mac := hmac.New(sha256.New, []byte(passwordHash))
 	mac.Write([]byte(deviceProofContext + user.String() + "\x00" + issued))
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+}
+
+// deviceVouches judges a presented proof against the member's current password
+// hash, read in the caller's transaction. A member with no password has no
+// proof to vouch for.
+func (s *Service) deviceVouches(ctx context.Context, tx pgx.Tx, user ids.UserID, proof string) (bool, error) {
+	hash, err := passwordHashOf(ctx, tx, user)
+	if err != nil || hash == "" {
+		return false, err
+	}
+	return deviceProofVouches(proof, user, hash, s.now()), nil
+}
+
+// issueDeviceProof mints the proof for a sign-in that has just completed its
+// second factor. An MFA member's password step rolls back, so this is the one
+// place their browser can earn the exemption from the lock.
+func (s *Service) issueDeviceProof(ctx context.Context, tx pgx.Tx, user ids.UserID) (string, error) {
+	hash, err := passwordHashOf(ctx, tx, user)
+	if err != nil || hash == "" {
+		return "", err
+	}
+	return mintDeviceProof(user, hash, s.now()), nil
+}
+
+func passwordHashOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (string, error) {
+	var hash string
+	err := tx.QueryRow(ctx, `SELECT coalesce(password_hash, '') FROM app_user WHERE id = $1`, user).Scan(&hash)
+	return hash, err
 }

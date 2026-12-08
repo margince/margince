@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestWrongSecondFactorCodesLockTheAccount(t *testing.T) {
@@ -33,7 +34,7 @@ func TestWrongSecondFactorCodesLockTheAccount(t *testing.T) {
 	// Every guess rides one challenge: the cap is the account's, not the nonce's.
 	jti := freshJti()
 	for attempt := 1; attempt <= lockoutThreshold; attempt++ {
-		if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: jti, Epoch: e.memberEpoch(t)}, "000000"); !errors.Is(err, errBadMFACode) {
+		if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: jti, Epoch: e.memberEpoch(t)}, "000000", ""); !errors.Is(err, errBadMFACode) {
 			t.Fatalf("wrong code %d: err=%v, want errBadMFACode", attempt, err)
 		}
 	}
@@ -43,14 +44,14 @@ func TestWrongSecondFactorCodesLockTheAccount(t *testing.T) {
 
 	// Locked: even the right code, on a fresh challenge, opens no session.
 	code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-	if _, token, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code); !errors.Is(err, errAccountLocked) || token != "" {
-		t.Fatalf("right code while locked: err=%v token=%q, want errAccountLocked and no session", err, token)
+	if _, session, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code, ""); !errors.Is(err, errAccountLocked) || session.Token != "" {
+		t.Fatalf("right code while locked: err=%v token=%q, want errAccountLocked and no session", err, session.Token)
 	}
 
 	// Once the lock lapses the right code signs in and clears the streak.
 	e.atInstant(base.Add(lockoutDuration + 2*totpStep))
 	code, _ = totpCodeAt(secret, e.svc.now(), totpDigits)
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code); err != nil {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code, ""); err != nil {
 		t.Fatalf("right code after the lock lapsed: %v", err)
 	}
 	if count, lockedUntil := lockoutColumns(t, e); count != 0 || lockedUntil != nil {
@@ -68,14 +69,14 @@ func TestAMistypedCodeCanBeRetypedOnTheSameChallenge(t *testing.T) {
 	e.atInstant(base.Add(totpStep))
 
 	jti := freshJti()
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: jti, Epoch: e.memberEpoch(t)}, "000000"); !errors.Is(err, errBadMFACode) {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: jti, Epoch: e.memberEpoch(t)}, "000000", ""); !errors.Is(err, errBadMFACode) {
 		t.Fatalf("wrong code: err=%v, want errBadMFACode", err)
 	}
 	if count, _ := lockoutColumns(t, e); count != 1 {
 		t.Errorf("failed_login_count after one wrong code = %d, want 1", count)
 	}
 	code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: jti, Epoch: e.memberEpoch(t)}, code); err != nil {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: jti, Epoch: e.memberEpoch(t)}, code, ""); err != nil {
 		t.Fatalf("right code on the same challenge after a typo: %v", err)
 	}
 }
@@ -97,7 +98,7 @@ func TestConcurrentWrongCodesCannotOutrunTheLockout(t *testing.T) {
 	epoch := e.memberEpoch(t)
 	for range burst {
 		wg.Go(func() {
-			_, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: epoch}, "000000")
+			_, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: epoch}, "000000", "")
 			results <- err
 		})
 	}
@@ -118,6 +119,51 @@ func TestConcurrentWrongCodesCannotOutrunTheLockout(t *testing.T) {
 	if wrong != lockoutThreshold || locked != burst-lockoutThreshold {
 		t.Errorf("burst of %d judged %d codes and refused %d as locked, want %d and %d",
 			burst, wrong, locked, lockoutThreshold, burst-lockoutThreshold)
+	}
+}
+
+// A browser that finished a second-factor sign-in holds a device proof, and a
+// locked account then lets that browser through the second step as it does the
+// first. A stranger's wrong codes locked the account, so the owner's browser is
+// not the one being refused; a code that is wrong from that browser still counts.
+func TestADeviceThatCompletedASecondFactorPassesTheLockedChallenge(t *testing.T) {
+	t.Parallel()
+	e := setupRevocationEnv(t, "mfa-device-proof")
+	e.withVault()
+	base := time.Unix(1_760_000_000, 0)
+	e.atInstant(base)
+	secret := e.enrolMemberMFA(t)
+	e.atInstant(base.Add(totpStep))
+
+	code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
+	_, first, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code, "")
+	if err != nil || first.DeviceProof == "" {
+		t.Fatalf("first sign-in: err=%v proof=%q, want a device proof issued", err, first.DeviceProof)
+	}
+
+	for range lockoutThreshold {
+		if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, "000000", ""); !errors.Is(err, errBadMFACode) {
+			t.Fatalf("stranger's wrong code: err=%v, want errBadMFACode", err)
+		}
+	}
+	e.atInstant(base.Add(2 * totpStep))
+	code, _ = totpCodeAt(secret, e.svc.now(), totpDigits)
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code, ""); !errors.Is(err, errAccountLocked) {
+		t.Fatalf("right code with no proof while locked: err=%v, want errAccountLocked", err)
+	}
+	foreign := mintDeviceProof(ids.New[ids.UserKind](), "stands-in-for-a-hash", e.svc.now())
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code, foreign); !errors.Is(err, errAccountLocked) {
+		t.Fatalf("right code with another account's proof while locked: err=%v, want errAccountLocked", err)
+	}
+	before := mfaFailureRows(t, e)
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, "000000", first.DeviceProof); !errors.Is(err, errBadMFACode) {
+		t.Fatalf("wrong code with the proof while locked: err=%v, want errBadMFACode", err)
+	}
+	if after := mfaFailureRows(t, e); after != before+1 {
+		t.Errorf("failure rows = %d, want the proof holder's wrong code counted (%d)", after, before+1)
+	}
+	if _, session, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code, first.DeviceProof); err != nil || session.Token == "" {
+		t.Fatalf("right code with the proof while locked: err=%v, want a session", err)
 	}
 }
 
