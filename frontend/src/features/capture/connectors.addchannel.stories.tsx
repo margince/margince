@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useId } from "react";
 import type { components } from "../../api/schema";
 import { Modal } from "../../design-system/atoms";
+import { Checklist } from "../../design-system/checklist";
 import { Heading } from "../../design-system/heading";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -27,7 +28,7 @@ import type { CustomerChannel } from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
   type StepNav,
-  WebhookCheckLine,
+  WebhookCheckStep,
 } from "./connectors.addchannel.parts";
 import { BotFlow } from "./connectors.addchannel.telegram";
 import { WHATSAPP_CHECK } from "./connectors.addchannel.whatsapp";
@@ -366,10 +367,14 @@ export const WhatsAppSignupTestMessageDark: Story = {
 function SetupCheckLines() {
   return (
     <>
-      <WebhookCheckLine at={null} copy={WHATSAPP_CHECK} />
-      <WebhookCheckLine at={RECEIVED_AT} copy={WHATSAPP_CHECK} />
-      <WebhookCheckLine at={null} copy={ZALO_CHECK} />
-      <WebhookCheckLine at={RECEIVED_AT} copy={ZALO_CHECK} />
+      <Checklist>
+        <WebhookCheckStep at={null} copy={WHATSAPP_CHECK} />
+        <WebhookCheckStep at={RECEIVED_AT} copy={WHATSAPP_CHECK} />
+      </Checklist>
+      <Checklist>
+        <WebhookCheckStep at={null} copy={ZALO_CHECK} />
+        <WebhookCheckStep at={RECEIVED_AT} copy={ZALO_CHECK} />
+      </Checklist>
     </>
   );
 }

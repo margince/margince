@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { isTeam } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
@@ -23,7 +23,7 @@ import {
   type StepNav,
   useBaseline,
   type WebhookCheckCopy,
-  WebhookCheckLine,
+  WebhookCheckStep,
 } from "./connectors.addchannel.parts";
 import {
   type BusinessProvider,
@@ -134,16 +134,18 @@ export function ZaloFlow({
           webhookUrl={webhookUrl}
           loaded={list.isSuccess}
           last={
-            <ChecklistStep
-              state="open"
-              title={t("addChannel.zalo.secretKey")}
-              caption={t("addChannel.zalo.secretKeyHelp")}
-            />
+            <>
+              <ChecklistStep
+                state="open"
+                title={t("addChannel.zalo.secretKey")}
+                caption={t("addChannel.zalo.secretKeyHelp")}
+              />
+              <WebhookReached
+                loaded={list.isSuccess}
+                reachedAt={list.data?.webhookReachedAt}
+              />
+            </>
           }
-        />
-        <WebhookReached
-          loaded={list.isSuccess}
-          reachedAt={list.data?.webhookReachedAt}
         />
         <ErrorLine error={list.isError && list.error} />
         <StepActions nav={nav} />
@@ -293,11 +295,13 @@ export function AccountFirstMessage({
   id,
   nav,
   send,
+  before,
 }: Readonly<{
   provider: BusinessProvider;
   id: string;
   nav: StepNav;
   send: (name: string) => string;
+  before?: ReactNode;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -314,6 +318,7 @@ export function AccountFirstMessage({
     <>
       <ArrivalSteps
         arrival={arrival}
+        before={before}
         send={send(account?.name ?? "")}
         failure={
           account &&
@@ -354,5 +359,5 @@ function WebhookReached({
 }: Readonly<{ loaded: boolean; reachedAt?: string | null }>) {
   const baseline = useBaseline(loaded, () => reachedAt ?? null);
   const fresh = baseline !== undefined && reachedAt !== baseline;
-  return <WebhookCheckLine at={fresh ? reachedAt : null} copy={ZALO_CHECK} />;
+  return <WebhookCheckStep at={fresh ? reachedAt : null} copy={ZALO_CHECK} />;
 }

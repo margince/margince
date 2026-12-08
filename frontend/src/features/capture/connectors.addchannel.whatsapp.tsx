@@ -19,7 +19,7 @@ import {
   StepActions,
   type StepNav,
   type WebhookCheckCopy,
-  WebhookCheckLine,
+  WebhookCheckStep,
 } from "./connectors.addchannel.parts";
 import {
   checkWhatsAppSetup,
@@ -198,11 +198,13 @@ export function WhatsAppFlow({
   } else {
     body = (
       <>
-        {place.via === "meta" && <SignupConnected number={row?.name} />}
         <AccountFirstMessage
           provider="whatsapp"
           id={id}
           nav={nav}
+          before={
+            place.via === "meta" && <SignupConnected number={row?.name} />
+          }
           send={(name) => t("addChannel.whatsapp.send", { number: name })}
         />
       </>
@@ -238,17 +240,15 @@ function SignupRefusal({
 function SignupConnected({ number }: Readonly<{ number?: string }>) {
   const t = useT();
   return (
-    <Checklist label={t("addChannel.step.connect")}>
-      <ChecklistStep
-        state="done"
-        title={
-          number
-            ? t("addChannel.whatsapp.signupDone", { number })
-            : t("connectors.whatsapp.signupConnected")
-        }
-        caption={t("addChannel.whatsapp.signupDoneHelp")}
-      />
-    </Checklist>
+    <ChecklistStep
+      state="done"
+      title={
+        number
+          ? t("addChannel.whatsapp.signupDone", { number })
+          : t("connectors.whatsapp.signupConnected")
+      }
+      caption={t("addChannel.whatsapp.signupDoneHelp")}
+    />
   );
 }
 
@@ -269,13 +269,13 @@ function WhatsAppWebhook({
   const reveal = useVerifyTokenReveal(id);
   return (
     <>
+      {/* The token is the number's own, so any check on record is this setup's. */}
       <WhatsAppWebhookSteps
         webhookUrl={webhookUrl}
         verifyToken={verifyToken ?? reveal.verifyToken}
         revealToken={reveal.revealToken}
+        last={<WebhookCheckStep at={verifiedAt} copy={WHATSAPP_CHECK} />}
       />
-      {/* The token is the number's own, so any check on record is this setup's. */}
-      <WebhookCheckLine at={verifiedAt} copy={WHATSAPP_CHECK} />
       {reveal.error && <ErrorLine>{reveal.error}</ErrorLine>}
     </>
   );

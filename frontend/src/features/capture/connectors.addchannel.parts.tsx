@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
@@ -81,8 +81,11 @@ export function ArrivalSteps({
   send,
   failure,
   filedNote,
+  before,
 }: Readonly<{
   arrival: Arrival;
+  /** A step already done on the way here, listed first. */
+  before?: ReactNode;
   /** Who sends what to where, for the test. */
   send: string;
   /** Why an arrival was not filed, and what to do. */
@@ -97,6 +100,7 @@ export function ArrivalSteps({
   return (
     <div aria-live="polite">
       <Checklist label={t("addChannel.step.firstMessage")}>
+        {before}
         {/* Nothing invites a test before the baseline is read, or the
             message would land in it and never count as new. */}
         {arrival.state === "starting" && (
@@ -151,33 +155,29 @@ export type WebhookCheckCopy = Readonly<{
   waitingHelp: MessageKey;
 }>;
 
-/** Whether a check of the webhook URL reached Margince, as one live line:
- *  ticked with its time, or waiting for it. */
-export function WebhookCheckLine({
+/** Whether a check of the webhook URL reached Margince, as the last step of
+ *  the list it follows: ticked with its time, or waiting for it. */
+export function WebhookCheckStep({
   at,
   copy,
 }: Readonly<{ at?: string | null; copy: WebhookCheckCopy }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  return (
-    <div aria-live="polite">
-      <Checklist label={t("addChannel.step.webhook")}>
-        {at ? (
-          <ChecklistStep
-            state="done"
-            title={t(copy.done, { time: formatDateTime(at, locale, zone) })}
-            caption={t(copy.doneHelp)}
-          />
-        ) : (
-          <ChecklistStep
-            state="waiting"
-            waitingLabel={t("addChannel.listening")}
-            title={t(copy.waiting)}
-            caption={t(copy.waitingHelp)}
-          />
-        )}
-      </Checklist>
-    </div>
+  return at ? (
+    <ChecklistStep
+      live
+      state="done"
+      title={t(copy.done, { time: formatDateTime(at, locale, zone) })}
+      caption={t(copy.doneHelp)}
+    />
+  ) : (
+    <ChecklistStep
+      live
+      state="waiting"
+      waitingLabel={t("addChannel.listening")}
+      title={t(copy.waiting)}
+      caption={t(copy.waitingHelp)}
+    />
   );
 }
