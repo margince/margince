@@ -14284,13 +14284,13 @@ export const en = {
   "connectors.tgbiz.botStopped":
     "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs.",
   "connectors.tgbiz.approveAgain":
-    "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
+    "Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve it again.",
   "connectors.tgbiz.changedOn":
-    "Waiting for approval again since {date}: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve the account again.",
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.changedHeld_one":
-    "Waiting for approval again since {date}: the owner changed which chats the bot may see, or linked the bot again. Since then, {count} new message was not kept. Messages are not kept until you approve the account again.",
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new message was not kept. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.changedHeld_other":
-    "Waiting for approval again since {date}: the owner changed which chats the bot may see, or linked the bot again. Since then, {count} new messages were not kept. Messages are not kept until you approve the account again.",
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new messages were not kept. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.offReason":
     "The owner switched this link off in Telegram. Nothing new is captured. If they link the bot again, the account waits for approval again.",
   "connectors.tgbiz.approve": "Approve",

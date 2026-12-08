@@ -14400,13 +14400,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botStopped":
     "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft.",
   "connectors.tgbiz.approveAgain":
-    "Telegram hat diese Verknüpfung erneut gemeldet: Wer das Telegram-Konto nutzt, hat geändert, welche Chats der Bot sehen darf, oder den Bot erneut verknüpft. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
+    "Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
   "connectors.tgbiz.changedOn":
-    "Wartet seit {date} erneut auf Freigabe: Wer das Telegram-Konto nutzt, hat geändert, welche Chats der Bot sehen darf, oder den Bot erneut verknüpft. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
+    "Wartet seit {date} erneut auf Freigabe: Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
   "connectors.tgbiz.changedHeld_one":
-    "Wartet seit {date} erneut auf Freigabe: Wer das Telegram-Konto nutzt, hat geändert, welche Chats der Bot sehen darf, oder den Bot erneut verknüpft. Seitdem wurde {count} neue Nachricht nicht gespeichert. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
+    "Wartet seit {date} erneut auf Freigabe: Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Seitdem wurde {count} neue Nachricht nicht gespeichert. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
   "connectors.tgbiz.changedHeld_other":
-    "Wartet seit {date} erneut auf Freigabe: Wer das Telegram-Konto nutzt, hat geändert, welche Chats der Bot sehen darf, oder den Bot erneut verknüpft. Seitdem wurden {count} neue Nachrichten nicht gespeichert. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
+    "Wartet seit {date} erneut auf Freigabe: Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Seitdem wurden {count} neue Nachrichten nicht gespeichert. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
   "connectors.tgbiz.offReason":
     "Diese Verknüpfung wurde in Telegram ausgeschaltet. Es wird nichts Neues erfasst. Wird der Bot erneut verknüpft, wartet das Konto wieder auf Freigabe.",
   "connectors.tgbiz.approve": "Freigeben",

@@ -73568,7 +73568,7 @@ type TelegramBusinessConnection struct {
 	// LastReceivedAt Most recent admitted business event.
 	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
 
-	// LinkChangedAt When Margince recorded that an account approved before waits for approval again, because the owner changed the chats the bot sees or linked the bot again. Absent while approved, and for an account never approved.
+	// LinkChangedAt When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.
 	LinkChangedAt *time.Time `json:"linkChangedAt,omitempty"`
 
 	// MailVisibility What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.

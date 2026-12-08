@@ -403,7 +403,7 @@ describe("an account approved before that waits for approval again", () => {
 
   it("says when the link changed and how many new messages were not kept", () => {
     expect(reason({ ...waiting, heldForApproval: 4 })).toBe(
-      "Waiting for approval again since 2026-11-03T08:00:00Z: the owner changed which chats the bot may see, or linked the bot again. Since then, 4 new messages were not kept. Messages are not kept until you approve the account again.",
+      "Waiting for approval again since 2026-11-03T08:00:00Z: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, 4 new messages were not kept. Messages are not kept until you approve the account again.",
     );
   });
 

@@ -35574,7 +35574,7 @@ export interface components {
             mailVisibility?: "held" | "shared" | "classified" | null;
             /**
              * Format: date-time
-             * @description When Margince recorded that an account approved before waits for approval again, because the owner changed the chats the bot sees or linked the bot again. Absent while approved, and for an account never approved.
+             * @description When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.
              */
             readonly linkChangedAt?: string | null;
             /** @description New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0. 0 for an account never approved or approved now. Absent when the wait began before Margince counted these messages, so the count is not known. */
