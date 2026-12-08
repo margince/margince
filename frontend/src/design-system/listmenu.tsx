@@ -1,16 +1,38 @@
 import { ChevronLeft } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
-import { coveredByDialog, panelsOpenedFrom } from "./dialogfocus";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useAnchoredToTrigger } from "./anchored";
+import {
+  coveredByDialog,
+  focusableWithin,
+  panelsOpenedFrom,
+} from "./dialogfocus";
 
 export function Menu({
   open,
   head,
   align = "left",
+  anchored,
   children,
 }: Readonly<{
   open: boolean;
   head: string;
   align?: "left" | "right";
+  /**
+   * A panel portalled out of the list and fixed beside its trigger, with the
+   * place `useAnchoredToTrigger` gave it, its box and its keys.
+   */
+  anchored?: Readonly<{
+    at: { top: number; left: number; maxHeight: number };
+    holdPanel: (node: HTMLFieldSetElement | null) => void;
+    onKeyDown: (event: ReactKeyboardEvent<HTMLFieldSetElement>) => void;
+  }>;
   children: ReactNode;
 }>) {
   return (
@@ -18,15 +40,114 @@ export function Menu({
     // together. Named with it, so both a screen reader and a test can say
     // which menu (and which step of it) they are in.
     <fieldset
-      className={`lt-menu${open ? " open" : ""}${align === "right" ? " right" : ""}`}
+      className={`lt-menu${open ? " open" : ""}${align === "right" ? " right" : ""}${anchored ? " anchored" : ""}`}
       // A closed menu leaves the tab order entirely; otherwise Tab walks every
       // option of every filter before reaching the body below it.
       inert={!open}
       aria-label={head}
+      ref={anchored?.holdPanel}
+      onKeyDown={anchored?.onKeyDown}
+      style={
+        anchored && {
+          top: `${anchored.at.top}px`,
+          left: `${anchored.at.left}px`,
+          // The anatomy's own ceiling, or less where the window has less room.
+          maxHeight: `min(var(--menuMaxBlockSize, 400px), ${anchored.at.maxHeight}px)`,
+        }
+      }
     >
       <MenuHead head={head} />
       {children}
     </fieldset>
+  );
+}
+
+/**
+ * A `Menu` portalled out of the list and fixed beside its segment, so neither
+ * the content column's clipping nor the navigation beside it can cover it.
+ * `holdTrigger` goes on the box that holds the segment's trigger. The panel is
+ * drawn at the end of its layer, so Tab is carried across by hand. It goes from
+ * the trigger into the panel, and from the panel's edge stops back out.
+ */
+export function useAnchoredMenu(open: boolean, align: "left" | "right") {
+  const wrap = useRef<HTMLElement | null>(null);
+  const panel = useRef<HTMLFieldSetElement | null>(null);
+  const [layer, setLayer] = useState<HTMLElement | null>(null);
+  // Inside a dialog the panel joins the dialog's overlay, as OverflowMenu's.
+  const holdTrigger = useCallback((node: HTMLElement | null) => {
+    wrap.current = node;
+    if (node) {
+      setLayer(node.closest<HTMLElement>(".overlay") ?? document.body);
+    }
+  }, []);
+  // Callbacks rather than the ref objects, so a render that passes them on
+  // never reads a ref.
+  const holdPanel = useCallback((node: HTMLFieldSetElement | null) => {
+    panel.current = node;
+  }, []);
+  const at = useAnchoredToTrigger(
+    open,
+    wrap,
+    panel,
+    align === "right" ? "end" : "start",
+  );
+  useEffect(() => {
+    const trigger = wrap.current?.querySelector("button");
+    if (!open || !trigger) {
+      return;
+    }
+    const intoPanel = (event: KeyboardEvent) => {
+      const first = panel.current && focusableWithin(panel.current)[0];
+      if (event.key === "Tab" && !event.shiftKey && first) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    trigger.addEventListener("keydown", intoPanel);
+    return () => trigger.removeEventListener("keydown", intoPanel);
+  }, [open]);
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLFieldSetElement>) => {
+    const trigger = wrap.current?.querySelector("button");
+    if (event.key !== "Tab" || !trigger) {
+      return;
+    }
+    const stops = focusableWithin(event.currentTarget);
+    const backward = event.shiftKey;
+    if (!isEdgeStop(stops, document.activeElement, backward)) {
+      return;
+    }
+    if (backward) {
+      event.preventDefault();
+    }
+    // Forward is not prevented: from the trigger, Tab goes on to the next control.
+    trigger.focus();
+  };
+  return { holdTrigger, layer, anchored: { at, holdPanel, onKeyDown } };
+}
+
+// Whether Tab (or Shift+Tab, `backward`) leaves the panel from `active`. Tab
+// takes a radio group as one stop, so only its own group's radios may lie
+// beyond a radio on that side.
+function isEdgeStop(
+  stops: HTMLElement[],
+  active: Element | null,
+  backward: boolean,
+): boolean {
+  const index = stops.findIndex((stop) => stop === active);
+  if (index < 0) {
+    return false;
+  }
+  const group =
+    active instanceof HTMLInputElement && active.type === "radio"
+      ? active.name
+      : null;
+  const beyond = backward ? stops.slice(0, index) : stops.slice(index + 1);
+  return beyond.every(
+    (stop) =>
+      group !== null &&
+      stop instanceof HTMLInputElement &&
+      stop.type === "radio" &&
+      stop.name === group,
   );
 }
 

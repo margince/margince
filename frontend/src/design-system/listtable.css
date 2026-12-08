@@ -564,6 +564,15 @@
 .lt-menu.open {
   display: block;
 }
+/* An applied filter's menu, portalled out of the content column and placed
+   beside its segment (`useAnchoredMenu`). Fixed, on the overflow menu's layer
+   (atoms.css): above the shell's rails, below a modal overlay. */
+.lt-menu.anchored,
+.lt-menu.anchored.right {
+  position: fixed;
+  right: auto;
+  z-index: 35;
+}
 
 /* WHAT THIS MENU IS ASKING, above its options. The anatomy's own inset down the
    block axis, and the weight every label inside a component wears — a head that
