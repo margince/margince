@@ -99,10 +99,11 @@ with no EU main establishment, it then runs through the authorised
 representative, the importer, the distributor, and last the member states where
 users are.
 
-On the first limb ours is Germany. The manufacturer's establishment in the EU
-is its subsidiary NFQ Solutions GmbH, Deliusstr. 7, 24114 Kiel. The product is
-not built there alone, but no other Gradion establishment is in the EU, so its
-member state selects the coordinator. So the coordinator is the **BSI**
+Ours is Germany, on the second limb. The product-security decisions are taken
+outside the EU, so the first limb selects no member state. The manufacturer's
+only establishment in the EU is its subsidiary NFQ Solutions GmbH, Deliusstr. 7,
+24114 Kiel, so it is the EU establishment with the most employees. So the
+coordinator is the **BSI**
 (Bundesamt für Sicherheit in der Informationstechnik), Germany's federal office
 for information security. Its CSIRT, CERT-Bund, takes our reports. Its
 published reporting channel is on `bsi.bund.de`. The pre-registration block
@@ -165,9 +166,10 @@ when they change.
       [bsi.bund.de](https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Cyber-Sicherheitslage/Reaktion/CERT-Bund/cert-bund_node.html).
 - [x] **The Article 14(7) basis is recorded:** which limb of the rule selects
       our coordinator, and why. Re-check it whenever an establishment changes,
-      or where product-security decisions are taken. Recorded 2026-12-07: the
-      first limb, main establishment in the EU, which is NFQ Solutions GmbH in
-      Kiel, Germany, the subsidiary of Gradion Pte. Ltd. in the EU
+      or where product-security decisions are taken. Recorded 2026-12-08: the
+      second limb. The product-security decisions are taken outside the EU,
+      and the EU establishment with the most employees is NFQ Solutions GmbH
+      in Kiel, Germany, the only EU subsidiary of Gradion Pte. Ltd.
       ([Where it goes](#where-it-goes)).
 - [ ] **The operator contact routes are listed**, so "tell every affected
       operator" is a list somebody works through.
