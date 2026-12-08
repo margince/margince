@@ -74,7 +74,7 @@ func (h directedSendHandlers) DirectCommunicationSend(
 		return
 	}
 	sent, err := h.directed.DirectAndSend(r.Context(), ids.UUID(id), in)
-	sendmetrics.ObserveSendAnyway(err)
+	sendmetrics.ObserveSendAnyway(r.Context(), err)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return

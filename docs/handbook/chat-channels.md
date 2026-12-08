@@ -59,24 +59,35 @@ When the chat can follow one conversation, **Manage** also shows **Conversation*
 unlink the channel and link it again. While sync is paused, the setting is read-only.
 
 Before enabling CRM posts, **Preview and enable posts** shows the channel, its audience,
-and an example of what Margince will post. Choose **Important changes** or
-**Overview card only**. Existing posting preferences stay in effect until you change them.
-A changed link or settings version requires a new review.
+and an example of what Margince will post. **What Margince posts** offers three levels:
 
-**Important changes** shares an email only when the new text the sender wrote matters to the team.
-That means a decision, a change in price or terms, a blocker, a request for the team to act, or a promise.
-The post is a short result with a link to the record. It keeps the dates, conditions and "no" answers.
-A request stays a request until the email says yes.
+- **Important changes**, the default: decisions, blockers, promises and requests for the team to act.
+- **All updates**: everything in **Important changes**, plus routine changes such as a moved meeting.
+- **Posts off (overview card only)**: no posts; the overview card stays current.
 
-A new meeting time, a short yes, a repeat of old facts, a signature and quoted old mail stay in History.
-Each email posts at most once, so marking it done adds no second post.
-An email Margince cannot read in full, or cannot judge yet, waits and is tried again every five minutes.
-After about an hour Margince stops trying, and the email stays in the record's History without a post.
+A link saved as **Milestones only** before posts **Important changes** now. A changed link or settings
+version requires a new review.
+
+An email or a WhatsApp message on the record is never posted as its text. The post is a short summary of
+what happened and why it matters, with a link to the message's entry in History. Greetings, signatures,
+contact details, legal notes and quoted old mail are left out. The summary keeps dates, conditions and
+"no" answers. A request stays a request until the message says yes.
+
+In **Important changes**, an email or WhatsApp message posts only when it adds something the team must know.
+That is a decision, a change in price or terms, a blocker, a request for the team to act, or a promise. A new meeting time, a short yes and a repeat
+of old facts stay in History. In **All updates**, each one posts as its summary.
+
+Each message posts at most once, so marking it done, filing it again or a retried post adds no second post.
+A message Margince cannot read in full, or cannot sum up yet, waits and is tried again every five minutes.
+After about an hour Margince stops trying, and the message stays in the record's History without a post.
 Other posts still go out.
 
-An older Dispact link cannot see who is in the channel, so it shares no email in this mode.
+A change to the record reads as one sentence. It names who made the change, the old value and the new one.
+A renamed deal says the deal was renamed, never the channel. A changed amount
+is named without the amount. The post links to the change in the record's History.
+
+An older Dispact link cannot see who is in the channel, so it shares no email or WhatsApp message.
 Notes, meetings, stage changes and the overview card work as before.
-The saved **Everything** level posts what it always posted.
 
 Use **Confirm channel** when an older link needs confirmation. The same channel keeps
 its saved History and posting preferences. Review the audience before automatic posts resume.

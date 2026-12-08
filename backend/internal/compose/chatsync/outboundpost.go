@@ -20,7 +20,7 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 	for _, item := range pending.Items {
 		prior, err := w.Store.BotDeliveryFor(ctx, pending.Link.ID, item.ID.String())
 		if err == nil && prior.State == "sent" {
-			return w.Store.MarkPosted(ctx, pending.Link.ID, item.ID, prior.Message, prior.Carried, nil, pending.Link.MessageDetail)
+			return w.Store.MarkPosted(ctx, pending.Link.ID, item.ID, prior.Message, prior.Carried, nil)
 		}
 		if err == nil && prior.State != "refused" {
 			return messaging.ErrDeliveryUnknown
@@ -41,7 +41,7 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 		return nil
 	}
 	if len(prepared.text) == 0 {
-		return w.Store.MarkPosted(ctx, pending.Link.ID, prepared.postID(), "", prepared.carried, prepared.unfiled, pending.Link.MessageDetail)
+		return w.Store.MarkPosted(ctx, pending.Link.ID, prepared.postID(), "", prepared.carried, prepared.unfiled)
 	}
 	delivered, unfiled := prepared.delivered()
 	postID := prepared.postID()
@@ -58,7 +58,7 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 	if err != nil {
 		return err
 	}
-	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, delivery.Message, append(delivery.Carried, unfiled...), prepared.unfiled, pending.Link.MessageDetail)
+	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, delivery.Message, append(delivery.Carried, unfiled...), prepared.unfiled)
 }
 
 func (w *Flusher) rewriteNative(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, record chatRecord, message string, items []chatlinks.Item) error {

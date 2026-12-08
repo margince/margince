@@ -3021,13 +3021,12 @@ public.chat_link.chat_link_connection_id_fkey FOREIGN KEY (connection_id) REFERE
 public.chat_link.chat_link_deal_id_fkey FOREIGN KEY (deal_id) REFERENCES deal(id) ON DELETE CASCADE
 public.chat_link.chat_link_history_cursor_js_safe CHECK (((history_cursor IS NULL) OR ((history_cursor >= 0) AND (history_cursor <= '9007199254740991'::bigint))))
 public.chat_link.chat_link_linked_by_fkey FOREIGN KEY (linked_by) REFERENCES app_user(id) ON DELETE RESTRICT
-public.chat_link.chat_link_message_detail_check CHECK ((message_detail = ANY (ARRAY['brief'::text, 'full'::text])))
 public.chat_link.chat_link_pkey PRIMARY KEY (id)
 public.chat_link.chat_link_project_id_fkey FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE
 public.chat_link.chat_link_provider_check CHECK ((provider = ANY (ARRAY['dispact'::text, 'slack'::text, 'teams'::text])))
 public.chat_link.chat_link_record_check CHECK ((((company_id IS NOT NULL) AND (deal_id IS NULL) AND (project_id IS NULL)) OR ((company_id IS NULL) AND ((deal_id IS NOT NULL) OR (project_id IS NOT NULL)))))
 public.chat_link.chat_link_status_check CHECK ((status = ANY (ARRAY['active'::text, 'channel_gone'::text, 'identity_needs_review'::text])))
-public.chat_link.chat_link_verbosity_check CHECK ((verbosity = ANY (ARRAY['everything'::text, 'important'::text, 'milestones'::text, 'silent'::text])))
+public.chat_link.chat_link_verbosity_check CHECK ((verbosity = ANY (ARRAY['everything'::text, 'important'::text, 'silent'::text])))
 public.chat_link.chat_link_version_js_safe CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))
 public.chat_link.company_id uuid gen=- def=-
 public.chat_link.connection_id uuid NOT NULL gen=- def=-
@@ -3038,7 +3037,6 @@ public.chat_link.id uuid NOT NULL gen=- def=uuidv7()
 public.chat_link.include_history boolean NOT NULL gen=- def=false
 public.chat_link.last_post_error text gen=- def=-
 public.chat_link.linked_by uuid NOT NULL gen=- def=-
-public.chat_link.message_detail text gen=- def=-
 public.chat_link.native_coverage_at timestamp with time zone gen=- def=-
 public.chat_link.native_cursor text gen=- def=-
 public.chat_link.native_identity boolean NOT NULL gen=- def=false
@@ -3053,8 +3051,8 @@ public.chat_link.read_disabled boolean NOT NULL gen=- def=false
 public.chat_link.read_since timestamp with time zone gen=- def=-
 public.chat_link.root_id text gen=- def=-
 public.chat_link.status text NOT NULL gen=- def='active'::text
-public.chat_link.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.chat_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "message_detail": 120, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"message_detail":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')
-public.chat_link.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.chat_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "message_detail": 120, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"message_detail":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')
+public.chat_link.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.chat_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')
+public.chat_link.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.chat_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')
 public.chat_link.trg_chat_link_updated CREATE TRIGGER trg_chat_link_updated BEFORE UPDATE ON public.chat_link FOR EACH ROW WHEN (((to_jsonb(old.*) - ARRAY['history_cursor'::text, 'history_synced_at'::text, 'card_message_id'::text, 'card_fingerprint'::text, 'native_cursor'::text, 'native_scan_started_at'::text, 'native_coverage_at'::text, 'native_scan_error'::text, 'last_post_error'::text, 'native_refresh_at'::text]) IS DISTINCT FROM (to_jsonb(new.*) - ARRAY['history_cursor'::text, 'history_synced_at'::text, 'card_message_id'::text, 'card_fingerprint'::text, 'native_cursor'::text, 'native_scan_started_at'::text, 'native_coverage_at'::text, 'native_scan_error'::text, 'last_post_error'::text, 'native_refresh_at'::text]))) EXECUTE FUNCTION set_updated_at_bump_version()
 public.chat_link.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.chat_link.verbosity text NOT NULL gen=- def='important'::text
@@ -3108,7 +3106,6 @@ public.chat_member_room_pkey CREATE UNIQUE INDEX chat_member_room_pkey ON public
 public.chat_post_item acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.chat_post_item.activity_id uuid gen=- def=-
 public.chat_post_item.chat_post_item_link_id_fkey FOREIGN KEY (link_id) REFERENCES chat_link(id) ON DELETE CASCADE
-public.chat_post_item.chat_post_item_message_detail_check CHECK ((message_detail = ANY (ARRAY['legacy'::text, 'brief'::text, 'full'::text])))
 public.chat_post_item.chat_post_item_pkey PRIMARY KEY (id)
 public.chat_post_item.chat_post_item_posted_check CHECK (((posted_at IS NULL) OR (post_id IS NOT NULL)))
 public.chat_post_item.created_at timestamp with time zone NOT NULL gen=- def=now()
@@ -3118,14 +3115,13 @@ public.chat_post_item.event_type text NOT NULL gen=- def=-
 public.chat_post_item.id uuid NOT NULL gen=- def=uuidv7()
 public.chat_post_item.last_error text gen=- def=-
 public.chat_post_item.link_id uuid NOT NULL gen=- def=-
-public.chat_post_item.message_detail text gen=- def=-
 public.chat_post_item.message_id text gen=- def=-
 public.chat_post_item.post_id uuid gen=- def=-
 public.chat_post_item.posted_at timestamp with time zone gen=- def=-
 public.chat_post_item.redacted_at timestamp with time zone gen=- def=-
 public.chat_post_item.retry_at timestamp with time zone gen=- def=-
-public.chat_post_item.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.chat_post_item FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"event_type": 20000, "last_error": 120, "message_id": 500, "message_detail": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_detail":120,"message_id":500}')
-public.chat_post_item.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.chat_post_item FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"event_type": 20000, "last_error": 120, "message_id": 500, "message_detail": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_detail":120,"message_id":500}')
+public.chat_post_item.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.chat_post_item FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"event_type": 20000, "last_error": 120, "message_id": 500}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_id":500}')
+public.chat_post_item.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.chat_post_item FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"event_type": 20000, "last_error": 120, "message_id": 500}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_id":500}')
 public.chat_post_item.withdrawn_at timestamp with time zone gen=- def=-
 public.chat_post_item_pkey CREATE UNIQUE INDEX chat_post_item_pkey ON public.chat_post_item USING btree (id)
 public.chat_root acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false

@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 367 |
-| Columns | 4507 |
+| Columns | 4505 |
 | Foreign keys | 651 |
 | Owning areas | 40 |
 
@@ -228,10 +228,10 @@ erDiagram
 | [`channel_provider`](compose.md#channel_provider) | compose | 5 | 2 |
 | [`chat_bot_delivery`](chatlinks.md#chat_bot_delivery) | chatlinks | 10 | 0 |
 | [`chat_channel_watch`](chatlinks.md#chat_channel_watch) | chatlinks | 18 | 0 |
-| [`chat_link`](chatlinks.md#chat_link) | chatlinks | 35 | 3 |
+| [`chat_link`](chatlinks.md#chat_link) | chatlinks | 34 | 3 |
 | [`chat_member_grant`](chatlinks.md#chat_member_grant) | chatlinks | 12 | 2 |
 | [`chat_member_room`](chatlinks.md#chat_member_room) | chatlinks | 8 | 0 |
-| [`chat_post_item`](chatlinks.md#chat_post_item) | chatlinks | 15 | 0 |
+| [`chat_post_item`](chatlinks.md#chat_post_item) | chatlinks | 14 | 0 |
 | [`chat_root`](chatlinks.md#chat_root) | chatlinks | 13 | 0 |
 | [`chat_send_attempt`](chatlinks.md#chat_send_attempt) | chatlinks | 17 | 0 |
 | [`chat_service`](chatlinks.md#chat_service) | chatlinks | 6 | 0 |

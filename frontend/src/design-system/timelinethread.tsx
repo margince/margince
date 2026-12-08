@@ -11,6 +11,7 @@ import { ProvenanceTag } from "./trust";
 import { type Visibility, VisibilityBadge } from "./visibility";
 import "./composed.css";
 
+import { useHistoryEntry } from "../lib/historyentry";
 import {
   automaticLabel,
   CommitmentReviewFlag,
@@ -314,7 +315,13 @@ export function ThreadRow({
 }>) {
   const { locale } = useLocale();
   const t = useT();
-  const [allOpen, setAllOpen] = useState(false);
+  const linked = useHistoryEntry();
+  // A thread opens whole when the address names one of its folded messages.
+  const [allOpen, setAllOpen] = useState(() =>
+    group.entries
+      .slice(THREAD_OPEN_MEMBERS)
+      .some((entry) => entry.id === linked),
+  );
   const ownPrefix = useId();
   const prefix = anchorPrefix ?? ownPrefix;
   const [newest] = group.entries;
@@ -386,7 +393,7 @@ export function ThreadRow({
         )}
         <ul className="tl-thread-messages">
           {shown.map((entry) => (
-            <li key={entry.id}>
+            <li key={entry.id} data-entry={entry.id} tabIndex={-1}>
               <ThreadMessage
                 entry={entry}
                 zone={zone}
