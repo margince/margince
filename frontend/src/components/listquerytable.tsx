@@ -87,6 +87,7 @@ export function ListTable<Row>({
   searchable = true,
   showArchivedToggle = true,
   tools,
+  lead,
   layout,
   viewRows,
   saveView,
@@ -168,6 +169,8 @@ export function ListTable<Row>({
   showArchivedToggle?: boolean;
   /** A verb that is not a dial, at the toolbar's end; see `ListSurface`. */
   tools?: ReactNode;
+  /** A scope picker before the search (the deals pipeline); see `Toolbar`. */
+  lead?: ReactNode;
   /** Table or Board, at the top of the View panel; see `ListSurface`. */
   layout?: ReactNode;
   /** The screen's own dials in the View panel (a pipeline); see `ListSurface`. */
@@ -415,6 +418,7 @@ export function ListTable<Row>({
       caption={caption ? t(caption) : undefined}
       footer={footer}
       tools={tools}
+      lead={lead}
       layout={layout}
       viewRows={viewRows}
       changed={changed}
