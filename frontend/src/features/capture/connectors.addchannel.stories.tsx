@@ -187,6 +187,19 @@ export const BotChecks: Story = {
   )),
 };
 
+/** A bot the worker never polled within the grace: the step names the worker. */
+const parkedBot = { ...bot, lastPolledAt: null, pollingStopped: true };
+
+export const BotNeverPolled: Story = {
+  render: stepStory({ bots: [parkedBot] }, "connectors.telegramTitle", () => (
+    <BotFlow step={1} nav={nav} />
+  )),
+};
+
+export const AccountBotNeverPolled: Story = {
+  render: flowStory({ bots: [parkedBot] }, "account"),
+};
+
 export const BotWebhookSet: Story = {
   render: stepStory(
     { bots: [bot], webhook: true },

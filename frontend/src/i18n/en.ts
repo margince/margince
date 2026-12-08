@@ -14218,6 +14218,8 @@ export const en = {
   "connectors.telegramNotPolling": "Not polling",
   "connectors.telegramNotPolled":
     "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Ask your system operator to check the worker.",
+  "connectors.telegramFirstPoll":
+    "Margince has not polled this bot yet. Its first poll usually comes within a few seconds.",
   "connectors.telegramNeverPolled":
     "Margince has not polled this bot yet. Messages stay with Telegram until it does. Ask your system operator to check the worker.",
   "connectors.telegramLastPolled": "Last polled {date}",
@@ -14361,6 +14363,8 @@ export const en = {
     "An account links to the company’s bot. Connect the bot first.",
   "addChannel.account.connectBot": "Connect bot",
   "addChannel.account.botStopped": "Bot @{username} does not read messages",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} is connected and waits for its first poll",
   "addChannel.account.businessUnchecked":
     "Business Mode is checked once the bot is connected",
   "addChannel.account.businessUnread": "Business Mode was not checked",
