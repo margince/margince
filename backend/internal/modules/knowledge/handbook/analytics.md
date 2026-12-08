@@ -82,7 +82,7 @@ Two sections appear only for some seats. **My outcomes** is for a seat that sees
 
 Analytics opens on **Overview**, on the view that follows your work and the view you last chose. Its views sit beside the page name. Above the figures, **Date range** and **View** stand in one row, with the record scope where the view offers one. My prospecting has none. **View** holds the rest: on Sales review the pipeline, the **Expected close window** and **Filters**, each with what it holds now. Under them are **Save view**, **Report templates** and **Export CSV**.
 
-**Sales review** opens with sales won in large type. With a goal, its share of the goal and one bar follow. The bar shows sales won as part of the forecast, against the goal. The line under them holds the goal, what is still to win and **View records**.
+**Sales review** opens with sales won in large type. When sales won can be measured against a goal in one currency, its share of the goal and one bar follow. The bar shows sales won as part of the forecast, against the goal. The line under them holds the goal, what is still to win and **View records**.
 
 Under them are the applicable forecast, the modeled range and pipeline due this quarter. Each has one short line, such as how far the forecast falls short of the goal. The small **i** beside it opens what it rests on. Sales won carries its goal when a matching target or published sales goals are available, with a link to **Progress**. When its basis is recorded, the forecast’s label names it, such as **Manager’s call**, **Won + Likely deals** or **Won + weighted open deals**. A manager call shows its date.
 
