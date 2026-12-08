@@ -56,7 +56,7 @@ key. Verify real signed payloads and native OA Admin replies before qualifying t
 
 An admin connects the account on the screen, as
 [Connecting WhatsApp and Zalo](../handbook/connecting-whatsapp-and-zalo.md#how-do-i-connect-a-zalo-oa) shows. The
-screen sends `POST /v1/channel-connections/zalo-oa` on the admin's behalf, so no one calls it by hand. The request
+screen sends `POST /v1/channel-connections/zalo-oa` on the admin's behalf, and an API client may call it too. The request
 carries the values above, a display name and `readerTeamId`, and runs at the dialog's third step, **Connect**.
 The server first answers what it can decide alone: a missing value, an OA that is already connected, a reader team
 it would refuse. Then it checks the tokens with Zalo:

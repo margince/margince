@@ -14257,7 +14257,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.channel.botFact":
     "Kunden schreiben dem Bot. Antworten gehen von ihm aus.",
   "connectors.channel.businessFact":
-    "Eigene Chats eines Teammitglieds in Telegram Business, mit dem Bot verknüpft",
+    "Mit dem Bot verknüpfte eigene Chats eines Teammitglieds in Telegram Business",
   "connectors.channel.businessLocked": "Richte zuerst den Telegram-Bot ein.",
   "connectors.channel.businessGroup": "Konten von Telegram Business",
   "connectors.channel.whatsappIntro":

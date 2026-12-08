@@ -30,7 +30,7 @@ A paused account offers no retry until capture resumes. The route is `POST /v1/c
 
 Retrying a Telegram Business account selects only its retained failures. Retrying the parent bot skips business links waiting for approval or switched off. Normal admission, erasure, idempotency and reader checks still apply. Missing or erased originals are not recreated.
 
-The response counts queued attempts, not successful filing, and the screen shows that count in a toast. The count can be zero. Check jobs and customer History after the worker completes them. A permanently unavailable file can remain missing even when its text was filed.
+The response counts queued attempts, not successful filing, and a line on the account's row shows that count. The count can be zero. Check jobs and customer History after the worker completes them. A permanently unavailable file can remain missing even when its text was filed.
 
 ## Recover a provider delivery gap
 

@@ -160,7 +160,7 @@ it("draws a Telegram Business retry result in the retried account's row", async 
   expectInRowOf("Ana Costa", "Jonas Weiss");
 });
 
-it("marks the connection as writing until the retry lands, then reads its list again", async () => {
+it("marks the connection as writing until the retry lands, then marks its list stale", async () => {
   let answer: (response: Response) => void = () => {};
   vi.stubGlobal(
     "fetch",

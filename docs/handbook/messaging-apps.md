@@ -58,7 +58,7 @@ To sign in to your company's messaging service, choose **Settings**, then **Conn
 
 To set up the company's side, choose **Settings**, then **Integrations**, then **Messaging accounts**. **Team messaging service** holds the **Company service** card. With no service chosen, its **Service** row says **Not set up**. Choose **Choose service** on that row and pick Dispact, Slack or Teams in the dialog. Its title then names your choice, such as "Use Slack?", and **Use this service** confirms it. For Slack, the dialog also asks the Slack app type, which says how the app is shared, before you can confirm.
 
-If you are not an administrator, the row says "Only an administrator chooses the service."
+If you may not choose the service, the row says "Only an administrator chooses the service."
 
 The chosen service is then a row marked **In use**. Its **…** menu holds **Change service** and **Disconnect service**. **Change service** opens the same dialog, and asks the Slack app type again when you pick Slack.
 
