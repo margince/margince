@@ -163,7 +163,7 @@ Margince sends you a notice each time a guest books, moves or cancels a meeting 
 
 If you may not open it, the notice leaves out the guest and the title of the meeting, and still says when it starts. It is not sent as an email by itself, but your daily digest may list it.
 
-A guest's first meeting also gives you a task: "Prepare for your first meeting with" and the guest's name. It is due when the meeting starts. It shows in your Worklist within 14 days of it, and on the guest's record before then; see [Where are tasks due later?](your-day.md#where-are-tasks-due-later). That holds when Margince has no earlier meeting with the guest on record that still stands. A canceled meeting does not count.
+A guest's first meeting also gives the host a task, and only the host: "Prepare for your first meeting with" and the guest's name. It is due when the meeting starts. It shows in your Worklist within 14 days of it, and on the guest's record before then; see [Where are tasks due later?](your-day.md#where-are-tasks-due-later). That holds when Margince has no earlier meeting with the guest on record that still stands. A canceled meeting does not count.
 
 If the meeting moves, in Margince or in your calendar, an open task moves with it. If the meeting is canceled, the task closes.
 Also called: booking notification, new booking alert, someone booked a meeting.

@@ -14,9 +14,11 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // A guest's first meeting is the one booking with something to do before it.
@@ -92,8 +94,13 @@ func firstMeetingWith(ctx context.Context, tx pgx.Tx, target linkTarget, record 
 	return !met, nil
 }
 
+// firstMeetingPrepActor writes the task's follow: whoever moved or canceled the
+// meeting may hold no right to a task that was given to a colleague.
+const firstMeetingPrepActor = "system:first-meeting-prep"
+
 // followFirstMeetingPrepTx moves the open preparation task to the meeting's
-// new start, or closes it once the meeting is canceled.
+// new start, or closes it once the meeting is canceled. A start outside the
+// window a task may be due in leaves the task where it was.
 func (s *Store) followFirstMeetingPrepTx(ctx context.Context, tx pgx.Tx, row invitationRow, change string) error {
 	var id ids.UUID
 	var version int64
@@ -108,11 +115,15 @@ func (s *Store) followFirstMeetingPrepTx(ctx context.Context, tx pgx.Tx, row inv
 	}
 	at := s.now()
 	in := UpdateActivityInput{IfVersion: &version, recordedAt: &at, recordZone: s.recordZone}
-	if change == GuestCanceled {
+	switch {
+	case change == GuestCanceled:
 		in.IsDone = new(true)
-	} else {
+	case values.DueInWindow(row.Appointment.Start, at):
 		in.DueAt, in.DueHasTime = new(row.Appointment.Start), new(true)
+	default:
+		return nil
 	}
+	ctx = principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: firstMeetingPrepActor})
 	_, err = updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), in)
 	return err
 }

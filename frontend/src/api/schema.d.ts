@@ -37067,6 +37067,9 @@ export interface components {
          *     `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
          *     sends a message as each one lands for `approval_pending`, `website_lead` and
          *     `meeting_booking`.
+         *     A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+         *     checked when it is written and again when it is sent; one written for a reader who may
+         *     not is kept in the app without the guest and is never mailed on its own.
          *     Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
          *     following morning, and is accepted for every class.
          *

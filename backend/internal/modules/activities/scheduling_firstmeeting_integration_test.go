@@ -14,6 +14,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -230,5 +231,33 @@ func TestAMeetingMovedLaterCountsFromItsNewStartBeforeTheCalendarConfirms(t *tes
 
 	if _, filed := f.prepTaskFor(t, meeting); !filed {
 		t.Fatal("a meeting moved past this booking still counted from its old start")
+	}
+}
+
+func TestAHostWhoMayNotEditTheGivenAwayTaskStillCancels(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	meeting := f.bookThroughThePage(t, invitationIntent{})
+	if err := f.store.DeliverInvitations(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	task, filed := f.prepTaskFor(t, ids.UUID(meeting.Id))
+	if !filed {
+		t.Fatal("the first meeting filed no preparation task")
+	}
+	if _, err := f.env.owner.Exec(f.ctx, `UPDATE activity SET assignee_id = $2 WHERE id = $1`, task.id, f.env.other); err != nil {
+		t.Fatal(err)
+	}
+	current, err := f.store.Invitation(f.ctx, ids.UUID(meeting.Id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	host := f.env.as(principal.RowScopeOwn)
+
+	if _, err := f.store.ChangeInvitation(host, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: crmcontracts.MeetingInvitationChangeActionCancel, Version: current.Version}); err != nil {
+		t.Fatalf("the host's cancel failed on a task they gave away: %v", err)
+	}
+	if task, _ = f.prepTaskFor(t, ids.UUID(meeting.Id)); !task.done {
+		t.Error("the given-away preparation task stayed open after the cancel")
 	}
 }
