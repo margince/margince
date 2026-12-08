@@ -68,7 +68,7 @@ const plan = {
 };
 
 function serve(saved?: object) {
-  const write = vi.fn(() => jsonResponse({ automation: plan }));
+  const write = vi.fn((_body: unknown) => jsonResponse({ automation: plan }));
   installFetchStub({
     "GET /me": meRoute({
       channel_connection: ["read", "update"],

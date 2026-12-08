@@ -8,7 +8,10 @@ import type { components } from "../../api/schema";
 import { requireVersion } from "../../api/version";
 import { useTeamOwnerOptions } from "../../components/assigneepicker";
 import { useUnsavedGuard } from "../../components/unsaved";
-import { HandlingPlanFields } from "../../components/websiteinquiryfields";
+import {
+  HandlingDueFields,
+  HandlingRecipientFields,
+} from "../../components/websiteinquiryfields";
 import { Badge, Button, Field, TextInput } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
@@ -222,11 +225,13 @@ function ConversationPlanEditor({
           }}
         >
           {automation ? (
-            <Badge tone={enabled ? "success" : "warning"}>
+            <Badge job="status" tone={enabled ? "success" : "warning"}>
               {t(enabled ? "auto.statusEnabled" : "auto.statusPaused")}
             </Badge>
           ) : (
-            <Badge tone="warning">{t("inquiry.needsSetup")}</Badge>
+            <Badge job="status" tone="warning">
+              {t("inquiry.needsSetup")}
+            </Badge>
           )}
           <p className="t-body">
             {t("chatplan.readersOnly", { team: account.teamName })}
@@ -242,10 +247,15 @@ function ConversationPlanEditor({
               />
             )}
           </Field>
-          <HandlingPlanFields
+          <HandlingRecipientFields
             value={policy}
             onChange={setPolicy}
             colleagues={colleagues}
+            words={CHAT_WORDS}
+          />
+          <HandlingDueFields
+            value={policy}
+            onChange={setPolicy}
             words={CHAT_WORDS}
           />
           {attempted && missing.length > 0 && (

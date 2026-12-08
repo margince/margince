@@ -20608,7 +20608,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chatplan.defaultName": "Gesprächsbearbeitung · {name}",
   "chatplan.mode": "Wer bearbeitet neue Gespräche?",
   "chatplan.keepOwner":
-    "Wer einen Kunden betreut und dieses Konto liest, behält seine Gespräche. Ein Kunde ohne Inhaber bekommt das gewählte Teammitglied als Inhaber.",
+    "Wer für einen Kunden verantwortlich ist und dieses Konto liest, behält die Gespräche. Für einen Kunden ohne Verantwortliche wird das gewählte Mitglied verantwortlich.",
   "chatplan.coordinatorHint":
     "Bekommt die Antwortaufgabe, wenn kein gewähltes Teammitglied sie übernehmen kann.",
   "chatplan.dueDays": "Kalendertage nach der Nachricht",

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import { Button, Field, TextInput } from "../design-system/atoms";
 import {
@@ -80,20 +79,17 @@ const INQUIRY_WORDS: HandlingWords = {
   dueDays: "inquiry.dueDays",
 };
 
-/** The plan's fields. `children` sit between who gets the work and when it
- *  is due. `colleagues` are the ones the plan may name. */
-export function HandlingPlanFields<P extends HandlingPlan>({
+/** Who gets the plan's work. `colleagues` are the ones the plan may name. */
+export function HandlingRecipientFields<P extends HandlingPlan>({
   value,
   onChange,
   colleagues: offered,
   words,
-  children,
 }: Readonly<{
   value: P;
   onChange: (next: P) => void;
   colleagues: UserOptions;
   words: HandlingWords;
-  children?: ReactNode;
 }>) {
   const t = useT();
   const partial = useRosterPartial("user", true);
@@ -180,7 +176,23 @@ export function HandlingPlanFields<P extends HandlingPlan>({
       </Field>
       <RosterFailedLine kind="user" roster={offered.roster} />
       <RosterPartialNote partial={partial} />
-      {children}
+    </>
+  );
+}
+
+/** When the plan's work is due. */
+export function HandlingDueFields<P extends HandlingPlan>({
+  value,
+  onChange,
+  words,
+}: Readonly<{
+  value: P;
+  onChange: (next: P) => void;
+  words: HandlingWords;
+}>) {
+  const t = useT();
+  return (
+    <>
       <Field label={t(words.dueDays)} hint={t("inquiry.dueHint")}>
         {(control) => (
           <TextInput
@@ -237,58 +249,62 @@ export function WebsiteInquiryFields({
           />
         )}
       </Field>
-      <HandlingPlanFields
+      <HandlingRecipientFields
         value={value}
         onChange={onChange}
         colleagues={colleagues}
         words={INQUIRY_WORDS}
+      />
+      <Field
+        label={t("inquiry.requestTypeField")}
+        hint={t("inquiry.requestTypeHint")}
       >
-        <Field
-          label={t("inquiry.requestTypeField")}
-          hint={t("inquiry.requestTypeHint")}
-        >
-          {(control) => (
-            <Select
-              {...control}
-              options={withSavedOptions(
-                [
-                  { value: "", label: t("inquiry.notSpecified") },
-                  ...requestTypes.map((field) => ({
-                    value: field.column_name,
-                    label: field.label,
-                  })),
-                ],
-                [value.request_type_field ?? ""],
-                t("inquiry.fieldUnavailable"),
-              )}
-              value={value.request_type_field ?? ""}
-              disabled={customFields.loading || customFields.failed}
-              onChange={(field) =>
-                onChange({ ...value, request_type_field: field || undefined })
-              }
-            />
-          )}
-        </Field>
-        {customFields.failed && (
-          <p role="status">
-            {t("inquiry.fieldsFailed")}{" "}
-            <Button onClick={customFields.retry}>{t("common.retry")}</Button>
-          </p>
+        {(control) => (
+          <Select
+            {...control}
+            options={withSavedOptions(
+              [
+                { value: "", label: t("inquiry.notSpecified") },
+                ...requestTypes.map((field) => ({
+                  value: field.column_name,
+                  label: field.label,
+                })),
+              ],
+              [value.request_type_field ?? ""],
+              t("inquiry.fieldUnavailable"),
+            )}
+            value={value.request_type_field ?? ""}
+            disabled={customFields.loading || customFields.failed}
+            onChange={(field) =>
+              onChange({ ...value, request_type_field: field || undefined })
+            }
+          />
         )}
-        <Field label={t("inquiry.taskTitle")}>
-          {(control) => (
-            <TextInput
-              {...control}
-              required
-              maxLength={200}
-              value={value.task_title}
-              onChange={(event) =>
-                onChange({ ...value, task_title: event.target.value })
-              }
-            />
-          )}
-        </Field>
-      </HandlingPlanFields>
+      </Field>
+      {customFields.failed && (
+        <p role="status">
+          {t("inquiry.fieldsFailed")}{" "}
+          <Button onClick={customFields.retry}>{t("common.retry")}</Button>
+        </p>
+      )}
+      <Field label={t("inquiry.taskTitle")}>
+        {(control) => (
+          <TextInput
+            {...control}
+            required
+            maxLength={200}
+            value={value.task_title}
+            onChange={(event) =>
+              onChange({ ...value, task_title: event.target.value })
+            }
+          />
+        )}
+      </Field>
+      <HandlingDueFields
+        value={value}
+        onChange={onChange}
+        words={INQUIRY_WORDS}
+      />
     </>
   );
 }
