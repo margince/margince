@@ -58,13 +58,36 @@ func (h Handlers) WithGuestBookingNotice(notice GuestBookingNotice) Handlers {
 // tellOfGuestChange raises the notice when the guest, not the host, made the
 // change. The public booking door is the only principal a guest acts as.
 func (s *Store) tellOfGuestChange(ctx context.Context, tx pgx.Tx, row invitationRow, change string) error {
-	if s.guestBookings == nil || invitationSource(ctx) != publicBookingSource || len(row.Appointment.Roster) == 0 {
+	if s.guestBookings == nil || invitationSource(ctx) != publicBookingSource {
+		return nil
+	}
+	guest, known := bookerOf(row.Appointment)
+	if !known {
 		return nil
 	}
 	return s.guestBookings.GuestBookingTx(ctx, tx, GuestBookingChange{
 		Meeting: row.ID, Change: change, Version: row.Version, Host: row.Host, Team: row.Team,
-		Start: row.Appointment.Start, Subject: row.Appointment.Subject, Guest: row.Appointment.Roster[0],
+		Start: row.Appointment.Start, Subject: row.Appointment.Subject, Guest: guest,
 	})
+}
+
+// bookerOf is the guest who booked: the roster's first entry. An appointment
+// stored before rosters has its one invitee and the record it landed on.
+func bookerOf(appointment connector.CalendarAppointment) (connector.CalendarAttendee, bool) {
+	if len(appointment.Roster) > 0 {
+		return appointment.Roster[0], true
+	}
+	if len(appointment.Attendees) == 0 {
+		return connector.CalendarAttendee{}, false
+	}
+	guest := connector.CalendarAttendee{Address: appointment.Attendees[0], Basis: connector.AttendeeHostNamed}
+	switch {
+	case !appointment.ContactID.IsZero():
+		guest.Basis, guest.ID = connector.AttendeeContact, appointment.ContactID
+	case !appointment.LeadID.IsZero():
+		guest.Basis, guest.ID = connector.AttendeeLead, appointment.LeadID
+	}
+	return guest, true
 }
 
 // guestChangeOf names what an accepted invitation change did, or "" for one

@@ -16,6 +16,7 @@ var noticeDefinitions = map[string]Definition{
 
 	"booking.team_request.subject": {Words: langcopy.Phrase{En: "%s added you to the team link “%s”", De: "%s hat dich zum Team-Link „%s“ hinzugefügt", Vi: "%s đã thêm bạn vào liên kết nhóm “%s”"}, Arguments: []string{argumentText, argumentText}},
 	"booking.team_request.body":    {Words: langcopy.Phrase{En: "The link takes no bookings until you confirm. Confirm or leave under Settings, Meetings.", De: "Der Link nimmt keine Buchungen an, bis du bestätigst. Bestätige oder verlasse ihn unter Einstellungen, Termine.", Vi: "Liên kết chưa nhận đặt lịch cho đến khi bạn xác nhận. Xác nhận hoặc rời trong Cài đặt, mục Cuộc họp."}},
+	"booking.a_guest":              {Words: langcopy.Phrase{En: "A guest", De: "Ein Gast", Vi: "Một khách"}},
 	"booking.made.subject":         {Words: langcopy.Phrase{En: "%s booked “%s” with you", De: "%s hat „%s“ mit dir gebucht", Vi: "%s đã đặt “%s” với bạn"}, Arguments: []string{argumentText, argumentText}},
 	"booking.made.body":            {Words: langcopy.Phrase{En: "It starts %s, on your clock.", De: "Beginn: %s, nach deiner Uhrzeit.", Vi: "Bắt đầu lúc %s, theo giờ của bạn."}, Arguments: []string{argumentText}},
 	"booking.moved.subject":        {Words: langcopy.Phrase{En: "%s moved “%s”", De: "%s hat „%s“ verschoben", Vi: "%s đã dời “%s”"}, Arguments: []string{argumentText, argumentText}},

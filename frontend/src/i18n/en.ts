@@ -9539,7 +9539,7 @@ export const en = {
   "tasks.origin.lead_for_contact":
     "Created because a new lead arrived for this contact. No lead was made; the task says what arrived and where from.",
   "tasks.origin.first_meeting_prep":
-    "Created because a guest booked their first meeting with you on your booking page. Read up on them before it starts. Moving the meeting moves this task, and canceling it closes the task.",
+    "Created because a guest booked a first meeting on a booking page: no one had met them before. Read up on them before it starts. Moving the meeting moves this task while it is open, and canceling it closes the task.",
   "tasks.origin.lead_replied":
     "Created because this lead wrote in or booked a meeting. A reply converts nobody: qualify the lead when they are ready.",
   "tasks.origin.assurance":
@@ -20165,7 +20165,8 @@ export const en = {
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
     "An accepted website form post on a lead or contact you own.",
-  "notifications.class.meeting_booking.label": "Bookings on your booking page",
+  "notifications.class.meeting_booking.label":
+    "Bookings on booking pages and team links",
   "notifications.class.meeting_booking.help":
     "A guest booked, moved or canceled a meeting with you.",
   "webForms.field.consentRequired":

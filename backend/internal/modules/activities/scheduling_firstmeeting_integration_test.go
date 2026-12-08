@@ -12,8 +12,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 type prepTask struct {
@@ -109,5 +111,83 @@ func TestAMeetingTheHostBooksFilesNoPreparationTask(t *testing.T) {
 
 	if _, filed := f.prepTaskFor(t, ids.UUID(meeting.Id)); filed {
 		t.Fatal("the host's own booking filed a task to prepare for it")
+	}
+}
+
+func TestALaterMeetingWithTheGuestDoesNotMakeTheirFirstOneARepeat(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	later := f.request.Start.Add(14 * 24 * time.Hour)
+	if _, _, err := f.store.LogActivity(f.ctx, LogActivityInput{
+		Kind: KindMeeting, Subject: new("Follow-up"), Source: "manual", OccurredAt: &later,
+		Links: []ActivityLinkInput{{EntityType: "contact", EntityID: ids.UUID(f.request.ContactId)}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	meeting := ids.UUID(f.bookThroughThePage(t, invitationIntent{}).Id)
+
+	if _, filed := f.prepTaskFor(t, meeting); !filed {
+		t.Fatal("a meeting booked after this one made the first meeting count as a repeat")
+	}
+}
+
+func TestAMeetingBeingCanceledNoLongerCountsAsMet(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	first, err := f.store.CreateInvitation(f.ctx, f.request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.store.DeliverInvitations(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if first, err = f.store.Invitation(f.ctx, ids.UUID(first.Id)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(first.Id), crmcontracts.MeetingInvitationChange{Action: "cancel", Version: first.Version}); err != nil {
+		t.Fatal(err)
+	}
+	f.request.Start, f.request.End = f.request.Start.Add(2*time.Hour), f.request.End.Add(2*time.Hour)
+
+	meeting := ids.UUID(f.bookThroughThePage(t, invitationIntent{}).Id)
+
+	if _, filed := f.prepTaskFor(t, meeting); !filed {
+		t.Fatal("a meeting still being canceled in the calendar made the guest count as met")
+	}
+}
+
+func TestAMoveOrCancelInTheCalendarFollowsThePreparationTask(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	meeting := ids.UUID(f.bookThroughThePage(t, invitationIntent{}).Id)
+	if err := f.store.DeliverInvitations(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	stored := func() invitationRow {
+		var row invitationRow
+		if err := f.store.tx(f.ctx, func(tx pgx.Tx) error {
+			var err error
+			row, err = readInvitation(f.ctx, tx, meeting, false)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return row
+	}
+
+	later := f.request.Start.Add(time.Hour)
+	if err := f.store.reconcileInvitation(f.ctx, stored(), connector.CalendarState{Start: later, End: later.Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	if moved, _ := f.prepTaskFor(t, meeting); !moved.due.Equal(later) || moved.done {
+		t.Fatalf("after the calendar move the task is due %v (done %v), want %v and open", moved.due, moved.done, later)
+	}
+
+	if err := f.store.reconcileInvitation(f.ctx, stored(), connector.CalendarState{Canceled: true}); err != nil {
+		t.Fatal(err)
+	}
+	if canceled, _ := f.prepTaskFor(t, meeting); !canceled.done {
+		t.Fatal("the meeting was canceled in the calendar and its preparation task stayed open")
 	}
 }

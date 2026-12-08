@@ -19,12 +19,15 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -60,29 +63,72 @@ func (n Notice) GuestBookingTx(ctx context.Context, tx pgx.Tx, change activities
 	if !known {
 		return fmt.Errorf("bookingnotice: a guest change %q has no notice", change.Change)
 	}
-	recipients := []ids.UserID{change.Host}
+	recipients := []ids.UUID{change.Host.UUID}
 	for _, member := range change.Team {
-		if member != change.Host.UUID && !slices.Contains(recipients, ids.From[ids.UserKind](member)) {
-			recipients = append(recipients, ids.From[ids.UserKind](member))
+		if !slices.Contains(recipients, member) {
+			recipients = append(recipients, member)
 		}
 	}
+	readers, err := guestReaders(ctx, tx, change.Guest, recipients)
+	if err != nil {
+		return err
+	}
 	for _, recipient := range recipients {
-		if err := n.tell(ctx, tx, kind, change, recipient); err != nil {
+		named, live := readers[recipient]
+		if !live {
+			continue
+		}
+		if err := n.tell(ctx, tx, kind, change, ids.From[ids.UserKind](recipient), named); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (n Notice) tell(ctx context.Context, tx pgx.Tx, kind string, change activities.GuestBookingChange, recipient ids.UserID) error {
+// guestReaders answers, for each live recipient, whether they may open the
+// guest's record. One who may not still hears of the meeting, without the guest.
+func guestReaders(ctx context.Context, tx pgx.Tx, guest connector.CalendarAttendee, recipients []ids.UUID) (map[ids.UUID]bool, error) {
+	members, err := identity.MemberPrincipalsTx(ctx, tx, identity.RbacObjects{}, recipients)
+	if err != nil {
+		return nil, err
+	}
+	readers := make(map[ids.UUID]bool, len(members))
+	about := target(guest)
+	var asked []ids.UUID
+	var principals []principal.Principal
+	for _, recipient := range recipients {
+		if member, live := members[recipient]; live {
+			readers[recipient] = false
+			asked, principals = append(asked, recipient), append(principals, member)
+		}
+	}
+	if about.Type == "" || len(principals) == 0 {
+		return readers, nil
+	}
+	refusals, err := auth.AdmitReaders(ctx, tx, about.Type, about.ID, principals)
+	if err != nil {
+		return nil, err
+	}
+	for i, refusal := range refusals {
+		if readers[asked[i]], err = auth.Admitted(refusal); err != nil {
+			return nil, err
+		}
+	}
+	return readers, nil
+}
+
+func (n Notice) tell(ctx context.Context, tx pgx.Tx, kind string, change activities.GuestBookingChange, recipient ids.UserID, named bool) error {
 	zone, err := dayrule.Zone(ctx, tx, occurredday.Personal, recipient.UUID)
 	if err != nil {
 		return err
 	}
+	if !named {
+		change.Guest = connector.CalendarAttendee{}
+	}
 	line := Line(kind, change, change.Start.In(zone))
 	line.Recipient = recipient
 	written, fresh, err := notices.NewStore(nil).CreateTxNew(ctx, tx, line)
-	if err != nil || !fresh {
+	if err != nil || !fresh || !named {
 		return err
 	}
 	delivery, err := notices.DeliveryFor(ctx, tx, recipient, notices.ClassMeetingBooking)
@@ -95,12 +141,8 @@ func (n Notice) tell(ctx context.Context, tx pgx.Tx, kind string, change activit
 // Line is the notice in words: who the guest is, which meeting, and when it
 // starts. The start is on the reader's own clock, written alike in every language.
 func Line(kind string, change activities.GuestBookingChange, starts time.Time) notices.NewNotice {
-	guest := strings.TrimSpace(change.Guest.Name)
-	if guest == "" {
-		guest = change.Guest.Address
-	}
 	code := "booking." + strings.TrimPrefix(kind, "booking_")
-	subject := systemtext.Sentence(code+".subject", systemtext.Text(guest), systemtext.Text(change.Subject))
+	subject := systemtext.Sentence(code+".subject", guestNamed(change.Guest), systemtext.Text(change.Subject))
 	body := systemtext.Sentence(code+".body", systemtext.Text(starts.Format("2006-01-02 15:04")))
 	return notices.NewNotice{
 		Kind:       kind,
@@ -110,6 +152,18 @@ func Line(kind string, change activities.GuestBookingChange, starts time.Time) n
 		DedupeKey:  kind + ":" + change.Meeting.String() + ":" + strconv.FormatInt(change.Version, 10),
 		Target:     target(change.Guest),
 	}
+}
+
+// guestNamed is the guest by name, else by address. A guest the reader may not
+// open was cleared to nothing, and reads as "A guest".
+func guestNamed(guest connector.CalendarAttendee) systemtext.Argument {
+	if name := strings.TrimSpace(guest.Name); name != "" {
+		return systemtext.Text(name)
+	}
+	if guest.Address != "" {
+		return systemtext.Text(guest.Address)
+	}
+	return systemtext.MessageArgument("booking.a_guest")
 }
 
 // target is the guest's record, which the notice opens. The booker is always

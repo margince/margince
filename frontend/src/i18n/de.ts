@@ -9588,7 +9588,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tasks.origin.lead_for_contact":
     "Erstellt, weil für diesen Kontakt ein neuer Lead eingegangen ist. Es wurde kein Lead erstellt; die Aufgabe nennt, was eingegangen ist und woher.",
   "tasks.origin.first_meeting_prep":
-    "Erstellt, weil ein Gast über deine Buchungsseite sein erstes Treffen mit dir gebucht hat. Informiere dich vor Beginn über ihn. Wird der Termin verschoben, wandert diese Aufgabe mit, und eine Absage schließt sie.",
+    "Erstellt, weil ein Gast über eine Buchungsseite ein erstes Treffen gebucht hat: Niemand hatte ihn vorher getroffen. Informiere dich vor Beginn über ihn. Wird der Termin verschoben, wandert diese Aufgabe mit, solange sie offen ist, und eine Absage schließt sie.",
   "tasks.origin.lead_replied":
     "Erstellt, weil dieser Lead geschrieben oder einen Termin gebucht hat. Eine Antwort wandelt niemanden um: Qualifiziere den Lead, wenn er so weit ist.",
   "tasks.origin.assurance":
@@ -20419,7 +20419,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.help":
     "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung.",
   "notifications.class.meeting_booking.label":
-    "Buchungen über deine Buchungsseite",
+    "Buchungen über Buchungsseiten und Team-Links",
   "notifications.class.meeting_booking.help":
     "Ein Gast hat einen Termin mit dir gebucht, verschoben oder abgesagt.",
   "webForms.field.consentRequired":

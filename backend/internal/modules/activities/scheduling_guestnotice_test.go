@@ -83,3 +83,17 @@ func TestOnlyAMoveOrACancelIsAGuestChange(t *testing.T) {
 		}
 	}
 }
+
+func TestAnAppointmentStoredBeforeRostersStillNamesItsBooker(t *testing.T) {
+	t.Parallel()
+	lead := ids.NewV7()
+
+	guest, known := bookerOf(connector.CalendarAppointment{Attendees: []string{"ada@example.com"}, LeadID: lead})
+
+	if !known || guest.Basis != connector.AttendeeLead || guest.ID != lead || guest.Address != "ada@example.com" {
+		t.Fatalf("booker %+v (known %v), want the stored lead and its address", guest, known)
+	}
+	if _, known := bookerOf(connector.CalendarAppointment{}); known {
+		t.Fatal("an appointment with no invitee named a booker")
+	}
+}

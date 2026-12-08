@@ -9321,7 +9321,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tasks.origin.lead_for_contact":
     "Việc này được tạo vì có một lead mới cho liên hệ này. Không lead nào được tạo; việc này ghi những gì đã đến và từ đâu.",
   "tasks.origin.first_meeting_prep":
-    "Việc này được tạo vì một khách đã đặt cuộc họp đầu tiên với bạn qua trang đặt lịch. Hãy tìm hiểu về họ trước khi bắt đầu. Dời cuộc họp sẽ dời việc này, và hủy cuộc họp sẽ đóng việc này.",
+    "Việc này được tạo vì một khách đã đặt cuộc họp đầu tiên qua một trang đặt lịch: trước đó chưa ai gặp họ. Hãy tìm hiểu về họ trước khi bắt đầu. Dời cuộc họp sẽ dời việc này khi việc còn mở, và hủy cuộc họp sẽ đóng việc này.",
   "tasks.origin.lead_replied":
     "Việc này được tạo vì lead này đã gửi thư hoặc đặt lịch hẹn. Một câu trả lời không tự chuyển đổi ai: hãy xác nhận lead đủ điều kiện khi họ sẵn sàng.",
   "tasks.origin.assurance":
@@ -19857,7 +19857,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.help":
     "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách.",
   "notifications.class.meeting_booking.label":
-    "Lượt đặt lịch qua trang đặt lịch",
+    "Lượt đặt lịch qua trang đặt lịch và liên kết nhóm",
   "notifications.class.meeting_booking.help":
     "Khách đã đặt, dời hoặc hủy một cuộc họp với bạn.",
   "webForms.field.consentRequired": "Yêu cầu đồng ý trước khi nhận bài gửi",

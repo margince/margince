@@ -13,15 +13,17 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-// A guest's first meeting with the host is the one booking with something to
-// do before it: nobody has met them yet. It files a task for the host, due when
-// the meeting starts. A move carries the task to the new start, and a cancel
-// closes it. A repeat meeting files nothing, so the Worklist stays quiet.
+// A guest's first meeting is the one booking with something to do before it.
+// No meeting with their record comes before it, whoever held that meeting. It
+// files a task for the host, due when the meeting starts. A move carries the
+// open task to the new start, and a cancel closes it, wherever the change was
+// made. A repeat meeting files nothing, so the Worklist stays quiet.
 
 // keepFirstMeetingPrepTx files, moves or closes the host's preparation task
 // for the meeting row holds.
@@ -37,15 +39,15 @@ func (s *Store) keepFirstMeetingPrepTx(ctx context.Context, tx pgx.Tx, row invit
 }
 
 func (s *Store) fileFirstMeetingPrepTx(ctx context.Context, tx pgx.Tx, row invitationRow) error {
-	if invitationSource(ctx) != publicBookingSource || len(row.Appointment.Roster) == 0 {
+	if invitationSource(ctx) != publicBookingSource {
 		return nil
 	}
-	guest := row.Appointment.Roster[0]
+	guest, booked := bookerOf(row.Appointment)
 	target, known := linkTargetOf(guest.Basis)
-	if !known || guest.ID.IsZero() {
+	if !booked || !known || guest.ID.IsZero() {
 		return nil
 	}
-	first, err := firstMeetingWith(ctx, tx, target, guest.ID, row.ID)
+	first, err := firstMeetingWith(ctx, tx, target, guest.ID, row)
 	if err != nil || !first {
 		return err
 	}
@@ -70,13 +72,17 @@ func (s *Store) fileFirstMeetingPrepTx(ctx context.Context, tx pgx.Tx, row invit
 	return err
 }
 
-// firstMeetingWith says no other meeting still stands with the guest's record.
-func firstMeetingWith(ctx context.Context, tx pgx.Tx, target linkTarget, record, meeting ids.UUID) (bool, error) {
+// firstMeetingWith says no meeting with the guest's record starts before this
+// one and still stands. A meeting being canceled no longer stands, even while
+// its calendar delivery is still on the way.
+func firstMeetingWith(ctx context.Context, tx pgx.Tx, target linkTarget, record ids.UUID, row invitationRow) (bool, error) {
 	var met bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity_link l JOIN activity e ON e.id = l.activity_id
 		WHERE `+target.linkedSQL("l", 1)+` AND e.id <> $2 AND e.kind = $3 AND e.archived_at IS NULL
-		  AND e.meeting_status IS DISTINCT FROM $4)`,
-		record, meeting, KindMeeting, invitationCanceled).Scan(&met)
+		  AND e.meeting_status IS DISTINCT FROM $4 AND `+occurredday.BeforeSQL("e", "$5")+`
+		  AND NOT EXISTS (SELECT 1 FROM meeting_invitation i WHERE i.activity_id = e.id AND i.status = ANY($6)))`,
+		record, row.ID, KindMeeting, invitationCanceled, row.Appointment.Start,
+		[]string{invitationCanceling, invitationCanceled, invitationErased}).Scan(&met)
 	if err != nil {
 		return false, fmt.Errorf("activities: reading earlier meetings with the guest: %w", err)
 	}
