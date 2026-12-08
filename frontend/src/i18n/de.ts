@@ -16253,6 +16253,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nach einem Termin ein Follow-up entwerfen",
   "auto.template.post_meeting_recap.description":
     "Entwirft ein Follow-up, sobald ein Kundentermin stattgefunden hat und brauchbare Notizen vorliegen. Der Entwurf wartet auf ein Teammitglied und wird von der Regel nie gesendet.",
+  "auto.template.chat_conversation.name": "Neue Chat-Gespräche verteilen",
+  "auto.template.chat_conversation.description":
+    "Gibt jedes neue Gespräch eines geschäftlichen Messaging-Kontos mit Fälligkeit an jemanden aus dem Leserkreis. Einrichten über die Zeile des Kontos.",
+  "auto.param.chatAccount": "Messaging-Konto",
   "auto.template.website_inquiry.name": "Website-Anfragen bearbeiten",
   "auto.template.website_inquiry.description":
     "Leitet angenommene Website-Anfragen weiter und gibt einem Teammitglied für jede Anfrage eine Aufgabe zur Antwort.",

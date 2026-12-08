@@ -24,6 +24,8 @@ import (
 // conversation plan. Its params are a ChatConversationPolicy.
 const ChatConversationRecipe = "chat_conversation"
 
+const paramCoordinatorID = "coordinator_id"
+
 // ChatConversations hands out a business account's new conversations, and
 // checks a plan before it is saved. Compose implements it with the reply task
 // and contact owners.
@@ -104,10 +106,10 @@ func chatConversationSchema() map[string]any {
 	}
 	return map[string]any{
 		schemaKeyType: schemaTypeObject, schemaKeyAdditionalProps: false,
-		schemaKeyRequired: []string{"chat_account_id", "mode", "routing", "coordinator_id", paramDueInDays, paramTaskTimezone},
+		schemaKeyRequired: []string{"chat_account_id", "mode", "routing", paramCoordinatorID, paramDueInDays, paramTaskTimezone},
 		schemaKeyProperties: map[string]any{
-			"chat_account_id": uuid(), "coordinator_id": uuid(),
-			"mode":            map[string]any{schemaKeyType: schemaTypeString, schemaKeyEnum: []crmcontracts.WebsiteInquiryMode{crmcontracts.WebsiteInquiryModeOneColleague, crmcontracts.WebsiteInquiryModeRotate, crmcontracts.WebsiteInquiryModeCoordinator}},
+			"chat_account_id": uuid(), paramCoordinatorID: uuid(),
+			"mode":            map[string]any{schemaKeyType: schemaTypeString, schemaKeyEnum: []string{string(crmcontracts.WebsiteInquiryModeOneColleague), string(crmcontracts.WebsiteInquiryModeRotate), string(crmcontracts.WebsiteInquiryModeCoordinator)}},
 			"routing":         leadRoutingSchema(),
 			paramDueInDays:    intParamProperty(1, 30, "Calendar days after the message before the reply task is due."),
 			paramTaskTimezone: taskTimezoneSchema(),

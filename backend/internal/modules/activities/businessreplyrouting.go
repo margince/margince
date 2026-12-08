@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -23,19 +24,21 @@ type BusinessReply struct {
 	Task, Message ids.UUID
 	Version       int64
 	ReceivedAt    time.Time
-	// Contact is the customer the task is filed on, zero when none.
+	// Contact is the customer the task is filed on first, zero when none.
 	Contact ids.UUID
-	// ContactOwner is that customer's owner, nil when they have none.
-	ContactOwner *ids.UUID
 }
 
 // BusinessReplyAccount is the business account whose conversation a reply task
 // answers, or zero for any other activity.
 func (s *Store) BusinessReplyAccount(ctx context.Context, task ids.UUID) (ids.UUID, error) {
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return ids.Nil, err
+	}
 	var account *ids.UUID
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT business_chat_link_id FROM activity
-			WHERE id = @reply_task AND kind = 'task' AND source_system = '`+provenance.BusinessReplyTaskSource+`'`,
+			WHERE id = @reply_task AND kind = 'task' AND archived_at IS NULL
+			  AND source_system = '`+provenance.BusinessReplyTaskSource+`'`,
 			pgx.StrictNamedArgs{replyTaskArg: task}).Scan(&account)
 	})
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && account == nil {
@@ -51,22 +54,25 @@ func (s *Store) BusinessReplyAccount(ctx context.Context, task ids.UUID) (ids.UU
 // plans of one account hand out work one at a time, then locks the task. It
 // reports false when the task is no longer open, held by nobody, and of account.
 func (s *Store) LockBusinessReplyTx(ctx context.Context, tx pgx.Tx, account, task ids.UUID) (BusinessReply, bool, error) {
+	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
+		return BusinessReply{}, false, err
+	}
 	if err := storekit.WaitThreadKeysTx(ctx, tx, []string{businessReplyLockKey(account)}); err != nil {
 		return BusinessReply{}, false, err
 	}
 	reply := BusinessReply{Task: task}
 	var contact *ids.UUID
-	err := tx.QueryRow(ctx, `SELECT task.version, source.id, source.occurred_at, customer.id, customer.owner_id
+	err := tx.QueryRow(ctx, `SELECT task.version, source.id, source.occurred_at, customer.contact_id
 		FROM activity task JOIN activity source ON source.id = task.source_activity_id
-		LEFT JOIN LATERAL (SELECT c.id, c.owner_id FROM activity_link filing
-		    JOIN contact c ON c.id = filing.contact_id AND c.archived_at IS NULL
-		   WHERE filing.activity_id = task.id ORDER BY filing.created_at, filing.contact_id LIMIT 1) customer ON true
+		LEFT JOIN LATERAL (SELECT filing.contact_id FROM activity_link filing
+		   WHERE filing.activity_id = task.id AND filing.contact_id IS NOT NULL
+		   ORDER BY filing.created_at, filing.contact_id LIMIT 1) customer ON true
 		WHERE task.id = @reply_task AND task.business_chat_link_id = @chat_link AND task.kind = 'task'
 		  AND task.source_system = '`+provenance.BusinessReplyTaskSource+`'
 		  AND NOT task.is_done AND task.archived_at IS NULL AND task.assignee_id IS NULL
 		FOR UPDATE OF task`,
 		pgx.StrictNamedArgs{replyTaskArg: task, businessChatLinkArg: account}).
-		Scan(&reply.Version, &reply.Message, &reply.ReceivedAt, &contact, &reply.ContactOwner)
+		Scan(&reply.Version, &reply.Message, &reply.ReceivedAt, &contact)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return BusinessReply{}, false, nil
 	}
@@ -81,19 +87,22 @@ func (s *Store) LockBusinessReplyTx(ctx context.Context, tx pgx.Tx, account, tas
 
 // BusinessReplyTakersTx answers which candidates may take a reply task. A taker
 // is a live colleague who can hold work, reads the task's account and can read
-// its message. So a hand-out never widens who reads. Each one maps to the number of
-// open reply tasks of the account they already hold.
+// its message. So a hand-out never widens who reads. Each one maps to the
+// number of open reply tasks of the account they already hold.
 func (s *Store) BusinessReplyTakersTx(ctx context.Context, tx pgx.Tx, reply BusinessReply, candidates []ids.UUID) (map[ids.UUID]int, error) {
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return nil, err
+	}
 	rows, err := tx.Query(ctx, `SELECT taker.id, (SELECT count(*) FROM activity held
 		    WHERE held.business_chat_link_id = task.business_chat_link_id AND held.assignee_id = taker.id
 		      AND held.kind = 'task' AND held.source_system = '`+provenance.BusinessReplyTaskSource+`'
 		      AND NOT held.is_done AND held.archived_at IS NULL)
 		FROM app_user taker, activity task, activity msg
-		WHERE taker.id = ANY(@candidates) AND task.id = @reply_task AND msg.id = @message
+		WHERE taker.id = ANY(@candidates) AND task.id = @reply_task AND msg.id = @reply_source
 		  AND `+auth.AssigneeEligibleSQL("taker")+`
 		  AND `+businessReplyReaderSQL(replyTaskAlias, "taker.id")+`
-		  AND `+auth.SeatMayReadMailSQL("msg", "taker.id"),
-		pgx.StrictNamedArgs{"candidates": candidates, replyTaskArg: reply.Task, "message": reply.Message})
+		  AND `+auth.SeatMayReadMailSQL("msg", "taker.id")+` AND msg.archived_at IS NULL`,
+		pgx.StrictNamedArgs{"candidates": candidates, replyTaskArg: reply.Task, "reply_source": reply.Message})
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading who may take a reply task: %w", err)
 	}

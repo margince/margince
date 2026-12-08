@@ -73,27 +73,49 @@ func (r ChatRouting) HandOut(ctx context.Context, task ids.UUID, policy crmcontr
 				out.Reason = automation.ChatHandOutUnavailable
 				return err
 			}
+			customer, err := r.lockCustomer(ctx, tx, reply.Contact)
+			if err != nil {
+				return err
+			}
 			candidates := append(chatPool(policy), ids.UUID(policy.CoordinatorId))
-			if reply.ContactOwner != nil {
-				candidates = append(candidates, *reply.ContactOwner)
+			if customer.owner != nil {
+				candidates = append(candidates, *customer.owner)
 			}
 			takers, err := r.replies.BusinessReplyTakersTx(ctx, tx, reply, candidates)
 			if err != nil {
 				return err
 			}
-			out = chooseChatHolder(policy, reply, takers)
+			out = chooseChatHolder(policy, customer.owner, takers)
 			if out.Holder.IsZero() {
 				return nil
 			}
-			return r.give(ctx, tx, policy, reply, out)
+			return r.give(ctx, tx, policy, reply, customer, out)
 		})
 	}
 	return out, storekit.RetryLockCycles(ctx, run)
 }
 
-func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.ChatConversationPolicy, reply activities.BusinessReply, out automation.ChatHandOut) error {
-	if out.Reason == chatReasonColleague && !reply.Contact.IsZero() && reply.ContactOwner == nil {
-		if _, err := r.records.OwnUnownedContactTx(ctx, tx, reply.Contact, out.Holder); err != nil {
+// chatCustomer is the live contact a reply task is filed on, locked for the
+// hand-out. A zero id means the task names no live contact.
+type chatCustomer struct {
+	id    ids.UUID
+	owner *ids.UUID
+}
+
+func (r ChatRouting) lockCustomer(ctx context.Context, tx pgx.Tx, contact ids.UUID) (chatCustomer, error) {
+	if contact.IsZero() {
+		return chatCustomer{}, nil
+	}
+	owner, live, err := r.records.LockContactOwnerTx(ctx, tx, contact)
+	if err != nil || !live {
+		return chatCustomer{}, err
+	}
+	return chatCustomer{id: contact, owner: owner}, nil
+}
+
+func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.ChatConversationPolicy, reply activities.BusinessReply, customer chatCustomer, out automation.ChatHandOut) error {
+	if out.Reason == chatReasonColleague && !customer.id.IsZero() && customer.owner == nil {
+		if _, err := r.records.OwnUnownedContactTx(ctx, tx, customer.id, out.Holder); err != nil {
 			return err
 		}
 	}
@@ -114,8 +136,8 @@ const (
 // may take the task. Then comes the colleague of the pool who holds the fewest
 // open reply tasks of the account, then the coordinator. Someone who left the reader team or
 // the company is not a taker, so the next step is tried.
-func chooseChatHolder(policy crmcontracts.ChatConversationPolicy, reply activities.BusinessReply, takers map[ids.UUID]int) automation.ChatHandOut {
-	if owner := reply.ContactOwner; owner != nil {
+func chooseChatHolder(policy crmcontracts.ChatConversationPolicy, owner *ids.UUID, takers map[ids.UUID]int) automation.ChatHandOut {
+	if owner != nil {
 		if _, takes := takers[*owner]; takes {
 			return automation.ChatHandOut{Holder: *owner, Reason: chatReasonOwner}
 		}

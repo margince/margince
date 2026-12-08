@@ -81,7 +81,7 @@ const INQUIRY_WORDS: HandlingWords = {
 };
 
 /** The plan's fields. `children` sit between who gets the work and when it
- *  is due. `colleagues` are the people the plan may name. */
+ *  is due. `colleagues` are the ones the plan may name. */
 export function HandlingPlanFields<P extends HandlingPlan>({
   value,
   onChange,

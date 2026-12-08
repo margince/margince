@@ -34,9 +34,9 @@ func inquiryPolicySchema() map[string]any {
 	}
 	return map[string]any{
 		schemaKeyType: schemaTypeObject, schemaKeyAdditionalProps: false,
-		schemaKeyRequired: []string{"form_id", "mode", "routing", "coordinator_id", paramTaskTitle, paramDueInDays, paramTaskTimezone},
+		schemaKeyRequired: []string{"form_id", "mode", "routing", paramCoordinatorID, paramTaskTitle, paramDueInDays, paramTaskTimezone},
 		schemaKeyProperties: map[string]any{
-			"form_id": uuid(), "coordinator_id": uuid(),
+			"form_id": uuid(), paramCoordinatorID: uuid(),
 			"mode":               map[string]any{schemaKeyType: schemaTypeString, schemaKeyEnum: []crmcontracts.WebsiteInquiryMode{crmcontracts.WebsiteInquiryModeOneColleague, crmcontracts.WebsiteInquiryModeRotate, crmcontracts.WebsiteInquiryModeCoordinator}},
 			"routing":            leadRoutingSchema(),
 			paramTaskTitle:       map[string]any{schemaKeyType: schemaTypeString, schemaKeyMinLength: 1, schemaKeyMaxLength: 200},

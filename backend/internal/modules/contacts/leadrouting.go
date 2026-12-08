@@ -154,10 +154,13 @@ func chooseOwner(cfg RoutingConfig, lead leadRoutingFacts, openLoad map[ids.User
 	}
 	chosen, ok := RoundRobin(cfg.Owners, openLoad, func(id ids.UserID) bool { return active[id] && underCap(id) })
 	if !ok {
-		return ids.UserID{}, "no_capacity", false
+		return ids.UserID{}, routeNoCapacity, false
 	}
 	return chosen, "round_robin", true
 }
+
+// routeNoCapacity is the routing reason when no pool member may take the lead.
+const routeNoCapacity = "no_capacity"
 
 // RoundRobin is the pool member who may take work and holds the least of it,
 // ties broken by pool order. Counting held work, not a stored pointer, keeps
@@ -214,7 +217,7 @@ func (s *Store) RouteLeadAs(ctx, admit context.Context, leadID ids.LeadID, cfg R
 			return err
 		}
 		if !decision.Assigned {
-			if decision.Reason != "no_capacity" && decision.Reason != "stale_rules" {
+			if decision.Reason != routeNoCapacity && decision.Reason != "stale_rules" {
 				return nil
 			}
 			_, err := storekit.Audit(ctx, tx, "assign", "lead", leadID.UUID,
@@ -428,7 +431,7 @@ func routingDeclineReason(reason string) string {
 	switch reason {
 	case "stale_rules":
 		return "routing stopped: a saved rule uses an unsupported field. Replace source with origin where needed; assign this lead by hand, then new leads can route."
-	case "no_capacity":
+	case routeNoCapacity:
 		return "no eligible owner had capacity for this lead"
 	case "already_owned":
 		return "somebody already owns this lead"

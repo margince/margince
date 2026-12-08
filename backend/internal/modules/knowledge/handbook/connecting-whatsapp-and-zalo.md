@@ -134,19 +134,19 @@ Without a plan, a new conversation's reply task waits for a reader to press **Ta
 The plan works like **Inquiry handling** on a website form:
 
 - **One colleague** gets every new conversation.
-- **Rotate** gives each new conversation to the chosen colleague with the fewest open reply tasks of this account.
-- **Someone checks first** gives it to the coordinator.
+- **Rotate between selected colleagues** gives each new conversation to the chosen colleague who holds the least open reply tasks of this account.
+- **Coordinator reviews first** gives it to the colleague you pick as **Coordinator**.
 
 You can only pick members of the account's reader team, whether the account is **Held** or **Shared**. The plan never lets someone read a conversation they could not read before.
 
 When a customer writes, Margince fills in the conversation's own reply task. It adds no second task. **Take it** and passing the task on work as before.
 
 1. If the customer's contact has an owner who reads the account, that owner gets the task and keeps the customer.
-2. Otherwise a colleague of the plan gets the task. A customer whose contact has no owner gets that colleague as owner.
-3. If none of them can take it, the coordinator gets the task, and the customer keeps the owner they had.
+2. Else a colleague of the plan gets the task. A customer whose contact has no owner gets that colleague as owner.
+3. If none of them can take it, the **Coordinator** gets the task, and the customer keeps the owner they had.
 
 Someone who left the reader team or the company gets no new work: the next step is tried. If nobody can take the task, it waits for **Take it**. The task is due at the end of the day the plan sets, counted from the customer's message in the plan's time zone. **Save paused** keeps the plan without using it.
-Also called: assign Zalo chats, WhatsApp round robin, owner for chat customers, conversation plan.
+Also called: assign Zalo chats, share out WhatsApp chats, owner for chat customers, conversation plan.
 
 
 ### Where is the customer's WhatsApp number?

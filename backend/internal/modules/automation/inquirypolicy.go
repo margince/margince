@@ -61,7 +61,7 @@ type handlingPlan struct {
 func checkHandlingPlan(p handlingPlan) error {
 	switch {
 	case p.coordinator == ids.Nil:
-		return inquiryParamError("coordinator_id", "must name a colleague for review and fallback")
+		return inquiryParamError(paramCoordinatorID, "must name a colleague for review and fallback")
 	case !p.mode.Valid():
 		return inquiryParamError("mode", "must be one_colleague, rotate or coordinator")
 	case p.dueInDays < 1 || p.dueInDays > 30:

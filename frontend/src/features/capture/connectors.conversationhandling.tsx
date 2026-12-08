@@ -85,7 +85,11 @@ export function ConversationHandlingDialog({
       onClose={onClose}
       fieldCount={1}
       actions={<Button onClick={onClose}>{t("deals.cancel")}</Button>}
-      form={<QueryStates query={plan} pendingLabel={t("chatplan.menu")} />}
+      form={
+        <QueryStates query={plan} pendingLabel={t("chatplan.menu")}>
+          {null}
+        </QueryStates>
+      }
     />
   );
 }
