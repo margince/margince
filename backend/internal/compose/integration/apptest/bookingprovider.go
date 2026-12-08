@@ -137,15 +137,36 @@ func (b *BookingProvider) DeliveredEvent(t *testing.T, invitationID string) json
 	return event
 }
 
+// AmendEvent sets fields on the event delivered for one invitation, as Google
+// does when it attaches a call's notes after the call.
+func (b *BookingProvider) AmendEvent(t *testing.T, invitationID string, fields map[string]any) {
+	t.Helper()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	id := strings.ReplaceAll(invitationID, "-", "")
+	var event map[string]any
+	if err := json.Unmarshal(b.events[id], &event); err != nil {
+		t.Fatalf("reading the event delivered for invitation %s: %v", invitationID, err)
+	}
+	for name, value := range fields {
+		event[name] = value
+	}
+	amended, err := json.Marshal(event)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.events[id] = amended
+}
+
 func (b *BookingProvider) event(r *http.Request) (*http.Response, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	_, id, _ := strings.Cut(r.URL.Path, "/events/")
 	if _, invited := b.invitations[id]; invited && r.Method == http.MethodPatch {
-		return b.saveInto(b.invitations, r, id)
+		return b.saveInto(b.invitations, r, id, false)
 	}
 	if r.Method == http.MethodPost || r.Method == http.MethodPatch {
-		return b.saveInto(b.events, r, id)
+		return b.saveInto(b.events, r, id, true)
 	}
 	if id != "" {
 		event, found := b.events[id]
@@ -163,10 +184,12 @@ func (b *BookingProvider) event(r *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A capture sync of the calendar needs the token Google ends every list with.
 	encoded, err := json.Marshal(struct {
-		Zone   string            `json:"timeZone"`
-		Events []json.RawMessage `json:"items"`
-	}{"UTC", events})
+		Zone      string            `json:"timeZone"`
+		Events    []json.RawMessage `json:"items"`
+		SyncToken string            `json:"nextSyncToken"`
+	}{"UTC", events, "fixture-sync"})
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +222,10 @@ func (b *BookingProvider) listed(uid string) ([]json.RawMessage, error) {
 	return events, nil
 }
 
-func (b *BookingProvider) saveInto(held map[string]json.RawMessage, r *http.Request, id string) (*http.Response, error) {
+// saveInto stores an event as Google answers it. Google keeps the iCalendar UID
+// it gave the event, and names the calendar's owner as the organizer of an
+// event the owner wrote.
+func (b *BookingProvider) saveInto(held map[string]json.RawMessage, r *http.Request, id string, own bool) (*http.Response, error) {
 	if r.URL.Query().Get("sendUpdates") != "all" {
 		return nil, errors.New("calendar write omitted attendee notification")
 	}
@@ -218,10 +244,42 @@ func (b *BookingProvider) saveInto(held map[string]json.RawMessage, r *http.Requ
 		return nil, err
 	}
 	event["id"] = encodedID
+	if err := b.stampAsGoogle(event, held[id], id, own); err != nil {
+		return nil, err
+	}
 	encoded, err := json.Marshal(event)
 	if err != nil {
 		return nil, err
 	}
 	held[id] = encoded
 	return BookingProviderResponse(r, string(encoded)), nil
+}
+
+func (b *BookingProvider) stampAsGoogle(event map[string]json.RawMessage, prior json.RawMessage, id string, own bool) error {
+	if _, stated := event["iCalUID"]; !stated {
+		var kept struct {
+			UID json.RawMessage `json:"iCalUID"`
+		}
+		if prior != nil {
+			if err := json.Unmarshal(prior, &kept); err != nil {
+				return err
+			}
+		}
+		if kept.UID == nil {
+			uid, err := json.Marshal(id + "@google.com")
+			if err != nil {
+				return err
+			}
+			kept.UID = uid
+		}
+		event["iCalUID"] = kept.UID
+	}
+	if _, stated := event["organizer"]; own && !stated {
+		organizer, err := json.Marshal(map[string]any{"email": b.calendar, "self": true})
+		if err != nil {
+			return err
+		}
+		event["organizer"] = organizer
+	}
+	return nil
 }
