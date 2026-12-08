@@ -73582,8 +73582,11 @@ type TelegramBusinessConnection struct {
 	CaptureEnabled *bool `json:"captureEnabled,omitempty"`
 
 	// ConnectedAt When the owner first linked the bot.
-	ConnectedAt time.Time          `json:"connectedAt"`
-	Id          openapi_types.UUID `json:"id"`
+	ConnectedAt time.Time `json:"connectedAt"`
+
+	// HeldForApproval New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved.
+	HeldForApproval *int               `json:"heldForApproval,omitempty" minimum:"0"`
+	Id              openapi_types.UUID `json:"id"`
 
 	// LastErrorClass Class of a processing failure or retained failed work.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
@@ -73593,6 +73596,9 @@ type TelegramBusinessConnection struct {
 
 	// LastReceivedAt Most recent admitted business event.
 	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
+
+	// LinkChangedAt When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.
+	LinkChangedAt *time.Time `json:"linkChangedAt,omitempty"`
 
 	// MailVisibility What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.
 	MailVisibility *TelegramBusinessConnectionMailVisibility `json:"mailVisibility,omitempty"`

@@ -15,6 +15,8 @@ type BusinessHealth = Readonly<{
   refusedSince?: string | null;
   canAskColleagues?: boolean | null;
   readerTeamId?: string | null;
+  linkChangedAt?: string | null;
+  heldForApproval?: number | null;
 }>;
 
 /** What a row knows beyond the account itself. `now` turns on the lag check;
@@ -24,6 +26,8 @@ export type BusinessHealthContext = Readonly<{
   botStopped?: boolean;
   /** The sentence `refusalReason` wrote, which leads the row's reason. */
   refusal?: string | null;
+  /** The sentence `reapprovalReason` wrote, which replaces the undated one. */
+  reapproval?: string | null;
 }>;
 
 // The worker files a message within seconds. Two minutes leaves room for a
@@ -90,6 +94,26 @@ export function notPolledReason(
   return pollStopped(bot)
     ? t("connectors.telegramNeverPolled")
     : t("connectors.telegramFirstPoll");
+}
+
+/** When an account approved before waits again, the dated sentence that says
+ *  what the wait has cost so far. The server dates only such a wait. */
+export function reapprovalReason(
+  account: BusinessHealth,
+  words: Readonly<{ t: ReturnType<typeof useT>; plural: PluralTranslator }>,
+  formatCount: (count: number) => string,
+  date: (instant: string) => string,
+): string | null {
+  if (account.status !== "pending_approval" || !account.linkChangedAt)
+    return null;
+  const held = account.heldForApproval ?? 0;
+  const on = date(account.linkChangedAt);
+  return held > 0
+    ? words.plural("connectors.tgbiz.changedHeld", held, {
+        count: formatCount(held),
+        date: on,
+      })
+    : words.t("connectors.tgbiz.changedOn", { date: on });
 }
 
 /** Whether deliveries naming the account fail their signature check. A stored
@@ -186,10 +210,18 @@ export function businessAccountProgress(
   if (account.status === "disconnected") return t("connectors.tgbiz.offReason");
   const paused = account.captureEnabled === false;
   const explanation = progressExplanation(account, paused, context);
+  const reapproval =
+    account.status === "pending_approval" ? (context.reapproval ?? null) : null;
+  // The dated sentence says more than the plain approval one, so it replaces it.
+  const replaced =
+    reapproval !== null &&
+    (explanation === "connectors.tgbiz.approveAgain" ||
+      explanation === "connectors.tgbiz.approveBeforeTest");
   const sentences = [
     paused ? t("connectors.business.captureOffReason") : null,
     context.refusal ?? null,
-    explanation ? t(explanation) : null,
+    explanation && !replaced ? t(explanation) : null,
+    reapproval,
   ];
   // The filed time differs from the received one only while filing lags.
   const times = [
