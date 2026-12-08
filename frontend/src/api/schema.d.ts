@@ -96305,7 +96305,7 @@ export interface operations {
             403: components["responses"]["RoleCannotCapture"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
-            /** @description Provider unreachable — the listing needs the provider (`code: provider_unreachable`). */
+            /** @description Provider unreachable: the listing needs the provider (`code: provider_unreachable`). */
             502: {
                 headers: {
                     [name: string]: unknown;
