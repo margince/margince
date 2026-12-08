@@ -9,6 +9,13 @@
 # source the binaries were compiled from.
 LANE_BIN_STAMP=.integration-build
 
+# How CI packs the binaries and the shards unpack them. The binaries share most
+# of their code, and a 1 GB window finds it in an earlier binary: the pack is
+# about 0.6 GB in place of 1.05 GB at the default window. The unpack needs the
+# same window, so both sides read this one value.
+# shellcheck disable=SC2034 # read by the workflows that source this file
+LANE_BIN_ZSTD='zstd -T0 --long=30'
+
 # Every file the compiler reads for a package, one path per line: its Go, cgo
 # and embedded files, and the go.mod of its module. With `go list -test`, a
 # test variant lists its test files among its GoFiles.

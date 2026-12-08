@@ -17,7 +17,7 @@ import (
 
 // echoOf answers the meeting a calendar event with this id resolves to when
 // the seat acting as ctx syncs it.
-func (f *invitationFixture) echoOf(t *testing.T, ctx context.Context, event string) (ids.ActivityID, bool) {
+func (f *invitationFixture) echoOf(ctx context.Context, t *testing.T, event string) (ids.ActivityID, bool) {
 	t.Helper()
 	var meeting ids.ActivityID
 	var found bool
@@ -56,14 +56,14 @@ func TestOnlyTheHostsCalendarReachesAMeetingBookedWithThem(t *testing.T) {
 		t.Fatalf("reading the delivered event: %v", err)
 	}
 
-	if got, found := f.echoOf(t, f.ctx, event); !found || got.UUID != meeting {
+	if got, found := f.echoOf(f.ctx, t, event); !found || got.UUID != meeting {
 		t.Errorf("the host's calendar resolves the delivered event to %v (found %v), want the booked meeting", got, found)
 	}
 	colleague := principal.WithActor(f.ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + f.env.other.String(), UserID: f.env.other,
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll, Objects: map[string]principal.ObjectGrant{"activity": {Read: true}}},
 	})
-	if _, found := f.echoOf(t, colleague, event); found {
+	if _, found := f.echoOf(colleague, t, event); found {
 		t.Error("another seat's calendar reaches a meeting booked with a different host")
 	}
 }
