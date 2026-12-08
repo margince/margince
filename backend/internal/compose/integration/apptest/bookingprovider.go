@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -148,9 +149,7 @@ func (b *BookingProvider) AmendEvent(t *testing.T, invitationID string, fields m
 	if err := json.Unmarshal(b.events[id], &event); err != nil {
 		t.Fatalf("reading the event delivered for invitation %s: %v", invitationID, err)
 	}
-	for name, value := range fields {
-		event[name] = value
-	}
+	maps.Copy(event, fields)
 	amended, err := json.Marshal(event)
 	if err != nil {
 		t.Fatal(err)
@@ -255,27 +254,36 @@ func (b *BookingProvider) saveInto(held map[string]json.RawMessage, r *http.Requ
 	return BookingProviderResponse(r, string(encoded)), nil
 }
 
+// keptOrNewUID is the iCalUID the event already has, or the one Google gives
+// a new event.
+func keptOrNewUID(prior json.RawMessage, id string) (json.RawMessage, error) {
+	var kept struct {
+		UID json.RawMessage `json:"iCalUID"`
+	}
+	if prior != nil {
+		if err := json.Unmarshal(prior, &kept); err != nil {
+			return nil, err
+		}
+	}
+	if kept.UID != nil {
+		return kept.UID, nil
+	}
+	return json.Marshal(id + "@google.com")
+}
+
 func (b *BookingProvider) stampAsGoogle(event map[string]json.RawMessage, prior json.RawMessage, id string, own bool) error {
 	if _, stated := event["iCalUID"]; !stated {
-		var kept struct {
-			UID json.RawMessage `json:"iCalUID"`
+		uid, err := keptOrNewUID(prior, id)
+		if err != nil {
+			return err
 		}
-		if prior != nil {
-			if err := json.Unmarshal(prior, &kept); err != nil {
-				return err
-			}
-		}
-		if kept.UID == nil {
-			uid, err := json.Marshal(id + "@google.com")
-			if err != nil {
-				return err
-			}
-			kept.UID = uid
-		}
-		event["iCalUID"] = kept.UID
+		event["iCalUID"] = uid
 	}
 	if _, stated := event["organizer"]; own && !stated {
-		organizer, err := json.Marshal(map[string]any{"email": b.calendar, "self": true})
+		organizer, err := json.Marshal(struct {
+			Email string `json:"email"`
+			Self  bool   `json:"self"`
+		}{b.calendar, true})
 		if err != nil {
 			return err
 		}
