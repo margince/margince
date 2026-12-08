@@ -280,12 +280,14 @@ const (
 	// Raised by 73 for the late VAT binding cases and the composed-kind posture
 	// case, which drive the unexported store queues and job registry.
 	// Raised by 2 for develop's two root tests that now run in parallel too.
-	// Raised by 28 test lines for the original store's request binding case,
-	// which drives the unexported middleware.
-	// Raised by 1 for that case's own t.Parallel() line.
+	// Raised by 29 test lines for the original store's request binding case,
+	// which drives the unexported middleware. Raised by 14 test lines for the
+	// CanReadAs and CanWriteAs cases on a delivery, which mint the unexported
+	// call runtime. Raised by 6 test lines for the seat-bound delivery's
+	// CanRead refusal, which mints the unexported call runtime.
 	// Raised by 113 for a Telegram bot's first poll and a token replaced mid-poll,
 	// which drive the unexported poll worker and its fake Bot API.
-	composeRootTestLines = 369_727
+	composeRootTestLines = 369_747
 )
 
 // A read under these floors stopped early or read the wrong place, and would

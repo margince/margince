@@ -133,16 +133,21 @@ export function useSetUpFocus() {
     closed: () => {
       if (!opener.current?.isConnected) focus.landed();
     },
+    // A finished setup lands on the card: its Set up row goes on the next read.
+    done: () => focus.landed(),
     target: focus.target,
   };
 }
 
 export function AddChannelDialog({
   onClose,
+  onDone,
   startWith,
   returnFocusTo,
 }: Readonly<{
   onClose: () => void;
+  /** Runs before onClose when the steps finish with the channel connected. */
+  onDone?: () => void;
   /** Opens on that channel's first step, as a provider panel's Connect does. */
   startWith?: CustomerChannel;
   returnFocusTo?: () => HTMLElement | null;
@@ -178,6 +183,7 @@ export function AddChannelDialog({
           t("addChannel.live", { channel: t(CHANNEL_COPY[channel].name) }),
         );
       }
+      onDone?.();
       onClose();
     },
     last: step === steps.length - 1,

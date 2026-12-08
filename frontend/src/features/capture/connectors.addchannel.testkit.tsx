@@ -284,11 +284,16 @@ export function mountWith(server: FakeServer, ui: ReactNode) {
 
 export function mountDialog(server: FakeServer, startWith?: CustomerChannel) {
   const onClose = vi.fn();
+  const onDone = vi.fn();
   const mounted = mountWith(
     server,
-    <AddChannelDialog onClose={onClose} startWith={startWith} />,
+    <AddChannelDialog
+      onClose={onClose}
+      onDone={onDone}
+      startWith={startWith}
+    />,
   );
-  return { ...mounted, onClose };
+  return { ...mounted, onClose, onDone };
 }
 
 export function button(key: MessageKey) {

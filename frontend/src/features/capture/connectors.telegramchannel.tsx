@@ -96,6 +96,7 @@ function TelegramChannelBody() {
         <AddChannelDialog
           startWith={settingUp}
           returnFocusTo={focus.target}
+          onDone={focus.done}
           onClose={() => {
             focus.closed();
             setSettingUp(null);

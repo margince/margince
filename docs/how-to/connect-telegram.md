@@ -282,7 +282,7 @@ questions must work. Margince does not grant itself that permission. An admin ch
 approves the company account and chooses its reader team. Messages before approval are not kept or queued.
 No Bot API history endpoint can recover them.
 
-Every provider-reported business connection change returns the account to approval. The account's row warns when Telegram reports that the bot cannot reply to colleagues. Switching to another bot removes the old bot's
+Every provider-reported business connection change returns the account to approval. The account's row warns when Telegram reports that the bot cannot reply to colleagues. **Disconnect** on the bot ends all its business links. Switching to another bot removes the old bot's
 business links. Rotating the token of the same bot keeps its links. Check replies from the Telegram app, allowed-chat changes,
 file notes and colleague questions using [the live procedure](qualify-business-messaging.md).
 

@@ -351,3 +351,32 @@ it("lists concerned connections without message details", async () => {
   expect(screen.getByText("sales@example.test")).toBeTruthy();
   expect(screen.getByText(englishCopy["captureConcern.stalled"])).toBeTruthy();
 });
+
+it("says in the unread cell itself that a recovery reads the span", async () => {
+  const [ana] = HEALTH.mailboxes;
+  stubRoutes({
+    "GET /admin/capture-health": () =>
+      jsonResponse({
+        ...HEALTH,
+        mailboxes: [
+          {
+            ...ana,
+            unread_period: {
+              from: "2026-09-01T09:00:00Z",
+              to: "2026-09-04T09:00:00Z",
+              recovering: true,
+            },
+          },
+        ],
+      }),
+  });
+
+  render(<CaptureHealthCard />);
+
+  const row = await tableRowCells("Mailboxes", "Ana Rep");
+  expect(
+    within(row[englishCopy["captureHealth.col.unread"]]).getByText(
+      englishCopy["connectors.svc.recovering"],
+    ),
+  ).toBeInTheDocument();
+});

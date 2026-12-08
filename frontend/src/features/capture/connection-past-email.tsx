@@ -114,21 +114,26 @@ export function usePastEmail({
     };
   }
   if (!run || run.state === "none") {
+    const status = mail.unread_period?.recovering
+      ? recoveringStatus(t)
+      : pastStatus("neutral", t("connectors.svc.notImported"));
     return {
       name,
-      status: pastStatus("neutral", t("connectors.svc.notImported")),
+      status,
       action: (
         <Button onClick={onImport}>{t("connectors.svc.importPast")}</Button>
       ),
-      body: unread,
+      body: (
+        <>
+          <span role="status" className="sr-only">
+            {status.label}
+          </span>
+          {unread}
+        </>
+      ),
     };
   }
-  // A finished import that did not reach back over the unread period is not
-  // the mailbox read in full.
-  const status =
-    unread && run.state === "done"
-      ? pastStatus("attention", t("connectors.svc.mailMissing"))
-      : runStatus(run, t);
+  const status = startedStatus(run, mail.unread_period, t);
   return {
     name,
     status,
@@ -146,14 +151,18 @@ export function usePastEmail({
   };
 }
 
-// The dates no sync read, which are what the owner points an import at.
+// The dates no sync read: what a recovery is reading, or what the owner points
+// an import at.
 function UnreadPeriodNote({ period }: Readonly<{ period: UnreadPeriod }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const key = period.recovering
+    ? "captureHealth.unreadPeriodRecovering"
+    : "connectors.svc.unreadPeriod";
   return (
     <span className="t-caption" data-testid="past-email-unread">
-      {t("connectors.svc.unreadPeriod", {
+      {t(key, {
         from: formatDateTime(period.from, locale, zone),
         to: formatDateTime(period.to, locale, zone),
       })}
@@ -197,6 +206,26 @@ function HeldImport({
       )}
     </div>
   );
+}
+
+// A recovery reading the unread dates is running work, like an import reading.
+function recoveringStatus(t: Translator): PastEmailStatus {
+  return pastStatus("neutral", t("connectors.svc.recovering"), true);
+}
+
+// The status beside a run that has started. A recovery outranks the owner's
+// finished run, never one that is live or stopped. A finished import that did not reach back over the unread
+// period is not the mailbox read in full.
+function startedStatus(
+  run: BackfillStatus,
+  period: UnreadPeriod | undefined,
+  t: Translator,
+): PastEmailStatus {
+  if (period?.recovering && run.state === "done") return recoveringStatus(t);
+  if (period && run.state === "done") {
+    return pastStatus("attention", t("connectors.svc.mailMissing"));
+  }
+  return runStatus(run, t);
 }
 
 // A run that has started, as one status: reading is running work (grey, live),

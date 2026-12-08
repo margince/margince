@@ -79,8 +79,6 @@ var appendOnlyLifecycle = gatekit.Waive(map[string]string{
 		"the row was written. ProductSetTag hashes it to tell one allocation set from the next.",
 	"list_revision.version": "version copies the list's own version at the revision it records. It is a snapshot " +
 		"of the counter on list, not a counter of this row.",
-	"conversation_claim.archived_at": "A migration archived the duplicate claims the evidence index refused, and " +
-		"contacts.ArchivedClaimsDataTask deletes them. The column goes once a release guarantees that task ran.",
 })
 
 // lifecycleCatalog is what the head catalog says: the lifecycle columns of each

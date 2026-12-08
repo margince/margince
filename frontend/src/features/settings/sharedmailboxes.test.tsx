@@ -114,6 +114,7 @@ function draw() {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("the Shared mailboxes card", () => {
@@ -156,6 +157,7 @@ describe("the Shared mailboxes card", () => {
             unread_period: {
               from: "2026-03-01T09:00:00Z",
               to: "2026-03-04T09:00:00Z",
+              recovering: false,
             },
           },
         ],
@@ -175,6 +177,79 @@ describe("the Shared mailboxes card", () => {
     expect(within(row).queryByRole("button", { name: "Change" })).toBeNull();
   });
 
+  it("leaves the import second while a recovery reads the span", async () => {
+    backend(() =>
+      json({
+        items: [
+          {
+            ...SALES,
+            unread_period: {
+              from: "2026-03-01T09:00:00Z",
+              to: "2026-03-04T09:00:00Z",
+              recovering: true,
+            },
+          },
+        ],
+      }),
+    );
+    draw();
+
+    const row = await screen.findByTestId("shared-mailbox");
+    const reading = en["captureHealth.unreadPeriodRecovering"].split("{to}")[1];
+    expect(
+      within(row).getByText((text) => text.endsWith(reading)),
+    ).toBeTruthy();
+    expect(within(row).getByRole("button", { name: "Change" })).toBeTruthy();
+    expect(
+      within(row).queryByRole("button", {
+        name: en["sharedMailboxes.importHistory"],
+      }),
+    ).toBeNull();
+    const user = userEvent.setup();
+    await user.click(
+      within(row).getByRole("button", {
+        name: en["table.rowActions"].replace("{name}", "sales@demo.test"),
+      }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: en["sharedMailboxes.importHistory"],
+      }),
+    ).toBeTruthy();
+  });
+
+  it("reads the list again until the recovery ends", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let recovering = true;
+    backend(() =>
+      json({
+        items: [
+          {
+            ...SALES,
+            unread_period: {
+              from: "2026-03-01T09:00:00Z",
+              to: "2026-03-04T09:00:00Z",
+              recovering,
+            },
+          },
+        ],
+      }),
+    );
+    draw();
+    const importHistory = en["sharedMailboxes.importHistory"];
+
+    const row = await screen.findByTestId("shared-mailbox");
+    expect(
+      within(row).queryByRole("button", { name: importHistory }),
+    ).toBeNull();
+    recovering = false;
+    await vi.advanceTimersByTimeAsync(10_000);
+    const reread = await screen.findByTestId("shared-mailbox");
+    expect(
+      await within(reread).findByRole("button", { name: importHistory }),
+    ).toBeTruthy();
+  });
+
   it("shows the scope and AI cost of the window before the import starts", async () => {
     const sent = backend(() =>
       json({
@@ -184,6 +259,7 @@ describe("the Shared mailboxes card", () => {
             unread_period: {
               from: "2026-03-01T09:00:00Z",
               to: "2026-03-04T09:00:00Z",
+              recovering: false,
             },
           },
         ],
@@ -213,6 +289,7 @@ describe("the Shared mailboxes card", () => {
             unread_period: {
               from: "2026-03-01T09:00:00Z",
               to: "2026-03-04T09:00:00Z",
+              recovering: false,
             },
             history_narrowing: { posture: "held", remaining: 40 },
           },
