@@ -171,7 +171,7 @@ func formatVerbs(format ast.Expr) ([]rune, bool) {
 		return nil, false
 	}
 	text, err := strconv.Unquote(lit.Value)
-	if err != nil || strings.Contains(text, "%[") {
+	if err != nil {
 		return nil, false
 	}
 	var verbs []rune
@@ -182,6 +182,8 @@ func formatVerbs(format ast.Expr) ([]rune, bool) {
 			inVerb = r == '%'
 		case r == '%':
 			inVerb = false
+		case r == '[':
+			return nil, false
 		case r == '*':
 			verbs = append(verbs, '*')
 		case unicode.IsLetter(r):
@@ -195,15 +197,16 @@ func formatVerbs(format ast.Expr) ([]rune, bool) {
 func TestTheOutageJudgePassesOnlyWhatErrorsIsCanReach(t *testing.T) {
 	t.Parallel()
 	cases := map[string]bool{
-		`fmt.Errorf("x: could not reach it: %w", connector.ErrUnreachable)`:      true,
-		`fmt.Errorf("x: %d tries: %w", 3, connector.ErrUnreachable)`:             true,
-		`fmt.Errorf("x: %*d tries: %w", 4, 3, connector.ErrUnreachable)`:         true,
-		`errors.Join(errors.New("x: down"), connector.ErrUnreachable)`:           true,
-		`connector.ErrUnreachable`:                                               true,
-		`fmt.Errorf("x: could not reach it: %v", connector.ErrUnreachable)`:      false,
-		`fmt.Errorf("x: %v: %w", connector.ErrUnreachable, errors.New("other"))`: false,
-		`fmt.Errorf("x: %[1]w", connector.ErrUnreachable)`:                       false,
-		`errors.New("x: could not reach it")`:                                    false,
+		`fmt.Errorf("x: could not reach it: %w", connector.ErrUnreachable)`:                      true,
+		`fmt.Errorf("x: %d tries: %w", 3, connector.ErrUnreachable)`:                             true,
+		`fmt.Errorf("x: %*d tries: %w", 4, 3, connector.ErrUnreachable)`:                         true,
+		`errors.Join(errors.New("x: down"), connector.ErrUnreachable)`:                           true,
+		`connector.ErrUnreachable`:                                                               true,
+		`fmt.Errorf("x: could not reach it: %v", connector.ErrUnreachable)`:                      false,
+		`fmt.Errorf("x: %v: %w", connector.ErrUnreachable, errors.New("other"))`:                 false,
+		`fmt.Errorf("x: %[1]w", connector.ErrUnreachable)`:                                       false,
+		`fmt.Errorf("x: %+[2]v %w", errors.New("a"), connector.ErrUnreachable, errors.New("b"))`: false,
+		`errors.New("x: could not reach it")`:                                                    false,
 	}
 	for value, want := range cases {
 		src := "package x\nimport (\n\"errors\"\n\"fmt\"\n\"" + connectorImport + "\"\n)\nvar ErrUnreachable = " + value + "\n"

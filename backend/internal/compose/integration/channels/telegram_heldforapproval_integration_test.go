@@ -137,8 +137,24 @@ func heldOf(link capture.BusinessConnection) int {
 	return *link.HeldForApproval
 }
 
+// The upgrade leaves NULL on every state row it finds. A seat with no row gets one
+// from whichever writer comes first. Neither wait began counted.
+var waitsFromBeforeTheCount = map[string]string{
+	"a row the upgrade found": `UPDATE capture_sync_state SET held_for_approval = NULL WHERE connection_id = $1`,
+	"no row":                  `DELETE FROM capture_sync_state WHERE connection_id = $1`,
+}
+
 func TestAWaitFromBeforeTheCountStaysUncountedUntilApproval(t *testing.T) {
 	t.Parallel()
+	for name, before := range waitsFromBeforeTheCount {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			uncountedWaitIsUnknownUntilApproval(t, before)
+		})
+	}
+}
+
+func uncountedWaitIsUnknownUntilApproval(t *testing.T, before string) {
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -154,10 +170,11 @@ func TestAWaitFromBeforeTheCountStaysUncountedUntilApproval(t *testing.T) {
 		t.Fatalf("approving: %v", err)
 	}
 	c.deliver(t, sub, link(6502, "bc-2"))
-	// The upgrade leaves NULL on every row it finds, so this wait began uncounted.
 	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {
-		_, err := tx.Exec(context.Background(), `UPDATE capture_sync_state SET held_for_approval = NULL WHERE connection_id = $1`, *approved.SeatID)
-		return err
+		if _, err := tx.Exec(context.Background(), before, *approved.SeatID); err != nil {
+			return err
+		}
+		return capture.RecordChatDeliveryTx(context.Background(), tx, ids.MustParse(row.id))
 	}); err != nil {
 		t.Fatalf("leaving the count unknown: %v", err)
 	}
