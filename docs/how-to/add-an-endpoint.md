@@ -41,6 +41,14 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
    fixture there. A record that needs a fake provider gets its test in the package that has the
    fake, and the gate names that test in `archivesProvedInTheirPackage`.
 
+   Every id in the path or request body of a write (`id`, `*_id`, `*_ids`, `*Id`) states
+   **`x-names-record`**: the archive operation of the kind it names, a list of them when a field
+   beside it picks the kind, or `false` for a kind that has no archive. A path parameter that ends
+   an archive's own record path needs no mark. `TestEveryRequestIdStatesTheRecordItNames` fails an
+   id without it. `TestEveryWriteOnAnArchivedRecordAnswersArchived` then sends the write on a live
+   record and on an archived one, and wants `409 record_archived` on the archived one. When the
+   sampled request cannot reach a live record, add the missing fields in `censusRequestFixes`.
+
    Some handlers **call a model and keep the request open** for the answer (a draft, a brief, an ask).
    Mark such an operation `x-waits-on-model: always`. Use `on-miss` when it serves a stored answer and
    calls the model only when it has none.
