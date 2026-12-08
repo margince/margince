@@ -6,6 +6,7 @@
 package integration
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/webhooks"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 )
 
@@ -23,11 +25,15 @@ type adminAct struct {
 	succeeds     int
 }
 
-// The admin acts a session must have proved its member recently for: minting a
-// passport, changing roles and members, and sealing a connection's credentials.
+// The admin acts a session must have proved its member recently for. They mint
+// a passport, change roles, members or sign-in rules, or save a credential.
 func adminActs(member string) []adminAct {
 	secret := "GOCSPX-recent-sign-in"
 	return []adminAct{
+		{"PATCH", "/v1/installation/settings", AnyMap{"require_sso": true}, http.StatusOK},
+		{"PUT", "/v1/ai/provider-keys/gemini", AnyMap{"api_key": "AIza-recent-sign-in"}, http.StatusNoContent},
+		{"POST", "/v1/webhook-subscriptions", AnyMap{"target_url": "https://ok.example/hook", "event_types": []string{"deal.created"}}, http.StatusCreated},
+		{"POST", "/v1/installation/agent-clients", AnyMap{"name": "Proved tool", "redirect_uris": []string{"https://tool.example/callback"}}, http.StatusCreated},
 		{"POST", "/v1/passports", AnyMap{"label": "minted after a proof", "scopes": []string{"read"}}, http.StatusCreated},
 		{"POST", "/v1/roles", AnyMap{"copy_from": "rep", "name": "Proved role"}, http.StatusCreated},
 		{"PUT", "/v1/installation/oauth-apps/google", crmcontracts.ConnectorAppInput{
@@ -47,7 +53,11 @@ func TestAnAdminActNeedsARecentSignIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := apptest.SetupAppWithOptions(t, compose.WithKeyvault(vault))
+	cipher, err := webhooks.NewCipher(bytes.Repeat([]byte{0x5a}, webhooks.WebhookKeyBytes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := apptest.SetupAppWithOptions(t, compose.WithKeyvault(vault), compose.WithWebhookSigningKey(cipher))
 	e.BootstrapWorkspace(t)
 	e.DescribeCompany(t)
 	member := createdID(t, e, "/v1/users", AnyMap{
@@ -66,8 +76,10 @@ func TestAnAdminActNeedsARecentSignIn(t *testing.T) {
 			t.Errorf("%s %s on a proof 16 minutes old → %d %q, want 403 recent_sign_in_required", act.method, act.path, status, refusal.Code)
 		}
 	}
-	// Work that is not an admin act goes on with no new proof.
+	// Work that is not an admin act goes on with no new proof. So does a save
+	// that leaves every sign-in rule as it was.
 	mustCall(t, e, "POST", "/v1/companies", AnyMap{"source": "manual", "display_name": "Unproved Ltd"}, http.StatusCreated, nil)
+	mustCall(t, e, "PATCH", "/v1/installation/settings", AnyMap{"dead_work_banner_hours": 48, "require_sso": false}, http.StatusOK, nil)
 
 	var wrong struct {
 		Code string `json:"code"`

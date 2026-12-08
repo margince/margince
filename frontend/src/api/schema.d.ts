@@ -336,7 +336,7 @@ export interface paths {
         put?: never;
         /**
          * Prove who you are again on this session.
-         * @description An admin act on a session whose member last proved who they are more than 15 minutes ago is refused with 403 and `code: recent_sign_in_required`. The admin acts are changes to roles, members and teams, setting up a connection's credentials, and minting a passport by hand. This call takes the current password or a current authenticator or recovery code, and renews the time of the proof on this session only. The session keeps its lifetime. Wrong answers count toward the same limits as a password change and a second-factor sign-in. Audited.
+         * @description An admin act on a session whose member last proved who they are more than 15 minutes ago is refused with 403 and `code: recent_sign_in_required`. The admin acts are changes to roles, members and teams, saving or replacing a stored credential or secret, changing who may sign in and how, and minting a passport by hand. This call takes the current password or a current authenticator or recovery code, and renews the time of the proof on this session only. The session keeps its lifetime. Wrong answers count toward the same limits as a password change and a second-factor sign-in. Audited.
          */
         post: operations["reauthenticate"];
         delete?: never;
