@@ -95,7 +95,7 @@ export function BackreadPanel({
   // Start does not wait on it. The window is the consent and the estimate only
   // describes it. A verb held shut while a large mailbox is counted reads as a
   // broken button.
-  const previewForSelection = preview.variables === selected;
+  const previewForSelection = preview.variables?.window === selected;
   const previewSettled = previewForSelection && !preview.isPending;
 
   if (status.data === undefined) {
