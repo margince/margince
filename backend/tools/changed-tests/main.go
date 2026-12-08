@@ -14,7 +14,7 @@
 // One line per Go package and lane, or per vitest file:
 //
 //	go-unit         <count>  backend/<dir>    ^(<test>|<test>)$
-//	go-integration  <count>  backend/<dir>    ^(<test>)$
+//	go-integration  <count>  backend/<dir>    ^(<test>)$          <seconds>
 //	vitest          <count>  src/<file>.test.ts
 //
 // The lines are separated by tabs. What the budget left out goes to stderr.
@@ -38,7 +38,7 @@ func main() {
 }
 
 func run(diff io.Reader, out, notes io.Writer, root, timing string) error {
-	changes, err := parseDiff(diff)
+	changes, declared, err := parseDiff(diff)
 	if err != nil {
 		return err
 	}
@@ -58,6 +58,7 @@ func run(diff io.Reader, out, notes io.Writer, root, timing string) error {
 		}
 		items = append(items, selected{lane: test.lane, group: test.dir, name: test.name, cost: cost, direct: test.direct})
 	}
+	priceReplacements(items, times, declared)
 	items = append(items, changedVitestFiles(root, changes)...)
 	return writePlan(out, notes, items)
 }
