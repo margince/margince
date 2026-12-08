@@ -92094,15 +92094,8 @@ export interface operations {
     saveWebFormHandling: {
         parameters: {
             query?: never;
-            header?: {
-                /**
-                 * @description Optional optimistic-concurrency precondition for a mutating request (PATCH/advance/merge):
-                 *     the last-seen entity `version`. If the row's current `version` differs, the write is
-                 *     rejected with `409 code: version_skew` (ErrVersionSkew) and no change is made; re-read,
-                 *     re-apply, retry. Omitting it is last-write-wins (discouraged for agent/automated writers).
-                 *     Accepted on every native (SoR-mode) mutating endpoint that returns a versioned entity.
-                 */
-                "If-Match"?: components["parameters"]["IfMatch"];
+            header: {
+                "If-Match": string;
             };
             path: {
                 /** @description Opaque resource id (UUID; ordering semantics are not exposed). */

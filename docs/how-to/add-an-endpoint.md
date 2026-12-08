@@ -44,12 +44,16 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
    Every id in the path or request body of a write (`id`, `*_id`, `*_ids`, `*Id`) states
    **`x-names-record`**. Its value is the archive operation of the kind the id names. Use a list
    when a field beside the id picks the kind, and `false` for a kind with no archive. A path
-   parameter that ends an archive's own record path needs no mark.
+   parameter that ends an archive's own record path needs no mark. An `{id}` that ends a path with
+   no archive needs none either, because its kind has no archive.
    `TestEveryRequestIdStatesTheRecordItNames` fails an id without it.
 
    `TestEveryWriteOnAnArchivedRecordAnswersArchived` then sends the write on a live
    record and on an archived one, and wants `409 record_archived` on the archived one. When the
-   sampled request cannot reach a live record, add the missing fields in `censusRequestFixes`.
+   sampled request cannot reach a live record, add the missing fields in `censusRequestFixes`. Some
+   writes need a provider or state that the test app does not make. Add such a write to
+   `requestsTheCensusCannotBuild` with the reason. Each entry fails once its write
+   answers as the rule says.
 
    Some handlers **call a model and keep the request open** for the answer (a draft, a brief, an ask).
    Mark such an operation `x-waits-on-model: always`. Use `on-miss` when it serves a stored answer and

@@ -13957,7 +13957,7 @@
               "expected_link_id": {
                 "format": "uuid",
                 "type": "string",
-                "x-names-record": false
+                "x-names-record": "unlinkChannel"
               },
               "expected_version": {
                 "format": "int64",
@@ -14505,7 +14505,9 @@
                   "id": {
                     "format": "uuid",
                     "type": "string",
-                    "x-names-record": false
+                    "x-names-record": [
+                      "archiveActivity"
+                    ]
                   },
                   "kind": {
                     "enum": [
@@ -25500,7 +25502,9 @@
                   "id": {
                     "format": "uuid",
                     "type": "string",
-                    "x-names-record": false
+                    "x-names-record": [
+                      "archiveActivity"
+                    ]
                   },
                   "kind": {
                     "enum": [

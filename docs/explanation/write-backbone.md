@@ -479,8 +479,8 @@ in the same run. It fails when the count starts to grow with the number of lanes
   `true` to these answers.
 - **Mark every id.** Every id in the path or body of a
   write states `x-names-record`, the kind of record it names. `archivedwritecensusrun_integration_test.go`
-  sends each such write to an archived record of that kind. A write that answers another way needs
-  a waiver with a reason.
+  sends each write whose id names a kind with an archive to an archived record of that kind. A
+  write that answers another way, or that the test app cannot send, needs a waiver with a reason.
 
 ## Where the code lives
 

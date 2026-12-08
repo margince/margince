@@ -77,12 +77,10 @@ func archivedWriteCensus(t *testing.T) (places []recordPlace, unstated []string)
 		byRecord[door.record] = op
 	}
 	for _, w := range writesOf(doc) {
-		if _, isArchive := doors[w.op]; isArchive {
-			continue
-		}
+		_, isArchive := doors[w.op]
 		reader := placeReader{write: w, doors: doors}
 		for _, p := range w.params {
-			if p.Value != nil && p.Value.In == openapi3.ParameterInPath {
+			if p.Value != nil && p.Value.In == openapi3.ParameterInPath && !isArchive {
 				reader.pathParam(p, byRecord)
 			}
 		}
@@ -104,8 +102,9 @@ func archivedWriteCensus(t *testing.T) (places []recordPlace, unstated []string)
 }
 
 // editedRecord is the archive of the record w edits at that record's own
-// path, or "". TestEveryArchivedRecordAnswersTheSameWay holds that edit, and
-// a restore at the record's own …/restore is the way back from the archive.
+// path, or "". TestEveryArchivedRecordAnswersTheSameWay holds that edit and
+// the path of each archive. A restore at the record's own …/restore is the
+// way back from the archive.
 func editedRecord(w censusWrite, byRecord map[string]string, doors map[string]archiveDoor) string {
 	if door, ok := byRecord[w.path]; ok && doors[door].editMethod == w.method {
 		return door

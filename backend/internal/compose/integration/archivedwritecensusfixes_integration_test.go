@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // censusRequestFixes completes the request of a write whose contract does not
@@ -27,7 +28,7 @@ var censusRequestFixes = map[string]func(b *requestBuilder, req *censusRequest){
 	"createWebForm":             withFields(AnyMap{"allowed_origins": []string{"https://site.example"}}),
 	"dismissRelationshipNudge":  withFields(AnyMap{"days": 7}),
 	"dismissRelationshipNudges": withFields(AnyMap{"days": 7}),
-	"inviteUser":                withFields(AnyMap{"role": "rep"}),
+	"inviteUser":                inviteeOfItsOwn,
 	"openDealRoomThread":        withFields(AnyMap{"source": "manual"}),
 	"recordAIFeedback":          withFields(AnyMap{"verdict": "confirmed"}),
 	"recordConsent":             withFields(AnyMap{"wording": "I agree to hear about new offers."}),
@@ -57,6 +58,13 @@ func withFields(fields AnyMap) func(b *requestBuilder, req *censusRequest) {
 	return func(_ *requestBuilder, req *censusRequest) {
 		maps.Copy(req.fields(), fields)
 	}
+}
+
+// inviteeOfItsOwn invites an address no other census request holds, since a
+// waiting invitation refuses a second one before the request is read.
+func inviteeOfItsOwn(_ *requestBuilder, req *censusRequest) {
+	req.fields()["role"] = "rep"
+	req.fields()["email"] = "census-" + ids.NewV7().String()[24:] + "@example.test"
 }
 
 // reviewedNextMonth sets a review day the server's own clock reads as ahead.

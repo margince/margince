@@ -21002,7 +21002,10 @@ paths:
         review. Enabling handles future accepted submissions; it does not scan old leads.
         A paused linked policy keeps legacy handling stopped. No outbound mail is sent.
       parameters:
-        - $ref: '#/components/parameters/IfMatch'
+        - name: If-Match
+          in: header
+          required: true
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -52356,7 +52359,7 @@ components:
       additionalProperties: false
       required: [link_id, action, acknowledged, delivery_ids]
       properties:
-        link_id: { type: string, format: uuid, x-names-record: false }
+        link_id: { type: string, format: uuid, x-names-record: unlinkChannel }
         action: { type: string, enum: [skip_unknown, restart_card] }
         acknowledged: { type: boolean }
         delivery_ids: { type: array, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid }, x-names-record: false }
@@ -52525,7 +52528,7 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
-        expected_link_id: { type: string, format: uuid, x-names-record: false }
+        expected_link_id: { type: string, format: uuid, x-names-record: unlinkChannel }
         expected_version: { type: integer, format: int64 }
         message_detail: { $ref: '#/components/schemas/ChannelMessageDetail' }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
@@ -70762,7 +70765,7 @@ components:
       type: object
       description: Why the lead is closed. Both fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason.
       properties:
-        reason_id: { type: [string, 'null'], format: uuid, description: 'An ACTIVE lead_disqualify_reason; 422 otherwise.' }
+        reason_id: { type: [string, 'null'], format: uuid, description: 'An ACTIVE lead_disqualify_reason; 422 otherwise.', x-names-record: false }
         note: { type: [string, 'null'] }
 
     # ---- Explain This Score (AC-S7, ADR-0105) ----
@@ -84319,7 +84322,7 @@ components:
       required: [kind, id]
       properties:
         kind: { type: string, enum: [acquisition, activity], x-extensible-enum: true }
-        id: { type: string, format: uuid, x-names-record: false }
+        id: { type: string, format: uuid, x-names-record: [archiveActivity] }
 
     NoticeSourceEvidence:
       type: object

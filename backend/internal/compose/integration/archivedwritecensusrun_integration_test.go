@@ -74,6 +74,20 @@ func (a censusAnswer) archived() bool {
 	return a.status == http.StatusConflict && a.problem.Code == "record_archived" && a.problem.Details["restorable"] == a.restorable
 }
 
+// answerText is how a waiver names an answer, so a waiver stops matching
+// when the answer changes: the status, the problem code, and whether the
+// write left a trace of the record.
+func answerText(status int, problem censusProblem, wrote bool) string {
+	text := strconv.Itoa(status)
+	if problem.Code != "" {
+		text += " " + problem.Code
+	}
+	if wrote {
+		text += " and writes"
+	}
+	return text
+}
+
 // seatRefused is whether a caller who cannot see the record was refused as on
 // a live one: 404 or 403. An id in a body may answer 422 reference_not_found.
 // A caller who sees the record is held by the admin's answer.
@@ -102,8 +116,7 @@ func (p censusProblem) refusesAReference() bool {
 	return false
 }
 
-// It runs before the parallel tests. It sends every write, mail sends
-// included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends.
+//testdb:serial sends every write, mail sends included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends
 func TestEveryWriteOnAnArchivedRecordAnswersArchived(t *testing.T) {
 	places, unstated := archivedWriteCensus(t)
 	if len(unstated) > 0 {
@@ -128,17 +141,20 @@ func TestEveryWriteOnAnArchivedRecordAnswersArchived(t *testing.T) {
 				}
 				return
 			}
-			if !answer.seatRefused() && !hiddenRecordAnswers.Waived(t, place.String()) {
-				t.Errorf("a member who cannot see the archived record → %d %q, want 404 or 403 as on a live one", answer.seatStatus, answer.seatProblem.Code)
+			seatWaiver := place.String() + " answers " + answerText(answer.seatStatus, answer.seatProblem, false)
+			if !answer.seatRefused() && !hiddenRecordAnswers.Waived(t, seatWaiver) {
+				t.Errorf("a member who cannot see the archived record → %d %q, want 404 or 403 as on a live one (waiver key %q)",
+					answer.seatStatus, answer.seatProblem.Code, seatWaiver)
 			}
 			if answer.archived() {
 				return
 			}
-			if answersAsLiveOnArchived.Waived(t, place.String()) || refusedOtherwiseOnArchived.Waived(t, place.String()) {
+			waiver := place.String() + " answers " + answerText(answer.status, answer.problem, answer.wrote)
+			if answersAsLiveOnArchived.Waived(t, waiver) || refusedOtherwiseOnArchived.Waived(t, waiver) {
 				return
 			}
-			t.Errorf("on the archived record → %d %q %v (restorable want %v, read hidden %v), wrote %v; want 409 record_archived and nothing written",
-				answer.status, answer.problem.Code, answer.problem.Details, answer.restorable, answer.hidden, answer.wrote)
+			t.Errorf("on the archived record → %d %q %v (restorable want %v, read hidden %v), wrote %v; want 409 record_archived and nothing written (waiver key %q)",
+				answer.status, answer.problem.Code, answer.problem.Details, answer.restorable, answer.hidden, answer.wrote, waiver)
 		})
 	}
 	requestsTheCensusCannotBuild.AssertAllMatched(t)
