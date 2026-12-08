@@ -42,6 +42,18 @@ type SetupChecks struct {
 	log   *slog.Logger
 }
 
+// SetupMarkSlot holds the mark store for the routes that read it. compose may
+// fill it before or after it composes them, so their checks read it per call.
+type SetupMarkSlot struct{ marks SetupMarks }
+
+// Use sets the store every check of the slot reads from then on.
+func (s *SetupMarkSlot) Use(marks SetupMarks) { s.marks = marks }
+
+// Checks answers the setup checks over the slot's store, on the wall clock.
+func (s *SetupMarkSlot) Checks(log *slog.Logger) SetupChecks {
+	return NewSetupChecks(func() SetupMarks { return s.marks }, time.Now, log)
+}
+
 // NewSetupChecks reads marks per call, so the store may be composed later.
 func NewSetupChecks(marks func() SetupMarks, now func() time.Time, log *slog.Logger) SetupChecks {
 	if log == nil {

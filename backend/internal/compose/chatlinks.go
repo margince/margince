@@ -219,10 +219,9 @@ func (w *chatPullSweepWorker) Work(ctx context.Context, _ *river.Job[ChatPullSwe
 	return jobs.FaultContext(ctx, scanErr)
 }
 
-// WithChatEvents composes Dispact's push receiver. A notice queues the
-// chat_pull through the inserter WithChatLinks holds. It is read per notice, so
-// the two options may come in any order. replays holds each notice id once.
-// marks keeps when the last valid notice came, for the sweep's cadence.
+// WithChatEvents composes Dispact's push receiver. A notice queues the chat_pull through the
+// inserter WithChatLinks holds, read per notice, so the two options come in any order. replays
+// holds each notice id once; marks keeps when the last valid notice came, for the sweep's cadence.
 func WithChatEvents(replays chatsync.Replays, marks chatsync.Marks) Option {
 	return func(s *Server, pool *pgxpool.Pool) {
 		store, _ := chatLinks(pool, func() keyvault.Vault { return s.vault }, nil, 0, false)

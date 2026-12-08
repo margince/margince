@@ -33,9 +33,8 @@ func (a WhatsAppIngestArgs) RawCapture() ids.UUID { return a.RawCaptureID }
 // Connection names the connection the item was stored under.
 func (a WhatsAppIngestArgs) Connection() ids.UUID { return a.ConnectionID }
 
-// WithWhatsAppEdge composes Meta's webhook for WhatsApp Business. A delivery
-// stores each item and queues its ingest through inserter. The vault is read per
-// call, so this option may come before WithKeyvault.
+// WithWhatsAppEdge composes Meta's webhook for WhatsApp Business: a delivery stores each item
+// and queues its ingest through inserter. The vault is read per call, so it may precede WithKeyvault.
 func WithWhatsAppEdge(inserter *jobs.Runner) Option {
 	return func(s *Server, pool *pgxpool.Pool) {
 		s.channelHandlers = s.WithChatRetry(chatEventRetry(inserter))
@@ -49,6 +48,6 @@ func WithWhatsAppEdge(inserter *jobs.Runner) Option {
 			},
 			MaxAttempts: oneOffJobMaxAttempts,
 			Log:         s.log,
-		}).WithSetupChecks(s.setupChecks())
+		}).WithSetupChecks(s.setupMarks.Checks(s.log))
 	}
 }

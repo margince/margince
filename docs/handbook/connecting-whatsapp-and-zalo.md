@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.channelrows.tsx frontend/src/features/settings/whatsappsignupapp.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.whatsapp.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.address.ts backend/internal/modules/capture/setupmarks.go frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go frontend/src/features/capture/connectors.botentity.tsx frontend/src/features/mail/scheduledsends.row.tsx backend/internal/modules/activities/channelheld.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.channelrows.tsx frontend/src/features/settings/whatsappsignupapp.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.whatsapp.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.address.ts backend/internal/modules/capture/setupmarks.go frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go frontend/src/features/capture/connectors.botentity.tsx frontend/src/features/mail/scheduledsends.row.tsx backend/internal/modules/activities/channelheld.go frontend/src/features/capture/connectors.conversationhandling.tsx backend/internal/compose/inquiries/chatrouting.go -->
 # Connecting WhatsApp and Zalo
 
 WhatsApp Business and Zalo OA accounts capture customer conversations in **History**. Staff answer in the provider's app. An administrator connects each company account and chooses its reader team. Several accounts can be connected, with separate threads for each account.
@@ -132,6 +132,27 @@ The account's reader team sees one open reply task on **Home** and **Worklist** 
 A reader of the account can reopen a task completed by mistake, as long as no newer task is open for that conversation. Whoever holds the task can pass it to another reader of the account by changing its assignee.
 
 Earlier chats stay in History when reply tasks are introduced or the account is disconnected. Disconnecting the account closes its open reply tasks.
+
+### Who answers a new conversation?
+<!-- opens: settings/integrations -->
+Without a plan, a new conversation's reply task waits for a reader to press **Take it**, and a new customer's contact has no owner. To name who answers, open **Settings → Integrations → Messaging accounts**, find the account's row and choose **Conversation handling** in its **…** menu. Only an administrator can save a plan, and the change is kept in the audit log. Telegram Business, WhatsApp Business and Zalo OA accounts have a plan; a plain Telegram bot does not.
+
+The plan works like **Inquiry handling** on a website form. The customer's owner comes first, as the steps below say; the mode decides who gets the rest:
+
+- **One colleague** gets the new conversation.
+- **Rotate between selected colleagues** gives it to the chosen colleague who holds the least open reply tasks of this account.
+- **Coordinator reviews first** gives it to the colleague you pick as **Coordinator**.
+
+You can only pick members of the account's reader team, whether the account is **Held** or **Shared**. The plan never lets someone read a conversation they could not read before.
+
+When a customer writes, Margince fills in the conversation's own reply task. It adds no second task. **Take it** and passing the task on work as before.
+
+1. If the customer's contact has an owner who reads the account, that owner gets the task and keeps the customer.
+2. Else a colleague of the plan gets the task. A customer with no owner gets that colleague as owner. This needs the plan's owner to still have the right to change contacts.
+3. If none of them can take it, the **Coordinator** gets the task, and the customer keeps the owner they had.
+
+Someone who left the reader team or the company gets no new work: the next step is tried. If nobody can take the task, it waits for **Take it** with no due date. A task the plan hands out is due at the end of the day the plan sets. The days count from the customer's message, in the plan's time zone. **Save paused** keeps the plan without using it.
+Also called: assign Zalo chats, share out WhatsApp chats, owner for chat customers, conversation plan.
 
 
 ### Where is the customer's WhatsApp number?

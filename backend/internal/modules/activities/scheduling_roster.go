@@ -13,6 +13,7 @@ package activities
 
 import (
 	"context"
+	"fmt"
 	"net/mail"
 
 	"github.com/jackc/pgx/v5"
@@ -146,14 +147,20 @@ func invitationLinks(in crmcontracts.MeetingInvitationRequest, intent invitation
 	return out
 }
 
-// stampInvitationAttendees records who is in the room: the host as organizer
-// and every invited address as attendee, under the name its record gives it. A contact or colleague is written by
-// id. A lead or a host-named address is written by the bare address, as
-// capture records a party who is no contact here yet. A contact the host
-// cannot see resolved as host-named, so its id never lands on this row.
+// stampInvitationAttendees records who is in the room: the host as organizer,
+// and every invited address as attendee under the name its record gives it.
+// The organizer carries the host's sign-in address, which the meeting-notes read
+// checks against the own domains. A contact or colleague is written by id. A
+// lead or a host-named address is written by the bare address, as capture
+// records a party who is no contact here yet. A contact the host cannot see
+// resolved as host-named, so its id never lands on this row.
 func stampInvitationAttendees(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, host ids.UserID, roster []connector.CalendarAttendee) error {
 	hostID := host.UUID
-	if err := insertParticipantRow(ctx, tx, activityID, "organizer", &hostID, nil, "", nil); err != nil {
+	var hostAddress string
+	if err := tx.QueryRow(ctx, `SELECT email FROM app_user WHERE id = $1`, hostID).Scan(&hostAddress); err != nil {
+		return fmt.Errorf("activities: reading the address a booked meeting's host signs in with: %w", err)
+	}
+	if err := insertParticipantRow(ctx, tx, activityID, "organizer", &hostID, nil, hostAddress, nil); err != nil {
 		return err
 	}
 	for _, attendee := range roster {

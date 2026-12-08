@@ -155,6 +155,15 @@ func TestAnUnreadMarkIsToldApartFromNoMark(t *testing.T) {
 	}
 }
 
+func TestChecksMadeBeforeTheSlotIsFilledReadItsStore(t *testing.T) {
+	var slot SetupMarkSlot
+	checks := slot.Checks(slog.New(slog.DiscardHandler))
+	slot.Use(&memoryMarks{at: map[string]time.Time{zaloReachedKey: setupCheckedAt}})
+	if at, _ := (ChannelHandlers{}).WithSetupChecks(checks).setup.zaloReached(t.Context()); at == nil || !at.Equal(setupCheckedAt) {
+		t.Errorf("checks made before Use answered %v, want the store's %v", at, setupCheckedAt)
+	}
+}
+
 func TestARoleWithoutAStoreAnswersNoMoment(t *testing.T) {
 	events := NewWhatsAppEventHandlers(&recordingWhatsAppReceiver{connection: ids.NewV7()})
 	if rec := serveWhatsApp(events, http.MethodGet, "/x?hub.challenge=c", "", ""); rec.Code != http.StatusOK {

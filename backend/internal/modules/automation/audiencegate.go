@@ -67,6 +67,12 @@ import (
 // grants moving.
 const activityEntity = datasource.EntityType("activity")
 
+// handsWorkOnlyToReaders names the handlers this gate does not ask about the
+// owner. Their Apply writes only to a colleague who reads the subject, and
+// checks that per write. A chat plan's admin need not read a held account to
+// say who answers it, and the plan still shows nobody else the conversation.
+var handsWorkOnlyToReaders = map[string]bool{ChatConversationRecipe: true}
+
 // checkOwnerCanReadSubject refuses a firing whose subject the automation's
 // owner may not read.
 //

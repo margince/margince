@@ -222,6 +222,7 @@ describe("an account's verbs", () => {
     await user.click(await screen.findByRole("button", { name: actions }));
     expect(menuVerbs()).toEqual([
       en["connectors.tgbiz.changeReaders"],
+      en["chatplan.menu"],
       en["connectors.business.replaceCredentials"],
       en["connectors.capture.pause"],
       en["connectors.whatsapp.checkSetup"],
