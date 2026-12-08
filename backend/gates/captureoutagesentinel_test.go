@@ -70,8 +70,10 @@ func TestEveryCaptureOutageErrorIsTheSharedConnectorOutage(t *testing.T) {
 						continue
 					}
 					key := dir + "." + name.Name
-					sentinels[key] = outageSentinel{key: key, value: value.Values[i], file: src.File,
-						pos: src.fset.Position(name.Pos()).String()}
+					sentinels[key] = outageSentinel{
+						key: key, value: value.Values[i], file: src.File,
+						pos: src.fset.Position(name.Pos()).String(),
+					}
 					byPackage[src.File.Name.Name+"."+name.Name] = key
 				}
 			}
