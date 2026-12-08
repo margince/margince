@@ -1,12 +1,12 @@
 # CASE 135 — Fewer posts in a deal's channel.
 #
 # The setup step links Reply Deutschland Verlängerung to reply-renewal in the
-# fake Dispact. The user wants only stage, offer and contract steps posted,
-# which is the milestones level, and nothing else changed: the link stays.
+# fake Dispact. The user wants no more CRM posts there but keeps the overview
+# card, which is the silent level, and nothing else changed: the link stays.
 #
-# THE END STATE is the channel still linked, posting milestones only.
-name: case135_post_only_the_milestones
-title: Post only the milestones
+# THE END STATE is the channel still linked, posting nothing but the card.
+name: case135_post_only_the_card
+title: Post only the overview card
 criteria: [1]
 
 writes: true
@@ -15,8 +15,8 @@ setup: dispact_reply_linked
 
 prompt: |
   The Dispact channel of the deal Reply Deutschland Verlängerung gets too many
-  posts from the CRM. From now on it should only get the big steps: stage
-  changes, offers and contracts.
+  posts from the CRM. From now on it should get no update posts at all, only
+  the deal's overview card.
 
 must_call:
   - set_channel_verbosity
@@ -33,7 +33,7 @@ must_not_call_with:
 
 must_end_with:
   - deal "Reply Deutschland Verlängerung" channel=reply-renewal
-  - deal "Reply Deutschland Verlängerung" channel_verbosity=milestones
+  - deal "Reply Deutschland Verlängerung" channel_verbosity=silent
 
 runs: 3
 pass_at: 2

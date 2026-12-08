@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/meetingbrief"
 	"github.com/margince/margince/backend/internal/compose/network"
 	"github.com/margince/margince/backend/internal/compose/roombrief"
+	"github.com/margince/margince/backend/internal/compose/sendmetrics"
 	"github.com/margince/margince/backend/internal/compose/unroutedmail"
 	"github.com/margince/margince/backend/internal/compose/vacuumhealth"
 	"github.com/margince/margince/backend/internal/compose/weekly"
@@ -260,7 +261,8 @@ type Server struct {
 	// scrape unless metricsOpen is set, because the exposition names routes and
 	// per-workspace job telemetry. It is checked over plain HTTP, so it holds
 	// only across a trusted hop (gateMetrics in routes.go).
-	metricsToken string
+	metricsToken  string
+	ownSendCounts *sendmetrics.Collector // from WithOwnSendCounts; nil counts into the process families
 	// trustedProxies are the direct peers whose X-Forwarded-* headers this process
 	// believes, from WithTrustedProxies. The zero value trusts nobody.
 	trustedProxies httpserver.TrustedProxies

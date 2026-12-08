@@ -383,7 +383,6 @@ public.chat_link.card_message_id line
 public.chat_link.channel_name line
 public.chat_link.channel_slug line
 public.chat_link.last_post_error label
-public.chat_link.message_detail label
 public.chat_link.native_cursor document
 public.chat_link.native_scan_error label
 public.chat_link.provider document
@@ -401,7 +400,6 @@ public.chat_member_room.record_type label
 public.chat_member_room.roster_hash label
 public.chat_post_item.event_type document
 public.chat_post_item.last_error label
-public.chat_post_item.message_detail label
 public.chat_post_item.message_id line
 public.chat_root.applied_revision document
 public.chat_root.content_digest document

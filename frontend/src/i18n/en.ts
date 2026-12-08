@@ -14530,10 +14530,9 @@ export const en = {
   "channelLink.verbosityHint":
     "The card in the channel stays current at every level.",
   "channelLink.verbosityFailed": "Setting not saved",
-  "channelLink.verbosity.everything": "Everything",
+  "channelLink.verbosity.everything": "All updates",
   "channelLink.verbosity.important": "Important changes",
-  "channelLink.verbosity.milestones": "Milestones only",
-  "channelLink.verbosity.silent": "Overview card only",
+  "channelLink.verbosity.silent": "Posts off (overview card only)",
   "channelLink.open": "Open {name} in the team chat",
   "channelLink.copy": "Copy channel link",
   "channelLink.copied": "Channel link copied",
@@ -26425,8 +26424,6 @@ export const en = {
   "messenger.externalMember": "External account",
   "messenger.inactiveMember": "Inactive account",
   "messenger.accountMenu": "Messaging account",
-  "channelLink.detailBrief": "Brief",
-  "channelLink.detailFull": "Full",
   "channelLink.coverageThrough": "Channel checked through {at}.",
   "channelLink.syncDetails": "Sync details",
   "channelLink.notificationsDelayed": "Channel updates are delayed",
@@ -26490,7 +26487,7 @@ export const en = {
   "channelPreview.channel": "Updates will go into this channel.",
   "channelPreview.audience": "Who can read this now",
   "channelPreview.settings":
-    "Frequency: {frequency}. Message detail: {detail}.",
+    "Posts: {frequency}. An email or WhatsApp message is posted only as a short summary with a link to its History entry.",
   "channelPreview.overview": "Current overview card",
   "channelPreview.updates": "Updates ready to post",
   "channelPreview.noUpdates":
