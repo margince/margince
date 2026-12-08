@@ -36,7 +36,7 @@ func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id i
 		return crmcontracts.MeetingInvitation{}, err
 	}
 	var buffer int
-	if in.Action == "reschedule" {
+	if in.Action == crmcontracts.MeetingInvitationChangeActionReschedule {
 		if in.Start == nil || in.End == nil {
 			return crmcontracts.MeetingInvitation{}, errBookingEndNotAfterStart
 		}
@@ -84,7 +84,7 @@ func (s *Store) applyInvitationChange(ctx context.Context, host ids.UserID, id i
 		if err := auditInvitation(ctx, tx, &before, row); err != nil {
 			return err
 		}
-		if change := guestChangeOf(string(in.Action)); change != "" {
+		if change := guestChangeOf(in.Action); change != "" {
 			if err := s.tellOfGuestChange(ctx, tx, row, change); err != nil {
 				return err
 			}
@@ -316,7 +316,7 @@ func invitationHoldsMeeting(status string) bool {
 
 func transitionInvitation(ctx context.Context, tx pgx.Tx, row *invitationRow, in crmcontracts.MeetingInvitationChange, buffer int) error {
 	switch in.Action {
-	case "reschedule":
+	case crmcontracts.MeetingInvitationChangeActionReschedule:
 		if row.Status != invitationConfirmed {
 			return apperrors.ErrConflict
 		}

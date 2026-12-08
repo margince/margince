@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -77,7 +78,11 @@ func TestTheHostsOwnChangeTellsNobody(t *testing.T) {
 
 func TestOnlyAMoveOrACancelIsAGuestChange(t *testing.T) {
 	t.Parallel()
-	for action, want := range map[string]string{"reschedule": GuestMoved, "cancel": GuestCanceled, "retry": ""} {
+	for action, want := range map[crmcontracts.MeetingInvitationChangeAction]string{
+		crmcontracts.MeetingInvitationChangeActionReschedule: GuestMoved,
+		crmcontracts.MeetingInvitationChangeActionCancel:     GuestCanceled,
+		crmcontracts.MeetingInvitationChangeActionRetry:      "",
+	} {
 		if got := guestChangeOf(action); got != want {
 			t.Errorf("guestChangeOf(%q) = %q, want %q", action, got, want)
 		}
