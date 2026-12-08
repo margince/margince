@@ -402,8 +402,8 @@ describe("SearchScreen", () => {
       await screen.findByText(/Emails and activities could not be searched/),
     ).toBeTruthy();
     expect(screen.queryByText(/No matches/)).toBeNull();
-    // The words can still be asked; getByRole throws when the row is missing.
-    screen.getByRole("button", { name: /Ask your documents/ });
+    const ask = new RegExp(englishCopy["corpusAsk.title"]);
+    expect(screen.getByRole("button", { name: ask })).toBeTruthy();
   });
 
   // Finding the WORD is the step before finding the records carrying it, so a
