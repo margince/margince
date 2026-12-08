@@ -81,6 +81,7 @@ const (
 	ReasonNotConnectorCaptured Reason = "not_connector_captured"
 	ReasonAudienceLimited      Reason = "audience_limited"
 	ReasonModelsDeclined       Reason = "models_declined"
+	ReasonLabelCallFailed      Reason = "label_call_failed"
 	ReasonAwaitingBatch        Reason = "awaiting_batch"
 	ReasonLabelled             Reason = "labelled"
 

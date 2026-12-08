@@ -88,9 +88,26 @@ export -f run_one
 run_integration_packages "$batch_fixture/work" 2 "$batch_fixture"
 subjects="$(cat "$batch_fixture/"{1,2,3,4,5} | cut -d'|' -f2 | paste -sd, -)"
 check one,two,three,four,five "$subjects" "every package runs once, under its own line number"
+# A worker makes its clone through db_admin, so the migrate tool must reach it.
+printf '#!/usr/bin/env bash\necho "migrate $1"\n' > "$batch_fixture/migrate"
+chmod +x "$batch_fixture/migrate"
+run_one() {
+    MARGINCE_MIGRATE_BIN="$3/migrate" db_admin "$1" > "$3/$2" 2>&1
+}
+export -f run_one
+run_integration_packages "$batch_fixture/work" 2 "$batch_fixture" || true
+check "migrate one" "$(cat "$batch_fixture/1")" "a worker reaches the migrate tool through db_admin"
 if run_integration_packages "$batch_fixture/work" 0 "$batch_fixture" 2>/dev/null; then
     check rejected accepted "zero jobs is rejected"
 fi
+
+# Staleness is judged over a whole lane only; a slice's census is short by design.
+stale_repeated_gates() { echo judged; }
+check judged "$(settle_repeated_gates /dev/null 0 "")" "a whole lane judges stale repeated-gate entries"
+check "" "$(settle_repeated_gates /dev/null 3 "" | grep -x judged || true)" "a shard without a fan-in judges none"
+mkdir "$batch_fixture/shard-out"
+settle_repeated_gates "$batch_fixture/work" 3 "$batch_fixture/shard-out" > /dev/null
+check present "$([[ -s "$batch_fixture/shard-out/repeated-gates.txt" ]] && echo present)" "a shard with a fan-in hands its seen senders on"
 
 if [[ "$failures" -ne 0 ]]; then
     echo "FAIL: $failures check(s) failed" >&2

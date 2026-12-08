@@ -42617,7 +42617,7 @@ type ChannelConnection struct {
 	// LegalEntityId The legal entity the bot speaks for: the one an admin chose with `setChannelConnectionLegalEntity`, else the default entity. Messages it files are recorded for this entity, and a reply through it goes out for it.
 	LegalEntityId *openapi_types.UUID `json:"legalEntityId,omitempty"`
 
-	// PollingStopped Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.
+	// PollingStopped Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider.
 	PollingStopped *bool                     `json:"pollingStopped,omitempty"`
 	Provider       ChannelConnectionProvider `json:"provider"`
 
@@ -85269,7 +85269,7 @@ type AskCorpusJSONBody struct {
 	// outcome is `not_covered`. Absent or empty, every document is searched. The value
 	// narrows this search only and decides no access, so a reader of the corpus may also ask
 	// with no audience. Listing and downloading documents take the separate document read
-	// grant, and a document whose ingest failed keeps no file to download.
+	// grant, and a document whose ingest failed cannot be downloaded.
 	Audiences *[]string `json:"audiences,omitempty"`
 	Question  string    `json:"question"`
 }

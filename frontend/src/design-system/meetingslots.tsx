@@ -42,6 +42,48 @@ export function MeetingSlots({
   );
 }
 
+export type MeetingDayPart = Readonly<{
+  key: string;
+  name: string;
+  slots: readonly { start: string; end: string; time: string }[];
+}>;
+
+// One day's free times as short time buttons, several to a row, under a
+// caption for each part of the day. A full day then stays about as tall as a
+// month grid. The caption names each group for a screen reader too.
+export function MeetingDayParts({
+  parts,
+  onSelect,
+  empty,
+}: Readonly<{
+  parts: readonly MeetingDayPart[];
+  onSelect: (slot: { start: string; end: string }) => void;
+  empty: string;
+}>) {
+  if (parts.length === 0) return <EmptyState>{empty}</EmptyState>;
+  return (
+    <div className="meeting-day-parts">
+      {parts.map((part) => (
+        <fieldset key={part.key} className="meeting-day-part">
+          <legend className="t-caption">{part.name}</legend>
+          <div className="meeting-day-times">
+            {part.slots.map((slot) => (
+              <Button
+                key={slot.start}
+                variant="ghost"
+                className="t-num"
+                onClick={() => onSelect({ start: slot.start, end: slot.end })}
+              >
+                {slot.time}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </div>
+  );
+}
+
 export type MeetingDay = Readonly<{
   key: string;
   weekday: string;

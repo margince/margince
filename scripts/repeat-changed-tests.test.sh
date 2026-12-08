@@ -64,6 +64,7 @@ mkdir -p "$TMP/fakemake"
 cat >"$TMP/fakemake/make" <<'EOF'
 #!/bin/sh
 echo "timeout=$INTEGRATION_TIMEOUT"
+echo "it_args=$IT_ARGS"
 echo "--- PASS: TestThing (0.00s)"
 echo "--- PASS: TestThing (0.00s)"
 EOF
@@ -71,6 +72,8 @@ chmod +x "$TMP/fakemake/make"
 printf 'go-integration\t2\tbackend/internal/%s\t^(TestThing)$\t%s\n' quick 10 priced 100 slow 200 >"$TMP/it.tsv"
 PATH="$TMP/fakemake:$PATH" COMPOSITION_FLAGS="" REPEAT_LOGS="$TMP/logs" REPEAT_IT_SECONDS=1000 INTEGRATION_TIMEOUT="" \
   bash "$SCRIPT" run "$TMP/it.tsv" origin/main >/dev/null || fail "the integration lane with a fake make failed"
+grep -qx 'it_args=-count=2' "$TMP/logs/backend_internal_quick.go-integration.log" ||
+  fail "the plan's count did not reach make: $(cat "$TMP/logs/backend_internal_quick.go-integration.log")"
 grep -qx 'timeout=300s' "$TMP/logs/backend_internal_quick.go-integration.log" ||
   fail "a quick package did not get the floor: $(cat "$TMP/logs/backend_internal_quick.go-integration.log")"
 grep -qx 'timeout=600s' "$TMP/logs/backend_internal_priced.go-integration.log" ||

@@ -538,7 +538,7 @@ run_binary() {
   printf '%s\t%s\t%ss\n' "$verdict" "$rel" "$(lane_elapsed "$t0" "$t1")"
   return "$st"
 }
-export -f run_one run_binary lane_elapsed lane_micros owner_clone_dsn app_clone_dsn make_clone drop_clone db_admin bucket_for
+export -f run_one run_binary lane_elapsed lane_micros owner_clone_dsn app_clone_dsn make_clone drop_clone bucket_for
 
 # Compile this run's tests in one build before fanning out. `go build` above stops
 # short of test code. Each slot would otherwise compile its own while the first
@@ -899,11 +899,7 @@ if (( SHARD_TOTAL > 0 )) && [[ ! -s "$ASSIGNED" ]]; then
 else
   check_repeated_gates "$MARGINCE_SQL_CENSUS_DIR" "$OUTDIR/repeated-gates.txt"
 fi
-if [[ -n "$SHARD_OUT" ]]; then
-  cp "$OUTDIR/repeated-gates.txt" "$SHARD_OUT/repeated-gates.txt"
-else
-  stale_repeated_gates "$OUTDIR/repeated-gates.txt"
-fi
+settle_repeated_gates "$OUTDIR/repeated-gates.txt" "$SHARD_TOTAL" "$SHARD_OUT"
 
 # Keep the exact success sentinel the gates grep for; the count is informational.
 if (( SHARD_TOTAL > 0 )); then
