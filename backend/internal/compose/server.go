@@ -177,7 +177,7 @@ func New(pool *pgxpool.Pool, log *slog.Logger, exts *Extensions, opts ...Option)
 	return servingConfig(srv.config, originalStorageHTTP(pool, srv.blob, httpserver.TraceContract(log, httpserver.RecoverPanics(log, instrument.HTTP(
 		httpserver.ResolveClientIP(srv.trustedProxies,
 			httpserver.LimitBodies(ceiling,
-				httpserver.SecureHeaders(noStoreOnCredentialPaths(mux)))))))))
+				httpserver.SecureHeaders(countingOwnSends(srv.ownSendCounts, noStoreOnCredentialPaths(mux))))))))))
 }
 
 // newServer assembles the module handler sets. Every cross-module edge is

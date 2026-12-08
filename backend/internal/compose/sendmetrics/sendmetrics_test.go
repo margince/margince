@@ -46,7 +46,7 @@ func refusedSend(category commsauthz.Category, actions ...string) error {
 	}
 }
 
-func scrape(c *collector) string {
+func scrape(c *Collector) string {
 	var b strings.Builder
 	c.writePrometheus(&b)
 	return b.String()
@@ -64,7 +64,7 @@ func sample(t *testing.T, scraped, series string) string {
 }
 
 func TestEachFirstSendCountsUnderItsOutcome(t *testing.T) {
-	c := newCollector()
+	c := NewCollector()
 	c.observeSend(humanCtx(), activities.SendOutcome{}, nil)
 	c.observeSend(humanCtx(), activities.SendOutcome{Scheduled: &activities.ScheduledSend{}}, nil)
 	c.observeSend(humanCtx(), activities.SendOutcome{}, refusedSend(commsauthz.CategoryMarketing, consent.ActionDirectSend))
@@ -88,7 +88,7 @@ func TestEachFirstSendCountsUnderItsOutcome(t *testing.T) {
 // A refusal whose review could not be recorded is still a repair outcome, and
 // opened no review to count.
 func TestARefusalWithoutAReviewCountsAsRepairOnly(t *testing.T) {
-	c := newCollector()
+	c := NewCollector()
 	c.observeSend(humanCtx(), activities.SendOutcome{}, fmt.Errorf("refused: %w", apperrors.ErrConsentNotGranted))
 
 	got := scrape(c)
@@ -113,7 +113,7 @@ func TestSendsThatAreNoFirstHumanSendAreNotCounted(t *testing.T) {
 		{name: "a fault that is no outcome", ctx: humanCtx(), err: &activities.RequiredFieldError{Field: "subject"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			c := newCollector()
+			c := NewCollector()
 			c.observeSend(tc.ctx, activities.SendOutcome{}, tc.err)
 			for k, n := range c.outcomes {
 				if n != 0 {
@@ -125,16 +125,15 @@ func TestSendsThatAreNoFirstHumanSendAreNotCounted(t *testing.T) {
 }
 
 func TestTheDecisionHistogramTimesOnlyAHumansFreshSend(t *testing.T) {
-	c := newCollector()
-	shared, c = c, shared
-	t.Cleanup(func() { shared = c })
+	c := NewCollector()
+	human, agent := Bind(humanCtx(), c), Bind(agentCtx(), c)
 
-	ObserveDecision(humanCtx(), ids.UUID{}, 300*time.Millisecond, true)
-	ObserveDecision(humanCtx(), ids.UUID{}, 2*time.Second, false)
-	ObserveDecision(humanCtx(), ids.NewV7(), time.Second, true)
-	ObserveDecision(agentCtx(), ids.UUID{}, time.Second, true)
+	ObserveDecision(human, ids.UUID{}, 300*time.Millisecond, true)
+	ObserveDecision(human, ids.UUID{}, 2*time.Second, false)
+	ObserveDecision(human, ids.NewV7(), time.Second, true)
+	ObserveDecision(agent, ids.UUID{}, time.Second, true)
 
-	got := scrape(shared)
+	got := scrape(c)
 	for series, want := range map[string]string{
 		`margince_email_send_decision_seconds_count{verdict="allowed"}`:            "1",
 		`margince_email_send_decision_seconds_bucket{verdict="allowed",le="0.5"}`:  "1",
@@ -149,7 +148,7 @@ func TestTheDecisionHistogramTimesOnlyAHumansFreshSend(t *testing.T) {
 }
 
 func TestEachSendAnywayConfirmationCountsWhatItCameTo(t *testing.T) {
-	c := newCollector()
+	c := NewCollector()
 	c.observeSendAnyway(nil, confirmSent)
 	c.observeSendAnyway(nil, confirmSent)
 	c.observeSendAnyway(nil, confirmScheduled)
@@ -178,7 +177,7 @@ func TestEachSendAnywayConfirmationCountsWhatItCameTo(t *testing.T) {
 // Every label value a scrape carries comes from a closed set. Nothing the
 // sender typed or the engine stored about a contact reaches the exposition.
 func TestEveryLabelValueIsFromAClosedSet(t *testing.T) {
-	c := newCollector()
+	c := NewCollector()
 	c.observeSend(humanCtx(), activities.SendOutcome{}, refusedSend(commsauthz.CategoryMarketing, consent.ActionDirectSend))
 	c.observeSend(humanCtx(), activities.SendOutcome{}, nil)
 	c.observeDecision(true, 40*time.Millisecond)
