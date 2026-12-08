@@ -24372,7 +24372,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.alias.help":
     "Không bắt buộc. Địa chỉ ngắn như /book/alex dễ chia sẻ và cũng dễ đoán. Ai đoán được sẽ thấy trang đặt lịch và các giờ trống của bạn. Địa chỉ dài của bạn vẫn hoạt động.",
   "scheduling.alias.preview": "Liên kết của bạn sẽ kết thúc bằng {path}",
-  "scheduling.alias.save": "Lưu địa chỉ",
+  "scheduling.alias.confirmChange": "Đổi địa chỉ ngắn",
   "scheduling.alias.clear": "Gỡ địa chỉ ngắn",
   "scheduling.alias.changeTitle": "Đổi địa chỉ ngắn?",
   "scheduling.alias.clearTitle": "Gỡ địa chỉ ngắn?",

@@ -24646,7 +24646,7 @@ export const en = {
   "scheduling.alias.help":
     "Optional. A short address such as /book/alex is easy to share and easy to guess. Anyone who guesses it sees your booking page and your free times. Your long address keeps working.",
   "scheduling.alias.preview": "Your link will end in {path}",
-  "scheduling.alias.save": "Save address",
+  "scheduling.alias.confirmChange": "Change short address",
   "scheduling.alias.clear": "Remove short address",
   "scheduling.alias.changeTitle": "Change your short address?",
   "scheduling.alias.clearTitle": "Remove your short address?",

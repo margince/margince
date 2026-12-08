@@ -25055,7 +25055,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.alias.help":
     "Optional. Eine Kurzadresse wie /book/alex lässt sich leicht teilen und leicht erraten. Wer sie errät, sieht deine Buchungsseite und deine freien Zeiten. Deine lange Adresse funktioniert weiter.",
   "scheduling.alias.preview": "Dein Link endet dann auf {path}",
-  "scheduling.alias.save": "Adresse speichern",
+  "scheduling.alias.confirmChange": "Kurzadresse ändern",
   "scheduling.alias.clear": "Kurzadresse entfernen",
   "scheduling.alias.changeTitle": "Kurzadresse ändern?",
   "scheduling.alias.clearTitle": "Kurzadresse entfernen?",
