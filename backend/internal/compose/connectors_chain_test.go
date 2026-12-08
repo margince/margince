@@ -251,7 +251,7 @@ func TestTheImportAskedForAtConnectStartsOnlyUnderTheCap(t *testing.T) {
 			if began := len(tc.engine.begun) == 1; began != tc.started {
 				t.Fatalf("began %d times, want started=%v", len(tc.engine.begun), tc.started)
 			}
-			if tc.started && (tc.engine.begun[0].Messages != tc.engine.estimate.Messages || tc.engine.begun[0].Floor != tc.engine.estimate.Floor) {
+			if tc.started && (tc.engine.begun[0].Messages != tc.engine.estimate.Messages || tc.engine.begun[0].Floor != tc.engine.estimate.Floor || len(tc.engine.begun[0].Folders) != len(tc.engine.estimate.Folders)) {
 				t.Errorf("began with estimate %+v, want the one the callback took %+v", tc.engine.begun[0], tc.engine.estimate)
 			}
 		})

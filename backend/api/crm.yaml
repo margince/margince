@@ -49698,7 +49698,7 @@ components:
       type: object
       required: [name, count]
       properties:
-        name: { type: string, description: 'The folder as the mailbox owner knows it; a subfolder carries its path.' }
+        name: { type: string, description: 'The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`.' }
         count: { type: integer }
     BackfillPreview:
       type: object

@@ -437,7 +437,7 @@ describe("the connect-time backfill payoff", () => {
     render(<BackfillPanel onClose={noop} provider="gmail" />);
 
     expect(
-      await screen.findByText("Counted: Inbox, Archive/Projects."),
+      await screen.findByText("Counted: Inbox (5), Archive/Projects (3)."),
     ).toBeTruthy();
   });
 

@@ -86,8 +86,13 @@ func msStub(t *testing.T) *httptest.Server {
 			return
 		}
 		// The two the delta round hands back, so a walk of the whole folder
-		// measures up and the anchor stands.
-		writeJSON(w, map[string]any{"@odata.count": 2, "value": []map[string]any{{"id": "m1"}}})
+		// measures up and the anchor stands. Archive answers differently, so a
+		// count that asked another folder cannot pass for Archive's.
+		count := 2
+		if r.PathValue("folder") == "archive" {
+			count = 5
+		}
+		writeJSON(w, map[string]any{"@odata.count": count, "value": []map[string]any{{"id": "m1"}}})
 	})
 
 	mux.HandleFunc("/me/messages", func(w http.ResponseWriter, r *http.Request) {
@@ -852,8 +857,8 @@ func TestAFolderScopedFetchOfAMovedMessageIsASkip(t *testing.T) {
 func TestCountAfterCountsTheFolderItIsGiven(t *testing.T) {
 	_, api := newTestClients(t)
 	n, err := api.CountAfter(context.Background(), "access-2", time.Date(2026, 1, 18, 0, 0, 0, 0, time.UTC), FolderArchive)
-	if err != nil || n != 2 {
-		t.Errorf("archive count = %d, %v; want 2", n, err)
+	if err != nil || n != 5 {
+		t.Errorf("archive count = %d, %v; want 5", n, err)
 	}
 }
 

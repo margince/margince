@@ -40726,7 +40726,7 @@ type AvailableModelListUnavailable string
 type BackfillFolderCount struct {
 	Count int `json:"count"`
 
-	// Name The folder as the mailbox owner knows it; a subfolder carries its path.
+	// Name The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`.
 	Name string `json:"name"`
 }
 

@@ -62,7 +62,12 @@ export function EstimateLines({
       {preview?.folders && preview.folders.length > 0 && (
         <p className="t-caption">
           {t("backfill.estimateFolders", {
-            folders: preview.folders.map((folder) => folder.name).join(", "),
+            folders: preview.folders
+              .map(
+                (folder) =>
+                  `${folder.name} (${formatNumber(folder.count, locale)})`,
+              )
+              .join(", "),
           })}
         </p>
       )}

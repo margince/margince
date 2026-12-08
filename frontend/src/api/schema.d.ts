@@ -33763,7 +33763,7 @@ export interface components {
             received_after: string;
         };
         BackfillFolderCount: {
-            /** @description The folder as the mailbox owner knows it; a subfolder carries its path. */
+            /** @description The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`. */
             name: string;
             count: number;
         };
