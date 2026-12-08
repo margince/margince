@@ -164,12 +164,23 @@ jobs:
   # that has broken main recently lives here and nowhere else — an unratified
   # DELETE trigger, a foreign key with no visibility decision — so a health check
   # without a database would have missed every one of them.
+  integration-build:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_lane-integration-build.yml
+
   integration:
+    needs: [integration-build]
+    # A red build still runs the lane, whose shards then fail on the missing
+    # binaries: the report reads this lane's result, and a skip files nothing.
+    if: ${{ !cancelled() }}
     # The shards read the run's jobs to learn whether a re-run builds again.
     permissions:
       contents: read
       actions: read
     uses: ./.github/workflows/_lane-integration.yml
+    with:
+      binaries: ${{ needs.integration-build.outputs.artifact }}
 
   # The SPA lane, called rather than copied, for two reasons that arrived
   # together.
