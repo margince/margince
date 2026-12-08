@@ -121,6 +121,55 @@ func TestConcurrentWrongCodesCannotOutrunTheLockout(t *testing.T) {
 	}
 }
 
+// Removing the factor asks for the same secret the challenge does, so a wrong
+// code there counts into the same durable lockout and a locked account cannot
+// remove its factor even with the right code.
+func TestWrongCodesOnFactorRemovalLockTheAccount(t *testing.T) {
+	t.Parallel()
+	e := setupRevocationEnv(t, "mfa-disable-lockout")
+	e.withVault()
+	base := time.Unix(1_760_000_000, 0)
+	e.atInstant(base)
+	secret := e.enrolMemberMFA(t)
+	e.atInstant(base.Add(totpStep))
+
+	for attempt := 1; attempt <= lockoutThreshold; attempt++ {
+		if err := e.svc.DisableMFA(e.asMember(), "000000"); !errors.Is(err, errBadMFACode) {
+			t.Fatalf("wrong code %d: err=%v, want errBadMFACode", attempt, err)
+		}
+	}
+	if n := mfaFailureRows(t, e); n != lockoutThreshold {
+		t.Errorf("mfa_challenge_failed rows = %d, want %d", n, lockoutThreshold)
+	}
+
+	code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
+	if err := e.svc.DisableMFA(e.asMember(), code); !errors.Is(err, errAccountLocked) {
+		t.Fatalf("right code while locked: err=%v, want errAccountLocked", err)
+	}
+	if !e.memberEnrolled(t) {
+		t.Fatal("a locked account removed its factor")
+	}
+
+	e.atInstant(base.Add(lockoutDuration + 2*totpStep))
+	code, _ = totpCodeAt(secret, e.svc.now(), totpDigits)
+	if err := e.svc.DisableMFA(e.asMember(), code); err != nil {
+		t.Fatalf("right code after the lock lapsed: %v", err)
+	}
+	if e.memberEnrolled(t) {
+		t.Error("the factor survived a verified removal")
+	}
+}
+
+func (e *revocationEnv) memberEnrolled(t *testing.T) bool {
+	t.Helper()
+	var n int
+	if err := e.owner.QueryRow(context.Background(),
+		`SELECT count(*) FROM user_mfa WHERE user_id = $1`, e.member.UserID).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n > 0
+}
+
 func mfaFailureRows(t *testing.T, e *revocationEnv) int {
 	t.Helper()
 	var n int
