@@ -77,3 +77,11 @@ func TestAGuestTheReaderMayNotOpenIsNeitherNamedNorLinked(t *testing.T) {
 		t.Errorf("target %+v, want no record to open", line.Target)
 	}
 }
+
+func TestAGuestChangeWithNoNoticeIsRefusedBeforeAnyoneIsTold(t *testing.T) {
+	t.Parallel()
+	change := activities.GuestBookingChange{Meeting: ids.NewV7(), Change: "renamed"}
+	if err := (Notice{}).GuestBookingTx(t.Context(), nil, change); err == nil {
+		t.Fatal("a change with no notice kind was accepted")
+	}
+}

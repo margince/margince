@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/bookingnotice"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -68,6 +69,50 @@ func TestATeamColleagueWhoMayNotOpenTheGuestHearsOfTheMeetingOnly(t *testing.T) 
 	}
 	if len(mailed) != 1 || mailed[0] != host.id {
 		t.Errorf("mail staged for %v, want the host's notice only", mailed)
+	}
+}
+
+func TestTheMailWaitsForAGuestItsReaderMayStillOpen(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	guest := e.SeedContact(t, "Ada Lovelace", &e.Rep1)
+	e.MakeCapturePrivate(t, "contact", guest, e.Rep1)
+	own := principal.Permissions{
+		Objects:  map[string]principal.ObjectGrant{"contact": {Read: true}, "lead": {Read: true}},
+		RowScope: principal.RowScopeOwn,
+	}
+	host, colleague := e.As(e.Rep1, nil, own), e.As(e.Rep3, nil, own)
+	about := notices.Target{Type: "contact", ID: guest}
+
+	mayMail := func(ctx context.Context, about notices.Target) bool {
+		t.Helper()
+		readable, err := bookingnotice.GuestReadable(ctx, e.DB(), about)
+		if err != nil {
+			t.Fatalf("reading the guest: %v", err)
+		}
+		return readable
+	}
+	if !mayMail(host, about) {
+		t.Error("the host may not be mailed about their own guest")
+	}
+	if mayMail(colleague, about) {
+		t.Error("a colleague refused the guest would be mailed their name")
+	}
+	if mayMail(host, notices.Target{Type: "lead", ID: ids.NewV7()}) {
+		t.Error("a lead that does not exist would be mailed about")
+	}
+	if mayMail(host, notices.Target{}) {
+		t.Error("a notice that names no guest would be mailed on its own")
+	}
+	owner := e.As(e.Rep1, nil, principal.Permissions{
+		Objects:  map[string]principal.ObjectGrant{"contact": {Read: true, Update: true, Delete: true}},
+		RowScope: principal.RowScopeOwn,
+	})
+	if _, err := e.Contacts.ArchiveContact(owner, ids.From[ids.ContactKind](guest), nil); err != nil {
+		t.Fatalf("archiving the guest: %v", err)
+	}
+	if mayMail(host, about) {
+		t.Error("an archived guest would still be mailed about")
 	}
 }
 
