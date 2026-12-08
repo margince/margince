@@ -6,14 +6,12 @@ package storekit
 import (
 	"context"
 	"fmt"
-
-	"github.com/jackc/pgx/v5"
 )
 
 // ColumnPresent reports whether table still has column. A migration that waits
 // for a data task drops such a column at a time the code cannot know. Ask it
 // after the transaction locks a row of table: the drop then waits for the commit.
-func ColumnPresent(ctx context.Context, tx pgx.Tx, table, column string) (bool, error) {
+func ColumnPresent(ctx context.Context, tx RowQuerier, table, column string) (bool, error) {
 	var present bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_attribute
 		WHERE attrelid = $1::text::regclass AND attname = $2 AND NOT attisdropped)`,

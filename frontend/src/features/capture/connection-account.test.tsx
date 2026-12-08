@@ -226,9 +226,9 @@ describe("the past email service", () => {
     renderAccount([{ ...gmail, backfill: { state: "none" } }]);
     const service = await screen.findByTestId("connector-gmail-past-email");
 
-    expect(
-      within(service).getByText(englishCopy["connectors.svc.notImported"]),
-    ).toBeInTheDocument();
+    expect(within(service).getByRole("status")).toHaveTextContent(
+      englishCopy["connectors.svc.notImported"],
+    );
     expect(requestsTo(calls, "/backfill/preview", "POST")).toHaveLength(0);
   });
 
@@ -331,6 +331,7 @@ describe("the past email service", () => {
         unread_period: {
           from: "2026-06-01T09:00:00Z",
           to: "2026-06-14T09:06:00Z",
+          recovering: false,
         },
       },
     ]);
@@ -344,6 +345,28 @@ describe("the past email service", () => {
     );
   });
 
+  it("says a recovery is reading the unread period, not that mail is missing", async () => {
+    stubApi();
+    renderAccount([
+      {
+        ...gmail,
+        unread_period: {
+          from: "2026-06-01T09:00:00Z",
+          to: "2026-06-14T09:06:00Z",
+          recovering: true,
+        },
+      },
+    ]);
+    const service = await screen.findByTestId("connector-gmail-past-email");
+
+    expect(within(service).getByRole("status").textContent).toBe(
+      englishCopy["connectors.svc.recovering"],
+    );
+    expect(within(service).getByTestId("past-email-unread")).toHaveTextContent(
+      "Mail from 01/06/2026, 11:00 to 14/06/2026, 11:06 may have been missed and is being read now.",
+    );
+  });
+
   it("names the unread period before any import has run", async () => {
     stubApi();
     renderAccount([
@@ -353,14 +376,15 @@ describe("the past email service", () => {
         unread_period: {
           from: "2026-06-01T09:00:00Z",
           to: "2026-06-14T09:06:00Z",
+          recovering: false,
         },
       },
     ]);
     const service = await screen.findByTestId("connector-gmail-past-email");
 
-    expect(
-      within(service).getByText(englishCopy["connectors.svc.notImported"]),
-    ).toBeInTheDocument();
+    expect(within(service).getByRole("status")).toHaveTextContent(
+      englishCopy["connectors.svc.notImported"],
+    );
     expect(
       within(service).getByTestId("past-email-unread"),
     ).toBeInTheDocument();

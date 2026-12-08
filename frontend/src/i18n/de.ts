@@ -6685,9 +6685,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.statusDisqualified": "Disqualifiziert",
   "lead.disqualified": "Disqualifiziert",
   "lead.merged": "Zusammengeführt",
-  "lead.status.new": "Neu",
-  "lead.status.contacted": "Kontaktiert",
-  "lead.status.engaged": "Im Gespräch",
   "lead.scoreOverridden": "Manuell überschrieben: {reason}",
   "lead.machineScore": "Modell-Score: {score}",
   "lead.overrideScore": "Score überschreiben",
@@ -12387,6 +12384,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureHealth.unreadPeriod": "{from} bis {to}",
   "captureHealth.unreadPeriodFolded":
     "E-Mails von {from} bis {to} wurden nicht gelesen. Starte den Import mit einem Zeitraum, der bis {from} zurückreicht.",
+  "captureHealth.unreadPeriodRecovering":
+    "E-Mails von {from} bis {to} wurden möglicherweise verpasst und werden jetzt gelesen.",
   "captureHealth.col.owner": "Postfach",
   "captureHealth.col.contacts": "Wartende Kontakte",
   "captureHealth.col.threads": "Wartende Threads",
@@ -19145,6 +19144,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.svc.imported": "Importiert",
   "connectors.svc.stopped": "Gestoppt",
   "connectors.svc.mailMissing": "E-Mails fehlen",
+  "connectors.svc.recovering": "E-Mails werden nachgeholt",
   "connectors.svc.unreadPeriod":
     "E-Mails von {from} bis {to} fehlen möglicherweise. Importiere ältere E-Mails mit einem Zeitraum, der bis {from} zurückreicht.",
   "connectors.svc.calendar": "Kalender",
