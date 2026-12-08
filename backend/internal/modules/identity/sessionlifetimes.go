@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package identity
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// The session lifetimes an installation gets when its operator sets none.
+const (
+	DefaultSessionIdle     = 14 * 24 * time.Hour
+	DefaultSessionAbsolute = 30 * 24 * time.Hour
+)
+
+// SessionLifetimes bound a browser session: Idle is how long it lives unused,
+// Absolute how long it lives at all. AdminIdle, when set, is a shorter idle
+// window for a member whose roles allow an admin act.
+type SessionLifetimes struct {
+	Idle, Absolute, AdminIdle time.Duration
+}
+
+// DefaultSessionLifetimes are the lifetimes with nothing set.
+func DefaultSessionLifetimes() SessionLifetimes {
+	return SessionLifetimes{Idle: DefaultSessionIdle, Absolute: DefaultSessionAbsolute}
+}
+
+// Fault refuses lifetimes that cannot hold together. An idle window longer than
+// the absolute lifetime would never end a session.
+func (l SessionLifetimes) Fault() error {
+	if l.Idle <= 0 || l.Absolute <= 0 || l.AdminIdle < 0 {
+		return errors.New("session lifetimes must be positive durations")
+	}
+	if l.Idle > l.Absolute {
+		return fmt.Errorf("the session idle lifetime %s is longer than the absolute lifetime %s", l.Idle, l.Absolute)
+	}
+	if l.AdminIdle > l.Absolute {
+		return fmt.Errorf("the admin idle lifetime %s is longer than the absolute lifetime %s", l.AdminIdle, l.Absolute)
+	}
+	return nil
+}
+
+// idleFor is the idle window of a member holding perms.
+func (l SessionLifetimes) idleFor(perms principal.Permissions) time.Duration {
+	if l.AdminIdle > 0 && auth.AllowsAnAdminAct(perms) {
+		return l.AdminIdle
+	}
+	return l.Idle
+}
+
+// WithSessionLifetimes sets the lifetimes of the sessions this service opens
+// and admits.
+func (s *Service) WithSessionLifetimes(l SessionLifetimes) *Service {
+	s.lifetimes = l
+	return s
+}
+
+// sessionLifetimes are the configured lifetimes, or the defaults on a service
+// built without them.
+func (s *Service) sessionLifetimes() SessionLifetimes {
+	if s.lifetimes.Idle == 0 {
+		return DefaultSessionLifetimes()
+	}
+	return s.lifetimes
+}
+
+// WithSessionLifetimes sets the lifetimes on the service these handlers serve.
+func (h Handlers) WithSessionLifetimes(l SessionLifetimes) Handlers {
+	h.svc.WithSessionLifetimes(l)
+	return h
+}

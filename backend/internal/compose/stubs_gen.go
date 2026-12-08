@@ -883,6 +883,10 @@ func (stubs) StartOidcSignIn(w nethttp.ResponseWriter, r *nethttp.Request, provi
 	httperr.NotImplemented(w, r, "StartOidcSignIn")
 }
 
+func (stubs) Reauthenticate(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "Reauthenticate")
+}
+
 func (stubs) ResetPassword(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "ResetPassword")
 }

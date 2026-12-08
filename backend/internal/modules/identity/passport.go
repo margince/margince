@@ -23,6 +23,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -208,6 +209,11 @@ func mintPassport(ctx context.Context, tx pgx.Tx, id Identity, in IssuePassportI
 	}
 	if grantID == nil {
 		if err := admitCallerChosenFields(in); err != nil {
+			return IssuedPassport{}, err
+		}
+		// A passport a member mints by hand is standing authority for an
+		// agent, so a stale browser session proves the member again first.
+		if err := auth.RequireRecentSignIn(ctx); err != nil {
 			return IssuedPassport{}, err
 		}
 	}

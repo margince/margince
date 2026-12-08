@@ -313,6 +313,9 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | Key | Env | Flag | Type | Default | Programs | Doc |
 |---|---|---|---|---|---|---|
 | `auth.password.enabled` | `MARGINCE_AUTH_PASSWORD_ENABLED` | — | `bool` | `true` | api | Email and password sign-in; an installation behind its own identity provider turns it off. |
+| `auth.session.absolute_lifetime` | `MARGINCE_AUTH_SESSION_ABSOLUTE_LIFETIME` | — | `duration` | `720h0m0s` | api | How long a browser session lives at most, used or not; the member then signs in again. |
+| `auth.session.admin_idle_lifetime` | `MARGINCE_AUTH_SESSION_ADMIN_IDLE_LIFETIME` | — | `duration` | — | api | How long a browser session lives without use for a member whose roles may change roles, members, teams or connections; at most `auth.session.absolute_lifetime`. Unset uses `auth.session.idle_lifetime`. |
+| `auth.session.idle_lifetime` | `MARGINCE_AUTH_SESSION_IDLE_LIFETIME` | — | `duration` | `336h0m0s` | api | How long a browser session lives without use; at most `auth.session.absolute_lifetime`. |
 
 ### `capture`
 

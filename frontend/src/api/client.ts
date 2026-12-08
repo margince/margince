@@ -8,6 +8,7 @@ import {
   reportUnreached,
 } from "../lib/connectivity";
 import { EmptySuccessError } from "../lib/problem";
+import { asksForRecentSignIn, reauthenticate } from "../lib/reauthentication";
 import { beginModelCall, endModelCall } from "./model-inflight";
 import { withRequestReference } from "./requestreference";
 
@@ -430,18 +431,34 @@ export const api = createClient<paths>({
     if (request.method === "GET" && !request.headers.has("Prefer")) {
       request.headers.set("Prefer", ABSENT_PREFERENCE);
     }
-    // The chrome learns the agent is working HERE, where it is already known,
-    // rather than on the next poll of the activity feed seconds later.
-    switch (modelWaitOf(request)) {
-      case "always":
-        return fetchCountedAtOnce(request);
-      case "on-miss":
-        return fetchCountedAfterGrace(request);
-      case null:
-        return fetchWithDeadline(request);
-    }
+    return sendProvingAgain(request);
   },
 });
+
+// A call refused for an old sign-in is sent once more after the member proves
+// who they are. The copy is taken before the first send consumes the body. A
+// read can be refused too: the member handover reads what a retirement moves.
+async function sendProvingAgain(request: Request): Promise<Response> {
+  const again = request.clone();
+  const response = await send(request);
+  if (!(await asksForRecentSignIn(response)) || !(await reauthenticate())) {
+    return response;
+  }
+  return send(again);
+}
+
+function send(request: Request): Promise<Response> {
+  // The chrome learns the agent is working HERE, where it is already known,
+  // rather than on the next poll of the activity feed seconds later.
+  switch (modelWaitOf(request)) {
+    case "always":
+      return fetchCountedAtOnce(request);
+    case "on-miss":
+      return fetchCountedAfterGrace(request);
+    case null:
+      return fetchWithDeadline(request);
+  }
+}
 
 // The cursor a first page asks with: none. Named and typed once, because
 // `initialPageParam: null` on its own narrows the page param to `null` and then
