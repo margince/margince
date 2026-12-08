@@ -283,7 +283,9 @@ const (
 	// Raised by 28 test lines for the original store's request binding case,
 	// which drives the unexported middleware.
 	// Raised by 1 for that case's own t.Parallel() line.
-	composeRootTestLines = 369_614
+	// Raised by 113 for a Telegram bot's first poll and a token replaced mid-poll,
+	// which drive the unexported poll worker and its fake Bot API.
+	composeRootTestLines = 369_727
 )
 
 // A read under these floors stopped early or read the wrong place, and would
