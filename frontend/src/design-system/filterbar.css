@@ -66,7 +66,8 @@
   align-items: center;
   gap: var(--space-2);
   padding-inline-start: var(--inputPaddingX);
-  min-block-size: var(--inputHeight);
+  /* A chip in a row of verbs, not a field in a form column: the button's height. */
+  min-block-size: var(--controlHeight);
   background: var(--ground);
   border: 1px solid var(--borderControl);
   border-radius: var(--r-control);

@@ -25532,9 +25532,6 @@ export const en = {
   "analytics.overview.chipCountry": "Country: {name}",
   "analytics.overview.chipIndustry": "Industry: {name}",
   "analytics.overview.chipBasis": "Value: {basis}",
-  "analytics.overview.profileCompany": "Company sales",
-  "analytics.overview.profileTeam": "Team sales",
-  "analytics.overview.profileSeller": "Seller sales",
   "analytics.overview.profileProduct": "Product sales",
   "analytics.overview.removeFilter": "Remove {filter}",
   "analytics.intervention.scope":

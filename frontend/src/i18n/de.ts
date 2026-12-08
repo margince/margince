@@ -25971,9 +25971,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chipCountry": "Land: {name}",
   "analytics.overview.chipIndustry": "Branche: {name}",
   "analytics.overview.chipBasis": "Wert: {basis}",
-  "analytics.overview.profileCompany": "Unternehmensumsatz",
-  "analytics.overview.profileTeam": "Teamumsatz",
-  "analytics.overview.profileSeller": "Umsatz eines Teammitglieds",
   "analytics.overview.profileProduct": "Produktumsatz",
   "analytics.overview.removeFilter": "{filter} entfernen",
   "analytics.intervention.scope":

@@ -82,23 +82,25 @@ export function SalesHeader({
             {caption != null && <span>{caption}</span>}
           </span>
         }
-      />
-      <OverviewViewMenu
-        rows={rows}
-        filterCount={dimensionCount(selection)}
-        footer={
-          <>
-            <OverviewSaveActions selection={saved} scope={scope} />
-            <Suspense fallback={null}>
-              <ReviewDecisionsAction />
-            </Suspense>
-            {evaluation && !charts?.isPending && (
-              <ReportingExportButton
-                evaluation={evaluation}
-                charts={charts?.data}
-              />
-            )}
-          </>
+        view={
+          <OverviewViewMenu
+            rows={rows}
+            filterCount={dimensionCount(selection)}
+            footer={
+              <>
+                <OverviewSaveActions selection={saved} scope={scope} />
+                <Suspense fallback={null}>
+                  <ReviewDecisionsAction />
+                </Suspense>
+                {evaluation && !charts?.isPending && (
+                  <ReportingExportButton
+                    evaluation={evaluation}
+                    charts={charts?.data}
+                  />
+                )}
+              </>
+            }
+          />
         }
       />
     </>

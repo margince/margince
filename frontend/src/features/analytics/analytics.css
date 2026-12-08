@@ -7,14 +7,6 @@
   gap: var(--gapActions);
 }
 
-/* Reports and Setup at the tab row's far end: two verbs of one weight, a
-   control's gap apart. */
-.analytics-tab-verbs {
-  display: flex;
-  align-items: center;
-  gap: var(--gapActions);
-}
-
 /* A section's body as ONE stack. The shell spaces the panels that stand
    directly in `.wrap`, but a section also stacks a period control, a readings
    row and a toolbar between its panels, and those met the panels with nothing
@@ -173,14 +165,14 @@
   }
 }
 
-/* Reports and Setup are doors off the tab row, so they read as controls with
-   an edge rather than as words in the row. */
-.analytics-tab-verbs .btn-ghost {
+/* Reports and Setup are doors off the page, so they read as controls with an
+   edge rather than as words in the row. */
+.analytics-page-verbs .btn-ghost {
   --ghostEdge: var(--borderControl);
   box-shadow: var(--shadow-rest);
 }
 /* While its page is open, Reports holds the strong edge. */
-.analytics-tab-verbs .btn-ghost[aria-current="page"] {
+.analytics-page-verbs .btn-ghost[aria-current="page"] {
   --ghostEdge: var(--borderStrong);
 }
 
@@ -336,39 +328,50 @@
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-/* An Overview view's question beside the page's name: the view's pills next
-   to the name, its scope and period at the row's far end. */
+/* The page's head beside its name: an Overview's views next to the name, the
+   saved reports and Setup at the row's far end, as a list page holds its verbs. */
 .pagetitle:has(.analytics-head) .pagetitle-text {
   flex: 0 1 auto;
 }
 .pagetitle:has(.analytics-head) .pagehead-action {
   flex: 1 1 auto;
 }
-.analytics-head,
-.analytics-head .filter-bar-controls {
-  flex: 1 1 auto;
-}
-.analytics-head-dials {
+.analytics-head {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gapActions);
+}
+/* The views' host is no box of its own: the tabs stand in the head's row, and
+   take a row of their own before their names are clipped beside the verbs. */
+.analytics-views-slot {
+  display: contents;
+}
+.analytics-head .lt-views {
+  flex: 1 1 20rem;
+}
+.analytics-page-verbs {
+  display: flex;
   align-items: center;
   gap: var(--gapActions);
   margin-inline-start: auto;
 }
-/* The View menu's host is no box of its own: View stands as one of the
-   tab row's verbs. */
-.analytics-view-slot {
-  display: contents;
+/* Whose records, which period and View stand right above the figures they
+   change. The line on what the figures cover takes the rest of the row. */
+.analytics-dials {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--gapActions);
+}
+.analytics-dials > .analytics-asof {
+  flex: 1 1 auto;
 }
 .analytics-view-filters {
   display: grid;
   gap: var(--space-3);
   padding-block: var(--space-2);
-}
-/* Without a tab row to fill, View stands alone at the view's top end. */
-.analytics-view-inline {
-  display: flex;
-  justify-content: flex-end;
 }
 .analytics-asof {
   margin: 0;

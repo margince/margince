@@ -293,22 +293,31 @@ export function ListSurface({
 }
 
 /**
- * The view tabs. Where the head is too narrow they scroll sideways with no
- * bar, and an end that hides tabs fades, as a record's tab strip does.
+ * The view tabs: the one way a page offers other views of itself, beside its
+ * name. Where the head is too narrow they scroll sideways with no bar, and an
+ * end that hides tabs fades, as a record's tab strip does.
  */
-function ViewTabs({
+export function ViewTabs({
   views,
   activeView,
   onViewChange,
+  label,
 }: Readonly<{
   views: readonly ListView[];
   activeView: number;
   onViewChange?: (index: number) => void;
+  /** Names the set aloud, where the page's name beside it does not. */
+  label?: string;
 }>) {
   const rail = useRef<HTMLDivElement>(null);
   const edges = useClippedEdges(rail);
   return (
-    <div className={clippedClass("lt-views", edges)} ref={rail}>
+    <div
+      className={clippedClass("lt-views", edges)}
+      ref={rail}
+      role={label ? "group" : undefined}
+      aria-label={label}
+    >
       {views.map((view, index) =>
         view.link ? (
           <AppLink
