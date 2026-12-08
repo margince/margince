@@ -34,8 +34,8 @@ func mainContactRank(role string) int {
 }
 
 // pickMainContact chooses one seat of a deal's committee: the best-ranked
-// role, and on a tie the lowest contact id, so a board drawn twice names the
-// same person.
+// role first. A tie goes to the lowest contact id, so a board drawn twice
+// names the same contact.
 func pickMainContact(seats []DealStakeholder) DealStakeholder {
 	return slices.MinFunc(seats, func(a, b DealStakeholder) int {
 		if byRole := mainContactRank(a.Role) - mainContactRank(b.Role); byRole != 0 {
@@ -94,8 +94,8 @@ func attachMainContact(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal
 	return nil
 }
 
-// distinctContacts counts people, not seats: one contact may hold two roles
-// on a committee and is still one person to call.
+// distinctContacts counts contacts, not seats: one contact may hold two
+// roles on a committee and is still one contact to call.
 func distinctContacts(committee []DealStakeholder) int {
 	seen := make(map[ids.UUID]struct{}, len(committee))
 	for _, seat := range committee {

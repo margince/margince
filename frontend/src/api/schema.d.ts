@@ -44679,7 +44679,7 @@ export interface components {
             name: string;
             /** @description The seat's buying role, as `Relationship.role` stores it. Null when the seat records none. */
             role?: string | null;
-            /** @description Other people on the committee the reader may see; a contact holding two roles counts once. */
+            /** @description Other contacts on the committee the reader may see; a contact holding two roles counts once. */
             others: number;
         };
         /** @description A deal. Mirrors the `deal` table. */
@@ -44840,8 +44840,8 @@ export interface components {
             readonly stalled?: boolean;
             /** @description The newest email on this deal that the whole company may see: what a board card states as "last mail, N days ago" beside the deal, so a rep reads the silence without opening every card. Null on a deal nobody has mailed about. Counts what `last_activity_at` counts, narrowed to mail: company-audience rows only, and never the product's own system writing: a message limited to its participants must not move a date every colleague reads, and a mail the installation sent itself is not the buyer engaging. The rows a reader may discover through `GET /activities` can therefore be newer than this instant. */
             readonly last_email?: components["schemas"]["DealLastEmail"] | null;
-            /** @description The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other people on it the reader may see. Counts only contacts the reader may see, so a hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader holds no contact grant. */
-            readonly main_contact?: components["schemas"]["DealMainContact"] | null;
+            /** @description The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader holds no contact grant. */
+            readonly main_contact?: components["schemas"]["DealMainContact"];
             /** @description The channel this record arrived by, one of the values `CreateDealRequest.source` lists. A record written before the list was fixed may still carry an older value until the background correction reaches it. */
             source: string;
             /** @description Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied. */

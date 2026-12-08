@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Mail, MailPlus, Send } from "lucide-react";
+import { Mail, Send } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import {
   type ActivityMoment,
@@ -11,17 +11,15 @@ import {
 import {
   formatDayMonthNearYear,
   formatMoneyWhole,
-  formatNumber,
   MONEY_ABSENT,
 } from "../format/format";
 import { formatMoneyOrWord } from "../format/moneyword";
 import { type Locale, useLocale, useT } from "../i18n";
-import { dealRoleLabel } from "../lib/recordlabels";
 import { AppLink } from "./applink";
 import { Avatar, Badge } from "./atoms";
 import { DealCardClose } from "./dealcardclose";
+import { DealCardContact } from "./dealcardcontact";
 import { DealOwner, handOnTo } from "./dealowner";
-import { IconAction } from "./iconaction";
 import { OverflowMenu } from "./overflowmenu";
 import type { BoardDeal } from "./pipelineboard";
 import { Popover } from "./popover";
@@ -68,9 +66,8 @@ export type DealCardHooks = Readonly<{
  * Withheld is the MASK — the same `FieldGuard` control the deals table's
  * company cell draws, so one refusal has one spelling wherever it is read. A
  * name that could not be read says so, in the same words the shared reference
- * resolver uses for its own failed read. A company the caller named takes its
- * name; its mark leads the card's head. Only a deal that names no company draws nothing, which is
- * the one reading an empty slot states truthfully.
+ * resolver uses for its own failed read. A named company shows its name, and
+ * its mark leads the head. A deal with no company draws nothing.
  */
 function DealCardCompany({
   deal,
@@ -246,53 +243,6 @@ function DealCardFlags({
 }
 
 /**
- * The one person a rep reaches on this deal, under a hairline: their name, how
- * many more sit on the committee, their buying role, and the mail verb. A deal
- * with nobody seated draws no line.
- */
-function DealCardContact({
-  deal,
-  onEmail,
-}: Readonly<{ deal: BoardDeal; onEmail?: () => void }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const person = deal.mainContact;
-  if (!person) {
-    return null;
-  }
-  const role = person.role ? dealRoleLabel(person.role, t) : "";
-  return (
-    <span className="deal-contact">
-      <span className="deal-contact-text">
-        <span className="deal-contact-name">{person.name}</span>
-        {person.others > 0 && (
-          <span className="deal-contact-more">
-            {" "}
-            {t("deal.card.moreContacts", {
-              count: formatNumber(person.others, locale),
-            })}
-          </span>
-        )}
-        {role && <span> · {role}</span>}
-      </span>
-      {onEmail && (
-        <span className="deal-actions">
-          <IconAction
-            inline
-            variant="ghost"
-            label={t("deal.card.email", { name: deal.name })}
-            // Not the bare envelope: the mail line above draws that glyph for
-            // mail RECEIVED, and one glyph for two things is a wrong press.
-            icon={<MailPlus aria-hidden="true" />}
-            onClick={onEmail}
-          />
-        </span>
-      )}
-    </span>
-  );
-}
-
-/**
  * Who the deal is with, as the card's title: the company's mark and name, and
  * the deal's own name under it. The deal's name is the stretched link, so the
  * whole card still opens the deal. Without a company the deal's name is the
@@ -400,9 +350,8 @@ function DealProbability({
  *
  * NO TAG STRIP. How a deal is filed is a fact about the record, not about the
  * work in front of the reader, and a board is scanned. What stays is what a
- * reader triages by: who it is with, what it is worth and when it closes,
- * what is wrong with it, and who to reach. Each line keeps its place on every
- * card, so a column reads straight down.
+ * reader triages by: who, how much, when, what is wrong and who to reach.
+ * Each line keeps its place on every card, so a column reads straight down.
  */
 export function DealCard({
   deal,
@@ -460,7 +409,7 @@ export function DealCard({
     .join(" ");
   return (
     // A div with a STRETCHED anchor inside it, not one anchor around
-    // everything: the card also carries the company's link, and an anchor
+    // everything. The card also carries the company's link, and an anchor
     // inside an anchor is invalid markup the browser silently unnests.
     <div className={classes} data-deal={deal.id} {...dragHandlers}>
       {/* Staged and archived are about the CARD rather than the deal's

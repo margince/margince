@@ -1,11 +1,8 @@
-import { ChevronDown, SquareKanban } from "lucide-react";
 import {
   type Dispatch,
   type ReactNode,
   type SetStateAction,
-  useId,
   useMemo,
-  useState,
 } from "react";
 import { searchCompanies } from "../../components/filterreference";
 import {
@@ -22,12 +19,10 @@ import {
   withoutScreenDials,
 } from "../../components/listquery";
 import { standardViews } from "../../components/recordlist";
-import { Radio, SegmentedControl } from "../../design-system/atoms";
-import { MenuHead } from "../../design-system/listmenu";
+import { SegmentedControl } from "../../design-system/atoms";
 import type { RowSelection } from "../../design-system/listselection";
 import type { ListChip } from "../../design-system/listsurface";
 import type { ListSelection } from "../../design-system/listtable";
-import { PopoverSheet } from "../../design-system/popover";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { AcquisitionSource } from "../../lib/acquisitionsources.queries";
 import { useCan } from "../../lib/capability";
@@ -53,6 +48,7 @@ import { DealBulkBar } from "./dealbulk";
 import { admittedDealFilters, useAppliedCompanyName } from "./dealdials";
 import type { Deal, Pipeline, Stage } from "./deals";
 import { DEAL_LIST_OPENING, dealFiltersOf } from "./deals.opening";
+import { PipelinePicker } from "./deals.pipelinepicker";
 import { dealRangeChips } from "./deals.rangefilters";
 import { useLinkTypes } from "./recordlinks.queries";
 
@@ -165,81 +161,6 @@ export function dealViewDials({
       />
     ),
   };
-}
-
-// The View button's face and panel, naming the pipeline instead of "View".
-function PipelinePicker({
-  pipelines,
-  pipelineId,
-  onPick,
-}: Readonly<{
-  pipelines: Pipeline[];
-  pipelineId: string;
-  onPick: (id: string) => void;
-}>) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const name = pipelines.find((each) => each.id === pipelineId)?.name ?? "";
-  return (
-    <span className="lt-menu-wrap">
-      <PopoverSheet
-        label={
-          <>
-            <SquareKanban strokeWidth={1.5} aria-hidden="true" />
-            <span className="sr-only">{t("deals.pipeline")}: </span>
-            <span className="lt-vface">{name}</span>
-            <ChevronDown className="lt-caret" aria-hidden="true" />
-          </>
-        }
-        title={t("deals.pipeline")}
-        variant="ghost"
-        className="lt-vtrigger"
-        panelClassName="lt-vpopover"
-        open={open}
-        onOpenChange={setOpen}
-      >
-        <div className="lt-vpanel">
-          <fieldset className="lt-vstep" aria-label={t("deals.pipeline")}>
-            <MenuHead head={t("deals.pipeline")} />
-            <PipelineStep
-              pipelines={pipelines}
-              pipelineId={pipelineId}
-              onPick={(id) => {
-                onPick(id);
-                setOpen(false);
-              }}
-            />
-          </fieldset>
-        </div>
-      </PopoverSheet>
-    </span>
-  );
-}
-
-function PipelineStep({
-  pipelines,
-  pipelineId,
-  onPick,
-}: Readonly<{
-  pipelines: Pipeline[];
-  pipelineId: string;
-  onPick: (id: string) => void;
-}>) {
-  const group = useId();
-  return (
-    <>
-      {pipelines.map((pipeline) => (
-        <Radio
-          key={pipeline.id}
-          className="lt-mi"
-          name={group}
-          checked={pipeline.id === pipelineId}
-          onChange={() => onPick(pipeline.id)}
-          label={pipeline.name}
-        />
-      ))}
-    </>
-  );
 }
 
 // Every dial on this screen, read from and written to the ADDRESS.

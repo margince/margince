@@ -39,7 +39,7 @@ func TestTiedRolesPickTheLowestContactIDSoTheBoardIsStable(t *testing.T) {
 	}
 }
 
-func TestAContactHoldingTwoRolesCountsAsOnePerson(t *testing.T) {
+func TestAContactHoldingTwoRolesCountsOnce(t *testing.T) {
 	t.Parallel()
 	committee := []DealStakeholder{seatOf(1, "champion"), seatOf(1, "economic_buyer"), seatOf(2, "user")}
 	if got := distinctContacts(committee); got != 2 {

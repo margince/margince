@@ -78,7 +78,7 @@ describe("DealCard + PipelineBoard", () => {
     expect(follows(figure, stall)).toBe(true);
   });
 
-  // The card draws one verb, the mail beside the person it would reach; the
+  // The card draws one verb, the mail beside the contact it would reach. The
   // summary and the task are the "…" menu's. A verb left out is absent.
   it("draws the mail verb beside the main contact, and only when given", async () => {
     const user = userEvent.setup();
@@ -130,8 +130,8 @@ describe("DealCard + PipelineBoard", () => {
     expect(container.querySelector(".deal-contact")).toBeNull();
   });
 
-  // A press on a verb is not a press on the card: the deal's own door does not
-  // fire under it, or writing mail would also navigate away from the board.
+  // A press on a verb is not a press on the card. The deal's own door does not
+  // fire under it, or writing mail would also leave the board.
   it("keeps a verb's press off the deal's link", async () => {
     const user = userEvent.setup();
     const opened: string[] = [];

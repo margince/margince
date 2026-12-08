@@ -1,10 +1,11 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Fragment, useContext, useRef } from "react";
-import { formatNumber, formatPercent } from "../format/format";
+import { formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
 import type { MoneyCoverage } from "../lib/moneycoverage";
 import { AnsweredSearch } from "./answeredsearch";
 import { Button, OptionCount } from "./atoms";
+import { ColumnHead, StageChance } from "./boardcolumnhead";
 import { ColumnTotals } from "./boardtotals";
 import { Callout } from "./callout";
 import "./composed.css";
@@ -18,7 +19,6 @@ import {
   useOffScreenMatches,
   useUnfoldIntoView,
 } from "./pipelinereveal";
-import { useTooltip, useTruncationTooltip } from "./tooltip";
 
 export type BoardRecord = {
   id: string;
@@ -126,8 +126,8 @@ export type BoardDeal = BoardRecord & {
    */
   lastEmail?: BoardDealMail | null;
   /**
-   * The one stakeholder the card names: their name, their buying role as the
-   * wire stores it, and how many more people the reader may see on the
+   * The one stakeholder the card names, with the buying role as the wire
+   * stores it. `others` counts the more contacts the reader may see on the
    * committee. Absent or null on a deal with nobody seated.
    */
   mainContact?: BoardDealContact | null;
@@ -435,49 +435,6 @@ function BoardLayout<Record extends BoardRecord>({
         })}
       </div>
     </>
-  );
-}
-
-// The stage's usual chance, at the head's far edge. It is the stage's default
-// and each deal may carry its own, which the tip says.
-function StageChance({ percent }: Readonly<{ percent: number }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(
-    t("board.chanceTip"),
-  );
-  return (
-    <span className="prob" ref={ref} {...trigger}>
-      {t("board.chance", { percent: formatPercent(percent / 100, locale) })}
-      {tip}
-    </span>
-  );
-}
-
-// A stage name is data of any length, so once its head cuts it short the head
-// shows it whole on hover and on focus.
-function ColumnHead({
-  label,
-  fold,
-  children,
-}: Readonly<{
-  label: string;
-  fold: HTMLAttributes<HTMLDivElement>;
-  children: ReactNode;
-}>) {
-  const { ref, trigger, tip } = useTruncationTooltip<HTMLDivElement>(label);
-  return (
-    <div
-      ref={ref}
-      className="board-col-head"
-      {...trigger}
-      {...fold}
-      // A head that folds is a button named by this text already.
-      aria-describedby={fold.role ? undefined : trigger["aria-describedby"]}
-    >
-      {children}
-      {tip}
-    </div>
   );
 }
 

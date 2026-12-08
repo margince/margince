@@ -313,9 +313,9 @@ A date Margince set is a guess, marked "provisional close date, not confirmed by
 
 ## Reading the numbers
 
-The deals board is one surface, with a thin line between stages. Each stage column loads 25 deals at a time. Click **Load more** under a column's cards to see more in that column only. Each column header carries the stage name, how many deals are in it and the stage's usual chance, such as "40% chance". That is the stage's **Win probability**; each deal can have its own. A Won or Lost stage shows no chance.
+The deals board is one panel, with a line between stages. Each stage column loads 25 deals at a time. Click **Load more** under a column's cards to see more in that column only. Each column header carries the stage name, how many deals are in it and the stage's usual win probability, such as **40% chance**. That is the stage's **Win probability**; each deal can have its own. A Won or Lost stage shows none.
 
-Under the header, a band shows **Open value**: the stage total in full. Under it is the **expected** amount: each deal's value times its chance, added up (see weighted value above). The bar's dark part is the expected share of the open value. On the **Needs attention** tab the band reads **Needs attention** and counts only the stalled deals. A Won stage's band reads **Won**, with a full bar and how many deals it holds. A Lost stage's reads **Lost**, with an empty bar.
+Under the header, a band shows **Open value**: the stage total in full. Under it is the **expected** amount: each deal's value times its win probability, added up (see weighted value above). The bar's dark part is the expected share of the open value. On the **Needs attention** tab the band reads **Needs attention** and counts only the stalled deals. A Won stage's band reads **Won**, with a full bar and how many deals it holds. A Lost stage's reads **Lost**, with an empty bar.
 
 The bar is empty when the stage has no total or the expected amount is unknown. When a deal in the stage is in another currency, a last line gives the date of the exchange rates used. It also says how many deals have no price, when some have none. Point at the stage total, or move to it with Tab, to see what expected means and the rate date. An expected amount that is unknown shows as a line, not an amount.
 
@@ -363,7 +363,9 @@ and still be single-threaded.
 
 ## What a deal card shows
 
-A deal card leads with the company's mark and name, with the deal's name under it, then the owner's initials and the **…** menu. Next come the deal's value, its chance and the close date. A line of flags follows only when something needs you: **stalled** with how long, or **single-threaded**, and when mail last moved. Last, under a thin line, the one contact to reach: the name, **+N** for more people on the deal, their buying role, and a button to write an email. The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
+A deal card leads with the company's mark and name, with the deal's name under it, then the owner's picture and the **…** menu. Next come the deal's value, its win probability and the close date. A line of flags follows only when something needs you: **stalled** with how long, or **single-threaded**, and when mail last moved. Last, under a line, comes the one contact to reach. It shows the name, **+N** for more contacts on the deal, their buying role, and a button to write an email.
+
+The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
 
 The mail on a card says when mail last moved on the deal, and which way. An envelope means a message they sent, and an arrow one you sent. Rest the mouse on it to see the last few subjects without opening the deal. **View all activity** opens the deal's own timeline. It counts the mail everybody in the company can read, the same way the stalled badge does. A message shared only with the humans on it does not move it, so two colleagues always read the same date off the same card.
 

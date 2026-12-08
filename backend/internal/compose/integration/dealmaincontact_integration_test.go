@@ -68,4 +68,3 @@ func TestADealNamesItsMainContactToItsReader(t *testing.T) {
 		t.Errorf("a reader without the contact grant is told %+v, want no main contact", main)
 	}
 }
-

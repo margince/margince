@@ -53,8 +53,8 @@ function convertsMoney(money: BoardMoneyColumn): boolean {
 }
 
 /**
- * A stage's money, as the band under its head: what is open in it, the share
- * of that the reader can expect to win, and one line of notes. A closed stage
+ * A stage's money, as the band under its head. It shows what is open, the
+ * share of that the reader can expect to win, and one line of notes. A closed stage
  * states what it holds instead, and its bar is full or empty.
  *
  * The figures are whole, as on the cards under them. The probability and what
