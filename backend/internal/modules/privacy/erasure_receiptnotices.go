@@ -54,13 +54,13 @@ func retractNoticesNaming(ctx context.Context, tx pgx.Tx, contact ids.UUID, lead
 		leads = []ids.UUID{}
 	}
 	rows, err := tx.Query(ctx, `UPDATE notice
- SET subject = 'Erased', body = '', subject_parts = NULL, system_text = @system_text, target_type = NULL, target_id = NULL,
+ SET subject = 'Erased', body = '', subject_parts = NULL, system_text = @erased_text, target_type = NULL, target_id = NULL,
      retracted_at = coalesce(retracted_at, now())
  WHERE kind = ANY(@notice_kinds)
    AND ((target_type = 'contact' AND target_id = @erased_contact) OR (target_type = 'lead' AND target_id = ANY(@erased_leads)))
  RETURNING id`, pgx.StrictNamedArgs{
 		"notice_kinds": noticekeys.NamesItsTarget(), "erased_contact": contact, "erased_leads": leads,
-		"system_text": systemtext.BoundLiteral("core.erased", "Erased"),
+		"erased_text": systemtext.BoundLiteral("core.erased", "Erased"),
 	})
 	if err != nil {
 		return fmt.Errorf("privacy: retracting notices that name the subject: %w", err)
