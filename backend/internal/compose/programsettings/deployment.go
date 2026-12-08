@@ -23,6 +23,21 @@ var (
 		Key: "auth.password.enabled", Env: "MARGINCE_AUTH_PASSWORD_ENABLED", Type: config.Bool, Default: config.Some(true), Roles: apiOnly,
 		Doc: "Email and password sign-in; an installation behind its own identity provider turns it off.",
 	})
+	SessionIdle = config.Define(config.Spec[time.Duration]{
+		Key: "auth.session.idle_lifetime", Env: "MARGINCE_AUTH_SESSION_IDLE_LIFETIME", Type: config.Duration,
+		Default: config.Some(identity.DefaultSessionIdle), Validate: positiveWindow, Roles: apiOnly,
+		Doc: "How long a browser session lives without use; from 5m up to auth.session.absolute_lifetime.",
+	})
+	SessionAbsolute = config.Define(config.Spec[time.Duration]{
+		Key: "auth.session.absolute_lifetime", Env: "MARGINCE_AUTH_SESSION_ABSOLUTE_LIFETIME", Type: config.Duration,
+		Default: config.Some(identity.DefaultSessionAbsolute), Validate: positiveWindow, Roles: apiOnly,
+		Doc: "How long a browser session lives at most, used or not; the member then signs in again.",
+	})
+	SessionAdminIdle = config.Define(config.Spec[time.Duration]{
+		Key: "auth.session.admin_idle_lifetime", Env: "MARGINCE_AUTH_SESSION_ADMIN_IDLE_LIFETIME", Type: config.Duration,
+		Default: config.Some(time.Duration(0)), Roles: apiOnly,
+		Doc: "How long a browser session lives without use for a member whose roles may change roles, members, teams or connections; from 5m up to auth.session.absolute_lifetime. Zero uses auth.session.idle_lifetime.",
+	})
 	CapturePayloads = config.Define(config.Spec[bool]{
 		Key: "ai.capture_payloads", Env: "MARGINCE_AI_CAPTURE_PAYLOADS", Type: config.Bool, Default: config.Some(false), Roles: both,
 		Doc: "Keep each AI call's request and answer in ai_call_payload, aged by its retention policy; set it on the api and the worker together.",
@@ -125,9 +140,24 @@ func CallLogFault(c *config.Config, posture runtimeenv.Environment) error {
 		origin, runtimeenv.EnvVar)
 }
 
+// SessionLifetimes are the browser session lifetimes the settings above name.
+func SessionLifetimes(c *config.Config) identity.SessionLifetimes {
+	return identity.SessionLifetimes{
+		Idle: config.Val(c, SessionIdle), Absolute: config.Val(c, SessionAbsolute), AdminIdle: config.Val(c, SessionAdminIdle),
+	}
+}
+
+// SessionLifetimeFault refuses an idle lifetime longer than the absolute one.
+func SessionLifetimeFault(c *config.Config) error {
+	if err := SessionLifetimes(c).Fault(); err != nil {
+		return fmt.Errorf("auth.session: %w", err)
+	}
+	return nil
+}
+
 // FileSettings lists the margince.yaml switches above.
 func FileSettings() []config.Any {
-	return []config.Any{PasswordLogin, CapturePayloads, MCPCallLog, MCPConnector, MCPDynamicRegistration, MCPMetadataDocument, MCPUnusedClientLimit, MCPUnusedClientRetention, AnalyticsPerformance, CoreFeaturesDisabled, ListsEnabled, AllowDataReset, AllowTestMailbox, RatesFxSource, RatesFxCurrencies}
+	return []config.Any{PasswordLogin, SessionIdle, SessionAbsolute, SessionAdminIdle, CapturePayloads, MCPCallLog, MCPConnector, MCPDynamicRegistration, MCPMetadataDocument, MCPUnusedClientLimit, MCPUnusedClientRetention, AnalyticsPerformance, CoreFeaturesDisabled, ListsEnabled, AllowDataReset, AllowTestMailbox, RatesFxSource, RatesFxCurrencies}
 }
 
 // atLeastOne refuses a limit that would refuse every registration: an install

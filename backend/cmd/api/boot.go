@@ -239,6 +239,7 @@ func declaredSurfaceOptions(ctx context.Context, cfg apiConfig, bootstrap deploy
 		// login screen renders from and the routes behind it — one read, so an
 		// offered method and a served route cannot disagree.
 		compose.WithPasswordLogin(cfg.passwordLogin),
+		compose.WithSessionLifetimes(ps.SessionLifetimes(cfg.settings)),
 		compose.WithDataReset(schemaPool, bootstrap.Seeds, allowDataReset),
 		// The same seeds reach the ADR-0105 claim route, so an installation
 		// provisioned by claim lays down the module defaults this file asks

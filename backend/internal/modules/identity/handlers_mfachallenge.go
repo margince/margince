@@ -97,7 +97,7 @@ func (h Handlers) CompleteMfaChallenge(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	setSessionCookie(w, token)
+	setSessionCookie(w, token, h.svc.sessionLifetimes().Absolute)
 	// The same response builder /me and /auth/login use.
 	httperr.WriteJSON(w, http.StatusOK, h.meResponse(r.Context(), id))
 }
