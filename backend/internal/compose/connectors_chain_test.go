@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -227,7 +228,7 @@ func TestTheImportAskedForAtConnectStartsOnlyUnderTheCap(t *testing.T) {
 		started bool
 		query   string
 	}{
-		{"a small mailbox starts", recordedImport{estimate: connector.BackfillEstimate{Messages: 120}}, true, ""},
+		{"a small mailbox starts", recordedImport{estimate: connector.BackfillEstimate{Messages: 120, Folders: []connector.FolderCount{{Name: "Inbox", Count: 120}}}}, true, ""},
 		{"exactly the cap starts", recordedImport{estimate: connector.BackfillEstimate{Messages: autoImportCap}}, true, ""},
 		{"one over the cap waits", recordedImport{estimate: connector.BackfillEstimate{Messages: autoImportCap + 1}}, false, held},
 		{"a floor is not known to be under", recordedImport{estimate: connector.BackfillEstimate{Messages: 300, Floor: true}}, false, held},
@@ -251,7 +252,7 @@ func TestTheImportAskedForAtConnectStartsOnlyUnderTheCap(t *testing.T) {
 			if began := len(tc.engine.begun) == 1; began != tc.started {
 				t.Fatalf("began %d times, want started=%v", len(tc.engine.begun), tc.started)
 			}
-			if tc.started && (tc.engine.begun[0].Messages != tc.engine.estimate.Messages || tc.engine.begun[0].Floor != tc.engine.estimate.Floor || len(tc.engine.begun[0].Folders) != len(tc.engine.estimate.Folders)) {
+			if tc.started && !reflect.DeepEqual(tc.engine.begun[0], tc.engine.estimate) {
 				t.Errorf("began with estimate %+v, want the one the callback took %+v", tc.engine.begun[0], tc.engine.estimate)
 			}
 		})
