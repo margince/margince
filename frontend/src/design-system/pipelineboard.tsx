@@ -1,11 +1,12 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Fragment, useContext, useRef } from "react";
-import { formatNumber, formatPercent } from "../format/format";
+import { formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
 import type { MoneyCoverage } from "../lib/moneycoverage";
 import { AnsweredSearch } from "./answeredsearch";
 import { Button, OptionCount } from "./atoms";
-import { ColumnTotals, largestStageTotal } from "./boardtotals";
+import { ColumnHead, StageChance } from "./boardcolumnhead";
+import { ColumnTotals } from "./boardtotals";
 import { Callout } from "./callout";
 import "./composed.css";
 
@@ -18,7 +19,6 @@ import {
   useOffScreenMatches,
   useUnfoldIntoView,
 } from "./pipelinereveal";
-import { useTruncationTooltip } from "./tooltip";
 
 export type BoardRecord = {
   id: string;
@@ -125,11 +125,23 @@ export type BoardDeal = BoardRecord & {
    * fresh card in a column.
    */
   lastEmail?: BoardDealMail | null;
+  /**
+   * The one stakeholder the card names, with the buying role as the wire
+   * stores it. `others` counts the more contacts the reader may see on the
+   * committee. Absent or null on a deal with nobody seated.
+   */
+  mainContact?: BoardDealContact | null;
   stalled?: boolean;
   singleThreaded?: boolean;
   staged?: boolean;
   archived?: boolean;
 };
+
+export type BoardDealContact = Readonly<{
+  name: string;
+  role: string | null;
+  others: number;
+}>;
 
 export type BoardColumn<Record extends BoardRecord = BoardDeal> = {
   stage: string;
@@ -180,6 +192,8 @@ export type BoardColumn<Record extends BoardRecord = BoardDeal> = {
  */
 export type BoardMoneyColumn = BoardColumn<BoardDeal> & {
   probabilityPct: number;
+  /** A won or lost stage: its band states what it holds, not a chance. */
+  closed?: "won" | "lost";
   rawMinor: number | null;
   weightedMinor: number | null;
   currency: string | null;
@@ -231,12 +245,15 @@ type DealBoardProps = BoardHandlers<BoardDeal> &
     onOpen?: (deal: BoardDeal, event: React.MouseEvent) => void;
     /** The zone a close date is read in; see `DealCard`'s `zone`. */
     zone: string;
+    /** What each band's open figure is; see `ColumnTotals`' `label`. */
+    valueLabel?: string;
   };
 
 type BoardLayoutProps<Record extends BoardRecord> = BoardHandlers<Record> & {
   columns: BoardColumn<Record>[];
   renderCard: (record: Record, column: BoardColumn<Record>) => ReactNode;
   moneyFor: (column: BoardColumn<Record>) => BoardMoneyColumn | undefined;
+  valueLabel?: string;
 };
 
 function BoardLayout<Record extends BoardRecord>({
@@ -247,6 +264,7 @@ function BoardLayout<Record extends BoardRecord>({
   columnDropHandlers,
   onToggleColumn,
   moneyFor,
+  valueLabel,
 }: Readonly<BoardLayoutProps<Record>>) {
   const t = useT();
   const { locale } = useLocale();
@@ -262,7 +280,6 @@ function BoardLayout<Record extends BoardRecord>({
   // match in view, the board scrolls to the first and says where they are.
   const revealKey = useContext(AnsweredSearch);
   const matches = revealKey ? matchingColumns(columns) : [];
-  const scaleMinor = largestStageTotal(columns.map(moneyFor));
   const offScreen = useOffScreenMatches(
     board,
     sections,
@@ -319,9 +336,6 @@ function BoardLayout<Record extends BoardRecord>({
       <div className="board" ref={board}>
         {columns.map((column) => {
           const money = moneyFor(column);
-          // Written as a deal card writes its own chance.
-          const chance =
-            money && formatPercent(money.probabilityPct / 100, locale);
           const dealCount = column.count ?? column.deals.length;
           const countHidden =
             column.count === null || (!money && column.sumHidden);
@@ -387,13 +401,18 @@ function BoardLayout<Record extends BoardRecord>({
                 >
                   <OptionCount count={dealCount} />
                 </span>
-                {money && <span className="prob">{chance}</span>}
+                {money && !money.closed && (
+                  <StageChance percent={money.probabilityPct} />
+                )}
               </ColumnHead>
               {/* The stage's money leads the sub. The count is in the head;
                   a screen reader gets it here with its unit, as "12 deals". */}
               <div className="board-col-sub">
                 {money && !column.sumHidden && (
-                  <ColumnTotals money={money} scaleMinor={scaleMinor} />
+                  <ColumnTotals
+                    money={money}
+                    label={valueLabel ?? t("board.openValue")}
+                  />
                 )}
                 <span className="sr-only" hidden={countHidden}>
                   {spokenCount(dealCount)}
@@ -416,33 +435,6 @@ function BoardLayout<Record extends BoardRecord>({
         })}
       </div>
     </>
-  );
-}
-
-// A stage name is data of any length, so once its head cuts it short the head
-// shows it whole on hover and on focus.
-function ColumnHead({
-  label,
-  fold,
-  children,
-}: Readonly<{
-  label: string;
-  fold: HTMLAttributes<HTMLDivElement>;
-  children: ReactNode;
-}>) {
-  const { ref, trigger, tip } = useTruncationTooltip<HTMLDivElement>(label);
-  return (
-    <div
-      ref={ref}
-      className="board-col-head"
-      {...trigger}
-      {...fold}
-      // A head that folds is a button named by this text already.
-      aria-describedby={fold.role ? undefined : trigger["aria-describedby"]}
-    >
-      {children}
-      {tip}
-    </div>
   );
 }
 

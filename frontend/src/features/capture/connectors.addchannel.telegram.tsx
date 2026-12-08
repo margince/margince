@@ -22,12 +22,12 @@ import {
   type StepNav,
   useBaseline,
 } from "./connectors.addchannel.parts";
-import { polledRecently } from "./connectors.businesshealth";
 import {
-  botStopReason,
+  awaitingFirstPoll,
   notPolledReason,
-  useChannelConnections,
-} from "./connectors.telegram";
+  polledRecently,
+} from "./connectors.businesshealth";
+import { botStopReason, useChannelConnections } from "./connectors.telegram";
 import {
   TelegramSetupChecklist,
   useTelegramSetupCheck,
@@ -40,6 +40,17 @@ type TraceEntry = components["schemas"]["CaptureTraceEntry"];
 // A test message is waited for in front of the reader, so the lists are read
 // more often here than on the panels.
 export const LISTEN_MS = 5000;
+
+// Saving a bot queues its first poll, which Telegram answers at once.
+const FIRST_POLL_MS = 2000;
+
+/** Reads a bot often while its first poll is on its way, so its setup goes on
+ *  as soon as it lands. Once the server calls the bot stopped, it stops. */
+export function useFirstPollRefetch(
+  bot: Pick<ChannelConnection, "status" | "lastPolledAt" | "pollingStopped">,
+) {
+  useChannelConnections(awaitingFirstPoll(bot) ? FIRST_POLL_MS : false);
+}
 
 export function useTelegramBot() {
   const query = useChannelConnections();
@@ -156,6 +167,7 @@ function BotChecks({
   const stopReason = botStopReason(bot.status);
   const { locale } = useLocale();
   const zone = useViewerZone();
+  useFirstPollRefetch(bot);
   // A parked or silent poller stops messages outright. A backlog and Business
   // Mode do not stop a test message from arriving.
   const polls =

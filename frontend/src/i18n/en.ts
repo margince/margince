@@ -2142,6 +2142,22 @@ export const en = {
   "scheduling.rescheduling": "Rescheduling your meeting…",
   "scheduling.canceling": "Canceling your meeting…",
   "scheduling.canceled": "Meeting canceled",
+  "scheduling.progress.pending":
+    "Margince is putting the meeting in your calendar and sending your guest the invitation. This usually takes a few seconds.",
+  "scheduling.progress.rescheduling":
+    "Margince is moving the meeting in your calendar and sending your guest the new time. This usually takes a few seconds.",
+  "scheduling.progress.canceling":
+    "Margince is removing the meeting from your calendar and telling your guest. This usually takes a few seconds.",
+  "scheduling.progress.slow":
+    "This is taking longer than usual. You can leave this page: Margince keeps going, and the meeting updates here once your calendar answers.",
+  "book.progress.pending":
+    "The host’s calendar is sending your invitation. This usually takes a few seconds.",
+  "book.progress.rescheduling":
+    "The host’s calendar is sending the new time. This usually takes a few seconds.",
+  "book.progress.canceling":
+    "The host’s calendar is sending the cancellation. This usually takes a few seconds.",
+  "book.progress.slow":
+    "This is taking longer than usual. You can close this page: the calendar email reaches you once it is sent.",
   "scheduling.deliveryHelp":
     "Calendar confirmation does not mean the guest has accepted. Their response arrives through your connected calendar.",
   "scheduling.openCalendar": "Open in calendar",
@@ -2647,6 +2663,7 @@ export const en = {
   "systemJob.waiting_horizon_refresh": "Reply time measurement",
   "systemJob.evidence_authorship": "Deal evidence author check",
   "systemJob.meeting_delivery": "Calendar delivery",
+  "jobs.kind.meeting_delivery_wake": "Calendar delivery right after a change",
   "systemJob.merge": "Record merge",
   "systemJob.notice_case_open": "Privacy request intake",
   "systemJob.notification_digest": "Notification digest",
@@ -3376,7 +3393,22 @@ export const en = {
 
   "board.count_one": "{count} deal",
   "board.count_other": "{count} deals",
-  "board.weightedLabel": "weighted",
+  "board.expectedLabel": "expected",
+  "board.openValue": "Open value",
+  "board.needsAttention": "Needs attention",
+  "board.chance": "{percent} chance",
+  "board.chanceTip":
+    "The usual chance of winning at this stage. Each deal can have its own.",
+  "board.won": "Won",
+  "board.lost": "Lost",
+  "board.wonCount_one": "{count} deal won",
+  "board.wonCount_other": "{count} deals won",
+  "board.lostCount_one": "{count} deal lost",
+  "board.lostCount_other": "{count} deals lost",
+  "board.expectedShare": "Expected share of open value",
+  "deal.card.moreContacts_one": "1 more contact",
+  "deal.card.moreContacts_other": "{count} more contacts",
+  "deals.viewAttention": "Needs attention",
   "board.ratesOn": "Exchange rates {date}",
   "coverage.noRate_one": "{count} deal has no exchange rate{currencies}",
   "coverage.noRate_other": "{count} deals have no exchange rate{currencies}",
@@ -3385,7 +3417,7 @@ export const en = {
   "coverage.partial": "Partial",
   "coverage.partialTip": "Partial total: it leaves out these deals.",
   "board.totalsTip":
-    "{total} open, {weighted} weighted by each deal’s probability.",
+    "{total} open. {weighted} expected: each deal’s value times its chance of winning.",
   "board.convertedTip": "Converted at exchange rates as of {date}.",
   "board.matchesIn_one": "{count} result in {columns}",
   "board.matchesIn_other": "{count} results in {columns}",
@@ -3402,9 +3434,7 @@ export const en = {
   "deal.lastMail": "Last email",
   "deal.mail.title": "Previous emails",
   "deal.openDeal": "Open deal",
-  "deal.card.summary": "Deal summary: {name}",
   "deal.card.email": "Write email: {name}",
-  "deal.card.addTask": "Add task: {name}",
   "deal.card.summaryItem": "Deal summary",
   "deal.card.moveTo": "Move to {stage}",
   "deal.card.markWon": "Mark won",
@@ -14201,6 +14231,8 @@ export const en = {
   "connectors.telegramNotPolling": "Not polling",
   "connectors.telegramNotPolled":
     "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Ask your system operator to check the worker.",
+  "connectors.telegramFirstPoll":
+    "Margince has not polled this bot yet. Its first poll usually comes within a few seconds.",
   "connectors.telegramNeverPolled":
     "Margince has not polled this bot yet. Messages stay with Telegram until it does. Ask your system operator to check the worker.",
   "connectors.telegramLastPolled": "Last polled {date}",
@@ -14344,6 +14376,8 @@ export const en = {
     "An account links to the company’s bot. Connect the bot first.",
   "addChannel.account.connectBot": "Connect bot",
   "addChannel.account.botStopped": "Bot @{username} does not read messages",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} is connected and waits for its first poll",
   "addChannel.account.businessUnchecked":
     "Business Mode is checked once the bot is connected",
   "addChannel.account.businessUnread": "Business Mode was not checked",
@@ -21706,8 +21740,10 @@ export const en = {
   "contact.meeting.coach.interveneIf": "Step in only if",
   "contact.meeting.background": "Background and sources",
   "contact.meeting.omittedSource": "Not in this brief",
-  "contact.meeting.preparedFor": "Prepared for {name}",
-  "contact.meeting.preparedForAt": "Prepared for {name} · {company}",
+  "contact.meeting.plan": "Your plan",
+  "contact.meeting.likelyAsksFrom": "{name} may ask",
+  "contact.meeting.arcWith": "History with {company}",
+  "contact.meeting.arcNow": "This meeting",
   "contact.meeting.about": "What this meeting is about",
   "contact.meeting.aboutUnstated":
     "Nobody in this meeting has said what they want yet.",

@@ -2170,6 +2170,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.rescheduling": "Đang đổi lịch cuộc họp…",
   "scheduling.canceling": "Đang hủy cuộc họp…",
   "scheduling.canceled": "Đã hủy cuộc họp",
+  "scheduling.progress.pending":
+    "Margince đang thêm cuộc họp vào lịch của bạn và gửi lời mời cho khách. Việc này thường chỉ mất vài giây.",
+  "scheduling.progress.rescheduling":
+    "Margince đang dời cuộc họp trong lịch của bạn và gửi giờ mới cho khách. Việc này thường chỉ mất vài giây.",
+  "scheduling.progress.canceling":
+    "Margince đang xóa cuộc họp khỏi lịch của bạn và báo cho khách. Việc này thường chỉ mất vài giây.",
+  "scheduling.progress.slow":
+    "Việc này lâu hơn bình thường. Bạn có thể rời trang này: Margince vẫn tiếp tục, và trang sẽ tự cập nhật khi lịch trả lời.",
+  "book.progress.pending":
+    "Lịch của bên tổ chức đang gửi lời mời. Việc này thường chỉ mất vài giây.",
+  "book.progress.rescheduling":
+    "Lịch của bên tổ chức đang gửi giờ mới. Việc này thường chỉ mất vài giây.",
+  "book.progress.canceling":
+    "Lịch của bên tổ chức đang gửi thông báo hủy. Việc này thường chỉ mất vài giây.",
+  "book.progress.slow":
+    "Việc này lâu hơn bình thường. Có thể đóng trang này: email lịch sẽ đến khi đã gửi xong.",
   "scheduling.deliveryHelp":
     "Xác nhận từ lịch không có nghĩa là khách đã chấp nhận. Phản hồi của khách sẽ đến qua lịch đã kết nối.",
   "scheduling.openCalendar": "Mở trong lịch",
@@ -2670,6 +2686,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.waiting_horizon_refresh": "Đo thời gian phản hồi",
   "systemJob.evidence_authorship": "Kiểm tra bên viết bằng chứng deal",
   "systemJob.meeting_delivery": "Gửi lời mời trên lịch",
+  "jobs.kind.meeting_delivery_wake":
+    "Gửi lời mời trên lịch ngay sau khi thay đổi",
   "systemJob.merge": "Gộp hồ sơ",
   "systemJob.notice_case_open": "Tiếp nhận yêu cầu về quyền riêng tư",
   "systemJob.notification_digest": "Bản tổng hợp thông báo",
@@ -3374,7 +3392,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
 
   "board.count_one": "{count} deal",
   "board.count_other": "{count} deal",
-  "board.weightedLabel": "dự kiến",
+  "board.expectedLabel": "dự kiến",
+  "board.openValue": "Giá trị đang mở",
+  "board.needsAttention": "Cần chú ý",
+  "board.chance": "{percent} khả năng",
+  "board.chanceTip":
+    "Khả năng thắng thông thường ở giai đoạn này. Mỗi deal có thể có khả năng riêng.",
+  "board.won": "Đã thắng",
+  "board.lost": "Đã thua",
+  "board.wonCount_one": "{count} deal đã thắng",
+  "board.wonCount_other": "{count} deal đã thắng",
+  "board.lostCount_one": "{count} deal đã thua",
+  "board.lostCount_other": "{count} deal đã thua",
+  "board.expectedShare": "Phần dự kiến của giá trị đang mở",
+  "deal.card.moreContacts_one": "thêm 1 liên hệ",
+  "deal.card.moreContacts_other": "thêm {count} liên hệ",
+  "deals.viewAttention": "Cần chú ý",
   "board.ratesOn": "Tỷ giá {date}",
   "coverage.noRate_one": "{count} deal chưa có tỷ giá{currencies}",
   "coverage.noRate_other": "{count} deal chưa có tỷ giá{currencies}",
@@ -3383,7 +3416,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "coverage.partial": "Tạm tính",
   "coverage.partialTip": "Tổng một phần: không gồm các deal này.",
   "board.totalsTip":
-    "{total} đang mở, {weighted} có trọng số theo xác suất của từng deal.",
+    "{total} đang mở. {weighted} dự kiến: giá trị mỗi deal nhân với khả năng thắng.",
   "board.convertedTip": "Đã quy đổi theo tỷ giá ngày {date}.",
   "board.matchesIn_one": "{count} kết quả ở cột {columns}",
   "board.matchesIn_other": "{count} kết quả ở cột {columns}",
@@ -3400,9 +3433,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.lastMail": "Email gần nhất",
   "deal.mail.title": "Email trước đó",
   "deal.openDeal": "Mở deal",
-  "deal.card.summary": "Tóm tắt deal: {name}",
   "deal.card.email": "Viết email: {name}",
-  "deal.card.addTask": "Thêm việc cần làm: {name}",
   "deal.card.summaryItem": "Tóm tắt deal",
   "deal.card.moveTo": "Chuyển sang {stage}",
   "deal.card.markWon": "Đánh dấu thắng",
@@ -13924,6 +13955,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramNotPolling": "Không truy vấn",
   "connectors.telegramNotPolled":
     "Margince chưa truy vấn bot này từ {date}. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy lại. Liên hệ người vận hành hệ thống để kiểm tra worker.",
+  "connectors.telegramFirstPoll":
+    "Margince chưa truy vấn bot này. Lần truy vấn đầu tiên thường đến trong vài giây.",
   "connectors.telegramNeverPolled":
     "Margince chưa truy vấn bot này lần nào. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy. Liên hệ người vận hành hệ thống để kiểm tra worker.",
   "connectors.telegramLastPolled": "Truy vấn lần cuối {date}",
@@ -14070,6 +14103,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản liên kết với bot của công ty. Kết nối bot trước.",
   "addChannel.account.connectBot": "Kết nối bot",
   "addChannel.account.botStopped": "Bot @{username} không đọc tin nhắn",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} đã kết nối và đang chờ lần truy vấn đầu tiên",
   "addChannel.account.businessUnchecked":
     "Business Mode được kiểm tra khi bot đã kết nối",
   "addChannel.account.businessUnread": "Chưa kiểm tra được Business Mode",
@@ -21390,8 +21425,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.coach.interveneIf": "Chỉ can thiệp khi",
   "contact.meeting.background": "Bối cảnh và nguồn",
   "contact.meeting.omittedSource": "Không có trong bản tóm tắt này",
-  "contact.meeting.preparedFor": "Chuẩn bị cho {name}",
-  "contact.meeting.preparedForAt": "Chuẩn bị cho {name} · {company}",
+  "contact.meeting.plan": "Kế hoạch của bạn",
+  "contact.meeting.likelyAsksFrom": "{name} có thể hỏi",
+  "contact.meeting.arcWith": "Lịch sử với {company}",
+  "contact.meeting.arcNow": "Cuộc họp này",
   "contact.meeting.about": "Cuộc họp này về điều gì",
   "contact.meeting.aboutUnstated": "Chưa ai trong cuộc họp này nói họ muốn gì.",
   "contact.meeting.writing":

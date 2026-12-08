@@ -289,6 +289,7 @@ time reports it.
 | `cg:assurance-freshness` | mark the input check's findings out of date when a deal, its activities, a stage, a buying signal, its company or a forecast call changes, and queue a check of each changed deal alone | **live** (worker) |
 | `cg:ai-activity` | write every action that AI does into `ai_task_run`, the table the AI rail will read once its read moves there | **live** (worker) |
 | `cg:ai-budget-resume` | start again AI work that a budget limit put off, once the budget allows | **live** |
+| `cg:meeting-delivery-wake` | send a booked, moved or canceled meeting to the calendar as soon as the change is saved, not at the next 15-second pass | **live** (worker) |
 | `cg:contact-auto-enrich` | fill a contact from what the site of their company already shows | **live** (worker) |
 | `cg:contact-data` | fill a contact from a data provider, which costs money | **live** (worker) |
 | `cg:capture-enrich` | queue the signature pass when mail comes in or a contact shows up | **live** |

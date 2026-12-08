@@ -90,12 +90,14 @@ for (const status of [
   it(`opens and submits cancellation while ${status}`, async () => {
     const user = userEvent.setup();
     const changes: unknown[] = [];
+    let stored = status;
     installFetchStub({
       "GET /scheduling/invitations/meeting-1": () =>
-        jsonResponse({ ...bookingInvitation, status }),
+        jsonResponse({ ...bookingInvitation, status: stored }),
       "PATCH /scheduling/invitations/meeting-1": async (req) => {
         changes.push(req);
-        return jsonResponse({ ...bookingInvitation, status: "canceling" });
+        stored = "canceling";
+        return jsonResponse({ ...bookingInvitation, status: stored });
       },
     });
     render(
@@ -119,7 +121,8 @@ for (const status of [
     );
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toBe(
-        englishCopy["scheduling.canceling"],
+        englishCopy["scheduling.canceling"] +
+          englishCopy["scheduling.progress.canceling"],
       ),
     );
   });
@@ -155,10 +158,11 @@ it("shows the personal proposal's title, duration and location", async () => {
 it("refreshes the worker's version after a cancellation conflict", async () => {
   const user = userEvent.setup();
   let version = 1;
+  let status = bookingInvitation.status;
   const changes: unknown[] = [];
   installFetchStub({
     "GET /scheduling/invitations/meeting-1": () =>
-      jsonResponse({ ...bookingInvitation, version }),
+      jsonResponse({ ...bookingInvitation, version, status }),
     "PATCH /scheduling/invitations/meeting-1": (body) => {
       changes.push(body);
       if (changes.length === 1) {
@@ -168,11 +172,9 @@ it("refreshes the worker's version after a cancellation conflict", async () => {
           409,
         );
       }
-      return jsonResponse({
-        ...bookingInvitation,
-        version: 3,
-        status: "canceling",
-      });
+      version = 3;
+      status = "canceling";
+      return jsonResponse({ ...bookingInvitation, version, status });
     },
   });
   render(
@@ -208,7 +210,8 @@ it("refreshes the worker's version after a cancellation conflict", async () => {
   );
   await waitFor(() =>
     expect(screen.getByRole("status").textContent).toBe(
-      englishCopy["scheduling.canceling"],
+      englishCopy["scheduling.canceling"] +
+        englishCopy["scheduling.progress.canceling"],
     ),
   );
   expect(changes).toEqual([

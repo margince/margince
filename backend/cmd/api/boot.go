@@ -476,6 +476,7 @@ func workerHandoffOptions(
 		compose.WithImportJobs(sendInserter),
 		// After WithChannelSurface, so a Dispact bot connects beside Telegram.
 		compose.WithChatLinks(sendInserter, gates.privateChat, chatSummaryLane(modelPath)), compose.WithWhatsAppEdge(sendInserter), compose.WithZaloOAEdge(sendInserter),
+		compose.WithTelegramPollNow(sendInserter),
 	}
 
 	enqueueOpts, err := jobEnqueueOptions(pool, logger, modelPath, gates)

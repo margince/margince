@@ -325,10 +325,10 @@ jobs:
     needs: backend-clock-drift-slices
     name: backend clock drift ${{ matrix.slice }} (main, +200 days)
     runs-on: ubuntu-latest
-    # Setup at the real date, which a cold cache can stretch to fifteen minutes,
-    # then clock-drift-host.sh's slice budget, its kill grace, the restore and
-    # the verdict upload.
-    timeout-minutes: 30
+    # Setup at the real date, which the template and a cold compile can stretch
+    # to thirty minutes, then clock-drift-host.sh's slice budget, its kill
+    # grace, the restore and the verdict upload.
+    timeout-minutes: 45
     permissions:
       contents: read
     strategy:
@@ -367,6 +367,15 @@ jobs:
       # package that reads as a finding about the tree.
       - name: Fetch what only the tagged tests import
         run: make -C backend fetch-test-deps
+      # Migrating the template and compiling the lane each take minutes of a
+      # slice's ten at the moved clock, so both happen here. At the moved clock
+      # the slice checks the template is at head and finds the compiles cached.
+      - name: Build the migrated template at the real date
+        if: startsWith(matrix.slice, 'integration:')
+        run: make -C backend test-db-up
+      - name: Compile the integration lane at the real date
+        if: startsWith(matrix.slice, 'integration:')
+        run: make -C backend compile-integration
       # Keep the clock jump, the slice and recovery in one shell: the runner's
       # control-plane credentials must be valid before it starts another step.
       # The verdict file says `calendar` only on the line
@@ -375,6 +384,7 @@ jobs:
       - name: The slice at the moved clock
         env:
           SLICE: ${{ matrix.slice }}
+          INTEGRATION_TEMPLATE_READY: '1'
           VERDICT: ${{ runner.temp }}/clock-drift-verdict/${{ matrix.key }}
         run: |
           set -o pipefail

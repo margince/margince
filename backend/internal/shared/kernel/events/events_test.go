@@ -332,7 +332,8 @@ func TestGroupStreamSetsMatchSpecTable(t *testing.T) {
 			"gw:events:crm:activity", "gw:events:crm:capture", "gw:events:crm:company",
 			"gw:events:crm:deal", "gw:events:crm:identity",
 		},
-		"cg:commitment-settle": {"gw:events:crm:activity", "gw:events:crm:contact"},
+		"cg:commitment-settle":     {"gw:events:crm:activity", "gw:events:crm:contact"},
+		"cg:meeting-delivery-wake": {"gw:events:crm:activity"},
 		// What happens on a deal or project, posted into its linked chat channel.
 		"cg:chat-links": {"gw:events:crm:activity", "gw:events:crm:contact", "gw:events:crm:deal"},
 		// The AI-activity projection (ai_task_run). Its own group, and the only
