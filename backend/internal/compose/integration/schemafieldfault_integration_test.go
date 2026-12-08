@@ -15,6 +15,7 @@ import (
 )
 
 func TestSchemaRefusalsNameTheFieldThroughTheRealWriteRoutes(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	deal := apptest.CreateOpenDeal(t, e, apptest.DiscoverSeededPipeline(t, e))
@@ -52,6 +53,7 @@ func TestSchemaRefusalsNameTheFieldThroughTheRealWriteRoutes(t *testing.T) {
 }
 
 func TestOtherSchemaRefusalsNameTheFieldThroughTheRealWriteRoutes(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	var contact struct {

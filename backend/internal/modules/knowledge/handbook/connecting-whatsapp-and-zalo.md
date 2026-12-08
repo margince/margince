@@ -1,17 +1,23 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.whatsapp.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.channelrows.tsx frontend/src/features/settings/whatsappsignupapp.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.whatsapp.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go frontend/src/features/capture/connectors.botentity.tsx frontend/src/features/mail/scheduledsends.row.tsx backend/internal/modules/activities/channelheld.go -->
 # Connecting WhatsApp and Zalo
 
 WhatsApp Business and Zalo OA accounts capture customer conversations in **History**. Staff answer in the provider's app. An administrator connects each company account and chooses its reader team. Several accounts can be connected, with separate threads for each account.
 
 ### How do I add a customer channel step by step?
 <!-- opens: settings/integrations -->
-To add a customer channel step by step, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel** next to **Customer messaging**. Pick how customers reach you: **Telegram bot**, **Telegram account**, **WhatsApp Business** or **Zalo Official Account**. Each card says who reads the messages and where staff reply. A channel that Margince cannot connect here says so on its card, for example **Zalo is not available on this installation**. **Connect account** in the WhatsApp or Zalo panel opens the same steps for that channel.
+To add a customer channel step by step, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel** next to **Customer messaging**. Pick how customers reach you: **Telegram bot**, **Telegram Business**, **WhatsApp Business** or **Zalo Official Account**. Each choice says who reads the messages and where staff reply. A channel that Margince cannot connect here says so, for example **Zalo is not available on this installation**. The company has one bot, so once it is set up, **Telegram bot** is off and says "The Telegram bot is already set up."
+
+Under the button, each channel has a card of its own: **Telegram**, **WhatsApp Business** and **Zalo Official Account**. Each account is a row on its card. A channel with nothing connected shows a row marked **Not set up**, unless it is not available on this installation. For a role that may both connect and change messaging accounts, its **Set up** button opens the same steps at that channel. A role that may only connect gets the Telegram bot's own token form instead.
+
+When **Set up** cannot be used yet, the row says why, such as "Set up the Telegram bot first." Only a role that may both connect and change messaging accounts sees that reason. A row marked **Not available** says "Not turned on for this installation. Ask your system operator." Ask whoever runs Margince to turn messaging channels on.
+
+If your role may not change messaging accounts, the **Telegram** card still shows the **Telegram bot** row. Only its **Telegram Business accounts** group says "Only a role that may change messaging accounts sees them." The **WhatsApp Business** and **Zalo Official Account** cards show that line in place of their rows.
 
 Each step says what to do and shows what Margince checked. Where a step has a check, **Next** stays off until the check passes, and the text under it says what is missing. The steps that only say what to do in Zalo or Meta, such as the webhook values, have no check.
 
 - **Telegram bot**: paste the BotFather token, then Telegram is asked whether the bot can read messages.
-- **Telegram account**: the company bot must be connected, read messages and allow Business Mode, and a team must exist. Then the owner follows the numbered steps in Telegram, and **Copy** beside the bot name copies the name they enter. You approve the account with the team that reads it. For a first approval, the dialog says before you confirm that the account starts **Held**. An account linked again keeps its earlier team and who reads it.
+- **Telegram Business**: the company bot must be connected, read messages and allow Business Mode, and a team must exist. Then the owner follows the numbered steps in Telegram, and **Copy** beside the bot name copies the name they enter. You approve the account with the team that reads it. For a first approval, the dialog says before you confirm that the account starts **Held**. An account linked again keeps its earlier team and who reads it.
 - **WhatsApp Business**: enter the details by hand, then paste the webhook values into Meta. **Connect with Meta** needs no webhook values; see below.
 - **Zalo Official Account**: work in the order Zalo sets. Create the app and confirm the domain Margince shows. Then save the webhook URL in Zalo, turn on its events and copy the OA secret key Zalo then shows. Get the tokens in **API Explorer** last, and enter all the values.
 
@@ -24,35 +30,35 @@ Also called: add customer channel, set up a customer chat, connect a messaging a
 
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->
-To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel, then **Connect with Meta**. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, pick the number and its reader team and choose **Connect number**.
+To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel**, then **WhatsApp Business** and **Connect with Meta**. On a **WhatsApp Business** card with no number yet, **Set up** on the **WhatsApp number** row opens the same steps. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, pick the number and its reader team and choose **Connect number**.
 
 Margince keeps the Meta token sealed and tells Meta to send the account's messages to this Margince. For a number new to the Cloud API, Margince also makes its two-step PIN and registers the number. A number that stays in the WhatsApp Business app gets no PIN and is not registered again. The same holds for a number Meta already lists on the Cloud API.
 
 You type no ID, token or PIN, and there is no webhook to paste. If Meta refuses a step, nothing stays connected and the message says what to fix. The pick expires after 10 minutes; start again from **Connect with Meta**.
 
-**Connect with Meta** shows once the **Meta app for WhatsApp** below the panel has its app ID, app secret and configuration ID. Whoever runs Margince sets up that one app; each business keeps its own WhatsApp account.
+**Connect with Meta** shows once the **Meta app for WhatsApp** row has its app ID, app secret and configuration ID. That row sits in the **WhatsApp Business** card, under the numbers. Whoever runs Margince sets up that one app; each business keeps its own WhatsApp account.
 Also called: connect WhatsApp through Meta, WhatsApp onboarding.
 
 ### How do I connect WhatsApp Business by hand?
 <!-- opens: settings/integrations -->
-To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. The first step lists where each value is in Meta, in the order Meta sets. When **Connect with Meta** is on offer, these steps are folded under **Where to find each detail in Meta**.
+To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel**, then **WhatsApp Business**. **Set up** on the **WhatsApp number** row opens the same steps. The first step lists where each value is in Meta, in the order Meta sets. When **Connect with Meta** is on offer, these steps are folded under **Where to find each detail in Meta**.
 
 1. In the **Meta App Dashboard**, add the WhatsApp use case to an app of your business.
-2. Copy the WhatsApp Business Account ID from the app's WhatsApp **API Setup** page. It is not the App ID.
-3. In **Business settings**, open **System users** and add an admin. Give it the app, then choose **Generate token** with **Never** and the permissions `whatsapp_business_management` and `whatsapp_business_messaging`. The token on **API Setup** expires within a day.
+2. Copy the WhatsApp Business Account ID. In the app, open **Use cases**, **Customize**, then **Step 1. Try it out**; Meta shows it as **Messaging account ID**. It is not the Phone Number ID or the App ID. In the older layout, open the app's WhatsApp **API Setup** page instead.
+3. In **Business settings**, open **System users** and add an admin. Give it the app, then choose **Generate token** with **Never** and the permissions `whatsapp_business_management` and `whatsapp_business_messaging`. The token on **Step 1. Try it out**, or on **API Setup** in the older layout, expires within a day.
 4. Copy the app secret from **App settings → Basic**.
 5. Choose **Enter details**, enter the three values and choose **Find numbers**. Pick the number and a reader team, then choose **Verify and connect**.
 
 Margince asks Meta whether the number is in the account and whether the app gets the account's messages. Meta also checks that the access token and the app secret belong to the same app. Each answer shows as a ticked line. If Meta refuses a step, nothing is connected and the message says what to fix.
 
-On the next step, paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. **Check setup** in the account menu asks Meta again and never disconnects the number.
+On the next step, paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. **Check setup** in the account's **…** menu asks Meta again and never disconnects the number.
 
-Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps. To return to it, choose **Setup guide** in the account menu and select **Show verification token** when you need the token again.
+Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps. To return to it, choose **Setup guide** in the account's **…** menu and select **Show verification token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.
 
 ### How do I connect a Zalo OA?
 <!-- opens: settings/integrations -->
-To connect a Zalo OA, choose **Connect account** in the Zalo panel. The steps follow the order Zalo sets:
+To connect a Zalo OA, choose **Add customer channel**, then **Zalo Official Account**. On a **Zalo Official Account** card with no OA yet, **Set up** on the **Official Account** row opens the same steps. The steps follow the order Zalo sets:
 
 1. **Zalo app**: create an app in **Zalo for Developers** and link the OA. Copy the App ID and app secret key. Add the domain Margince shows under **Domain verification**. Zalo gives a DNS record, a file or a tag. Whoever runs Margince adds it, then you confirm it in Zalo.
 2. **Webhook**: save the webhook URL on the app's **Webhook** page and turn on the events. Zalo then shows the OA secret key.
@@ -62,29 +68,44 @@ Margince checks the tokens with Zalo before it saves them. In **Add customer cha
 
 If the tokens belong to another OA, or Zalo refuses them, nothing is saved and the message says what to fix. After a message that the tokens belong to another OA, connect with a new pair, because Zalo may have used up the refresh token. If Zalo may have used up the refresh token, the save may have finished: open the page again before you connect with a new pair. A message that the OA is already connected does not use up the tokens, but an earlier connect of this OA may have.
 
-**Setup guide** in its menu shows the webhook URL and events again. Other tools must not use the same refresh token, because each renewal uses it up. Margince checks the secret key only when a signed message arrives, so send the test message.
+**Setup guide** in the account's **…** menu shows the webhook URL and events again. Other tools must not use the same refresh token, because each renewal uses it up. Margince checks the secret key only when a signed message arrives, so send the test message.
 Also called: connect Zalo OA, Zalo customer chat.
 
 ### How do I check that setup worked?
 To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once.
 
-Repeat with a customer already in Margince. **Awaiting first event** means no event has arrived; **Events received** means an event reached Margince, not that every message did. Check with teammates inside and outside the reader team too.
+Repeat with a customer already in Margince. **Waiting for first message** means no message has arrived, and the row says how to send a test message. **Capturing** means an event reached Margince, not that every message did. The row then shows **Last event received** with its date. That event may be a WhatsApp reaction, which Margince does not file, so check **History** for the message itself. Check with teammates inside and outside the reader team too.
 
 **Deliveries refused** means events naming the account arrive, but Margince cannot check them with its saved secret. If the WhatsApp app secret or the Zalo OA secret key changed at the provider, choose **Replace credentials** on that account's row. Anyone can send such an event, so a count alone does not prove the setup is wrong.
 Also called: test WhatsApp capture, check Zalo setup.
 
 ### Who can read the messages?
-Business accounts start **Held**, so only their reader team reads the messages. A colleague outside that team may still see the contact and its phone numbers. **Shared** makes future messages follow the contact's sharing and needs the company's opt-in. Messages held before the change stay held. A reader-team handover also changes who may read held messages captured through that account.
+Business accounts start **Held**, so only their reader team reads the messages; one connected again keeps its setting. A colleague outside that team may still see the contact and its phone numbers. **Shared** makes future messages follow the contact's sharing and needs the company's opt-in. Messages held before the change stay held. A reader-team handover also changes who may read held messages captured through that account.
 Also called: who sees WhatsApp chats, Zalo privacy, held messages.
 
 ### How do I change the reader team?
 <!-- opens: settings/integrations -->
-To change a business account's reader team, open **Settings → Integrations**, find the account and press **Change who reads**. Pick the reader team and visibility, then confirm with **Change access**. This keeps the account and its History. Check a member of each team after the handover. An account you connect again keeps the team that read it before: if you choose another, the dialog names that team and selects it again.
+To change a business account's reader team, open **Settings → Integrations → Messaging accounts**, find the account's row and choose **Change who reads** in its **…** menu. Pick the reader team and visibility, then confirm with **Change access**. This keeps the account and its History. Check a member of each team after the handover. An account you connect again keeps the team that read it before: if you choose another, the dialog names that team and selects it again.
 Also called: transfer WhatsApp to another team, change Zalo readers.
 
 ### Can I reply from Margince?
 WhatsApp Business and Zalo company conversations are read-only in Margince. Reply in the WhatsApp Business app or OA Admin chat. Margince captures the reply when the provider delivers it. A bot conversation that can be answered from Margince is a separate kind of connection.
 Also called: reply to WhatsApp, reply to Zalo, read-only chat.
+
+### Which legal entity is the Telegram bot for?
+When your company has more than one legal entity, the bot's row shows **Legal entity of Telegram**. A new bot is for your default entity.
+Messages customers write to the bot count for that entity, and your replies through the bot go out for it. So you can answer a customer who wrote to the bot first, and the consent check does not read your reply as marketing.
+
+To change it, press the entity on the bot's row, choose another one, and save. A message that already has an entity keeps it. Older messages without one get the bot's entity when a background task reaches them. A bot moved before then gives them the new entity. Consent counts per entity, so after a move a reply to an earlier customer can be refused.
+Also called: which company the bot belongs to, bot legal entity, second company.
+
+### What if Margince refuses a reply through the bot?
+When the send check refuses your reply, the bar above **Send** names the reason, as it does for an email. Margince keeps the reply, so you do not type it again.
+
+When your reason may lift the refusal, the bar asks for it. Write your reason and press **Send anyway**. Margince sends the exact words you were shown, to the customer of this conversation. When the refusal cannot be lifted with a reason, the bar says "Edit the message to send it."
+
+The kept reply waits in **Scheduled messages** under **Needs attention** as **Channel reply**. From there you open its review to send it, or delete it. You cannot edit or reschedule it there.
+Also called: bot reply refused, held channel reply, Telegram reply blocked.
 
 ### Which messages and files are kept?
 WhatsApp and Zalo capture supported customer messages and native-app replies. Photos and files are downloaded within the capture limits; a missing file or one over the size limit leaves a notice beside the message. Content the provider cannot read here can appear as a file note. Group chats and old-chat imports are outside these capture steps. Check the file types your team uses during setup.
@@ -104,7 +125,7 @@ The account's reader team sees one open reply task on **Home** and **Worklist** 
 
 A reader of the account can reopen a task completed by mistake, as long as no newer task is open for that conversation. Whoever holds the task can pass it to another reader of the account by changing its assignee.
 
-Earlier chats stay in History when reply tasks are introduced or the account is disconnected.
+Earlier chats stay in History when reply tasks are introduced or the account is disconnected. Disconnecting the account closes its open reply tasks.
 
 
 ### Where is the customer's WhatsApp number?

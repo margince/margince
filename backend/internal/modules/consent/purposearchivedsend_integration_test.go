@@ -23,6 +23,7 @@ const clonedPurposeDeliverySQL = `INSERT INTO comms_outbound
  FROM comms_outbound original WHERE id=$1`
 
 func TestAnArchivedPurposeAllowsOnlyRefusalDecisions(t *testing.T) {
+	t.Parallel()
 	e := setupChannelConsent(t)
 	ctx := purposeConfigurer(e)
 	template := plantConsentDelivery(t, e.owner, e.user)
@@ -54,6 +55,7 @@ func assertArchivedPurposeRefused(t *testing.T, err error) {
 }
 
 func TestADeliveryWaitingOnAnArchiveCannotUseTheRetiredPurpose(t *testing.T) {
+	t.Parallel()
 	e := setupChannelConsent(t)
 	ctx, cancel := context.WithTimeout(purposeConfigurer(e), 30*time.Second)
 	defer cancel()

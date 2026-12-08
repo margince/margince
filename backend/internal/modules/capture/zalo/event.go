@@ -159,3 +159,19 @@ func (s *idString) UnmarshalJSON(b []byte) error {
 	*s = idString(t)
 	return nil
 }
+
+// The sample message Zalo posts when an admin saves a webhook URL. Zalo shows
+// the OA secret key only after it accepts the URL, so the sample cannot be
+// checked against any key Margince holds yet.
+const (
+	registrationTestEvent     = "user_send_text"
+	registrationTestMessageID = "This is message id"
+	registrationTestText      = "This is testing message"
+)
+
+// IsRegistrationTest reports whether the event is Zalo's registration sample.
+// It carries no customer content, so a receiver may acknowledge it unsigned.
+func (e Event) IsRegistrationTest() bool {
+	return e.Kind == KindMessage && e.Name == registrationTestEvent && e.Message != nil &&
+		e.Message.ID == registrationTestMessageID && e.Message.Text == registrationTestText
+}

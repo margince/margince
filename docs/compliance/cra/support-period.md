@@ -31,7 +31,7 @@ that ships often:
   not restart.
 - **Five years is a floor** (point 126). It is not the default; a product used for longer gets a longer period.
 - **Article 13(10) covers software released every few months** (point 131, example 53). The manufacturer
-  may stop fixing earlier versions once users can upgrade free of charge and with no added cost. Margince relies on this reading without a separate legal opinion.
+  may stop fixing earlier versions once users can upgrade free of charge and with no added cost. Margince relies on this reading; the legal counsel review below is still open.
 - **Added cost means new hardware**, replaced infrastructure or a basic change to the operating environment
   (point 130). Staff time, routine tests, configuration changes and dependency upgrades are normal upgrade
   effort and do not count.
@@ -53,15 +53,45 @@ that ships often:
 
 ## Support period and end date
 
-The support period of a version is five years from the date it is first placed on the market. Five years is
-the floor, so the period stays open to change: a CRM is often in use for longer, and recital 60 asks for a
-longer period when the expected use time is longer.
+Decision: the support period stays at five years. Owner: Lars. Date: 30 November 2026, in
+[#13593](https://github.com/margince/margince/issues/13593).
 
-A release that is not a substantial modification keeps the end date of its version.
+Reason: fixes ship in the latest release and the upgrade is free, so every customer on the latest release is
+supported while the upgrade adds no cost. The declared period under Article 13(8) and the latest-release rule
+under Article 13(10) stay two separate duties: the rule decides which version gets a fix, and the period decides
+how long fixes are owed. A CRM is often in use for longer than five years, and point 126 of the guidance asks for
+a longer period when the expected use is longer. Whether five years matches the expected use is part of the
+counsel review.
+
+The images and server bundles carry the application's dependencies, so those move with the latest release.
+On a server install, PostgreSQL, Redis, the object store, the proxy and the host stay with the operator.
+The Compose folder of a release pins PostgreSQL, Redis and nginx images
+([compose.yaml](../../../scripts/deploy/compose/compose.yaml)), so on that path they can change with the release.
+On either path, an upgrade that needs new hardware or a basic change to the environment counts as an added
+cost, and the *No added cost* row applies.
+The decision rests on this reading of Article 13(8) and 13(10); legal counsel reviews its wording before
+Gradion Pte. Ltd. signs a declaration.
+
+The five years count from a fixed date that the declaration states: the date the version is first placed on
+the market. The declaration also states the end date. A routine release that is not a substantial
+modification keeps that date and that end date, and does not restart the clock (point 15, example 2).
 After a substantial modification, reassess the factors that determined expected use.
 The guidance allows the existing end date where those factors are unchanged; where they change, recalculate the period.
 Record the reasoning and any longer period declared for the assessed version.
 Sections 4 and 5.1 of the Commission guidance describe these tests.
+
+Decision: before the end date, Gradion issues a new declaration with a new support period for the release
+that is current at that time. Lars owns issuing it. Owner of the decision: Lars. Date: 7 December 2026, in [#13593](https://github.com/margince/margince/issues/13593).
+
+Reason: a customer who keeps upgrading to the latest release stays covered. Article 13(8) owes fixes for the
+support period that Gradion sets, so without a new period that customer would lose the promise on the end date,
+although the latest release still gets fixes.
+
+The new declaration does not move the end date of the earlier one, and a routine release still keeps the
+declared dates. Until the new declaration is issued, the current release carries the period of the earlier
+declaration; the new declaration then sets a new period for it. A user of an earlier release, which the new declaration does not cover, keeps the end date
+of the declaration for that release. Which date the new period counts from, and whether the new declaration
+places a new version on the market, are part of the counsel review.
 
 Products placed on the market before 11 December 2027 come under the Article 13 duties only if they are
 substantially modified after that date (Article 69(2)). The Article 14 reporting duty applies to them in
@@ -70,9 +100,11 @@ any case (Article 69(3)).
 ## Open
 
 Release evidence and retention are tracked in [#13592](https://github.com/margince/margince/issues/13592).
-Expected-use and update decisions are tracked in [#13593](https://github.com/margince/margince/issues/13593).
+The counsel review of the decisions above is tracked in [#13593](https://github.com/margince/margince/issues/13593).
 
-- [ ] The expected use time is written down, and the period is confirmed at five years or set longer.
+- [ ] Legal counsel has reviewed the wording of the support-period decisions: the five-year period and the new declaration before the end date.
+- [ ] A date is set by which Lars issues the new declaration before the end date.
+- [ ] The expected use time is written down, and counsel confirms that five years matches it or the period is set longer.
 - [ ] Each release, its images and its server bundles stay downloadable for 10 years.
 - [ ] The page of each release that gets no more fixes, because a newer release replaced it or its end date
   has passed, says so and states the risk of running it (Article 13(11)).

@@ -60,6 +60,7 @@ func waitUntilSomeoneWaitsForTheAuthorizationLock(t *testing.T, e *integration.E
 }
 
 func TestAnEffectWaitsForARoleChangeBeforeItLocksTheApproval(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	svc := rateSvc(t, e)
 	approver := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)

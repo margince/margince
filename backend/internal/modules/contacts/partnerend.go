@@ -21,6 +21,7 @@ const partnerRelationshipTypesField = "relationship_types"
 
 // EndPartnerProgram retires the extension without archiving its company or
 // deleting terms and commission history. A later setup can revive the same row.
+// Ending a program already ended is a no-op.
 func (s *Store) EndPartnerProgram(ctx context.Context, company ids.CompanyID, ifVersion *int64) error {
 	if err := requirePartnerWriteGrant(ctx); err != nil {
 		return err
@@ -30,18 +31,21 @@ func (s *Store) EndPartnerProgram(ctx context.Context, company ids.CompanyID, if
 		return err
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		if err := auth.EnsureWritable(ctx, tx, "company", company.UUID); err != nil {
+		if err := auth.EnsureWritableLive(ctx, tx, "company", company.UUID); err != nil {
 			return err
 		}
 		if _, err := storekit.LockRow(ctx, tx, "company", company.UUID, storekit.LiveOnly); err != nil {
 			return err
 		}
-		var live bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM partner WHERE company_id = $1 AND archived_at IS NULL)`, company).Scan(&live); err != nil {
-			return err
-		}
-		if !live {
+		var ended bool
+		err := tx.QueryRow(ctx, `SELECT archived_at IS NOT NULL FROM partner WHERE company_id = $1`, company).Scan(&ended)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
+		}
+		if err != nil || ended {
+			// A repeat of an end writes nothing, and its If-Match names the
+			// version the first end moved past.
+			return err
 		}
 		if err := checkPartnerVersion(ctx, tx, UpsertPartnerInput{CompanyID: company, IfVersion: ifVersion}); err != nil {
 			return err

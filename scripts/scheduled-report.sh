@@ -425,7 +425,7 @@ No backend test is known to depend on the calendar, and none is known not to. Th
 \`backend clock drift (main, +200 days)\` job names each slice that gave no verdict.
 That slice's own job says why it stopped: its annotations show a runner that lost
 its connection while its clock was moved, and the end of its step log shows a slice
-over its 30-minute budget or \`scripts/clock-drift-host.sh\` finding the shift no
+over its shifted-clock budget or \`scripts/clock-drift-host.sh\` finding the shift no
 longer in force.
 
 Reproduce the suites locally with \`BACKEND_CLOCK_SKEW=database:200 make backend-clock-drift\`."\

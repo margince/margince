@@ -1255,6 +1255,10 @@ func (stubs) UpdateBusinessChatCapture(w nethttp.ResponseWriter, r *nethttp.Requ
 	httperr.NotImplemented(w, r, "UpdateBusinessChatCapture")
 }
 
+func (stubs) SetChannelConnectionLegalEntity(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "SetChannelConnectionLegalEntity")
+}
+
 func (stubs) RetryChatConnectionEvents(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "RetryChatConnectionEvents")
 }
@@ -4345,6 +4349,10 @@ func (stubs) DisconnectSharedMailbox(w nethttp.ResponseWriter, r *nethttp.Reques
 
 func (stubs) StartSharedMailboxHistoryImport(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "StartSharedMailboxHistoryImport")
+}
+
+func (stubs) PreviewSharedMailboxHistoryImport(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "PreviewSharedMailboxHistoryImport")
 }
 
 func (stubs) ListSignals(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListSignalsParams) {

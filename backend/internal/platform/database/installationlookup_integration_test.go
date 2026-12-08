@@ -8,7 +8,6 @@ package database_test
 import (
 	"context"
 	"errors"
-	"os"
 	"sync"
 	"testing"
 
@@ -22,12 +21,10 @@ import (
 
 func installationEnv(t *testing.T) (*pgx.Conn, *pgxpool.Pool) {
 	t.Helper()
-	ownerDSN, appDSN := os.Getenv("MARGINCE_TEST_DSN"), os.Getenv("MARGINCE_TEST_APP_DSN")
-	if ownerDSN == "" || appDSN == "" {
-		t.Fatal("MARGINCE_TEST_DSN / MARGINCE_TEST_APP_DSN not set — run `make db-up` (integration tests fail loudly, they never skip)")
-	}
+	test := testdb.New(t)
+	appDSN := test.AppDSN
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, ownerDSN)
+	owner, err := pgx.Connect(ctx, test.OwnerDSN)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,12 +33,6 @@ func installationEnv(t *testing.T) (*pgx.Conn, *pgxpool.Pool) {
 			t.Errorf("closing owner connection: %v", err)
 		}
 	})
-	if err := testdb.EnsureSchema(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
-	if err := testdb.Reset(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
 	cfg, err := pgxpool.ParseConfig(appDSN)
 	if err != nil {
 		t.Fatal(err)
@@ -67,6 +58,7 @@ func addWorkspace(t *testing.T, owner *pgx.Conn) ids.UUID {
 // then live B. A cached answer would keep admitting transactions after the
 // archive and keep returning A after the replacement.
 func TestAHandleFollowsTheInstallationThroughAnArchiveAndAReplacement(t *testing.T) {
+	t.Parallel()
 	owner, pool := installationEnv(t)
 	ctx := context.Background()
 	a := addWorkspace(t, owner)
@@ -104,6 +96,7 @@ func TestAHandleFollowsTheInstallationThroughAnArchiveAndAReplacement(t *testing
 
 // Many first lookups on one fresh handle all agree on the one live workspace.
 func TestConcurrentFirstResolutionsOnOneHandleAgree(t *testing.T) {
+	t.Parallel()
 	owner, pool := installationEnv(t)
 	ctx := context.Background()
 	a := addWorkspace(t, owner)

@@ -70,7 +70,7 @@ it("keeps committed business and modelled outcomes in different labelled reading
   const finish = await card("Won + Likely deals");
   expect(finish.getByText("€0")).toBeVisible();
   expect(finish.queryByText(/€1,400,000/)).toBeNull();
-  const model = await card("Modelled quarter finish");
+  const model = await card("Modeled quarter finish");
   expect(
     model.getByText(formatMoneyCompactRange(140000000, 260000000, "EUR", "en")),
   ).toBeVisible();

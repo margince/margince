@@ -16,6 +16,7 @@ import (
 // The settings read says whether the installation's own relay is wired, the
 // one that sends the approval message and the morning digest.
 func TestTheNotificationSettingsSayWhetherEmailLeaves(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		opts []compose.Option

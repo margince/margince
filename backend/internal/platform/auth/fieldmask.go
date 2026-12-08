@@ -276,7 +276,43 @@ func MaskedColumnSQL(ctx context.Context, tx pgx.Tx, object, field, alias, colum
 // rendered, such as the deal's base-currency fold. The alias still names the
 // row, because write authority is decided by the row and not by the value.
 func MaskedExpressionSQL(ctx context.Context, tx pgx.Tx, object, field, alias, expr string, arg func(any) int) (string, error) {
-	clause, masked, err := MaskExcludedClause(ctx, tx, object, field, alias, arg)
+	return maskedExpressionOf(ctx, tx, object, []string{field}, alias, expr, arg)
+}
+
+// MaskedDerivedSQL is MaskedExpressionSQL over a value computed from several
+// maskable fields, such as a deal's base-currency fold. The column names the
+// stored copy in fieldmask's registry. A mask on any of its inputs withholds
+// the value, since beside a visible amount the rate gives a masked currency
+// away.
+func MaskedDerivedSQL(ctx context.Context, tx pgx.Tx, object, column, alias, expr string, arg func(any) int) (string, error) {
+	inputs, err := derivedInputs(object, column)
+	if err != nil {
+		return "", err
+	}
+	return maskedExpressionOf(ctx, tx, object, inputs, alias, expr, arg)
+}
+
+// MaskDerivedExcludedClause is MaskExcludedClause for a derived column: the
+// rows on which the caller may read every input of the stored value. A sum
+// in the base currency filters by it.
+func MaskDerivedExcludedClause(ctx context.Context, tx pgx.Tx, object, column, alias string, arg func(any) int) (string, bool, error) {
+	inputs, err := derivedInputs(object, column)
+	if err != nil {
+		return "", false, err
+	}
+	return maskExcludedClauseOf(ctx, tx, object, inputs, alias, arg)
+}
+
+func derivedInputs(object, column string) ([]string, error) {
+	inputs, derived := fieldmask.DerivedInputs(object, column)
+	if !derived {
+		return nil, fmt.Errorf("auth: %s %s is computed from no maskable field, so mask it as the field itself", object, column)
+	}
+	return inputs, nil
+}
+
+func maskedExpressionOf(ctx context.Context, tx pgx.Tx, object string, fields []string, alias, expr string, arg func(any) int) (string, error) {
+	clause, masked, err := maskExcludedClauseOf(ctx, tx, object, fields, alias, arg)
 	if err != nil {
 		return "", err
 	}
@@ -294,6 +330,13 @@ func MaskedExpressionSQL(ctx context.Context, tx pgx.Tx, object, field, alias, e
 // reaches the pair, and "FALSE" when a mask withholds the column on every row.
 // The alias names the row like the caller's `FROM` clause does.
 func MaskExcludedClause(ctx context.Context, tx pgx.Tx, object, field, alias string, arg func(any) int) (string, bool, error) {
+	return maskExcludedClauseOf(ctx, tx, object, []string{field}, alias, arg)
+}
+
+// maskExcludedClauseOf is MaskExcludedClause over the rows on which the caller
+// may read every one of the fields. The lift clause depends on the row alone,
+// so the strictest mask over all of them decides and one clause answers.
+func maskExcludedClauseOf(ctx context.Context, tx pgx.Tx, object string, fields []string, alias string, arg func(any) int) (string, bool, error) {
 	p, err := rbacActor(ctx)
 	if err != nil {
 		return "", false, err
@@ -302,10 +345,12 @@ func MaskExcludedClause(ctx context.Context, tx pgx.Tx, object, field, alias str
 	// A mask reaches this column when it WITHHOLDS it, not only when it names
 	// it: an aggregate over the amount is taken over figures the reader may not
 	// read if a mask on the ARR beside it is matched by spelling.
-	for _, m := range masksWithholding(p, object, field) {
-		masked = true
-		if narrowsToNoRow(p, m, object) {
-			return sqlNoRow, true, nil
+	for _, field := range fields {
+		for _, m := range masksWithholding(p, object, field) {
+			masked = true
+			if narrowsToNoRow(p, m, object) {
+				return sqlNoRow, true, nil
+			}
 		}
 	}
 	if !masked {

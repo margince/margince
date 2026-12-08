@@ -99,9 +99,8 @@ describe("ContactLink", () => {
   });
 
   it("hands the address to the reader's own client where nothing writes from the product", () => {
-    // No host, or a reader with no connected mailbox: the same case, and the
-    // `mailto:` is the honest answer to it rather than a press that opens
-    // nothing.
+    // No host composes here, so the address is a `mailto:` rather than a
+    // press that opens nothing.
     render(
       <ContactLink kind="email" value="dana@brandt.example" record={dana} />,
     );

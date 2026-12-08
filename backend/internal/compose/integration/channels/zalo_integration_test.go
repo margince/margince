@@ -278,6 +278,7 @@ func awaitZalo(t *testing.T, sub <-chan *river.Event) {
 // Zalo shows an OA's secret key only once its webhook URL is saved. So the
 // list gives that URL before any OA is connected, and the same URL after.
 func TestTheZaloListGivesTheWebhookURLBeforeAnyOAIsConnected(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	var list struct {
 		Data       []struct{ WebhookURL string }
@@ -300,6 +301,7 @@ func TestTheZaloListGivesTheWebhookURLBeforeAnyOAIsConnected(t *testing.T) {
 }
 
 func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -344,6 +346,7 @@ func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *te
 }
 
 func TestAKnownZaloCustomersNextMessageReadsNoProfile(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -366,6 +369,7 @@ func TestAKnownZaloCustomersNextMessageReadsNoProfile(t *testing.T) {
 }
 
 func TestAZaloCustomerWhoseProfileCannotBeReadFilesUnderTheFallbackName(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	c.zaloAPI.forget(zaloCustomer)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
@@ -388,6 +392,7 @@ func TestAZaloCustomerWhoseProfileCannotBeReadFilesUnderTheFallbackName(t *testi
 // A contact keeps the name its first message gave it. So a profile read that
 // may pass is retried before the message takes the fallback name.
 func TestAZaloCustomerWhoseProfileIsBrieflyUnavailableFilesUnderTheirName(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	c.zaloAPI.failNext(1)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
@@ -408,6 +413,7 @@ func TestAZaloCustomerWhoseProfileIsBrieflyUnavailableFilesUnderTheirName(t *tes
 }
 
 func TestAZaloMessageStoredBeforeAPauseNeverReadsTheCustomersProfile(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	oa := c.connectOA(t, "9009")
@@ -428,6 +434,7 @@ func TestAZaloMessageStoredBeforeAPauseNeverReadsTheCustomersProfile(t *testing.
 }
 
 func TestAZaloSeenEventNeverCreatesAnEntry(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	oa := c.connectOA(t, "9002")
 	if status := c.deliverZalo(t, oa, zaloSeen(oa.oaID)); status != http.StatusOK {
@@ -439,6 +446,7 @@ func TestAZaloSeenEventNeverCreatesAnEntry(t *testing.T) {
 }
 
 func TestTheSameZaloUserIDUnderTwoOAsIsKeyedPerOA(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -456,6 +464,7 @@ func TestTheSameZaloUserIDUnderTwoOAsIsKeyedPerOA(t *testing.T) {
 }
 
 func TestAZaloDisconnectBetweenStoringAndFilingLeavesNothing(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	oa := c.connectOA(t, "9005")
@@ -479,6 +488,7 @@ func TestAZaloDisconnectBetweenStoringAndFilingLeavesNothing(t *testing.T) {
 }
 
 func TestAZaloCustomerErasedBetweenStoringAndFilingLeavesNoOriginal(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	oa := c.connectOA(t, "9006")
@@ -487,7 +497,7 @@ func TestAZaloCustomerErasedBetweenStoringAndFilingLeavesNoOriginal(t *testing.T
 	}
 	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `INSERT INTO erasure_suppression (kind, value_hash) VALUES ('channel_identity', $1)`,
-			storekit.ChannelIdentityHash("zalo_oa", storekit.ChannelSuppressionAccount(oa.oaID, "5550001")))
+			storekit.ChannelIdentityHash(c.Ctx(context.Background()), "zalo_oa", storekit.ChannelSuppressionAccount(oa.oaID, "5550001")))
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -500,6 +510,7 @@ func TestAZaloCustomerErasedBetweenStoringAndFilingLeavesNoOriginal(t *testing.T
 }
 
 func TestAHeldZaloOAKeepsMessagesFromColleaguesAndSharingOpensTheNextOne(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -530,6 +541,7 @@ func TestAHeldZaloOAKeepsMessagesFromColleaguesAndSharingOpensTheNextOne(t *test
 }
 
 func TestABusinessThreadOnZaloCannotBeRepliedTo(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -551,6 +563,7 @@ func TestABusinessThreadOnZaloCannotBeRepliedTo(t *testing.T) {
 }
 
 func TestErasingAZaloContactDestroysItsRawOriginals(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)

@@ -258,7 +258,8 @@ func storeDeclaresMachineryApplied(call *ast.CallExpr) bool {
 // entries to a settings one. The entries are named at that caller, which this
 // gate reads as a machinery read of its own.
 func forwardsItsCallersEntry(pkg, fn string) bool {
-	return pkg == "config" && (fn == "StoredApplyTx" || fn == "StoredApplyPairTx" || fn == "StoredApplyChosenTx")
+	return pkg == "config" && (fn == "StoredApplyTx" || fn == "StoredApplyPairTx" || fn == "StoredApplyTripleTx" ||
+		fn == "StoredApplyChosenTx" || fn == "appliedRows")
 }
 
 // entryName renders the entry argument as declaringPackage.Name.
@@ -446,6 +447,8 @@ func machineryEntryArgs(call *ast.CallExpr) []ast.Expr {
 	case (calleeName(call) == "StoredApplyTx" || calleeName(call) == "StoredApplyChosenTx") && len(call.Args) == 4:
 		return call.Args[3:]
 	case calleeName(call) == "StoredApplyPairTx" && len(call.Args) == 5:
+		return call.Args[3:]
+	case calleeName(call) == "StoredApplyTripleTx" && len(call.Args) == 6:
 		return call.Args[3:]
 	}
 	return nil

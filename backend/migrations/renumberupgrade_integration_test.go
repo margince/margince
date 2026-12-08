@@ -88,7 +88,7 @@ func migrateTo(t *testing.T, conn *pgx.Conn, nss []dbmigrate.Namespace) {
 func upgrade(t *testing.T, conn *pgx.Conn) (dbmigrate.UpReport, error) {
 	t.Helper()
 	core, custom := namespaces(t)
-	return dbmigrate.UpWithReport(context.Background(), conn, core, custom)
+	return upgradeAcrossBoots(t, conn, core, custom)
 }
 
 // ledger reads both tracking tables as namespace/version → digest.
@@ -188,6 +188,7 @@ func declaredIn(t *testing.T, nss []dbmigrate.Namespace) int {
 }
 
 func TestAnOldHeadDatabaseUpgradesToTheFreshSchema(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	fresh := freshCatalog(t, conn)
@@ -204,7 +205,7 @@ func TestAnOldHeadDatabaseUpgradesToTheFreshSchema(t *testing.T) {
 	atHeadLike(t, conn, fresh)
 
 	again, err := upgrade(t, conn)
-	if err != nil || again != (dbmigrate.UpReport{}) {
+	if err != nil || !nothingDone(again) {
 		t.Fatalf("a second upgrade = %+v, %v; want nothing to do", again, err)
 	}
 
@@ -221,6 +222,7 @@ func TestAnOldHeadDatabaseUpgradesToTheFreshSchema(t *testing.T) {
 // The old database stopped halfway through the renumbered block: some old
 // versions are applied, the rest of the block is still to run.
 func TestAPartlyMigratedOldHeadUpgradesToTheFreshSchema(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	fresh := freshCatalog(t, conn)
@@ -241,6 +243,7 @@ func TestAPartlyMigratedOldHeadUpgradesToTheFreshSchema(t *testing.T) {
 // or an earlier binary could leave them. The rest still move, and a second
 // run changes nothing.
 func TestAHalfReconciledLedgerFinishesAndStaysFinished(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	fresh := freshCatalog(t, conn)
@@ -273,7 +276,7 @@ func TestAHalfReconciledLedgerFinishesAndStaysFinished(t *testing.T) {
 	}
 	atHeadLike(t, conn, fresh)
 	again, err := upgrade(t, conn)
-	if err != nil || again != (dbmigrate.UpReport{}) {
+	if err != nil || !nothingDone(again) {
 		t.Fatalf("a second upgrade = %+v, %v; want nothing to do", again, err)
 	}
 }
@@ -281,6 +284,7 @@ func TestAHalfReconciledLedgerFinishesAndStaysFinished(t *testing.T) {
 // Each refusal is an old row the renumber cannot be proved from. Up must
 // stop before it moves any row or applies any migration.
 func TestAnUnprovableOldRowStopsTheUpgradeBeforeAnyChange(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	old := oldHead(t)
@@ -331,7 +335,7 @@ func TestAnUnprovableOldRowStopsTheUpgradeBeforeAnyChange(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), tc.expects) || !strings.Contains(err.Error(), pair.Old+"_"+pair.Name) {
 				t.Fatalf("upgrade = %+v, %v; want a refusal naming %s_%s and %q", report, err, pair.Old, pair.Name, tc.expects)
 			}
-			if report != (dbmigrate.UpReport{}) {
+			if !nothingDone(report) {
 				t.Errorf("the refused upgrade reported %+v, want nothing done", report)
 			}
 			if !maps.Equal(ledger(t, conn), corrupted) {
@@ -348,6 +352,7 @@ func TestAnUnprovableOldRowStopsTheUpgradeBeforeAnyChange(t *testing.T) {
 // repair writes. So the repair changes nothing there, and a later change to the
 // meeting rule cannot leave it writing a stale body unnoticed.
 func TestTheActivityClockRepairWritesTheBodiesAFreshDatabaseHas(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	repair, _ := repairAndPrior(t)

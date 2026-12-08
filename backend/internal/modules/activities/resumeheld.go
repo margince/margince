@@ -83,6 +83,13 @@ func (s *Store) prepareHeld(
 func (s *Store) ResumeHeldSend(
 	ctx context.Context, id ids.UUID, gate ConsentGate, stager DeliveryStager,
 ) (crmcontracts.Activity, error) {
+	read, found, err := s.readHeldForResume(ctx, id)
+	if err != nil {
+		return crmcontracts.Activity{}, err
+	}
+	if found && read.Version == payloadVersionChannel {
+		return s.resumeHeldChannel(ctx, id, read, gate, stager)
+	}
 	held, prepared, err := s.prepareHeld(ctx, id, gate, stager)
 	if err != nil {
 		return crmcontracts.Activity{}, err

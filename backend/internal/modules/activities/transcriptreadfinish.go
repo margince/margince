@@ -128,12 +128,18 @@ func readLineCount(count int) *int {
 // their order; a repeated id keeps its first place, and the list kept is
 // returned. A reading finishes once, under the row lock its UPDATE took.
 //
-// The list is stored twice, as proposal_ids and as keyed rows. This is the one
-// runtime writer of both, so the two agree for every reading it finishes.
+// Until a migration drops it, proposal_ids is what the read proposals data
+// task copies into the keyed rows, so it is kept equal to them.
 func storeTranscriptReadProposals(ctx context.Context, tx pgx.Tx, readID ids.UUID, proposals []ids.UUID) ([]ids.UUID, error) {
 	kept := storekit.FirstOccurrences(proposals)
-	if _, err := tx.Exec(ctx, `UPDATE transcript_read SET proposal_ids = $2 WHERE id = $1`, readID, kept); err != nil {
-		return nil, fmt.Errorf("store the transcript read's proposal list: %w", err)
+	legacy, err := storekit.ColumnPresent(ctx, tx, "transcript_read", "proposal_ids")
+	if err != nil {
+		return nil, err
+	}
+	if legacy {
+		if _, err := tx.Exec(ctx, `UPDATE transcript_read SET proposal_ids = $2 WHERE id = $1`, readID, kept); err != nil {
+			return nil, fmt.Errorf("store the transcript read's proposal list: %w", err)
+		}
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO transcript_read_proposal (transcript_read_id, approval_id, position)
 		SELECT $1, staged.approval_id, staged.n FROM unnest($2::uuid[]) WITH ORDINALITY AS staged(approval_id, n)`,

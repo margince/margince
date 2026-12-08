@@ -24,6 +24,7 @@ type WordingCorrectionContext struct {
 	Version                                 int64
 	Subject, Body, HTMLBody, WordingDigest  string
 	ReasonCode, Explanation, WarningVersion string
+	ChannelReply                            bool
 }
 
 func wordingCorrectionForReviewTx(ctx context.Context, tx pgx.Tx, review ids.UUID) (WordingCorrectionContext, bool, error) {
@@ -52,6 +53,6 @@ func wordingCorrectionForReviewTx(ctx context.Context, tx pgx.Tx, review ids.UUI
 		InstructionID: inst.ID, Version: message.Version,
 		Subject: message.Subject, Body: message.Body, HTMLBody: message.HTMLBody,
 		WordingDigest: hex.EncodeToString(message.Wording[:]), ReasonCode: inst.Reason,
-		Explanation: inst.Explanation, WarningVersion: inst.Warning,
+		Explanation: inst.Explanation, WarningVersion: inst.Warning, ChannelReply: message.ChannelReply,
 	}, true, nil
 }

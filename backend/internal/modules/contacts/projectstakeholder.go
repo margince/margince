@@ -174,7 +174,9 @@ func (s *Store) RemoveProjectStakeholder(ctx context.Context, projectID ids.Proj
 	var edgeID ids.UUID
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// The visibility of the edge itself is re-checked by
-		// ArchiveRelationship; this read only resolves which edge is meant.
+		// ArchiveRelationship; this read only resolves which edge is meant. A
+		// contact already detached resolves to its archived edge, whose second
+		// archive writes nothing.
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
 		kindPos, projectPos, contactPos := arg(ProjectStakeholderKind), arg(projectID), arg(contactID)
@@ -184,11 +186,12 @@ func (s *Store) RemoveProjectStakeholder(ctx context.Context, projectID ids.Proj
 		}
 		sql := storekit.SQLf(`
 			SELECT r.id FROM relationship r
-			WHERE r.kind = $%d AND r.project_id = $%d AND r.contact_id = $%d AND r.archived_at IS NULL`,
+			WHERE r.kind = $%d AND r.project_id = $%d AND r.contact_id = $%d`,
 			kindPos, projectPos, contactPos)
 		if scope != "" {
 			sql += " AND " + scope
 		}
+		sql += " ORDER BY r.archived_at DESC NULLS FIRST LIMIT 1"
 		if err := tx.QueryRow(ctx, sql, args...).Scan(&edgeID); errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
 		} else if err != nil {

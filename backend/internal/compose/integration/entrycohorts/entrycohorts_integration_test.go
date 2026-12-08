@@ -143,6 +143,7 @@ func (d dealsOf) win(deal ids.DealID) {
 // Every way a deal can leave and re-enter a loss is counted once per loss, under
 // its own reason. A loss that was explicitly reversed is no loss at all.
 func TestEveryLossIsOneEventWhateverHappenedToTheDealAfterwards(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	d := newDeals(t, e)
 	rep := readerOf(e)
@@ -207,6 +208,7 @@ func TestEveryLossIsOneEventWhateverHappenedToTheDealAfterwards(t *testing.T) {
 // Each loss falls in the period it happened in, not the period of the deal's
 // final close.
 func TestLossesFallInTheirOwnPeriodsNotTheFinalCloses(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	d := newDeals(t, e)
 	deal := d.create(e.Rep1)
@@ -332,6 +334,7 @@ func countsOf(point crmcontracts.ReportingPoint) map[string]int64 {
 // the leads linked to a deal. Evidence opens the members a count names, and an
 // origin whose key extends another's is a source of its own.
 func TestTheEntryCohortReadsAsCompaniesAndAsSources(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	w := seedCohort(t, e)
 	reader := readerOf(e)
@@ -386,6 +389,7 @@ func TestTheEntryCohortReadsAsCompaniesAndAsSources(t *testing.T) {
 // does not move it to another source. A lead whose arrival origin was never
 // recorded counts under the origin it has now.
 func TestASourceKeepsTheLeadsThatArrivedFromIt(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	w := seedCohort(t, e)
 	website := "website"
@@ -416,6 +420,7 @@ func TestASourceKeepsTheLeadsThatArrivedFromIt(t *testing.T) {
 // A lead that arrived without an origin counts under no source, even after an
 // origin is set on it later. A later origin is not where it came from.
 func TestALeadThatArrivedWithoutAnOriginStaysWithoutOne(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	w := seedCohort(t, e)
 	_, store := leadsOf(t, e, clocktest.Now(t))
@@ -445,6 +450,7 @@ func TestALeadThatArrivedWithoutAnOriginStaysWithoutOne(t *testing.T) {
 // A scheduled edition freezes both new cards. An admin reads them back whole.
 // A rep without company read gets the edition with the company card withheld.
 func TestAnEditionWithTheEntryCohortCardsReadsBack(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	w := seedCohort(t, e)
 	admin := readerOf(e)
@@ -521,6 +527,7 @@ func (w cohortWorld) publish(admin context.Context, t *testing.T) ids.UUID {
 // The company card is derived from leads. A reader who may read companies but
 // not leads gets it withheld, on a frozen edition and on a live evaluation.
 func TestTheCompanyCardIsWithheldFromAReaderWhoMayNotReadItsLeads(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	w := seedCohort(t, e)
 	admin := readerOf(e)

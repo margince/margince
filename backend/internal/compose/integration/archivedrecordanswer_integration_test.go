@@ -7,11 +7,12 @@ package integration
 
 // Every archived kind answers the same way. A second archive is a no-op: the
 // first status, no audit or event row, even with the first If-Match. An edit is
-// 409 record_archived, whose details say whether the kind has a restore. A
-// caller who may not change the record gets 403, or 404 if it is hidden.
+// 409 record_archived, whose details say whether the kind has a restore, and so
+// is an archive under an archived parent. A caller who may not change the
+// record gets 403, or 404 if it is hidden.
 //
-// The kinds are the archive operations of crm.yaml, so a new one fails here
-// until it has a fixture.
+// Every delete in crm.yaml states x-archives, so a new archive fails here until
+// it has a fixture.
 
 import (
 	"bytes"
@@ -38,6 +39,26 @@ var editableWhileArchived = gatekit.Waive(map[string]string{
 	"archiveTag": "a live tag may hold an archived tag's name, so an admin renames the archived one before a restore",
 })
 
+// editStartsAgain names the archive operations whose path names the record's
+// current part. The method beside it makes a new part or finds none, so it does
+// not edit the archived row.
+var editStartsAgain = gatekit.Waive(map[string]string{
+	"endPartnerProgram":           "a put on an ended program starts the program again, as it promotes any company",
+	"unlinkFinanceSourceCustomer": "a put links the customer again with a new link row",
+	"unlinkChannel":               "the path names the record's live link: after the unlink the record has none, so a verbosity change is 404 and a link post makes a new one",
+})
+
+// archivesProvedInTheirPackage names the archive operations whose record needs
+// a fake provider this app does not run, and the test that proves the rule.
+var archivesProvedInTheirPackage = gatekit.Waive(map[string]string{
+	"disconnectChannel":                    "a connection needs the fake bot API of package channels; TestASecondDisconnectWritesNothing there proves the repeat",
+	"disconnectTelegramBusinessConnection": "a business connection needs the fake Telegram API of package channels; TestASecondDisconnectWritesNothing there proves the repeat",
+	"disconnectWhatsAppConnection":         "a WhatsApp number needs the fake Graph API of package channels; TestASecondDisconnectWritesNothing there proves the repeat",
+	"disconnectZaloOAConnection":           "a Zalo account needs the fake Zalo API of package channels; TestASecondDisconnectWritesNothing there proves the repeat",
+	"unlinkChannel":                        "a link needs the fake Dispact API of package channels; TestASecondUnlinkWritesNothing there proves the repeat",
+	"unlinkFinanceSourceCustomer":          "a link needs an accounting source this app does not compose; TestLinkingMovesACustomerAndUnlinkingTakesItOff in modules/finance proves the repeat",
+})
+
 // archiveDoor is one archive operation, and the edit of the same record.
 type archiveDoor struct {
 	method, path       string
@@ -48,7 +69,13 @@ type archiveDoor struct {
 	editConflict bool
 	// restoreDoor is whether the record has a restore operation of its own.
 	restoreDoor bool
+	// parent is the archive operation of the record above this one in the
+	// path, or "" when the path names no archivable parent.
+	parent string
 }
+
+// archivesMark is the delete operation's statement whether it archives.
+const archivesMark = "x-archives"
 
 // archivedSubject is one record a fixture made, ready to archive.
 type archivedSubject struct {
@@ -59,20 +86,19 @@ type archivedSubject struct {
 	editHeaders map[string]string
 }
 
-// archiveDoorsOf reads every operation that archives a record: the operations
-// named archive*, and a DELETE whose summary says it archives. The record's
-// own path is the archive's, or the one above a POST …/archive.
+// archiveDoorsOf reads every operation that archives a record: a delete
+// marked x-archives, and any other operation named archive*. The record's own
+// path is the archive's, or the one above a POST …/archive.
 func archiveDoorsOf(t *testing.T) map[string]archiveDoor {
 	t.Helper()
-	doc, err := openapi3.NewLoader().LoadFromFile("../../../api/crm.yaml")
-	if err != nil {
-		t.Fatalf("loading api/crm.yaml: %v", err)
-	}
+	doc := loadContract(t)
 	doors := map[string]archiveDoor{}
 	for path, item := range doc.Paths.Map() {
 		for method, op := range item.Operations() {
-			archives := strings.HasPrefix(op.OperationID, "archive") ||
-				(method == http.MethodDelete && strings.HasPrefix(op.Summary, "Archive"))
+			archives, _ := op.Extensions[archivesMark].(bool)
+			if method != http.MethodDelete {
+				archives = strings.HasPrefix(op.OperationID, "archive")
+			}
 			if !archives {
 				continue
 			}
@@ -86,7 +112,40 @@ func archiveDoorsOf(t *testing.T) map[string]archiveDoor {
 			}
 		}
 	}
+	for op, door := range doors {
+		door.parent = parentDoorOf(door.record, doors)
+		doors[op] = door
+	}
 	return doors
+}
+
+// parentDoorOf is the archive whose record path is the longest one above record.
+func parentDoorOf(record string, doors map[string]archiveDoor) string {
+	parent, longest := "", 0
+	for op, door := range doors {
+		if strings.HasPrefix(record, door.record+"/") && len(door.record) > longest {
+			parent, longest = op, len(door.record)
+		}
+	}
+	return parent
+}
+
+// unmarkedDeletesOf names the deletes that do not state x-archives as a
+// boolean, and the ones named archive* that state false.
+func unmarkedDeletesOf(t *testing.T) []string {
+	t.Helper()
+	var unmarked []string
+	for path, item := range loadContract(t).Paths.Map() {
+		if item.Delete == nil {
+			continue
+		}
+		archives, stated := item.Delete.Extensions[archivesMark].(bool)
+		if !stated || (!archives && strings.HasPrefix(item.Delete.OperationID, "archive")) {
+			unmarked = append(unmarked, "DELETE "+path)
+		}
+	}
+	slices.Sort(unmarked)
+	return unmarked
 }
 
 func okStatusOf(t *testing.T, op *openapi3.Operation) int {
@@ -128,9 +187,13 @@ func editMethodOf(item *openapi3.PathItem) string {
 }
 
 func TestEveryArchiveOperationHasAFixture(t *testing.T) {
+	t.Parallel()
+	for _, op := range unmarkedDeletesOf(t) {
+		t.Errorf("%s states no %s: true or false, or names itself archive* and states false", op, archivesMark)
+	}
 	doors := archiveDoorsOf(t)
 	for op := range doors {
-		if _, ok := archiveFixtures[op]; !ok {
+		if _, ok := archiveFixtures[op]; !ok && !archivesProvedInTheirPackage.Waived(t, op) {
 			t.Errorf("%s archives a record and has no fixture in archiveFixtures", op)
 		}
 	}
@@ -143,14 +206,20 @@ func TestEveryArchiveOperationHasAFixture(t *testing.T) {
 		if door.editMethod == "" {
 			continue
 		}
-		if !editableWhileArchived.Waived(t, op) && !door.editConflict {
+		if editStartsAgain.Waived(t, op) || editableWhileArchived.Waived(t, op) {
+			continue
+		}
+		if !door.editConflict {
 			t.Errorf("the edit beside %s declares no 409, which it answers once the record is archived", op)
 		}
 	}
 	editableWhileArchived.AssertAllMatched(t)
+	editStartsAgain.AssertAllMatched(t)
+	archivesProvedInTheirPackage.AssertAllMatched(t)
 }
 
 func TestEveryArchivedRecordAnswersTheSameWay(t *testing.T) {
+	t.Parallel()
 	doors := archiveDoorsOf(t)
 	e := archivingApp(t)
 	reader := readOnlySeat(t, e)
@@ -183,9 +252,12 @@ func TestEveryArchivedRecordAnswersTheSameWay(t *testing.T) {
 			if after := tracesOf(t, e, subject.record); after != before {
 				t.Errorf("second archive wrote audit or event rows: %d → %d", before, after)
 			}
-			if door.editMethod != "" {
+			if door.editMethod != "" && !slices.Contains(editStartsAgain.Subjects(), op) {
 				restorable := door.restoreDoor || auth.RestoredByUndo(archivedKindOf(t, e, subject.record))
 				assertEditAnswer(t, e, op, door, "/v1"+fillPath(door.record, subject.params), subject, restorable)
+			}
+			if door.parent != "" {
+				assertArchivedParentAnswer(t, e, doors, door, fixture(t, e))
 			}
 		})
 	}
@@ -257,7 +329,45 @@ func archivedKindOf(t *testing.T, e *apptest.AppEnv, record string) string {
 	return kind
 }
 
+// assertArchivedParentAnswer archives the parent of a fresh subject, then
+// archives the subject under it.
+func assertArchivedParentAnswer(t *testing.T, e *apptest.AppEnv, doors map[string]archiveDoor, door archiveDoor, subject archivedSubject) {
+	t.Helper()
+	parent := doors[door.parent]
+	headers := map[string]string{}
+	if parent.ifMatch {
+		headers["If-Match"] = strconv.FormatInt(versionAt(t, e, "/v1"+fillPath(parent.record, subject.params)), 10)
+	}
+	if status := e.Call(t, parent.method, "/v1"+fillPath(parent.path, subject.params), nil, headers, nil); status != parent.okStatus {
+		t.Fatalf("archiving the parent with %s → %d, want %d", door.parent, status, parent.okStatus)
+	}
+	headers = map[string]string{}
+	if door.ifMatch {
+		headers["If-Match"] = strconv.FormatInt(subject.version, 10)
+	}
+	var problem struct {
+		Code string `json:"code"`
+	}
+	status := e.Call(t, door.method, "/v1"+fillPath(door.path, subject.params), nil, headers, &problem)
+	if status != http.StatusConflict || problem.Code != "record_archived" {
+		t.Errorf("archive under an archived parent → %d %q, want 409 record_archived", status, problem.Code)
+	}
+}
+
+// versionAt reads the version a record answers at its own path.
+func versionAt(t *testing.T, e *apptest.AppEnv, path string) int64 {
+	t.Helper()
+	var record struct {
+		Version int64 `json:"version"`
+	}
+	if status := e.Call(t, "GET", path, nil, nil, &record); status != http.StatusOK {
+		t.Fatalf("reading %s → %d", path, status)
+	}
+	return record.Version
+}
+
 func TestAnArchivedRecordTheCallerCannotSeeIsNotFound(t *testing.T) {
+	t.Parallel()
 	e := archivingApp(t)
 	contact := madeContact(t, e).ID
 	mustCall(t, e, "PATCH", "/v1/contacts/"+contact, AnyMap{"visibility": "owner"}, http.StatusOK, nil)
@@ -287,6 +397,7 @@ func TestAnArchivedRecordTheCallerCannotSeeIsNotFound(t *testing.T) {
 // Once the record is archived, the holder's edit still answers that 403, and
 // only a caller who could change the record learns it is archived.
 func TestAReadShareHolderIsRefusedAnArchivedRecordAsALiveOne(t *testing.T) {
+	t.Parallel()
 	e := archivingApp(t)
 	var role struct {
 		Key string `json:"key"`

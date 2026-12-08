@@ -128,10 +128,12 @@ type SiteReadContact struct {
 }
 
 // siteReadColumns is the ONE column list every dossier read scans —
-// scanSiteRead pairs with it positionally. It reads proposal_ids, complete for
-// every read, until core/1795796173_read_proposals_keyed fills site_read_proposal.
-const siteReadColumns = `id, company_id, target_kind, seed_url, status, status_code, status_detail, next_attempt_at, pages, skipped,
-	stopped_reason, fact_count, proposal_ids, requested_by, profile_fields, facts, contacts, legal_entities, warnings,
+// scanSiteRead pairs with it positionally. A statement using it names the table
+// site_read without an alias, which the proposal list's subquery reads.
+var siteReadColumns = `id, company_id, target_kind, seed_url, status, status_code, status_detail, next_attempt_at, pages, skipped,
+	stopped_reason, fact_count, ` +
+	storekit.KeyedUUIDListSQL("site_read", "proposal_ids", "site_read_proposal", "site_read_id", "approval_id") +
+	`, requested_by, profile_fields, facts, contacts, legal_entities, warnings,
 	draft_version, proposal_hash, phase, pages_read, logo_object_key, logo_icon_object_key, attempt, attempt_at,
 	created_at, updated_at, started_at, finished_at, confirmed_at`
 

@@ -98,6 +98,10 @@ func wireReview(review Review) crmcontracts.CommunicationReview {
 			WordingDigest: correction.WordingDigest, ReasonCode: correction.ReasonCode,
 			Explanation: correction.Explanation, WarningVersion: correction.WarningVersion,
 		}
+		if correction.ChannelReply {
+			channel := true
+			out.WordingCorrection.ChannelReply = &channel
+		}
 	}
 	return out
 }

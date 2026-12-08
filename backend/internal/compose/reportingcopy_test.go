@@ -9,12 +9,12 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/reporting"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
 func TestFrozenReportingKeepsItsExplanationLanguage(t *testing.T) {
-	langcopytest.Census(t, reportingWords)
-	langcopytest.Census(t, reportingForecastLabels)
+	langcopytest.Census(t, map[string]langcopy.Phrase{"nothingSlipsSummary": nothingSlipsSummary})
 	for _, language := range []string{"", "en", "de", "vi"} {
 		frame := crmcontracts.ReportingContext{Timezone: "UTC"}
 		if language != "" {

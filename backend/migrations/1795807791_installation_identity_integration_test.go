@@ -40,6 +40,7 @@ func migrateToBeforeInstallationIdentity(t *testing.T) (context.Context, *pgx.Co
 // It also keeps the first company's creation time and the archived count.
 // A rollback removes only those copies.
 func TestInstallationIdentityMovesIntoInstallationState(t *testing.T) {
+	t.Parallel()
 	ctx, conn, through := migrateToBeforeInstallationIdentity(t)
 	for _, seed := range []string{
 		`INSERT INTO workspace (id, created_at, archived_at) VALUES
@@ -77,6 +78,7 @@ func TestInstallationIdentityMovesIntoInstallationState(t *testing.T) {
 // An installation with no company yet writes nothing, and a second run of the
 // same statements changes nothing.
 func TestInstallationIdentityOnAnEmptyInstallationWritesNothing(t *testing.T) {
+	t.Parallel()
 	ctx, conn, through := migrateToBeforeInstallationIdentity(t)
 	if _, err := dbmigrate.Up(ctx, conn, through); err != nil {
 		t.Fatalf("migrating up: %v", err)
@@ -89,6 +91,7 @@ func TestInstallationIdentityOnAnEmptyInstallationWritesNothing(t *testing.T) {
 // Two live companies cannot run today, so the upgrade stops instead of
 // choosing whose stored keys survive.
 func TestInstallationIdentityRefusesTwoLiveCompanies(t *testing.T) {
+	t.Parallel()
 	ctx, conn, through := migrateToBeforeInstallationIdentity(t)
 	if _, err := conn.Exec(ctx, `INSERT INTO workspace (id) VALUES
 		('00000000-0000-7000-8000-000000000001'), ('00000000-0000-7000-8000-000000000002')`); err != nil {

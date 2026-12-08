@@ -24,6 +24,7 @@ import (
 )
 
 func TestOrdinaryEditsPublishTheSourceTheTriggerStored(t *testing.T) {
+	t.Parallel()
 	for _, table := range []string{"contact", "company", "deal", "offer", "project", "lead"} {
 		t.Run(table, func(t *testing.T) {
 			o := seedOlder(t)
@@ -108,6 +109,7 @@ func assertStoredSourcePublished(t *testing.T, e *integration.Env, ctx context.C
 }
 
 func TestAnActivityClockPublishesTheContactsTriggeredSourceChange(t *testing.T) {
+	t.Parallel()
 	o := seedOlder(t)
 	contact := olderParty(t, o.owner, "contact", "gmail:clock-41", nil)
 	ctx := o.e.Admin()
@@ -119,6 +121,7 @@ func TestAnActivityClockPublishesTheContactsTriggeredSourceChange(t *testing.T) 
 }
 
 func TestARolledBackEditKeepsTheLegacySourceAndWritesNoSourceEvent(t *testing.T) {
+	t.Parallel()
 	o := seedOlder(t)
 	company := olderParty(t, o.owner, "company", "coldstart", nil)
 	abort := errors.New("abort the edit")
@@ -145,6 +148,7 @@ func TestARolledBackEditKeepsTheLegacySourceAndWritesNoSourceEvent(t *testing.T)
 }
 
 func TestABeforeCommitFailureRollsBackTheSourceAuditAndEvent(t *testing.T) {
+	t.Parallel()
 	o := seedOlder(t)
 	company := olderParty(t, o.owner, "company", "coldstart", nil)
 	abort := errors.New("cannot finish the edit")

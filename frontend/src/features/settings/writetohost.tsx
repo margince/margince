@@ -3,8 +3,6 @@
 
 import { type ReactNode, Suspense, useCallback, useState } from "react";
 import { lazy } from "../../i18n/lazy";
-import { useMailboxConnected } from "../../lib/connectors";
-import { useFirstScreenSettled } from "../../lib/journeymarks";
 import { WriteToProvider, type WriteToTarget } from "../../lib/writeto";
 
 // Both of the composer's chunks in one load, so the window's does not start
@@ -20,9 +18,9 @@ const ComposeModal = lazy(async () => ({
 }));
 
 /**
- * The shell's composer for an address pressed anywhere under it. It opens the
- * mail drawer while the reader has a mailbox to send from, and offers nothing
- * otherwise.
+ * The shell's composer for an address pressed anywhere under it. It opens
+ * even when the reader has no mailbox to send from. The composer then says so
+ * itself, links to Connections and holds Send.
  */
 export function WriteToHost({ children }: Readonly<{ children: ReactNode }>) {
   // The target outlives the close, so the composer can animate out. `seq`
@@ -31,15 +29,12 @@ export function WriteToHost({ children }: Readonly<{ children: ReactNode }>) {
     (WriteToTarget & Readonly<{ seq: number }>) | null
   >(null);
   const [writing, setWriting] = useState(false);
-  // No address can be pressed before the first screen draws, so the read
-  // waits for it instead of competing with Home's day.
-  const connected = useMailboxConnected(useFirstScreenSettled());
   const writeTo = useCallback((next: WriteToTarget) => {
     setTarget((prior) => ({ ...next, seq: (prior?.seq ?? 0) + 1 }));
     setWriting(true);
   }, []);
   return (
-    <WriteToProvider writeTo={connected ? writeTo : null}>
+    <WriteToProvider writeTo={writeTo}>
       {children}
       {target !== null && (
         // Keyed by the record and the open: text written for one record must

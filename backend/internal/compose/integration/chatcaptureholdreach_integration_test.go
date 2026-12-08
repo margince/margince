@@ -66,6 +66,7 @@ func (h heldChat) fileUnread(t *testing.T, attachment ids.UUID) {
 }
 
 func TestAnAgentOnAPassportCannotReachItsUsersHeldScreenshot(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	held := h.upload(h.e.Admin(), t, "true")
 	reading := h.startReading(t, held)
@@ -91,6 +92,7 @@ func TestAnAgentOnAPassportCannotReachItsUsersHeldScreenshot(t *testing.T) {
 }
 
 func TestAHeldScreenshotCannotBeSentOrHeldWithoutTheRightToLogAMessage(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	held := h.upload(h.e.Admin(), t, "true")
 	if _, err := h.store.PreviewSendAttachments(h.e.Admin(), []ids.UUID{held}); !errors.Is(err, apperrors.ErrNotFound) {
@@ -110,6 +112,7 @@ func TestAHeldScreenshotCannotBeSentOrHeldWithoutTheRightToLogAMessage(t *testin
 }
 
 func TestAMergePreviewListsNoHeldScreenshot(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	held := h.upload(h.e.Admin(), t, "true")
 	document := h.upload(h.e.Admin(), t, "false")
@@ -130,6 +133,7 @@ func TestAMergePreviewListsNoHeldScreenshot(t *testing.T) {
 }
 
 func TestAColleaguesExportCarriesNoHeldScreenshot(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	f := e.seedExportFixture(t)
 	e.SeedID(t, `INSERT INTO attachment (id, entity_type, entity_id, filename, storage_key, source, captured_by, archived_at)
@@ -154,6 +158,7 @@ func TestAColleaguesExportCarriesNoHeldScreenshot(t *testing.T) {
 // export lists them, and the erasure deletes them and queues their bytes. A
 // lead never promoted that carries the contact's address is a twin as well.
 func TestALeadTwinsFilesAreExportedAndErasedWithTheContact(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	const address = "lena.hoffmann@example.test"
 	if _, err := h.e.Contacts.UpdateContact(h.e.Admin(), ids.From[ids.ContactKind](h.contact), contacts.UpdateContactInput{
@@ -204,6 +209,7 @@ func TestALeadTwinsFilesAreExportedAndErasedWithTheContact(t *testing.T) {
 // expiry pass reads its own clock, takes at most its batch, and leaves a filed
 // screenshot alone however old.
 func TestFilingAnnouncesTheFileAndTheExpiryPassSparesIt(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	filed := h.upload(h.e.Admin(), t, "true")
 	h.fileUnread(t, filed)

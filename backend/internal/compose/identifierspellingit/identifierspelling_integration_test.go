@@ -47,6 +47,7 @@ func storedEmails(t *testing.T, e *apptest.AppEnv, id string) []string {
 }
 
 func TestAnAddressTypedWithAHiddenCharacterAndAnAccentIsTheSameAddress(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	apptest.BootstrapWorkspaceSession(t, e, "Spelling", "admin@spelling.test", "Admin")
 	const composed = "jos\u00e9@buyer.test"
@@ -61,6 +62,7 @@ func TestAnAddressTypedWithAHiddenCharacterAndAnAccentIsTheSameAddress(t *testin
 }
 
 func TestANameThatReversesItsOrderIsRefused(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	apptest.BootstrapWorkspaceSession(t, e, "Names", "admin@names.test", "Admin")
 	var refusal map[string]any

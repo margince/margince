@@ -26,6 +26,7 @@ import (
 )
 
 func TestBothPagesRankTwoPromisesTheSameWay(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	contact := e.SeedContact(t, "Beide Kunde", nil)
 	company := employContactAtNewAccount(t, e, contact)

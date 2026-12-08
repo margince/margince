@@ -67,7 +67,7 @@ func TestBackfillWalksAndCountsExactlyThePickedFolders(t *testing.T) {
 	if _, err := c.EstimateBackfill(ctx, authBytes(t), time.Time{}); err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
-	if want := []string{folderSent, folderInbox, "f-acme"}; !slices.Equal(api.estimateFolders, want) {
+	if want := []string{"folder-sent", "folder-inbox", "f-acme"}; !slices.Equal(api.estimateFolders, want) {
 		t.Errorf("counted %v, want %v", api.estimateFolders, want)
 	}
 	sink := &recordingSink{}

@@ -25,7 +25,7 @@
 // not a method on it.
 //
 // It also holds the fixtures more than one suite package needs, such as
-// InWorkspace, EarlyPool, PassportBearer, AppDSN and the seeded-pipeline
+// InWorkspace, EarlyPool, PassportBearer and the seeded-pipeline
 // scenario in pipeline.go. They are here for a structural reason and not because
 // the package is a dumping ground. There are two such reasons:
 //
@@ -34,8 +34,8 @@
 //     integration's _test.go files at all. So this is the only place two suite
 //     packages can both see it.
 //   - A fixture THIS package also calls belongs here even when it touches no
-//     AppEnv — AppDSN is the case, because EarlyPool needs it and nothing here
-//     can import integration. Kept over there it would simply be copied back.
+//     AppEnv, because nothing here can import integration. Kept over there it
+//     would simply be copied back.
 //
 // A fixture only ONE suite uses stays with that suite.
 package apptest

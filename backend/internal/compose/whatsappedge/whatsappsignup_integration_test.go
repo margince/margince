@@ -14,7 +14,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -59,8 +61,8 @@ func (e *env) liveWhatsApp(t *testing.T) int {
 	return e.count(t, `SELECT count(*) FROM channel_connection WHERE provider = 'whatsapp' AND archived_at IS NULL`)
 }
 
-// sealedPIN reads the registration PIN sealed with a connection's webhook secrets.
-func (e *env) sealedPIN(t *testing.T, id ids.UUID) string {
+// sealedKeys reads the names of the secrets sealed with a connection's webhook secrets.
+func (e *env) sealedKeys(t *testing.T, id ids.UUID) []string {
 	t.Helper()
 	var ref string
 	if err := e.owner.QueryRow(context.Background(), `SELECT events_credential_ref FROM channel_connection WHERE id = $1`, id).Scan(&ref); err != nil {
@@ -70,16 +72,15 @@ func (e *env) sealedPIN(t *testing.T, id ids.UUID) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var secrets struct {
-		PIN string `json:"registration_pin"`
-	}
+	var secrets map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &secrets); err != nil {
 		t.Fatal(err)
 	}
-	return secrets.PIN
+	return slices.Sorted(maps.Keys(secrets))
 }
 
 func TestEmbeddedSignupConnectsSubscribesToThisInstallationAndRegisters(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withSignup(t, e)
 
@@ -100,8 +101,11 @@ func TestEmbeddedSignupConnectsSubscribesToThisInstallationAndRegisters(t *testi
 		t.Errorf("the subscription sends w1's events to %+v, want this installation's address with the number's verify token", hook)
 	}
 	pin, registered := graph.Registration("p2")
-	if !registered || len(pin) != 6 || strings.Trim(pin, "0123456789") != "" || e.sealedPIN(t, conn.ID) != pin {
-		t.Errorf("registered %v with PIN %q, sealed %q; want six digits that match the sealed PIN", registered, pin, e.sealedPIN(t, conn.ID))
+	if !registered || len(pin) != 6 || strings.Trim(pin, "0123456789") != "" {
+		t.Errorf("registered %v with PIN %q, want six digits", registered, pin)
+	}
+	if sealed := e.sealedKeys(t, conn.ID); !slices.Equal(sealed, []string{"app_secret", "verify_token"}) {
+		t.Errorf("the connection seals %v, want only the app secret and the verify token, no registration PIN", sealed)
 	}
 	body := []byte(strings.Replace(string(batch(change("p2", msg("wamid.ES1", "hello")))), `"id":"waba"`, `"id":"w1"`, 1))
 	if rec := e.post(body, sign(signupApp.Secret, body)); rec.Code != http.StatusOK || e.rawRows(t) != 1 {
@@ -113,6 +117,7 @@ func TestEmbeddedSignupConnectsSubscribesToThisInstallationAndRegisters(t *testi
 }
 
 func TestASignupReachesOnlyTheAccountsItsBusinessGranted(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withSignup(t, e)
 	graph.Numbers["w2"] = []whatsapp.PhoneNumber{{ID: "q1", DisplayPhoneNumber: "+84 1"}}
@@ -140,6 +145,7 @@ func TestASignupReachesOnlyTheAccountsItsBusinessGranted(t *testing.T) {
 }
 
 func TestAFailedSignupStepLeavesNoLiveNumberAndTheRetryConnects(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		fail func(*whatsapptest.Graph)
@@ -184,7 +190,38 @@ func TestAFailedSignupStepLeavesNoLiveNumberAndTheRetryConnects(t *testing.T) {
 	}
 }
 
+// Two installations share one Meta app and one account. Meta keeps one
+// override per account, so the second installation's signup is refused and
+// the first keeps the account's events.
+func TestASignupForAnAccountAnotherInstallationReceivesIsRefused(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withSignup(t, e)
+	first := whatsapp.Webhook{CallbackURL: "https://other.example/v1/channel-events/whatsapp", VerifyToken: "other-token"}
+	graph.Subscribed["w1"] = []string{signupApp.ID}
+	graph.Overrides["w1"] = first
+	grant := e.signupGrant(t, "code-a")
+	picked := capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}
+
+	_, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook)
+	if got := setupCode(err); got != capture.SetupAccountReceivedElsewhere {
+		t.Fatalf("the second installation's signup got %v (code %q), want %q", err, got, capture.SetupAccountReceivedElsewhere)
+	}
+	if graph.Overrides["w1"] != first || graph.SubscribeCalls["w1"] != 0 {
+		t.Errorf("w1 sends its events to %+v after %d subscribe calls, want the first installation's address untouched", graph.Overrides["w1"], graph.SubscribeCalls["w1"])
+	}
+	if _, registered := graph.Registration("p1"); registered || e.whatsappRows(t) != 0 {
+		t.Errorf("a refused signup registered the number (%v) or wrote %d connections", registered, e.whatsappRows(t))
+	}
+
+	graph.Overrides["w1"] = whatsapp.Webhook{CallbackURL: signupWebhook, VerifyToken: "earlier-number"}
+	if _, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook); err != nil {
+		t.Errorf("a signup for an account this installation already receives got %v, want it connected", err)
+	}
+}
+
 func TestANumberDisconnectedAfterSignupConnectsAgainWithoutANewPIN(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withSignup(t, e)
 	grant := e.signupGrant(t, "code-a")
@@ -198,16 +235,16 @@ func TestANumberDisconnectedAfterSignupConnectsAgainWithoutANewPIN(t *testing.T)
 		t.Fatal(err)
 	}
 
-	again, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook)
-	if err != nil {
+	if _, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook); err != nil {
 		t.Fatalf("reconnecting a number registered by the first signup got %v, want it connected", err)
 	}
-	if now, _ := graph.Registration("p1"); now != pin || e.sealedPIN(t, again.ID) != "" {
-		t.Errorf("the reconnect registered PIN %q over %q and sealed %q; want the number left registered and no new PIN", now, pin, e.sealedPIN(t, again.ID))
+	if now, _ := graph.Registration("p1"); now != pin {
+		t.Errorf("the reconnect registered PIN %q over %q, want the number left registered", now, pin)
 	}
 }
 
 func TestACoexistenceSignupNeverRegistersTheNumber(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withSignup(t, e)
 	grant, err := e.store.ExchangeWhatsAppSignup(e.admin, signupApp, "code-a", "https://crm.example/callback", true)
@@ -227,6 +264,7 @@ func TestACoexistenceSignupNeverRegistersTheNumber(t *testing.T) {
 }
 
 func TestARepCannotRunASignup(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withSignup(t, e)
 	if _, err := e.store.ExchangeWhatsAppSignup(e.rep, signupApp, "code-a", "https://crm.example/callback", false); !errors.Is(err, apperrors.ErrPermissionDenied) {
@@ -249,6 +287,7 @@ func TestARepCannotRunASignup(t *testing.T) {
 // code is not spent and Meta is never asked to subscribe; listing numbers stores
 // nothing and still answers.
 func TestASignupWithoutACredentialStoreSpendsNoCodeAndSubscribesNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.store = capture.NewChannelStore(e.db, nil, telegram.NewAPI(nil, ""), nil)
 	graph := withSignup(t, e)

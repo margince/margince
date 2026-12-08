@@ -25,6 +25,7 @@ import (
 )
 
 func TestOutcomeDraftRechecksPrivateMessagesAndNeverFilesThem(t *testing.T) {
+	t.Parallel()
 	e := setupFlush(t)
 	e.exec(t, `UPDATE channel_connection SET provider='slack',address=NULL`)
 	e.exec(t, `UPDATE chat_link SET provider='slack',channel_slug='C_PRIVATE'`)

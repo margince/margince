@@ -18,6 +18,7 @@ import (
 )
 
 func TestAChatAccountReconnectNamingAnotherTeamNamesTheTeamThatReadsIt(t *testing.T) {
+	t.Parallel()
 	for _, network := range []struct {
 		name, route string
 		setup       func(t *testing.T) *telegramEnv

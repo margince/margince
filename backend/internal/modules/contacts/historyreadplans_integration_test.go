@@ -84,6 +84,7 @@ func (s historyScale) plan(ctx context.Context, tx pgx.Tx, mode string) error {
 }
 
 func TestHistoryReadsTakeTheirIndexPathOnASmallInstallation(t *testing.T) {
+	t.Parallel()
 	checkHistoryReads(t, historyScale{background: 2000, hot: 200, meetings: 500, channel: 500, small: true})
 }
 
@@ -252,6 +253,11 @@ func (e *dedupeEnv) seedHistoryReadBackground(ctx context.Context, t *testing.T,
 			return err
 		}); err != nil {
 			t.Fatal(err)
+		}
+		// A fresh database has no statistics, and the insert triggers would plan
+		// every later batch for an empty activity table.
+		if after == 0 {
+			analyzeAsOwner(t, "activity", "activity_participant", "capture_import")
 		}
 	}
 	for after := 0; after < background; after += historyBatch {

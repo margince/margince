@@ -60,7 +60,7 @@ var BaseLanguage = config.DefineStored(config.Spec[string]{
 // is worse than one that comes out in English, which is what those
 // installations get today anyway.
 func BaseLanguageOf(ctx context.Context, tx pgx.Tx) (string, error) {
-	return config.StoredValTx(ctx, tx, config.Bound(), BaseLanguage)
+	return config.StoredValTx(ctx, tx, config.Bound(ctx), BaseLanguage)
 }
 
 // BaseLanguageForPrompt resolves the base language for a caller that holds a
@@ -87,6 +87,9 @@ func BaseLanguageForPrompt(ctx context.Context, pool *pgxpool.Pool) string {
 	ctx, may := baseLanguageReader(ctx)
 	if !may {
 		return lang
+	}
+	if admitted, ok := admittedBaseLanguage(ctx); ok {
+		return admitted
 	}
 	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		resolved, err := BaseLanguageOf(ctx, tx)
@@ -160,4 +163,20 @@ func baseLanguageReader(ctx context.Context) (context.Context, bool) {
 		return ctx, false
 	}
 	return readCtx, true
+}
+
+type admittedBaseLanguageKey struct{}
+
+// withAdmittedBaseLanguage binds the base language the request's admission
+// read. It is as current as the session read, so it needs no invalidation.
+func withAdmittedBaseLanguage(ctx context.Context, lang string) context.Context {
+	if !textlang.Known(lang) {
+		return ctx
+	}
+	return context.WithValue(ctx, admittedBaseLanguageKey{}, lang)
+}
+
+func admittedBaseLanguage(ctx context.Context) (string, bool) {
+	lang, ok := ctx.Value(admittedBaseLanguageKey{}).(string)
+	return lang, ok
 }

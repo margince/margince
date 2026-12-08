@@ -40,6 +40,9 @@ type scheduledPayload struct {
 	// gate holds and a user later releases is still that bounce's one repeat.
 	// The release stamps it, so the bounce cannot be sent again beside it.
 	ResentFrom string `json:"resent_from,omitempty"`
+	// ChannelProvider is set on a held channel reply (payloadVersionChannel)
+	// and names the network it goes out on. A mail payload has none.
+	ChannelProvider string `json:"channel_provider,omitempty"`
 }
 
 // frozenEvidence is the evidence block as it sits on a scheduled row. Ids as

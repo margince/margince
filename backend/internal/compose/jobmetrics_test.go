@@ -17,7 +17,7 @@ import (
 // series is identified by its kind and queue alone.
 func TestJobMetricsCarryNoWorkspaceLabel(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "default", Kind: "a_pass", State: "available", Count: 2},
 		{Queue: "default", Kind: "a_pass", State: "discarded", Count: 1},
 	}}); err != nil {
@@ -44,7 +44,7 @@ func TestJobMetricsCarryNoWorkspaceLabel(t *testing.T) {
 // catch.
 func TestQueueDepthSumsEveryStateAJobCanBeWaitingIn(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "default", Kind: "k", State: "available", Count: 1},
 		{Queue: "default", Kind: "k", State: "scheduled", Count: 2},
 		{Queue: "default", Kind: "k", State: "retryable", Count: 4},
@@ -67,7 +67,7 @@ func TestQueueDepthSumsEveryStateAJobCanBeWaitingIn(t *testing.T) {
 // or which kind is actually running, needs the kind on the wire too.
 func TestQueueDepthAndRunningAreKeyedByKindToo(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "default", Kind: "site_deep_read", State: "available", Count: 3},
 		{Queue: "default", Kind: "geocode_lookup", State: "available", Count: 5},
 		{Queue: "default", Kind: "site_deep_read", State: "running", Count: 1},
@@ -93,7 +93,7 @@ func TestQueueDepthAndRunningAreKeyedByKindToo(t *testing.T) {
 // will never run" is a question about the kind, not the lane it sat in.
 func TestDiscardedAndCancelledAreReportedApartAndKeyedByKind(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "default", Kind: "retention", State: "discarded", Count: 3},
 		{Queue: "default", Kind: "retention", State: "cancelled", Count: 5},
 	}}); err != nil {
@@ -117,7 +117,7 @@ func TestDiscardedAndCancelledAreReportedApartAndKeyedByKind(t *testing.T) {
 // work visible, not invisible.
 func TestAStateTheRendererHasNeverHeardOfIsReportedRatherThanDropped(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "default", Kind: "k", State: "hibernating", Count: 7},
 	}}); err != nil {
 		t.Fatalf("writeJobMetrics: %v", err)
@@ -132,7 +132,7 @@ func TestAStateTheRendererHasNeverHeardOfIsReportedRatherThanDropped(t *testing.
 // read rather than the worst would make the number depend on row order.
 func TestTheOldestQueuedAgeIsTheWorstCaseAcrossTheQueuesKinds(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "default", Kind: "slow", State: "available", Count: 1, OldestRunnableAgeSeconds: new(900.0)},
 		{Queue: "default", Kind: "fast", State: "available", Count: 1, OldestRunnableAgeSeconds: new(5.0)},
 	}}); err != nil {
@@ -148,7 +148,7 @@ func TestTheOldestQueuedAgeIsTheWorstCaseAcrossTheQueuesKinds(t *testing.T) {
 // alert cannot compare them.
 func TestTheSweepPairIsRenderedPerFanOutKind(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Sweeps: []jobs.SweepPass{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Sweeps: []jobs.SweepPass{
 		{Kind: "privacy_retention_workspace", Passes: 42, Failed: 3},
 	}}); err != nil {
 		t.Fatalf("writeJobMetrics: %v", err)
@@ -170,7 +170,7 @@ func TestTheSweepPairIsRenderedPerFanOutKind(t *testing.T) {
 // it the two pairs are indistinguishable in a dashboard.
 func TestTheSweepUnitPairIsRenderedAtTheDeclaredGrain(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Units: []jobs.SweepUnit{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Units: []jobs.SweepUnit{
 		{Kind: "capture_sync", Unit: jobs.FanOutConnection, Units: 9, Failed: 2},
 	}}); err != nil {
 		t.Fatalf("writeJobMetrics: %v", err)
@@ -201,12 +201,12 @@ func TestEverySeriesIsWrittenInAStableOrder(t *testing.T) {
 		},
 	}
 	var first bytes.Buffer
-	if err := writeJobMetrics(&first, snap); err != nil {
+	if err := writeJobMetrics(&first, jobs.Composed{}, snap); err != nil {
 		t.Fatalf("writeJobMetrics: %v", err)
 	}
 	for range 20 {
 		var again bytes.Buffer
-		if err := writeJobMetrics(&again, snap); err != nil {
+		if err := writeJobMetrics(&again, jobs.Composed{}, snap); err != nil {
 			t.Fatalf("writeJobMetrics: %v", err)
 		}
 		if again.String() != first.String() {
@@ -227,7 +227,7 @@ func TestEverySeriesIsWrittenInAStableOrder(t *testing.T) {
 // be graphed before its first series exists.
 func TestAnEmptySnapshotWritesEveryFamilyHeaderAndNoSeries(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{}); err != nil {
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{}); err != nil {
 		t.Fatalf("writeJobMetrics: %v", err)
 	}
 	for _, family := range []string{
@@ -274,7 +274,7 @@ func TestARefusedWriteSurfacesRatherThanBeingRenderedPast(t *testing.T) {
 	var everSucceeded bool
 	for n := range 256 {
 		w := &failingWriter{failOn: n, err: refused}
-		err := writeJobMetrics(w, snap)
+		err := writeJobMetrics(w, jobs.Composed{}, snap)
 		if err == nil {
 			everSucceeded = true
 			continue
@@ -310,7 +310,7 @@ func (w *failingWriter) Write(p []byte) (int, error) {
 // the one gauge meant to notice work is stuck.
 func TestAQueueHoldingOnlyDeadWorkReportsNoAgeAtAll(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "graveyard", Kind: "k", State: "discarded", Count: 50},
 		{Queue: "graveyard", Kind: "k", State: "cancelled", Count: 2},
 	}}); err != nil {
@@ -330,7 +330,7 @@ func TestAQueueHoldingOnlyDeadWorkReportsNoAgeAtAll(t *testing.T) {
 // undefined escape rejects the whole scrape, not the one series.
 func TestALabelValueCannotBreakTheWholeExposition(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "default", Kind: "k", State: "available", Count: 1},
 		{Queue: `qu"ote`, Kind: "k", State: "available", Count: 1},
 		{Queue: "default", Kind: `back\slash`, State: "discarded", Count: 1},
@@ -369,7 +369,7 @@ func TestTheJobSectionWritesNothingWhenTheReadFails(t *testing.T) {
 	}
 	var buf bytes.Buffer
 
-	if err := jobMetricsSection(unreadable)(context.Background(), &buf); err != nil {
+	if err := jobMetricsSection(jobs.Composed{}, unreadable)(context.Background(), &buf); err != nil {
 		t.Fatalf("an unreadable section must not fail the whole scrape: %v", err)
 	}
 	if buf.Len() != 0 {
@@ -386,7 +386,7 @@ func TestTheJobSectionWritesNothingWhenTheReadFails(t *testing.T) {
 // surfaces must not disagree about the same table.
 func TestAQueueHoldingOnlyRunningWorkReportsNoAgeEither(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "busy", Kind: "k", State: "running", Count: 4},
 	}}); err != nil {
 		t.Fatalf("writeJobMetrics: %v", err)
@@ -407,7 +407,7 @@ func TestAQueueHoldingOnlyRunningWorkReportsNoAgeEither(t *testing.T) {
 // the two surfaces at odds.
 func TestAQueueOfFutureScheduledWorkReportsNoAgeSeries(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{
 			Queue: "nightly", Kind: "k", State: "scheduled", Count: 4,
 			OldestRunnableAgeSeconds: nil,
@@ -429,7 +429,7 @@ func TestAQueueOfFutureScheduledWorkReportsNoAgeSeries(t *testing.T) {
 // is the exact failure the escaping exists to prevent.
 func TestTwoLabelsDifferingOnlyByAControlCharacterStayDistinct(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "q", Kind: "ab", State: "available", Count: 1},
 		{Queue: "q", Kind: "a\tb", State: "available", Count: 2},
 	}}); err != nil {
@@ -454,7 +454,7 @@ func TestTwoLabelsDifferingOnlyByAControlCharacterStayDistinct(t *testing.T) {
 // kinds with one label set make Prometheus reject the whole scrape.
 func TestALiteralEscapeSequenceDoesNotCollideWithTheCharacterItEncodes(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeJobMetrics(&buf, jobs.Snapshot{Rows: []jobs.StateRow{
+	if err := writeJobMetrics(&buf, jobs.Composed{}, jobs.Snapshot{Rows: []jobs.StateRow{
 		{Queue: "q", Kind: "<0x09>", State: "available", Count: 1},
 		{Queue: "q", Kind: "\t", State: "available", Count: 2},
 	}}); err != nil {

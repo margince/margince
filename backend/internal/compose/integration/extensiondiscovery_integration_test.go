@@ -14,6 +14,7 @@ import (
 // read_workspace, and is answered what the route answers its user. A link type
 // it learns there is a value list_records on deals accepts.
 func TestAnAgentDiscoversExtensionValuesAsItsUserDoes(t *testing.T) {
+	t.Parallel()
 	d := newTwoDoors(t, "extension-discovery", "read")
 	type value struct {
 		Name  string `json:"name"`

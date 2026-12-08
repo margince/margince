@@ -474,7 +474,9 @@ in the same run. It fails when the count starts to grow with the number of lanes
 - **Answer an archived record one way.** A change to an archived record answers
   `409 record_archived` to a caller who can see it, and `404` to anyone else. A by-id update asks
   `auth.RefuseArchived`. Tags are the one exception: an archived tag still takes an edit. A second
-  archive is a separate case: it asks `auth.ArchivedAlready` and changes nothing.
+  archive is a separate case: it asks `auth.ArchivedAlready` and changes nothing. Every `DELETE`
+  states `x-archives` in the contract, and `archivedrecordanswer_integration_test.go` holds every
+  `true` to these answers.
 
 ## Where the code lives
 

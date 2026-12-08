@@ -109,6 +109,8 @@ ready before we need it, because the first date comes 24 hours after we learn of
 - [set-up-windows-wsl-development.md](how-to/set-up-windows-wsl-development.md): work on the code
   on Windows, in WSL.
 - [move-frontend-code.md](how-to/move-frontend-code.md): put a frontend file in the folder that owns it.
+- [reach-a-dev-stack-from-meta-and-zalo.md](how-to/reach-a-dev-stack-from-meta-and-zalo.md): set up a stack on your laptop so
+  Meta and Zalo can reach it.
 - [connect-a-mailbox.md](how-to/connect-a-mailbox.md): set up mailbox and calendar capture providers.
 - [connect-a-shared-mailbox.md](how-to/connect-a-shared-mailbox.md): set up IMAP, Microsoft 365 or Google
   Workspace for a mailbox one team reads, and connect it.

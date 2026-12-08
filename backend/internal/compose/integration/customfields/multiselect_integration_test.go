@@ -17,6 +17,7 @@ import (
 )
 
 func TestMultiselectPreservesChoicesAndRefusesUnknownOnes(t *testing.T) {
+	t.Parallel()
 	e := schemaWiredEnv(t)
 	status, field, problem := createCustomField(t, e, integration.AnyMap{
 		"object": "company", "label": "Capabilities", "type": "multiselect", "options": []string{"Fit, scope", "C++", "Other"}, "source": "manual",
@@ -48,6 +49,7 @@ func TestMultiselectPreservesChoicesAndRefusesUnknownOnes(t *testing.T) {
 }
 
 func TestMultiselectListFiltersCompareTheSelectedSetWithoutDependingOnOrder(t *testing.T) {
+	t.Parallel()
 	for _, object := range []string{"company", "lead"} {
 		t.Run(object, func(t *testing.T) {
 			doors := apptest.SetupTwoDoors(t, "multiselect-"+object, []compose.Option{compose.WithSchemaPool(integration.SchemaPool(t))}, "read")

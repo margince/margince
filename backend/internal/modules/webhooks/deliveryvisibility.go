@@ -332,7 +332,7 @@ func (s *Store) contractVisibleTo(ctx context.Context, contractID ids.UUID) (boo
 		return false, err
 	}
 	return s.probeVisible(ctx, func(c context.Context, tx pgx.Tx) error {
-		_, _, err := auth.ContractAnchorTx(c, tx, contractID, true)
+		_, _, err := auth.ContractAnchorTx(c, tx, contractID)
 		return err
 	})
 }

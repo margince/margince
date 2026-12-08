@@ -1470,7 +1470,7 @@ jobs:
       - name: Choose the tests and how often each runs
         id: plan
         if: steps.scope.outputs.run == 'true'
-        run: scripts/repeat-changed-tests.sh plan "$BASE_REF" "$RUNNER_TEMP/repeat-plan.tsv"
+        run: scripts/repeat-changed-tests.sh plan "$BASE_REF" "$RUNNER_TEMP/repeat-changed-tests/plan.tsv"
       - name: Start the dev infra stack (compose + app role)
         if: steps.plan.outputs.integration == 'true'
         run: make db-up
@@ -1494,28 +1494,39 @@ jobs:
       - name: Run each changed test many times
         if: steps.plan.outputs.go == 'true' || steps.plan.outputs.integration == 'true' || steps.plan.outputs.vitest == 'true'
         # Through make: its composition profile is the one `make test-db-up` used.
+        env:
+          REPEAT_LOGS: ${{ runner.temp }}/repeat-changed-tests
         run: make repeat-changed-tests REPEAT_BASE="$BASE_REF"
+      # The plan and each lane's log, so a run that failed or ran out of time
+      # can still be read after GitHub stops serving the job log.
+      - name: Keep the plan and each lane's log
+        if: always() && steps.plan.outcome != 'skipped'
+        uses: ./.github/actions/upload-artifact-retried
+        with:
+          name: repeat-changed-tests
+          path: ${{ runner.temp }}/repeat-changed-tests
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The plays of the stories a pull request's diff reaches: the fan-out of
   # fe-uat (make fe-plays). Every reached story renders, so a `// state:` play
   # runs beside a `// browser:` one: Storybook runs a story's play on each
   # render, and its capture shows the state that play drives the story to.
-  # ADVISORY: it is not in the `ci` fan-in, and a red run stops no merge; its
-  # times decide whether it may. Pull requests and dispatches only, like
-  # repeat-changed-tests: the merge queue's entry is a tree this job judged.
+  # Part of the `ci` verdict, so a red run stops the merge. It also runs on the
+  # merge queue, where the verdict refuses a skipped job; there github.base_ref
+  # is empty, so the diff is against the default branch.
   # Runner load: the run's concurrency group cancels a superseded pull request
   # run, this job with it. A run takes about 88 s of set-up plus 0.64 s a story,
   # so 1,200 stories take about 14 minutes, which leaves the rest of the 20 for
   # a slow runner. A diff reaching more skips its captures, with a note.
   story-plays:
-    name: story-plays (advisory)
+    name: story-plays
     timeout-minutes: 20
     needs: [changes, ci-image]
     if: >-
       needs.changes.outputs.frontend == 'true'
       && needs.changes.outputs.full_lane == 'true'
-      && ((github.event_name == 'pull_request' && github.event.pull_request.draft == false)
-        || github.event_name == 'workflow_dispatch')
+      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     container: ${{ needs.ci-image.outputs.pinned-image }}
     permissions:
@@ -1698,8 +1709,6 @@ jobs:
   #                                for feasibility; it joins as its own change.
   #   repeat-changed-tests       — advisory until its false alarms are known;
   #                                it joins as its own change.
-  #   story-plays                — advisory while its cost on a pull request is
-  #                                measured; it joins as its own change.
   #
   # WHAT THE REPOSITORY ACTUALLY REQUIRES, said once and only here so the file
   # cannot answer it twice with different answers: `ci` — this job — is the ONE
@@ -1822,6 +1831,9 @@ jobs:
       # a skip means out of scope, and on the merge queue every scope is true
       # so it cannot skip.
       - uat
+      # The plays of the stories the diff reaches. Its skip is admissible on a
+      # pull request for the reason `uat`'s is; the merge queue runs it.
+      - story-plays
       - license-gate
       - images
       - release-scripts

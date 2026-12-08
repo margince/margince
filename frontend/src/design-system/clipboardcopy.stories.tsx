@@ -7,7 +7,12 @@ import { en as englishCopy } from "../i18n/en";
 import { StoryProviders } from "../testing/story-utils";
 import { Button } from "./atoms";
 import { holdClipboard, stubClipboard } from "./clipboard-testing";
-import { CopyAction, CopyableText, useClipboardCopy } from "./clipboardcopy";
+import {
+  CopyAction,
+  CopyableRow,
+  CopyableText,
+  useClipboardCopy,
+} from "./clipboardcopy";
 
 // The three states one copy control has, drawn by the hook that owns all three.
 //
@@ -26,12 +31,8 @@ function CopyTheLink({ text = LINK }: Readonly<{ text?: string }>) {
     remedy: "Select the link and copy it manually.",
   });
   return (
-    <div style={{ display: "grid", gap: "var(--space-3)", maxWidth: "32rem" }}>
-      <CopyableText text={text} label="Room link" />
-      <div>
-        <Button onClick={copy.copy}>{copy.label}</Button>
-      </div>
-      {copy.notice}
+    <div style={{ maxWidth: "40rem" }}>
+      <CopyableRow text={text} label="Room link" copy={copy} />
     </div>
   );
 }
@@ -51,6 +52,17 @@ type Story = StoryObj<typeof CopyTheLink>;
 
 /** Nothing has happened yet: the verb, and no notice. */
 export const Idle: Story = {};
+
+/** Too narrow for both: the button drops under the value, which keeps its width. */
+export const Narrow: Story = {
+  render: () => (
+    <StoryProviders>
+      <div style={{ maxWidth: "18rem" }}>
+        <CopyTheLink />
+      </div>
+    </StoryProviders>
+  ),
+};
 
 /** The copy landed. The word changes and nothing else moves — a notice here
  *  would be the surface congratulating itself. */

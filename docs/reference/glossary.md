@@ -58,7 +58,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | Gmail | Google's mail service, one of the mailboxes Margince connects to. |
 | Go | The programming language of the server. |
 | Google | The company behind Gmail and the Gemini models. |
-| grace | The grace period: the time after a licence expires in which Margince still runs. |
+| grace | The grace period: the time after a licence expires in which the licence module still accepts it. Margince locks during the grace period. |
 | Gradion | The company that builds Margince and licenses it. |
 | Greek | The Greek alphabet and the language written in it. |
 | handoff | An SDR passing a prospect to an account executive, who accepts or returns it. |

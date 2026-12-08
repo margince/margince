@@ -24,6 +24,7 @@ import (
 )
 
 func TestTeamsChannelSetupUsesVerifiedInstallationAndPinnedApp(t *testing.T) {
+	t.Parallel()
 	const app = "018f3a1b-0000-7000-8000-00000000a001"
 	const tenant = "018f3a1b-0000-7000-8000-00000000a002"
 	e := integration.Setup(t)

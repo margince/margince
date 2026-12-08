@@ -108,6 +108,7 @@ func (s *sharedMailboxSuite) bindZaloCustomer(t *testing.T) {
 }
 
 func TestMailAndZaloOnOneContactFollowTheContactsSharingTheSameWay(t *testing.T) {
+	t.Parallel()
 	s := newSharedMailboxSuite(t)
 	e := s.e
 	box := s.connectOpen(t)
@@ -134,6 +135,7 @@ func TestMailAndZaloOnOneContactFollowTheContactsSharingTheSameWay(t *testing.T)
 }
 
 func TestAHeldZaloSeatKeepsItsMessagesFromColleaguesOutsideTheTeamOnASharedContact(t *testing.T) {
+	t.Parallel()
 	s := newSharedMailboxSuite(t)
 	e := s.e
 	seat := s.zaloSeat(t, "held")
