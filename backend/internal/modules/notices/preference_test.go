@@ -237,13 +237,16 @@ func callsInOrder(t *testing.T, file, fn string) []string {
 	return calls
 }
 
-func TestOnlyAnApprovalLeavesTheProductByDefault(t *testing.T) {
+func TestOnlyApprovalsAndBookingsLeaveTheProductByDefault(t *testing.T) {
 	t.Parallel()
 	if got := DefaultDelivery(ClassApprovalPending); got != DeliveryEmail {
 		t.Fatalf("an unchosen approval defaults to %q — the one notice that blocks a colleague has to leave the screen", got)
 	}
+	if got := DefaultDelivery(ClassMeetingBooking); got != DeliveryEmail {
+		t.Fatalf("an unchosen booking defaults to %q, want mail: a guest put a meeting in the reader's diary", got)
+	}
 	for _, class := range noticeClasses {
-		if class == ClassApprovalPending {
+		if class == ClassApprovalPending || class == ClassMeetingBooking {
 			continue
 		}
 		if got := DefaultDelivery(class); got != DeliveryInApp {
@@ -290,18 +293,17 @@ func TestASaveRefusesAChoiceTheVocabularyDoesNotHold(t *testing.T) {
 	}
 }
 
-// IMMEDIATE MAIL IS THE APPROVAL CLASS'S ALONE, because it is the only class a
-// producer stages a message for. Taking the word anywhere else would record a
-// choice the product does not keep: the reader would stop watching the screen
-// and wait for mail nothing was ever going to send.
+// Immediate mail is for the classes a producer stages a message for. Anywhere
+// else the word records a choice the product does not keep. The reader would
+// wait for mail nothing was ever going to send.
 //
 // The refusal narrows the ROUTE and not the possibility, which the second half
 // holds: every class still reaches a mailbox through the daily batch.
-func TestOnlyApprovalAndWebsiteLeadClassesTakeImmediateMail(t *testing.T) {
+func TestOnlyClassesWithASendingLegTakeImmediateMail(t *testing.T) {
 	t.Parallel()
 	for _, class := range noticeClasses {
 		err := checkPreference(class, DeliveryEmail)
-		if class == ClassApprovalPending || class == ClassWebsiteLead {
+		if class == ClassApprovalPending || class == ClassWebsiteLead || class == ClassMeetingBooking {
 			if err != nil {
 				t.Errorf("a class with a sending leg refuses email: %v", err)
 			}

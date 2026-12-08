@@ -2631,6 +2631,7 @@ export const en = {
   "systemJob.client_check_read": "AI tool check switch read",
   "systemJob.client_registration_read": "AI tool registration read",
   "systemJob.erasure_replay": "Erasure replay after a restore",
+  "systemJob.first_meeting_prep": "Moving a first meeting’s preparation task",
   "systemJob.privacy_review": "Privacy review after an erasure",
   "systemJob.extension_inventory": "Extension inventory",
   "systemJob.extension_privacy": "Extension privacy check",
@@ -3393,7 +3394,22 @@ export const en = {
 
   "board.count_one": "{count} deal",
   "board.count_other": "{count} deals",
-  "board.weightedLabel": "weighted",
+  "board.expectedLabel": "expected",
+  "board.openValue": "Open value",
+  "board.needsAttention": "Needs attention",
+  "board.chance": "{percent} chance",
+  "board.chanceTip":
+    "The usual chance of winning at this stage. Each deal can have its own.",
+  "board.won": "Won",
+  "board.lost": "Lost",
+  "board.wonCount_one": "{count} deal won",
+  "board.wonCount_other": "{count} deals won",
+  "board.lostCount_one": "{count} deal lost",
+  "board.lostCount_other": "{count} deals lost",
+  "board.expectedShare": "Expected share of open value",
+  "deal.card.moreContacts_one": "1 more contact",
+  "deal.card.moreContacts_other": "{count} more contacts",
+  "deals.viewAttention": "Needs attention",
   "board.ratesOn": "Exchange rates {date}",
   "coverage.noRate_one": "{count} deal has no exchange rate{currencies}",
   "coverage.noRate_other": "{count} deals have no exchange rate{currencies}",
@@ -3402,7 +3418,7 @@ export const en = {
   "coverage.partial": "Partial",
   "coverage.partialTip": "Partial total: it leaves out these deals.",
   "board.totalsTip":
-    "{total} open, {weighted} weighted by each deal’s probability.",
+    "{total} open. {weighted} expected: each deal’s value times its chance of winning.",
   "board.convertedTip": "Converted at exchange rates as of {date}.",
   "board.matchesIn_one": "{count} result in {columns}",
   "board.matchesIn_other": "{count} results in {columns}",
@@ -3419,9 +3435,7 @@ export const en = {
   "deal.lastMail": "Last email",
   "deal.mail.title": "Previous emails",
   "deal.openDeal": "Open deal",
-  "deal.card.summary": "Deal summary: {name}",
   "deal.card.email": "Write email: {name}",
-  "deal.card.addTask": "Add task: {name}",
   "deal.card.summaryItem": "Deal summary",
   "deal.card.moveTo": "Move to {stage}",
   "deal.card.markWon": "Mark won",
@@ -9555,6 +9569,8 @@ export const en = {
   "tasks.origin.website_inquiry": "This task follows a website inquiry.",
   "tasks.origin.lead_for_contact":
     "Created because a new lead arrived for this contact. No lead was made; the task says what arrived and where from.",
+  "tasks.origin.first_meeting_prep":
+    "Created because a guest booked a first meeting on a booking page: Margince has no earlier meeting with them on record that still stands. Read up on them before it starts. Moving the meeting moves this task while it is open, and canceling it closes the task.",
   "tasks.origin.lead_replied":
     "Created because this lead wrote in or booked a meeting. A reply converts nobody: qualify the lead when they are ready.",
   "tasks.origin.assurance":
@@ -20200,6 +20216,10 @@ export const en = {
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
     "An accepted website form post on a lead or contact you own.",
+  "notifications.class.meeting_booking.label":
+    "Bookings on booking pages and team links",
+  "notifications.class.meeting_booking.help":
+    "A guest booked, moved or canceled a meeting with you.",
   "webForms.field.consentRequired":
     "Require consent before a submission is taken",
   "webForms.field.consentWording": "Consent wording",
@@ -21741,8 +21761,10 @@ export const en = {
   "contact.meeting.coach.interveneIf": "Step in only if",
   "contact.meeting.background": "Background and sources",
   "contact.meeting.omittedSource": "Not in this brief",
-  "contact.meeting.preparedFor": "Prepared for {name}",
-  "contact.meeting.preparedForAt": "Prepared for {name} · {company}",
+  "contact.meeting.plan": "Your plan",
+  "contact.meeting.likelyAsksFrom": "{name} may ask",
+  "contact.meeting.arcWith": "History with {company}",
+  "contact.meeting.arcNow": "This meeting",
   "contact.meeting.about": "What this meeting is about",
   "contact.meeting.aboutUnstated":
     "Nobody in this meeting has said what they want yet.",

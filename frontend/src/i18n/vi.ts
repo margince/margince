@@ -2653,6 +2653,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Đọc công tắc kiểm tra công cụ AI",
   "systemJob.client_registration_read": "Đọc cách đăng ký công cụ AI",
   "systemJob.erasure_replay": "Xóa lại dữ liệu sau khi khôi phục",
+  "systemJob.first_meeting_prep": "Dời việc chuẩn bị cho cuộc họp đầu tiên",
   "systemJob.privacy_review": "Kiểm tra quyền riêng tư sau khi xóa",
   "systemJob.extension_inventory": "Kiểm kê tiện ích mở rộng",
   "systemJob.extension_privacy": "Kiểm tra quyền riêng tư của tiện ích mở rộng",
@@ -3392,7 +3393,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
 
   "board.count_one": "{count} deal",
   "board.count_other": "{count} deal",
-  "board.weightedLabel": "dự kiến",
+  "board.expectedLabel": "dự kiến",
+  "board.openValue": "Giá trị đang mở",
+  "board.needsAttention": "Cần chú ý",
+  "board.chance": "{percent} khả năng",
+  "board.chanceTip":
+    "Khả năng thắng thông thường ở giai đoạn này. Mỗi deal có thể có khả năng riêng.",
+  "board.won": "Đã thắng",
+  "board.lost": "Đã thua",
+  "board.wonCount_one": "{count} deal đã thắng",
+  "board.wonCount_other": "{count} deal đã thắng",
+  "board.lostCount_one": "{count} deal đã thua",
+  "board.lostCount_other": "{count} deal đã thua",
+  "board.expectedShare": "Phần dự kiến của giá trị đang mở",
+  "deal.card.moreContacts_one": "thêm 1 liên hệ",
+  "deal.card.moreContacts_other": "thêm {count} liên hệ",
+  "deals.viewAttention": "Cần chú ý",
   "board.ratesOn": "Tỷ giá {date}",
   "coverage.noRate_one": "{count} deal chưa có tỷ giá{currencies}",
   "coverage.noRate_other": "{count} deal chưa có tỷ giá{currencies}",
@@ -3401,7 +3417,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "coverage.partial": "Tạm tính",
   "coverage.partialTip": "Tổng một phần: không gồm các deal này.",
   "board.totalsTip":
-    "{total} đang mở, {weighted} có trọng số theo xác suất của từng deal.",
+    "{total} đang mở. {weighted} dự kiến: giá trị mỗi deal nhân với khả năng thắng.",
   "board.convertedTip": "Đã quy đổi theo tỷ giá ngày {date}.",
   "board.matchesIn_one": "{count} kết quả ở cột {columns}",
   "board.matchesIn_other": "{count} kết quả ở cột {columns}",
@@ -3418,9 +3434,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.lastMail": "Email gần nhất",
   "deal.mail.title": "Email trước đó",
   "deal.openDeal": "Mở deal",
-  "deal.card.summary": "Tóm tắt deal: {name}",
   "deal.card.email": "Viết email: {name}",
-  "deal.card.addTask": "Thêm việc cần làm: {name}",
   "deal.card.summaryItem": "Tóm tắt deal",
   "deal.card.moveTo": "Chuyển sang {stage}",
   "deal.card.markWon": "Đánh dấu thắng",
@@ -9338,6 +9352,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Việc cần làm này theo dõi một yêu cầu từ trang web.",
   "tasks.origin.lead_for_contact":
     "Việc này được tạo vì có một lead mới cho liên hệ này. Không lead nào được tạo; việc này ghi những gì đã đến và từ đâu.",
+  "tasks.origin.first_meeting_prep":
+    "Việc này được tạo vì một khách đã đặt cuộc họp đầu tiên qua một trang đặt lịch: Margince chưa ghi nhận cuộc họp nào trước đó với họ mà vẫn còn hiệu lực. Hãy tìm hiểu về họ trước khi bắt đầu. Dời cuộc họp sẽ dời việc này khi việc còn mở, và hủy cuộc họp sẽ đóng việc này.",
   "tasks.origin.lead_replied":
     "Việc này được tạo vì lead này đã gửi thư hoặc đặt lịch hẹn. Một câu trả lời không tự chuyển đổi ai: hãy xác nhận lead đủ điều kiện khi họ sẵn sàng.",
   "tasks.origin.assurance":
@@ -19892,6 +19908,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Lead mới từ trang web",
   "notifications.class.website_lead.help":
     "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách.",
+  "notifications.class.meeting_booking.label":
+    "Lượt đặt lịch qua trang đặt lịch và liên kết nhóm",
+  "notifications.class.meeting_booking.help":
+    "Khách đã đặt, dời hoặc hủy một cuộc họp với bạn.",
   "webForms.field.consentRequired": "Yêu cầu đồng ý trước khi nhận bài gửi",
   "webForms.field.consentWording": "Nội dung đồng ý",
   "webForms.field.consentWordingHint":
@@ -21426,8 +21446,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.coach.interveneIf": "Chỉ can thiệp khi",
   "contact.meeting.background": "Bối cảnh và nguồn",
   "contact.meeting.omittedSource": "Không có trong bản tóm tắt này",
-  "contact.meeting.preparedFor": "Chuẩn bị cho {name}",
-  "contact.meeting.preparedForAt": "Chuẩn bị cho {name} · {company}",
+  "contact.meeting.plan": "Kế hoạch của bạn",
+  "contact.meeting.likelyAsksFrom": "{name} có thể hỏi",
+  "contact.meeting.arcWith": "Lịch sử với {company}",
+  "contact.meeting.arcNow": "Cuộc họp này",
   "contact.meeting.about": "Cuộc họp này về điều gì",
   "contact.meeting.aboutUnstated": "Chưa ai trong cuộc họp này nói họ muốn gì.",
   "contact.meeting.writing":

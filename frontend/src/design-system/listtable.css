@@ -308,6 +308,13 @@
 .lt-vlayout {
   padding: var(--controlGap) calc(var(--vpanel-inset) + var(--space-2));
 }
+/* A step's pick-one list, such as the deals board's pipelines: rows a hair
+   apart, so two pressed fills never merge into one block. */
+.lt-vchoices {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) / 2);
+}
 /* On a pressed row's chip fill the value takes the row's ink, whose contrast
    holds there; the quieter ink does not. */
 .lt-vtoggle[aria-pressed="true"] .lt-vrow-value {

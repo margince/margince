@@ -2730,6 +2730,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Lesen des Schalters für die KI-Tool-Prüfung",
   "systemJob.client_registration_read": "Lesen der Registrierung von KI-Tools",
   "systemJob.erasure_replay": "Erneute Löschung nach einer Wiederherstellung",
+  "systemJob.first_meeting_prep":
+    "Verschieben der Vorbereitungsaufgabe für ein erstes Treffen",
   "systemJob.privacy_review": "Datenschutzprüfung nach einer Löschung",
   "systemJob.extension_inventory": "Bestandsaufnahme der Erweiterungen",
   "systemJob.extension_privacy": "Datenschutzprüfung der Erweiterungen",
@@ -3502,7 +3504,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "board.count_one": "Deal: {count}",
   "board.count_other": "Deals: {count}",
-  "board.weightedLabel": "gewichtet",
+  "board.expectedLabel": "erwartet",
+  "board.openValue": "Offener Wert",
+  "board.needsAttention": "Braucht Aufmerksamkeit",
+  "board.chance": "{percent} Chance",
+  "board.chanceTip":
+    "Die übliche Abschlusschance in dieser Phase. Jeder Deal kann seine eigene haben.",
+  "board.won": "Gewonnen",
+  "board.lost": "Verloren",
+  "board.wonCount_one": "{count} Deal gewonnen",
+  "board.wonCount_other": "{count} Deals gewonnen",
+  "board.lostCount_one": "{count} Deal verloren",
+  "board.lostCount_other": "{count} Deals verloren",
+  "board.expectedShare": "Erwarteter Anteil am offenen Wert",
+  "deal.card.moreContacts_one": "1 weiterer Kontakt",
+  "deal.card.moreContacts_other": "{count} weitere Kontakte",
+  "deals.viewAttention": "Braucht Aufmerksamkeit",
   "board.ratesOn": "Wechselkurse vom {date}",
   "coverage.noRate_one": "{count} Deal hat keinen Wechselkurs{currencies}",
   "coverage.noRate_other": "{count} Deals haben keinen Wechselkurs{currencies}",
@@ -3511,7 +3528,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "coverage.partial": "Teilsumme",
   "coverage.partialTip": "Teilsumme: Diese Deals sind nicht enthalten.",
   "board.totalsTip":
-    "{total} offen, {weighted} gewichtet mit der Abschlusschance jedes Deals.",
+    "{total} offen. {weighted} erwartet: der Wert jedes Deals mal seiner Abschlusschance.",
   "board.convertedTip": "Umgerechnet mit Wechselkursen vom {date}.",
   "board.matchesIn_one": "{count} Treffer in {columns}",
   "board.matchesIn_other": "{count} Treffer in {columns}",
@@ -3528,9 +3545,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.lastMail": "Letzte E-Mail",
   "deal.mail.title": "Bisherige E-Mails",
   "deal.openDeal": "Deal öffnen",
-  "deal.card.summary": "Deal-Zusammenfassung: {name}",
   "deal.card.email": "E-Mail schreiben: {name}",
-  "deal.card.addTask": "Aufgabe hinzufügen: {name}",
   "deal.card.summaryItem": "Deal-Zusammenfassung",
   "deal.card.moveTo": "Nach {stage} verschieben",
   "deal.card.markWon": "Als gewonnen markieren",
@@ -9605,6 +9620,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Aufgabe gehört zu einer Website-Anfrage.",
   "tasks.origin.lead_for_contact":
     "Erstellt, weil für diesen Kontakt ein neuer Lead eingegangen ist. Es wurde kein Lead erstellt; die Aufgabe nennt, was eingegangen ist und woher.",
+  "tasks.origin.first_meeting_prep":
+    "Erstellt, weil ein Gast über eine Buchungsseite ein erstes Treffen gebucht hat: In Margince ist kein früheres, noch gültiges Treffen mit ihm erfasst. Informiere dich vor Beginn über ihn. Wird der Termin verschoben, wandert diese Aufgabe mit, solange sie offen ist, und eine Absage schließt sie.",
   "tasks.origin.lead_replied":
     "Erstellt, weil dieser Lead geschrieben oder einen Termin gebucht hat. Eine Antwort wandelt niemanden um: Qualifiziere den Lead, wenn er so weit ist.",
   "tasks.origin.assurance":
@@ -20455,6 +20472,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
     "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung.",
+  "notifications.class.meeting_booking.label":
+    "Buchungen über Buchungsseiten und Team-Links",
+  "notifications.class.meeting_booking.help":
+    "Ein Gast hat einen Termin mit dir gebucht, verschoben oder abgesagt.",
   "webForms.field.consentRequired":
     "Einwilligung verlangen, bevor eine Sendung angenommen wird",
   "webForms.field.consentWording": "Einwilligungstext",
@@ -22039,8 +22060,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.coach.interveneIf": "Nur eingreifen, wenn",
   "contact.meeting.background": "Hintergrund und Quellen",
   "contact.meeting.omittedSource": "Nicht in dieser Vorbereitung",
-  "contact.meeting.preparedFor": "Erstellt für {name}",
-  "contact.meeting.preparedForAt": "Erstellt für {name} · {company}",
+  "contact.meeting.plan": "Dein Plan",
+  "contact.meeting.likelyAsksFrom": "{name} fragt vielleicht",
+  "contact.meeting.arcWith": "Verlauf mit {company}",
+  "contact.meeting.arcNow": "Dieses Gespräch",
   "contact.meeting.about": "Worum es in diesem Termin geht",
   "contact.meeting.aboutUnstated":
     "Bisher hat niemand in diesem Termin ein Anliegen genannt.",

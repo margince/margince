@@ -58,7 +58,7 @@ const (
 	// ClassWebsiteLead holds accepted website submissions addressed to their final owner.
 	ClassWebsiteLead = "website_lead"
 	// KindWebsiteLead announces one accepted website submission.
-	KindWebsiteLead = "website_lead"
+	KindWebsiteLead = noticekeys.WebsiteLeadKind
 	classLeadSLA    = "lead_sla"
 	classCapture    = "capture"
 	classCoach      = "coach"
@@ -89,7 +89,7 @@ const (
 // screen reads them: the lanes that carry the most first, the housekeeping
 // last.
 var noticeClasses = []string{
-	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebsiteLead, classProjectHealth, classCapture, classCoach, classSystem,
+	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
 }
 
 // classByKind places every kind a system flow raises.
@@ -122,6 +122,9 @@ var classByKind = map[string]string{
 	KindMeetingInvitationAttention: classSystem,
 	KindApprovalPending:            ClassApprovalPending,
 	KindMeetingTeamRequest:         ClassApprovalPending,
+	KindBookingMade:                ClassMeetingBooking,
+	KindBookingMoved:               ClassMeetingBooking,
+	KindBookingCanceled:            ClassMeetingBooking,
 	KindExtension:                  classSystem,
 	KindDealValueNetBasis:          classSystem,
 	KindTaskTaken:                  classSystem,
@@ -170,12 +173,11 @@ func classOf(kind string) (string, bool) {
 
 // DefaultDelivery is what the installation decides for a seat that never chose.
 //
-// An approval is the one class whose notice asks the reader to DO something and
-// holds a colleague up until they do, so it leaves the product. Everything else
-// waits on the screen they are already looking at, which is where they will see
-// it without the product mailing them about its own housekeeping.
+// An approval holds a colleague up until the reader answers. A guest's booking
+// puts a meeting in the reader's diary. So both leave the product, and
+// everything else waits on the screen the reader is already looking at.
 func DefaultDelivery(class string) string {
-	if class == ClassApprovalPending {
+	if class == ClassApprovalPending || class == ClassMeetingBooking {
 		return DeliveryEmail
 	}
 	return DeliveryInApp
@@ -372,11 +374,10 @@ func checkPreference(class, delivery string) error {
 			Message: "delivery is off, in_app, email or digest",
 		}
 	}
-	if delivery == DeliveryEmail && class != ClassApprovalPending && class != ClassWebsiteLead {
-		// Immediate delivery exists for approvals and website submissions only.
+	if delivery == DeliveryEmail && !slices.Contains(mailedAsTheyLand, class) {
 		return &values.ParseError{
 			Field: fieldDelivery, Code: "value_not_allowed",
-			Message: "only approvals and new website leads can be mailed as they land; " +
+			Message: "only approvals, new website leads and bookings can be mailed as they land; " +
 				"choose the daily digest to have this class reach you by mail",
 		}
 	}

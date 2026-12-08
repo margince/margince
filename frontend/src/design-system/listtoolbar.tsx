@@ -33,6 +33,7 @@ export function Toolbar({
   displayToggles,
   changed,
   tools,
+  lead,
   saveView,
   notice,
   openMenu,
@@ -51,6 +52,7 @@ export function Toolbar({
   displayToggles: readonly ViewToggle[];
   changed: boolean;
   tools?: ReactNode;
+  lead?: ReactNode;
   saveView?: ReactNode;
   notice?: ReactNode;
   openMenu: string | null;
@@ -130,6 +132,9 @@ export function Toolbar({
 
   return (
     <div className="lt-tools" ref={root}>
+      {/* What the list is OF comes before what narrows it: a pipeline is
+          the board itself, not a filter on it. */}
+      {lead}
       {search && (
         <ListSearch
           search={search}
