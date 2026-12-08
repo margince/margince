@@ -17,7 +17,7 @@ import "./meetingbrief.css";
 // The preparation plan's parts, out of the drawer, in the drawer's order.
 //
 // A plan the model wrote carries the ✦ and indigo ink on its labels and step
-// numbers; a composed plan keeps them neutral, its watch-out in warning ink.
+// numbers. A composed plan keeps them neutral, its watch-out in warning ink.
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type MeetingPlan = NonNullable<MeetingBrief["plan"]>;

@@ -1,7 +1,7 @@
 // The preparation plan: what to DO in the room.
 //
-// One surface, no panels: the outcome to earn is the headline, what they asked
-// for sits under it, and the moves follow as one numbered run.
+// One surface, no panels. The outcome to earn is the headline and what they
+// asked for sits under it. The moves follow as one numbered run.
 
 import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";

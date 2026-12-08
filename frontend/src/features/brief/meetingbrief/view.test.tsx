@@ -19,9 +19,9 @@ import { MeetingBriefView } from "./view";
 
 // The brief's SHAPE, proved from a fixture rather than through a fetch.
 //
-// What is pinned here is the hierarchy: a reader two minutes from a room meets
-// the outcome to earn, then what they asked for, then the moves — and never a
-// heading whose section the server did not send.
+// What is pinned here is the hierarchy. A reader two minutes from a room meets
+// the outcome to earn, then what they asked for, then the moves. They never
+// meet a heading whose section the server did not send.
 
 afterEach(cleanup);
 

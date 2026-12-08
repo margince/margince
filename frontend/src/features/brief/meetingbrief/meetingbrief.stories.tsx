@@ -77,8 +77,8 @@ export const ModelWritten: Story = {
 };
 
 // The whole PLAN written by a model: its labels carry the ✦ and its step
-// numbers the writer's ink. Read beside `WithPlan` — the same parts and the
-// same facts, composed rather than written — to check the claim.
+// numbers the writer's ink. Read it beside `WithPlan` to check the claim: the
+// same parts and the same facts, composed rather than written.
 export const ModelWrittenPlan: Story = {
   render: () => drawer(() => jsonResponse(briefModelPlan)),
 };

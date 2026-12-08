@@ -10,12 +10,10 @@ import "./meetingbrief.css";
 // The brief's nine sections, out of the drawer.
 //
 // The connected drawer's frames (meetingbrief.stories.tsx) show these inside a
-// Modal, portalled to document.body — which is a fine way to see the drawer
-// and a poor way to see the ROWS: every capture there is the whole sheet at
-// drawer width. These render the same components inline, which is also
-// what makes them the direct story coverage the render gate asks of each file.
+// portalled Modal, where every capture is the whole sheet. These render the
+// same components inline, which is the story coverage the render gate asks for.
 //
-// The sections carry no tint in either frame: the head's writer badge says who
+// The sections carry no tint in either frame. The head's writer badge says who
 // wrote them, and the rows read as one sheet under the plan.
 
 const meta: Meta<typeof ContextRows> = {

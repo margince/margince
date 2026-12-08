@@ -1,6 +1,6 @@
 // The eight brief sections, arranged by what a reader does with them. Three
-// get their own shape: the header is one glance line, the goal is the headline
-// when no plan names an objective, and the company background collapses.
+// get their own shape. The header is one glance line, and the goal is the
+// headline when no plan names an objective. The company background collapses.
 //
 // A section the server did not send renders nothing at all: absent means the
 // section had nothing to say, and a heading over an empty space tells a reader
