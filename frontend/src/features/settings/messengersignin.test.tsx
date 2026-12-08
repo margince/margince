@@ -85,6 +85,30 @@ it("shows the company setup shortcut exactly when the Integrations page opens", 
   ).toBeNull();
 });
 
+it("says once that the Dispact app is not set up yet", async () => {
+  installFetchStub({
+    "GET /me": meRoute({}, { seat: "full" }),
+    "GET /messenger/service": () =>
+      jsonResponse({ providers: ["dispact"], active_provider: "dispact" }),
+    "GET /messenger/dispact/identity": () =>
+      jsonResponse({ state: "needs_consent" }),
+    "GET /messenger/dispact/setup": () =>
+      jsonResponse({
+        provider: "dispact",
+        configured: false,
+        participant_scopes: [],
+      }),
+  });
+  render(
+    <StoryProviders>
+      <MessengerSignIn />
+    </StoryProviders>,
+  );
+  expect(await screen.findAllByText(en["messenger.appMissing"])).toHaveLength(
+    1,
+  );
+});
+
 it("tells a Teams member only whether the app is ready, never the company setup", async () => {
   const callback = "https://api.example.test/v1/messenger/teams/callback";
   installFetchStub({

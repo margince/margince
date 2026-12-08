@@ -86,17 +86,20 @@ function ParticipantRow({
           showSettings={false}
         />
       </QueryStates>
-      <QueryStates query={setup} pendingLabel={t("messenger.loading")}>
-        {setup.data && (
-          <p>
-            {t(
-              setup.data.configured
-                ? "messenger.appReady"
-                : "messenger.appMissing",
-            )}
-          </p>
-        )}
-      </QueryStates>
+      {/* Dispact's connect form above states the app's readiness itself. */}
+      {provider !== "dispact" && (
+        <QueryStates query={setup} pendingLabel={t("messenger.loading")}>
+          {setup.data && (
+            <p>
+              {t(
+                setup.data.configured
+                  ? "messenger.appReady"
+                  : "messenger.appMissing",
+              )}
+            </p>
+          )}
+        </QueryStates>
+      )}
     </ProviderRow>
   );
 }
