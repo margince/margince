@@ -24,8 +24,9 @@ import (
 )
 
 // StakeholderBackfillVersion is the version of the pass's rule. A later change
-// to the rule raises it, and the pass then runs once more.
-const StakeholderBackfillVersion = 1
+// to the rule raises it, and the pass then runs once more. Version 2 weighs a
+// proven participant's seats elsewhere beside the company's deals.
+const StakeholderBackfillVersion = 2
 
 // StakeholderBackfillState is the pass's bookkeeping in installation_state. A
 // workspace reset clears it, and the pass then runs again, which is safe

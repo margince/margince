@@ -131,26 +131,34 @@ func decideCore(ctx context.Context, tx pgx.Tx, facts dealFacts, candidates Deal
 			return DealVerdict{Outcome: DealNone, Basis: verdict.Basis}, err
 		}
 		verdict.Candidates = []ids.UUID{verdict.Deal}
-	case verdict.Outcome == DealAmbiguous && verdict.Basis.NeedsTopicCheck():
-		open, err := topicCandidates(ctx, tx, candidates, verdict.Question)
+	case verdict.Outcome == DealAmbiguous && verdict.Question.ProjectID.IsZero():
+		open, err := eligibleDeals(ctx, tx, candidates, verdict.Question)
 		if err != nil {
 			return DealVerdict{}, err
 		}
 		if verdict.Candidates, err = undeclinedDeals(ctx, tx, facts.activity, open); err != nil {
 			return DealVerdict{}, err
 		}
+		if len(verdict.Candidates) == 0 {
+			// A colleague declined every eligible deal: nothing is left to ask.
+			return DealVerdict{Outcome: DealNone, Basis: verdict.Basis}, nil
+		}
 	}
 	return verdict, nil
 }
 
-// topicCandidates is the open deals a topic check weighs for an ambiguous mail.
-// They are the company's, or the contacts' seats when no company stands behind
-// the question.
-func topicCandidates(ctx context.Context, tx pgx.Tx, candidates DealCandidates, question WhichDeal) ([]ids.UUID, error) {
-	if len(question.StakeholderIDs) > 0 {
-		return candidates.OpenDealsOfStakeholders(ctx, tx, question.StakeholderIDs, DealTopicCandidates)
+// eligibleDeals is the one set of open deals an ambiguous mail is about: the
+// set the topic check weighs and the "Which deal?" question offers. A rung that
+// already gathered it names it on the question. Otherwise it is the company's
+// deals, or the contacts' seats when no company stands behind the question.
+func eligibleDeals(ctx context.Context, tx pgx.Tx, candidates DealCandidates, question WhichDeal) ([]ids.UUID, error) {
+	switch {
+	case question.Deals != nil:
+		return question.Deals, nil
+	case len(question.StakeholderIDs) > 0:
+		return candidates.OpenDealsOfStakeholders(ctx, tx, question.StakeholderIDs, DealQuestionCandidates)
 	}
-	return candidates.OpenDealsOfCompanyUpTo(ctx, tx, question.CompanyID, DealTopicCandidates)
+	return candidates.OpenDealsOfCompanyUpTo(ctx, tx, question.CompanyID, DealQuestionCandidates)
 }
 
 // undeclinedDeals is deals less those a colleague declined for the mail.
@@ -206,28 +214,15 @@ func decideByRule(ctx context.Context, tx pgx.Tx, facts dealFacts, candidates De
 		return DealVerdict{Outcome: DealNone, Basis: DealBasisChosenThread}, nil
 	}
 	verdict, err := decideByCompany(ctx, tx, facts, candidates)
-	if err != nil || verdict.Outcome != DealNone || len(facts.contacts) == 0 {
+	switch {
+	case err != nil:
 		return verdict, err
+	case verdict.Outcome != DealNone:
+		return joinStakeholdersElsewhere(ctx, tx, facts, candidates, verdict)
+	case len(facts.contacts) == 0:
+		return verdict, nil
 	}
 	return decideByStakeholderElsewhere(ctx, tx, facts, candidates)
-}
-
-// decideByStakeholderElsewhere ties the mail to an open deal at another company
-// through a seat, as for a consultant on a client's deal. A seat of a proven
-// participant files the mail. A seat of a contact only named in a header asks a
-// colleague instead, because a sender could name anyone there.
-func decideByStakeholderElsewhere(ctx context.Context, tx pgx.Tx, facts dealFacts, candidates DealCandidates) (DealVerdict, error) {
-	if len(facts.provenContacts) > 0 {
-		staked, err := candidates.OpenDealsOfStakeholders(ctx, tx, facts.provenContacts, 2)
-		if err != nil || len(staked) > 0 {
-			return withBasis(oneDeal(staked, WhichDeal{StakeholderIDs: facts.provenContacts}), DealBasisStakeholder, DealBasisNamedStakeholder), err
-		}
-	}
-	named, err := candidates.OpenDealsOfStakeholders(ctx, tx, facts.contacts, 1)
-	if err != nil || len(named) == 0 {
-		return DealVerdict{Outcome: DealNone}, err
-	}
-	return DealVerdict{Outcome: DealAmbiguous, Question: WhichDeal{StakeholderIDs: facts.contacts}, Basis: DealBasisNamedStakeholder}, nil
 }
 
 // decideByCompany is the rungs that start from the mail's company: its thread,
