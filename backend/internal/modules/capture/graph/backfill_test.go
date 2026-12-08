@@ -415,8 +415,8 @@ func TestEstimateCountsTheSameFoldersTheWalkReads(t *testing.T) {
 // archiveKids is what Archive holds, named below it as ListChildFolders names it.
 var archiveKids = []connector.NamedContainer{{ID: archiveSubFolderID, Name: "Projects"}}
 
-// A folder elsewhere whose path only looks like it sits under Archive is not
-// one of Archive's subfolders, so the preview counts none of its mail.
+// A folder elsewhere may have a path that looks like it sits under Archive.
+// It is not one of Archive's subfolders, so the preview counts none of its mail.
 func TestArchiveSubfoldersAreFoundFromArchiveNotByName(t *testing.T) {
 	api := &fakeAPI{archiveKids: archiveKids, folders: []connector.NamedContainer{
 		{ID: archiveFolderID, Name: "Archive"}, {ID: "folder-look-alike", Name: "Archive/Look-alike"},

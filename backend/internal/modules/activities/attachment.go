@@ -164,8 +164,8 @@ func changeableAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID) (st
 }
 
 // lockChangeableAttachment locks a file and admits the change again under the
-// lock. A chat filing may have moved the file to another record since the first
-// check, so the gates, the write and its event all take the locked parent.
+// lock. A chat filing may have moved the file since the first check. The
+// gates, the write and its event all take the locked parent.
 func lockChangeableAttachment(ctx context.Context, tx pgx.Tx, id ids.UUID) (storekit.RowLock, string, error) {
 	lock, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.IncludeArchived)
 	if err != nil {
