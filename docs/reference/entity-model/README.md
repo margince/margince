@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 367 |
-| Columns | 4504 |
+| Columns | 4505 |
 | Foreign keys | 651 |
 | Owning areas | 40 |
 
