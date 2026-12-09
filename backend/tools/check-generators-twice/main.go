@@ -15,7 +15,8 @@
 // is each output whose header names such a test.
 //
 // The work tree is put back as it was: this gate judges determinism, and the
-// drift gates judge whether the committed files are current.
+// drift gates judge whether the committed files are current. With -copy the
+// generators run in a copy of the tree, so other readers of it can run at once.
 package main
 
 import (
@@ -35,12 +36,18 @@ import (
 func main() {
 	root := flag.String("root", "..", "the repository root")
 	list := flag.Bool("list", false, "print the generators and outputs the census finds, and run nothing")
+	inCopy := flag.Bool("copy", false, "run the generators in a copy of the tree and leave the tree untouched")
 	flag.Parse()
+	out := log.New(os.Stdout, "", 0)
 	abs, err := filepath.Abs(*root)
-	if err == nil && *list {
-		err = printCensus(abs, log.New(os.Stdout, "", 0))
-	} else if err == nil {
-		err = run(abs, log.New(os.Stdout, "", 0))
+	switch {
+	case err != nil:
+	case *list:
+		err = printCensus(abs, out)
+	case *inCopy:
+		err = runInCopy(abs, func(tree string) error { return run(tree, out) })
+	default:
+		err = run(abs, out)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "check-generators-twice: %v\n", err)
