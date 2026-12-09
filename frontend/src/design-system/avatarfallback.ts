@@ -48,17 +48,17 @@ export function avatarKindOf(recordType: string): AvatarKind {
   return KIND_OF_RECORD.get(recordType) ?? "human";
 }
 
-/** A chip's outline: a circle, or a square with a quarter-side corner. */
-export type AvatarShape = "circle" | "square";
+/** A chip's outline, each drawn by avatar.css. */
+export type AvatarShape = "circle" | "square" | "plus" | "hexagon";
 
-// The one map from kind to outline; avatar.css draws each outline. A person is
-// round and an organisation square. A lead is a person not yet a contact.
+// The one map from kind to outline. A person is round, a lead being a person
+// not yet a contact; a company, partners included, is a square.
 const SHAPE_OF_KIND: Readonly<Record<AvatarKind, AvatarShape>> = {
   human: "circle",
   company: "square",
   lead: "circle",
-  deal: "circle",
-  project: "circle",
+  deal: "plus",
+  project: "hexagon",
 };
 
 export function avatarShapeOf(kind: AvatarKind): AvatarShape {

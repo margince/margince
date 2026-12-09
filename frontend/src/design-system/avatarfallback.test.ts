@@ -61,10 +61,12 @@ describe("the kind", () => {
     expect(avatarKindOf("constructor")).toBe("human");
   });
 
-  it("draws a person round and an organisation square", () => {
+  it("draws a person round, an organisation square, a deal a plus and a project a hexagon", () => {
     expect(avatarShapeOf("human")).toBe("circle");
     expect(avatarShapeOf("lead")).toBe("circle");
     expect(avatarShapeOf("company")).toBe("square");
+    expect(avatarShapeOf("deal")).toBe("plus");
+    expect(avatarShapeOf("project")).toBe("hexagon");
   });
 
   // The base rule is the circle; every other outline a kind takes needs its own.
@@ -72,10 +74,25 @@ describe("the kind", () => {
     const shape = avatarShapeOf(kind);
     const drawn =
       shape === "circle" ||
-      new RegExp(`\\[data-shape="${shape}"\\][^{]*\\{[^}]*border-radius`).test(
-        sheet,
-      );
+      new RegExp(
+        `\\[data-shape="${shape}"\\][^{]*\\{[^}]*(border-radius|--avatarOutline)`,
+      ).test(sheet);
     expect(drawn, `avatar.css draws no ${shape}`).toBe(true);
+  });
+
+  // An app view inlines this sheet, and its admission check refuses a URL.
+  it("cuts every outline from the chip's own percentages, loading nothing", () => {
+    expect(sheet).not.toMatch(/url\(/i);
+    const outlines = [
+      ...sheet.matchAll(/--avatarOutline:\s*polygon\(([^)]*)\)/g),
+    ];
+    expect(outlines).toHaveLength(2);
+    for (const [, points] of outlines) {
+      for (const coordinate of points?.match(/-?[\d.]+%/g) ?? []) {
+        const value = Number.parseFloat(coordinate);
+        expect(value >= 0 && value <= 100, coordinate).toBe(true);
+      }
+    }
   });
 });
 

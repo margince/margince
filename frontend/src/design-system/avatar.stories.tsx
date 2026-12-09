@@ -297,77 +297,57 @@ export const SeatPhotoDark: Story = {
   globals: { theme: "dark" },
 };
 
-// A proposal for the owner, not a shipped outline: each kind at 16, 24, 40 and
-// 96px in the shape the plan gives it. Only the circle and the square ship;
-// adopting another is its line in avatarfallback.ts and its corner in avatar.css.
-const PROPOSED: readonly {
-  kind: AvatarKind;
-  name: string;
-  shape: string;
-  corners?: string;
-}[] = [
-  { kind: "human", name: "Mareike Kessler", shape: "circle" },
-  { kind: "lead", name: "Lena Fischer", shape: "circle" },
-  { kind: "company", name: "Contentsquare", shape: "square" },
-  {
-    kind: "deal",
-    name: "Contentsquare Rollout",
-    shape: "leaf",
-    corners: "50% 12%",
-  },
-  {
-    kind: "project",
-    name: "Contentsquare Onboarding",
-    shape: "arch",
-    corners: "50% 50% 12% 12%",
-  },
+// Every kind's outline at the sizes a chip is drawn: the scale's rungs and the
+// smaller marks a dense row brings. Partners are companies, so they are square.
+const OUTLINE_SAMPLES: readonly { kind: AvatarKind; name: string }[] = [
+  { kind: "human", name: "Mareike Kessler" },
+  { kind: "lead", name: "Lena Fischer" },
+  { kind: "company", name: "Contentsquare" },
+  { kind: "deal", name: "Contentsquare Rollout" },
+  { kind: "project", name: "Contentsquare Onboarding" },
 ];
 
-const PROPOSED_SIZES = [16, 24, 40, 96] as const;
+const OUTLINE_SIZES = [16, 20, 24, 32, 40, 96] as const;
 
-const proposalSheet = [
-  ...PROPOSED.flatMap(({ kind, corners }) =>
-    corners
-      ? [`[data-proposal="${kind}"] .avatar { border-radius: ${corners}; }`]
-      : [],
-  ),
-  ...PROPOSED_SIZES.map(
+const outlineSheet = [
+  ...OUTLINE_SIZES.map(
     (px) =>
       `[data-px="${px}"] > .avatar { inline-size: ${px}px; block-size: ${px}px; }`,
   ),
   '[data-px="96"] > .avatar { font: var(--fontHeadingLarge); }',
 ].join("\n");
 
-const proposalRow: CSSProperties = {
+const outlineRow: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "180px repeat(4, 104px)",
+  gridTemplateColumns: "180px repeat(6, 104px)",
   alignItems: "center",
 };
 
-export const ProposedShapes: Story = {
+const SQUARE_LOGO =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b7a53'/%3E%3C/svg%3E";
+
+export const Outlines: Story = {
   render: () => (
     <div style={column}>
-      <style>{proposalSheet}</style>
-      {PROPOSED.map(({ kind, name, shape }) => (
-        <div key={kind} style={proposalRow} data-proposal={kind}>
+      <style>{outlineSheet}</style>
+      {OUTLINE_SAMPLES.map(({ kind, name }) => (
+        <div key={kind} style={outlineRow}>
           <span className="t-label">
-            {kind}: {shape}
+            {kind}: {avatarShapeOf(kind)}
           </span>
-          {PROPOSED_SIZES.map((px) => (
+          {OUTLINE_SIZES.map((px) => (
             <span key={px} data-px={px} style={wall}>
-              <Avatar name={name} identity={`proposal-${kind}`} kind={kind} />
+              <Avatar name={name} identity={`outline-${kind}`} kind={kind} />
             </span>
           ))}
         </div>
       ))}
       <section style={column}>
-        <span className="t-label">Mixed, as search lists them</span>
+        <span className="t-label">Mixed, as a list row draws them</span>
         <div style={column}>
-          {PROPOSED.map(({ kind, name }) => (
-            <span key={kind} className="avatar-row" data-proposal={kind}>
-              <span data-px={24} style={wall}>
-                <Avatar name={name} identity={`proposal-${kind}`} kind={kind} />
-              </span>
+          {OUTLINE_SAMPLES.map(({ kind, name }) => (
+            <span key={kind} className="avatar-row">
+              <Avatar name={name} identity={`outline-${kind}`} kind={kind} />
               <CellStack>
                 <span className="t-name">{name}</span>
                 <span className="t-caption">{kind}</span>
@@ -376,11 +356,39 @@ export const ProposedShapes: Story = {
           ))}
         </div>
       </section>
+      <section style={column}>
+        <span className="t-label">
+          A company badge keeps its square and ring on every outline; a logo
+          keeps to the middle of a plus or hexagon
+        </span>
+        <div style={wall}>
+          {OUTLINE_SAMPLES.map(({ kind, name }) => (
+            <Avatar
+              key={kind}
+              name={name}
+              identity={`outline-${kind}`}
+              kind={kind}
+              badge={kind === "company" ? null : SQUARE_LOGO}
+              size="xl"
+            />
+          ))}
+          {(["deal", "project"] as const).map((kind) => (
+            <Avatar
+              key={`logo-${kind}`}
+              name="Northwind Handel"
+              identity={`outline-logo-${kind}`}
+              kind={kind}
+              src={SQUARE_LOGO}
+              size="xl"
+            />
+          ))}
+        </div>
+      </section>
     </div>
   ),
 };
 
-export const ProposedShapesDark: Story = {
-  ...ProposedShapes,
+export const OutlinesDark: Story = {
+  ...Outlines,
   globals: { theme: "dark" },
 };

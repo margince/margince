@@ -5,8 +5,9 @@ import { useT } from "../../i18n";
 import type { Deal } from "./deals";
 
 // The pills under the deal's name. They say whose move it is and when a buyer
-// is owed a reply. Then come the deal's status and, as on the board card,
-// whether it is archived.
+// is owed a reply. Then come the deal's outcome and, as on the board card,
+// whether it is archived. An open deal has no outcome: the stage chip says
+// where it stands, and "Open" beside it would say it twice.
 export function DealPulsePills({
   status,
   archived,
@@ -22,7 +23,7 @@ export function DealPulsePills({
           dot
         />
       )}
-      <DealStatusBadge status={status} />
+      {status !== "open" && <DealStatusBadge status={status} />}
       {archived && <Badge tone="warning">{t("deal.archived")}</Badge>}
     </>
   );
