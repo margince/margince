@@ -21,7 +21,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -29,18 +29,21 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Telekommunikationsgesetz 2021 (TKG 2021)",
 			Provision:     "§ 174",
 			SourceURL:     "https://www.ris.bka.gv.at/eli/bgbl/i/2021/190/P174/NOR40238632",
 			TextURL:       "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40238632/NOR40238632.html",
 			TextDigest:    "19775970f88ca39960418366ec329f3fec7f0099168b96d721182e5c79ba7dd9",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
-			Name:      "E-Commerce-Gesetz (ECG)",
-			Provision: "§ 7",
-			SourceURL: "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20001703",
+			Name:          "E-Commerce-Gesetz (ECG)",
+			Provision:     "§ 7",
+			SourceURL:     "https://www.ris.bka.gv.at/eli/bgbl/i/2001/152/P7/NOR40025803",
+			TextURL:       "https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40025803/NOR40025803.html",
+			TextDigest:    "41683d6bc28f260aa89a3934b020c2d47f2fbebcdcad9e9eb83241cd2a0187ef",
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -55,7 +58,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -122,7 +125,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "562f99a659f1c9c4d9df9016ab8f3a65bffb71c232aced535c17814f3649c069",
+		Digest: "747f0878f39191c0a4e534d6f05a7f57feda9c784e254ed364264518dc637012",
 	}, {
 		Jurisdiction: "be",
 		Version:      1,
@@ -133,7 +136,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -141,7 +144,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:      "Code de droit économique / Wetboek van economisch recht",
 			Provision: "art. XII.13",
@@ -236,7 +239,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Code de droit économique / Wetboek van economisch recht",
 			Provision:  "art. XII.13, § 2",
 		}},
-		Digest: "790466d77455cf86d53589dbb9cf1475bb7021a762087ac0419ebb3d075b4483",
+		Digest: "dfb7becddaa033557a842b21637a9743e6e8d56159fbfd3e932da07bf3abb590",
 	}, {
 		Jurisdiction: "bg",
 		Version:      1,
@@ -247,7 +250,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -255,7 +258,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:      "Закон за електронната търговия (Electronic Commerce Act)",
 			Provision: "чл. 6",
@@ -344,7 +347,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "93fef7d6f883bb3124ee21bd5448777d560cece60c33e6ba617c750ffd0911dd",
+		Digest: "05aa7ec5de1e7d7944874db50a9cf682f47bda5a604bdc9c96a22cba0071298f",
 	}, {
 		Jurisdiction: "cy",
 		Version:      1,
@@ -355,7 +358,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -363,13 +366,13 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Ο περί Ρυθμίσεως Ηλεκτρονικών Επικοινωνιών και Ταχυδρομικών Υπηρεσιών Νόμος 112(Ι)/2004",
 			Provision:     "άρθρο 106",
 			SourceURL:     "https://www.ocecpr.org.cy/images/files_uploads/agora/nomothesia/nomos/enopoiimenos_112i.2004.pdf",
 			TextDigest:    "0cf89e000104e4a3d11737d8f35bd6c2792cabd8b7e66d0f6b4a88b86b6f724d",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -391,7 +394,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -458,7 +461,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "44b1673633fe14f60cb37fffb4d88d6fc5367935b55a3c2462f29734bd126695",
+		Digest: "7505b379278b5fc0bae383e626f2983476695006b59569ff16fa31d2b5ff0a38",
 	}, {
 		Jurisdiction: "cz",
 		Version:      1,
@@ -469,7 +472,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -477,14 +480,14 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Zákon č. 480/2004 Sb., o některých službách informační společnosti",
 			Provision:     "§ 7",
 			SourceURL:     "https://www.e-sbirka.cz/sb/2004/480",
 			TextURL:       "https://e-sbirka.gov.cz/sbr-cache/dokumenty-sbirky/%2Fsb%2F2004%2F480%2F2023-03-23/fragmenty?cisloStranky=0",
-			TextDigest:    "c1c762d9e0e3a617fb079b1645dd4cd795beb403f68055e201228b1d1f7c91bb",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextDigest:    "9d7b7da55d34787e590347e3115d1539fb08fa21be70f22fa77be90a67d16cd8",
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -506,7 +509,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -573,7 +576,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Zákon č. 480/2004 Sb., o některých službách informační společnosti",
 			Provision:  "§ 7 odst. 4 písm. b) a c)",
 		}},
-		Digest: "b461a672990b0c0fe8ece35faba5395e04601e2034ade622185bc6d66860b5cc",
+		Digest: "f578449af49229ba32dbe357cc4490c38672c83e3b032194ddcb1c10af6c8a92",
 	}, {
 		Jurisdiction: "de",
 		Version:      2,
@@ -584,7 +587,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -592,13 +595,13 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Gesetz gegen den unlauteren Wettbewerb (UWG)",
 			Provision:     "§ 7",
 			SourceURL:     "https://www.gesetze-im-internet.de/uwg_2004/__7.html",
 			TextDigest:    "db10cb20f0621dc694ed05728d7901f527b54c735493d685056b26203c360996",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -620,7 +623,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.September, 4, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -687,7 +690,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Gesetz gegen den unlauteren Wettbewerb (UWG)",
 			Provision:  "§ 7 Abs. 2 Nr. 3 Buchst. c",
 		}},
-		Digest: "5a8fd05933901037d910d117e6a48dce917c00c5161a8bc1e2a80fa69928c8af",
+		Digest: "1495ff6e59745f4e3d196e257af0c83c688cf5f3f3faa8b7a691531aef5d2c33",
 	}, {
 		Jurisdiction: "dk",
 		Version:      1,
@@ -698,7 +701,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -706,11 +709,14 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
-			Name:      "Markedsføringsloven",
-			Provision: "§ 10",
-			SourceURL: "https://www.retsinformation.dk/eli/lta/2022/866",
+			Name:          "Markedsføringsloven",
+			Provision:     "§ 10",
+			SourceURL:     "https://www.retsinformation.dk/eli/lta/2024/1420",
+			TextURL:       "https://www.retsinformation.dk/eli/lta/2024/1420/xml",
+			TextDigest:    "963c381871e8c4060dd9a17317ed237e803c7dae906fe630cc9580d3767d90ad",
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -731,7 +737,8 @@ func messagingRules() []messaging.Rules {
 		}},
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
-			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -798,7 +805,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Markedsføringsloven",
 			Provision:  "§ 10, stk. 3",
 		}},
-		Digest: "deaa57d3ffa7457edd1b54f08be3f128b30d8883ef070b0a15e9968fde586d49",
+		Digest: "3278c57da506ef2f997af7b153131c6f0e2ebe8b82358730a72f38c85255d186",
 	}, {
 		Jurisdiction: "ee",
 		Version:      1,
@@ -809,7 +816,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -817,7 +824,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:      "Elektroonilise side seadus (Electronic Communications Act)",
 			Provision: "§ 103¹",
@@ -912,7 +919,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Elektroonilise side seadus (Electronic Communications Act)",
 			Provision:  "§ 103¹ lg 4",
 		}},
-		Digest: "1b4f8d0dc8eb3956ecb8692972f652bdbe26c6cacd28a1f55a5d20cc3fd0aad5",
+		Digest: "1c7f84f46efecf1433f36ed204311c04ce58301f50325e79f781e548e0d33da3",
 	}, {
 		Jurisdiction: "es",
 		Version:      1,
@@ -923,7 +930,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -931,13 +938,13 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Ley 34/2002, de 11 de julio, de servicios de la sociedad de la información y de comercio electrónico (LSSI)",
 			Provision:     "arts. 20 y 21",
 			SourceURL:     "https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758",
 			TextDigest:    "dd21da362b3ef4679a3712a0f8cc46f8c5c15047782a661e94d2304ba9c0aca5",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -960,7 +967,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -1035,7 +1042,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Ley 34/2002, de 11 de julio, de servicios de la sociedad de la información y de comercio electrónico (LSSI)",
 			Provision:  "art. 20.1",
 		}},
-		Digest: "a1db7298ba7b39f6ba7b6f03d41995d489a850308d090a798ef6a7002585f9ed",
+		Digest: "8d736a5fb0ed81c12f60b130a2916d196b6ad8f335366bd63fdd9678a8b761c9",
 	}, {
 		Jurisdiction: "fi",
 		Version:      1,
@@ -1046,7 +1053,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -1054,14 +1061,14 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Laki sähköisen viestinnän palveluista (917/2014)",
 			Provision:     "200–202 §",
 			SourceURL:     "https://www.finlex.fi/fi/lainsaadanto/2014/917",
 			TextURL:       "https://opendata.finlex.fi/finlex/avoindata/v1/akn/fi/act/statute-consolidated/2014/917/fin@20250126",
 			TextDigest:    "90478fd1457a0d3a6bdb4bf05fc3205fda9cd9764ae9668ba9ec9218cdf359d1",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -1083,7 +1090,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -1150,7 +1157,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "7da38bc697f86ee960af204db9850f59158725719f2be1bb4a186af3a35fd82a",
+		Digest: "bfbde5e2a56b916d82d2876823502ba9f7a07aea0b42f99c95835d298deed8af",
 	}, {
 		Jurisdiction: "fr",
 		Version:      1,
@@ -1161,7 +1168,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -1169,7 +1176,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:      "Code des postes et des communications électroniques",
 			Provision: "art. L34-5",
@@ -1265,7 +1272,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "44d0cd66ff36227795009eb4695eb3a12c127c326cd36b3049577c4d6aad8b9c",
+		Digest: "98a99b0cbd7602ae9f076fcd4ccb98a3fa47be2c4f9f0015b9537a2af2330745",
 	}, {
 		Jurisdiction: "gr",
 		Version:      1,
@@ -1276,7 +1283,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -1284,13 +1291,13 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Νόμος 3471/2006",
 			Provision:     "άρθρο 11",
 			SourceURL:     "https://www.dpa.gr/sites/default/files/2019-09/%CE%9D3471_06.PDF",
 			TextDigest:    "1685eb936dd5aa249acd2fa25c3d41f57fdbb3325ab36826514236b50fc3571d",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -1312,7 +1319,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -1379,7 +1386,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "f15af254324c6b8c749771a46526297cd894a718874b28c8058199aadda93223",
+		Digest: "d32da6782fa9577d2ac05b4ff309035141dfbfffaafd2968ae806141a1af631c",
 	}, {
 		Jurisdiction: "hr",
 		Version:      1,
@@ -1390,7 +1397,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -1398,12 +1405,12 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Zakon o elektroničkim komunikacijama (NN 76/22)",
 			SourceURL:     "https://narodne-novine.nn.hr/clanci/sluzbeni/2022_07_76_1116.html",
 			TextDigest:    "e6f24f7456bd908f89a9f088f3c038379b94d81473c3f7c9e6725f928fcc3379",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -1425,7 +1432,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -1492,7 +1499,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Zakon o elektroničkim komunikacijama (NN 76/22)",
 			Provision:  "članak 50. stavak 3.",
 		}},
-		Digest: "23c976b0936ba524016a43a63ce9b21f391d86f15f8337c72f5f88b907c5e9da",
+		Digest: "7973bc1977046569f649f4f867958939d6464d4587ce7132b0a47714911f017d",
 	}, {
 		Jurisdiction: "hu",
 		Version:      1,
@@ -1503,7 +1510,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -1511,7 +1518,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:      "2008. évi XLVIII. törvény a gazdasági reklámtevékenység alapvető feltételeiről és egyes korlátairól",
 			Provision: "6. §",
@@ -1600,7 +1607,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "db3c75373ba8155984e276b931848f8a8df682132432ae0711045e5983b58095",
+		Digest: "d7d9fe7478db6ea0e513a722a6629a81b68ead0562ab2444bfd093c66f2fc03f",
 	}, {
 		Jurisdiction: "ie",
 		Version:      1,
@@ -1611,7 +1618,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -1619,13 +1626,13 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "S.I. No. 336/2011, European Communities (Electronic Communications Networks and Services) (Privacy and Electronic Communications) Regulations 2011",
 			Provision:     "Regulation 13",
 			SourceURL:     "https://www.irishstatutebook.ie/eli/2011/si/336/made/en/print",
 			TextDigest:    "16ab7fe9dd240388abb7ebfa9189cdf589145e1cf66fdbde1fb7280282993f66",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -1640,7 +1647,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -1707,7 +1714,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "S.I. No. 336/2011, European Communities (Electronic Communications Networks and Services) (Privacy and Electronic Communications) Regulations 2011",
 			Provision:  "Regulation 13(12)",
 		}},
-		Digest: "62509016d31a4c92d95cead4cd9df7932c894c065c1d5734aa738c400eb6a481",
+		Digest: "e1e82ff2b0f758c487c3e4b1cfc37b2f8fa55e0d3d625498235d9e4239eff7f1",
 	}, {
 		Jurisdiction: "it",
 		Version:      1,
@@ -1718,7 +1725,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -1726,13 +1733,13 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Codice in materia di protezione dei dati personali (d.lgs. 30 giugno 2003, n. 196)",
 			Provision:     "art. 130",
 			SourceURL:     "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2003-06-30;196~art130",
 			TextDigest:    "230dcc805db6437536fe693c8d5b9bc9a3f2f89bef3c47f7de2f35dfdd4c7900",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -1755,7 +1762,7 @@ func messagingRules() []messaging.Rules {
 		ConsentConfirmationNeedsRequest: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -1822,7 +1829,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Codice in materia di protezione dei dati personali (d.lgs. 30 giugno 2003, n. 196)",
 			Provision:  "art. 130, comma 5",
 		}},
-		Digest: "aa09e65b4e64235040f6e593c111a3dd70a777ec089e7d240be9c30dbe608375",
+		Digest: "7ce17c5df50934187bcf9958e3bb3a707aa8680f5e430cabbca79e4dacd2243a",
 	}, {
 		Jurisdiction: "lt",
 		Version:      1,
@@ -1833,7 +1840,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -1841,7 +1848,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:      "Elektroninių ryšių įstatymas (Law on Electronic Communications)",
 			SourceURL: "https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.232036",
@@ -1932,7 +1939,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "eded088830489b77f2bd17c4d047a66a84518515848872027c9f2c321637a0ae",
+		Digest: "5cc99fd0705ed79782f5da4627ab5aa6423bfe99a407d5637e419a13042e0f4e",
 	}, {
 		Jurisdiction: "lu",
 		Version:      1,
@@ -1943,7 +1950,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -1951,14 +1958,14 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Loi du 30 mai 2005 concernant la protection de la vie privée dans le secteur des communications électroniques",
 			Provision:     "art. 11",
 			SourceURL:     "https://legilux.public.lu/eli/etat/leg/loi/2005/05/30/n4/jo",
 			TextURL:       "https://data.legilux.public.lu/file/eli-etat-leg-loi-2005-05-30-n4-jo-fr-html.html",
 			TextDigest:    "f89fd8a5ae616d83f90cb2e562a543f0fbce70dd08c5cd609d55d74dc91aa5bb",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -1980,7 +1987,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -2047,7 +2054,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Loi du 30 mai 2005 concernant la protection de la vie privée dans le secteur des communications électroniques",
 			Provision:  "art. 11, paragraphe 4",
 		}},
-		Digest: "25efe08816a47d4ef3b3e28f2629b5fbfb8df6c4a69848cf5097506aab971130",
+		Digest: "3b902b2815b43d76b14ff3c05aa43760c0dfbe415a5ac9480c6d51052c2b56ef",
 	}, {
 		Jurisdiction: "lv",
 		Version:      1,
@@ -2058,7 +2065,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -2066,13 +2073,13 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Informācijas sabiedrības pakalpojumu likums",
 			Provision:     "9. pants",
 			SourceURL:     "https://likumi.lv/ta/id/96619",
-			TextDigest:    "e2ae40eb25607cbfc352954b22fbf0db1ec64cbe4d78ef429d2e2628ed5dbc07",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextDigest:    "573eb7ed5da3da8ddde5c9cd70a6e4278c92c9767a3ac729a73d96be2739409e",
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -2094,7 +2101,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -2161,7 +2168,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Informācijas sabiedrības pakalpojumu likums",
 			Provision:  "9. panta ceturtā daļa",
 		}},
-		Digest: "84049f872eff4c55073c55cb7a684d9e40c2c508b4455c238d022024432537e2",
+		Digest: "b79ca0dc9229dac904ddaf521ed07675b9dbc548df4dc188028de763c4a25675",
 	}, {
 		Jurisdiction: "mt",
 		Version:      1,
@@ -2172,7 +2179,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -2180,14 +2187,14 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Processing of Personal Data (Electronic Communications Sector) Regulations, S.L. 586.01",
 			Provision:     "regulation 9",
 			SourceURL:     "https://legislation.mt/eli/sl/586.1/eng",
 			TextURL:       "https://legislation.mt/eli/sl/586.1/eng/pdf",
 			TextDigest:    "bb29e66a55acde395e49b626e9bc2b300ef0051bf9691564100a69cacb7aaefc",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -2209,7 +2216,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -2276,7 +2283,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Processing of Personal Data (Electronic Communications Sector) Regulations, S.L. 586.01",
 			Provision:  "regulation 9(4)",
 		}},
-		Digest: "a1c2d9ccf5c22c5688e2344010ec18213e1d01a61bf0c2b65072cb3bc57c2c4f",
+		Digest: "163f8b368d3dee7c8648de8269887d9550b0a1cf4f7c88125022bd49d1606282",
 	}, {
 		Jurisdiction: "nl",
 		Version:      1,
@@ -2287,7 +2294,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -2295,13 +2302,13 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Telecommunicatiewet",
 			Provision:     "art. 11.7",
 			SourceURL:     "https://wetten.overheid.nl/BWBR0009950/",
-			TextDigest:    "99c230aab81c690af9fa2875cf42fd4748eb8fa664d7ee56a50198f3a29486b6",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextDigest:    "ea590318cd8b94c5ca229583246f5137e8507a853154c5b8b7c8cdc60bb04c2c",
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -2323,7 +2330,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -2390,7 +2397,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Telecommunicatiewet",
 			Provision:  "art. 11.7, zevende lid",
 		}},
-		Digest: "fa8a761db6b6f51f9a0f03b57a145e7fa3b09f79bd4c2f0069662665a8987b75",
+		Digest: "211f670fedb0ce85af027524551821e6ef89d9adb147a0000fe2fa5e72f89e42",
 	}, {
 		Jurisdiction: "pl",
 		Version:      1,
@@ -2401,7 +2408,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -2409,14 +2416,14 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Ustawa z dnia 12 lipca 2024 r. Prawo komunikacji elektronicznej",
 			Provision:     "art. 398",
 			SourceURL:     "https://eli.gov.pl/eli/DU/2024/1221/ogl",
 			TextURL:       "https://eli.gov.pl/api/acts/DU/2024/1221/text.pdf",
 			TextDigest:    "6ffec62972a8c37d0533f1459a3b8936965c91fe8f044defb109924ef0e7cca4",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -2431,7 +2438,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -2498,7 +2505,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "8ff2b362f2666bea6a2843aa8fdde780f07f91d72dda94eca6c472e6f5464fbc",
+		Digest: "dedbf33db305027141e71d82999c97d14182a968527280a80ffcb5c02eb0955c",
 	}, {
 		Jurisdiction: "pt",
 		Version:      1,
@@ -2509,7 +2516,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -2517,7 +2524,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:      "Lei n.º 41/2004, de 18 de agosto",
 			Provision: "art. 13.º-A",
@@ -2613,7 +2620,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Lei n.º 41/2004, de 18 de agosto",
 			Provision:  "art. 13.º-A, n.º 4",
 		}},
-		Digest: "0bfd3473e9317abe4ffa6f3bbd5345c22f38c3ea62970b7da4719cebe9a0a808",
+		Digest: "50397ffce170e180f574af423d14ecc5f12b37e878b6d9d27804bae7d4a6439e",
 	}, {
 		Jurisdiction: "ro",
 		Version:      1,
@@ -2624,7 +2631,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -2632,7 +2639,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:      "Legea nr. 506/2004 privind prelucrarea datelor cu caracter personal și protecția vieții private în sectorul comunicațiilor electronice",
 			Provision: "art. 12",
@@ -2724,7 +2731,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Legea nr. 506/2004 privind prelucrarea datelor cu caracter personal și protecția vieții private în sectorul comunicațiilor electronice",
 			Provision:  "art. 12 alin. (3)",
 		}},
-		Digest: "fd28f1068df3108449f40db93365f9f0e8cddeee072e8eba7580419c89131aa2",
+		Digest: "b5668f6f169958451653a19232098650d0a7852ccbf7f5b04a8963b2b52ca571",
 	}, {
 		Jurisdiction: "se",
 		Version:      1,
@@ -2735,7 +2742,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -2743,13 +2750,13 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Marknadsföringslagen (2008:486)",
 			Provision:     "19–20 §§",
 			SourceURL:     "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/marknadsforingslag-2008486_sfs-2008-486/",
-			TextDigest:    "c498cd9922bd6168aa8b05d9f31bff8ac23e6f62caec78a31c2ea9cd0b882421",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextDigest:    "88070068c1e854f91189030ba7bca4682b6959182959a1dc537b38acd30634eb",
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -2771,7 +2778,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -2838,7 +2845,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Marknadsföringslagen (2008:486)",
 			Provision:  "20 §",
 		}},
-		Digest: "dafbd0c63047e538708372e553f7fa349bbdaa928a908d3700d58eb3acf5f2d4",
+		Digest: "95d551927be40f303d065dc3186663128d9fc887ccd775cfd010ed5770e54f5c",
 	}, {
 		Jurisdiction: "si",
 		Version:      1,
@@ -2849,7 +2856,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -2857,7 +2864,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:      "Zakon o elektronskih komunikacijah (ZEKom-2)",
 			SourceURL: "https://pisrs.si/pregledPredpisa?id=ZAKO8611",
@@ -2948,7 +2955,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Zakon o elektronskih komunikacijah (ZEKom-2)",
 			Provision:  "226. člen, (5) odstavek",
 		}},
-		Digest: "63f6303bcd968294e2549d29bc36c8fa124d89c308531933126727d9cca77019",
+		Digest: "492cd9d9cc1922aa9f69e93e7c98e9aeaab573e75efea5b72d0bd51cbab60477",
 	}, {
 		Jurisdiction: "sk",
 		Version:      1,
@@ -2959,7 +2966,7 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/dir/2002/58/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:    "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Regulation (EU) 2016/679 (GDPR)",
 			EffectiveFrom: time.Date(2018, time.May, 25, 0, 0, 0, 0, time.UTC),
@@ -2967,14 +2974,14 @@ func messagingRules() []messaging.Rules {
 			SourceURL:     "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
 			TextURL:       "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
-			TextFetchedAt: time.Date(2026, time.December, 8, 0, 0, 0, 0, time.UTC),
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:          "Zákon č. 452/2021 Z. z. o elektronických komunikáciách",
 			Provision:     "§ 116",
 			SourceURL:     "https://www.slov-lex.sk/ezbierky/pravne-predpisy/SK/ZZ/2021/452/",
 			TextURL:       "https://static.slov-lex.sk/static/SK/ZZ/2021/452/20260818.html",
-			TextDigest:    "a446c7448b8f9a3c989a7a47e631dfc500b6e9be30c46484b9ec58829fbef549",
-			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			TextDigest:    "93203b9792065ef911eb5847b2eb8d5dd19d6413873a95f55e431a7939cda9ae",
+			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -2996,7 +3003,7 @@ func messagingRules() []messaging.Rules {
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -3063,6 +3070,6 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Zákon č. 452/2021 Z. z. o elektronických komunikáciách",
 			Provision:  "§ 116 ods. 15",
 		}},
-		Digest: "9192e229936d2e1dfc581c2bcc7f5831c6574288b73df733ead4bd649cc53af1",
+		Digest: "da15b8ada42685dd94fe4b6ff16583fb6173e26970b25a1e62b3b865fc3b490a",
 	}}
 }
