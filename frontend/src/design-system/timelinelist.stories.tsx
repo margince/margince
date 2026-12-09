@@ -483,6 +483,13 @@ export const TaskStates: Story = {
         isDone: false,
         terms: "Lena Fischer · Due 6 Dec 2026",
       }),
+      entry("task-late", "2026-08-13T15:00:00Z", {
+        kind: "task",
+        title: "Call back about the delivery date",
+        isDone: false,
+        overdue: true,
+        terms: "Lena Fischer · Due 1 Aug 2026",
+      }),
       entry("task-done", "2026-08-13T09:00:00Z", {
         kind: "task",
         title: "Confirm the meeting",
@@ -631,7 +638,9 @@ export const NotesAnAgentLogged: Story = {
   ),
 };
 
-export const ThreadSplitIntoParts: Story = {
+// A thread is one row at its newest message, whatever was logged between its
+// messages; the earlier one waits behind the row's expander.
+export const ThreadFoldsWhole: Story = {
   render: () => (
     <GroupedTimelineList
       zone={ZONE}
@@ -658,7 +667,7 @@ export const ThreadSplitIntoParts: Story = {
   ),
 };
 
-export const ThreadSplitIntoPartsDark: Story = {
-  ...ThreadSplitIntoParts,
+export const ThreadFoldsWholeDark: Story = {
+  ...ThreadFoldsWhole,
   globals: { theme: "dark" },
 };

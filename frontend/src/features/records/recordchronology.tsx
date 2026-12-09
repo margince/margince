@@ -4,9 +4,10 @@ import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
 import { TaskTerms } from "../../components/taskassignee";
 import { activityTimeline } from "../../design-system/activitytimeline";
+import { taskDueOnDay } from "../../format/calendarday";
+import { daysPast } from "../../format/lateness";
 import { EmptyState, PendingBody } from "../../design-system/atoms";
 import { FilterPills } from "../../design-system/filterpills";
-import { LoadMoreButton } from "../../design-system/querystates";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
 import { SurfaceState } from "../../design-system/surfacestate";
 import type { TimelineEntry } from "../../design-system/timelineentry";
@@ -22,6 +23,7 @@ import {
   type TimelineFilter,
 } from "../../lib/timelinefilter";
 import { useChatNames } from "./chatnames";
+import { ChronologyPager, HistoryStart } from "./chronologypager";
 import { extensionTimeline, useExtensionHistory } from "./extensionhistory";
 import { changeTimeline, useFieldHistory } from "./history";
 
@@ -233,7 +235,11 @@ export function useRecordChronology({
         : entry;
     // A done task's past due day beside Completed would read as missed.
     return entry.kind === "task" && activity && !activity.is_done
-      ? { ...opened, terms: <TaskTerms task={activity} /> }
+      ? {
+          ...opened,
+          terms: <TaskTerms task={activity} />,
+          overdue: taskOverdue(activity, values.zone),
+        }
       : opened;
   });
   // What installed extensions add rides with the exchanges: the Changes cut is
@@ -286,6 +292,19 @@ export function useRecordChronology({
   };
 }
 
+// taskOverdue reads an open task's due moment as the task list does: strictly
+// past, with a date-only task due at the end of its day.
+function taskOverdue(task: Activity, zone: string): boolean {
+  if (!task.due_at) return false;
+  const due = taskDueOnDay(
+    task.due_at,
+    task.due_has_time,
+    task.due_intent,
+    zone,
+  );
+  return daysPast(Date.parse(due), Date.now()).late;
+}
+
 /**
  * mergeNewestFirst places each extra entry before the first older one, so the
  * activities keep the order the server gave them. While the activity feed has
@@ -322,31 +341,41 @@ export function hasChronologyFooter(
   return (
     chronology.truncated ||
     chronology.readsChanges ||
-    activitiesCanGrow(filter, chronology)
+    activitiesCanGrow(filter, chronology) ||
+    chronology.entries.length > 0
   );
 }
 
 /**
- * ChronologyFooter is what the list owes the reader underneath it: whether it
- * stops short of the record's whole history, and the button that lengthens it.
- * Silence here would read as the end of the record's history.
+ * ChronologyFooter is what the list owes the reader underneath it: the next
+ * page on its way, or where the history starts. Silence here would read as
+ * the end of the record's history whether or not it was.
  */
 export function ChronologyFooter({
   filter,
   chronology,
 }: Readonly<{ filter: TimelineFilter; chronology: RecordChronology }>) {
   const t = useT();
-  return (
-    <>
-      {chronology.truncated && (
-        <p className="t-caption">{t("chronology.truncatedActivities")}</p>
-      )}
-      {chronology.readsChanges && <LoadMoreButton query={chronology.changes} />}
-      {activitiesCanGrow(filter, chronology) && chronology.activities && (
-        <LoadMoreButton query={chronology.activities} />
-      )}
-    </>
-  );
+  const paged = chronology.readsChanges
+    ? chronology.changes
+    : activitiesCanGrow(filter, chronology)
+      ? chronology.activities
+      : undefined;
+  if (paged?.hasNextPage) {
+    return (
+      <ChronologyPager
+        cut={filter}
+        loaded={chronology.entries.length}
+        query={paged}
+      />
+    );
+  }
+  // A surface that shows one page and cannot fetch the next says so.
+  if (chronology.truncated) {
+    return <p className="t-caption">{t("chronology.truncatedActivities")}</p>;
+  }
+  const oldest = chronology.entries.at(-1);
+  return oldest ? <HistoryStart oldest={oldest} /> : null;
 }
 
 function activitiesCanGrow(

@@ -4359,14 +4359,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "timeline.group.expand": "Mở",
   "timeline.group.collapse": "Đóng",
   "timeline.group.openThread": "Xem toàn bộ chuỗi thư",
-  "timeline.group.mayContinue": "Có thể còn tin nhắn trước đó",
-  "timeline.group.newerPart": "Tin nhắn sau ở phía trên",
-  "timeline.group.olderPart": "Tin nhắn trước ở phía dưới",
-  "timeline.group.kind": "Chuỗi thư",
   "timeline.group.earlier_other": "Hiển thị {count} tin nhắn trước đó",
   "timeline.group.earlier_one": "Hiển thị {count} tin nhắn trước đó",
   "timeline.group.hideEarlier": "Ẩn tin nhắn trước đó",
-  "timeline.thread.wrote": "đã viết",
   "timeline.thread.you": "Bạn",
   "timeline.thread.we": "Nhóm của bạn",
   "timeline.thread.them": "Phía họ",
@@ -5463,6 +5458,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "chronology.conversationsEmpty": "Chưa có chuỗi thư nào.",
   "chronology.changesEmpty":
     "Chưa có trường nào thay đổi kể từ khi tạo hồ sơ này.",
+  "chronology.historyStart": "Bắt đầu lịch sử · {date}",
   "chronology.truncatedActivities":
     "Chỉ hiển thị những hoạt động gần đây nhất.",
   "timeline.sentTo": "Đã gửi tới {who}",
@@ -9291,7 +9287,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tasks.detailLoadFailed": "Không thể tải việc cần làm",
   "tasks.detailLoading": "Đang tải việc cần làm…",
   "tasks.isDone": "Đã hoàn tất",
-  "tasks.isOpen": "Chưa hoàn tất",
   "tasks.logged": "Đã ghi nhận",
   "tasks.heldBy": "Phụ trách:",
   "tasks.origin.no_activity_reminder":

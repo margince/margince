@@ -10,6 +10,7 @@ import { ReaderRendering } from "./readerrendering";
 import "./composed.css";
 
 import type { TimelineEntry } from "./timelineentry";
+import "./timelinebody.css";
 
 function linkify(text: string): ReactNode[] {
   const out: ReactNode[] = [];

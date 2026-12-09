@@ -4416,19 +4416,14 @@ export const en = {
   "timeline.group.expand": "Open",
   "timeline.group.collapse": "Close",
   "timeline.group.openThread": "View full thread",
-  "timeline.group.mayContinue": "Earlier messages may exist",
-  "timeline.group.newerPart": "Later messages above",
-  "timeline.group.olderPart": "Earlier messages below",
   // A thread on the chronology is one card: the kind, the count and who was
   // on it over the subject, then each message with who wrote it and when.
-  "timeline.group.kind": "Thread",
   "timeline.group.earlier_other": "Show {count} earlier messages",
   "timeline.group.earlier_one": "Show {count} earlier message",
   "timeline.group.hideEarlier": "Hide earlier messages",
   // Who a message in a thread is from, as an actor and a verb: "Ida Keller
   // wrote", "We sent to Ida Keller". "We" rather than a name, because a
   // captured mail names the other side and not which seat sent it.
-  "timeline.thread.wrote": "wrote",
   "timeline.thread.you": "You",
   "timeline.thread.we": "Your team",
   "timeline.thread.them": "Them",
@@ -5534,6 +5529,7 @@ export const en = {
   "chronology.conversationsEmpty": "No threads yet.",
   "chronology.changesEmpty":
     "No field has changed since this record was created.",
+  "chronology.historyStart": "Start of history · {date}",
   "chronology.truncatedActivities":
     "Only the most recent activities are shown.",
   "timeline.sentTo": "Sent to {who}",
@@ -9512,7 +9508,6 @@ export const en = {
   "tasks.detailLoadFailed": "Task did not load",
   "tasks.detailLoading": "Loading task…",
   "tasks.isDone": "Completed",
-  "tasks.isOpen": "Open",
   "tasks.logged": "Logged",
   "tasks.heldBy": "Held by",
   "tasks.origin.no_activity_reminder":

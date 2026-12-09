@@ -1,0 +1,309 @@
+/* What a timeline row says: its text, a mail drawn in the row, and the
+   messages of a thread. The row itself is in timeline.css. */
+
+/* The words under a timeline row. Two lines by default: enough to recognise
+   what was said, without turning the history into a mailbox. */
+.tl-text {
+  display: block;
+  margin-top: var(--space-1);
+}
+.timeline .tl-body > .tl-text {
+  margin-top: 0;
+}
+
+.tl-text-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+  color: var(--textSecondary);
+}
+
+.tl-text-full {
+  display: block;
+  white-space: pre-wrap;
+  color: var(--textPrimary);
+}
+
+/* A row with no subject opens on its own words, so they carry the title's
+   ink while folded. Its boxes give way so the words come first, the meta line
+   second and the presses under the words (more, the reader's language) last,
+   the order of every other row. */
+.timeline .tl-body-titled :is(.tl-text-clamp, .tl-text-full) {
+  order: -2;
+  color: var(--textPrimary);
+}
+.timeline .tl-body-titled > .tl-head {
+  order: -1;
+}
+.timeline .tl-body-titled > :is(.tl-text, .readerrendering),
+.timeline .tl-body-titled > .readerrendering > .tl-text {
+  display: contents;
+}
+.timeline .tl-body-titled > * > .tl-text-toggle,
+.timeline .tl-body-titled > .readerrendering > .tl-text > .tl-text-toggle {
+  align-self: flex-start;
+}
+
+/* A note's markdown wrapper inherits the row's font and colour instead of the
+   document reader's body font; headings and code keep the reader's own. */
+.tl-text .md {
+  font: inherit;
+  color: inherit;
+}
+
+.tl-text-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-top: var(--space-1);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--accentText);
+  cursor: pointer;
+}
+
+.tl-text-toggle:hover:where(:not(:disabled, [aria-disabled="true"])) {
+  text-decoration: underline;
+}
+
+/* The second control on a mail row: the sign-off and the quoted thread under
+   it, set apart from the read/less toggle so the two are not one pair. */
+.tl-text-tail-toggle {
+  display: block;
+}
+
+/* The folded tail, once asked for. Quieter than the message and inset, because
+   it is the history behind the message rather than more of it. */
+.tl-text-tail {
+  display: block;
+  margin-top: var(--space-1);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--borderSubtle);
+  white-space: pre-wrap;
+}
+
+/* A link the sender wrote, not one we generated: it carries the address as its
+   own label so the destination is visible before the click. */
+.tl-text-link {
+  color: var(--accentText);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+/* The press that shows a row in the reader's language is a quiet link in a
+   chronology: it is offered on many rows and chosen on few. */
+.timeline .readerrendering__ask .btn {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--accentText);
+}
+
+/* The reader's-language press and its rendering keep the row's tight rhythm. */
+.timeline .readerrendering {
+  gap: var(--space-1);
+}
+
+/* An opened send's copies sit in its row, a list of the same rows. */
+.tl-group-members {
+  margin-block-start: var(--space-1);
+}
+
+/*
+ * The ring, for the timeline's own controls — the link out of a captured
+ * message, and the toggles that expand a quoted tail. A timeline is a long
+ * list of these, so a reader who cannot see which one has focus cannot use the
+ * keyboard on it at all.
+ */
+.tl-text-link:focus-visible,
+.tl-text-toggle:focus-visible,
+.tl-text-tail-toggle:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* What a row is ABOUT — the deal it is filed against. An outline rather than a
+   filled chip, findable when a reader scans for one deal among several. */
+.timeline .tl-about {
+  border: 1px solid var(--borderSubtle);
+  border-radius: var(--r-sm);
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+}
+
+/* The canonical email row inside a timeline takes the row's shape: the
+   subject first and strong, who and which way under it in the meta voice, two
+   lines of the message, and only the marks that differ from the default. The
+   gutter and rail already place it, so it drops its own padding. */
+.timeline .tl-body > .emailentry {
+  padding: 0;
+  gap: var(--space-1);
+}
+.timeline .tl-body > .emailentry .emailentry__subject {
+  order: -1;
+  font-weight: var(--fontWeightMedium);
+}
+.timeline .tl-body > .emailentry .emailentry__lead {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.timeline .tl-body > .emailentry .emailentry__lead > svg {
+  width: 12px;
+  height: 12px;
+}
+.timeline .tl-body > .emailentry .emailentry__preview {
+  display: -webkit-box;
+  margin-top: var(--space-1);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  color: var(--textSecondary);
+}
+.timeline
+  .emailentry__marks
+  > .visibility:not(.visibility-limited, .visibility-withheld) {
+  display: none;
+}
+.timeline
+  .emailentry__marks:not(
+    :has(> :not(.visibility:not(.visibility-limited, .visibility-withheld)))
+  ) {
+  display: none;
+}
+
+/* A conversation's messages: the newest stands in the row, the earlier ones
+   open under it. No plate and no rules between them, only their own rhythm. */
+.tl-thread-messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* One message: the face, the words, and the moment. Pulled out by its own
+   inset so its words line up with the title above. */
+.tl-msg {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: start;
+  padding: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border-radius: var(--r-sm);
+}
+.tl-msg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.tl-msg-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.tl-msg-who {
+  font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
+}
+.tl-msg .emailentry__words {
+  color: var(--textSecondary);
+}
+/* The moment holds its width: it is what tells two replies apart. */
+.tl-msg-when {
+  white-space: nowrap;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+/* The face and the mark for a message that is not their word share one size,
+   so the column of marks stays one column. */
+.tl-msg > .avatar,
+.tl-msg-mark {
+  width: 24px;
+  height: 24px;
+}
+.tl-msg-mark {
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-full);
+  background: var(--ground);
+  border: 1px solid var(--borderStrong);
+  color: var(--textSecondary);
+}
+.tl-msg-mark svg {
+  width: 11px;
+  height: 11px;
+}
+/* A message that opens its drawer is the same grid as one that does not; the
+   button chrome goes and the ground answers the pointer. */
+.tl-msg-open {
+  width: calc(100% + 2 * var(--space-2));
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-state) var(--ease-out);
+}
+.tl-msg-open:hover:where(:not(:disabled, [aria-disabled="true"])) {
+  background: var(--bgInset);
+}
+.tl-msg-open:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* How many messages each side wrote: arrows in and out, each with its count. */
+.tl-sides {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tl-sides > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.tl-sides svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* On a phone a message's moment drops under its name, and the words take
+   the full width. */
+@media (max-width: 600px) {
+  .tl-msg {
+    grid-template-columns: 24px minmax(0, 1fr);
+    row-gap: var(--space-1);
+  }
+  .tl-msg > :first-child {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .tl-msg-body {
+    display: contents;
+  }
+  .tl-msg-lead,
+  .tl-msg-when,
+  .tl-msg-body > * {
+    grid-column: 2;
+  }
+  .tl-msg-when {
+    order: 1;
+    white-space: normal;
+  }
+  .tl-msg-body > :not(.tl-msg-lead) {
+    order: 2;
+  }
+}

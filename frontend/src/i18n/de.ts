@@ -4503,14 +4503,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "timeline.group.expand": "Öffnen",
   "timeline.group.collapse": "Schließen",
   "timeline.group.openThread": "Vollständigen Thread anzeigen",
-  "timeline.group.mayContinue": "Möglicherweise gibt es frühere Nachrichten",
-  "timeline.group.newerPart": "Spätere Nachrichten weiter oben",
-  "timeline.group.olderPart": "Frühere Nachrichten weiter unten",
-  "timeline.group.kind": "Thread",
   "timeline.group.earlier_other": "{count} frühere Nachrichten anzeigen",
   "timeline.group.earlier_one": "{count} frühere Nachricht anzeigen",
   "timeline.group.hideEarlier": "Frühere Nachrichten ausblenden",
-  "timeline.thread.wrote": "schrieb",
   "timeline.thread.you": "Von dir",
   "timeline.thread.we": "Von deinem Team",
   "timeline.thread.them": "Die Gegenseite",
@@ -5617,6 +5612,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chronology.conversationsEmpty": "Noch keine Threads.",
   "chronology.changesEmpty":
     "Seit dem Erstellen dieses Datensatzes wurde kein Feld geändert.",
+  "chronology.historyStart": "Beginn des Verlaufs · {date}",
   "chronology.truncatedActivities":
     "Nur die neuesten Aktivitäten werden angezeigt.",
   "timeline.sentTo": "Gesendet an {who}",
@@ -9558,7 +9554,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tasks.detailLoadFailed": "Aufgabe nicht geladen",
   "tasks.detailLoading": "Aufgabe wird geladen…",
   "tasks.isDone": "Abgeschlossen",
-  "tasks.isOpen": "Offen",
   "tasks.logged": "Erfasst",
   "tasks.heldBy": "Zuständig:",
   "tasks.origin.no_activity_reminder":

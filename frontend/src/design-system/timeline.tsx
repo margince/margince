@@ -4,7 +4,6 @@ import { useId, useState } from "react";
 import { useLocale, useT } from "../i18n";
 import { Button } from "./atoms";
 import { EmailEntry } from "./emailentry";
-import { Eyebrow } from "./eyebrow";
 import { GeneratedText } from "./generatedtext";
 import { ProvenanceTag } from "./trust";
 import { VisibilityBadge } from "./visibility";
@@ -19,7 +18,7 @@ import {
   dotClass,
   groupCountLabel,
   MoveFlag,
-  noteClass,
+  SourceWords,
   sideClass,
   sideOf,
   TaskStateFlag,
@@ -28,26 +27,39 @@ import {
   type TimelineEntry,
   type TimelineGroup,
 } from "./timelineentry";
+import { RowLineSlot } from "./timelinerowline";
 import { TimelineBody } from "./timelinetext";
 import { ThreadRow } from "./timelinethread";
-import { dayRepeats, TimelineWhen } from "./timelinewhen";
+import { dayRepeats, TimelineDay, TimelineWhen } from "./timelinewhen";
+import "./timeline.css";
+import "./timelinebody.css";
+
+type Moment = Pick<TimelineEntry, "atIso" | "atPrecision">;
+
+// The heading before each row that opens a day, so the gutter holds one line.
+function useDayHeads(moments: readonly (Moment | undefined)[], zone: string) {
+  const { locale } = useLocale();
+  const [now] = useState(() => new Date());
+  const repeats = dayRepeats(moments, locale, zone);
+  return (index: number, key: string): ReactNode => {
+    const moment = moments[index];
+    return moment && !repeats[index] ? (
+      <TimelineDay key={`day:${key}`} entry={moment} zone={zone} now={now} />
+    ) : null;
+  };
+}
 
 export function TimelineList({
   entries,
   zone,
 }: Readonly<{ entries: TimelineEntry[]; zone: string }>) {
-  const { locale } = useLocale();
-  const repeats = dayRepeats(entries, locale, zone);
+  const dayHead = useDayHeads(entries, zone);
   return (
     <ul className="timeline">
-      {entries.map((entry, index) => (
-        <TimelineRow
-          key={entry.id}
-          entry={entry}
-          zone={zone}
-          repeatsDay={repeats[index]}
-        />
-      ))}
+      {entries.flatMap((entry, index) => [
+        dayHead(index, entry.id),
+        <TimelineRow key={entry.id} entry={entry} zone={zone} />,
+      ])}
     </ul>
   );
 }
@@ -55,9 +67,9 @@ export function TimelineList({
 /**
  * GroupedTimelineList renders conversations rather than messages.
  *
- * A thread is one card, open. It states what it is ("3 messages", who with,
- * whose move) over its subject, then shows the messages themselves.
- * A bulk send is folded and says "sent to 3 contacts" before what it says.
+ * A thread is one row at its newest message: its subject, then a line of what
+ * it is ("3 messages", who with, whose move), then that message, with the
+ * earlier ones behind an expander. A bulk send is folded the same way.
  * The reader scans for an event there, not for a sentence. Expanding it shows
  * the rows the flat list would show, from the same component, so the two
  * cannot drift.
@@ -77,22 +89,20 @@ export function GroupedTimelineList({
   onOpenThread?: (threadKey: string) => void;
 }>) {
   const anchorPrefix = useId();
-  const { locale } = useLocale();
-  const repeats = dayRepeats(
+  const dayHead = useDayHeads(
     groups.map((group) => group.entries[0]),
-    locale,
     zone,
   );
   return (
     <ul className="timeline">
-      {groups.map((group, index) =>
+      {groups.flatMap((group, index) => [
+        dayHead(index, group.id),
         group.kind === "single" ? (
           group.entries[0] && (
             <TimelineRow
               key={group.id}
               entry={group.entries[0]}
               zone={zone}
-              repeatsDay={repeats[index]}
               flag={<MoveFlag entry={group.entries[0]} />}
             />
           )
@@ -101,36 +111,25 @@ export function GroupedTimelineList({
             key={group.id}
             group={group}
             zone={zone}
-            repeatsDay={repeats[index]}
             onOpenThread={onOpenThread}
             anchorPrefix={anchorPrefix}
           />
         ) : (
-          <BulkGroupRow
-            key={group.id}
-            group={group}
-            zone={zone}
-            repeatsDay={repeats[index]}
-          />
+          <BulkGroupRow key={group.id} group={group} zone={zone} />
         ),
-      )}
+      ])}
     </ul>
   );
 }
 
 // BulkGroupRow is one send to several contacts, or a run of newsletters the
-// team received, folded. While closed, the newest message stands for the group. Opening it lists every copy through the
-// ordinary row. A thread is not drawn here: it is a conversation, and
-// ThreadRow draws it open, as one card of messages.
+// team received, folded. While closed, the newest message stands for the
+// group; opening it lists every copy through the ordinary row. A thread is not
+// drawn here: it is a conversation, and ThreadRow draws it.
 function BulkGroupRow({
   group,
   zone,
-  repeatsDay,
-}: Readonly<{
-  group: TimelineGroup;
-  zone: string;
-  repeatsDay?: boolean;
-}>) {
+}: Readonly<{ group: TimelineGroup; zone: string }>) {
   const { locale } = useLocale();
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -141,39 +140,24 @@ function BulkGroupRow({
   const Icon = TIMELINE_ICON[newest.kind];
   return (
     <li className={sideClass(newest)}>
-      {/* A group sits on the same three columns a single row does (date,
-          rail, what happened), because it is a row of the chronology. One
-          that stepped out of the axis read as a different list wedged into
-          this one. Its mark is the kind's own icon: the whole conversation is
-          one thing that happened, and a dot would say it was one message. */}
-      <TimelineWhen entry={newest} zone={zone} repeatsDay={repeatsDay} />
+      {/* The kind's icon rather than a ring: the group is one event made of
+          several messages, and a ring would say it was one. */}
+      <TimelineWhen entry={newest} zone={zone} />
       <span className="tl-rail" aria-hidden="true">
         <span className="tl-icon">
           <Icon aria-hidden />
         </span>
       </span>
       <div className="tl-body">
-        {/* What the group is, while it is closed. No whose-move flag: a
-            mailing expects no reply, whichever way it went, so it carries no
-            claim.
-
-            The newest copy stands for the send, and that copy is drawn by
-            the SAME component a lone one is — subject, who, the preview the
-            server composed, the access badge. Writing the summary by hand
-            here was the defect: a company timeline of grouped sends showed
-            old-style rows beside canonical ones on the same page, because a
-            group never reached EmailEntry. Expanded, the members draw
-            themselves below and a summary above them would say the newest
-            one twice. */}
+        {/* The newest copy stands for the send, drawn by the SAME component a
+            lone one is. Opened, the members draw themselves below, and a
+            summary above them would say the newest one twice. */}
         {open ? (
           <span className="tl-title">{newest.title}</span>
         ) : newest.kind === "email" && newest.emailSummary ? (
           <EmailEntry
             summary={newest.emailSummary}
             onOpen={newest.onOpenEmail}
-            // Absent on the reply composer, whose rows are the thread being
-            // answered rather than a place to act from. Every other surface
-            // that draws this timeline mounts a drawer and passes an opener.
             whyNotOpenable="noReader"
           />
         ) : (
@@ -186,20 +170,18 @@ function BulkGroupRow({
             )}
           </>
         )}
-        <span className="tl-meta">
-          <span>{groupCountLabel(group, locale)}</span>
-          <ProvenanceTag provenance={newest.provenance} />
-          <Button aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? t("timeline.group.collapse") : t("timeline.group.expand")}
-          </Button>
-          {/* A bulk send cannot be completed: it has no thread to ask the
-              server for. The notice still stands, because rendering nothing
-              would present a group cut off by the page edge as the whole of
-              it. */}
-          {group.partial && (
-            <span className="t-caption">{t("timeline.group.mayContinue")}</span>
-          )}
+        <span className="tl-head">
+          <span className="tl-head-part">{groupCountLabel(group, locale)}</span>
+          <SourceWords provenance={newest.provenance} />
         </span>
+        <Button
+          variant="link"
+          className="tl-expander"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? t("timeline.group.collapse") : t("timeline.group.expand")}
+        </Button>
         {open && (
           <ul className="timeline tl-group-members">
             {group.entries.map((entry) => (
@@ -208,8 +190,7 @@ function BulkGroupRow({
           </ul>
         )}
         {/* The newest copy's verbs stand for the send: Relink on it offers to
-            move the rest, so a mis-filed send is fixed from its summary row
-            without opening it first. */}
+            move the rest, so a mis-filed send is fixed from its summary row. */}
         {newest.actions && <span className="tl-actions">{newest.actions}</span>}
       </div>
     </li>
@@ -241,24 +222,39 @@ function directionPhrase(
   return t("timeline.withWhom", { who });
 }
 
-// A relay send names its sender, or it reads as the rep's own mail.
-function RelayTag({ entry }: Readonly<{ entry: TimelineEntry }>) {
-  if (entry.provenance.kind !== "system" || !entry.provenance.relay) {
+// A row whose title IS its text: nothing had a subject, so the title was cut
+// from the body, and drawing both printed the same words twice.
+function titledByBody(entry: TimelineEntry): boolean {
+  return (
+    !entry.withheld && Boolean(entry.body?.trim()) && !entry.subject?.trim()
+  );
+}
+
+// The row's first line: what happened, in its own words.
+function RowTitle({ entry }: Readonly<{ entry: TimelineEntry }>) {
+  const t = useT();
+  if (entry.withheld) {
+    return (
+      <span className="tl-title tl-withheld">
+        <Lock aria-hidden />
+        {t("timeline.withheld")}
+      </span>
+    );
+  }
+  if (titledByBody(entry)) {
     return null;
   }
   return (
-    <span className="tl-meta">
-      <ProvenanceTag provenance={entry.provenance} />
+    <span className="tl-title">
+      <GeneratedText activityId={entry.id} display={entry.systemDisplay} inline>
+        {entry.title}
+      </GeneratedText>
     </span>
   );
 }
 
-/**
- * TimelineRow is one entry. It is split out of the list so a grouped view can
- * render the same row inside an expanded conversation. A second rendering of
- * a message would drift from this one the first time either changed.
- */
-// The row's words: a lead such as a meeting's summary, then the body.
+// The row's words: a lead such as a meeting's summary, then the body. Never
+// for a withheld entry: the title already refused them.
 function TimelineRowText({ entry }: Readonly<{ entry: TimelineEntry }>) {
   if (entry.withheld) {
     return null;
@@ -271,59 +267,102 @@ function TimelineRowText({ entry }: Readonly<{ entry: TimelineEntry }>) {
   );
 }
 
+/**
+ * The meta line under a row's title: what kind of thing it was, which way it
+ * went and with whom, where it came from, then the one state worth a chip.
+ * Plain words for the facts and chips only for what differs from the default.
+ */
+function RowMeta({
+  entry,
+  flag,
+}: Readonly<{ entry: TimelineEntry; flag?: ReactNode }>) {
+  const t = useT();
+  return (
+    <span className="tl-head">
+      <span className="tl-head-part">{t(TIMELINE_KIND_LABEL[entry.kind])}</span>
+      {entry.qualifier && (
+        <span className="tl-head-part">{entry.qualifier}</span>
+      )}
+      {/* A WITHHELD row keeps the direction and loses the name: who this
+          record is talking to is the thing the audience limited. */}
+      {(entry.direction || entry.counterparts) && (
+        <span className="tl-head-part">
+          {directionPhrase(
+            entry.withheld ? { ...entry, counterparts: undefined } : entry,
+            t,
+          )}
+        </span>
+      )}
+      {entry.terms && !entry.withheld && (
+        <span className="tl-head-part">{entry.terms}</span>
+      )}
+      <SourceWords provenance={entry.provenance} />
+      <AutomaticFlag entry={entry} />
+      {entry.via}
+      <TaskStateFlag entry={entry} />
+      {/* A sealed row says who may read it; the open default and a withheld
+          row (whose title already says so) draw nothing. */}
+      {!entry.withheld && entry.audience && entry.audience !== "workspace" && (
+        <VisibilityBadge state={entry.audience} />
+      )}
+      <AiAssistedFlag entry={entry} />
+      <ChatSummaryFlag entry={entry} />
+      <CopiesFlag entry={entry} />
+      <CommitmentReviewFlag
+        count={entry.withheld ? 0 : entry.commitmentReviewCount}
+      />
+      {flag}
+    </span>
+  );
+}
+
+/**
+ * TimelineRow is one entry. It is split out of the list so a grouped view can
+ * render the same row inside an expanded send. A second rendering of a message
+ * would drift from this one the first time either changed.
+ */
 export function TimelineRow({
   entry,
   zone,
   flag,
-  repeatsDay,
 }: Readonly<{
   entry: TimelineEntry;
   zone: string;
   // A chip qualifying the whole exchange this row stands for: the whose-move
-  // flag on a lone message. The grouped list passes it, not this row. The
-  // same row, drawn as a member of an expanded thread, must not carry a
-  // verdict about the conversation it is one reply in.
+  // flag on a lone message. A member of an expanded send carries no verdict
+  // about the conversation it is one copy in.
   flag?: ReactNode;
-  repeatsDay?: boolean;
 }>) {
-  const t = useT();
-  // A note is the rep's own words about the record, not an exchange with it.
-  // The row says so: its body sits on a plate of its own instead of running
-  // in the message rhythm around it.
-  const rowClass = [sideClass(entry), noteClass(entry)]
-    .filter(Boolean)
-    .join(" ");
+  const rowClass = sideClass(entry);
+  const [line, setLine] = useState<HTMLElement | null>(null);
   // An email draws the canonical row, the one reading of a message in the
-  // product. It keeps the date gutter and the rail, which place the row on the
-  // chronology and belong to the timeline. EmailEntry draws everything the
-  // message itself says.
-  //
-  // Every other kind keeps the row below. A note is the rep's own words, a
-  // change is a field edit, a meeting has a transcript. None of them has an
-  // email's shape. Giving them one would repeat the collapse of rendering a
-  // call as a note.
+  // product; the gutter and rail place it on the chronology. Every other kind
+  // keeps the row below: a note, a change or a meeting has no email's shape.
   if (entry.kind === "email" && entry.emailSummary) {
     return (
       <li className={rowClass}>
-        <TimelineWhen entry={entry} zone={zone} repeatsDay={repeatsDay} />
+        <TimelineWhen entry={entry} zone={zone} />
         <span className="tl-rail" aria-hidden="true">
           <span className={dotClass(entry)} />
         </span>
         <div className="tl-body">
-          {/* No time here: the gutter beside it prints it, and the whose-move
-              mark is EmailEntry's own, so neither shows twice on one row. */}
+          {/* No time here: the gutter prints it, and the whose-move mark is
+              EmailEntry's own, so neither shows twice on one row. */}
           <EmailEntry
             summary={entry.emailSummary}
             onOpen={entry.onOpenEmail}
-            // As above: absent on the reply composer and nowhere else.
+            // Absent on the reply composer, whose rows are the thread being
+            // answered rather than a place to act from.
             whyNotOpenable="noReader"
           />
-          <RelayTag entry={entry} />
-          <AutomaticFlag entry={entry} />
-          <CopiesFlag entry={entry} />
-          <CommitmentReviewFlag
-            count={entry.withheld ? 0 : entry.commitmentReviewCount}
-          />
+          <span className="tl-head">
+            <RelayTag entry={entry} />
+            <AutomaticFlag entry={entry} />
+            <CopiesFlag entry={entry} />
+            <CommitmentReviewFlag
+              count={entry.withheld ? 0 : entry.commitmentReviewCount}
+            />
+          </span>
           {entry.actions && <span className="tl-actions">{entry.actions}</span>}
         </div>
       </li>
@@ -331,106 +370,40 @@ export function TimelineRow({
   }
   return (
     <li className={rowClass}>
-      {/* The date leads the row, in its own gutter. A chronology is read down
-          the dates — a reader looking for "what happened in August" scans one
-          column rather than the end of every line. */}
-      <TimelineWhen entry={entry} zone={zone} repeatsDay={repeatsDay} />
-      {/* The axis, and this row's place on it. The rail runs THROUGH the row
-          rather than a rule sitting under it: a chronology is one thread, and a
-          border per entry drew it as a stack of unrelated cards. Filled for
-          something that was SAID, hollow for something that merely changed, so
-          a reader tracking a conversation follows the solid dots straight past
-          the field edits between them. */}
+      <TimelineWhen entry={entry} zone={zone} />
+      {/* The axis, and this row's place on it: a ring for something said, a
+          quieter one for something that merely changed. */}
       <span className="tl-rail" aria-hidden="true">
         <span className={dotClass(entry)} />
       </span>
       {/* A div, not a span: a change row's detail is a field diff whose
-                long-value side is a focusable region — flow content, invalid
-                inside phrasing content. */}
-      <div className="tl-body">
-        {/* What KIND of thing this was, as a kicker and not a status, and
-            which way it went — one line above the headline, because both
-            qualify it and set inline they read as the subject's first words. */}
-        <span className="tl-head">
-          <Eyebrow className="tl-head-part">
-            {t(TIMELINE_KIND_LABEL[entry.kind])}
-          </Eyebrow>
-          {/* What the record DID, for a row that is not an exchange: the kind
-              says this is a record entry, and this says what happened to it. */}
-          {entry.qualifier && (
-            <span className="tl-head-part">{entry.qualifier}</span>
-          )}
-          {/* Which way it went and who was at the other end, as one phrase.
-              The direction alone is a fact about us; with the name it is a
-              fact about the relationship, which is what the row is for.
-              A WITHHELD row keeps the direction and loses the name: "Received
-              from Ana" beside a message whose subject the row just refused
-              still says who this record is talking to, which is the thing the
-              audience limited. */}
-          {(entry.direction || entry.counterparts) && (
-            <span className="tl-head-part">
-              {directionPhrase(
-                entry.withheld ? { ...entry, counterparts: undefined } : entry,
-                t,
-              )}
-            </span>
-          )}
-          {entry.via}
-          <TaskStateFlag entry={entry} />
-          {entry.terms && !entry.withheld && (
-            <span className="tl-head-part">{entry.terms}</span>
-          )}
-          {/* Who may read it, when that is worth a mark: sealed rows and
-              withheld ones. Withheld first, because a held row's `audience`
-              is not the reader's to see and the mark must not claim one. */}
-          {entry.withheld ? (
-            <VisibilityBadge state="withheld" />
-          ) : (
-            entry.audience &&
-            entry.audience !== "workspace" && (
-              <VisibilityBadge state={entry.audience} />
-            )
-          )}
-          <AutomaticFlag entry={entry} />
-          <AiAssistedFlag entry={entry} />
-          <ChatSummaryFlag entry={entry} />
-          <CopiesFlag entry={entry} />
-          <CommitmentReviewFlag
-            count={entry.withheld ? 0 : entry.commitmentReviewCount}
-          />
-          {flag}
-        </span>
-        {entry.withheld ? (
-          <span className="tl-title tl-withheld">
-            <Lock aria-hidden />
-            {t("timeline.withheld")}
-          </span>
-        ) : (
-          <span className="tl-title">
-            <GeneratedText
-              activityId={entry.id}
-              display={entry.systemDisplay}
-              inline
-            >
-              {entry.title}
-            </GeneratedText>
-          </span>
-        )}
-        {/* Never for a withheld entry: the title above already says the
-            content is for participants only, and a row must not show the
-            words it just refused. The server withholds bodies upstream; this
-            is the row keeping its own promise whatever it is handed.
-            An email WITH its summary drew EmailEntry above and never reaches
-            here; one without still needs the splitter, because a reader whose
-            server has not caught up should not lose the fold. */}
-        <TimelineRowText entry={entry} />
+          long-value side is a focusable region, flow content. */}
+      <div
+        className={titledByBody(entry) ? "tl-body tl-body-titled" : "tl-body"}
+      >
+        <RowTitle entry={entry} />
+        {titledByBody(entry) && <TimelineRowText entry={entry} />}
+        <RowMeta entry={entry} flag={flag} />
+        {!titledByBody(entry) && <TimelineRowText entry={entry} />}
         {entry.detail}
         <ChatEpisodeLine entry={entry} />
-        <span className="tl-meta">
-          <ProvenanceTag provenance={entry.provenance} />
-        </span>
-        {entry.actions && <span className="tl-actions">{entry.actions}</span>}
+        <div className="tl-line" ref={setLine} />
+        {entry.actions && (
+          <span className="tl-actions">
+            <RowLineSlot.Provider value={line}>
+              {entry.actions}
+            </RowLineSlot.Provider>
+          </span>
+        )}
       </div>
     </li>
   );
+}
+
+// A relay send names its sender, or it reads as the rep's own mail.
+function RelayTag({ entry }: Readonly<{ entry: TimelineEntry }>) {
+  if (entry.provenance.kind !== "system" || !entry.provenance.relay) {
+    return null;
+  }
+  return <ProvenanceTag provenance={entry.provenance} />;
 }

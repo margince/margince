@@ -1,0 +1,444 @@
+/* The chronology: a time gutter, a rail of marks and what happened, one row
+   per event, with quiet day headings, verbs shown on hover, and the pager
+   under the last row. The words inside a row are in timelinebody.css. */
+
+/* The gutter holds one line, the time, so it is as wide as "23:59" and no
+   wider; the rail is as wide as its largest mark. The pager under the list
+   reads the same two, so its press and its end mark line up with the rows. */
+.timeline,
+.tl-pager,
+.tl-end {
+  --tl-gutter: 3.5rem;
+  --tl-rail: 1.5rem;
+}
+.timeline {
+  /* Where the first line of a row sits, which every mark on the rail and the
+     revealed verbs align to: the row's top inset plus half a body line. */
+  --tl-line: calc(var(--space-3) + 0.625rem);
+  /* The pointer's tint: a step of ink over the ground, neutral in both
+     themes, and solid so the verbs' fade can hide a title under it. */
+  --tl-hover: color-mix(in srgb, var(--textPrimary) 4%, var(--ground));
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 0;
+  /* The rows measure THE LIST, not the window: the same chronology is drawn in
+     a record's work column, a full-width tab and a drawer. */
+  container-type: inline-size;
+  container-name: chronology;
+}
+
+/* Time, axis, and what happened. A grid, so the times line up in a column the
+   eye runs down and the rail holds one line through every row. */
+.timeline > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--tl-gutter) var(--tl-rail) minmax(0, 1fr);
+  align-items: stretch;
+  column-gap: var(--space-3);
+  padding: 0;
+  border-radius: var(--r-sm);
+  transition: background var(--dur-state) var(--ease-out);
+}
+/* The row answers the pointer with a faint neutral tint and nothing else: no
+   lift, no shadow and no accent, so the hundredth pass over a list costs the
+   eye nothing. A press leaves no fill; a keyboard's focus does. */
+.timeline > li:not(.tl-day):is(:hover, :has(:focus-visible)) {
+  background: var(--tl-hover);
+}
+
+/* The quiet heading a day's rows sit under. Space above it parts the days;
+   the rail runs on through it, because the chronology does not stop. */
+.timeline > .tl-day {
+  padding-block: var(--space-5) var(--space-1);
+}
+.timeline > .tl-day:first-child {
+  padding-block-start: var(--space-1);
+}
+.timeline > .tl-day::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(
+    var(--tl-gutter) +
+    var(--space-3) +
+    var(--tl-rail) /
+    2
+  );
+  inline-size: 1px;
+  background: var(--borderSubtle);
+}
+.timeline > .tl-day:first-child::before {
+  content: none;
+}
+.tl-day-label {
+  grid-column: 3;
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+}
+
+/* Level with the title beside it, and right against the rail: the time and
+   the mark it belongs to read as one thing. */
+.timeline .tl-when {
+  padding-top: calc(var(--space-3) + var(--space-1) / 2);
+  white-space: nowrap;
+  text-align: right;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+/* The rail: one hairline down the whole chronology, with this row's mark on
+   it. It runs the row's full height so consecutive rows join. */
+.timeline .tl-rail {
+  position: relative;
+  display: block;
+}
+.timeline .tl-rail::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 1px;
+  background: var(--borderSubtle);
+}
+/* The chronology starts and stops at a mark rather than at a line running off
+   into the padding. */
+.timeline > li:first-child > .tl-rail::before,
+.timeline > .tl-day:first-child + li > .tl-rail::before {
+  inset-block-start: var(--tl-line);
+}
+.timeline > li:last-child > .tl-rail::before {
+  inset-block-end: calc(100% - var(--tl-line));
+}
+
+/* The mark: a ring on the rail, cut out of the hairline by the ground it is
+   filled with. Strong for something that was said, quiet for something that
+   merely changed, indigo for a change the agent made. */
+.timeline .tl-dot {
+  position: absolute;
+  inset-block-start: calc(var(--tl-line) - 5px);
+  inset-inline-start: 50%;
+  margin-inline-start: -5px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: var(--r-full);
+  background: var(--ground);
+  border: 2px solid var(--textSecondary);
+  transition: border-color var(--dur-state) var(--ease-out);
+}
+.timeline .tl-dot-quiet {
+  border-color: var(--borderStrong);
+}
+.timeline .tl-dot-agent {
+  border-color: var(--ai);
+}
+.timeline > li:hover > .tl-rail .tl-dot:not(.tl-dot-agent) {
+  border-color: var(--accent);
+}
+
+/* A conversation's mark: the kind's icon rather than a ring, because the row
+   stands for several messages and a ring says one. */
+.timeline .tl-icon {
+  position: absolute;
+  inset-block-start: calc(var(--tl-line) - 11px);
+  inset-inline-start: 50%;
+  margin-inline-start: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-full);
+  background: var(--ground);
+  border: 1px solid var(--borderStrong);
+  color: var(--textSecondary);
+  display: grid;
+  place-items: center;
+  transition:
+    border-color var(--dur-state) var(--ease-out),
+    color var(--dur-state) var(--ease-out);
+}
+.timeline .tl-icon svg {
+  width: 12px;
+  height: 12px;
+}
+.timeline > li:hover > .tl-rail .tl-icon {
+  border-color: var(--accent);
+  color: var(--accentText);
+}
+
+/* What happened: the title, one muted line of who and how, then at most two
+   lines of words. Tight inside the row, generous between rows. */
+.timeline .tl-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+  padding-inline-end: var(--space-2);
+  min-inline-size: 0;
+}
+.timeline .tl-body > .tl-head + * {
+  margin-top: var(--space-1);
+}
+
+/* The headline carries the row; everything else qualifies it. */
+.timeline .tl-title {
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+/* A withheld row says so where its title would be: the reader's own seat is
+   what is being answered, so it reads as a statement, not as a missing one. */
+.timeline .tl-withheld {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--textSecondary);
+}
+.timeline .tl-withheld svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The meta line: facts in plain words parted by a dot, then the one chip that
+   differs from the default. */
+.tl-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.tl-head:empty {
+  display: none;
+}
+/* The dot belongs to the fact after it and sits in the gap before it, so a
+   line never ends on a dot; a dot that wraps to a line's start falls outside
+   the clip, which spares the other three sides for a focus ring. */
+.tl-head {
+  clip-path: inset(-0.5rem -0.5rem -0.5rem -2px);
+}
+.tl-head:dir(rtl) {
+  clip-path: inset(-0.5rem -2px -0.5rem -0.5rem);
+}
+.tl-head-part + .tl-head-part {
+  position: relative;
+}
+.tl-head-part + .tl-head-part::before {
+  content: "·";
+  position: absolute;
+  inset-inline-end: calc(100% + var(--space-2) / 2);
+  translate: 50% 0;
+}
+.tl-head-part + .tl-head-part:dir(rtl)::before {
+  translate: -50% 0;
+}
+
+/* The verbs: at the right of the title line, shown while the row is pointed
+   at or holds the keyboard's focus. Hidden by opacity rather than display, so
+   every one stays in the tab order with its name; the ground behind them fades
+   in from the left so a long title runs under them rather than stopping short. */
+.timeline .tl-body > .tl-actions {
+  position: absolute;
+  inset-block-start: calc(var(--tl-line) - var(--controlHeight) / 2);
+  inset-inline-end: var(--space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-6);
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--tl-hover) var(--space-6)
+  );
+  opacity: 0;
+  transition: opacity var(--dur-state) var(--ease-out);
+}
+.timeline > li:is(:hover, :has(:focus-visible)) > .tl-body > .tl-actions,
+.timeline .tl-body > .tl-actions:has([aria-expanded="true"]) {
+  opacity: 1;
+}
+/* Quiet verbs: no edge until pointed at, since they sit on the row's tint. */
+.timeline .tl-actions .btn:not(.btn-primary, .btn-danger) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.timeline
+  .tl-actions
+  .btn:not(.btn-primary, .btn-danger):hover:where(
+    :not(:disabled, [aria-disabled="true"])
+  ) {
+  background: var(--bgInset);
+}
+
+/* A narrow list read with a pointer keeps the verbs in view under the words,
+   where there is no room beside the title. */
+@container chronology (max-width: 38rem) {
+  .timeline .tl-body > .tl-actions {
+    position: static;
+    opacity: 1;
+    flex-wrap: wrap;
+    padding: 0;
+    background: none;
+  }
+}
+/* On a phone or a touch screen the row's verbs live in its menu
+   (TimelineActions), so the title line ends in that one button, always in
+   view, and the title leaves it room. Same widths as usePhoneViewport and
+   useCoarsePointer. */
+@media (max-width: 700px), (pointer: coarse) {
+  .timeline .tl-body > .tl-actions {
+    position: absolute;
+    opacity: 1;
+    padding: 0;
+    background: none;
+  }
+  .timeline .tl-body:has(> .tl-actions) > :first-child,
+  .timeline .tl-body-titled:has(> .tl-actions) .tl-text-clamp {
+    padding-inline-end: calc(var(--controlHeight) + var(--space-1));
+  }
+}
+
+/* A line of its own under the row's words, for a question the row asks (how
+   a meeting went): one quiet sentence and its answers, always in view. */
+.timeline .tl-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+}
+.timeline .tl-line:empty {
+  display: none;
+}
+.timeline .tl-line > .t-caption {
+  margin-inline-end: var(--space-1);
+}
+.timeline .tl-line .btn {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accentText);
+  padding-inline: var(--space-2);
+}
+.timeline .tl-line .btn:hover:where(:not(:disabled, [aria-disabled="true"])) {
+  background: var(--bgInset);
+}
+/* The answers are words in a sentence, so they carry no glyph. */
+.timeline .tl-line .btn .action-glyph {
+  display: none;
+}
+
+/* A row's expanders (earlier messages, a send's copies): quiet links under
+   the words they open. */
+.tl-expanders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.timeline .tl-body > :is(.tl-expanders, .tl-expander) {
+  align-self: flex-start;
+}
+
+/* A timeline list whose rows carry no date gutter or rail of their own —
+   the change history and the consent log, whose date rides inline in each
+   row's meta line. Without this the chronicle's four-column grid auto-places
+   their single body cell into the date gutter and every sentence
+   wraps one word per line. */
+.timeline.timeline-plain > li {
+  display: block;
+  padding: var(--space-3) 0;
+  border-block-end: 0;
+}
+
+.timeline.timeline-plain > li + li {
+  border-top: 1px solid var(--borderSubtle);
+}
+.timeline.timeline-plain > li:is(:hover, :focus-within) {
+  background: none;
+}
+.timeline.timeline-plain .tl-body {
+  padding-block: 0;
+}
+/* The change history's line of who and when under each sentence. */
+.timeline .tl-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* What the list owes the reader under its last row: the rows on their way,
+   the sentinel that fetches them, or where the history begins. */
+.tl-pager {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+.tl-pager > .tl-pending {
+  align-self: stretch;
+}
+/* The sentinel's line and its Retry start where the rows' words start. */
+.tl-pager > .scroll-sentinel {
+  align-items: flex-start;
+  align-self: stretch;
+  padding-inline-start: calc(
+    var(--tl-gutter) +
+    var(--tl-rail) +
+    2 *
+    var(--space-3)
+  );
+}
+.tl-pending > li > .tl-body {
+  gap: var(--space-2);
+}
+.tl-pending .skeleton {
+  display: block;
+  block-size: 0.75rem;
+}
+.tl-pending .tl-when .skeleton {
+  inline-size: 2rem;
+  margin-inline-start: auto;
+}
+.tl-pending .tl-body .skeleton:first-child {
+  inline-size: 45%;
+}
+.tl-pending .tl-body .skeleton:last-child {
+  inline-size: 80%;
+}
+.tl-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline-start: calc(
+    var(--tl-gutter) +
+    var(--space-3) +
+    var(--tl-rail) /
+    2 -
+    5px
+  );
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.tl-end::before {
+  content: "";
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--borderStrong);
+}
+
+/* On a phone the gutter narrows to the time alone and the verbs stay under
+   the words; the row keeps its three columns. */
+@media (max-width: 600px) {
+  .timeline,
+  .tl-pager,
+  .tl-end {
+    --tl-gutter: 2.5rem;
+    --tl-rail: 1.25rem;
+  }
+}

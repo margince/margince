@@ -33,6 +33,7 @@ import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { navigate, routeHash } from "../../lib/router";
 import { hashWithParams } from "../../lib/urlstate";
+import { useCoarsePointer, usePhoneViewport } from "../../lib/viewport";
 import {
   AUDIENCE_HINT,
   AUDIENCE_LABEL,
@@ -138,9 +139,15 @@ export function RowAnswerActions({
 export function TimelineActions(props: RowVerbProps) {
   const { activity, entityType, entityId } = props;
   const t = useT();
+  // A phone or a touch screen leaves the row room for one button on its title
+  // line, so the answer verbs join the menu. A meeting's outcome question
+  // mounts with it, as it draws on its own line in the row.
+  const phone = usePhoneViewport();
+  const touch = useCoarsePointer();
+  const compact = phone || touch;
   return (
     <>
-      <RowAnswerActions {...props} />
+      {!compact && <RowAnswerActions {...props} />}
       {entityType === "deal" && (
         <>
           <DealRelevanceBadge activity={activity} dealId={entityId} />
@@ -157,7 +164,13 @@ export function TimelineActions(props: RowVerbProps) {
             : t("record.moreActions")
         }
         glyphs="action"
+        keepMounted={compact && activity.awaiting_outcome === true}
       >
+        {compact && (
+          <MenuGroup>
+            <RowAnswerActions {...props} />
+          </MenuGroup>
+        )}
         <MenuGroup>
           <RelinkAction
             activity={activity}

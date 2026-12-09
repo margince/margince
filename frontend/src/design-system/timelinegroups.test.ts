@@ -271,7 +271,7 @@ describe("grouping the account's chronology", () => {
     expect(groups[2]?.kind).toBe("thread");
   });
 
-  it("splits a conversation around intervening activities and links its parts", () => {
+  it("folds a conversation whole around intervening activities", () => {
     const entries = [
       mail("t-new", "Re: Pricing", "2026-07-10T10:00:00Z", {
         threadKey: "t-1",
@@ -289,15 +289,8 @@ describe("grouping the account's chronology", () => {
     const groups = groupChronology(entries, true);
     expect(
       groups.map((group) => group.entries.map((entry) => entry.id)),
-    ).toEqual([["t-new"], ["task"], ["meeting"], ["t-old"]]);
-    expect(groups[0].olderPart).toBe("t-old");
-    expect(groups[3].newerPart).toBe("t-new");
-    expect(groups.map((group) => group.partial)).toEqual([
-      false,
-      false,
-      false,
-      true,
-    ]);
+    ).toEqual([["t-new", "t-old"], ["task"], ["meeting"]]);
+    expect(groups.map((group) => group.partial)).toEqual([true, false, false]);
   });
 
   it("does not let one attested message fold an unrelated same-subject reply", () => {
@@ -389,37 +382,26 @@ describe("a thread with other activity between its messages", () => {
   });
   const day10 = mail("m10", "Re: Offer", "2026-09-10T09:00:00Z", thread);
 
-  it("splits at the activity in between, and the parts name each other", () => {
+  it("stays one row at its newest message, whatever falls between", () => {
     const groups = groupChronology([day10, task, meeting, day1]);
     expect(groups.map((group) => group.entries.map((one) => one.id))).toEqual([
-      ["m10"],
+      ["m10", "m1"],
       ["task"],
       ["meet"],
-      ["m1"],
     ]);
-    expect(groups[0]?.olderPart).toBe("m1");
-    expect(groups[3]?.newerPart).toBe("m10");
   });
 
-  it("splits around a newsletter run as around any other row", () => {
+  it("folds across a newsletter run as across any other row", () => {
     const newsletter = mail("news", "Weekly digest", "2026-09-07T09:00:00Z", {
       bulkAttested: true,
       direction: "inbound",
     });
     const groups = groupChronology([day10, newsletter, day1]);
-    expect(groups.map((group) => group.id)).toEqual(["m10", "news", "m1"]);
-  });
-
-  it("keeps a thread whole for a list of conversations", () => {
-    const groups = groupChronology([day10, task, meeting, day1], false, {
-      wholeThreads: true,
-    });
-    expect(groups[0]?.entries.map((one) => one.id)).toEqual(["m10", "m1"]);
+    expect(groups.map((group) => group.id)).toEqual(["m10", "news"]);
   });
 
   it("stays one group while nothing falls between its messages", () => {
     const groups = groupChronology([day10, day1, task]);
     expect(groups[0]?.entries.map((one) => one.id)).toEqual(["m10", "m1"]);
-    expect(groups[0]?.olderPart).toBeUndefined();
   });
 });
