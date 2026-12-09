@@ -306,3 +306,34 @@ func TestListFoldersReadsFiveLevelsBelowArchiveAndFlagsTheNext(t *testing.T) {
 		t.Error("a level the walk did not read goes unreported")
 	}
 }
+
+// The preview and the import walk from Archive's own id, where its direct
+// children start at depth 0, so they read six levels of subfolders. The
+// seventh is not read, and the listing says so.
+func TestListChildFoldersReadsSixLevelsBelowArchiveAndFlagsTheNext(t *testing.T) {
+	mux := http.NewServeMux()
+	level := func(n int) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, map[string]any{"value": []map[string]any{
+				{"id": fmt.Sprintf("f%d", n), "displayName": fmt.Sprintf("L%d", n), "childFolderCount": 1},
+			}})
+		}
+	}
+	mux.HandleFunc("/me/mailFolders/archive/childFolders", level(0))
+	for n := range 8 {
+		mux.HandleFunc(fmt.Sprintf("/me/mailFolders/f%d/childFolders", n), level(n+1))
+	}
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	got, truncated, err := NewAPI(srv.Client(), srv.URL).ListChildFolders(context.Background(), "access-1", "archive")
+	if err != nil {
+		t.Fatalf("ListChildFolders: %v", err)
+	}
+	if len(got) != folderDepthLimit+1 || got[len(got)-1].Name != "L0/L1/L2/L3/L4/L5" {
+		t.Fatalf("got %+v, want %d levels below Archive ending at L0/L1/L2/L3/L4/L5", got, folderDepthLimit+1)
+	}
+	if !truncated {
+		t.Error("a level the walk did not read goes unreported")
+	}
+}
