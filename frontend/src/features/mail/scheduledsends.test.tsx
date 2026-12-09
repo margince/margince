@@ -36,6 +36,8 @@ type Send = {
   review_actions?: string[];
   delivery_status?: string;
   delivery_outcome?: string;
+  delivery_reason_code?: string;
+  can_send_again?: boolean;
   sent_at?: string;
   activity_id?: string;
   recipient_countries?: { address: string; country: string | null }[];
@@ -301,21 +303,93 @@ it("keeps a delivery in progress out of history and says it is on its way", asyn
   expect(screen.queryByText("On its way")).toBeNull();
 });
 
-it("surfaces a parked delivery with its outcome", async () => {
+const PARKED: Send = {
+  ...SENT,
+  id: "parked",
+  status: "released",
+  subject: "Never left",
+  delivery_status: "parked",
+  delivery_outcome:
+    "1 of 1 recipients are not authorized for this message (footer_incomplete)",
+  delivery_reason_code: "footer_incomplete",
+  can_send_again: true,
+};
+
+it("says why a parked delivery stopped in a sentence, never the stored text", async () => {
   const user = userEvent.setup();
-  mount([
-    {
-      ...SENT,
-      status: "released",
-      subject: "Never left",
-      delivery_status: "parked",
-      delivery_outcome: "The mailbox refused the message.",
-    },
-  ]);
+  mount([PARKED]);
   await openTab(user, /^Needs attention/);
   expect(
-    screen.getByText("Delivery failed: The mailbox refused the message."),
+    screen.getByText(`Not sent. ${en["deliveryReason.footer"]}`),
   ).toBeTruthy();
+  expect(screen.queryByText(/not authorized/)).toBeNull();
+});
+
+it("sends a parked message again from its row", async () => {
+  const user = userEvent.setup();
+  const { calls } = mount([PARKED], allowedPreview, [], {
+    "POST /scheduled-sends/parked/send-again": () =>
+      new Response(
+        JSON.stringify({
+          ...PARKED,
+          delivery_status: "in_progress",
+          can_send_again: false,
+        }),
+        { headers: { "Content-Type": "application/json" } },
+      ),
+  });
+  await openTab(user, /^Needs attention/);
+  await user.click(
+    screen.getByRole("button", { name: "Send again: Never left" }),
+  );
+  expect(await screen.findByText(en["sched.sentAgain"])).toBeTruthy();
+  expect(
+    calls.some(
+      (call) =>
+        call.method === "POST" &&
+        call.path.endsWith("/scheduled-sends/parked/send-again"),
+    ),
+  ).toBe(true);
+});
+
+it("discards a parked message only after the sender confirms", async () => {
+  const user = userEvent.setup();
+  const { calls } = mount([PARKED]);
+  await openTab(user, /^Needs attention/);
+  await user.click(screen.getByRole("button", { name: "Discard: Never left" }));
+  expect(screen.getByText(en["sched.discardBody"])).toBeTruthy();
+  expect(calls.some((call) => call.path.endsWith("/cancel"))).toBe(false);
+  await user.click(
+    screen.getByRole("button", { name: en["sched.discardConfirm"] }),
+  );
+  await vi.waitFor(() =>
+    expect(
+      calls.some(
+        (call) =>
+          call.method === "POST" &&
+          call.path.endsWith("/scheduled-sends/parked/cancel"),
+      ),
+    ).toBe(true),
+  );
+});
+
+it("offers no second Send again once the message was sent again", async () => {
+  const user = userEvent.setup();
+  mount([{ ...PARKED, can_send_again: false }]);
+  await openTab(user, /^Needs attention/);
+  expect(screen.getByText(en["sched.sentAgainOnce"])).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Send again/ })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Discard: Never left" }),
+  ).toBeTruthy();
+});
+
+it("files a discarded message in History as not sent", async () => {
+  const user = userEvent.setup();
+  mount([{ ...PARKED, status: "cancelled", can_send_again: false }]);
+  await openTab(user, /^History.*1/);
+  expect(screen.getByText(en["sched.status.notSent"])).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Discard/ })).toBeNull();
 });
 
 it("labels the scheduled time and shows when a message was actually sent", async () => {

@@ -23018,9 +23018,63 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.openSent": "Gesendete Kopie öffnen",
   "sched.sending":
     "An den Versand übergeben. Der Anbieter hat es noch nicht bestätigt.",
-  "sched.parked": "Zustellung fehlgeschlagen: {outcome}",
-  "sched.parkedNoReason":
-    "Zustellung fehlgeschlagen. Die Nachricht ist nicht rausgegangen.",
+  "sched.parked": "Nicht gesendet. {outcome}",
+  "sched.status.notSent": "Nicht gesendet",
+  "sched.sendAgain": "Erneut senden",
+  "sched.sendAgainFor": "Erneut senden: {subject}",
+  "sched.sentAgain": "Erneut gesendet. Die Zeile zeigt, wie es weitergeht.",
+  "sched.sentAgainOnce":
+    "Diese Nachricht wurde schon einmal erneut gesendet. Verwirf sie oder schreibe sie neu.",
+  "sched.discard": "Verwerfen",
+  "sched.discardFor": "Verwerfen: {subject}",
+  "sched.discardTitle": "Diese E-Mail verwerfen?",
+  "sched.discardBody":
+    "Die E-Mail kommt als nicht gesendet in den Verlauf. Es wird nichts gesendet.",
+  "sched.discardConfirm": "E-Mail verwerfen",
+  "deliveryReason.footer":
+    "In der E-Mail-Fußzeile deines Unternehmens fehlt eine Pflichtangabe. Ein Admin ergänzt sie in den Unternehmensdaten.",
+  "deliveryReason.legal":
+    "Der Nachricht fehlen Angaben, die das Land einer Empfangsadresse verlangt. Ein Admin ergänzt sie in den Unternehmensdaten.",
+  "deliveryReason.objected":
+    "Unter den Empfangenden will jemand diese Art Nachricht nicht erhalten. Nur diese Seite kann das ändern.",
+  "deliveryReason.restricted":
+    "Die Nutzung der Daten zu einer Empfangsadresse ist eingeschränkt. Dein Datenschutzteam entscheidet, wann das endet.",
+  "deliveryReason.noPermission":
+    "Für eine Empfangsadresse ist keine Werbeerlaubnis erfasst. Erfasse sie beim Kontakt und sende dann erneut.",
+  "deliveryReason.noReason":
+    "Nichts Erfasstes begründet diese Nachricht an eine Empfangsadresse. Erfasse den Grund beim Kontakt und sende dann erneut.",
+  "deliveryReason.tooMany":
+    "Eine Empfangsadresse hat vorerst so viele Werbenachrichten erhalten wie erlaubt. Sende sie später erneut.",
+  "deliveryReason.noSingleContact":
+    "Eine Empfangsadresse passt zu keinem einzelnen Kontakt. Korrigiere die Adresse beim Kontakt und sende dann erneut.",
+  "deliveryReason.label":
+    "Dem Betreff fehlt die Werbekennzeichnung, die das Land einer Empfangsadresse verlangt. Schreibe die Nachricht mit Kennzeichnung neu.",
+  "deliveryReason.bounced":
+    "Der Mailserver der Empfangsadresse hat die Nachricht zurückgeschickt. Prüfe die Adresse beim Kontakt.",
+  "deliveryReason.sendScope":
+    "Deine Postfachverbindung darf keine E-Mails senden. Verbinde dein Postfach in den Einstellungen neu.",
+  "deliveryReason.noMailbox":
+    "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
+  "deliveryReason.cannotSend":
+    "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
+  "deliveryReason.sharedMailbox":
+    "Du liest das geteilte Postfach dieser Antwort nicht mehr. Frage einen Admin nach Zugriff.",
+  "deliveryReason.senderInactive":
+    "Das Nutzerkonto, das sendet, darf keine E-Mails mehr senden. Ein Admin kann es wiederherstellen.",
+  "deliveryReason.fileGone":
+    "Eine angehängte Datei ist nicht mehr verfügbar. Schreibe die Nachricht mit der Datei neu.",
+  "deliveryReason.filesNotCarried":
+    "Dieser Kanal kann die angehängten Dateien nicht übertragen. Sende die Dateien auf anderem Weg.",
+  "deliveryReason.retries":
+    "Der Mailserver hat die Nachricht nach mehreren Versuchen nicht angenommen. Sende sie später erneut.",
+  "deliveryReason.waitedTooLong":
+    "Die Nachricht hat zu lange auf den Versand gewartet. Sende sie erneut.",
+  "deliveryReason.setup":
+    "Die E-Mail-Einrichtung ist unvollständig. Ein Admin vervollständigt sie.",
+  "deliveryReason.refused":
+    "Die Versandprüfung hat diese Nachricht abgelehnt. Ein Admin kann den Grund prüfen.",
+  "deliveryReason.other":
+    "Die Nachricht konnte nicht gesendet werden. Ein Admin kann den Grund prüfen.",
   "sched.retryNote":
     "Neu planen führt nur dieselbe Prüfung noch einmal aus. Das Problem oben musst du trotzdem beheben.",
   "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",

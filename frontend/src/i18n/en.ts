@@ -22727,8 +22727,62 @@ export const en = {
   "sched.sentAt": "Sent {when}",
   "sched.openSent": "Open sent copy",
   "sched.sending": "Handed to delivery. The provider has not confirmed it yet.",
-  "sched.parked": "Delivery failed: {outcome}",
-  "sched.parkedNoReason": "Delivery failed. The message did not leave.",
+  "sched.parked": "Not sent. {outcome}",
+  "sched.status.notSent": "Not sent",
+  "sched.sendAgain": "Send again",
+  "sched.sendAgainFor": "Send again: {subject}",
+  "sched.sentAgain": "Sent again. The row shows how it goes.",
+  "sched.sentAgainOnce":
+    "This message was already sent again once. Discard it, or write it again.",
+  "sched.discard": "Discard",
+  "sched.discardFor": "Discard: {subject}",
+  "sched.discardTitle": "Discard this email?",
+  "sched.discardBody": "It moves to History as not sent. Nothing is sent.",
+  "sched.discardConfirm": "Discard email",
+  "deliveryReason.footer":
+    "Your company’s mail footer is missing a required company detail. An admin adds it in the company details.",
+  "deliveryReason.legal":
+    "The message lacks details the recipient’s country requires. An admin adds them in the company details.",
+  "deliveryReason.objected":
+    "A recipient asked not to get this kind of message. Only the recipient can change that.",
+  "deliveryReason.restricted":
+    "Use of a recipient’s data is restricted. Your privacy team decides when that ends.",
+  "deliveryReason.noPermission":
+    "No marketing permission is on record for a recipient. Record it on the contact, then send again.",
+  "deliveryReason.noReason":
+    "Nothing on record gives a reason to send this to a recipient. Record the reason on the contact, then send again.",
+  "deliveryReason.tooMany":
+    "A recipient has had as many marketing messages as allowed for now. Send it again later.",
+  "deliveryReason.noSingleContact":
+    "A recipient’s address matches no single contact. Fix the address on the contact, then send again.",
+  "deliveryReason.label":
+    "The subject lacks the advertising label a recipient’s country requires. Write the message again with the label.",
+  "deliveryReason.bounced":
+    "The recipient’s mail server sent the message back. Check the address on the contact.",
+  "deliveryReason.sendScope":
+    "Your mailbox connection may not send mail. Reconnect your mailbox in your settings.",
+  "deliveryReason.noMailbox":
+    "No mailbox is connected to send from. Connect your mailbox in your settings.",
+  "deliveryReason.cannotSend":
+    "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
+  "deliveryReason.sharedMailbox":
+    "You no longer read the shared mailbox this reply was written for. Ask an admin for access.",
+  "deliveryReason.senderInactive":
+    "The sender’s account may no longer send mail. An admin can restore it.",
+  "deliveryReason.fileGone":
+    "A file attached to the message is no longer available. Write the message again with the file.",
+  "deliveryReason.filesNotCarried":
+    "This channel cannot carry the files attached to the message. Send the files another way.",
+  "deliveryReason.retries":
+    "The mail server did not take the message after several tries. Send it again later.",
+  "deliveryReason.waitedTooLong":
+    "The message waited too long to go out. Send it again.",
+  "deliveryReason.setup":
+    "The mail setup is incomplete. An admin completes it.",
+  "deliveryReason.refused":
+    "The send checks refused this message. An admin can look into why.",
+  "deliveryReason.other":
+    "The message could not be sent. An admin can look into why.",
   "sched.retryNote":
     "Rescheduling only runs the same check again. The problem above still needs fixing.",
   "sched.fromEntry": "Sent from the scheduled email for {when}",
