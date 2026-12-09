@@ -125,18 +125,17 @@ export function ColumnTotals({
       </span>
       <BandMeter money={money} />
       <BandFoot money={money} figure={whole} gap={gap} />
-      {(gap || rates) && (
-        <span className="board-col-notes">
-          {gap && money.coverage && <GapNote coverage={money.coverage} />}
-          {rates && (
-            <span>
-              {t("board.ratesOn", {
-                date: formatDayMonth(rates.at, locale, rates.zone),
-              })}
-            </span>
-          )}
-        </span>
-      )}
+      {/* Always drawn, empty or not, so every band on the board is one height. */}
+      <span className="board-col-notes">
+        {gap && money.coverage && <GapNote coverage={money.coverage} />}
+        {rates && (
+          <span>
+            {t("board.ratesOn", {
+              date: formatDayMonth(rates.at, locale, rates.zone),
+            })}
+          </span>
+        )}
+      </span>
     </div>
   );
 }

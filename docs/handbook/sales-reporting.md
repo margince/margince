@@ -127,7 +127,7 @@ Each deal counts for the team member who owned it when it entered the stage, als
 On **Analytics → Leads**, **What became of new leads** does the same for the leads that came in during your time span. It counts how many had a handoff accepted, were qualified or disqualified, or are still open. Each lead counts for the team member who owned it when it came in. Leads that came in before Margince kept that owner count for the whole workspace, but for no team member or team.
 
 ## How do I create a custom report?
-To create a custom report in Margince, open **Reports** and choose **New custom report**. Set the **Reporting selection** and the **Charts and order**, check it with **Preview report**, then choose **Save report**. **Customize report** on a sales review opens the same window with what you are reading.
+To create a custom report in Margince, open **Reports** and choose **New custom report**. Set the **Reporting selection** and the **Charts and order**, check it with **Preview report**, then choose **Save report**. **Customize report**, under ⋯ beside **Save report** on a sales review, opens the same window with what you are reading.
 Also called: build a report, report builder, new report, make my own report.
 
 ## How do I save or share a report?
@@ -215,7 +215,7 @@ Published sales goals show in the list as one row per team member. **Open sales 
 
 A team lead, management or an admin sets targets. Every other seat with access to **Targets** sees its own targets, the targets of its teams and the company targets. It sees no button to add one. When none is set yet, the list says who sets them. Your own progress shows under **Analytics** → **My outcomes**.
 
-Use **Export CSV**, next to **Save report**, for the report's numbers of today. Export a fixed edition for the numbers and question answers it stored. The `label` column names each figure as the screen does, in your language. The `metric` column keeps a fixed id that stays the same in every language. Amounts are in whole currency units with the currency beside them, such as `17100.55` and `EUR`. The file is named for the scope, period and day, such as `reporting-team-this-quarter-2026-11-18.csv`.
+Use **Export CSV**, under ⋯ beside **Save report**, for the report's numbers of today. Export a fixed edition for the numbers and question answers it stored. The `label` column names each figure as the screen does, in your language. The `metric` column keeps a fixed id that stays the same in every language. Amounts are in whole currency units with the currency beside them, such as `17100.55` and `EUR`. The file is named for the scope, period and day, such as `reporting-team-this-quarter-2026-11-18.csv`.
 
 An edition with the **Assessment** card has one row for it, with `assessment` in the `metric` column and `not_exported` as its coverage. The file holds the figures the summary is written from, and the summary itself is on the page.
 
