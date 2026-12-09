@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/birthdecision.go backend/internal/modules/capture/importrow.go backend/internal/modules/capture/chatburst.go backend/internal/modules/capture/widenhistory.go backend/internal/modules/capture/credentialmodel.go backend/internal/modules/capture/sinkchannel.go backend/internal/compose/channelprovider.go backend/internal/modules/activities/audience.go -->
+<!-- describes: backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/birthdecision.go backend/internal/modules/capture/importrow.go backend/internal/modules/capture/chatburst.go backend/internal/modules/capture/widenhistory.go backend/internal/modules/capture/credentialmodel.go backend/internal/modules/capture/sinkchannel.go backend/internal/compose/channelprovider.go backend/internal/modules/activities/audience.go backend/internal/modules/activities/businessreply.go backend/internal/modules/capture/businessreplyecho.go -->
 # Whose mail a chat is, and what follows from the answer
 
 A Telegram message and a Gmail message travel the same pipeline: one `connector.Sink`, one activity row,
@@ -133,6 +133,24 @@ message.
 A workspace bot's message has no import row, so the write per message still reaches it. That write
 cannot erase the message for every user: an audience write that leaves no reader is refused
 (`activities.SetAudience`, `auth.ActivityHasAReaderTx`).
+
+## A reply sent as a business account
+
+A member in a Telegram Business account's reader team can reply from Margince. The reply goes out as the
+account, not the bot, and `connector.AllowChannelSend` decides whether it may. The reply takes the
+conversation's audience: a held seat's reply is read by its reader team, and by the member who sent it. The account's link then
+reports the sent message back, like any message the account sends. Capture finds the delivery by its
+provider message id and files the copy onto the sent reply (`activities.AdoptBusinessReplyEchoTx`).
+So the chat holds the message once, and the seat's import row names it.
+
+A send whose outcome was lost wrote no id. Its copy then matches on the reply's words. It matches only
+within 5 minutes of the moment the send started (`businessReplyInFlightFor`). So the same words typed
+later are a new message. The copy takes the first such delivery sent. It writes its own id onto that
+delivery, so a second copy with the same words cannot take it too.
+
+A reply the provider took closes the conversation's reply task, dated when it was sent. That holds when
+the receipt could not be written as well (`ParkTransmitted`), because the customer has the message. A
+reply that parks for any other reason, such as a refusal from Telegram, leaves the task open.
 
 ## Still open
 

@@ -89,5 +89,11 @@ func (s *Store) BusinessReplyBriefs(ctx context.Context, tasks []crmcontracts.Ac
 		}
 		return rows.Err()
 	})
+	// A task row carries the reply its reader may send; the brief offers the same one.
+	for _, task := range tasks {
+		if brief := out[ids.UUID(task.Id)]; brief != nil {
+			brief.Work.Reply = task.BusinessReply
+		}
+	}
 	return out, err
 }

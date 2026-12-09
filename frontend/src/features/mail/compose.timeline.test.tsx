@@ -8,8 +8,6 @@ import {
   writeMessage,
 } from "../../design-system/richtext-testing";
 import { en as englishCopy } from "../../i18n/en";
-import { TimelineActions } from "../records/timelineactions";
-import { ChannelReplyAction } from "./compose.reply";
 import {
   type Activity,
   activity202,
@@ -22,7 +20,9 @@ import {
   stubRoutes,
   WHY_ASK,
   WHY_LABEL,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { TimelineActions } from "../records/timelineactions";
+import { ChannelReplyAction } from "./compose.reply";
 import { ComposeWindow } from "./composewindow";
 
 beforeEach(installComposeClock);
