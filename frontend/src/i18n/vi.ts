@@ -15520,6 +15520,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "buyer.docs.downloadShort": "Tải xuống",
   "buyer.poweredBy": "Chạy trên",
   "buyer.poweredByMargince": "Chạy trên Margince",
+  "roomtab.noneReadOnly":
+    "Deal này chưa có Deal Room. Chỉ người có quyền sửa deal mới mở được. Hãy liên lạc người phụ trách.",
   "roomtab.documents": "Tài liệu",
   "roomtab.welcomeEmpty":
     "Chưa có lời chào. Đây là đoạn đầu tiên người mua đọc.",

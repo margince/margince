@@ -15847,6 +15847,8 @@ export const en = {
   "buyer.docs.downloadShort": "Download",
   "buyer.poweredBy": "Powered by",
   "buyer.poweredByMargince": "Powered by Margince",
+  "roomtab.noneReadOnly":
+    "This deal has no Deal Room yet. Only someone who can edit the deal can open one, so ask its owner.",
   "roomtab.documents": "Documents",
   "roomtab.welcomeEmpty":
     "No welcome message yet. It is the first paragraph a buyer reads.",

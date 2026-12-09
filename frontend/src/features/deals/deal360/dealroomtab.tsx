@@ -21,6 +21,7 @@ import {
 } from "../../../components/dealroom";
 import {
   Button,
+  EmptyState,
   Field,
   Textarea,
   TextInput,
@@ -54,7 +55,8 @@ type DealRoom = components["schemas"]["DealRoom"];
  * DealRoomTab is the record's own door into the room. It draws the room
  * page's reading and editable text, without its identity band or verbs.
  * A deal with no room yet offers to open one. Only a reader who may write the
- * deal gets that offer, because opening a room is a write on the deal.
+ * deal gets that offer, because opening a room is a write on the deal; any
+ * other reader is told who can open it.
  */
 export function DealRoomTab({
   dealId,
@@ -83,6 +85,10 @@ export function DealRoomTab({
           />
         ) : roomQuery.isSuccess && dealWritable ? (
           <OpenRoomCard key={dealId} dealId={dealId} dealName={dealName} />
+        ) : roomQuery.isSuccess ? (
+          <EmptyState>
+            <p>{t("roomtab.noneReadOnly")}</p>
+          </EmptyState>
         ) : null}
       </QueryStates>
       {room && mayWrite ? (
