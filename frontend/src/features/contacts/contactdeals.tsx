@@ -1,4 +1,5 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Badge } from "../../design-system/atoms";
@@ -20,6 +21,11 @@ import "./contact360.css";
 import { toBoardDeal } from "../../components/boarddeal";
 import { openValueWords } from "../../components/openvaluewords";
 import { AddRelationshipAction } from "../../components/relationships";
+import {
+  fetchRelationships,
+  scopeQueryKey,
+} from "../../components/relationships.edges";
+import { EditRelationshipAction } from "../../components/relationshipverbs";
 import { closeDayOf } from "../../lib/closeday";
 import { openValue } from "../../lib/openvalue";
 import { dealRoleLabel } from "../../lib/recordlabels";
@@ -127,7 +133,10 @@ function closeLine(
 // One deal this contact sits on, as the board draws a deal, with its stage
 // and this contact's seat. Until the deal itself is read, or where it may not
 // be, the row that `deal_roles` alone can carry stands in.
-function DealTile({ role }: Readonly<{ role: DealRole }>) {
+function DealTile({
+  role,
+  edit,
+}: Readonly<{ role: DealRole; edit?: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
@@ -136,7 +145,7 @@ function DealTile({ role }: Readonly<{ role: DealRole }>) {
   const company = companyRead.data;
   const roleWord = dealRoleLabel(role.role, t);
   if (!deal) {
-    return <DealRow role={role} roleWord={roleWord} />;
+    return <DealRow role={role} roleWord={roleWord} edit={edit} />;
   }
   const marks = new Map(
     company
@@ -177,6 +186,7 @@ function DealTile({ role }: Readonly<{ role: DealRole }>) {
             {role.seat_current === false && (
               <Badge>{t("contact.deals.seatEnded")}</Badge>
             )}
+            {edit}
           </>
         }
       />
@@ -189,7 +199,8 @@ function DealTile({ role }: Readonly<{ role: DealRole }>) {
 function DealRow({
   role,
   roleWord,
-}: Readonly<{ role: DealRole; roleWord: string | null }>) {
+  edit,
+}: Readonly<{ role: DealRole; roleWord: string | null; edit?: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
@@ -214,6 +225,7 @@ function DealRow({
         <span className="t-caption">{meta}</span>
       </div>
       {roleWord && <Badge>{roleWord}</Badge>}
+      {edit}
     </li>
   );
 }
@@ -363,6 +375,7 @@ export function ContactDealsTab({
     loading,
   );
   const committee = view?.commercial?.committee ?? [];
+  const editSeat = useSeatEdit(view?.contact.id, cards.length > 0);
   return (
     <div className="record-stack">
       <Panel
@@ -398,7 +411,11 @@ export function ContactDealsTab({
             />
             <ul className="ct-deal-grid">
               {cards.map((role) => (
-                <DealTile key={role.relationship_id} role={role} />
+                <DealTile
+                  key={role.relationship_id}
+                  role={role}
+                  edit={editSeat(role)}
+                />
               ))}
             </ul>
           </PanelBody>
@@ -417,6 +434,41 @@ export function ContactDealsTab({
       <ContactRooms view={view} />
     </div>
   );
+}
+
+// Each seat's Edit, for a reader who may change one. The deal's Committee card
+// lists only current seats, so an ended seat's dates are corrected here.
+// The edges come from the same read the Relationships tab makes.
+function useSeatEdit(
+  contactId: string | undefined,
+  anySeat: boolean,
+): (role: DealRole) => ReactNode {
+  const t = useT();
+  const canUpdate = useCanWrite("relationship", "update");
+  const scope = { contact_id: contactId ?? "" };
+  const edges = useQuery({
+    queryKey: scopeQueryKey(scope),
+    queryFn: () => fetchRelationships(scope),
+    enabled: canUpdate && anySeat && contactId != null,
+  });
+  const byId = new Map((edges.data ?? []).map((edge) => [edge.id, edge]));
+  return (role) => {
+    const edge = byId.get(role.relationship_id);
+    if (!edge) {
+      return null;
+    }
+    return (
+      <span className="ct-seat-edit">
+        <EditRelationshipAction
+          rel={edge}
+          scope={scope}
+          label={t("contact.deals.editSeat", {
+            deal: role.deal_title ?? t("contact.deals.untitled"),
+          })}
+        />
+      </span>
+    );
+  };
 }
 
 // The rooms this contact holds a seat in, under the deals the rooms belong to.

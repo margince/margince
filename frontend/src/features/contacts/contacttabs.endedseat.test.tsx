@@ -15,6 +15,7 @@ import { ContactDealsTab } from "./contactdeals";
 
 type Contact360 = components["schemas"]["Contact360"];
 type Deal = components["schemas"]["Deal"];
+type Relationship = components["schemas"]["Relationship"];
 
 const DEAL: Deal = {
   id: "d-1",
@@ -24,6 +25,21 @@ const DEAL: Deal = {
   status: "open",
   source: "manual",
   captured_by: "human:u-1",
+  created_at: "2026-06-01T08:00:00Z",
+  updated_at: "2026-08-01T08:00:00Z",
+};
+
+const EDGE: Relationship = {
+  id: "r-1",
+  kind: "deal_stakeholder",
+  contact_id: "p-1",
+  deal_id: "d-1",
+  role: "economic_buyer",
+  ended_at: "2026-07-31",
+  is_current_primary: false,
+  source: "manual",
+  captured_by: "human:u-1",
+  version: 3,
   created_at: "2026-06-01T08:00:00Z",
   updated_at: "2026-08-01T08:00:00Z",
 };
@@ -94,5 +110,29 @@ describe("an ended seat on the deals tab", () => {
   it("marks nothing on a current seat", () => {
     drawTab(viewWithSeat(true));
     expect(screen.queryByText(/No longer on this deal/)).toBeNull();
+  });
+
+  // The deal's Committee card lists only current seats, so this tab is where
+  // a wrong End date on an ended seat is put right.
+  it("offers the seat's Edit to a reader who may change it", async () => {
+    stubWithSession(
+      {
+        "GET /deals/d-1": () => jsonResponse(DEAL),
+        "GET /relationships": () => jsonResponse({ data: [EDGE], page: {} }),
+      },
+      { relationship: ["read", "update"] },
+    );
+    drawTab(viewWithSeat(false));
+    expect(
+      await screen.findByRole("button", {
+        name: "Edit role on Fleet renewal 2026",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("offers no Edit without the grant to change a relationship", async () => {
+    drawTab(viewWithSeat(false));
+    await screen.findByText(englishCopy["contact.deals.seatEnded"]);
+    expect(screen.queryByRole("button", { name: /Edit role on/ })).toBeNull();
   });
 });
