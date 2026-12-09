@@ -109,7 +109,7 @@ func TestADeclaredCodePageWinsOverUTF8Validity(t *testing.T) {
 	}
 }
 
-// A contents table of exactly MaxMessages rows still has index entries above
+// A contents table of MaxMessages rows still has index entries above
 // its leaves, and those must not count as messages.
 func TestATableAtTheMessageLimitIsNotRefusedForItsIndex(t *testing.T) {
 	var msgs []*wmsg

@@ -130,7 +130,7 @@ func (h *heap) bthWalk(hid uint32, wantKey, wantEnt, maxRecords int, fn func(key
 		}
 		for off := 0; off+size <= len(recs); off += size {
 			rec := recs[off : off+size]
-			// Index entries have their own work limit, so a table of exactly
+			// Index entries have their own work limit, so a table of
 			// maxRecords rows is never refused for its index. A tree whose
 			// entries refer to each other still ends.
 			if level > 0 {

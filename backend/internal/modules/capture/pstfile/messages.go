@@ -142,7 +142,7 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	m.sender = pickAddress(p, bud, cpid, propSenderName, propSenderEmail, propSenderSMTP)
 	m.from = pickAddress(p, bud, cpid, propRepName, propRepEmail, propRepSMTP)
 	// Only delivery or submission shows when mail arrived or was sent. Creation
-	// and modification times can be far newer, so they may fill the Date header
+	// and modification times can be far newer. They may fill the Date header
 	// but never decide whether the mail is inside the import window.
 	m.received = firstTime(p.time(propDeliveryTime), p.time(propSubmitTime))
 	m.date = firstTime(p.time(propSubmitTime), m.received, p.time(propModified), p.time(propCreation))

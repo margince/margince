@@ -38,7 +38,7 @@ func walkOne(t *testing.T, m *wmsg, lim Limits) ([]byte, error) {
 }
 
 // bodyOf walks a message with a plain body and no attachments, requires that
-// exactly one message came out, and returns its decoded body.
+// one message came out, and returns its decoded body.
 func bodyOf(t *testing.T, m *wmsg, lim Limits) string {
 	t.Helper()
 	got, err := walkAll(t, []*wmsg{m}, wopts{}, lim)
