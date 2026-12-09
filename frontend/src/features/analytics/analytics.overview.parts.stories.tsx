@@ -138,13 +138,11 @@ function SalesReadings({
         }
         facts={<HeroFacts evaluation={evaluation} charts={evaluation} />}
         onEvidence={() => {}}
-        figures={
-          <SalesLeadFigures
-            evaluation={evaluation}
-            forecastHref="#/analytics/forecast"
-            onEvidence={() => {}}
-          />
-        }
+      />
+      <SalesLeadFigures
+        evaluation={evaluation}
+        forecastHref="#/analytics/forecast"
+        onEvidence={() => {}}
       />
       <SalesTray
         evaluation={evaluation}

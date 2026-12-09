@@ -112,12 +112,15 @@ export function ResultsSummary({
   evaluation,
   density,
   lead,
+  captioned = false,
   onEvidence,
 }: Readonly<{
   evaluation: ReportingEvaluation;
   density?: ComponentProps<typeof StatStrip>["density"];
   // The first figure leads the plate, as on Overview.
   lead?: boolean;
+  // The page caption already names the period, so no figure repeats it.
+  captioned?: boolean;
   onEvidence: (reference: ReportingEvidenceRef) => void;
 }>) {
   const t = useT();
@@ -146,7 +149,11 @@ export function ResultsSummary({
             value={amount(metric.value)}
             detail={
               <>
-                <OutcomePeriod evaluation={evaluation} metric={metric} />
+                <OutcomePeriod
+                  evaluation={evaluation}
+                  metric={metric}
+                  captioned={captioned}
+                />
                 {lines && (
                   <span>
                     {lines.summary} · {lines.gap}
@@ -191,25 +198,39 @@ export function ResultsSummary({
 function OutcomePeriod({
   evaluation,
   metric,
+  captioned,
 }: Readonly<{
   evaluation: ReportingEvaluation;
   metric: ReportingEvaluation["metrics"][number];
+  captioned: boolean;
 }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
+  const line = [
+    metric.id === "bookings_won" && metric.coverage.status === "no_data"
+      ? t("reporting.noSalesWon")
+      : undefined,
+    // Out of nothing says no more than the status beside it.
+    metric.denominator
+      ? t("reporting.outOf", {
+          total: formatAnalyticsNumber(metric.denominator, locale),
+        })
+      : undefined,
+    headlineBasis(evaluation, metric, { t, plural, locale }) ??
+      (captioned
+        ? undefined
+        : reportingPeriodLabel(
+            evaluation.context.interval,
+            evaluation.context.timezone,
+            locale,
+          )),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <>
-      <span>
-        {metric.id === "bookings_won" && metric.coverage.status === "no_data"
-          ? `${t("reporting.noSalesWon")} · `
-          : ""}
-        {/* Out of nothing says no more than the status beside it. */}
-        {!metric.denominator
-          ? ""
-          : `${t("reporting.outOf", { total: formatAnalyticsNumber(metric.denominator, locale) })} · `}
-        {headlineBasis(evaluation, metric, { t, plural, locale })}
-      </span>
+      {line && <span>{line}</span>}
       {metric.coverage.status !== "ok" &&
         !(
           metric.id === "bookings_won" && metric.coverage.status === "no_data"
@@ -218,14 +239,14 @@ function OutcomePeriod({
   );
 }
 
-// What a headline figure is about. Sales won covers the chosen period. Open
-// pipeline is the state now, so it names a moment and a count. The forecast
-// landing is always this fiscal quarter's, on the basis it was projected with.
+// What a headline figure is about beyond its period, which the caller adds.
+// Open pipeline is the state now, so it names a moment and a count. The
+// forecast landing is always this fiscal quarter's, on its projection basis.
 function headlineBasis(
   evaluation: ReportingEvaluation,
   metric: ReportingEvaluation["metrics"][number],
   words: Words,
-): string {
+): string | undefined {
   const { t, plural, locale } = words;
   const { context } = evaluation;
   if (metric.id === "open_pipeline") {
@@ -253,7 +274,7 @@ function headlineBasis(
       at: formatDateAbbrev(context.state_at, locale, context.timezone),
     });
   }
-  return reportingPeriodLabel(context.interval, context.timezone, locale);
+  return undefined;
 }
 
 // The forecast landing is a projection, not a sum of records. Its evidence is

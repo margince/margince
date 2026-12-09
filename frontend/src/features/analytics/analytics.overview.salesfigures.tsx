@@ -64,28 +64,37 @@ export function SalesFigures({
     <QueryGate query={query} pendingLabel={t("analytics.overview.sales")}>
       {(evaluation) => (
         <>
-          <div className="analytics-lead-row-top">
-            <SalesLead
+          {/* One region for the lead and the figures that qualify it; the
+              box draws nothing, so the page keeps its one rhythm. */}
+          <section
+            className="analytics-readings"
+            aria-label={t("analytics.overview.readings")}
+          >
+            <div className="analytics-lead-row-top">
+              <SalesLead
+                evaluation={evaluation}
+                aside={
+                  <HeroAside
+                    evaluation={evaluation}
+                    onApply={onApply}
+                    targetSetup={targetSetup}
+                  />
+                }
+                facts={
+                  <HeroFacts evaluation={evaluation} charts={chartsRead} />
+                }
+                onEvidence={onEvidence}
+              />
+              {summary}
+            </div>
+            {/* The qualifying figures span the page, so the lead and the outlook
+              beside it stay level. */}
+            <SalesLeadFigures
               evaluation={evaluation}
-              aside={
-                <HeroAside
-                  evaluation={evaluation}
-                  onApply={onApply}
-                  targetSetup={targetSetup}
-                />
-              }
-              facts={<HeroFacts evaluation={evaluation} charts={chartsRead} />}
+              forecastHref={forecastHref}
               onEvidence={onEvidence}
-              figures={
-                <SalesLeadFigures
-                  evaluation={evaluation}
-                  forecastHref={forecastHref}
-                  onEvidence={onEvidence}
-                />
-              }
             />
-            {summary}
-          </div>
+          </section>
           {!(chartsRead && drawnChart(chartsRead, "stage_distribution")) && (
             <OpenPipelineLine evaluation={evaluation} onEvidence={onEvidence} />
           )}
