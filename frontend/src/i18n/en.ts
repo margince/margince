@@ -22731,9 +22731,9 @@ export const en = {
   "sched.status.notSent": "Not sent",
   "sched.sendAgain": "Send again",
   "sched.sendAgainFor": "Send again: {subject}",
-  "sched.sentAgain": "Sent again. The row shows how it goes.",
-  "sched.sentAgainOnce":
-    "This message was already sent again once. Discard it, or write it again.",
+  "sched.sentAgain": "Handed to delivery again. The row shows how it goes.",
+  "sched.noSendAgain":
+    "This message cannot be sent again. Discard it, or write it again.",
   "sched.discard": "Discard",
   "sched.discardFor": "Discard: {subject}",
   "sched.discardTitle": "Discard this email?",
@@ -22749,6 +22749,8 @@ export const en = {
     "Use of a recipient’s data is restricted. Your privacy team decides when that ends.",
   "deliveryReason.noPermission":
     "No marketing permission is on record for a recipient. Record it on the contact, then send again.",
+  "deliveryReason.unconfirmed":
+    "A recipient has not confirmed they want to receive messages. Only the recipient can confirm.",
   "deliveryReason.noReason":
     "Nothing on record gives a reason to send this to a recipient. Record the reason on the contact, then send again.",
   "deliveryReason.tooMany":
@@ -22759,24 +22761,31 @@ export const en = {
     "The subject lacks the advertising label a recipient’s country requires. Write the message again with the label.",
   "deliveryReason.bounced":
     "The recipient’s mail server sent the message back. Check the address on the contact.",
+  "deliveryReason.bouncedBefore":
+    "An earlier message to a recipient bounced, so this one was not sent. Check the address on the contact.",
   "deliveryReason.sendScope":
     "Your mailbox connection may not send mail. Reconnect your mailbox in your settings.",
+  "deliveryReason.connectionRejected":
+    "The provider no longer accepts the mailbox connection. Reconnect the mailbox in your settings.",
   "deliveryReason.noMailbox":
     "No mailbox is connected to send from. Connect your mailbox in your settings.",
   "deliveryReason.cannotSend":
     "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
   "deliveryReason.sharedMailbox":
-    "You no longer read the shared mailbox this reply was written for. Ask an admin for access.",
+    "You no longer read the shared mailbox this reply was written for, or its replies were turned off. Ask an admin, then write the reply again.",
   "deliveryReason.senderInactive":
     "The sender’s account may no longer send mail. An admin can restore it.",
   "deliveryReason.fileGone":
     "A file attached to the message is no longer available. Write the message again with the file.",
   "deliveryReason.filesNotCarried":
     "This channel cannot carry the files attached to the message. Send the files another way.",
+  "deliveryReason.captionTooLong":
+    "This channel allows only a short text with files, and this text is longer. Write the message again with a shorter text.",
   "deliveryReason.retries":
-    "The mail server did not take the message after several tries. Send it again later.",
-  "deliveryReason.waitedTooLong":
-    "The message waited too long to go out. Send it again.",
+    "The mail server did not take the message after several tries.",
+  "deliveryReason.outcomeUnknown":
+    "The provider never confirmed whether the message arrived. Check the thread before you send it again, so it does not arrive twice.",
+  "deliveryReason.waitedTooLong": "The message waited too long to go out.",
   "deliveryReason.setup":
     "The mail setup is incomplete. An admin completes it.",
   "deliveryReason.refused":

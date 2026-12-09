@@ -373,11 +373,12 @@ it("discards a parked message only after the sender confirms", async () => {
   );
 });
 
-it("offers no second Send again once the message was sent again", async () => {
+it("offers no Send again and claims no repeat when the message may not be sent again", async () => {
   const user = userEvent.setup();
   mount([{ ...PARKED, can_send_again: false }]);
   await openTab(user, /^Needs attention/);
-  expect(screen.getByText(en["sched.sentAgainOnce"])).toBeTruthy();
+  expect(screen.getByText(en["sched.noSendAgain"])).toBeTruthy();
+  expect(screen.queryByText(/already sent again/)).toBeNull();
   expect(screen.queryByRole("button", { name: /^Send again/ })).toBeNull();
   expect(
     screen.getByRole("button", { name: "Discard: Never left" }),

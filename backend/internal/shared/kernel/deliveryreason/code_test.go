@@ -21,8 +21,12 @@ func TestCodeNamesWhatStoppedTheDelivery(t *testing.T) {
 		`policy "pacing" deferred this delivery for 25h0m0s, past the 24h0m0s maximum age`:                                     DeferredTooLong,
 		"no seat authority is configured on this send path":                                                                    MailSetupIncomplete,
 		"a file attached to this message is no longer available to the sender; it was archived, or their access was withdrawn": FileUnavailable,
-		"something no park path writes":                                                                                        Unknown,
-		"":                                                                                                                     Unknown,
+		"the provider rejected the credential this delivery transmits through; reconnect it to resume sending":                 ConnectionRejected,
+		"the provider never confirmed whether this message was delivered, and it will not be retried: a second attempt could deliver it twice with nothing able to tell. Check the conversation and send again if it did not arrive":                                                OutcomeUnknown,
+		"this channel refused to carry the files this message was staged with, and it was not sent: sending the text without them would misrepresent what it contains. Retrying changes nothing — check the files against what this channel accepts, or share them another way":     FilesNotCarried,
+		"the zalo channel carries the text of a message with files as a caption, which holds at most 1000 characters, and this message has 1200; it was not sent, because neither shortening it nor sending it as two messages would be what you wrote — shorten it and send again": CaptionTooLong,
+		"something no park path writes": Unknown,
+		"":                              Unknown,
 	} {
 		if got := Code(reason); got != want {
 			t.Errorf("Code(%q) = %q, want %q", reason, got, want)
