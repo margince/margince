@@ -61,7 +61,7 @@ type meeting struct {
 	// we name", and history shared only with the ninth contact is still this
 	// room's history.
 	Room []ids.UUID
-	// Leads is every lead in the room this caller may see, uncapped like Room.
+	// Leads holds the room's leads this caller may see, uncapped like Room.
 	Leads []ids.UUID
 }
 

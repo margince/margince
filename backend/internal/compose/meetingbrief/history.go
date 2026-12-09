@@ -146,27 +146,27 @@ var historyCandidates = `a.archived_at IS NULL
 func (s *Service) readHistory(
 	ctx context.Context, tx pgx.Tx, room meeting, project *ids.ProjectID, now time.Time,
 ) ([]HistoryIn, error) {
-	return s.readHistoryOf(ctx, tx, room, project, now, roomPeople{contacts: room.Room, leads: room.Leads}, historyCap)
+	return s.readHistoryOf(ctx, tx, room, project, now, roomMembers{contacts: room.Room, leads: room.Leads}, historyCap)
 }
 
-// roomPeople is whose conversations a history read takes: contacts by
+// roomMembers is whose conversations a history read takes: contacts by
 // participation or link, and leads by link.
-type roomPeople struct {
+type roomMembers struct {
 	contacts, leads []ids.UUID
 }
 
-// readHistoryOf is readHistory for any set of people: the room's own, or the
+// readHistoryOf is readHistory for any set of contacts and leads: the room's own, or the
 // colleagues at its company. One reader keeps the row scope, the audience arm,
 // the mailbox-copy grouping and the exchange predicate in one place.
 func (s *Service) readHistoryOf(
 	ctx context.Context, tx pgx.Tx, room meeting, project *ids.ProjectID, now time.Time,
-	people roomPeople, limit int,
+	members roomMembers, limit int,
 ) ([]HistoryIn, error) {
-	if len(people.contacts) == 0 && len(people.leads) == 0 {
+	if len(members.contacts) == 0 && len(members.leads) == 0 {
 		return nil, nil
 	}
 	for _, foldRows := range connector.FoldBounds(limit) {
-		history, full, err := s.readHistoryAt(ctx, tx, room, project, now, people, limit, foldRows)
+		history, full, err := s.readHistoryAt(ctx, tx, room, project, now, members, limit, foldRows)
 		if err != nil || foldRows == 0 || !connector.FoldIncomplete(len(history), limit, full) {
 			return history, err
 		}
@@ -178,7 +178,7 @@ func (s *Service) readHistoryOf(
 // or unbounded at zero. Its second result says the fold saw every candidate.
 func (s *Service) readHistoryAt(
 	ctx context.Context, tx pgx.Tx, room meeting, project *ids.ProjectID, now time.Time,
-	people roomPeople, limit, foldRows int,
+	members roomMembers, limit, foldRows int,
 ) ([]HistoryIn, bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
@@ -213,8 +213,8 @@ func (s *Service) readHistoryAt(
 		reach = room.Opens
 	}
 	floor := fmt.Sprintf("$%d", arg(reach.AddDate(0, -historyMonths, 0)))
-	attendeePos := arg(people.contacts)
-	leadsPos := arg(people.leads)
+	attendeePos := arg(members.contacts)
+	leadsPos := arg(members.leads)
 	within := projectWithinPredicate("a", "hw", project, arg)
 	otherDeal, err := scopeFor(ctx, "deal", "fd", arg)
 	if err != nil {

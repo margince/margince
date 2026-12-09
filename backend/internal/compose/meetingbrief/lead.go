@@ -3,7 +3,7 @@
 
 package meetingbrief
 
-// The lead attendee: the person the brief is about, a contact or else a lead
+// The lead attendee: the one the brief is about, a contact or else a lead
 // record. Three readers take it through lead(): the buyer's side, the contact
 // page the brief reuses and the account a question names. So they cannot name
 // different people.

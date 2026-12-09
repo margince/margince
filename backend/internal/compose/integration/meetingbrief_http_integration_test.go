@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 func TestTheMeetingBriefServesItsPlanOverHTTP(t *testing.T) {
@@ -114,7 +115,7 @@ func TestTheMeetingBriefNamesALeadInTheRoom(t *testing.T) {
 		"title": "Head of Operations", "company_name": "Lumen Labs",
 	})
 	leadLink := []AnyMap{{"entity_type": "lead", "entity_id": lead}}
-	now := time.Now().UTC()
+	now := clocktest.Now(t)
 	createdRecord(t, e, "/v1/activities", AnyMap{
 		"kind": "call", "subject": "Intro call", "links": leadLink,
 		"occurred_at": now.Add(-72 * time.Hour).Format(time.RFC3339),
