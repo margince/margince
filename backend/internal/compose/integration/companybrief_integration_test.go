@@ -174,10 +174,10 @@ func TestCompanyBriefRefreshIgnoresAMatchingCache(t *testing.T) {
 	}
 }
 
-// Two readers of one account each get their own brief. A brief written from
-// one reader's row scope is not true for another's, so sharing the row would
-// either leak or understate.
-func TestCompanyBriefIsCachedPerReader(t *testing.T) {
+// Two readers who see the same facts about an account share one brief, so the
+// second costs no model call. TestCompanyBriefDescribesOnlyWhatItsReaderCanSee
+// holds the other side: a reader who sees less gets a brief of their own.
+func TestCompanyBriefIsSharedByReadersOfTheSameFacts(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
@@ -190,12 +190,12 @@ func TestCompanyBriefIsCachedPerReader(t *testing.T) {
 	if _, err := svc.Get(e.As(e.Rep2, nil, briefReaderPerms), company, false); err != nil {
 		t.Fatalf("second reader: %v", err)
 	}
-	if lane.calls != 2 {
-		t.Errorf("model calls = %d for two readers, want one brief each", lane.calls)
+	if lane.calls != 1 {
+		t.Errorf("model calls = %d for two readers of the same facts, want them to share one brief", lane.calls)
 	}
 	if rows := e.WsCount(t, `SELECT count(*) FROM generated_summary
-		  WHERE kind = 'company_brief' AND company_id = $1`, company.UUID); rows != 2 {
-		t.Errorf("stored company brief rows = %d, want one per reader", rows)
+		  WHERE kind = 'company_brief' AND company_id = $1`, company.UUID); rows != 1 {
+		t.Errorf("stored company brief rows = %d, want the one both readers share", rows)
 	}
 }
 
