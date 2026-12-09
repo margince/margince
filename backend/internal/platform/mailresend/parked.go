@@ -15,7 +15,7 @@ import (
 // address refused it, so no contact owns it and OwnerSQL is NULL.
 //
 // Only a signed-in human may send one again, so any other caller is offered
-// nothing rather than refused.
+// nothing rather than refused. A restricted activity is not sent again.
 func Parked(ctx context.Context, delivery, activity string, arg func(any) int) Rule {
 	r := Rule{
 		Delivery: delivery, Activity: activity, owner: "NULL::uuid", eligible: "FALSE",
@@ -36,6 +36,7 @@ func Parked(ctx context.Context, delivery, activity string, arg func(any) int) R
    AND ` + delivery + `.authored_body_len IS NOT NULL
    AND ` + delivery + `.resent_from IS NULL
    AND ` + activity + `.captured_by NOT LIKE 'agent:%'
+   AND ` + activity + `.restricted_at IS NULL
    AND NOT EXISTS (SELECT 1 FROM comms_outbound r WHERE r.resent_from = ` + delivery + `.id)`
 	return r
 }

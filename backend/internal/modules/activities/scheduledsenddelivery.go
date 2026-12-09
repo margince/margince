@@ -10,9 +10,9 @@ import (
 )
 
 // currentDeliverySQL is the delivery a fired message stands on: the one its
-// fire staged or, once "Send again" repeated that one, the repeat. A delivery
-// is repeated at most once (comms_outbound_resent_from_uq), so one hop is the
-// whole chain.
+// fire staged, or the repeat "Send again" made of it. resent_from is unique
+// (comms_outbound_resent_from_uq), and a repeat is not repeated, so one hop
+// is the whole chain.
 const currentDeliverySQL = `COALESCE(
 	(SELECT r.id FROM comms_outbound r WHERE r.resent_from = scheduled_send.delivery_id),
 	scheduled_send.delivery_id)`

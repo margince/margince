@@ -36,8 +36,8 @@ const scheduledSendStatusExpr = `
 	                    WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'sent')
 	     THEN 'sent' ELSE status END`
 
-// scheduledSendColumns is the read shape, spelled once so the list and the
-// detail read cannot drift into scanning different rows. sendAgain is a
+// scheduledSendColumns is the read shape. The list and the detail read both
+// call it, so they scan the same columns. sendAgain is a
 // boolean expression: the caller may send the parked delivery again.
 func scheduledSendColumns(sendAgain string) string {
 	return `
