@@ -358,7 +358,7 @@ func readEveryUpsert(t testing.TB) ([]upsertStatement, int) {
 	// boundary. It reads no Go, so the parse cache never sees this spelling.
 	tree := absolutePath(t, filepath.Join(root, ".."))
 	var found []upsertStatement
-	goFiles := trackedFilesEndingIn(t, ".go")
+	goFiles := sourceFilesEndingIn(t, ".go")
 	for _, path := range goFiles {
 		src, err := gatekit.ReadText(path)
 		if err != nil {
@@ -392,7 +392,7 @@ func sqlScriptsBelow(t testing.TB, tree, root string) []upsertStatement {
 	t.Helper()
 	migrations := absolutePath(t, filepath.Join(root, "migrations"))
 	var found []upsertStatement
-	for _, path := range trackedFilesEndingIn(t, ".sql") {
+	for _, path := range sourceFilesEndingIn(t, ".sql") {
 		if gatekit.Under(absolutePath(t, path), migrations) {
 			continue
 		}

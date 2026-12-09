@@ -412,13 +412,13 @@ var govetDisables = gatekit.Waive(map[string]string{
 	"shadow":         "high-noise on idiomatic Go — every `err :=` inside a block trips it — and the cases that are real bugs are reported by revive's early-return and by errcheck, so the coverage lost is the false-positive half",
 })
 
-// forEachGoFile visits each tracked Go file. The callback gets the path from
-// the repository root, which keys a waiver on every machine, and the directory
-// and base name go/build needs. A generated tree, an install or another
-// worktree in the checkout is not in the index, so it is never visited.
+// forEachGoFile visits each Go file of the checkout. The callback gets the
+// path from the repository root, which keys a waiver on every machine, and the
+// directory and base name go/build needs. Git ignores a generated tree, an
+// install and another worktree in the checkout, so none of them is visited.
 func forEachGoFile(t *testing.T, visit func(rel, dir, name string)) {
 	t.Helper()
-	for _, path := range trackedFilesEndingIn(t, ".go") {
+	for _, path := range sourceFilesEndingIn(t, ".go") {
 		rel, err := filepath.Rel(repoRoot, path)
 		if err != nil {
 			t.Fatalf("spelling %s relative to %s: %v", path, repoRoot, err)

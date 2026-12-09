@@ -38,13 +38,13 @@ import (
 // importLine matches the one line a shim is allowed to contain.
 var importLine = regexp.MustCompile(`^@AGENTS\.md$`)
 
-// rulebookDirs returns every directory holding a tracked AGENTS.md. A file of
-// that name in an install, a generated tree or another worktree is no rulebook
-// this repository ships.
+// rulebookDirs returns every directory of the checkout holding an AGENTS.md.
+// A file of that name in an install, a generated tree or another worktree is
+// no rulebook this repository ships.
 func rulebookDirs(t *testing.T) []string {
 	t.Helper()
 	var dirs []string
-	for _, path := range trackedFilesEndingIn(t, "AGENTS.md") {
+	for _, path := range sourceFilesEndingIn(t, "AGENTS.md") {
 		if filepath.Base(path) == "AGENTS.md" {
 			dirs = append(dirs, filepath.Dir(path))
 		}

@@ -127,7 +127,7 @@ func writersOfAudienceReason(t *testing.T) map[string]bool {
 func testExists(t *testing.T, name string) bool {
 	t.Helper()
 	needle := "func " + name + "("
-	for _, path := range trackedFilesEndingIn(t, "_test.go") {
+	for _, path := range sourceFilesEndingIn(t, "_test.go") {
 		src, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("reading %s for %s: %v", path, name, err)

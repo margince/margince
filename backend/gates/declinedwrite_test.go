@@ -205,7 +205,7 @@ func TestAConditionalByIDWriteReportsThatItDeclined(t *testing.T) {
 	countingCache := map[string]map[string]bool{}
 	var unchecked []string
 	var corpus int
-	for _, path := range trackedFilesEndingIn(t, ".go") {
+	for _, path := range sourceFilesEndingIn(t, ".go") {
 		if strings.HasSuffix(path, "_test.go") || isIntegrationTagged(path) {
 			continue
 		}

@@ -53,9 +53,16 @@ func SQLStatementsIn(t testing.TB, path, source string) []string {
 
 // SQLStatementsAt is SQLStatementsIn over the file at path as it is on disk. It
 // reads the tree ParseFile shares, so a file many censuses read is parsed and
-// read once.
+// read once. A temporary fixture is read afresh, as ReadText reads it.
 func SQLStatementsAt(t testing.TB, path string) []string {
 	t.Helper()
+	if !holdable(path) {
+		source, err := ReadText(path)
+		if err != nil {
+			t.Fatalf("reading %s: %v", path, err)
+		}
+		return SQLStatementsIn(t, path, source)
+	}
 	file, err := ParseFile(path, 0)
 	if err != nil {
 		t.Fatalf("parsing %s: %v", path, err)

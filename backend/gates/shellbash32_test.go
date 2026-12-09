@@ -23,7 +23,7 @@ var bash32Breakers = regexp.MustCompile(`\[\[\s+(?:!\s+)?-v\s`)
 func TestNoShellScriptUsesATestBash32CannotParse(t *testing.T) {
 	t.Parallel()
 	read := 0
-	for _, path := range trackedFilesEndingIn(t, ".sh") {
+	for _, path := range sourceFilesEndingIn(t, ".sh") {
 		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatal(err)

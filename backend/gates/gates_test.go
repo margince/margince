@@ -150,23 +150,68 @@ func trackedFiles(t testing.TB) []trackedFile {
 	return slices.Clone(files)
 }
 
-// trackedFilesEndingIn lists the tracked files, symlinks aside, whose path
-// ends in suffix, spelled from the module root as repoRoot spells the
-// repository. A walk of the repository root reads what the checkout holds
-// besides: an install, a build, the worktrees under .claude/worktrees.
-func trackedFilesEndingIn(t testing.TB, suffix string) []string {
+// sourceFilesEndingIn lists the files of this checkout whose path ends in
+// suffix, spelled from repoRoot. These are the tracked files still on disk and
+// the new files git does not ignore, symlinks aside. A walk of the repository
+// root also reads what git ignores: an install, a build, other worktrees.
+func sourceFilesEndingIn(t testing.TB, suffix string) []string {
 	t.Helper()
-	files, err := trackedIndex()
+	files, err := checkoutSources()
 	if err != nil {
-		t.Fatalf("listing tracked files: %v (this test must run inside the git worktree)", err)
+		t.Fatalf("listing the checkout's files: %v (this test must run inside the git worktree)", err)
 	}
 	var paths []string
 	for _, file := range files {
-		if !file.symlink && strings.HasSuffix(file.path, suffix) {
-			paths = append(paths, filepath.Join(repoRoot, file.path))
+		if !strings.HasSuffix(file, suffix) {
+			continue
+		}
+		path := filepath.Join(repoRoot, file)
+		info, err := os.Lstat(path)
+		if err != nil {
+			t.Fatalf("reading %s: %v", path, err)
+		}
+		if info.Mode().IsRegular() {
+			paths = append(paths, path)
 		}
 	}
 	return paths
+}
+
+// checkoutSources is git's list of the checkout's files, read once per test
+// binary. It holds the index and the files git does not ignore. Files deleted
+// from the working tree are left out.
+var checkoutSources = sync.OnceValues(func() ([]string, error) {
+	listed, err := gitFileList(repoRoot, "--cached", "--others", "--exclude-standard")
+	if err != nil {
+		return nil, err
+	}
+	deleted, err := gitFileList(repoRoot, "--deleted")
+	if err != nil {
+		return nil, err
+	}
+	gone := map[string]bool{}
+	for _, path := range deleted {
+		gone[path] = true
+	}
+	return slices.DeleteFunc(slices.Compact(listed), func(path string) bool { return gone[path] }), nil
+})
+
+// gitFileList runs `git ls-files -z` with flags, with the caller's git routing
+// dropped as trackedIndexAt drops it.
+func gitFileList(root string, flags ...string) ([]string, error) {
+	cmd := exec.Command("git", append([]string{"-C", root, "ls-files", "-z"}, flags...)...)
+	cmd.Env = withoutGitVariables(callerGitRouting)
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for path := range strings.SplitSeq(strings.TrimRight(string(out), "\x00"), "\x00") {
+		if path != "" {
+			paths = append(paths, path)
+		}
+	}
+	return paths, nil
 }
 
 // trackedIndex is the index as one git call per test binary; the run does not
