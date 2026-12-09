@@ -255,7 +255,7 @@ function Face({
 }
 
 // A contact's row is one button, so the button raises the mark's tip on
-// focus; a second tab stop inside it would nest one control in another.
+// focus. A second tab stop inside it would nest one control in another.
 function ContactRow({
   seat,
   seatExtras,
