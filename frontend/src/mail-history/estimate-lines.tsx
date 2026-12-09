@@ -6,8 +6,8 @@ import { type Locale, useLocale, usePlural, useT } from "../i18n";
 // units, so USD is the fallback. onboarding-backread.tsx names it the same way.
 const FALLBACK_CURRENCY = "USD";
 
-// Null for a total that rounded to zero: the server sends whole minor units,
-// so that total can hide any real rate and no bound can be stated for it.
+// Null for a total that rounded to zero. The server sends whole minor units,
+// so such a total can hide any real rate. No bound can be stated for it.
 export function perThousand(
   costMinor: number,
   messages: number,
