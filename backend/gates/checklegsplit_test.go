@@ -83,16 +83,163 @@ func TestTheTwoBackendJobsRunEveryCheckLeg(t *testing.T) {
 	}
 
 	ran := append(slices.Clone(testLegs), staticRan...)
+	parts := lintBaseParts(t, wf, staticLegsJob, "check-static", "STATIC_LEGS")
 	for _, leg := range all {
-		if !slices.Contains(ran, leg) {
+		count := countOf(ran, leg)
+		switch {
+		case count == 0:
 			t.Errorf("CHECK_LEGS leg %q runs in a local `make check` but in neither %s (CHECK_LEGS=%q) nor %s (%v). "+
 				"Add it to one of them, or `ci` passes without it.", leg, testLegsJob, strings.Join(testLegs, " "), staticLegsJob, staticRan)
+		case leg == lintBaseLeg:
+			checkLintBaseParts(t, aggregateWorkflow, staticLegsJob, parts, count)
+		case count > 1:
+			t.Errorf("CHECK_LEGS leg %q runs on %d runners of %s and %s (%v); one run decides it, so the others only spend runner time",
+				leg, count, testLegsJob, staticLegsJob, ran)
 		}
 	}
 }
 
-// CHECK_TREE_GATES=off drops the root script gates, the `go build ./...`, drift
-// and composition reproducibility from a check-backend leg. Off in every leg,
+// lintBaseLeg may run on several runners, each passing its own LINT_BASE_PART.
+const lintBaseLeg = "lint-base"
+
+// lintBaseParts answers the LINT_BASE_PART of each matrix entry of job whose
+// legs hold lint-base, "" for an entry that passes none.
+func lintBaseParts(t *testing.T, wf stepRuns, job, target, legsVar string) []string {
+	t.Helper()
+	include := wf.Jobs[job].Strategy.Matrix.Include
+	for _, step := range wf.Jobs[job].Steps {
+		legs, legsSet, found, err := legsOverride(step.Run, target, legsVar)
+		if err != nil {
+			t.Fatalf("job %q: %v", job, err)
+		}
+		if !found {
+			continue
+		}
+		part, partSet, _, err := legsOverride(step.Run, target, "LINT_BASE_PART")
+		if err != nil {
+			t.Fatalf("job %q: %v", job, err)
+		}
+		legsKey, partKey := matrixRef.FindStringSubmatch(legs), matrixRef.FindStringSubmatch(part)
+		if !legsSet || legsKey == nil {
+			return []string{""}
+		}
+		var parts []string
+		for _, entry := range include {
+			if !slices.Contains(strings.Fields(entry[legsKey[1]]), lintBaseLeg) {
+				continue
+			}
+			switch {
+			case !partSet:
+				parts = append(parts, "")
+			case partKey == nil:
+				parts = append(parts, part)
+			default:
+				parts = append(parts, entry[partKey[1]])
+			}
+		}
+		return parts
+	}
+	t.Fatalf("job %q has no `make %s` step", job, target)
+	return nil
+}
+
+// checkLintBaseParts fails unless the runners that run lint-base take either
+// the whole of it once, or each part 1/n to n/n once.
+func checkLintBaseParts(t *testing.T, path, job string, parts []string, runners int) {
+	t.Helper()
+	if len(parts) != runners {
+		t.Errorf("%s job %q: lint-base runs on %d runners, but %d of them pass a LINT_BASE_PART (%q)", path, job, runners, len(parts), parts)
+		return
+	}
+	if slices.Equal(parts, []string{""}) {
+		return
+	}
+	want := make([]string, len(parts))
+	for i := range want {
+		want[i] = fmt.Sprintf("%d/%d", i+1, len(parts))
+	}
+	got := slices.Sorted(slices.Values(parts))
+	if !slices.Equal(got, want) {
+		t.Errorf("%s job %q: the runners of lint-base pass LINT_BASE_PART %q, want each of %q once, "+
+			"or a part of the tree is linted on no runner or on two", path, job, got, want)
+	}
+}
+
+// drift and generators-twice run after a leg's tests, on whichever runners
+// CHECK_GENERATOR_GATES names. On no runner a gate is skipped; on two it runs
+// twice.
+func TestEachGeneratorGateRunsOnOneRunner(t *testing.T) {
+	t.Parallel()
+	body, err := gatekit.ReadFile(backendMakefile)
+	if err != nil {
+		t.Fatalf("reading %s: %v", backendMakefile, err)
+	}
+	gates := strings.Fields(readLiteralVars(string(body))["GENERATOR_GATES"])
+	if len(gates) == 0 {
+		t.Fatalf("%s sets no literal GENERATOR_GATES, so this test has no gate to look for", backendMakefile)
+	}
+	for _, workflow := range []struct{ path, job string }{
+		{aggregateWorkflow, testLegsJob},
+		{mainHealthWorkflow, mainHealthGatesJob},
+	} {
+		ran := generatorGatesRunBy(t, readStepRuns(t, workflow.path), workflow.job, gates)
+		for _, gate := range gates {
+			if count := countOf(ran, gate); count != 1 {
+				t.Errorf("%s job %q runs %s on %d runners (%v), want 1: pass it in exactly one matrix entry's CHECK_GENERATOR_GATES",
+					workflow.path, workflow.job, gate, count, ran)
+			}
+		}
+	}
+}
+
+// generatorGatesRunBy answers the generator gates each runner of job runs, all
+// in one list. An entry may run none, so an empty value is an answer here.
+func generatorGatesRunBy(t *testing.T, wf stepRuns, job string, defaults []string) []string {
+	t.Helper()
+	include := wf.Jobs[job].Strategy.Matrix.Include
+	runners := max(len(include), 1)
+	for _, step := range wf.Jobs[job].Steps {
+		value, set, found, err := legsOverride(step.Run, "check-backend", "CHECK_GENERATOR_GATES")
+		if err != nil {
+			t.Fatalf("job %q: %v", job, err)
+		}
+		if !found {
+			continue
+		}
+		key := matrixRef.FindStringSubmatch(value)
+		var ran []string
+		for i := range runners {
+			switch {
+			case !set:
+				ran = append(ran, defaults...)
+			case key == nil:
+				ran = append(ran, strings.Fields(value)...)
+			default:
+				entry, declared := include[i][key[1]]
+				if !declared {
+					t.Errorf("job %q matrix include entry %d does not set %s; set it, empty for none", job, i, key[1])
+				}
+				ran = append(ran, strings.Fields(entry)...)
+			}
+		}
+		return ran
+	}
+	t.Fatalf("job %q has no `make check-backend` step, so this test cannot tell where the generator gates run", job)
+	return nil
+}
+
+func countOf(list []string, want string) int {
+	count := 0
+	for _, item := range list {
+		if item == want {
+			count++
+		}
+	}
+	return count
+}
+
+// CHECK_TREE_GATES=off drops the root script gates, the `go build ./...` and
+// composition reproducibility from a check-backend leg. Off in every leg,
 // they run nowhere.
 func TestOneBackendLegRunsTheTreeGates(t *testing.T) {
 	t.Parallel()
@@ -109,7 +256,7 @@ func TestOneBackendLegRunsTheTreeGates(t *testing.T) {
 		t.Fatalf("job %q has no `make check-backend` step, so this test cannot tell where the tree gates run", testLegsJob)
 	}
 	if !slices.ContainsFunc(values, func(v string) bool { return v != "off" }) {
-		t.Errorf("every %s leg passes CHECK_TREE_GATES=off (%v), so the root script gates, the build, drift and "+
+		t.Errorf("every %s leg passes CHECK_TREE_GATES=off (%v), so the root script gates, the build and "+
 			"composition reproducibility run in no leg of CI", testLegsJob, values)
 	}
 }
@@ -131,10 +278,15 @@ func TestMainHealthSplitsTheCheckLegsAsCIDoes(t *testing.T) {
 		t.Errorf("%s job %q runs the legs on runners %q; ci.yml runs them on %q. Give main-health one matrix "+
 			"entry per ci.yml runner, or its legs share a runner and time out again.", mainHealthWorkflow, mainHealthGatesJob, got, want)
 	}
+	healthParts := lintBaseParts(t, health, mainHealthGatesJob, "check-backend", "CHECK_LEGS")
+	checkLintBaseParts(t, mainHealthWorkflow, mainHealthGatesJob, healthParts, len(healthParts))
+	if ciParts := lintBaseParts(t, ci, staticLegsJob, "check-static", "STATIC_LEGS"); !slices.Equal(slices.Sorted(slices.Values(healthParts)), slices.Sorted(slices.Values(ciParts))) {
+		t.Errorf("%s splits lint-base into parts %q; ci.yml into %q", mainHealthWorkflow, healthParts, ciParts)
+	}
 	trees, _ := legsRunBy(t, health, mainHealthGatesJob, "check-backend", "CHECK_TREE_GATES", []string{"on"})
 	if !slices.ContainsFunc(trees, func(v string) bool { return v != "off" }) {
-		t.Errorf("every leg of %s job %q passes CHECK_TREE_GATES=off (%v), so main's health check runs no build, "+
-			"drift or composition check", mainHealthWorkflow, mainHealthGatesJob, trees)
+		t.Errorf("every leg of %s job %q passes CHECK_TREE_GATES=off (%v), so main's health check runs no build "+
+			"or composition check", mainHealthWorkflow, mainHealthGatesJob, trees)
 	}
 }
 

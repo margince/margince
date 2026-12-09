@@ -188,3 +188,52 @@ func TestTheReadersOwnPromiseLeadsOverAColleaguesLaterSlip(t *testing.T) {
 	f.headlinesOwn(f.sam, t, "Sam", sams)
 	f.headlinesOwn(f.samsAgent, t, "Sam's agent", sams)
 }
+
+// A promise filed as a colleague's task stays theirs when the task sorts past
+// the next_steps cap. It does not fall back to the record's owner.
+func TestAPromiseTaskPastTheCapFallsToItsAssignee(t *testing.T) {
+	t.Parallel()
+	f := setupOwnWork(t)
+	for range 30 {
+		f.task(t, "Prepare the site visit", f.e.AdminUser, 3)
+	}
+	subject, body := "Floor plan", "Send the floor plan"
+	message, _, err := f.e.Activities.LogActivity(f.e.Admin(), activities.LogActivityInput{
+		Kind: "email", Subject: &subject, Body: &body, Source: "manual",
+		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: f.contact.UUID}},
+	})
+	if err != nil {
+		t.Fatalf("logging the message the promise was made in: %v", err)
+	}
+	due := f.now.AddDate(0, 0, 2)
+	claim := f.e.RecordClaim(f.e.Admin(), t, contacts.ClaimInput{
+		ContactID: f.contact, Kind: "commitment_ours", Body: body, ActivityID: ids.UUID(message.Id),
+		Quote: body, DueAt: &due, Source: "manual",
+	})
+	samsTask := f.task(t, body, f.e.Rep2, -2)
+	f.e.LinkClaimTask(f.e.Admin(), t, ids.UUID(claim.Id), samsTask)
+
+	page, err := f.pages.Assemble(f.sam, f.contact)
+	if err != nil || page.Moment == nil {
+		t.Fatalf("assembling Sam's page: %v (moment %v)", err, page.Moment)
+	}
+	if page.NextSteps == nil || !page.NextSteps.Page.HasMore {
+		t.Fatal("the fixture did not fill next_steps past its cap, so it proves nothing about a task beyond it")
+	}
+	for _, task := range page.NextSteps.Data {
+		if ids.UUID(task.Id) == samsTask {
+			t.Fatal("Sam's task is on the capped page, so the fixture does not put it past the cap")
+		}
+	}
+	if card := *page.Moment; card.Rule != crmcontracts.ContactMomentRuleOpenPromise || !cardCites(card, ids.UUID(message.Id)) {
+		t.Errorf("Sam's card does not headline the promise his task holds: %+v", card)
+	}
+
+	owners := contactMoment(f.priya, t, f.pages, f.contact)
+	if owners.Rule != crmcontracts.ContactMomentRuleNothingNeeded || cardCites(owners, ids.UUID(message.Id)) {
+		t.Errorf("the owner's card headlines Sam's promise as her own: %+v", owners)
+	}
+	if want := "2 colleagues have 26 open tasks here"; owners.Headline != want {
+		t.Errorf("the owner's card = %q, want %q", owners.Headline, want)
+	}
+}
