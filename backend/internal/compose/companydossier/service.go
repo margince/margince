@@ -204,7 +204,7 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 	if err != nil {
 		return zero, err
 	}
-	cached, found, err := s.cached(ctx, userID, companyID)
+	cached, found, err := s.cached(ctx, userID, companyID, fingerprint)
 	if err != nil {
 		return zero, err
 	}
@@ -399,9 +399,12 @@ func wireEvidence(cited []claims.Evidence) ([]crmcontracts.CompanyBriefEvidence,
 	return out, len(out) > 0
 }
 
-// cached reads this READER's dossier out of the shared per-reader cache.
-func (s *Service) cached(ctx context.Context, userID ids.UserID, companyID ids.CompanyID) (stored, bool, error) {
-	row, found, err := generatedsummary.Read(ctx, s.pool, userID, generatedsummary.CompanyDossier(companyID))
+// cached reads this READER's dossier, or one another reader assembled from the
+// same input, out of the per-reader cache.
+func (s *Service) cached(
+	ctx context.Context, userID ids.UserID, companyID ids.CompanyID, fingerprint string,
+) (stored, bool, error) {
+	row, found, err := generatedsummary.Read(ctx, s.pool, userID, generatedsummary.CompanyDossier(companyID), fingerprint)
 	if err != nil || !found {
 		return stored{}, false, err
 	}

@@ -189,7 +189,7 @@ func (s *Service) GetScoped(
 		return crmcontracts.CompanyBrief{}, err
 	}
 
-	cached, found, err := s.cached(ctx, userID, companyID)
+	cached, found, err := s.cached(ctx, userID, companyID, fingerprint)
 	if err != nil {
 		return crmcontracts.CompanyBrief{}, err
 	}
@@ -389,11 +389,12 @@ func wireSentences(in []Sentence) []crmcontracts.CompanyBriefSentence {
 	return out
 }
 
-// cached reads this user's brief for this account. The store keys the row on
-// the reader, without which one rep would read a brief written from records
-// they may not share.
-func (s *Service) cached(ctx context.Context, userID ids.UserID, companyID ids.CompanyID) (stored, bool, error) {
-	row, found, err := generatedsummary.Read(ctx, s.pool, userID, generatedsummary.CompanyBrief(companyID))
+// cached reads this user's brief for this account, or one another reader wrote
+// from the same input. Never one written from records this reader may not see.
+func (s *Service) cached(
+	ctx context.Context, userID ids.UserID, companyID ids.CompanyID, fingerprint string,
+) (stored, bool, error) {
+	row, found, err := generatedsummary.Read(ctx, s.pool, userID, generatedsummary.CompanyBrief(companyID), fingerprint)
 	if err != nil || !found {
 		return stored{}, false, err
 	}
