@@ -34,11 +34,11 @@ var (
 
 func readFrontendUnitTable(t *testing.T) (spellings map[string]string, keys []string) {
 	t.Helper()
-	source, err := gatekit.ReadFile(frontendUnitTable)
+	source, err := gatekit.ReadText(frontendUnitTable)
 	if err != nil {
 		t.Fatalf("reading the frontend unit table: %v", err)
 	}
-	text := string(source)
+	text := source
 	start := indexAfter(text, "UNIT_SPELLINGS: Readonly<Record<string, UnitKey>> = {")
 	if start < 0 {
 		t.Fatalf("%s no longer declares UNIT_SPELLINGS as an object literal; this gate reads a shape that is gone", frontendUnitTable)

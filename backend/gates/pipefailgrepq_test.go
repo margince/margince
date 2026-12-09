@@ -102,11 +102,11 @@ func TestNoShellGateReadsAVerdictThroughAPipeThatCanBreak(t *testing.T) {
 	}
 	judged := 0
 	for _, path := range scripts {
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		text := string(body)
+		text := body
 		if !pipefailSetting.MatchString(text) {
 			continue
 		}

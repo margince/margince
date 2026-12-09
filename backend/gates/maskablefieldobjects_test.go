@@ -218,7 +218,7 @@ func constFromPackage(t *testing.T, file *ast.File, selector *ast.SelectorExpr) 
 // catalogObjects is the distinct objects the catalog offers masks on.
 func catalogObjects(t *testing.T) []string {
 	t.Helper()
-	body, err := gatekit.ReadFile(maskableCatalog)
+	body, err := gatekit.ReadText(maskableCatalog)
 	if err != nil {
 		t.Fatalf("reading %s: %v", maskableCatalog, err)
 	}
@@ -226,7 +226,7 @@ func catalogObjects(t *testing.T) []string {
 	// catalogPair, not a second split: one parser decides what a catalog line
 	// is, and a line this dropped where that one refuses would leave the
 	// census sweeping fewer objects with nothing to say so.
-	for number, line := range strings.Split(string(body), "\n") {
+	for number, line := range strings.Split(body, "\n") {
 		object, _, err := catalogPair(line)
 		if err != nil {
 			t.Fatalf("%s line %d: %v", maskableCatalog, number+1, err)

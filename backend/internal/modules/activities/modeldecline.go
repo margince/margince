@@ -36,6 +36,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -56,19 +57,29 @@ var (
 	owedVerdictDecline  = declineStamp{"owed_verdict_declined_at", "owed_verdict_declined_ruleset", owedVerdictField}
 )
 
+// captureLabelRetryAt is when a message whose labelling call failed is offered
+// to the classify backlog again.
+const captureLabelRetryAt = "capture_label_retry_at"
+
 // declineStampsClearedWhen is the SET list that offers a row to both sweeps
 // again when changed holds. Every write that changes text a model reads uses
-// it, because a stamp answered for the old text says nothing about the new.
+// it. A stamp or a wait answered for the old text says nothing about the new.
 func declineStampsClearedWhen(changed string) string {
-	var sets []string
+	columns := []string{captureLabelRetryAt}
 	for _, stamp := range []declineStamp{captureLabelDecline, owedVerdictDecline} {
-		for _, column := range []string{stamp.at, stamp.ruleset} {
-			col := pgx.Identifier{column}.Sanitize()
-			sets = append(sets, col+" = CASE WHEN "+changed+" THEN NULL ELSE "+col+" END")
-		}
+		columns = append(columns, stamp.at, stamp.ruleset)
+	}
+	sets := make([]string, 0, len(columns))
+	for _, column := range columns {
+		col := pgx.Identifier{column}.Sanitize()
+		sets = append(sets, col+" = CASE WHEN "+changed+" THEN NULL ELSE "+col+" END")
 	}
 	return strings.Join(sets, ", ")
 }
+
+// captureLabelDueSQL is "the message's labelling call is not waiting out a
+// failure". The backlog and the pipeline trace both read it.
+const captureLabelDueSQL = "(capture_label_retry_at IS NULL OR capture_label_retry_at <= now())"
 
 // patchChangesTextSQL holds when the patch's subject ($%[2]d) or body ($%[3]d)
 // differs from the stored text, in applyActivityPatch's own placeholders.
@@ -103,6 +114,26 @@ func (s *Store) MarkCaptureLabelDeclined(ctx context.Context, id ids.UUID, rules
 // applies only to readVersion: text that changed during the call is asked again.
 func (s *Store) MarkCaptureLabelUnsure(ctx context.Context, id ids.UUID, ruleset string, readVersion int64) (bool, error) {
 	return s.markDeclined(ctx, id, captureLabelDecline, ruleset, &readVersion)
+}
+
+// DelayCaptureLabel keeps one message out of the classify backlog for backoff.
+// Its labelling call failed for a reason that is neither a decline nor a
+// deferral. It applies only to readVersion: text that changed during the call
+// is offered again at once. Like the decline stamp it states no verdict, so it
+// mints no audit entry and no event.
+func (s *Store) DelayCaptureLabel(ctx context.Context, id ids.UUID, readVersion int64, backoff time.Duration) (applied bool, err error) {
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `
+			UPDATE activity SET capture_label_retry_at = now() + make_interval(secs => $3)
+			WHERE id = $1 AND version = $2 AND capture_label IS NULL
+			  AND restricted_at IS NULL AND archived_at IS NULL`, id, readVersion, backoff.Seconds())
+		if err != nil {
+			return fmt.Errorf("activities: delaying a message whose labelling call failed: %w", err)
+		}
+		applied = tag.RowsAffected() > 0
+		return nil
+	})
+	return applied, err
 }
 
 // MarkOwedVerdictDeclined takes one message out of the owed backlog and the

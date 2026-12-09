@@ -270,7 +270,7 @@ func (s *ChannelStore) disconnectChatAccount(ctx context.Context, provider strin
 		return fmt.Errorf("capture: disconnecting a %s connection: %w", provider, err)
 	}
 	if !repeat {
-		s.destroyDetached(ctx, ws, provider+"-disconnected", refs.token, refs.events)
+		s.destroyDisconnected(ctx, ws, archivedCredentials{id: id, refs: refs}, provider+"-disconnected")
 	}
 	return nil
 }

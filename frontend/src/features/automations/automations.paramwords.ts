@@ -30,6 +30,9 @@ export const PARAM_LABELS: Readonly<Record<string, MessageKey>> = {
   direction: "auto.lists.direction",
   list_id: "auto.lists.watched",
   shortlist_id: "auto.lists.shortlist",
+  chat_account_id: "auto.param.chatAccount",
+  mode: "chatplan.mode",
+  coordinator_id: "inquiry.coordinator",
 };
 
 export const OPTION_LABELS: Readonly<
@@ -45,6 +48,11 @@ export const OPTION_LABELS: Readonly<
     either: "auto.lists.direction.either",
   },
   object: SEARCH_HIT_KIND_KEY,
+  mode: {
+    one_colleague: "inquiry.mode.one",
+    rotate: "inquiry.mode.rotate",
+    coordinator: "inquiry.mode.coordinator",
+  },
 };
 
 // What the submit button says while a required picker is still empty. A

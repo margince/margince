@@ -135,9 +135,10 @@ type paramSlot struct {
 }
 
 // switchGraph is the code the walk reads. converted holds each concrete type
-// some expression turns into an interface value; stored holds what each
-// func-typed variable or field is ever given. spelled holds the declared
-// type of each variable whose type a stand-in import leaves invalid.
+// some expression turns into an interface value, and byName holds them in
+// name order. stored holds what each func-typed variable or field is ever
+// given. spelled holds the declared type of each variable whose type a
+// stand-in import leaves invalid.
 // reassigned holds each variable an assignment gives a new value.
 type switchGraph struct {
 	fset        *token.FileSet
@@ -145,6 +146,7 @@ type switchGraph struct {
 	pkgOf       map[*types.Func]string
 	infos       map[*types.Func]*types.Info
 	converted   map[types.Type]bool
+	byName      []types.Type
 	stored      map[*types.Var][]valueSite
 	calls       map[*types.Func][]invocation
 	paramOf     map[*types.Var]paramSlot
@@ -238,6 +240,7 @@ func newSwitchGraph(fset *token.FileSet, byPackage map[string][]*ast.File, confi
 			"so the walk would read that code wrong. Fix the code, or teach the gate's importer:\n\t%s",
 			len(unexplained), strings.Join(unexplained[:min(len(unexplained), 20)], "\n\t"))
 	}
+	g.byName = sortedByTypeName(g.converted)
 	return g, g.resolveConfig()
 }
 
@@ -544,7 +547,7 @@ func isFuncTyped(v *types.Var) bool {
 // not one. ok is false when there is none, or one has no body here.
 func (g *switchGraph) implementations(iface *types.Interface, method *types.Func) (found []*types.Func, ok bool) {
 	ok = true
-	for _, concrete := range slices.SortedFunc(maps.Keys(g.converted), byTypeName) {
+	for _, concrete := range g.byName {
 		if !types.Implements(concrete, iface) {
 			continue
 		}
@@ -562,8 +565,14 @@ func (g *switchGraph) implementations(iface *types.Interface, method *types.Func
 	return found, ok && len(found) > 0
 }
 
-func byTypeName(a, b types.Type) int {
-	return strings.Compare(a.String(), b.String())
+// sortedByTypeName spells each type once, rather than twice at every
+// comparison of the sort.
+func sortedByTypeName(set map[types.Type]bool) []types.Type {
+	names := make(map[types.Type]string, len(set))
+	for typ := range set {
+		names[typ] = typ.String()
+	}
+	return slices.SortedFunc(maps.Keys(set), func(a, b types.Type) int { return strings.Compare(names[a], names[b]) })
 }
 
 func (g *switchGraph) resolveNamed(named []switchReader) (map[*types.Func]int, error) {

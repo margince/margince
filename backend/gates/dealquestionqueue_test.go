@@ -40,12 +40,7 @@ var dealQuestionMarks = []string{"capture.which_deal_subject", provenance.WhichD
 func scanDealQuestionProducers(t *testing.T, root string, planted map[string]string) map[string]bool {
 	t.Helper()
 	found := map[string]bool{}
-	fset := token.NewFileSet()
-	add := func(rel string, src any) {
-		file, err := parser.ParseFile(fset, rel, src, 0)
-		if err != nil {
-			t.Fatalf("parsing %s: %v", rel, err)
-		}
+	add := func(rel string, file *ast.File) {
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Body == nil {
@@ -65,18 +60,22 @@ func scanDealQuestionProducers(t *testing.T, root string, planted map[string]str
 		if err != nil {
 			return err
 		}
-		body, err := gatekit.ReadFile(path) // #nosec G304 -- a *.go file from walking the trusted backend tree
+		file, err := gatekit.ParseFile(path, 0)
 		if err != nil {
 			return err
 		}
-		add(rel, body)
+		add(rel, file)
 		return nil
 	})
 	if err != nil {
 		t.Fatalf("walking %s: %v", root, err)
 	}
 	for rel, src := range planted {
-		add(rel, src)
+		file, err := parser.ParseFile(token.NewFileSet(), rel, src, 0)
+		if err != nil {
+			t.Fatalf("parsing %s: %v", rel, err)
+		}
+		add(rel, file)
 	}
 	return found
 }

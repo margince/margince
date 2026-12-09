@@ -162,6 +162,9 @@ func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot Chan
 		if _, err := rearmClarificationQuestionsTx(ctx, tx, current.ID); err != nil {
 			return err
 		}
+		if err := s.pollNowTx(ctx, tx, current.Provider, out.ID); err != nil {
+			return err
+		}
 		after := channelAuditImage(out)
 		if refs.events != "" {
 			// Set-to-set reads as no change, so a replaced secret says so itself.
@@ -219,7 +222,7 @@ func (s *ChannelStore) disconnectForSelection(ctx context.Context, id ids.UUID, 
 	if err != nil {
 		return err
 	}
-	s.destroyDetached(ctx, ws, "channel-disconnected", current.refs.token, current.refs.events)
+	s.destroyDisconnected(ctx, ws, archivedCredentials{id: current.ID, refs: current.refs}, "channel-disconnected")
 	return nil
 }
 

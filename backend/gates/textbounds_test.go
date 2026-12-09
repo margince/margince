@@ -60,11 +60,11 @@ func TestEveryTextColumnHasAnExplicitLengthPolicy(t *testing.T) {
 
 func TestFrontendTextLimitsComeFromTheSharedValues(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile("../frontend/src/lib/textlimits_gen.ts")
+	raw, err := gatekit.ReadText("../frontend/src/lib/textlimits_gen.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(raw) != textbounds.Frontend() {
+	if raw != textbounds.Frontend() {
 		t.Fatal("frontend text limits differ from shared values; run make gen")
 	}
 }

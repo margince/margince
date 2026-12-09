@@ -14,7 +14,7 @@
 //
 // The exceptions are RETENTION, and they are the reason this paragraph does not
 // simply say "fed entirely from the bus" any more. PurgeSettledBefore drops rows
-// the feed no longer reaches, and CloseAbandonedRouterRuns settles the ones
+// the feed no longer reaches, and CloseAbandonedRuns settles the ones
 // whose source will never settle them. Neither carries an audit or outbox row,
 // and neither needs one: this table is derived read-model state whose own
 // migration disclaims the ride-along, because the events that FEED it carry the

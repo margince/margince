@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, Suspense, useState } from "react";
 import type { components } from "../../api/schema";
+import { PageHeadAction } from "../../components/pageheadaction";
 import { Button, PendingBody } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { FilterBar } from "../../design-system/filterbar";
@@ -29,6 +30,7 @@ import {
   useAnalyticsSelection,
 } from "./analytics.context";
 import { FirstRunNotice } from "./analytics.firstrun";
+import { AnalyticsViewsSlot, PageHeadVerbs } from "./analytics.headverbs";
 import { AnalyticsOverview } from "./analytics.overview";
 import {
   OverviewNavigation,
@@ -47,7 +49,6 @@ import {
   SharedForecastView,
 } from "./analytics.sections";
 import { useAnalyticsSections } from "./analytics.tabs";
-import { AnalyticsViewSlot, TabVerbs } from "./analytics.tabverbs";
 import { stagesOfEveryPipeline } from "./pipelinestages";
 import { VIEW_SHAPE, viewOfSection } from "./reporting.views";
 import "./analytics.css";
@@ -81,7 +82,7 @@ export function AnalyticsScreen({
     // Only report cards name stages, so the other sections never wait on this.
     enabled: !holding && SECTION_REPORTS[section].length > 0,
   });
-  const [viewSlot, setViewSlot] = useState<HTMLElement | null>(null);
+  const [viewsSlot, setViewsSlot] = useState<HTMLElement | null>(null);
   const scopeControl =
     selection && context.data ? (
       <div className="analytics-scope-control">
@@ -109,10 +110,18 @@ export function AnalyticsScreen({
   return (
     <div className="wrap">
       <OverviewNavigation value={registerOverview}>
+        <PageHeadAction>
+          <PageHeadVerbs
+            library={library}
+            setup={setup}
+            section={section}
+            viewsSlot={setViewsSlot}
+          />
+        </PageHeadAction>
         <RecordTabs
           options={tabs}
-          // Reports and Setup pages mark no tab: the button beside the row names
-          // where the reader is.
+          // Reports and Setup pages mark no tab: the button beside the page's
+          // name says where the reader is.
           value={section}
           onChange={(next) => {
             if (section === "overview" && overviewDials.current)
@@ -141,16 +150,8 @@ export function AnalyticsScreen({
             questions: t("analytics.sectionQuestions"),
           }}
           label={t("analytics.sections")}
-          trailing={
-            <TabVerbs
-              library={library}
-              setup={setup}
-              section={section}
-              viewSlot={setViewSlot}
-            />
-          }
         />
-        <AnalyticsViewSlot.Provider value={viewSlot}>
+        <AnalyticsViewsSlot.Provider value={viewsSlot}>
           <div className="analytics-body page-pane">
             <ReviewActionsContext
               value={reviewActions ?? inheritedReviewActions}
@@ -183,7 +184,7 @@ export function AnalyticsScreen({
               )}
             </ReviewActionsContext>
           </div>
-        </AnalyticsViewSlot.Provider>
+        </AnalyticsViewsSlot.Provider>
       </OverviewNavigation>
     </div>
   );

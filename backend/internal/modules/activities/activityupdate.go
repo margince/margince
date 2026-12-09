@@ -81,6 +81,9 @@ type UpdateActivityInput struct {
 	handsOverWork bool
 	// confirmedDue admits a due date outside the window that a human kept when asked.
 	confirmedDue bool
+	// handsOutReply marks a conversation plan giving an open reply task its
+	// holder and due date (AssignBusinessReplyTx).
+	handsOutReply bool
 }
 
 // UpdateActivity keeps an authorized edit and its audit in one transaction.

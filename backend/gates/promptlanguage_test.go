@@ -361,11 +361,11 @@ func functionAround(file *ast.File, lit *ast.CompositeLit) *ast.FuncDecl {
 
 func readSource(t *testing.T, path string) string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(path)
+	raw, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	return string(raw)
+	return raw
 }
 
 // promptlang's docblock says it is where "write in this language" is spelled.

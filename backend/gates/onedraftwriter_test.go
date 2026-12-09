@@ -139,11 +139,11 @@ func goSourcesIn(t *testing.T, dir string) map[string]string {
 			continue
 		}
 		path := filepath.Join(dir, name)
-		source, readErr := gatekit.ReadFile(path)
+		source, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			t.Fatalf("reading %s: %v", path, readErr)
 		}
-		out[path] = string(source)
+		out[path] = source
 	}
 	return out
 }

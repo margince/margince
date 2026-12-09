@@ -161,11 +161,11 @@ func TestTheBrowserSpellsTheWholeProfileVocabulary(t *testing.T) {
 	}
 
 	for _, mirror := range profileVocabularyScreens {
-		source, err := gatekit.ReadFile(mirror.file)
+		source, err := gatekit.ReadText(mirror.file)
 		if err != nil {
 			t.Fatalf("reading %s: %v", mirror.file, err)
 		}
-		literal, err := literalAfter(string(source), mirror.opens, mirror.closes)
+		literal, err := literalAfter(source, mirror.opens, mirror.closes)
 		if err != nil {
 			t.Fatalf("%s: %v — this gate is reading a shape that is gone", mirror.file, err)
 		}

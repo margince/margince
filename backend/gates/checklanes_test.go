@@ -99,12 +99,12 @@ func TestMakeCheckRunsEveryLegItsTwoHalvesRun(t *testing.T) {
 
 func TestTheLegCheckFailsWhenTheMergeGateDropsALeg(t *testing.T) {
 	t.Parallel()
-	body, err := gatekit.ReadFile(rootMakefile)
+	body, err := gatekit.ReadText(rootMakefile)
 	if err != nil {
 		t.Fatalf("reading %s: %v", rootMakefile, err)
 	}
 	// A merge gate that runs the backend half and forgot the frontend one.
-	planted := string(body) + "\n" + mergeGate + "-planted:\n\t$(MAKE) check-backend\n"
+	planted := body + "\n" + mergeGate + "-planted:\n\t$(MAKE) check-backend\n"
 	path := filepath.Join(t.TempDir(), "Makefile")
 	if err := os.WriteFile(path, []byte(planted), 0o600); err != nil {
 		t.Fatalf("writing the fixture Makefile: %v", err)

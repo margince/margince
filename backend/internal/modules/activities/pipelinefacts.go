@@ -68,6 +68,9 @@ func ClassifyBacklogPredicate(rulesetParam string) string {
 	  -- (MarkCaptureLabelDeclined): asking again would be refused again, and
 	  -- paid for on every tick. A decline under an older prompt is re-offered.
 	  AND ` + captureLabelDecline.offeredSQL("", rulesetParam) + `
+	  -- Its last labelling call failed, and it waits out the backoff
+	  -- (DelayCaptureLabel) so it does not head the backlog on every tick.
+	  AND ` + captureLabelDueSQL + `
 	  AND NOT EXISTS (
 	    SELECT 1 FROM capture_pending_counterparty p
 	     WHERE p.email = activity.counterparty_email
@@ -136,7 +139,7 @@ func (s *Store) ReadPipelineFacts(ctx context.Context, id ids.UUID, classifyRule
 		}
 		var label, threadKey *string
 		var kind, capturedBy string
-		var archived, audienceLimited, declined, senderUndecided, eligible bool
+		var archived, audienceLimited, declined, delayed, senderUndecided, eligible bool
 		row := tx.QueryRow(ctx, `
 			SELECT
 			  EXISTS (SELECT 1 FROM activity_link l
@@ -148,6 +151,7 @@ func (s *Store) ReadPipelineFacts(ctx context.Context, id ids.UUID, classifyRule
 			  archived_at IS NOT NULL,
 			  `+"NOT ("+auth.WorkspaceAudienceSQL("activity")+")"+`,
 			  NOT `+captureLabelDecline.offeredSQL("", "$3")+`,
+			  NOT `+captureLabelDueSQL+`,
 			  EXISTS (SELECT 1 FROM capture_pending_counterparty p
 			           WHERE p.email = activity.counterparty_email
 			             AND p.status = ANY($2)),
@@ -155,7 +159,7 @@ func (s *Store) ReadPipelineFacts(ctx context.Context, id ids.UUID, classifyRule
 			FROM activity
 			WHERE id = $1`, id, pipelinetrace.OpenDispositionStatuses(), classifyRuleset)
 		if err := row.Scan(&out.HasContactLink, &label, &threadKey, &kind, &capturedBy,
-			&archived, &audienceLimited, &declined, &senderUndecided, &eligible); err != nil {
+			&archived, &audienceLimited, &declined, &delayed, &senderUndecided, &eligible); err != nil {
 			return err
 		}
 		if label != nil {
@@ -169,7 +173,7 @@ func (s *Store) ReadPipelineFacts(ctx context.Context, id ids.UUID, classifyRule
 		out.ClassifyReason = classifyReason(classifySubject{
 			label: out.CaptureLabel, kind: kind, capturedBy: capturedBy,
 			archived: archived, audienceLimited: audienceLimited,
-			declined: declined, senderUndecided: senderUndecided,
+			declined: declined, delayed: delayed, senderUndecided: senderUndecided,
 		})
 		return nil
 	})
@@ -207,6 +211,7 @@ type classifySubject struct {
 	archived        bool
 	audienceLimited bool
 	declined        bool
+	delayed         bool
 	senderUndecided bool
 }
 
@@ -231,6 +236,8 @@ func classifyReason(in classifySubject) pipelinetrace.Reason {
 		return pipelinetrace.ReasonAudienceLimited
 	case in.declined:
 		return pipelinetrace.ReasonModelsDeclined
+	case in.delayed:
+		return pipelinetrace.ReasonLabelCallFailed
 	case in.senderUndecided:
 		return pipelinetrace.ReasonSenderUndecided
 	default:

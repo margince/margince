@@ -137,11 +137,11 @@ func versionBumpingTables(t *testing.T) map[string]bool {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".up.sql") {
 				return err
 			}
-			raw, err := gatekit.ReadFile(path) // #nosec G304 G122 -- path is a *.up.sql file from walking the trusted migrations tree
+			raw, err := gatekit.ReadText(path) // #nosec G304 G122 -- path is a *.up.sql file from walking the trusted migrations tree
 			if err != nil {
 				return err
 			}
-			applyTriggerStatements(sqlLineComment.ReplaceAllString(withCurrentNames(string(raw)), ""), live)
+			applyTriggerStatements(sqlLineComment.ReplaceAllString(withCurrentNames(raw), ""), live)
 			return nil
 		})
 		if err != nil {

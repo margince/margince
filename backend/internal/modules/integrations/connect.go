@@ -60,6 +60,9 @@ func (s *Store) Connect(ctx context.Context, in ConnectInput) (Connection, error
 	if err := auth.Require(ctx, objectIntegrations, principal.ActionCreate); err != nil {
 		return Connection{}, err
 	}
+	if err := auth.RequireRecentSignIn(ctx); err != nil {
+		return Connection{}, err
+	}
 	if in.APIKey == "" {
 		return Connection{}, &MissingAPIKeyError{}
 	}

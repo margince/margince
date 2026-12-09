@@ -220,7 +220,14 @@ const (
 	// resolves when a number lands.
 	// Raised by 3 production lines measured when main's newest commits met this
 	// tree in the merge.
-	composeRootProductionLines = 234_358
+	// Raised by 23 for the mail worker's branch that sends a guest booking's
+	// notice alone; the notice writer itself lives in compose/bookingnotice.
+	// Raised by 39 for the meeting delivery wake's job kind, worker and enqueue,
+	// which jobkinds_gen can only declare in this package. Its consumer is
+	// compose/meetingwake.
+	// Raised by 27 where the disconnect retry's job and the chat reader
+	// handover, which both add wiring here, first meet.
+	composeRootProductionLines = 234_447
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -284,8 +291,17 @@ const (
 	// which drives the unexported middleware. Raised by 14 test lines for the
 	// CanReadAs and CanWriteAs cases on a delivery, which mint the unexported
 	// call runtime. Raised by 6 test lines for the seat-bound delivery's
-	// CanRead refusal, which mints the unexported call runtime.
-	composeRootTestLines = 369_634
+	// CanRead refusal, which mints the unexported call runtime. Raised by 79
+	// for the classify cases of a call that keeps failing, which drive the
+	// unexported pass and its scripted brain. Raised by 1 for the folder entry
+	// the import-at-connect test compares. Raised by 19 test lines for the
+	// standing line check on an archived activity, which drives the unexported
+	// job worker. Raised by 113 for a Telegram bot's first poll and a token
+	// replaced mid-poll, which drive the unexported poll worker and its fake Bot API.
+	// Raised by 42 for the guest booking notice's mail case, which drives the
+	// unexported notification mail worker. Raised by 6 for the extension
+	// registration cases that now pass when one process repeats them.
+	composeRootTestLines = 369_894
 )
 
 // A read under these floors stopped early or read the wrong place, and would

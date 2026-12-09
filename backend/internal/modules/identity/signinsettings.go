@@ -83,7 +83,7 @@ var EnabledOidcProviders = config.DefineStored(config.Spec[[]string]{
 		return nil
 	},
 	Doc: "The sign-in providers offered, as a list of provider keys; unset offers every provider the deployment set up.",
-}, config.Store{RBACObject: installationSettingsObject, AuditVerb: installationAuditVerb, SurvivesDataReset: true})
+}, config.Store{RBACObject: installationSettingsObject, AuditVerb: installationAuditVerb, SignInRule: true, SurvivesDataReset: true})
 
 // RequireSSO closes the password path: when true, an ordinary member may sign
 // in only through a configured provider, and only an admin keeps the password
@@ -103,7 +103,7 @@ var RequireSSO = config.DefineStored(config.Spec[bool]{
 	Type:    config.Bool,
 	Default: config.Some(false),
 	Doc:     "Members other than admins sign in only through a sign-in provider.",
-}, config.Store{RBACObject: installationSettingsObject, AuditVerb: installationAuditVerb, SurvivesDataReset: true})
+}, config.Store{RBACObject: installationSettingsObject, AuditVerb: installationAuditVerb, SignInRule: true, SurvivesDataReset: true})
 
 // The ceilings on the group→role map, mirroring the contract's maxProperties.
 // Bounded for the same reason the provider list is: the map is read on the
@@ -154,7 +154,7 @@ var OidcGroupRoleMap = config.DefineStored(config.Spec[map[string]string]{
 	Type:     config.Map(config.String),
 	Validate: validateGroupRoleMap,
 	Doc:      "The role each directory group grants at sign-in, as group:role pairs; it only grants, and never removes a role.",
-}, config.Store{RBACObject: authenticationPolicyObject, AuditVerb: installationAuditVerb, SurvivesDataReset: true})
+}, config.Store{RBACObject: authenticationPolicyObject, AuditVerb: installationAuditVerb, SignInRule: true, SurvivesDataReset: true})
 
 // validateGroupRoleMap holds the map's bounds and vocabulary at the write.
 // The allowed values are DERIVED from systemRoles rather than restated, so a
@@ -208,6 +208,6 @@ var RequireMFA = config.DefineStored(config.Spec[bool]{
 	Default: config.Some(false),
 	Doc:     "Password sign-in needs two-step sign-in; Google and Microsoft check their own sign-ins.",
 }, config.Store{
-	RBACObject: installationSettingsObject, AuditVerb: installationAuditVerb, SurvivesDataReset: true,
+	RBACObject: installationSettingsObject, AuditVerb: installationAuditVerb, SignInRule: true, SurvivesDataReset: true,
 	MachineryApplied: true, // admission applies it to every password session, whatever the member's grants
 })

@@ -12,6 +12,9 @@ import (
 // Editing params or resuming rechecks the catalog and current references.
 // A paused rule must not resume against a list or form its author can no longer use.
 func (s *AutomationStore) revalidate(ctx context.Context, before Automation, in UpdateAutomationInput) error {
+	if err := chatKeepsItsAccount(before, in); err != nil {
+		return err
+	}
 	if err := inquiryKeepsItsForm(before, in); err != nil {
 		return err
 	}
@@ -160,6 +163,9 @@ func (s *AutomationStore) validateRefs(ctx context.Context, entry CatalogEntry, 
 	}
 	if entry.Key == inquiryRecipeName {
 		return s.validateInquiryRefs(ctx, params)
+	}
+	if entry.Key == ChatConversationRecipe {
+		return s.validateChatRefs(ctx, params)
 	}
 	if entry.ValidateRefs == nil {
 		return nil

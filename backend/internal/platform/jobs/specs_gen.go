@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "2be65d0ea24e833a91ab264d668c19f63010e35048dc4e85fe6d23f7539858d2"
+const JobContractHash = "84e5428f570fe8697a9b8c02790edc65f58939f1a0060891b6352cf7e30a94f9"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -315,6 +315,17 @@ var specs = map[string]Spec{
 		FanOutTo:   "captured_deal_refile",
 		OptsOwner:  OptsCaller,
 		Cadence:    Cadence{Fixed: 1 * time.Hour},
+	},
+	"channel_credential_reap": {
+		Kind:         "channel_credential_reap",
+		GoType:       "ChannelCredentialReapArgs",
+		Role:         Worker,
+		Fleet:        true,
+		Queue:        "default",
+		Timeout:      TimeoutPolicy{Fixed: 10 * time.Minute},
+		OptsOwner:    OptsCaller,
+		Cadence:      Cadence{Fixed: 1 * time.Hour},
+		Registration: Registration{When: []string{"ChannelVault"}},
 	},
 	"chat_clarification_sweep": {
 		Kind:      "chat_clarification_sweep",
@@ -802,6 +813,16 @@ var specs = map[string]Spec{
 		OptsOwner:    OptsArgs,
 		Cadence:      Cadence{Fixed: 15 * time.Second},
 		Registration: Registration{When: []string{"GmailRegistry"}},
+	},
+	"meeting_delivery_wake": {
+		Kind:         "meeting_delivery_wake",
+		GoType:       "MeetingDeliveryWakeArgs",
+		Role:         Worker,
+		Queue:        "default",
+		Timeout:      TimeoutPolicy{Fixed: 2 * time.Minute},
+		OptsOwner:    OptsCaller,
+		Registration: Registration{When: []string{"GmailRegistry"}},
+		Args:         []ArgField{{Name: "InvitationID"}, {Name: "Version", Scalar: true, Reason: "The invitation version the write left. It keys the job's uniqueness, so each write wakes its own pass; the worker never reads it."}},
 	},
 	"meeting_profile_retract_sweep": {
 		Kind:      "meeting_profile_retract_sweep",

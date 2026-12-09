@@ -1,14 +1,14 @@
 // The eight brief sections, arranged by what a reader does with them. Three
-// get their own shape: the header is one glance line, the goal leads, and the
-// company background collapses as context rather than preparation.
+// get their own shape. The header is one glance line, and the goal is the
+// headline when no plan names an objective. The company background collapses.
 //
 // A section the server did not send renders nothing at all: absent means the
 // section had nothing to say, and a heading over an empty space tells a reader
 // to look for something that is not there.
 
 import type { components } from "../../../api/schema";
-import { Badge, Disclosure } from "../../../design-system/atoms";
-import { Panel, PanelBody } from "../../../design-system/panel";
+import { Disclosure } from "../../../design-system/atoms";
+import { Heading } from "../../../design-system/heading";
 import { SurfaceState } from "../../../design-system/surfacestate";
 import { useT } from "../../../i18n";
 import { SentenceList } from "../../records/record360";
@@ -18,8 +18,7 @@ type BriefSection = components["schemas"]["MeetingBriefSection"];
 type SectionKind = BriefSection["kind"];
 
 // The order a reader reads them in, which is not the order they arrive in.
-// `goal` and `company_context` are drawn by their own components, and `header`
-// sits in the glance line, so the three are absent here.
+// `goal`, `company_context` and `header` are drawn elsewhere, so they are absent.
 const BODY_ORDER: SectionKind[] = [
   "what_changed",
   "commitments",
@@ -35,17 +34,17 @@ type OpenRecord = (entityType: string, entityId: string) => void;
 // written from, and a citation that names a message should open it.
 type OpenEmail = (activityId: string) => void;
 
-function find(
-  sections: readonly BriefSection[],
+export function sectionOf(
+  brief: MeetingBrief,
   kind: SectionKind,
 ): BriefSection | undefined {
-  return sections.find((section) => section.kind === kind);
+  return brief.sections.find((section) => section.kind === kind);
 }
 
 // The meeting itself, in one line under what they want. No sources: the line
 // restates the meeting the drawer is open on.
 export function GlanceLine({ brief }: Readonly<{ brief: MeetingBrief }>) {
-  const header = find(brief.sections, "header");
+  const header = sectionOf(brief, "header");
   if (!header) {
     return null;
   }
@@ -58,11 +57,9 @@ export function GlanceLine({ brief }: Readonly<{ brief: MeetingBrief }>) {
   );
 }
 
-// The ask, in the lead panel. Its tone follows the writer: an indigo band means
-// "Margince wrote this" everywhere in the product, so a deterministic brief —
-// which is a composition over records, not a model's prose — takes the accent
-// instead and is not dressed as something it is not.
-export function GoalPanel({
+// Everything between the plan and the background, as label and prose rows
+// divided by hairlines: one surface, so the plan above stays the one lead.
+export function ContextRows({
   brief,
   onOpenRecord,
   onOpenEmail,
@@ -72,80 +69,30 @@ export function GoalPanel({
   onOpenEmail?: OpenEmail;
 }>) {
   const t = useT();
-  const goal = find(brief.sections, "goal");
-  if (!goal) {
+  const present = BODY_ORDER.flatMap((kind) => {
+    const section = sectionOf(brief, kind);
+    return section ? [section] : [];
+  });
+  if (present.length === 0) {
     return null;
   }
-  const byModel = brief.generated_by === "model";
   return (
-    <Panel
-      title={t("contact.meeting.goal")}
-      titleLevel={3}
-      tone={byModel ? "ai" : "accent"}
-      // The disclosure rides the LEAD's band and nowhere else. The panels under
-      // it are the same writer's work and take the same tint, but a badge on
-      // each of them would be the same sentence said six times.
-      titleAction={
-        byModel ? <Badge tone="ai">{t("co.assistant.aiTag")}</Badge> : undefined
-      }
-    >
-      <PanelBody>
-        <SentenceList
-          natures={false}
-          sourcesOnce
-          sentences={goal.sentences}
-          onOpenRecord={onOpenRecord}
-          onOpenEmail={onOpenEmail}
-          leadWithJudgement
-        />
-      </PanelBody>
-    </Panel>
-  );
-}
-
-// Everything between the ask and the background, each in its own panel under
-// the heading the catalog names for it.
-export function BodyPanels({
-  brief,
-  onOpenRecord,
-  onOpenEmail,
-}: Readonly<{
-  brief: MeetingBrief;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
-  const t = useT();
-  return (
-    <>
-      {BODY_ORDER.map((kind) => {
-        const section = find(brief.sections, kind);
-        if (!section) {
-          return null;
-        }
-        return (
-          <Panel
-            key={kind}
-            title={t(`contact.meeting.${kind}`)}
-            titleLevel={3}
-            // The same writer wrote these as wrote the lead above, so they
-            // carry the same claim. Untinted rather than accent-tinted for a
-            // composition: the lead is the one card on the surface that asks
-            // for a move, and five more tinted panels is no lead at all.
-            tone={brief.generated_by === "model" ? "ai" : undefined}
-          >
-            <PanelBody>
-              <SentenceList
-                natures={false}
-                sourcesOnce
-                sentences={section.sentences}
-                onOpenRecord={onOpenRecord}
-                onOpenEmail={onOpenEmail}
-              />
-            </PanelBody>
-          </Panel>
-        );
-      })}
-    </>
+    <section className="mb-rows">
+      {present.map((section) => (
+        <div key={section.kind} className="mb-row">
+          <Heading size="xsmall" as="h3" className="mb-row-label">
+            {t(`contact.meeting.${section.kind}`)}
+          </Heading>
+          <SentenceList
+            natures={false}
+            sourcesOnce
+            sentences={section.sentences}
+            onOpenRecord={onOpenRecord}
+            onOpenEmail={onOpenEmail}
+          />
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -166,7 +113,7 @@ export function Background({
   onOpenEmail?: OpenEmail;
 }>) {
   const t = useT();
-  const context = find(brief.sections, "company_context");
+  const context = sectionOf(brief, "company_context");
   const omitted = brief.omitted ?? [];
   if (!context && omitted.length === 0) {
     return null;

@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import { translate, translatePlural, type useT } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
+  awaitingFirstPoll,
   businessAccountProgress,
   businessAccountState,
   deliveriesRefused,
   filingDelayed,
+  notPolledReason,
   polledRecently,
   pollStopped,
+  reapprovalReason,
   refusalReason,
 } from "./connectors.businesshealth";
 
@@ -279,6 +282,35 @@ describe("bot poll health", () => {
     expect(polledRecently({ pollingStopped: false })).toBe(false);
     expect(pollStopped({})).toBe(false);
   });
+  it("waits for a first poll only while the bot is connected and the server calls the wait normal", () => {
+    const fresh = { status: "connected", lastPolledAt: null };
+    expect(awaitingFirstPoll({ ...fresh, pollingStopped: false })).toBe(true);
+    expect(awaitingFirstPoll({ ...fresh, pollingStopped: true })).toBe(false);
+    expect(awaitingFirstPoll({ ...fresh, status: "reauth_required" })).toBe(
+      false,
+    );
+    expect(
+      awaitingFirstPoll({ ...fresh, lastPolledAt: "2026-01-01T00:00:00Z" }),
+    ).toBe(false);
+  });
+
+  it("says why a bot is silent: its last poll, a first poll on its way, or none", () => {
+    const say: ReturnType<typeof useT> = (key, params) =>
+      translate("en", key, params);
+    expect(
+      notPolledReason(
+        { lastPolledAt: "then", pollingStopped: true },
+        say,
+        String,
+      ),
+    ).toBe(en["connectors.telegramNotPolled"].replace("{date}", "then"));
+    expect(notPolledReason({ pollingStopped: false }, say, String)).toBe(
+      en["connectors.telegramFirstPoll"],
+    );
+    expect(notPolledReason({ pollingStopped: true }, say, String)).toBe(
+      en["connectors.telegramNeverPolled"],
+    );
+  });
 });
 
 describe("the reason line of a capturing account", () => {
@@ -350,5 +382,97 @@ describe("the status word of an account", () => {
     const state = businessAccountState(account, { now });
     expect(state.tone).toBe(tone);
     expect(en[state.label]).toBe(word);
+  });
+});
+
+describe("an account approved before that waits for approval again", () => {
+  const t: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+  const plural = (
+    base: Parameters<typeof translatePlural>[1],
+    count: number,
+    params?: Record<string, string>,
+  ) => translatePlural("en", base, count, params);
+  const waiting = {
+    status: "pending_approval",
+    readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+    linkChangedAt: "2026-11-03T08:00:00Z",
+  };
+  const reason = (account: Parameters<typeof reapprovalReason>[0]) =>
+    reapprovalReason(account, { t, plural }, String, (instant) => instant);
+
+  it("says when the link changed and how many new messages were not kept", () => {
+    expect(reason({ ...waiting, heldForApproval: 4 })).toBe(
+      "Waiting for approval again since 2026-11-03T08:00:00Z: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, 4 new messages were not kept. Messages are not kept until you approve the account again.",
+    );
+  });
+
+  it("gives the date alone when the count is not known", () => {
+    expect(reason({ ...waiting, heldForApproval: null })).toBe(
+      t("connectors.tgbiz.changedOn", { date: waiting.linkChangedAt }),
+    );
+  });
+
+  it("gives the date alone while nothing was lost", () => {
+    expect(reason({ ...waiting, heldForApproval: 0 })).toBe(
+      t("connectors.tgbiz.changedOn", { date: waiting.linkChangedAt }),
+    );
+  });
+
+  it.each([
+    { ...waiting, status: "connected" },
+    { ...waiting, linkChangedAt: null },
+  ])("leaves the undated sentence in place: %o", (account) => {
+    expect(reason(account)).toBeNull();
+  });
+
+  it("replaces the undated sentence on the row, and only that one", () => {
+    const dated = reason({ ...waiting, heldForApproval: 1 });
+    const row = businessAccountProgress(
+      { ...waiting, heldForApproval: 1 },
+      t,
+      (instant) => instant,
+      { reapproval: dated },
+    );
+    expect(row).toBe(dated);
+    expect(row).not.toContain(en["connectors.tgbiz.approveAgain"]);
+  });
+
+  it("dates a member's own account, which has no reader team", () => {
+    const member = { ...waiting, readerTeamId: null, heldForApproval: 2 };
+    const dated = reason(member);
+    expect(dated).toContain("2 new messages were not kept");
+    expect(
+      businessAccountProgress(member, t, (instant) => instant, {
+        reapproval: dated,
+      }),
+    ).toBe(dated);
+  });
+
+  it("keeps the reply warning first and still dates the wait", () => {
+    const dated = reason({ ...waiting, heldForApproval: 1 });
+    expect(
+      businessAccountProgress(
+        { ...waiting, canAskColleagues: false },
+        t,
+        (instant) => instant,
+        { reapproval: dated },
+      ),
+    ).toBe(`${en["connectors.tgbiz.replyPermissionMissing"]} ${dated}`);
+  });
+
+  it("ignores a dated sentence once the account is approved", () => {
+    expect(
+      businessAccountProgress(
+        {
+          ...waiting,
+          status: "connected",
+          lastReceivedAt: "2026-11-04T08:00:00Z",
+        },
+        t,
+        (instant) => instant,
+        { reapproval: "stale" },
+      ),
+    ).not.toContain("stale");
   });
 });

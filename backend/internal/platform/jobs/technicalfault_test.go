@@ -98,6 +98,11 @@ func TestATechnicalCauseIsNamedWithoutBeingQuoted(t *testing.T) {
 		},
 		class: "provider_server_error",
 	}, {
+		// A connector's outage with no shape above: Telegram names a 5xx this way.
+		name:  "an outage the connector named",
+		cause: fmt.Errorf("getUpdates for %s: upstream status 502: %w", secretish[1], connector.ErrUnreachable),
+		class: "provider_unusable",
+	}, {
 		name:  "a site refusing the read as a bot",
 		cause: fmt.Errorf("site deep read: %w", &webread.StatusError{Status: 403, URL: "https://" + secretish[0] + "/"}),
 		class: "site_refused_the_read",
@@ -205,4 +210,18 @@ func isAuthoredSentence(text string) bool {
 		}
 	}
 	return false
+}
+
+// A shape that publishes a sentinel's class still counts as one series.
+func TestEveryCoreClassIsListedOnce(t *testing.T) {
+	seen := map[string]bool{}
+	for _, class := range CoreFailureClasses() {
+		if seen[class] {
+			t.Errorf("class %q is listed twice, so the series bound counts one series twice", class)
+		}
+		seen[class] = true
+	}
+	if !seen["provider_unusable"] {
+		t.Error("provider_unusable is missing from the core classes")
+	}
 }

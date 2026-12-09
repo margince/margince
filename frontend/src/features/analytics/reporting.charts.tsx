@@ -3,12 +3,14 @@ import { PendingBody } from "../../design-system/atoms";
 import { CardBoundary } from "../../design-system/cardboundary";
 import { Heading } from "../../design-system/heading";
 import { QueryGate } from "../../design-system/querystates";
-import { useT } from "../../i18n";
+import { Meter, SparkBars, Sparkline } from "../../design-system/readings";
+import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
-import { AnalyticsBoard, AnalyticsSheet } from "./analytics.board";
+import { ChartTray, leadFigure, type TrayItem } from "./analytics.charttray";
+import { readingValue } from "./analytics.overview.readings";
 import { AssessmentCard } from "./reporting.assessmentcard";
+import { chartTitle } from "./reporting.chartlabel";
 import { ChartPanel } from "./reporting.chartpanel";
-
 import {
   type LaidOutItem,
   type LaidOutSection,
@@ -21,11 +23,13 @@ import type {
   ReportingEvidenceRef,
   ReportingSelection,
 } from "./reporting.model";
-import { useReportingCatalog } from "./reporting.queries";
+import { useMetricNames, useReportingCatalog } from "./reporting.queries";
 import type { KeptQuestions, ReportRevision } from "./reporting.questioncard";
 import { ResultsSummary } from "./reporting.summary";
 import { TargetComparison } from "./reporting.targetcomparison";
 import { WrittenSummary } from "./reporting.written";
+import "./analytics.board.css";
+import "./analytics.css";
 import "./reporting.css";
 
 const QuestionCard = lazy(
@@ -137,8 +141,9 @@ export function ReportingCharts({
   );
 }
 
-// The board form of one evaluation. Readings, charts and the metrics table make
-// one sheet; progress to target sits in the rail with anything to act on first.
+// The board form of one evaluation. On a tab of its own the figures lead
+// beside what to act on. The charts sit behind one tray of tabs over a single
+// chart. Drawn into a sheet the page holds, every section stays on it.
 function BoardResults({
   inSheet,
   evaluation,
@@ -148,7 +153,6 @@ function BoardResults({
   onEvidence,
   onApplySelection,
 }: Readonly<{
-  // Drawn into a sheet the page holds: no rail, so every chart stays here.
   inSheet: boolean;
   evaluation: ReportingEvaluation;
   charts: readonly ReportingChart[];
@@ -158,32 +162,7 @@ function BoardResults({
   onApplySelection?: (selection: ReportingSelection) => void;
 }>) {
   const t = useT();
-  const railed = inSheet
-    ? []
-    : charts.filter((chart) => RAIL_KINDS.has(chart.kind));
-  const sheet = charts.filter((chart) => !railed.includes(chart));
-  // A split by group pairs with the next one; every other chart takes the row.
-  const wide = wideCharts(
-    sheet,
-    sheet.map((chart) => chart.kind !== "breakdown"),
-  );
-  const rail =
-    (afterSummary != null && afterSummary !== false) || railed.length > 0 ? (
-      <>
-        {afterSummary}
-        {railed.map((chart) => (
-          <ChartPanel
-            key={`${chart.kind}:${chart.metric}`}
-            chart={chart}
-            wide
-            section
-            evaluation={evaluation}
-            onEvidence={onEvidence}
-          />
-        ))}
-      </>
-    ) : undefined;
-  const sections = (
+  const figures = (
     <>
       <ResultsSummary
         evaluation={evaluation}
@@ -193,11 +172,140 @@ function BoardResults({
       />
       <TargetComparison evaluation={evaluation} onApply={onApplySelection} />
       {withheld && <p className="t-caption">{t("reporting.withheld")}</p>}
-      {/* On a sheet with no rail, what follows the summary stays on the sheet. */}
-      {inSheet && afterSummary}
-      {sheet.length > 0 && (
+    </>
+  );
+  if (inSheet)
+    return (
+      <SheetResults
+        figures={figures}
+        evaluation={evaluation}
+        charts={charts}
+        afterSummary={afterSummary}
+        onEvidence={onEvidence}
+      />
+    );
+  return (
+    <div className="analytics-review">
+      <div className="analytics-lead-row-top">
+        <section
+          className="analytics-lead"
+          aria-label={t("analytics.overview.readings")}
+        >
+          {figures}
+        </section>
+        {afterSummary}
+      </div>
+      <BoardTray
+        evaluation={evaluation}
+        charts={charts}
+        onEvidence={onEvidence}
+      />
+      <MetricsTable evaluation={evaluation} onEvidence={onEvidence} />
+    </div>
+  );
+}
+
+// The board's charts as tabs over one chart.
+function BoardTray({
+  evaluation,
+  charts,
+  onEvidence,
+}: Readonly<{
+  evaluation: ReportingEvaluation;
+  charts: readonly ReportingChart[];
+  onEvidence: EvidenceAction;
+}>) {
+  return <ChartTray items={useChartTabs(evaluation, charts, onEvidence)} />;
+}
+
+/**
+ * Each chart as a tab of a tray, over the chart itself. A tab holds the
+ * chart's name, the figure that heads it and a small drawing of its points.
+ */
+export function useChartTabs(
+  evaluation: ReportingEvaluation,
+  charts: readonly ReportingChart[],
+  onEvidence: EvidenceAction,
+): TrayItem[] {
+  const t = useT();
+  const { locale } = useLocale();
+  const metricName = useMetricNames();
+  return charts.map((chart) => {
+    const title = chartTitle(chart, evaluation, t, metricName);
+    const values = chart.points.map((point) => point.value ?? 0);
+    const reading = evaluation.metrics.find(
+      (metric) => metric.id === chart.metric,
+    );
+    const figure = reading
+      ? { value: readingValue(reading, evaluation, t, locale) }
+      : leadFigure(chart, evaluation.context.currency, locale);
+    return {
+      key: `${chart.kind}.${chart.metric}`,
+      label: title,
+      ...figure,
+      glyph: <ChartGlyph chart={chart} values={values} label={title} />,
+      panel: (
+        <ChartPanel
+          chart={chart}
+          wide
+          section
+          evaluation={evaluation}
+          onEvidence={onEvidence}
+        />
+      ),
+    };
+  });
+}
+
+// A trend draws as a line, progress to a target as its meter, every other
+// chart as bars of its points.
+function ChartGlyph({
+  chart,
+  values,
+  label,
+}: Readonly<{ chart: ReportingChart; values: number[]; label: string }>) {
+  if (chart.kind === "bookings_trend")
+    return <Sparkline points={values} label={label} />;
+  const goal = chart.points[0];
+  if (chart.kind === "target_progress" && goal?.target)
+    return (
+      <Meter
+        value={goal.value ?? 0}
+        max={goal.target}
+        label={label}
+        dense
+        flat
+      />
+    );
+  return <SparkBars values={values} label={label} />;
+}
+
+// The sections of a sheet the page already holds. The figures come first,
+// then what to act on. Then each chart, a split by group paired with the next.
+function SheetResults({
+  figures,
+  evaluation,
+  charts,
+  afterSummary,
+  onEvidence,
+}: Readonly<{
+  figures: ReactNode;
+  evaluation: ReportingEvaluation;
+  charts: readonly ReportingChart[];
+  afterSummary?: ReactNode;
+  onEvidence: EvidenceAction;
+}>) {
+  const wide = wideCharts(
+    charts,
+    charts.map((chart) => chart.kind !== "breakdown"),
+  );
+  return (
+    <>
+      {figures}
+      {afterSummary}
+      {charts.length > 0 && (
         <div className="reporting-grid reporting-sheet-grid">
-          {sheet.map((chart, index) => (
+          {charts.map((chart, index) => (
             <ChartPanel
               key={`${chart.kind}:${chart.metric}`}
               chart={chart}
@@ -212,22 +320,7 @@ function BoardResults({
       <MetricsTable evaluation={evaluation} onEvidence={onEvidence} />
     </>
   );
-  if (inSheet) return sections;
-  return (
-    <AnalyticsBoard
-      railLabel={t("analytics.board.rail")}
-      rail={rail}
-      main={<AnalyticsSheet>{sections}</AnalyticsSheet>}
-    />
-  );
 }
-
-// Charts read against a target per member or per figure: narrow lists that
-// read beside the figures rather than across the sheet.
-const RAIL_KINDS: ReadonlySet<ReportingChart["kind"]> = new Set([
-  "owner_attainment",
-  "target_progress",
-]);
 
 /**
  * The charts the page draws from an evaluation. A target chart with no target

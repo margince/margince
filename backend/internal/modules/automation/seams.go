@@ -185,11 +185,13 @@ type Executors struct {
 	MeetingRecaps    MeetingRecapReader
 	RecapDraftClaims RecapDraftClaims
 	Inquiries        *InquiryService
-	Provider         datasource.SystemOfRecordProvider
-	Approvals        Approvals
-	Comms            Comms
-	Notifier         Notifier // the durable notice transport
-	Claims           EffectClaims
+	// Conversations hands out business chat reply tasks; nil refuses them.
+	Conversations ChatConversations
+	Provider      datasource.SystemOfRecordProvider
+	Approvals     Approvals
+	Comms         Comms
+	Notifier      Notifier // the durable notice transport
+	Claims        EffectClaims
 	// Language is the installation's base language every staged summary is
 	// written in; nil writes English.
 	Language baselanguage.Resolver

@@ -263,7 +263,8 @@ How the refresh reads a source:
 [`backend/internal/platform/messagingpolicy/refresh.go`](../../backend/internal/platform/messagingpolicy/refresh.go)
 does this. It sets `source-checked` on a layer when it read every instrument of the layer, or the
 instrument is checked by hand. The date is the day of the run, or the oldest `checked-by-hand` of
-the layer when that is earlier. A layer with an instrument it could not read keeps its old date.
+the layer when that is earlier. A layer keeps its old date, or stays without one, while one of its
+instruments was not read or has no source.
 
 The refresh changes those lines and leaves every other line of the file as it is. It needs the
 instruments as a block list, with one `- name:` item for each instrument, as above.
@@ -288,7 +289,9 @@ link a rep opens. So a citation of an instrument that states none must state its
 layer and the instrument.
 
 The instruments that had neither when the rule came in are listed in the unit's
-`policy/unsourced.txt`, one `<layer> | <instrument> | <reason>` per line. The list only shrinks:
+`policy/unsourced.txt`, one `<layer> | <instrument> | <reason>` per line. The reason names the
+issue that tracks the missing source, as `#<number>`, and `-check` fails a line without one. The
+list only shrinks:
 
 - `-check` fails a line that names no instrument without a source, so a line goes when its
   instrument gets one.

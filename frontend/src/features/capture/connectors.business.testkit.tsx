@@ -145,6 +145,7 @@ function writeAnswer(
     provider === "whatsapp"
       ? {
           connection: {
+            id: "demo-number",
             webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
           },
           verifyToken: "demo-verification-once",

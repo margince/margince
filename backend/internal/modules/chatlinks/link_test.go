@@ -49,7 +49,6 @@ func TestEachLevelAdmitsItsTiers(t *testing.T) {
 	want := map[string][]string{
 		VerbosityEverything: {TierMilestone, TierImportant, TierEverything},
 		VerbosityImportant:  {TierMilestone, TierImportant},
-		VerbosityMilestones: {TierMilestone},
 		VerbositySilent:     nil,
 	}
 	for level, tiers := range want {

@@ -43,6 +43,15 @@ func (s *AutomationStore) handOnAccess(ctx context.Context, entry CatalogEntry, 
 			return errors.New("automation: website inquiry handling is not configured")
 		}
 		return accessRefusal(s.inquiries.Validate(ctx, policy))
+	case entry.Key == ChatConversationRecipe:
+		policy, parsed := namedRecords(ParseChatConversationPolicy(raw))
+		if !parsed {
+			return nil
+		}
+		if s.chats == nil {
+			return errors.New("automation: chat conversation plans are not configured")
+		}
+		return accessRefusal(s.chats.Validate(ctx, policy))
 	case entry.ValidateRefs != nil:
 		return s.listAccess(ctx, raw)
 	}

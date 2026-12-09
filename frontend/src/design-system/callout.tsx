@@ -3,6 +3,7 @@
 
 import { Sparkles, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { BusyMark } from "./button";
 import { useScrolledIntoDialogView } from "./errorline";
 import { IconAction } from "./iconaction";
 import {
@@ -78,6 +79,7 @@ export function Callout({
   tone = "info",
   kind,
   icon: Icon = TONE_ICONS[tone],
+  busy = false,
   title,
   actions,
   live,
@@ -92,6 +94,11 @@ export function Callout({
    * rather than about how bad the news is.
    */
   icon?: Glyph;
+  /**
+   * Work the notice reports is still running: the turning mark takes the
+   * glyph's place, so a reader sees it is working and not stuck.
+   */
+  busy?: boolean;
   /** The notice's first words, and the one part of it that is not optional. */
   title: ReactNode;
   /** Buttons or links, laid out after the body. */
@@ -119,7 +126,7 @@ export function Callout({
   return (
     <div id={id} ref={notice} className={`callout callout-${tone}`} role={role}>
       <span className="callout-icon" aria-hidden="true">
-        <Icon size={16} />
+        {busy ? <BusyMark /> : <Icon size={16} />}
       </span>
       <div className="callout-body">
         <div className="callout-copy">

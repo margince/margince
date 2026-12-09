@@ -49,11 +49,11 @@ func widestResponseWindow(t *testing.T) int {
 // the verdict table.
 func seededVerdictWindow(t *testing.T) int {
 	t.Helper()
-	src, err := gatekit.ReadFile("internal/modules/consent/retention.go")
+	src, err := gatekit.ReadText("internal/modules/consent/retention.go")
 	if err != nil {
 		t.Fatalf("reading the seed: %v", err)
 	}
-	for _, m := range seedRowRE.FindAllStringSubmatch(string(src), -1) {
+	for _, m := range seedRowRE.FindAllStringSubmatch(src, -1) {
 		if m[1] != "deal_risk_day" || m[2] != "" {
 			continue
 		}

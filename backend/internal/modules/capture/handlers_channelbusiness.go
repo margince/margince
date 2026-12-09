@@ -97,6 +97,8 @@ func wireBusinessConnection(c BusinessConnection) crmcontracts.TelegramBusinessC
 		SeatId:           optionalUUID(c.SeatID),
 		ReaderTeamId:     optionalUUID(c.ReaderTeam),
 		MailVisibility:   optionalVisibility(c.Visibility),
+		LinkChangedAt:    c.LinkChangedAt,
+		HeldForApproval:  c.HeldForApproval,
 	}
 }
 

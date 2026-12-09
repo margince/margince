@@ -209,17 +209,8 @@ func (s *Store) SetRawTxReceipt(ctx context.Context, tx pgx.Tx, key string, next
 			return WriteReceipt{}, nil
 		}
 		if !unchanged {
-			// Probed only for a REAL change: re-asserting the value a frozen
-			// setting already holds is a no-op, and refusing it would make an
-			// idempotent PATCH fail for a caller changing something else —
-			// which is equally true when the no-op is what materializes the
-			// row, so the probe stays inside this branch.
-			frozen, why, err := def.Frozen(ctx, tx)
-			if err != nil {
-				return WriteReceipt{}, fmt.Errorf("settings: probing %s: %w", key, err)
-			}
-			if frozen {
-				return WriteReceipt{}, FrozenValue{Setting: key, Freeze: why}
+			if err := admitChange(ctx, tx, def); err != nil {
+				return WriteReceipt{}, err
 			}
 		}
 		if _, err := tx.Exec(ctx, `

@@ -96,11 +96,11 @@ func resetDataRequiredFields(t *testing.T) []string {
 // from silently matching a neighbour's.
 func operationBlock(t *testing.T, operationID string) []string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(contractPath)
+	raw, err := gatekit.ReadText(contractPath)
 	if err != nil {
 		t.Fatalf("read contract: %v", err)
 	}
-	lines := strings.Split(string(raw), "\n")
+	lines := strings.Split(raw, "\n")
 	start := indexOfLine(lines, "operationId: "+operationID)
 	if start < 0 {
 		t.Fatalf("%s declares no %s operation", contractPath, operationID)

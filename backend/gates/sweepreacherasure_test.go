@@ -18,11 +18,11 @@ import (
 // leaves those tables uncovered here.
 func declaredErasureStatements(t *testing.T) []string {
 	t.Helper()
-	body, err := gatekit.ReadFile("internal/modules/privacy/erasure_declared.go")
+	body, err := gatekit.ReadText("internal/modules/privacy/erasure_declared.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(body), "reached.Erase(") {
+	if !strings.Contains(body, "reached.Erase(") {
 		return nil
 	}
 	var out []string

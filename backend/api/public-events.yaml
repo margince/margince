@@ -2173,7 +2173,7 @@ components:
         source_system:
           type: string
           description: >-
-            The originating source system for capture ingestion or a trusted website note; absent on other direct logs.
+            The originating source system for capture ingestion, a trusted website note or a business chat's reply task; absent on other direct logs.
         website_submission_key:
           type: string
           description: >-

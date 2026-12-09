@@ -314,17 +314,37 @@ func TestAGitThatCannotAnswerIsFatalRatherThanAnEmptyTree(t *testing.T) {
 	})
 }
 
-// fatalRecorder is a testing.TB that records a Fatalf instead of ending the
-// test observing it. Only the methods these helpers call do anything; the rest
-// satisfy the interface.
+// fatalRecorder is a testing.TB that records an Errorf and a Fatalf instead of
+// ending the test observing it. Only the methods these helpers call do anything;
+// the rest satisfy the interface.
 type fatalRecorder struct {
 	testing.TB
 	fatal   bool
 	message string
+	errors  []string
 	done    chan struct{}
 }
 
 func (r *fatalRecorder) Helper() {}
+
+func (r *fatalRecorder) Errorf(format string, args ...any) {
+	r.errors = append(r.errors, fmt.Sprintf(format, args...))
+}
+
+func (r *fatalRecorder) Error(args ...any) { r.errors = append(r.errors, fmt.Sprint(args...)) }
+
+func (r *fatalRecorder) Fatal(args ...any) { r.Fatalf("%s", fmt.Sprint(args...)) }
+
+// replay reports on t what the recorded run reported, in the order it did.
+func (r *fatalRecorder) replay(t testing.TB) {
+	t.Helper()
+	for _, message := range r.errors {
+		t.Error(message)
+	}
+	if r.fatal {
+		t.Fatal(r.message)
+	}
+}
 
 func (r *fatalRecorder) Fatalf(format string, args ...any) {
 	r.fatal = true

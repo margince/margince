@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/channelcredentialreap"
 	"github.com/margince/margince/backend/internal/compose/chatclarify"
 	"github.com/margince/margince/backend/internal/compose/whatsappedge"
 	"github.com/margince/margince/backend/internal/compose/zaloedge"
@@ -208,6 +209,11 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	addDeclaredWorker[ChatClarificationSweepArgs](reg, &chatClarificationSweepWorker{sweep: chatclarify.Sweep{
 		Pool: pool, Rbac: installedRbacObjects(), Senders: chatclarify.SendersOf(cfg.SendRegistry, cfg.ChannelVault), Now: time.Now, Log: log,
 	}})
+	if cfg.ChannelVault != nil {
+		addDeclaredWorker[ChannelCredentialReapArgs](reg, &channelCredentialReapWorker{pass: channelcredentialreap.Pass{
+			Pool: pool, Vault: cfg.ChannelVault, Log: log,
+		}})
+	}
 }
 
 // GraphWatchConfig configures the Microsoft Graph subscription-renewal pass.

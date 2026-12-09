@@ -216,6 +216,24 @@ func companySeeders(s sweepSeed) map[string]func() string {
 			s.call("GET", "/v1/company", nil, nil, &company)
 			return company.CompanyID
 		},
+		// A document its company lists, beside a contract on that company: the
+		// paper a filing may only take from the contract's own company.
+		"contract_paper": func() string {
+			company := s.create["company"]()
+			contract := s.post("/v1/contracts", integration.AnyMap{"company_id": company, "title": "Role Sweep", "value_basis": "total"})
+			status, raw := apptest.UploadAs(s.t, s.e, nil, "company", company, []byte("%PDF-1.4 role sweep"))
+			if status != http.StatusCreated {
+				s.t.Fatalf("seeding a company's contract paper → %d %s", status, raw)
+			}
+			file := apptest.AttachmentIDOf(s.t, raw)
+			s.pool.note(file, "contract", contract)
+			return file
+		},
+		"filed_contract_paper": func() string {
+			file := s.create["contract_paper"]()
+			s.call("PUT", "/v1/attachments/"+file+"/contract", integration.AnyMap{"contract_id": s.pool.fact(file, "contract")}, nil, nil)
+			return file
+		},
 		"entity_logo": func() string {
 			entity := s.create["legal_entity"]()
 			upload(s, "/v1/legal-entities/"+entity+"/logo")

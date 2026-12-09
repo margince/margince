@@ -20,6 +20,14 @@ import {
 const meta: Meta = {
   title: "Records/Reports/Analytics/Performance",
   parameters: { layout: "padded" },
+  // The tab's own frame, whose sheet sizes the plates and the tray.
+  decorators: [
+    (Story) => (
+      <div className="analytics-body">
+        <Story />
+      </div>
+    ),
+  ],
   beforeEach: () => {
     const previousHash = globalThis.location.hash;
     globalThis.location.hash = "#/analytics/performance";

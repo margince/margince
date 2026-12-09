@@ -505,11 +505,11 @@ func TestNoScreenSpellsARetiredRecordSource(t *testing.T) {
 			return nil
 		}
 		walked++
-		text, readErr := gatekit.ReadFile(path)
+		text, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}
-		for _, finding := range tsRecordSourceFindings(path, string(text), retired) {
+		for _, finding := range tsRecordSourceFindings(path, text, retired) {
 			t.Error(finding)
 		}
 		return nil

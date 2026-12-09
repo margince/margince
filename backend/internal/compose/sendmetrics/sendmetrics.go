@@ -73,8 +73,9 @@ var (
 // target is a p95 under one second, so the buckets are dense below it.
 var decisionBounds = []float64{0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5}
 
-// Every counter family is keyed by its one label's value.
-type collector struct {
+// Collector holds one set of the send families. Every counter family is keyed
+// by its one label's value.
+type Collector struct {
 	mu        sync.Mutex
 	outcomes  map[string]uint64
 	reviews   map[string]uint64
@@ -82,10 +83,10 @@ type collector struct {
 	decisions map[string]*httpserver.Histogram
 }
 
-// newCollector starts every series of the closed label sets at zero, so a
+// NewCollector starts every series of the closed label sets at zero, so a
 // ratio over them has a denominator from the first scrape.
-func newCollector() *collector {
-	c := &collector{
+func NewCollector() *Collector {
+	c := &Collector{
 		outcomes: zeroed(outcomes), reviews: zeroed(contexts), anyway: zeroed(confirms),
 		decisions: map[string]*httpserver.Histogram{},
 	}
@@ -103,18 +104,38 @@ func zeroed(values []string) map[string]uint64 {
 	return out
 }
 
-// shared is the one collector this process counts into and renders.
-var shared = newCollector()
+// shared is the Collector a send counts into when none is bound to it.
+var shared = NewCollector()
 
-// Observer is the activities send observer that counts into this process.
+type collectorKey struct{}
+
+// Bind makes every send observed under ctx count into c instead of the process
+// Collector. A server serving its own families binds it to each request, so
+// two servers in one process count only their own sends.
+func Bind(ctx context.Context, c *Collector) context.Context {
+	return context.WithValue(ctx, collectorKey{}, c)
+}
+
+// For is the Collector bound to ctx, or the process one.
+func For(ctx context.Context) *Collector {
+	if c, ok := ctx.Value(collectorKey{}).(*Collector); ok {
+		return c
+	}
+	return shared
+}
+
+// Observer is the activities send observer, counting into the Collector bound
+// to each send's context.
 func Observer() activities.SendObserver {
-	return shared.observeSend
+	return func(ctx context.Context, out activities.SendOutcome, err error) {
+		For(ctx).observeSend(ctx, out, err)
+	}
 }
 
 // observeSend counts one distinct first Send intent of a human. It skips an
 // agent's send and a repeat press of a message already held. It also skips a
 // failure that is no outcome, such as a blank subject.
-func (c *collector) observeSend(ctx context.Context, out activities.SendOutcome, err error) {
+func (c *Collector) observeSend(ctx context.Context, out activities.SendOutcome, err error) {
 	if !humanAtTheKeyboard(ctx) || activities.IsRepeatedSend(err) {
 		return
 	}
@@ -162,10 +183,10 @@ func ObserveDecision(ctx context.Context, resuming ids.UUID, elapsed time.Durati
 	if !resuming.IsZero() || !humanAtTheKeyboard(ctx) {
 		return
 	}
-	shared.observeDecision(allowed, elapsed)
+	For(ctx).observeDecision(allowed, elapsed)
 }
 
-func (c *collector) observeDecision(allowed bool, elapsed time.Duration) {
+func (c *Collector) observeDecision(allowed bool, elapsed time.Duration) {
 	verdict := verdictRefused
 	if allowed {
 		verdict = verdictAllowed
@@ -177,17 +198,17 @@ func (c *collector) observeDecision(allowed bool, elapsed time.Duration) {
 
 // ObserveSendAnyway records what one Send anyway confirmation came to. A
 // server fault is no answer about the confirmation, and is not counted.
-func ObserveSendAnyway(err error) {
-	shared.observeSendAnyway(err, confirmSent)
+func ObserveSendAnyway(ctx context.Context, err error) {
+	For(ctx).observeSendAnyway(err, confirmSent)
 }
 
 // ObserveSendAnywayLater records a Send anyway that named a moment, which
 // schedules the message rather than sending it.
-func ObserveSendAnywayLater(err error) {
-	shared.observeSendAnyway(err, confirmScheduled)
+func ObserveSendAnywayLater(ctx context.Context, err error) {
+	For(ctx).observeSendAnyway(err, confirmScheduled)
 }
 
-func (c *collector) observeSendAnyway(err error, done string) {
+func (c *Collector) observeSendAnyway(err error, done string) {
 	result, counted := confirmationOf(err, done)
 	if !counted {
 		return
@@ -221,5 +242,5 @@ func humanAtTheKeyboard(ctx context.Context) bool {
 	return ok && actor.Type == principal.PrincipalHuman
 }
 
-// WriteProcessMetrics renders this process's send families.
-func WriteProcessMetrics(w io.Writer) { shared.writePrometheus(w) }
+// WriteMetrics renders the send families c holds.
+func (c *Collector) WriteMetrics(w io.Writer) { c.writePrometheus(w) }

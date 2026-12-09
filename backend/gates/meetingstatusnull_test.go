@@ -73,12 +73,12 @@ func TestAMeetingWithNoStatusIsNotDroppedFromAPositiveTest(t *testing.T) {
 			strings.HasSuffix(path, "_test.go") || strings.Contains(path, "/contracts/") {
 			return err
 		}
-		raw, readErr := gatekit.ReadFile(path) // #nosec G304 -- a *.go path from walking the trusted tree
+		raw, readErr := gatekit.ReadText(path) // #nosec G304 -- a *.go path from walking the trusted tree
 		if readErr != nil {
 			return readErr
 		}
 		scanned++
-		for _, line := range strictMeetingLines(string(raw)) {
+		for _, line := range strictMeetingLines(raw) {
 			finding := path + ": " + line
 			if meetingStatusReadersAdmitted.Waived(t, finding) {
 				continue

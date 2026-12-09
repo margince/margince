@@ -15,9 +15,17 @@ import {
   settledAnswer,
 } from "./connectors.addchannel.model";
 import { StepActions, type StepNav } from "./connectors.addchannel.parts";
-import { polledRecently } from "./connectors.businesshealth";
-import { botStopReason, notPolledReason } from "./connectors.telegram";
-import { useTelegramSetupCheck } from "./connectors.telegramsetup";
+import { useFirstPollRefetch } from "./connectors.addchannel.telegram";
+import {
+  awaitingFirstPoll,
+  notPolledReason,
+  polledRecently,
+} from "./connectors.businesshealth";
+import { botStopReason } from "./connectors.telegram";
+import {
+  useCheckAgain,
+  useTelegramSetupCheck,
+} from "./connectors.telegramsetup";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
 type Team = components["schemas"]["Team"];
@@ -45,6 +53,7 @@ export function AccountReadiness(props: BeforeProps) {
 
 function BeforeWithBot(props: BeforeProps & { bot: ChannelConnection }) {
   const check = useTelegramSetupCheck(props.bot.id);
+  useFirstPollRefetch(props.bot);
   return <BeforeYouStart {...props} check={check} />;
 }
 
@@ -159,7 +168,12 @@ function BotStep({
         title={
           webhook
             ? t("connectors.telegramSetup.webhookSet")
-            : t("addChannel.account.botStopped", { username: bot.channelLabel })
+            : t(
+                awaitingFirstPoll(bot)
+                  ? "addChannel.account.botFirstPoll"
+                  : "addChannel.account.botStopped",
+                { username: bot.channelLabel },
+              )
         }
         caption={
           webhook
@@ -198,13 +212,9 @@ function BotStep({
 
 function CheckAgain({ check }: Readonly<{ check: SetupCheck }>) {
   const t = useT();
+  const checkAgain = useCheckAgain(check);
   return (
-    <Button
-      pending={check.isFetching}
-      onClick={() => {
-        void check.refetch();
-      }}
-    >
+    <Button pending={check.isFetching} onClick={checkAgain}>
       {t("connectors.telegramSetup.checkAgain")}
     </Button>
   );

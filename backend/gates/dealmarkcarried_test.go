@@ -36,11 +36,11 @@ func TestEveryCopyOfAnActivityLinkCarriesTheDealMark(t *testing.T) {
 			strings.HasSuffix(rel, "_test.go") || strings.HasSuffix(rel, "_gen.go") {
 			return err
 		}
-		body, err := gatekit.ReadFile(rel) // #nosec G304 -- a *.go file from walking the trusted backend tree
+		body, err := gatekit.ReadText(rel) // #nosec G304 -- a *.go file from walking the trusted backend tree
 		if err != nil {
 			return err
 		}
-		src := string(body)
+		src := body
 		for _, at := range linkInsertRe.FindAllStringIndex(src, -1) {
 			inserts++
 			statement := src[at[0]:]
