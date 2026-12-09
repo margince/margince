@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/margince/margince/backend/internal/compose/historyfile"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/webforms"
@@ -37,11 +38,9 @@ import (
 // the contract, so a new upload route cannot be added without appearing here.
 func uploadCeilings(limits UploadLimits) map[string]int64 {
 	return map[string]int64{
-		"/v1/attachments":     limits.Attachment, // uploadAttachment
-		"/v1/imports/sources": limits.CSVImport,  // uploadImportSource
-		// A mailbox export is gigabytes, far past any operator dial for a spreadsheet,
-		// so its cap is the import's own. The upload streams to disk.
-		"/v1/connectors/{provider}/backfill/file": historyFileCeiling,    // uploadConnectorHistoryFile
+		"/v1/attachments":                         limits.Attachment,     // uploadAttachment
+		"/v1/imports/sources":                     limits.CSVImport,      // uploadImportSource
+		"/v1/connectors/{provider}/backfill/file": historyfile.Ceiling,   // uploadConnectorHistoryFile
 		"/v1/me/linkedin-connections":             limits.LinkedInImport, // importLinkedInConnections
 		// A .vcf is a text file of a few hundred bytes per card, so it rides
 		// the CSV import's ceiling rather than earning an operator dial of its

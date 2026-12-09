@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package historyfile
 
 import (
 	"context"
@@ -100,14 +100,14 @@ type cachedFile struct {
 type fileCache struct {
 	mu      sync.Mutex
 	entries map[string]*cachedFile
-	max     int
+	limit   int
 	// open reads a copied file's structure; a seam so the copy logic is testable
 	// without a data file.
 	open func(io.ReaderAt, int64) (pstReader, error)
 }
 
-func newFileCache(max int) *fileCache {
-	return &fileCache{entries: map[string]*cachedFile{}, max: max, open: func(r io.ReaderAt, size int64) (pstReader, error) {
+func newFileCache(limit int) *fileCache {
+	return &fileCache{entries: map[string]*cachedFile{}, limit: limit, open: func(r io.ReaderAt, size int64) (pstReader, error) {
 		rd, err := pstfile.Open(r, size, pstfile.Limits{})
 		return pstReader{rd}, translatePST(err)
 	}}
@@ -155,7 +155,7 @@ func (c *fileCache) release(key string, e *cachedFile) {
 	if e.users > 0 {
 		return
 	}
-	if e.err != nil || e.stale || len(c.entries) > c.max {
+	if e.err != nil || e.stale || len(c.entries) > c.limit {
 		if c.entries[key] == e {
 			delete(c.entries, key)
 		}
@@ -167,7 +167,7 @@ func (c *fileCache) release(key string, e *cachedFile) {
 // goes when its last page lets go.
 func (c *fileCache) evictLocked(keep string) {
 	for k, e := range c.entries {
-		if len(c.entries) <= c.max {
+		if len(c.entries) <= c.limit {
 			return
 		}
 		if k == keep {
@@ -218,17 +218,17 @@ func openCached(ctx context.Context, blobs blobstore.Store, key string, into *ca
 	return nil
 }
 
-// newHistoryFilePager is the registry's reader of file runs. The owner address
+// NewPager is the registry's reader of file runs. The owner address
 // comes from the run's own credential bundle, never from the file. The mail is
 // attributed to the mailbox that started the import.
-func newHistoryFilePager(blobs blobstore.Store) capture.FilePager {
+func NewPager(blobs blobstore.Store) capture.FilePager {
 	cache := newFileCache(2)
 	return func(ctx context.Context, auth connector.Auth, raw json.RawMessage, after time.Time, token string, sink connector.Sink) (connector.BackfillPageResult, error) {
 		var src pstimport.Source
 		if err := json.Unmarshal(raw, &src); err != nil {
 			return connector.BackfillPageResult{}, fmt.Errorf("unreadable file import source: %w", err)
 		}
-		st, err := graphconn.Read(historyFileMailbox, auth)
+		st, err := graphconn.Read(Mailbox, auth)
 		if err != nil {
 			return connector.BackfillPageResult{}, err
 		}
@@ -242,6 +242,6 @@ func newHistoryFilePager(blobs blobstore.Store) capture.FilePager {
 			return connector.BackfillPageResult{}, err
 		}
 		return pstimport.Page(ctx, file.reader, pstimport.Plan(all, src.Folders),
-			pstimport.Mailbox{Provider: historyFileMailbox, Owner: st.Owner, After: after}, token, sink)
+			pstimport.Mailbox{Provider: Mailbox, Owner: st.Owner, After: after}, token, sink)
 	}
 }

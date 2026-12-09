@@ -64,8 +64,10 @@ func buildPST(top *wfolder, o wopts) []byte {
 	return w.finish()
 }
 
-var hierCols = []wcol{{propDisplayName, ptUnicode, 4}}
-var contentsCols = []wcol{{propSubject, ptUnicode, 4}, {propDeliveryTime, ptTime, 8}}
+var (
+	hierCols     = []wcol{{propDisplayName, ptUnicode, 4}}
+	contentsCols = []wcol{{propSubject, ptUnicode, 4}, {propDeliveryTime, ptTime, 8}}
+)
 
 // folderTables writes the hierarchy and contents tables of one folder.
 func (w *pstWriter) folderTables(folder uint32, kids, msgs []uint32, parent uint32) {

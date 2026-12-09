@@ -26,11 +26,11 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/backfillwire"
 	"github.com/margince/margince/backend/internal/compose/costestimate"
+	"github.com/margince/margince/backend/internal/compose/historyfile"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
-	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -57,8 +57,7 @@ type backfillHandlers struct {
 	estimator       backfillEstimator // the ADR-0068 cost pre-flight; nil ⇒ preview is message-count-only
 	sharedEstimator backfillEstimator // as estimator, reading a shared mailbox's yields; nil ⇒ shared preview is message-count-only
 	log             *slog.Logger
-	// blob keeps uploaded data files; nil where the role stores no objects.
-	blob blobstore.Store
+	historyfile.Handler
 }
 
 // WithCaptureBackfill wires the backfill ops over the connect registry and
@@ -71,12 +70,12 @@ func WithCaptureBackfill(inserter *jobs.Runner) Option {
 		if s.connectorHandlers.registry == nil || inserter == nil || s.backfillHandlers.registry != nil {
 			return
 		}
-		s.backfillHandlers = backfillHandlers{
-			registry: s.connectorHandlers.registry,
-			inserter: inserter,
-			log:      s.log,
-			blob:     s.blob,
+		h := backfillHandlers{registry: s.connectorHandlers.registry, inserter: inserter, log: s.log}
+		h.Handler = historyfile.Handler{
+			Registry: h.registry, Blob: s.blob, Log: h.log,
+			Wired: h.backfillWired, Caller: h.caller, Schedule: h.scheduled, Fail: h.writeBackfillError, Status: h.statusPayload,
 		}
+		s.backfillHandlers = h
 		s.importer = s.importOnConnect()
 	}
 }
@@ -440,6 +439,12 @@ func (h backfillHandlers) writeBackfillError(w http.ResponseWriter, r *http.Requ
 		httperr.Write(w, r, &httperr.DetailedError{
 			Status: http.StatusUnprocessableEntity, Code: codeWindowInvalid,
 			Detail: "The window must be one of " + windowOffer + ".",
+		})
+	case errors.Is(err, errBackfillEnqueue):
+		h.log.ErrorContext(r.Context(), "backfill: enqueue", "err", err)
+		httperr.Write(w, r, &httperr.DetailedError{
+			Status: http.StatusInternalServerError, Code: "backfill_enqueue_failed",
+			Detail: "The import could not be scheduled, so nothing was started. Try again.",
 		})
 	case errors.Is(err, capture.ErrBackfillRunning):
 		httperr.Write(w, r, &httperr.DetailedError{

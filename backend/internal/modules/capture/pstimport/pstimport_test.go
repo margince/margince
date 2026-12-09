@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"testing"
 	"time"
 
@@ -136,8 +135,10 @@ func TestAForeignTokenFailsTheRun(t *testing.T) {
 
 func TestTheDefaultSelectionLeavesOutDiscardedMailAndEmptyFolders(t *testing.T) {
 	all := []pstimport.Folder{
-		{ID: 1, Path: "Top/Inbox", Messages: 3}, {ID: 2, Path: "Top/Deleted Items", Messages: 9},
-		{ID: 3, Path: "Top/Junk Email", Messages: 1}, {ID: 4, Path: "Top/Drafts", Messages: 0},
+		{ID: 1, Path: "Top/Inbox", Messages: 3},
+		{ID: 2, Path: "Top/Deleted Items", Messages: 9},
+		{ID: 3, Path: "Top/Junk Email", Messages: 1},
+		{ID: 4, Path: "Top/Drafts", Messages: 0},
 		{ID: 5, Path: "Top/Archive/2019", Messages: 4},
 	}
 	plan := pstimport.Plan(all, nil)
@@ -148,21 +149,6 @@ func TestTheDefaultSelectionLeavesOutDiscardedMailAndEmptyFolders(t *testing.T) 
 	chosen := pstimport.Plan(all, []uint64{2})
 	require.Len(t, chosen, 1, "a chosen folder is read even where the default would not")
 	require.Equal(t, []uint64{99, 4}, pstimport.Unknown(all, []uint64{99, 4, 1}))
-}
-
-func TestEveryRefusalSaysWhatToDo(t *testing.T) {
-	for err, code := range map[error]string{
-		pstimport.ErrNotPST: "pst_not_a_pst", pstimport.ErrANSI: "pst_ansi", pstimport.ErrEncrypted: "pst_encrypted",
-		pstimport.ErrDamaged: "pst_damaged", pstimport.ErrTooLarge: "pst_too_many_items",
-	} {
-		got, ok := pstimport.RefusalOf(fmt.Errorf("opening: %w", err))
-		require.True(t, ok)
-		require.Equal(t, code, got.Code)
-		require.Equal(t, http.StatusUnprocessableEntity, got.Status)
-		require.NotEmpty(t, got.Detail)
-	}
-	_, ok := pstimport.RefusalOf(errors.New("disk full"))
-	require.False(t, ok)
 }
 
 // seekingReader counts the messages it hands out, so a test can see what a

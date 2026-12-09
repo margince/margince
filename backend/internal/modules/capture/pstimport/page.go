@@ -124,6 +124,8 @@ func capture(ctx context.Context, m Message, mb Mailbox, sink connector.Sink) (b
 		return false, nil
 	}
 	rec := msg.AttestSentByOwner(sentFolder(m.FolderPath)).ToRecord(mb.Provider, m.MIME)
+	// The file has no provider folder ids, so a rule naming a folder matches its path.
+	rec.Containers = []string{connector.Container(mb.Provider, m.FolderPath)}
 	rec.ProviderReceivedAt = m.ReceivedAt
 	if _, err := sink.Upsert(ctx, rec); err != nil {
 		if errors.Is(err, connector.ErrSkip) {

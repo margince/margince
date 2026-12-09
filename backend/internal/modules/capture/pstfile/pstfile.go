@@ -17,7 +17,7 @@ import (
 	"io"
 )
 
-// Refusals a caller can show to the person who uploaded the file. Each is
+// Refusals a caller can show to the contact who uploaded the file. Each is
 // wrapped with detail, so test with errors.Is.
 var (
 	ErrNotPST    = errors.New("pstfile: not an Outlook data file")

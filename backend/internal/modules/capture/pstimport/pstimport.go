@@ -49,10 +49,10 @@ type Source struct {
 }
 
 // notMail names the folders a default import leaves out: mail the owner threw
-// away. The preview shows each folder, so a person can still pick them.
+// away. The preview shows each folder, so a contact can still pick them.
 var notMail = []string{"deleted items", "junk email", "junk e-mail"}
 
-// DefaultSelected says whether a folder is read when the person picked none.
+// DefaultSelected says whether a folder is read when the contact picked none.
 func DefaultSelected(f Folder) bool {
 	return f.Messages > 0 && !slices.Contains(notMail, strings.ToLower(lastSegment(f.Path)))
 }

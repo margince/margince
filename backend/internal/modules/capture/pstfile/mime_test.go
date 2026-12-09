@@ -18,15 +18,18 @@ func TestHeaderBlockFallsBackToSynthesis(t *testing.T) {
 	}{
 		"broken date is replaced": {
 			"From: a@example.test\r\nDate: sometime in 2001\r\nX-Keep: 1\r\n\r\n",
-			[]string{"X-Keep: 1", "Date: Mon, 06 May 2024 07:08:09 +0000"}, []string{"2001"},
+			[]string{"X-Keep: 1", "Date: Mon, 06 May 2024 07:08:09 +0000"},
+			[]string{"2001"},
 		},
 		"no colon is not a header block": {
 			"this is not a header block\r\n",
-			[]string{"From: \"Ann\" <ann@example.test>", "Date: Mon, 06 May 2024 07:08:09 +0000"}, []string{"not a header"},
+			[]string{"From: \"Ann\" <ann@example.test>", "Date: Mon, 06 May 2024 07:08:09 +0000"},
+			[]string{"not a header"},
 		},
 		"folded header stays whole": {
 			"From: a@example.test\r\nReceived: from x\r\n by y\r\nContent-Type: text/plain\r\n\r\n",
-			[]string{"Received: from x\r\n by y"}, []string{"Content-Type"},
+			[]string{"Received: from x\r\n by y"},
+			[]string{"Content-Type"},
 		},
 	}
 	for name, c := range cases {

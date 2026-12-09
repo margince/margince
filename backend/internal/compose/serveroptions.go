@@ -185,9 +185,7 @@ func WithBlobstore(store blobstore.Store) Option {
 		// field is the embedded importHandlers'; Server's own `blob` above is
 		// the readiness probe's copy.
 		s.blobs = store
-		// The history-file import keeps its upload in the same store. The field is
-		// set here and in WithCaptureBackfill, so neither option order loses it.
-		s.backfillHandlers.blob = store
+		s.backfillHandlers.Blob = store
 		// Same two-way wiring for the onboarding confirmation, which collects
 		// the mark its anchor declined to adopt (WithDeepRead reads s.blob).
 		if s.siteReadHandlers.engine != nil {

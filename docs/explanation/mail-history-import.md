@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/capture/backfill.go backend/internal/modules/capture/backfillpager.go backend/internal/modules/capture/backfillcheckpoint.go backend/internal/modules/capture/backfillyields.go backend/internal/modules/capture/gmail/backfill.go backend/internal/modules/capture/graph/backfill.go backend/internal/compose/costestimate backend/internal/compose/backfilltransport.go frontend/src/features/capture/backfill.tsx backend/internal/modules/capture/mailcoverage.go backend/internal/modules/capture/syncstate.go backend/internal/modules/capture/syncsnapshot.go backend/internal/modules/capture/registry.go backend/internal/modules/capture/registry_connections.go backend/internal/compose/mailcapturecoverageseam.go backend/internal/compose/mailcoverage/coverage.go backend/internal/modules/capture/backfillaccount.go backend/internal/modules/capture/backfillresume.go backend/internal/modules/capture/internalmailhistorystart.go backend/internal/modules/capture/registry_grant.go backend/internal/modules/capture/backfillrecovery.go backend/internal/modules/capture/syncanchor.go backend/internal/compose/capturesettings.go backend/internal/shared/ports/connector/backfilltuning.go backend/internal/modules/capture/backfillfile.go backend/internal/modules/capture/pstimport/pstimport.go backend/internal/compose/historyfile.go backend/internal/compose/historyfilepager.go -->
+<!-- describes: backend/internal/modules/capture/backfill.go backend/internal/modules/capture/backfillpager.go backend/internal/modules/capture/backfillcheckpoint.go backend/internal/modules/capture/backfillyields.go backend/internal/modules/capture/gmail/backfill.go backend/internal/modules/capture/graph/backfill.go backend/internal/compose/costestimate backend/internal/compose/backfilltransport.go frontend/src/features/capture/backfill.tsx backend/internal/modules/capture/mailcoverage.go backend/internal/modules/capture/syncstate.go backend/internal/modules/capture/syncsnapshot.go backend/internal/modules/capture/registry.go backend/internal/modules/capture/registry_connections.go backend/internal/compose/mailcapturecoverageseam.go backend/internal/compose/mailcoverage/coverage.go backend/internal/modules/capture/backfillaccount.go backend/internal/modules/capture/backfillresume.go backend/internal/modules/capture/internalmailhistorystart.go backend/internal/modules/capture/registry_grant.go backend/internal/modules/capture/backfillrecovery.go backend/internal/modules/capture/syncanchor.go backend/internal/compose/capturesettings.go backend/internal/shared/ports/connector/backfilltuning.go backend/internal/modules/capture/backfillfile.go backend/internal/modules/capture/pstimport/pstimport.go backend/internal/compose/historyfile/handler.go backend/internal/compose/historyfile/pager.go -->
 # Mail history import: the capped scan back in time and its cost
 
 Connecting a mailbox starts *standing sync*: from then on, new mail comes in. A new connection is also
@@ -235,27 +235,13 @@ total.
 
 ## A stored file instead of a provider
 
-A mailbox whose history is only reachable as an Outlook data file (`.pst`) is imported through the
-same engine. Two operations feed it: `uploadConnectorHistoryFile` reads the file and previews its
-folders, and `startConnectorHistoryFile` opens the run. Status and cancel are the history run's own.
+A mailbox whose history exists only as an Outlook data file (`.pst`) goes through the same engine. Two operations feed it. `uploadConnectorHistoryFile` reads the file and previews its folders. `startConnectorHistoryFile` opens the run. Status and cancel are the history run's own.
 
-- **Upload.** The file is read before it is kept, so a refusal (not a data file, ANSI, encrypted,
-  damaged, too many items, over 2 GiB) stores nothing. The file and a small index of its folders go
-  under one prefix per member. An upload clears the member's previous file and is refused while a run
-  is live, because that run may be reading it.
-- **The run** is a `capture_backfill` row with a `source` (file key and chosen folders) instead of a
-  window. It has no window, so it never moves the widest window the owner chose, and it never settles
-  the connection's unread period. The live-run index still allows one run per connection.
-- **Paging.** The page token is the folder's place in the plan and how many of its messages are
-  read, `folder.message`. The plan is the chosen folders ordered by path then id. The reader walks a
-  folder in order and cannot seek, so a page re-reads the messages of its folder before its place.
-  That cost grows with the folder and not with the file.
-- **Capture.** Each message goes through `mailmap` and the same Sink as every provider import, as
-  the Outlook connection: dedupe by message id, exclusions, the internal-only gate and audit apply
-  unchanged. The Sent Items folder attests the owner as sender. A folder exclusion written against an
-  Outlook folder id does not match a folder of a file, because the file has no such id.
-- **Where the bytes live.** The worker copies the stored file to its temp directory once and reads
-  it from there. A worker killed mid-page leaves that copy to the host's temp cleaning.
+- **Upload.** The file is read before it is kept, so a refused file stores nothing. It is refused if it is not a data file, is locked or broken, or is in the old format. It is also refused with too many items or over 2 GiB. The file and a small index of its folders go under one prefix for each member. An upload clears the last file of that member, and is refused while a run is live.
+- **The run** is a `capture_backfill` row with a `source` (file key and chosen folders) in place of a window. With no window, it never moves the widest window the owner chose. It never settles the unread time of the connection. The live-run index still allows one run for each connection. It reaches back no further than the widest window this installation offers.
+- **Paging.** The page token is the place in the plan and how many messages of that folder are read, written `folder.message`. The plan is the chosen folders, ordered by path and then id. A reader that can go to a message does so. One that cannot reads past the earlier messages of the folder.
+- **Capture.** Each message goes through `mailmap` and the same Sink as every provider import. The check for a message seen twice, the rules for left-out mail, the internal-only gate and audit apply as before. The Sent Items folder marks the owner as the sender. A folder rule written for an Outlook folder id cannot match a folder of a file, because the file has no such id. The folder path is used in its place.
+- **Where the bytes live.** The worker copies the stored file to a local directory once, and reads it from there. One copy serves every page, and it is removed when the last page is done. A worker that stops half way leaves its copy for the host to clean.
 
 ## Known limits
 
@@ -278,7 +264,7 @@ folders, and `startConnectorHistoryFile` opens the run. Status and cancel are th
 | the count and page fetch at the provider end | `internal/modules/capture/gmail/backfill.go`, `.../graph/backfill.go` |
 | the cost estimate code | `internal/compose/costestimate/` |
 | HTTP surface | `internal/compose/backfilltransport.go` |
-| a stored data file as the source | `internal/modules/capture/backfillfile.go`, `.../pstimport/`, `internal/compose/historyfile.go`, `.../historyfilepager.go` |
+| a stored data file as the source | `internal/modules/capture/backfillfile.go`, `.../pstimport/`, `internal/compose/historyfile/` |
 | the consent screen | `frontend/src/features/capture/backfill.tsx` |
 
 ## Where to go next

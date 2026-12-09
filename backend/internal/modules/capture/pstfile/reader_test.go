@@ -38,17 +38,26 @@ func fixtureTree() *wfolder {
 	return &wfolder{name: "Top of Personal Folders", kids: []*wfolder{
 		{name: "Inbox", class: "IPF.Note", msgs: []*wmsg{
 			{subject: "Quarterly plan", id: "<plan-1@example.test>", plain: "Plan text", html: "<p>Plan html</p>", transport: headers, delivered: t0},
-			{subject: "\x01\x01Grüße", plain: "Hallo\nWelt", sender: "Ann", senderEmail: "ann@example.test", delivered: t0.Add(time.Hour),
+			{
+				subject: "\x01\x01Grüße", plain: "Hallo\nWelt", sender: "Ann", senderEmail: "ann@example.test", delivered: t0.Add(time.Hour),
 				submitted: t0.Add(30 * time.Minute), rcpts: []wrcpt{
-					{"Bob", "bob@example.test", "", 1}, {"Dora", "", "/O=EX/CN=DORA", 1},
-					{"Carl", "carl@example.test", "", 2}, {"Eve", "eve@example.test", "", 3}}},
+					{"Bob", "bob@example.test", "", 1},
+					{"Dora", "", "/O=EX/CN=DORA", 1},
+					{"Carl", "carl@example.test", "", 2},
+					{"Eve", "eve@example.test", "", 3},
+				},
+			},
 			{subject: "Quarterly plan again", id: "<plan-1@example.test>", html: "<b>dup</b>", delivered: t0.Add(2 * time.Hour)},
 		}, kids: []*wfolder{{name: "Customers", msgs: []*wmsg{
-			{subject: "Invoice", id: "<inv-1@example.test>", plain: "see attached", html: "<i>see attached</i>", delivered: t0.Add(3 * time.Hour),
-				atts: []watt{{"report.pdf", "application/pdf", 1, pdfData}, {"fwd.msg", "", 5, nil}}},
+			{
+				subject: "Invoice", id: "<inv-1@example.test>", plain: "see attached", html: "<i>see attached</i>", delivered: t0.Add(3 * time.Hour),
+				atts: []watt{{"report.pdf", "application/pdf", 1, pdfData}, {"fwd.msg", "", 5, nil}},
+			},
 		}}}},
-		{name: "Calendar", class: "IPF.Appointment", msgs: []*wmsg{{subject: "Meeting", plain: "x"}},
-			kids: []*wfolder{{name: "Holidays", msgs: []*wmsg{{subject: "Day off", plain: "y"}}}}},
+		{
+			name: "Calendar", class: "IPF.Appointment", msgs: []*wmsg{{subject: "Meeting", plain: "x"}},
+			kids: []*wfolder{{name: "Holidays", msgs: []*wmsg{{subject: "Day off", plain: "y"}}}},
+		},
 		{name: "Archive", msgs: []*wmsg{{subject: "caf\xe9", plain: "cr\xe8me", latin1: true, delivered: t0}}},
 	}}
 }
