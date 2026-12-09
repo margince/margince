@@ -84,7 +84,7 @@ function RemoveModal({
       const result = await api.DELETE("/me/mfa", {
         body: { code: removal.code },
       });
-      const refusal = codeRefusalOf(result.response.status);
+      const refusal = codeRefusalOf(result.response.status, result.error);
       if (refusal === null) unwrap(result, t);
       return refusal;
     },

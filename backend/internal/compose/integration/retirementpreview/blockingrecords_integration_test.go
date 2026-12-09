@@ -8,14 +8,18 @@
 package retirementpreview
 
 import (
+	"context"
 	"net/http"
 	"reflect"
 	"slices"
 	"strconv"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/database"
 )
 
 type anyMap = map[string]any
@@ -201,5 +205,27 @@ func TestTheRetirementPreviewNamesOnlyWhatTheReaderMayOpen(t *testing.T) {
 	}
 	if !slices.Contains(got.Blockers, "deal_rooms") {
 		t.Errorf("blockers = %v, still want deal_rooms", got.Blockers)
+	}
+}
+
+// A webhook's address can be the receiver's credential, so the preview names
+// the subscription by origin and never by path, query or user info. The
+// password in the user info may itself hold an @.
+func TestTheRetirementPreviewNamesAWebhookByItsOriginOnly(t *testing.T) {
+	t.Parallel()
+	s := setupLeaver(t)
+	err := database.WithInfraTx(context.Background(), s.admin.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(context.Background(), `
+			INSERT INTO webhook_subscription (owner_id, target_url, event_types, signing_secret_ref)
+			VALUES ($1, 'https://user:stands-in@for-a-password@hooks.example.com/services/stands-in-for-a-token?key=stands-in-for-a-key', ARRAY['deal.created'], 'sealed')`,
+			s.leaverID)
+		return err
+	})
+	if err != nil {
+		t.Fatalf("seeding the webhook: %v", err)
+	}
+	got := s.preview(t)
+	if hooks := got.of("webhooks"); hooks.Total != 1 || !slices.Equal(got.names("webhooks"), []string{"https://hooks.example.com"}) {
+		t.Fatalf("webhooks = %+v, want one named by its origin", hooks)
 	}
 }

@@ -20587,7 +20587,7 @@
       "state": "security",
       "web_app": "direct",
       "rep_passes": true,
-      "decided_by": "grant_checks"
+      "decided_by": "declared"
     },
     {
       "method": "POST",
@@ -20644,7 +20644,7 @@
       "area": "webhooks",
       "state": "security",
       "rep_passes": true,
-      "decided_by": "grant_checks"
+      "decided_by": "declared"
     },
     {
       "method": "PATCH",
@@ -20673,7 +20673,7 @@
       "state": "security",
       "web_app": "direct",
       "rep_passes": true,
-      "decided_by": "grant_checks"
+      "decided_by": "declared"
     },
     {
       "method": "POST",

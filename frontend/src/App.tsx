@@ -18,6 +18,7 @@ import { AskFromAddress } from "./app/askfromaddress";
 import { ReleaseSkewScreen } from "./app/authscreens";
 import { isPublicBookingId } from "./app/bookingroute";
 import { AuthSplash } from "./app/bootsplash";
+import { ChannelReplyHost } from "./app/channelreplyhost";
 import { lockScreen, useProbeAnswer } from "./app/confinement";
 import { DateFormatsProvider } from "./app/dateformats";
 import { isEmbedded, SignInScreen, unservedEmbedAddress } from "./app/embedded";
@@ -415,26 +416,28 @@ function AuthedApp({
           {/* An address pressed on any screen writes from here: the composer is
           the product's, not the reader's mail client's. */}
           <WriteToHost>
-            <CallLogHost>
-              <SourceHost>
-                <ApprovalHost>
-                  {/* Sign out in the shell's account menu asks the page's guard. */}
-                  <UnsavedExits>
-                    <ScreenFrame
-                      embedded={embedded}
-                      hold={hold}
-                      onOpenSearch={(seed) => palette.show("all", seed)}
-                    >
-                      <ScreenView
-                        screen={route.screen}
-                        id={route.id}
-                        id2={route.id2}
-                      />
-                    </ScreenFrame>
-                  </UnsavedExits>
-                </ApprovalHost>
-              </SourceHost>
-            </CallLogHost>
+            <ChannelReplyHost>
+              <CallLogHost>
+                <SourceHost>
+                  <ApprovalHost>
+                    {/* Sign out in the shell's account menu asks the page's guard. */}
+                    <UnsavedExits>
+                      <ScreenFrame
+                        embedded={embedded}
+                        hold={hold}
+                        onOpenSearch={(seed) => palette.show("all", seed)}
+                      >
+                        <ScreenView
+                          screen={route.screen}
+                          id={route.id}
+                          id2={route.id2}
+                        />
+                      </ScreenFrame>
+                    </UnsavedExits>
+                  </ApprovalHost>
+                </SourceHost>
+              </CallLogHost>
+            </ChannelReplyHost>
           </WriteToHost>
           <CoreOverlays embedded={embedded} palette={palette} />
         </ViewerZoneProvider>

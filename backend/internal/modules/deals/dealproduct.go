@@ -276,12 +276,21 @@ func (s *Store) ListDealProducts(ctx context.Context, dealID ids.DealID) ([]crmc
 			return err
 		}
 		readable, err := dealAmountReadable(ctx, tx, dealID)
-		if err != nil || readable {
+		if err != nil {
+			return err
+		}
+		currencyReadable, err := dealCurrencyReadable(ctx, tx, dealID)
+		if err != nil {
 			return err
 		}
 		// The allocations add up to the deal's amount, so its mask withholds them.
 		for i := range out {
-			out[i].AmountMinor, out[i].KnownAmountMinor, out[i].Currency = nil, nil, nil
+			if !readable {
+				out[i].AmountMinor, out[i].KnownAmountMinor = nil, nil
+			}
+			if !currencyReadable {
+				out[i].Currency = nil
+			}
 		}
 		return nil
 	})

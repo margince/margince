@@ -111,7 +111,7 @@ func (a *ChatAsker) ask(ctx context.Context, batch ClarifyBatch) error {
 		a.Log.InfoContext(ctx, "capture: a batch of forwards is past the provider's reply window and stays held")
 		return nil
 	}
-	if err := connector.AllowChannelSend(connector.PurposeClarification, batch.Provider, batch.ThreadKey, verified); err != nil {
+	if err := connector.AllowChannelSend(connector.PurposeClarification, batch.Provider, batch.ThreadKey, connector.SendStanding{RecipientIsVerifiedMember: verified}); err != nil {
 		return nil //nolint:nilerr // a refused conversation is left unasked, not retried
 	}
 	var claimed bool
@@ -215,7 +215,7 @@ func (a *ChatAsker) sendFollowUp(ctx context.Context, f *followUp) error {
 	if err != nil || !verified {
 		return err
 	}
-	if err := connector.AllowChannelSend(connector.PurposeClarification, f.provider, f.thread, verified); err != nil {
+	if err := connector.AllowChannelSend(connector.PurposeClarification, f.provider, f.thread, connector.SendStanding{RecipientIsVerifiedMember: verified}); err != nil {
 		return nil //nolint:nilerr // a refused conversation is left unasked, not retried
 	}
 	var claimed int64

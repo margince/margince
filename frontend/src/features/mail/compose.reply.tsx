@@ -11,6 +11,7 @@ import { rowAnswer } from "./rowanswer";
 
 type Activity = components["schemas"]["Activity"];
 type EmailTarget = components["schemas"]["ActivityEmailTarget"];
+type BusinessReply = components["schemas"]["ActivityBusinessReply"];
 
 type ReplyActionProps = Readonly<{
   activityId: string;
@@ -48,12 +49,19 @@ type ReplyActionProps = Readonly<{
    * stand where the reply would, and `onSent` hears an answer.
    */
   invitation?: components["schemas"]["EmailCalendarInvitation"];
+  /**
+   * The row answers a linked business account's chat (`business_reply`). The
+   * reply goes to its `anchor_id` as the account, and a refusal draws Reply
+   * disabled with its reason rather than hiding it.
+   */
+  businessReply?: BusinessReply;
 }>;
 
 // An invitation asks for an RSVP, so its answers stand where the reply would,
 // and `onSent` hears an answer. Every reply surface passes through here.
 export function ChannelReplyAction(props: ReplyActionProps) {
-  const { invitation, contentWithheld, activityId, onSent } = props;
+  const { invitation, contentWithheld, activityId, onSent, businessReply } =
+    props;
   if (invitation && !contentWithheld) {
     return (
       <InvitationAnswer
@@ -63,7 +71,38 @@ export function ChannelReplyAction(props: ReplyActionProps) {
       />
     );
   }
-  return <ReplyAction {...props} />;
+  if (businessReply?.refusal !== undefined) {
+    return (
+      <RefusedBusinessReply
+        refusal={businessReply.refusal}
+        contact={props.contact}
+      />
+    );
+  }
+  // A business chat and its reply task are both answered in the chat, on the
+  // message the offer names.
+  const answered = businessReply
+    ? { kind: "message" as const, activityId: businessReply.anchor_id }
+    : {};
+  return <ReplyAction {...props} {...answered} />;
+}
+
+// A business chat Margince may not answer now keeps its Reply, disabled with
+// the reason, for any reader who may write at all.
+function RefusedBusinessReply({
+  refusal,
+  contact,
+}: Readonly<{
+  refusal: NonNullable<BusinessReply["refusal"]>;
+  contact: ReplyActionProps["contact"];
+}>) {
+  const t = useT();
+  if (!useWritingVerbOffered("draft_reply", contact)) return null;
+  return (
+    <Button reason={t(`compose.businessReply.${refusal}`)}>
+      {t("compose.reply")}
+    </Button>
+  );
 }
 
 // The reply affordance for one conversation, shared so two surfaces cannot
@@ -83,6 +122,7 @@ function ReplyAction({
   contentWithheld,
   prepared,
   onSent,
+  businessReply,
 }: ReplyActionProps) {
   const t = useT();
   // `null` until the verb is first pressed; the drawer stays mounted from then
@@ -95,8 +135,10 @@ function ReplyAction({
     open: boolean;
     from: HTMLElement;
   } | null>(null);
+  // A business chat is answered through the account's link, not the bot the
+  // contact's reachability describes.
   const reachable = useChannelReachable(
-    kind === "message",
+    kind === "message" && businessReply === undefined,
     contactId,
     channelProvider,
   );

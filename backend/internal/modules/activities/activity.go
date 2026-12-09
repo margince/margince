@@ -164,9 +164,11 @@ type LogActivityInput struct {
 	Author storekit.SourceAuthorInput
 	// SourceActivityID is the activity this one was derived FROM — the meeting
 	// whose transcript proposed a task. Nil on almost every activity.
-	SourceActivityID  *ids.UUID
-	businessChatLink  *ids.UUID
-	RequestActivityID *ids.UUID
+	SourceActivityID *ids.UUID
+	businessChatLink *ids.UUID
+	// businessChatCustomerKeys name the customer of a business conversation.
+	businessChatCustomerKeys []string
+	RequestActivityID        *ids.UUID
 	// ThreadKey files this activity under a conversation. Empty stores NULL.
 	// It is written at insert time or not at all: the (source_system,
 	// source_id) upsert both capture and this path key on does nothing when

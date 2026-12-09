@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQueryClient } from "@tanstack/react-query";
 import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { type Translator, useLocale, useT } from "../../i18n";
+import { useChannelReply } from "../../lib/channelreply";
 import { useViewerZone } from "../../lib/viewerzone";
 import { sentenceTitled } from "../../lib/worklistcopy";
-import type { WorklistItem } from "./worklist.queries";
+import { type WorklistItem, worklistKey } from "./worklist.queries";
 
 export function businessReplyTitle(item: WorklistItem, t: Translator) {
   const customer = item.subject?.label;
@@ -24,8 +26,12 @@ export function BusinessReplyLine({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const queryClient = useQueryClient();
+  const channelReply = useChannelReply();
   const reply = item.business_reply;
   if (!reply || density === "compact") return null;
+  const customer =
+    item.subject?.type === "contact" ? item.subject.id : undefined;
   const provider = businessProviderName(reply.provider, t);
   const when = formatActivityWhen(reply.received_at, "instant", locale, zone);
   return (
@@ -38,6 +44,21 @@ export function BusinessReplyLine({
         · {when}
       </p>
       {reply.preview && <p>{reply.preview}</p>}
+      {channelReply && reply.reply && customer && (
+        <div>
+          {channelReply({
+            activityId: reply.reply.anchor_id,
+            kind: "message",
+            channelProvider: reply.provider,
+            entityType: "contact",
+            entityId: customer,
+            contactId: customer,
+            businessReply: reply.reply,
+            onSent: () =>
+              void queryClient.invalidateQueries({ queryKey: worklistKey }),
+          })}
+        </div>
+      )}
       {href && (
         <div>
           <a className="link-button" href={href}>
