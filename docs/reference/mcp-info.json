@@ -13113,7 +13113,9 @@
                       "description": "The row's own id within that lane. A string rather than a uuid: most rows carry a record id, but a folded group carries a synthetic key its lane mints, and a uuid-only field would leave those rows unpinnable for a reason no reader could see.",
                       "type": "string",
                       "x-names-record": [
-                        "archiveActivity"
+                        "archiveActivity",
+                        "archiveDeal",
+                        "archiveContact"
                       ]
                     },
                     "source": {
@@ -13149,7 +13151,9 @@
                 "description": "The row's own id within that lane. A string rather than a uuid: most rows carry a record id, but a folded group carries a synthetic key its lane mints, and a uuid-only field would leave those rows unpinnable for a reason no reader could see.",
                 "type": "string",
                 "x-names-record": [
-                  "archiveActivity"
+                  "archiveActivity",
+                  "archiveDeal",
+                  "archiveContact"
                 ]
               },
               "source": {
@@ -13223,7 +13227,9 @@
                       "description": "The row's own id within that lane. A string rather than a uuid: most rows carry a record id, but a folded group carries a synthetic key its lane mints, and a uuid-only field would leave those rows unpinnable for a reason no reader could see.",
                       "type": "string",
                       "x-names-record": [
-                        "archiveActivity"
+                        "archiveActivity",
+                        "archiveDeal",
+                        "archiveContact"
                       ]
                     },
                     "source": {

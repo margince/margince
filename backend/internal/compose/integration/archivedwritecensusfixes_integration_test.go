@@ -11,6 +11,7 @@ package integration
 import (
 	"context"
 	"maps"
+	"net/http"
 	"strings"
 	"time"
 
@@ -41,10 +42,10 @@ var censusRequestFixes = map[string]func(b *requestBuilder, req *censusRequest){
 	"shareCompanyContacts":      toColleague("subject_id"),
 	"createRecordGrant":         toColleague("subject_id"),
 	"createSignal":              signalOnLiveCompany,
-	"pinWorklistRow":            activityRowSource,
-	"unpinWorklistRow":          activityRowSource,
-	"markWorklistRowsDone":      activityRowSource,
-	"reopenWorklistRows":        activityRowSource,
+	"pinWorklistRow":            worklistRowSource,
+	"unpinWorklistRow":          worklistRowSource,
+	"markWorklistRowsDone":      worklistRowSource,
+	"reopenWorklistRows":        worklistRowSource,
 	"executeBulkChange":         bulkVerbOfPlace,
 	"previewBulkChange":         bulkVerbOfPlace,
 	"linkContactEmployer":       withLiveCompany,
@@ -98,6 +99,7 @@ func bulkVerbOfPlace(b *requestBuilder, req *censusRequest) {
 	body := req.fields()
 	if b.kind == "activity" {
 		body["verb"], body["record_type"] = "complete", "worklist_item"
+		openTaskOfCensusState(b, req)
 		return
 	}
 	switch b.place.at {
@@ -132,15 +134,44 @@ func policyOfPathForm(b *requestBuilder, req *censusRequest) {
 	policy["routing"] = AnyMap{"owners": []string{b.me}}
 }
 
-// activityRowSource names a Worklist lane whose rows carry an activity id.
-func activityRowSource(_ *requestBuilder, req *censusRequest) {
+// worklistLanes are the lanes whose rows carry the census record's kind.
+//
+// gatekit:fixture the Worklist lane of each kind of record a row id names
+var worklistLanes = map[string]string{"activity": "customer_waiting", "deal": "deal_at_risk", "contact": "relationship_decay"}
+
+// worklistRowSource names the Worklist lane whose rows carry the census
+// record's kind.
+func worklistRowSource(b *requestBuilder, req *censusRequest) {
 	rows := []any{req.fields()}
 	if listed, ok := req.fields()["rows"].([]any); ok {
 		rows = listed
 	}
 	for _, row := range rows {
 		if fields, ok := row.(map[string]any); ok {
-			fields["source"] = "customer_waiting"
+			fields["source"] = worklistLanes[b.kind]
+		}
+	}
+}
+
+// openTaskOfCensusState puts an open task where a bulk completion names the
+// census activity: only a task takes complete. It is archived when the census
+// record is.
+func openTaskOfCensusState(b *requestBuilder, req *censusRequest) {
+	task := made(b.t, b.e, "/v1/activities", AnyMap{"kind": "task", "subject": "Census task", "source": "manual"})
+	var archived bool
+	if err := b.e.Pool.QueryRow(context.Background(), `SELECT archived_at IS NOT NULL FROM activity WHERE id = $1`, b.archived).Scan(&archived); err != nil {
+		b.t.Fatalf("reading whether the census activity is archived: %v", err)
+	}
+	if archived {
+		mustCall(b.t, b.e, "DELETE", "/v1/activities/"+task.ID, nil, http.StatusOK, nil)
+	}
+	var version int64
+	if err := b.e.Pool.QueryRow(context.Background(), `SELECT version FROM activity WHERE id = $1`, task.ID).Scan(&version); err != nil {
+		b.t.Fatalf("reading the task's version: %v", err)
+	}
+	if items, ok := req.fields()["items"].([]any); ok && len(items) > 0 {
+		if item, ok := items[0].(map[string]any); ok {
+			item["id"], item["version"] = task.ID, version
 		}
 	}
 }

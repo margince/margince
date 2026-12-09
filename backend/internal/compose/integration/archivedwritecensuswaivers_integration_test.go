@@ -157,7 +157,7 @@ var requestsTheCensusCannotBuild = gatekit.Waive(map[string]string{
 	"updateWebForm":                   "it needs a live inquiry policy for the form, and no fixture makes one, so a live automation answers 422",
 	"uploadCorpusDocument":            "it needs the knowledge ingest, which this app does not run, so the write answers 503",
 	"uploadLegalEntityLogo":           "it needs an image, and the census sends a PDF, which answers 415",
-	"markWorklistRowsDone":            "it needs a message waiting for the caller's reply in a Worklist lane, and the activity fixture is a note, so a live row answers 404",
+	"markWorklistRowsDone":            "it needs a row on the reader's Worklist, a waiting message, a deal at risk or a fading relationship, and no fixture puts one there, so a live row answers 404",
 })
 
 // answersAsLiveOnArchived names the census places that answer 2xx on an
@@ -212,6 +212,8 @@ var answersAsLiveOnArchived = gatekit.Waive(map[string]string{
 	"visitList path id → archiveList answers 200":                                                "it records that the caller opened the list, which an archived list still is, and changes nothing on it",
 	"executeBulkChange body items[].id → archiveActivity answers 200":                            "a bulk change answers 200 with each record's outcome: it skips the archived task and writes nothing on it",
 	"previewBulkChange body items[].id → archiveActivity answers 200":                            "a bulk preview answers 200 with each record's outcome and writes nothing",
+	"reopenWorklistRows body rows[].row_id → archiveContact answers 204":                         "undo takes back only the reader's own Done mark, a retraction an archive or a hidden record does not freeze; with no mark it changes nothing",
+	"reopenWorklistRows body rows[].row_id → archiveDeal answers 204":                            "undo takes back only the reader's own Done mark, a retraction an archive or a hidden record does not freeze; with no mark it changes nothing",
 })
 
 // refusedOtherwiseOnArchived names the census places that answer another
@@ -363,6 +365,8 @@ var refusedOtherwiseOnArchived = gatekit.Waive(map[string]string{
 	"updateSignal body evidence[].buyer_contact_id → archiveContact answers 422 validation_error (evidence reference_not_found)":                       "#14519 moves this answer on an archived record to 409 record_archived",
 	"reopenWorklistRows body rows[].row_id → archiveActivity answers 404 not_found":                                                                    "#14519 moves this answer on an archived record to 409 record_archived",
 	"pinWorklistRow body row_id → archiveActivity answers 404 not_found":                                                                               "#14519 moves this answer on an archived record to 409 record_archived",
+	"pinWorklistRow body row_id → archiveContact answers 404 not_found":                                                                                "#14519 moves this answer on an archived record to 409 record_archived",
+	"pinWorklistRow body row_id → archiveDeal answers 404 not_found":                                                                                   "#14519 moves this answer on an archived record to 409 record_archived",
 })
 
 // hiddenRecordAnswers names the census places whose write takes an archived
@@ -374,4 +378,5 @@ var hiddenRecordAnswers = gatekit.Waive(map[string]string{
 	"previewBulkChange body items[].id → archiveCompany answers 200":                                        "a bulk change answers 200 and skips a record the caller may not change",
 	"saveMailDraft body attachment_ids → deleteAttachment answers 200":                                      "the save passes each file through the attachment read gate and leaves out one the caller cannot read, so an autosave keeps its words and stores no such file",
 	"saveWebFormHandling path id → archiveWebForm answers 422 validation_error (If-Match missing_if_match)": "the archived form reads 404 to every caller, so the request carries no If-Match, and the save refuses that before it reads the form",
+	"reopenWorklistRows body rows[].row_id → archiveContact answers 204":                                    "undo takes back only the reader's own Done mark, a retraction an archive or a hidden record does not freeze; with no mark it changes nothing",
 })

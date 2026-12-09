@@ -61,7 +61,7 @@ func (s *Store) PinWorklistRow(ctx context.Context, row WorklistRowRef) error {
 		return err
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		if err := ensurePinnedActivityVisible(ctx, tx, row); err != nil {
+		if err := ensurePinnedRowVisible(ctx, tx, row); err != nil {
 			return err
 		}
 		if row.Source == string(crmcontracts.WorklistItemSourceTask) {
@@ -92,18 +92,35 @@ func (s *Store) PinWorklistRow(ctx context.Context, row WorklistRowRef) error {
 	})
 }
 
-// ensurePinnedActivityVisible asks of a pin on an activity lane the gate Done
-// asks of the same row. An activity the reader cannot see, or one that is
+// recordLanes are the lanes whose row id is a deal or a contact, and the
+// table that row lives in.
+var recordLanes = map[crmcontracts.WorklistItemSource]string{
+	crmcontracts.WorklistItemSourceDealAtRisk:        linkEntityDeal,
+	crmcontracts.WorklistItemSourceRelationshipDecay: linkEntityContact,
+}
+
+// ensurePinnedRowVisible asks of a pin the gate its row's record has. An
+// activity lane asks what Done asks of the same row; a deal or contact lane
+// asks the record's row scope. A row the reader cannot see, or one that is
 // gone, answers as one that does not exist.
-func ensurePinnedActivityVisible(ctx context.Context, tx pgx.Tx, row WorklistRowRef) error {
-	if _, onActivity := doneOnActivity[crmcontracts.WorklistItemSource(row.Source)]; !onActivity {
+func ensurePinnedRowVisible(ctx context.Context, tx pgx.Tx, row WorklistRowRef) error {
+	source := crmcontracts.WorklistItemSource(row.Source)
+	if _, onActivity := doneOnActivity[source]; onActivity {
+		id, err := activityRow(row, "")
+		if err != nil {
+			return err
+		}
+		return auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID)
+	}
+	table, onRecord := recordLanes[source]
+	if !onRecord {
 		return nil
 	}
-	id, err := activityRow(row, "")
+	id, err := ids.Parse(row.RowID)
 	if err != nil {
-		return err
+		return apperrors.ErrNotFound
 	}
-	return auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID)
+	return auth.EnsureVisibleLive(ctx, tx, table, id)
 }
 
 // UnpinWorklistRow gives the row back to the ranking.

@@ -112,7 +112,7 @@ func TestADealInARetiredPipelineIsRefusedAsAMissingPipeline(t *testing.T) {
 	}
 }
 
-func TestAPinOnAnActivityRowGoesThroughTheRowScopeGate(t *testing.T) {
+func TestAPinOnARecordRowGoesThroughTheRowScopeGate(t *testing.T) {
 	t.Parallel()
 	e := archivingApp(t)
 	seat, _ := ownRecordsSeat(t, e)
@@ -136,6 +136,9 @@ func TestAPinOnAnActivityRowGoesThroughTheRowScopeGate(t *testing.T) {
 	own := made(t, seat, "/v1/activities", AnyMap{"kind": "note", "subject": "Own note", "source": "manual"})
 	if status := pin(own.ID); status < 200 || status > 299 {
 		t.Errorf("a pin on the member's own activity → %d, want 2xx", status)
+	}
+	if status := seat.Call(t, "PUT", "/v1/worklist/pins", AnyMap{"source": "relationship_decay", "row_id": hidden.id}, nil, nil); status != http.StatusNotFound {
+		t.Errorf("a pin on a contact the member cannot read → %d, want 404", status)
 	}
 }
 
