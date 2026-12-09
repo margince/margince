@@ -160,7 +160,7 @@ describe("the reply from the provider's app", () => {
     });
     await poll();
     const lines = await within(list).findAllByText(
-      /^Reply received .*, not filed$/,
+      new RegExp(`^${en["addChannel.echo.failed"].replace("{time}", ".*")}$`),
     );
     expect(lines).toHaveLength(1);
     expect(
