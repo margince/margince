@@ -41,14 +41,8 @@ import {
 } from "../worklist/worklist.queries";
 import { ActiveDeals } from "./brief.activedeals";
 import { changedSinceBrief } from "./brief.changed";
-import { DayLine, hasTimedMeetings } from "./brief.dayline";
-import {
-  MeetingBriefDrawer,
-  Quiet,
-  WeeklyPage,
-  WeekStepper,
-  warmWhenIdle,
-} from "./brief.deferred";
+import { DaySchedule } from "./brief.dayschedule";
+import { Quiet, WeeklyPage, WeekStepper, warmWhenIdle } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";
 import { shownReceiptIds } from "./brief.doneforyou.groups";
@@ -79,7 +73,6 @@ import {
   loadWorklistScreen,
   openQueue,
 } from "./brief.queue";
-import { SchedulePanel } from "./brief.schedule";
 import { BriefSuggestions } from "./brief.suggestions";
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
@@ -421,46 +414,15 @@ function FocusDetails({
   );
 }
 
-// The schedule, whose meeting titles open the meeting over Home and whose
-// next meeting's brief opens there too.
+// The schedule, whose meeting titles open the meeting over Home.
 function ScheduleWithMeetings({
   day,
   state,
-}: Readonly<Omit<ComponentProps<typeof SchedulePanel>, "onOpenMeeting">>) {
+}: Readonly<Omit<ComponentProps<typeof DaySchedule>, "onOpenMeeting">>) {
   const [meeting, setMeeting] = useState<string | null>(null);
-  const [prepFor, setPrepFor] = useState<string | null>(null);
-  // Mounted from the first open on, so closing the brief plays its exit.
-  const [briefAsked, setBriefAsked] = useState(false);
-  const prepare = (activityId: string) => {
-    setPrepFor(activityId);
-    setBriefAsked(true);
-  };
   return (
     <>
-      {/* A day with timed meetings lays them on a line; any other day says
-          what the calendar holds in the panel's words. */}
-      {day && hasTimedMeetings(day) ? (
-        <DayLine
-          day={day}
-          onOpenMeeting={setMeeting}
-          onPrepareMeeting={prepare}
-        />
-      ) : (
-        <SchedulePanel
-          day={day}
-          state={state}
-          onOpenMeeting={setMeeting}
-          onPrepareMeeting={prepare}
-        />
-      )}
-      {/* Opening it is what has Margince write the brief. */}
-      {briefAsked && (
-        <MeetingBriefDrawer
-          activityId={prepFor}
-          open={prepFor !== null}
-          onClose={() => setPrepFor(null)}
-        />
-      )}
+      <DaySchedule day={day} state={state} onOpenMeeting={setMeeting} />
       {meeting && (
         <ActivityDetailModal
           activityId={meeting}
