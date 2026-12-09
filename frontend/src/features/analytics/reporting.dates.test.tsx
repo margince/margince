@@ -119,7 +119,12 @@ it("labels an empty sales period without calling unknown values zero", () => {
       <ResultsSummary evaluation={evaluation} onEvidence={() => {}} />
     </StoryProviders>,
   );
-  expect(screen.getByText(/^No sales won · /)).toBeVisible();
+  // The period itself is the page caption's, so the line ends at the word.
+  expect(
+    screen.getByText(
+      new RegExp(`^${englishCopy["reporting.noSalesWon"]}(?: · |$)`),
+    ),
+  ).toBeVisible();
   rerender(
     <StoryProviders>
       <ResultsSummary
@@ -140,7 +145,9 @@ it("labels an empty sales period without calling unknown values zero", () => {
       />
     </StoryProviders>,
   );
-  expect(screen.queryByText(/^No sales won/)).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(new RegExp(`^${englishCopy["reporting.noSalesWon"]}`)),
+  ).not.toBeInTheDocument();
   expect(
     screen.getByText(englishCopy["reporting.status.partial"]),
   ).toBeVisible();

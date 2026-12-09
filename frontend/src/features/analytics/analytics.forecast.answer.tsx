@@ -94,6 +94,7 @@ export function ForecastAnswer({
   landing = true,
   density,
   callHistory,
+  lead = false,
 }: Readonly<{
   readings: Readings;
   locale: Locale;
@@ -105,6 +106,8 @@ export function ForecastAnswer({
   landing?: boolean;
   density?: "plate";
   callHistory?: ReactNode;
+  // The answer as a tab's lead figure, without the readings that follow it.
+  lead?: boolean;
 }>) {
   const t = useT();
   const currency = readings.base_currency;
@@ -119,69 +122,122 @@ export function ForecastAnswer({
       formatAnalyticsMoney,
     );
   const call = readings.current_call;
-  const threshold = formatPercent(readings.likely_threshold / 100, locale);
-
+  const sentence = answerSentence(readings, money, t);
+  // The call and the supported figure, and the gap between them. A reader
+  // shown only one of the two has no way to tell which is ahead. The bar is the
+  // same answer as one shape; won and Likely are disjoint, so they lie end to end.
+  const answer = (
+    <>
+      <SegmentBar
+        label={t("forecast.makeup")}
+        parts={[
+          {
+            key: "won",
+            label: t("forecast.alreadyWon"),
+            value: readings.won_minor,
+            amount: slot(readings.won_minor),
+          },
+          {
+            key: "evidence",
+            label: t("forecast.likely"),
+            value: readings.evidence_minor,
+            amount: slot(readings.evidence_minor),
+          },
+        ]}
+        marker={
+          call
+            ? {
+                key: "call",
+                label: t("forecast.currentCall"),
+                value: call.amount_minor,
+                amount: slot(call.amount_minor),
+              }
+            : undefined
+        }
+      />
+      {call && (
+        <p className="t-caption">
+          {callDetail(call, readings, locale, t)}
+          {call.baseline === "unavailable" &&
+            ` ${t("forecast.callHistoryUnavailable")}`}
+        </p>
+      )}
+      {call && (
+        <p className="t-caption">
+          {t("forecast.callAuthor")}{" "}
+          <EntityRef kind="user" id={call.author_id} />
+        </p>
+      )}
+      {call?.note && <p>{call.note}</p>}
+      {callHistory}
+    </>
+  );
+  // The tab's lead: won plus Likely at display size, the sentence under it.
+  if (lead) {
+    const sum = addMinor(readings.won_minor, readings.evidence_minor);
+    return (
+      <>
+        <p className="analytics-lead-label">{t("forecast.question")}</p>
+        <p className="analytics-lead-row">
+          <span className="analytics-lead-figure">
+            {sum === undefined ? t("format.tooLargeExact") : money(sum)}
+          </span>
+        </p>
+        <p className="analytics-lead-aside t-caption">{sentence}</p>
+        {answer}
+      </>
+    );
+  }
   return (
     <>
-      {/* The screen's own answer, so it is the screen's own section: a Callout
-          says something ABOUT a surface, and this IS the surface's content —
-          the question as the panel's title and the answer as its body. */}
+      {/* The screen's own answer, so it is the screen's own section: the
+          question as the panel's title and the answer as its body. */}
       <Panel title={t("forecast.question")}>
         <PanelBody>
-          {/* The call and the supported figure, and the gap between them. A
-              reader shown only one of the two has no way to tell whether the
-              call is ahead of the evidence or behind it. */}
-          <p>{answerSentence(readings, money, t)}</p>
-          {/* The same answer as one shape: what is banked, what is Likely, and
-              the call across them. The two are DISJOINT on the server, since
-              Likely counts open deals only, so they are laid end to end. */}
-          <SegmentBar
-            label={t("forecast.makeup")}
-            parts={[
-              {
-                key: "won",
-                label: t("forecast.alreadyWon"),
-                value: readings.won_minor,
-                amount: slot(readings.won_minor),
-              },
-              {
-                key: "evidence",
-                label: t("forecast.likely"),
-                value: readings.evidence_minor,
-                amount: slot(readings.evidence_minor),
-              },
-            ]}
-            marker={
-              call
-                ? {
-                    key: "call",
-                    label: t("forecast.currentCall"),
-                    value: call.amount_minor,
-                    amount: slot(call.amount_minor),
-                  }
-                : undefined
-            }
-          />
-          {call && (
-            <p className="t-caption">
-              {callDetail(call, readings, locale, t)}
-              {call.baseline === "unavailable" &&
-                ` ${t("forecast.callHistoryUnavailable")}`}
-            </p>
-          )}
-          {call && (
-            <p className="t-caption">
-              {t("forecast.callAuthor")}{" "}
-              <EntityRef kind="user" id={call.author_id} />
-            </p>
-          )}
-          {call?.note && <p>{call.note}</p>}
-          {callHistory}
+          <p>{sentence}</p>
+          {answer}
         </PanelBody>
       </Panel>
+      <AnswerReadings readings={readings} locale={locale} density={density} />
+      {landing && (
+        <ForecastLanding
+          readings={readings}
+          locale={locale}
+          period={period}
+          landingUnrecorded={landingUnrecorded}
+          onOpenDeals={onOpenDeals}
+          density={density}
+        />
+      )}
+    </>
+  );
+}
 
-      {/* The two readings of the open deals. Weighted is not a segment above:
-          it counts the Likely deals too, at their probability. */}
+/**
+ * The two readings of the open deals, and the priced-deal gap when there is
+ * one. Weighted is not a segment of the answer's bar: it counts the Likely
+ * deals too, at their probability.
+ */
+export function AnswerReadings({
+  readings,
+  locale,
+  density,
+}: Readonly<{ readings: Readings; locale: Locale; density?: "plate" }>) {
+  const t = useT();
+  const currency = readings.base_currency;
+  const money = (minor: number | null | undefined) =>
+    formatAnalyticsMoneyOrAbsent(minor ?? null, currency, locale);
+  const slot = (minor: number | null | undefined) =>
+    formatMoneyOrWord(
+      minor,
+      currency,
+      locale,
+      t("format.notForecast"),
+      formatAnalyticsMoney,
+    );
+  const threshold = formatPercent(readings.likely_threshold / 100, locale);
+  return (
+    <>
       <StatStrip density={density}>
         <StatCard
           narrow="row"
@@ -207,10 +263,8 @@ export function ForecastAnswer({
           }
         />
       </StatStrip>
-
       {/* An unpriced deal is a real deal contributing zero money, so the gap
-          between eligible and priced is stated beside the total rather than
-          left in the receipt alone. */}
+          between eligible and priced is stated beside the total. */}
       {readings.priced_count < readings.eligible_count && (
         <Callout
           tone="warning"
@@ -222,17 +276,6 @@ export function ForecastAnswer({
             eligible: formatAnalyticsNumber(readings.eligible_count, locale),
           })}
         </Callout>
-      )}
-
-      {landing && (
-        <ForecastLanding
-          readings={readings}
-          locale={locale}
-          period={period}
-          landingUnrecorded={landingUnrecorded}
-          onOpenDeals={onOpenDeals}
-          density={density}
-        />
       )}
     </>
   );
