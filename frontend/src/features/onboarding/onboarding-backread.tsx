@@ -211,6 +211,17 @@ function BackreadScope({
           preview.currency ?? FALLBACK_CURRENCY,
           locale,
         );
+  const rate =
+    preview?.estimated_cost_minor !== undefined &&
+    preview.estimated_messages > 0
+      ? perThousand(
+          preview.estimated_cost_minor,
+          preview.estimated_messages,
+          preview.currency ?? FALLBACK_CURRENCY,
+          locale,
+          t,
+        )
+      : null;
 
   return (
     <div className="backfill-estimate ob-backread-scope" aria-live="polite">
@@ -235,18 +246,7 @@ function BackreadScope({
           {t("ob.backread.estimateCost", { cost })}
         </p>
       )}
-      {preview?.estimated_cost_minor !== undefined &&
-        preview.estimated_messages > 0 && (
-          <p className="t-caption">
-            {perThousand(
-              preview.estimated_cost_minor,
-              preview.estimated_messages,
-              preview.currency ?? FALLBACK_CURRENCY,
-              locale,
-              t,
-            )}
-          </p>
-        )}
+      {rate && <p className="t-caption">{rate}</p>}
       {preview?.estimate_is_floor && cost !== null && (
         <p className="t-caption">{t("backfill.costFloorNote")}</p>
       )}

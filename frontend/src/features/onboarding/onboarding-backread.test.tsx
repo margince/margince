@@ -274,6 +274,30 @@ describe("the scope preview", () => {
     expect(screen.queryByText(/EUR|€/)).not.toBeInTheDocument();
   });
 
+  it("states a rate under one cent, and none for a total rounded to zero", async () => {
+    installFetchStub({
+      [PREVIEW_ROUTE]: () =>
+        previewOf({
+          estimated_messages: 400000,
+          estimated_cost_minor: 1,
+          currency: "USD",
+        }),
+    });
+    const first = render({ state: "none" });
+    expect(
+      await screen.findByText(/AI cost per 1,000 emails: under\s+\S*0\.01\./),
+    ).toBeInTheDocument();
+    first.unmount();
+
+    installFetchStub({
+      [PREVIEW_ROUTE]: () =>
+        previewOf({ estimated_cost_minor: 0, currency: "USD" }),
+    });
+    render({ state: "none" });
+    await screen.findByText(/About\s+\S*0\.00 in model calls\./);
+    expect(screen.queryByText(/per 1,000 emails/)).not.toBeInTheDocument();
+  });
+
   it("omits the cost line when the server priced nothing", async () => {
     installFetchStub({ [PREVIEW_ROUTE]: () => previewOf({}) });
     render({ state: "none" });
