@@ -19,6 +19,10 @@ function Figures({ report }: Readonly<{ report: Report }>) {
       </PanelBody>
     );
   }
+  // A panel with no rows still says so, or it reads as a title left behind.
+  if (report.groups.length === 0) {
+    return <PanelBody>{t("extensionReports.empty")}</PanelBody>;
+  }
   return (
     <>
       {report.groups.map((group, index) => (

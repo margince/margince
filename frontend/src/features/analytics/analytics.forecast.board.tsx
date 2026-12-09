@@ -13,6 +13,7 @@ import type { TrayItem } from "./analytics.charttray";
 import { type AnalyticsScope, writableScope } from "./analytics.context";
 import { ForecastAccuracy } from "./analytics.forecast.accuracy";
 import {
+  AnswerReadings,
   ForecastAnswer,
   ForecastLanding,
   landsAnything,
@@ -28,7 +29,7 @@ type Readings = components["schemas"]["ForecastReadings"];
 
 /**
  * The Forecast tab in the Analytics grammar. The answer leads beside the
- * checks to clear before a call. The landing and the quarter's charts share
+ * checks to clear before a call, its two readings in a row under both. The landing and the quarter's charts share
  * one tray, and the deals, accuracy and receipt close the page.
  */
 export function ForecastBoard({
@@ -58,7 +59,7 @@ export function ForecastBoard({
             locale={locale}
             period={period}
             landing={false}
-            density="plate"
+            lead
             callHistory={
               <ForecastCallHistory
                 readings={readings}
@@ -83,6 +84,7 @@ export function ForecastBoard({
           <ForecastReview scope={scope} />
         </CallEditorProvider>
       </div>
+      <AnswerReadings readings={readings} locale={locale} density="plate" />
       <ForecastTray
         readings={readings}
         scope={scope}
