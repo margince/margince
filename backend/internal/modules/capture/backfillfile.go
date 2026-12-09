@@ -127,6 +127,9 @@ func (r *Registry) openFileRunTx(ctx context.Context, tx pgx.Tx, connID ids.UUID
 
 func (r *Registry) insertFileRunTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, source json.RawMessage, estimate connector.BackfillEstimate, reach time.Time) (BackfillRun, error) {
 	run := BackfillRun{ConnectionID: connID, AfterDate: reach, Status: "queued"}
+	if err := lockConnectionTx(ctx, tx, connID); err != nil {
+		return run, err
+	}
 	createdAt, err := nextBackfillAccountTimeTx(ctx, tx, connID)
 	if err != nil {
 		return run, err

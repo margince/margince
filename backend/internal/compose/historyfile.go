@@ -101,7 +101,7 @@ func (h backfillHandlers) UploadConnectorHistoryFile(w http.ResponseWriter, r *h
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, historyFileCeiling)
-	// upload:route /v1/connectors/{provider}/backfill/file: granted its ceiling in
+	// upload:route /v1/connectors/{provider}/backfill/file granted its ceiling in
 	// compose.uploadCeilings; the bound is the MaxBytesReader above.
 	//nolint:gosec // G120: the bound is the MaxBytesReader above; this argument is the spill threshold.
 	if err := r.ParseMultipartForm(historyFileSpill); err != nil {
@@ -113,12 +113,13 @@ func (h backfillHandlers) UploadConnectorHistoryFile(w http.ResponseWriter, r *h
 		httperr.Write(w, r, httperr.Validation("file", "missing", "Attach the Outlook data file as `file`."))
 		return
 	}
+	ctx := r.Context()
 	defer func() {
 		if err := file.Close(); err != nil {
-			h.log.WarnContext(r.Context(), "closing the uploaded data file", "err", err)
+			h.log.WarnContext(ctx, "closing the uploaded data file", "err", err)
 		}
 	}()
-	out, err := h.storeHistoryFile(r.Context(), userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)))
+	out, err := h.storeHistoryFile(ctx, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)))
 	if err != nil {
 		h.writeHistoryFileError(w, r, err)
 		return
