@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -105,8 +106,8 @@ func (c ChatSenders) For(ctx context.Context, provider string, connection ids.UU
 func liveChatAccountTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) (sendAccount, error) {
 	var acct sendAccount
 	err := tx.QueryRow(ctx, `SELECT provider, coalesce(account_id, ''), channel_id, credential_ref, parent_connection_id
-		  FROM channel_connection WHERE id=@id AND status=@status AND archived_at IS NULL
- AND (provider<>@business OR business_can_reply IS DISTINCT FROM false)`, pgx.NamedArgs{"id": connection, columnStatus: channelStatusConnected, "business": telegram.BusinessProvider}).
+		  FROM channel_connection link WHERE link.id=@id AND `+storekit.BusinessLinkLiveSQL("link")+`
+ AND (link.provider<>@business OR `+storekit.BusinessLinkMayReplySQL("link")+`)`, pgx.NamedArgs{"id": connection, "business": telegram.BusinessProvider}).
 		Scan(&acct.provider, &acct.account, &acct.channel, &acct.credential, &acct.parent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sendAccount{}, fmt.Errorf("capture: the chat account is not connected: %w", ErrNoConnection)

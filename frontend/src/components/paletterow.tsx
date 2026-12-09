@@ -16,17 +16,18 @@ import {
   Sparkles,
   Tag,
 } from "lucide-react";
-import { createElement, Fragment } from "react";
-import { RECORD_CHIP_ICONS } from "../components/recordlinks";
+import { createElement, Fragment, type ReactNode } from "react";
 import { Avatar, Badge, BusyMark } from "../design-system/atoms";
 import { EmailReference } from "../design-system/emailreference";
 import { Heading } from "../design-system/heading";
 import { ListOption } from "../design-system/listoption";
 import { StatusBadge } from "../design-system/statusbadge";
+import { wordStartSpans } from "../format/collate";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import type { Command } from "../lib/palettecommand";
 import type { SearchHitGroup } from "../lib/searchkinds";
-import type { Command } from "./palette";
+import { RECORD_CHIP_ICONS } from "./recordlinks";
 
 const TYPE_KEY: Record<Command["type"], MessageKey> = {
   screen: "palette.typeScreen",
@@ -146,7 +147,6 @@ export function PaletteRow({
   selected: boolean;
   onRun: (command: Command) => void;
 }>) {
-  const t = useT();
   return (
     <ListOption
       id={id}
@@ -163,6 +163,25 @@ export function PaletteRow({
         }
       }}
     >
+      <PaletteRowParts command={command} />
+    </ListOption>
+  );
+}
+
+/**
+ * What one row shows, wherever it stands: the palette's listbox option or a
+ * link on the results page. `emphasis` marks where the searched words begin a
+ * word of the second line, which says why the row is here; the name is set
+ * strong already. `marks` are the hit's own badges.
+ */
+export function PaletteRowParts({
+  command,
+  emphasis,
+  marks,
+}: Readonly<{ command: Command; emphasis?: string; marks?: ReactNode }>) {
+  const t = useT();
+  return (
+    <>
       <RowGlyph command={command} />
       <span className="palette-text">
         {command.cite ? (
@@ -175,11 +194,14 @@ export function PaletteRow({
           <>
             <span className="label">{command.label}</span>
             {command.subtitle && (
-              <span className="sub t-caption">{command.subtitle}</span>
+              <span className="sub t-caption">
+                <Emphasized text={command.subtitle} query={emphasis} />
+              </span>
             )}
           </>
         )}
       </span>
+      {marks}
       {command.status && (
         <StatusBadge
           kind={command.status.kind}
@@ -193,8 +215,30 @@ export function PaletteRow({
       {command.id === "ask-ai" && <Badge tone="ai">{t("palette.ask")}</Badge>}
       {!command.group && <Badge>{t(TYPE_KEY[command.type])}</Badge>}
       <ChevronRight aria-hidden className="palette-chevron" />
-    </ListOption>
+    </>
   );
+}
+
+// The text with each matched stretch set in the row's strong weight.
+function Emphasized({
+  text,
+  query,
+}: Readonly<{ text: string; query: string | undefined }>) {
+  const spans = query ? wordStartSpans(text, query) : [];
+  if (spans.length === 0) return text;
+  const pieces: ReactNode[] = [];
+  let from = 0;
+  for (const span of spans) {
+    pieces.push(text.slice(from, span.start));
+    pieces.push(
+      <b key={span.start} className="palette-match">
+        {text.slice(span.start, span.end)}
+      </b>,
+    );
+    from = span.end;
+  }
+  pieces.push(text.slice(from));
+  return pieces;
 }
 
 // The glyph of each kind a hit can be, beside the record chips' own.

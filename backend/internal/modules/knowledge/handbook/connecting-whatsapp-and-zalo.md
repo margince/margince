@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.channelrows.tsx frontend/src/features/settings/whatsappsignupapp.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.whatsapp.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.address.ts backend/internal/modules/capture/setupmarks.go frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go frontend/src/features/capture/connectors.botentity.tsx frontend/src/features/mail/scheduledsends.row.tsx backend/internal/modules/activities/channelheld.go frontend/src/features/capture/connectors.conversationhandling.tsx backend/internal/compose/inquiries/chatrouting.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.channelrows.tsx frontend/src/features/settings/whatsappsignupapp.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.whatsapp.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.address.ts backend/internal/modules/capture/setupmarks.go frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go frontend/src/features/capture/connectors.botentity.tsx frontend/src/features/mail/scheduledsends.row.tsx backend/internal/modules/activities/channelheld.go frontend/src/features/capture/connectors.conversationhandling.tsx backend/internal/compose/inquiries/chatrouting.go backend/internal/modules/activities/businessreply.go backend/internal/shared/ports/connector/captureonly.go frontend/src/features/mail/compose.reply.tsx -->
 # Connecting WhatsApp and Zalo
 
 WhatsApp Business and Zalo OA accounts capture customer conversations in **History**. Staff answer in the provider's app. An administrator connects each company account and chooses its reader team. Several accounts can be connected, with separate threads for each account.
@@ -24,6 +24,10 @@ Each step says what to do and shows what Margince checked. Where a step has a ch
 Where a step has links, one opens the page for the step, such as **Open Zalo API Explorer**. The other opens the provider's own help for it.
 
 The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed. **Done** then closes the steps and confirms that the channel is set up and captures new messages. If the message arrived but was not filed, the step says why. For the Telegram bot, only a role that can read capture activity sees the test message arrive here. Without it, **Done** is on without that confirmation, and you check that contact's **History** yourself.
+
+For **WhatsApp Business** and **Zalo Official Account**, the step then adds the line **Reply from the app**. Reply to the test message in the WhatsApp Business app or in OA Admin chat. Once the provider sends the reply back and Margince files it, the line shows when you sent it. Any reply from the app on that number or OA ticks the line, not only a reply to the test message. If a new message arrives but no reply is filed yet, the line says so, and why if the message was not filed. If nothing new arrives 3 minutes after the line appears, it says what to turn on.
+
+For WhatsApp, the Meta app's webhook needs the field `smb_message_echoes` on; for Zalo, the webhook needs the events for messages the OA sends. A reply that comes later still ticks the line. **Done** does not wait for the reply, because a number that is not in the WhatsApp Business app has no app to reply from. Without that field or those events on, replies staff send from the app are missing from **History**. Skipping the test reply does not change this.
 
 **Connect with Meta** leaves Margince for the Meta login. When you come back, the steps open again on the **WhatsApp Business** card, where you pick the number. They then skip the webhook step and go on to the test message.
 
@@ -95,8 +99,21 @@ To change a business account's reader team, open **Settings → Integrations →
 Also called: transfer WhatsApp to another team, change Zalo readers.
 
 ### Can I reply from Margince?
+A member of a Telegram Business account's reader team can. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat. Once it is sent, it closes the reply task.
+
+The reply shows once in **History**, also after Telegram reports it back. The team that reads the account reads it, as it reads the chat. You keep reading a reply you sent after you leave that team. The send checks consent as a bot reply does.
+
+**Reply** stays visible but is off when the reply cannot go, and it says why:
+
+- you are not in the team that reads the account;
+- the owner did not give the bot the right to reply in their Telegram Business settings;
+- the customer last wrote more than 24 hours ago, which Telegram no longer allows a reply to;
+- the account is not connected.
+
+Then reply in the Telegram app. An assistant cannot send the reply; a member of the reader team sends it.
+
 WhatsApp Business and Zalo company conversations are read-only in Margince. Reply in the WhatsApp Business app or OA Admin chat. Margince captures the reply when the provider delivers it. A bot conversation that can be answered from Margince is a separate kind of connection.
-Also called: reply to WhatsApp, reply to Zalo, read-only chat.
+Also called: reply to Telegram Business, Reply is off, reply to WhatsApp, reply to Zalo, read-only chat.
 
 ### Which legal entity is the Telegram bot for?
 When your company has more than one legal entity, the bot's row shows **Legal entity of Telegram**. A new bot is for your default entity.
@@ -127,7 +144,7 @@ Open **Details** on the customer's contact. Telegram shows the user ID and any h
 When a new sender has the same name as an existing contact, review the proposed duplicate before merging. While it waits for review, the new sender has their own contact and History.
 
 ### Where do I pick up a customer reply?
-The account's reader team sees one open reply task on **Home** and **Worklist** for each conversation awaiting an answer. Open **History** to read the conversation and use **Take it** to show who is replying. New customer messages update the same task. Reply from the account in the provider's app or complete the task in Margince. The next customer message opens a new task.
+The account's reader team sees one open reply task on **Home** and **Worklist** for each conversation awaiting an answer. Open **History** to read the conversation and use **Take it** to show who is replying. New customer messages update the same task. Reply from the account in the provider's app, press **Reply** on a Telegram Business task, or complete the task in Margince. The next customer message opens a new task.
 
 A reader of the account can reopen a task completed by mistake, as long as no newer task is open for that conversation. Whoever holds the task can pass it to another reader of the account by changing its assignee.
 

@@ -3138,6 +3138,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "Trang chủ {company}, chạy trên Margince",
   "shell.poweredBy": "Chạy trên Margince",
+  "shell.newSearch": "Tìm kiếm mới",
+  "shell.changeSearch": "Đổi tìm kiếm: {q}",
   "shell.searchEverything": "Tìm kiếm hoặc hỏi Margince",
   "shell.back": "Quay lại",
   "shell.backToSetup": "Quay lại thiết lập",
@@ -3234,13 +3236,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bản cài đặt này không bật tiện ích mở rộng nào tên “{name}”.",
 
   "search.bestMatch": "Kết quả phù hợp nhất",
-  "search.placeholder":
-    "Tìm liên hệ, công ty, deal, dự án, sản phẩm, hoạt động, lead…",
-  "search.prompt": "Nhập từ khóa tìm kiếm.",
+  "search.prompt": "Nhập nội dung cần tìm vào thanh tìm kiếm ở trên.",
+  "search.summary": "Kết quả cho “{q}”, kết quả phù hợp nhất ở trên cùng.",
+  "search.emptyHint":
+    "Kiểm tra chính tả, hoặc tìm một phần của tên, công ty hoặc địa chỉ email.",
   "search.empty": "Không có kết quả cho “{q}”.",
   "search.timedOut":
     "Không kịp tìm {kind} cho từ này. Hãy thêm một từ khác để tìm lại.",
-  "search.nearMatches": "Có phải bạn muốn tìm:",
+  "search.nearMatches": "Có phải bạn muốn tìm",
   "search.group.contact": "Liên hệ",
   "search.group.company": "Công ty",
   "search.group.deal": "Deal",
@@ -8694,6 +8697,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "whoCanSee.emails.company":
     "Email xếp vào công ty này có phạm vi đọc riêng. Mở một email trong lịch sử để xem ai có thể đọc.",
   "compose.reply": "Trả lời",
+  "compose.businessReply.not_reader":
+    "Chỉ nhóm đọc tài khoản doanh nghiệp này mới có thể trả lời thay tài khoản.",
+  "compose.businessReply.needs_human":
+    "Trợ lý có thể soạn câu trả lời này, nhưng phải do một thành viên trong nhóm của tài khoản gửi.",
+  "compose.businessReply.no_reply_right":
+    "Chủ tài khoản chưa cho phép trả lời từ đây. Hãy trả lời trong ứng dụng nhắn tin.",
+  "compose.businessReply.window_closed":
+    "Chỉ có thể trả lời từ đây trong 24 giờ kể từ tin nhắn cuối cùng của khách hàng. Hãy trả lời trong ứng dụng nhắn tin.",
+  "compose.businessReply.account_offline":
+    "Tài khoản doanh nghiệp này chưa được kết nối, nên không thể gửi trả lời thay tài khoản.",
   "invitation.answer.label": "Trả lời lời mời",
   "invitation.answer.accepted": "Chấp nhận",
   "invitation.answer.tentative": "Có thể",
@@ -14091,6 +14104,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.filedHelp": "Mở liên hệ đã gửi tin và kiểm tra Lịch sử.",
   "addChannel.notFiled": "Đã nhận lúc {time}, chưa lưu",
   "addChannel.waitMessage": "Xong khi tin nhắn thử đã được lưu",
+  "addChannel.echo.title": "Trả lời từ ứng dụng",
+  "addChannel.echo.filed": "Đã gửi trả lời lúc {time} và đã lưu",
+  "addChannel.echo.filedHelp":
+    "Tin trả lời nhân viên gửi từ ứng dụng sẽ vào Lịch sử của khách hàng, trong cùng cuộc trò chuyện.",
+  "addChannel.echo.notFiled": "Chưa lưu trả lời nào từ ứng dụng",
+  "addChannel.echo.arrived":
+    "Có tin nhắn đến lúc {time}, chưa lưu trả lời nào từ ứng dụng",
+  "addChannel.whatsapp.echoAsk":
+    "Trong ứng dụng WhatsApp Business, hãy trả lời tin nhắn thử. Bỏ qua bước này nếu số không có trong ứng dụng.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta chỉ gửi tin trả lời từ ứng dụng khi webhook của ứng dụng Meta đăng ký smb_message_echoes. Hãy đăng ký trong App Dashboard tại WhatsApp, Configuration, rồi trả lời lại.",
+  "addChannel.zalo.echoAsk": "Trong OA Admin chat, hãy trả lời tin nhắn thử.",
+  "addChannel.zalo.echoMissing":
+    "Zalo chỉ gửi tin trả lời từ OA Admin khi webhook của ứng dụng Zalo bật các sự kiện cho tin nhắn OA gửi, như oa_send_text. Hãy bật chúng tại Webhook trong Zalo for Developers, rồi trả lời lại.",
   "addChannel.bot.choice":
     "Khách hàng nhắn đến bot Telegram của công ty. Đồng nghiệp mở được liên hệ sẽ đọc tin nhắn và trả lời trong Margince.",
   "addChannel.bot.tokenHelp":

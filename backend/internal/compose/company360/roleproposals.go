@@ -268,7 +268,7 @@ func (s *Service) visibleOpenDeal(
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	dealPos := arg(dealID)
-	dealScope, err := scopeClause(ctx, "deal", "d", arg)
+	dealScope, err := companyDealScope(ctx, tx, arg)
 	if err != nil {
 		return ids.CompanyID{}, "", err
 	}

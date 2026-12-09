@@ -726,7 +726,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_sync_state
 
-12 columns · primary key `(connection_id)` · referenced by 0 foreign keys
+13 columns · primary key `(connection_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -735,6 +735,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `failing_since` | `timestamp with time zone` |  |  |
 | `held_for_approval` | `integer` |  |  |
 | `last_delivery_at` | `timestamp with time zone` |  |  |
+| `last_echo_at` | `timestamp with time zone` |  |  |
 | `last_error_class` | `text` |  | One of `rate_limited`, `unreachable`, `auth`, `history_gone`, `forbidden`, `internal`. |
 | `last_refused_at` | `timestamp with time zone` |  |  |
 | `last_success_at` | `timestamp with time zone` |  |  |

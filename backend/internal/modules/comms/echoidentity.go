@@ -53,6 +53,8 @@ type sentReceipt struct {
 	connection     *ids.UUID
 	providerSentID string
 	sentAt         time.Time
+	// asAccount is a channel reply that went out as a business account.
+	asAccount bool
 }
 
 // identityAfterReceipt is the stamped identity to reconcile onto. A denied
