@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
@@ -67,5 +68,27 @@ func TestTheWireCarriesTheOANameOnlyWhenTheConnectionHasOne(t *testing.T) {
 	}
 	if unnamed := h.wireZaloOAConnection(ZaloOAConnection{OAID: "oa-shop", DisplayName: "Shop"}); unnamed.OaName != nil {
 		t.Errorf("a connection without a name answered oaName %q, want none", *unnamed.OaName)
+	}
+}
+
+func TestTheWireDatesTheRenewalFromTheExpiryAndCarriesOnlyARefusalClass(t *testing.T) {
+	var h ChannelHandlers
+	expires := time.Date(2026, 3, 2, 18, 0, 0, 0, time.UTC)
+	refusal := string(crmcontracts.ZaloOAConnectionTokenRenewalRefusalGrantRefused)
+	wire := h.wireZaloOAConnection(ZaloOAConnection{OAID: "oa-shop", ZaloHealth: ZaloHealth{
+		TokenExpiresAt: &expires, TokenRenewalRefusal: &refusal, HeldColleagueBatches: 2, ExpiredColleagueBatches: 1,
+	}})
+	if wire.TokenRenewsAt == nil || !wire.TokenRenewsAt.Equal(expires.Add(-ZaloRenewWithin)) {
+		t.Errorf("tokenRenewsAt = %v, want %s before the expiry %v", wire.TokenRenewsAt, ZaloRenewWithin, expires)
+	}
+	if wire.TokenRenewalRefusal == nil || *wire.TokenRenewalRefusal != crmcontracts.ZaloOAConnectionTokenRenewalRefusalGrantRefused {
+		t.Errorf("tokenRenewalRefusal = %v, want grant_refused", wire.TokenRenewalRefusal)
+	}
+	if *wire.HeldColleagueBatches != 2 || *wire.ExpiredColleagueBatches != 1 {
+		t.Errorf("batches = %d held, %d expired, want 2 and 1", *wire.HeldColleagueBatches, *wire.ExpiredColleagueBatches)
+	}
+	never := h.wireZaloOAConnection(ZaloOAConnection{OAID: "oa-shop"})
+	if never.TokenExpiresAt != nil || never.TokenRenewsAt != nil || never.TokenRenewalRefusal != nil {
+		t.Errorf("a connection never renewed here answered %v, %v, %v, want no times and no refusal", never.TokenExpiresAt, never.TokenRenewsAt, never.TokenRenewalRefusal)
 	}
 }

@@ -887,7 +887,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## channel_connection
 
-27 columns · primary key `(id)` · referenced by 4 foreign keys
+30 columns · primary key `(id)` · referenced by 4 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -914,6 +914,9 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `provider` | `text` | yes | One of `telegram`, `telegram_business`, `dispact`, `whatsapp`, `zalo_oa`, `slack` and 1 more. |
 | `seat_id` | `uuid` |  | Points at `capture_connection.id`. |
 | `status` | `text` | yes | Only `connected` is live, and it is the only state a connect can produce: a pull ingress makes no provider call after the write, so there is no half-connected state. |
+| `token_expires_at` | `timestamp with time zone` |  |  |
+| `token_renewal_refusal` | `text` |  | One of `grant_refused`, `renewal_lost`, `unreachable`. |
+| `token_renewed_at` | `timestamp with time zone` |  |  |
 | `archived_at` | `timestamp with time zone` |  | Soft-delete marker. `NULL` means live, and nearly every read filters on it. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 | `updated_at` | `timestamp with time zone`, default `now()` | yes | When the row last changed. Refreshed on every write. |
@@ -937,6 +940,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `channel_connection_ownership_check`: `CHECK ((ownership = ANY (ARRAY['workspace', 'member'])))`
 - `channel_connection_provider_check`: `CHECK ((provider = ANY (ARRAY['telegram', 'telegram_business', 'dispact', 'whatsapp', 'zalo_oa', 'slack', 'teams'])))`
 - `channel_connection_status_check`: `CHECK ((status = ANY (ARRAY['connected', 'disconnected', 'error', 'reauth_required', 'pending_approval'])))`
+- `channel_connection_token_renewal_refusal_check`: `CHECK ((token_renewal_refusal = ANY (ARRAY['grant_refused', 'renewal_lost', 'unreachable'])))`
 - `channel_connection_version_js_safe`: `CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))`
 
 **Indexes**

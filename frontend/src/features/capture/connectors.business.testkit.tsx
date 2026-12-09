@@ -78,6 +78,8 @@ function fixedAnswer(path: string, options: ServerOptions) {
     return json({
       data: [metaNumber, { id: "p2", displayPhoneNumber: "+49 30 2" }],
     });
+  if (path.endsWith("/setup") && path.includes("/zalo-oa/"))
+    return zaloSetupAnswer(options);
   if (path.endsWith("/setup"))
     return options.setupRefused
       ? problem(422, "whatsapp_token_rejected", {
@@ -86,6 +88,27 @@ function fixedAnswer(path: string, options: ServerOptions) {
       : json({ subscribedNow: false, number: metaNumber });
   return undefined;
 }
+
+/** Zalo's check renews the pair, so the list read after it shows the renewal. */
+function zaloSetupAnswer(options: ServerOptions) {
+  if (options.setupRefused)
+    return problem(422, "zalo_grant_refused", {
+      detail: "Zalo refused the refresh token.",
+    });
+  options.accounts = options.accounts?.map((account) =>
+    typeof account === "object" && account !== null
+      ? { ...account, lastRenewedAt: zaloRenewedAt }
+      : account,
+  );
+  return json({
+    oaId: "9990001",
+    oaName: "Shop OA",
+    tokenExpiresAt: "2026-11-02T10:00:00Z",
+  });
+}
+
+/** When the fake's Zalo check renewed the pair. */
+export const zaloRenewedAt = "2026-11-01T09:00:00Z";
 
 function listAnswer(path: string, options: ServerOptions) {
   if (options.notConfigured)

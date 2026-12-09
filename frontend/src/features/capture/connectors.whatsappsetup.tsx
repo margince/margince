@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useId } from "react";
-import { Button, Modal } from "../../design-system/atoms";
+import { useMutation } from "@tanstack/react-query";
+import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ErrorLine } from "../../design-system/errorline";
-import { Heading } from "../../design-system/heading";
 import { useT } from "../../i18n";
 import {
   type BusinessAccount,
@@ -16,6 +14,7 @@ import {
   type WhatsAppNumber,
   type WhatsAppSetup,
 } from "./connectors.businessapi";
+import { SetupCheckDialog } from "./connectors.setupcheck";
 
 /** Finds the numbers of the account with Meta and lets the admin pick one,
  *  so the phone number id is never typed. */
@@ -120,45 +119,22 @@ export function WhatsAppSetupFacts({
 }
 
 /** Checks a connected number with Meta again. A failed check changes nothing
- *  on the connection, so the admin fixes the cause and checks again. */
+ *  on the connection, so the admin fixes the cause and checks again. Repeating
+ *  it is safe: Meta treats a second subscription as done. */
 export function WhatsAppCheckDialog({
   account,
   onClose,
 }: Readonly<{ account: BusinessAccount; onClose: () => void }>) {
   const t = useT();
-  const titleId = useId();
-  // A query, so opening the dialog runs the check once. Repeating it is safe:
-  // Meta treats a second subscription as done.
-  const check = useQuery({
-    queryKey: ["whatsapp-setup", account.id],
-    queryFn: () => checkWhatsAppSetup(account.id),
-    gcTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
   return (
-    <Modal open onClose={onClose} labelledBy={titleId} intent="form">
-      <Heading size="large" className="t-h2 modal-title" id={titleId}>
-        {t("connectors.whatsapp.checkTitle", { name: account.name })}
-      </Heading>
-      <div className="form-stack">
-        {check.isFetching && <p>{t("connectors.whatsapp.checking")}</p>}
-        {check.data && !check.isError && (
-          <WhatsAppSetupFacts setup={check.data} />
-        )}
-        <ErrorLine error={check.isError && check.error} />
-        <p>{t("connectors.whatsapp.checkWebhook")}</p>
-        <div>
-          <Button
-            pending={check.isFetching}
-            onClick={() => {
-              void check.refetch();
-            }}
-          >
-            {t("connectors.whatsapp.checkAgain")}
-          </Button>
-        </div>
-      </div>
-    </Modal>
+    <SetupCheckDialog
+      name={account.name}
+      checking={t("connectors.whatsapp.checking")}
+      queryKey={["whatsapp-setup", account.id]}
+      run={() => checkWhatsAppSetup(account.id)}
+      facts={(setup) => <WhatsAppSetupFacts setup={setup} />}
+      note={<p>{t("connectors.whatsapp.checkWebhook")}</p>}
+      onClose={onClose}
+    />
   );
 }

@@ -12434,6 +12434,35 @@ export interface paths {
         patch: operations["updateZaloOAConnectionCredentials"];
         trace?: never;
     };
+    "/channel-connections/zalo-oa/{id}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a connected Official Account with Zalo by renewing its tokens now.
+         * @description Runs the check the connect runs, on the pair Margince holds: renews the token pair with the
+         *     app id and app secret, keeps the new pair as a renewal pass does, and reads the Official
+         *     Account the new access token opens. Admin only, in a signed-in session, on a `connected`
+         *     account; an account that needs new credentials answers `422` with `zalo_grant_refused`.
+         *     A refusal answers with the connect's `code`s. When Zalo refuses the refresh token, the
+         *     account becomes `reauth_required` with `tokenRenewalRefusal: grant_refused`, as after a
+         *     refused renewal pass. Repeating the check is safe: each one renews the pair once more.
+         */
+        post: operations["checkZaloOAConnectionSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channel-connections/zalo-oa/{id}": {
         parameters: {
             query?: never;
@@ -35544,6 +35573,30 @@ export interface components {
              * @description When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
              */
             readonly lastEchoAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the access token Margince holds stops working. Margince renews it on its own before then. Absent until the first renewal of an account connected before this field existed.
+             */
+            readonly tokenExpiresAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the renewal of the access token becomes due: 6 hours before `tokenExpiresAt`. The renewal pass runs every half hour, so it renews the token within that time after this moment. Absent with `tokenExpiresAt`.
+             */
+            readonly tokenRenewsAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When Margince last renewed the token pair and kept the new one: at the connect, a replacement of the credentials, **Check setup** or a renewal pass. Absent until the first renewal of an account connected before this field existed.
+             */
+            readonly lastRenewedAt?: string | null;
+            /**
+             * @description Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer, and the next pass tries again. No token value is part of it.
+             * @enum {string|null}
+             */
+            readonly tokenRenewalRefusal?: "grant_refused" | "renewal_lost" | "unreachable" | null;
+            /** @description Batches of colleague forwards through this Official Account that wait for the colleague to name the customer, and that the account asked about or can still ask about. A forward a colleague sent that names no author is held for that colleague; forwards of one colleague a short time apart form one batch, and the account asks about each batch once. Only the count is given, never who forwarded what. */
+            readonly heldColleagueBatches?: number;
+            /** @description Batches of held colleague forwards that the account never asked about before Zalo's reply window to the colleague closed, so it can no longer ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived. */
+            readonly expiredColleagueBatches?: number;
             /** Format: uuid */
             id: string;
             /** @description Zalo's id of the Official Account, the key a webhook event is matched to its connection by. */
@@ -35718,6 +35771,18 @@ export interface components {
             refreshToken: string;
             appSecret: string;
             oaSecretKey: string;
+        };
+        /** @description What Zalo confirmed when the setup was checked: Zalo renewed the token pair with the app id and app secret, and the renewed access token opens this Official Account. A check that cannot confirm both answers an error instead. No token value is part of it. */
+        ZaloOASetupResult: {
+            /** @description Zalo's id of the Official Account the renewed access token opens. */
+            oaId: string;
+            /** @description The name Zalo shows for that Official Account. Absent when Zalo answered none. */
+            oaName?: string;
+            /**
+             * Format: date-time
+             * @description When the renewed access token stops working.
+             */
+            tokenExpiresAt: string;
         };
         ChatCaptureRetryResponse: {
             /** @description Events queued for another attempt. */
@@ -90387,6 +90452,51 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             /** @description Zalo could not be reached (`zalo_unreachable`), or Zalo may have spent the refresh token before Margince finished (`zalo_token_spent`). Nothing was saved after `zalo_unreachable`; after `zalo_token_spent` the save may have finished. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The credential store or messaging surface is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkZaloOAConnectionSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Zalo confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloOASetupResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Zalo could not be reached (`zalo_unreachable`), or Zalo renewed the pair and Margince could not keep it (`zalo_token_spent`); after `zalo_token_spent` the account needs a new token pair. */
             502: {
                 headers: {
                     [name: string]: unknown;

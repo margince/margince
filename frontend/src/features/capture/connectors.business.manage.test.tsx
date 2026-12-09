@@ -365,3 +365,60 @@ describe("replacing the credentials of a Zalo Official Account", () => {
     expect(screen.getByRole("dialog")).toBeVisible();
   });
 });
+
+describe("checking a connected Zalo Official Account", () => {
+  const oa = {
+    id: "oa-live",
+    oaId: "9990001",
+    appId: "1",
+    displayName: "Shop OA",
+    status: "connected",
+    captureEnabled: true,
+    readerTeamId: team.id,
+    mailVisibility: "held",
+  };
+  const actions = "Actions for Shop OA";
+  const checkSetup = { name: en["connectors.whatsapp.checkSetup"] };
+
+  it("reports the lines the connect reported and reads the renewal back", async () => {
+    mount("zalo-oa", { accounts: [oa] });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("button", { name: actions }));
+    await user.click(screen.getByRole("button", checkSetup));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(en["addChannel.zalo.accepted"]),
+    ).toBeVisible();
+    expect(within(dialog).getByText("Official Account: Shop OA")).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(await screen.findByText(/Token last renewed/)).toBeVisible();
+  });
+
+  it("shows Zalo's refusal in the dialog", async () => {
+    mount("zalo-oa", { accounts: [oa], setupRefused: true });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("button", { name: actions }));
+    await user.click(screen.getByRole("button", checkSetup));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      en["connectors.business.refused.zaloGrantRefused"],
+    );
+  });
+
+  it("is not offered once the account needs new credentials", async () => {
+    mount("zalo-oa", {
+      accounts: [
+        {
+          ...oa,
+          status: "reauth_required",
+          tokenRenewalRefusal: "grant_refused",
+        },
+      ],
+    });
+    const user = userEvent.setup({ delay: null });
+    expect(
+      await screen.findByText(en["connectors.zalo.renewal.grantRefused"]),
+    ).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: actions }));
+    expect(screen.queryByRole("button", checkSetup)).not.toBeInTheDocument();
+  });
+});

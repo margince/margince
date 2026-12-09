@@ -13901,6 +13901,24 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không thể kết nối Zalo, nên không lưu gì. Thử lại sau một phút.",
   "connectors.business.refused.zaloRefused":
     "Zalo từ chối việc kiểm tra, nên không lưu gì. Kiểm tra các giá trị đã nhập rồi thử lại.",
+  "connectors.zalo.renewsIn": "Mã truy cập được gia hạn {when}",
+  "connectors.zalo.renewalDue": "Đã đến lúc gia hạn mã truy cập",
+  "connectors.zalo.lastRenewed": "Gia hạn mã truy cập gần nhất {date}",
+  "connectors.zalo.renewal.grantRefused":
+    "Zalo từ chối gia hạn mã truy cập. Hãy chọn “Thay thông tin xác thực” và dán cặp mã mới từ trang dành cho nhà phát triển của Zalo.",
+  "connectors.zalo.renewal.renewalLost":
+    "Zalo đã gia hạn mã, nhưng Margince không lưu được cặp mã mới, và cặp mã cũ không còn dùng được. Hãy chọn “Thay thông tin xác thực” và dán cặp mã mới.",
+  "connectors.zalo.renewal.unreachable":
+    "Zalo không trả lời lần gia hạn mã truy cập gần nhất. Margince thử lại mỗi nửa giờ.",
+  "connectors.zalo.heldBatches_one":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp đang chờ đồng nghiệp cho biết khách hàng là ai.",
+  "connectors.zalo.heldBatches_other":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp đang chờ đồng nghiệp cho biết khách hàng là ai.",
+  "connectors.zalo.expiredBatches_one":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp chưa được hỏi trước khi khung thời gian trả lời của Zalo đóng lại. Đồng nghiệp có thể tự xếp chúng trong 7 ngày kể từ khi tin đến.",
+  "connectors.zalo.expiredBatches_other":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp chưa được hỏi trước khi khung thời gian trả lời của Zalo đóng lại. Đồng nghiệp có thể tự xếp chúng trong 7 ngày kể từ khi tin đến.",
+  "connectors.zalo.checking": "Đang kiểm tra với Zalo…",
   "connectors.business.disconnectTitle": "Ngắt kết nối {name}?",
   "connectors.business.disconnectHelp":
     "Ngắt kết nối sẽ ngừng nhận tin nhắn mới và xóa thông tin truy cập đã lưu. Lịch sử hiện có vẫn được giữ. Kết nối mới bắt đầu ở chế độ Giữ riêng.",

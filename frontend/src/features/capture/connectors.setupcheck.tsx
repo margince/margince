@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useQuery } from "@tanstack/react-query";
+import { type ReactNode, useId } from "react";
+import { Button, Modal } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
+import { Heading } from "../../design-system/heading";
+import { useT } from "../../i18n";
+
+/** The dialog Check setup opens on a company account's row. Opening it runs
+ *  the provider's check once; Check again runs it once more. */
+export function SetupCheckDialog<Result>({
+  name,
+  checking,
+  queryKey,
+  run,
+  facts,
+  note,
+  onClose,
+}: Readonly<{
+  name: string;
+  /** Says which provider is being asked while the check runs. */
+  checking: string;
+  queryKey: readonly unknown[];
+  run: () => Promise<Result>;
+  /** What the provider confirmed. */
+  facts: (result: Result) => ReactNode;
+  note?: ReactNode;
+  onClose: () => void;
+}>) {
+  const t = useT();
+  const titleId = useId();
+  // A query, so opening the dialog runs the check once; nothing keeps an
+  // answer for the next dialog.
+  const check = useQuery({
+    queryKey,
+    queryFn: run,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  return (
+    <Modal open onClose={onClose} labelledBy={titleId} intent="form">
+      <Heading size="large" className="t-h2 modal-title" id={titleId}>
+        {t("connectors.whatsapp.checkTitle", { name })}
+      </Heading>
+      <div className="form-stack">
+        {check.isFetching && <p>{checking}</p>}
+        {check.data !== undefined && !check.isError && facts(check.data)}
+        <ErrorLine error={check.isError && check.error} />
+        {note}
+        <div>
+          <Button
+            pending={check.isFetching}
+            onClick={() => {
+              void check.refetch();
+            }}
+          >
+            {t("connectors.whatsapp.checkAgain")}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

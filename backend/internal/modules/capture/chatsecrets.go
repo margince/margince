@@ -108,6 +108,9 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 				events, err := json.Marshal(secrets)
 				return string(token), string(events), err
 			}, func(tx pgx.Tx) error {
+				if err := recordZaloPairTx(ctx, tx, id, renewed); err != nil {
+					return err
+				}
 				var err error
 				out, err = readZaloOA(ctx, tx, id)
 				return err

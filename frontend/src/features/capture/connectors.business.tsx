@@ -3,7 +3,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type LucideIcon, MessageCircle, MessagesSquare } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ComponentType, type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
@@ -18,6 +18,7 @@ import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
+import { formatRelativeTime } from "../../format/relativetime";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
@@ -46,8 +47,11 @@ import {
 import {
   businessAccountProgress,
   businessAccountState,
+  colleagueBatchReasons,
   deliveriesRefused,
   refusalReason,
+  renewalRefusalReason,
+  tokenRenewalTimes,
 } from "./connectors.businesshealth";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import {
@@ -68,12 +72,30 @@ import {
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
+import { ZaloCheckDialog } from "./connectors.zalocheck";
 
 // The card's Set up opens the same guided steps as Add customer channel, so a
 // provider's setup has one order and one set of instructions.
 const PROVIDER_CHANNEL: Readonly<Record<BusinessProvider, CustomerChannel>> = {
   whatsapp: "whatsapp",
   "zalo-oa": "zalo",
+};
+
+type CheckDialog = ComponentType<
+  Readonly<{ account: BusinessAccount; onClose: () => void }>
+>;
+
+// Check setup asks the provider about the account again. Zalo's check renews
+// the tokens, which only a connected account still can.
+const PROVIDER_CHECK: Readonly<
+  Record<
+    BusinessProvider,
+    (account: BusinessAccount) => CheckDialog | undefined
+  >
+> = {
+  whatsapp: () => WhatsAppCheckDialog,
+  "zalo-oa": (account) =>
+    account.status === "connected" ? ZaloCheckDialog : undefined,
 };
 
 const PROVIDER_CARD: Readonly<
@@ -172,7 +194,7 @@ function BusinessAccountsBody({
       await dropCachedConnection(qc, queryKey, account.id);
     },
   });
-  const checkable = provider === "whatsapp";
+  const check = PROVIDER_CHECK[provider];
   const refresh = () => {
     void qc.invalidateQueries({ queryKey });
   };
@@ -221,7 +243,7 @@ function BusinessAccountsBody({
                   now={now}
                   capture={canManage ? capture : undefined}
                   onSetup={() => setSettingUp(account)}
-                  checkable={checkable}
+                  Check={check(account)}
                   refusalCopy={businessRefusalCopy[provider]}
                   canManage={canManage}
                   // No field says whether work is retained: an error class
@@ -328,7 +350,7 @@ function BusinessAccountRow({
   onPlan,
   onDisconnect,
   onSetup,
-  checkable,
+  Check,
   refusalCopy,
   canManage,
   onRetry,
@@ -347,8 +369,9 @@ function BusinessAccountRow({
   onPlan?: () => void;
   onDisconnect?: () => void;
   onSetup: () => void;
-  /** The provider offers Check setup, which asks Meta about the number again. */
-  checkable: boolean;
+  /** Check setup, which asks the provider about the account again, when the
+   *  provider offers it for this account. */
+  Check?: CheckDialog;
   refusalCopy: (typeof businessRefusalCopy)[BusinessProvider];
   canManage: boolean;
   onRetry?: () => void;
@@ -360,14 +383,18 @@ function BusinessAccountRow({
   const zone = useViewerZone();
   const plural = usePlural();
   const date = (instant: string) => formatDateTime(instant, locale, zone);
+  const count = (value: number) => formatNumber(value, locale);
   const health = {
     now,
-    refusal: refusalReason(
+    refusal: refusalReason(account, refusalCopy, plural, count, date),
+    renewal: renewalRefusalReason(account, t),
+    after: colleagueBatchReasons(account, plural, count),
+    times: tokenRenewalTimes(
       account,
-      refusalCopy,
-      plural,
-      (count) => formatNumber(count, locale),
+      t,
       date,
+      (instant) => formatRelativeTime(instant, locale, new Date(now)),
+      now,
     ),
   };
   const status = businessAccountState(account, health);
@@ -439,7 +466,7 @@ function BusinessAccountRow({
                 focus={captureFocus}
               />
             )}
-            {checkable && canManage && (
+            {Check && canManage && (
               <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
                 {t("connectors.whatsapp.checkSetup")}
               </Button>
@@ -464,11 +491,8 @@ function BusinessAccountRow({
           </OverflowMenu>
         }
       >
-        {checking && (
-          <WhatsAppCheckDialog
-            account={account}
-            onClose={() => setChecking(false)}
-          />
+        {checking && Check && (
+          <Check account={account} onClose={() => setChecking(false)} />
         )}
         {retryOutcome}
       </ProviderRow>

@@ -14176,6 +14176,24 @@ export const en = {
     "Zalo could not be reached, and nothing was saved. Try again in a minute.",
   "connectors.business.refused.zaloRefused":
     "Zalo refused the check, and nothing was saved. Check the values you entered, then try again.",
+  "connectors.zalo.renewsIn": "Token renews {when}",
+  "connectors.zalo.renewalDue": "Token renewal is due",
+  "connectors.zalo.lastRenewed": "Token last renewed {date}",
+  "connectors.zalo.renewal.grantRefused":
+    "Zalo refused to renew the access token. Choose Replace credentials and paste a new token pair from the Zalo developer console.",
+  "connectors.zalo.renewal.renewalLost":
+    "Zalo renewed the tokens, but Margince could not keep the new pair, and the old one no longer works. Choose Replace credentials and paste a new token pair.",
+  "connectors.zalo.renewal.unreachable":
+    "Zalo did not answer the last token renewal. Margince tries again every half hour.",
+  "connectors.zalo.heldBatches_one":
+    "{count} batch of colleague forwards waits for the colleague to name the customer.",
+  "connectors.zalo.heldBatches_other":
+    "{count} batches of colleague forwards wait for the colleague to name the customer.",
+  "connectors.zalo.expiredBatches_one":
+    "{count} batch of colleague forwards was not asked about before Zalo’s reply window closed. The colleague can file it by hand for 7 days after it arrived.",
+  "connectors.zalo.expiredBatches_other":
+    "{count} batches of colleague forwards were not asked about before Zalo’s reply window closed. The colleague can file them by hand for 7 days after they arrived.",
+  "connectors.zalo.checking": "Checking with Zalo…",
   "connectors.business.disconnectTitle": "Disconnect {name}?",
   "connectors.business.disconnectHelp":
     "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",

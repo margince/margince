@@ -14287,6 +14287,24 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zalo ist nicht erreichbar, und es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
   "connectors.business.refused.zaloRefused":
     "Zalo hat die Prüfung abgelehnt, und es wurde nichts gespeichert. Prüfe deine Eingaben und versuche es dann erneut.",
+  "connectors.zalo.renewsIn": "Token wird {when} erneuert",
+  "connectors.zalo.renewalDue": "Token-Erneuerung ist fällig",
+  "connectors.zalo.lastRenewed": "Token zuletzt erneuert: {date}",
+  "connectors.zalo.renewal.grantRefused":
+    "Zalo hat die Erneuerung des Zugriffstokens abgelehnt. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar aus der Zalo-Entwicklerkonsole ein.",
+  "connectors.zalo.renewal.renewalLost":
+    "Zalo hat die Tokens erneuert, aber Margince konnte das neue Paar nicht speichern, und das alte gilt nicht mehr. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar ein.",
+  "connectors.zalo.renewal.unreachable":
+    "Zalo hat auf die letzte Token-Erneuerung nicht geantwortet. Margince versucht es jede halbe Stunde erneut.",
+  "connectors.zalo.heldBatches_one":
+    "{count} Gruppe weitergeleiteter Nachrichten von Kollegen wartet darauf, dass der Kollege den Kunden nennt.",
+  "connectors.zalo.heldBatches_other":
+    "{count} Gruppen weitergeleiteter Nachrichten von Kollegen warten darauf, dass der Kollege den Kunden nennt.",
+  "connectors.zalo.expiredBatches_one":
+    "Zu {count} Gruppe weitergeleiteter Nachrichten von Kollegen kam keine Rückfrage, bevor sich das Antwortfenster von Zalo schloss. Der Kollege kann sie bis 7 Tage nach Eingang selbst zuordnen.",
+  "connectors.zalo.expiredBatches_other":
+    "Zu {count} Gruppen weitergeleiteter Nachrichten von Kollegen kam keine Rückfrage, bevor sich das Antwortfenster von Zalo schloss. Der Kollege kann sie bis 7 Tage nach Eingang selbst zuordnen.",
+  "connectors.zalo.checking": "Prüfung bei Zalo…",
   "connectors.business.disconnectTitle": "{name} trennen?",
   "connectors.business.disconnectHelp":
     "Beim Trennen werden keine neuen Nachrichten empfangen und die gespeicherten Zugangsdaten entfernt. Der Verlauf bleibt. Eine neue Verbindung beginnt mit Zurückgehalten.",
