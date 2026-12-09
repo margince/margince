@@ -294,6 +294,9 @@ func Classify(err error) (fault Fault, ok bool) {
 	if fault, ok := lockCycleFault(err); ok {
 		return fault, true
 	}
+	if fault, ok := readCapacityFault(err); ok {
+		return fault, true
+	}
 	if fault, ok := constraintFault(err); ok {
 		return fault, true
 	}

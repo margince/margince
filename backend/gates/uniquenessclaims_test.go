@@ -192,13 +192,13 @@ func testFunctions(t *testing.T) map[string][]string {
 			if !strings.HasSuffix(path, "_test.go") {
 				return nil
 			}
-			source, readErr := gatekit.ReadFile(path) // #nosec G304 -- a *_test.go path from walking the trusted source tree
+			source, readErr := gatekit.ReadText(path) // #nosec G304 -- a *_test.go path from walking the trusted source tree
 			if readErr != nil {
 				return readErr
 			}
 			// goTestFunc never spans a newline and opens at a line start, so
 			// asking it line by line finds the same matches in the same order.
-			for line := range strings.Lines(string(source)) {
+			for line := range strings.Lines(source) {
 				if goTestFuncWords != nil && !mayHoldFolded(line, goTestFuncWords...) {
 					continue
 				}
@@ -479,12 +479,12 @@ func TestTheRegisterHoldsNoEntryThatIsNoLongerAClaim(t *testing.T) {
 // a row falling, so the two kinds of progress are told apart by which number
 // moved and whether the tree moved with it.
 var shapeCensus = map[string]int{
-	"cannot-drift":   140,
-	"once":           149,
-	"one-of-a-kind":  134,
+	"cannot-drift":   139,
+	"once":           141,
+	"one-of-a-kind":  130,
 	"is-every-named": 80,
 	"only-noun":      9,
-	"no-second":      10,
+	"no-second":      9,
 	"never-twice":    6,
 	"is-every":       4,
 	"one-truth":      2,

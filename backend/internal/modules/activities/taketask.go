@@ -129,10 +129,13 @@ func (in UpdateActivityInput) admitBusinessReplyPatch(ctx context.Context, tx pg
 	if held || !isBusinessReply(task) || in.takesUnassigned {
 		return nil
 	}
+	actor, _ := principal.Actor(ctx)
+	if in.handsOutReply && actor.Type == principal.PrincipalSystem {
+		return nil
+	}
 	if !in.isReplyTaskPatch() {
 		return errReplyTaskPatchRefused
 	}
-	actor, _ := principal.Actor(ctx)
 	if actor.Type == principal.PrincipalSystem {
 		return nil
 	}
@@ -171,10 +174,19 @@ func (in UpdateActivityInput) admitReplyTaskReceiver(ctx context.Context, tx pgx
 
 // admitTake locks the task and admits the take only for a reader who can see it.
 // The task must still be open and held by nobody. A task the reader cannot see is
-// not found before anything else is said about it.
+// not found before anything else is said about it. An archived one they can see
+// is refused as archived.
 func admitTake(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
-	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
+	if err := auth.EnsureActivityContentVisible(ctx, tx, id.UUID); err != nil {
 		return err
+	}
+	if err := auth.RefuseArchived(ctx, tx, "activity", id.UUID); err != nil {
+		return err
+	}
+	// An archive that commits between the refusal and the lock is refused as
+	// archived too.
+	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
+		return auth.ArchivedOrHidden(ctx, tx, "activity", id.UUID, err)
 	}
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID); err != nil {
 		return err
@@ -204,12 +216,13 @@ const (
 	replyTaskArg   = "reply_task"
 )
 
-// businessReplyReaderSQL is true when seat reads the business account of the
-// reply task aliased task.
+// businessReplyReaderSQL is true when seat reads the live business account of
+// the reply task aliased task. A task of an ended account goes to nobody.
 func businessReplyReaderSQL(task, seat string) string {
 	return fmt.Sprintf(`EXISTS (
 		SELECT 1 FROM channel_connection account JOIN capture_connection reply_claim_box ON reply_claim_box.id = account.seat_id
-		WHERE account.id = %s.business_chat_link_id AND %s)`, task, auth.SeatReadsSharedMailboxSQL("reply_claim_box", seat))
+		WHERE account.id = %s.business_chat_link_id AND account.archived_at IS NULL
+		  AND account.status IN ('connected', 'reauth_required') AND %s)`, task, auth.SeatReadsSharedMailboxSQL("reply_claim_box", seat))
 }
 
 // TakeableTask reports whether a stored activity is an open task nobody holds

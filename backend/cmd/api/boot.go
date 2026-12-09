@@ -28,17 +28,13 @@ import (
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/deployconfig"
-	"github.com/margince/margince/backend/internal/platform/events"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/platform/licensecheck"
 	"github.com/margince/margince/backend/internal/platform/netguard"
-	"github.com/margince/margince/backend/internal/platform/providerhealthstore"
-	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/platform/replayguard"
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/buildinfo"
-	"github.com/margince/margince/backend/pkg/extension"
 )
 
 // recordBootLedger writes what this binary is, into the ledger no request could
@@ -85,9 +81,9 @@ func boundPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 // read from. It also cannot fail the boot, which is why it is called for effect
 // here and the error handling lives with the phase itself.
 func recordBootFacts(
-	ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, extensions []extension.Extension,
+	ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, composed *compose.Extensions,
 ) error {
-	if err := recordBootLedger(ctx, pool, logger, extensions); err != nil {
+	if err := recordBootLedger(ctx, pool, logger, composed); err != nil {
 		return err
 	}
 	fileReleaseHandbook(ctx, pool, logger)
@@ -95,7 +91,7 @@ func recordBootFacts(
 }
 
 func recordBootLedger(
-	ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, extensions []extension.Extension,
+	ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, composed *compose.Extensions,
 ) error {
 	if err := compose.RecordInstallationRelease(ctx, pool, logger, buildinfo.ReleaseVersion); err != nil {
 		return err
@@ -103,7 +99,7 @@ func recordBootLedger(
 	if err := compose.WarnOnArchivedPredecessor(ctx, pool, logger); err != nil {
 		return err
 	}
-	return compose.RecordComposition(ctx, pool, logger, extensions)
+	return compose.RecordComposition(ctx, pool, logger, composed)
 }
 
 // fileReleaseHandbook puts this release's operator handbook into the corpus the
@@ -240,6 +236,7 @@ func declaredSurfaceOptions(ctx context.Context, cfg apiConfig, bootstrap deploy
 		// login screen renders from and the routes behind it — one read, so an
 		// offered method and a served route cannot disagree.
 		compose.WithPasswordLogin(cfg.passwordLogin),
+		compose.WithSessionLifetimes(ps.SessionLifetimes(cfg.settings)),
 		compose.WithDataReset(schemaPool, bootstrap.Seeds, allowDataReset),
 		// The same seeds reach the ADR-0105 claim route, so an installation
 		// provisioned by claim lays down the module defaults this file asks
@@ -298,59 +295,6 @@ func declaredSurfaceOptions(ctx context.Context, cfg apiConfig, bootstrap deploy
 		opts = append(opts, webhookOpt)
 	}
 	return opts, reset, nil
-}
-
-// sharedRedisClient opens the ONE raw-Redis handle this role holds, plus the
-// close func the caller defers for the process lifetime. Two surfaces share it:
-// the agent volume meter and the non-production data reset, which purges the
-// streams and announces itself over the same connection. A second client would
-// be a second connection to the same server for no gain. It is not the inline
-// relay's client, which a split deployment (--inline-relay=false) does not
-// build at all.
-//
-// A LAZY client (no boot ping): a split-deployment api that cannot reach Redis
-// must still boot. A reset then reports the unreachable bus as the error it is,
-// which is not a hard boot dependency. Reachability is /readyz's job, and the
-// inline relay's own client is the one that must ping — a stranded outbox row
-// is a lost fact.
-func sharedRedisClient(cfg apiConfig, logger *slog.Logger) (*redis.Client, func()) {
-	// Through the bus's own parser, so this client honours a `host:port/N`
-	// logical database exactly as the relay's does. Two spellings would let
-	// one of them keep landing on db 0 while the other moved, which is the
-	// event-stealing bug this suffix exists to prevent.
-	//
-	// A malformed suffix degrades to the bare address rather than refusing to
-	// boot, because this client is deliberately lazy (see above) and the relay
-	// — which parses the same string and DOES refuse — is the one that reports
-	// it. Two hard failures on one typo would be one too many; none would be
-	// silent.
-	redisOpts, err := events.ClientOptions(cfg.redisAddr, cfg.redisPassword)
-	if err != nil {
-		logger.Warn("the redis address names no usable logical database; using its host as given",
-			"addr", cfg.redisAddr, "err", err)
-		redisOpts = &redis.Options{Addr: cfg.redisAddr, Password: cfg.redisPassword}
-	}
-	rdb := redis.NewClient(redisOpts)
-	return rdb, func() {
-		if err := rdb.Close(); err != nil {
-			logger.Warn("closing the shared redis client", "err", err)
-		}
-	}
-}
-
-// agentVolumeOptions binds the MCP-SESS-* counters to the shared Redis. The
-// meter is built by the caller rather than here, because the model path needs
-// the same pointer to charge MCP-SESS-COST against — two meters would count one
-// agent's spend in two windows, neither of them the one the gate reads.
-// newVolumeMeter is the meter judged by the allowances an admin saved, counted
-// in rdb. A role whose rdb is nil gets the fail-closed meter New builds.
-func newVolumeMeter(rdb *redis.Client, pool *pgxpool.Pool) *agentvolume.Meter {
-	return agentvolume.New(rdb, agentvolume.Limits{}, agentvolume.DefaultWindow).
-		WithPolicySource(compose.NewAgentAllowanceSource(pool)).WithCompany(compose.AgentVolumeCompany(pool))
-}
-
-func agentVolumeOptions(volumeMeter *agentvolume.Meter) []compose.Option {
-	return []compose.Option{compose.WithAgentVolume(volumeMeter)}
 }
 
 // inlineRelayLane runs the outbox relay in this process unless the deployment
@@ -477,6 +421,7 @@ func workerHandoffOptions(
 		compose.WithImportJobs(sendInserter),
 		// After WithChannelSurface, so a Dispact bot connects beside Telegram.
 		compose.WithChatLinks(sendInserter, gates.privateChat, chatSummaryLane(modelPath)), compose.WithWhatsAppEdge(sendInserter), compose.WithZaloOAEdge(sendInserter),
+		compose.WithTelegramPollNow(sendInserter),
 	}
 
 	enqueueOpts, err := jobEnqueueOptions(pool, logger, modelPath, gates)
@@ -490,11 +435,4 @@ func workerHandoffOptions(
 	opts = append(opts, embedReindex)
 	opts = append(opts, enqueueOpts...)
 	return opts, nil
-}
-
-// shareThroughRedis hands the Redis client to the two process-wide registries
-// that coordinate this process with the others: rate limits and provider health.
-func shareThroughRedis(ctx context.Context, rdb *redis.Client) {
-	ratelimit.ShareProcess(rdb)
-	ai.ShareProviderHealth(ctx, providerhealthstore.New(rdb))
 }

@@ -100,6 +100,7 @@ func gapOf(t *testing.T, err error) deals.WinEvidenceGap {
 }
 
 func TestTheWinRefusalNamesTheFirstThingTheAgreementLacks(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		build  func(t *testing.T, e *Env) paperFixture
@@ -142,6 +143,7 @@ func TestTheWinRefusalNamesTheFirstThingTheAgreementLacks(t *testing.T) {
 }
 
 func TestPaperUploadedWithAContractSatisfiesTheWinCheck(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})
 
@@ -155,6 +157,7 @@ func TestPaperUploadedWithAContractSatisfiesTheWinCheck(t *testing.T) {
 }
 
 func TestFilingAnExistingDocumentOnAContractMakesItContractPaper(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})
 	doc := f.upload(t, e, "", nil)
@@ -187,6 +190,7 @@ func TestFilingAnExistingDocumentOnAContractMakesItContractPaper(t *testing.T) {
 }
 
 func TestFilingADocumentOfAnotherCompanyIsNotFound(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})
 	other := e.SeedCompany(t, "Other Ltd", nil)
@@ -203,6 +207,7 @@ func TestFilingADocumentOfAnotherCompanyIsNotFound(t *testing.T) {
 }
 
 func TestFilingADocumentNeedsWriteAuthorityOnItsRecord(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})
 	doc := f.upload(t, e, "", nil)
@@ -236,6 +241,7 @@ func paperEditor(contractUpdate bool) principal.Permissions {
 }
 
 func TestFilingPaperNeedsUpdateOnTheContractItIsFiledOn(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})
 	doc := f.upload(t, e, "", nil)
@@ -266,6 +272,7 @@ func TestFilingPaperNeedsUpdateOnTheContractItIsFiledOn(t *testing.T) {
 }
 
 func TestFilingPaperOnAHiddenContractIsNotFound(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})
 	doc := f.upload(t, e, "", nil)
@@ -283,6 +290,7 @@ func TestFilingPaperOnAHiddenContractIsNotFound(t *testing.T) {
 // A contract on the caller's own deal is writable through the deal. Its
 // company's Documents list is not theirs to read when the company is hidden.
 func TestFilingPaperFromTheDocumentsOfAHiddenCompanyIsNotFound(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})
 	doc, err := f.files.UploadAttachment(e.Admin(), activities.AttachmentInput{
@@ -303,6 +311,7 @@ func TestFilingPaperFromTheDocumentsOfAHiddenCompanyIsNotFound(t *testing.T) {
 }
 
 func TestFilingPaperNeedsReadOnTheContractsCompany(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})
 	doc := f.upload(t, e, "", nil)
@@ -315,6 +324,7 @@ func TestFilingPaperNeedsReadOnTheContractsCompany(t *testing.T) {
 }
 
 func TestADocumentOnOneContractIsNotMovedToAnother(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})
 	second := ids.UUID(seedContract(t, e, contracts.CreateContractInput{

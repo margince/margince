@@ -151,15 +151,15 @@ func windowedLedgers(t *testing.T) map[string]bool {
 				strings.HasSuffix(path, "_test.go") {
 				return nil //nolint:nilerr // a tree that cannot be walked is the caller's problem, not a finding
 			}
-			raw, readErr := gatekit.ReadFile(path)
+			raw, readErr := gatekit.ReadText(path)
 			if readErr != nil {
 				return readErr
 			}
 			// Every windowed delete spells DELETE FROM.
-			if text := string(raw); !mayHoldFolded(text, "delete") || !mayHoldFolded(text, "from") {
+			if text := raw; !mayHoldFolded(text, "delete") || !mayHoldFolded(text, "from") {
 				return nil
 			}
-			for _, m := range windowedDelete.FindAllStringSubmatch(string(raw), -1) {
+			for _, m := range windowedDelete.FindAllStringSubmatch(raw, -1) {
 				if timeBound.MatchString(m[2]) {
 					bounded[m[1]] = true
 				}

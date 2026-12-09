@@ -247,11 +247,10 @@ func chatItemLine(item chatlinks.Item, shared sharedText) string {
 		return "Phase moved to " + chatSafe(detail("to_phase"))
 	case "contract.status_changed":
 		return "Contract is now " + detail("status")
-	case eventDealUpdated, eventProjectUpdated:
-		if words := changedFieldWords(item.Detail); words != "" {
-			return "Updated " + words
-		}
-		return ""
+	case eventDealUpdated:
+		return recordChangeLine("deal", item.Detail)
+	case eventProjectUpdated:
+		return recordChangeLine("project", item.Detail)
 	}
 	if line, ok := chatEventLines[item.EventType]; ok {
 		return line
@@ -291,26 +290,4 @@ func activityLine(item chatlinks.Item, shared sharedText) string {
 		}
 	}
 	return fmt.Sprintf("New %s: %s", shared.kind, subject)
-}
-
-var chatFieldWords = map[string]string{
-	"amount_minor":        "amount",
-	fieldCurrency:         "currency",
-	"expected_close_date": "close date",
-	fieldName:             "name",
-	"owner_id":            "owner",
-	"target_end_date":     "target end",
-}
-
-func changedFieldWords(detail map[string]any) string {
-	fields, _ := detail[detailFields].(map[string]any)
-	var words []string
-	for field := range fields {
-		word, ok := chatFieldWords[field]
-		if ok {
-			words = append(words, word)
-		}
-	}
-	slices.Sort(words)
-	return strings.Join(words, ", ")
 }

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type Ref, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
@@ -15,19 +15,21 @@ import { useCan } from "../../lib/capability";
 import { throwProblem } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { entryOutcomeWords } from "./capture-activity-messages";
+import type { FlowPlace } from "./connectors.addchannel.address";
 import { botArrival, settledAnswer } from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
   StepActions,
   type StepNav,
   useBaseline,
+  useNamedGone,
 } from "./connectors.addchannel.parts";
-import { polledRecently } from "./connectors.businesshealth";
 import {
-  botStopReason,
+  awaitingFirstPoll,
   notPolledReason,
-  useChannelConnections,
-} from "./connectors.telegram";
+  polledRecently,
+} from "./connectors.businesshealth";
+import { botStopReason, useChannelConnections } from "./connectors.telegram";
 import {
   TelegramSetupChecklist,
   useTelegramSetupCheck,
@@ -40,6 +42,17 @@ type TraceEntry = components["schemas"]["CaptureTraceEntry"];
 // A test message is waited for in front of the reader, so the lists are read
 // more often here than on the panels.
 export const LISTEN_MS = 5000;
+
+// Saving a bot queues its first poll, which Telegram answers at once.
+const FIRST_POLL_MS = 2000;
+
+/** Reads a bot often while its first poll is on its way, so its setup goes on
+ *  as soon as it lands. Once the server calls the bot stopped, it stops. */
+export function useFirstPollRefetch(
+  bot: Pick<ChannelConnection, "status" | "lastPolledAt" | "pollingStopped">,
+) {
+  useChannelConnections(awaitingFirstPoll(bot) ? FIRST_POLL_MS : false);
+}
 
 export function useTelegramBot() {
   const query = useChannelConnections();
@@ -54,7 +67,7 @@ export function useTelegramBot() {
  * that exists. The form keeps the bot it opened for, so the new bot landing
  * in the list does not remount it over its success view.
  */
-export function useBotForm() {
+export function useBotForm(returnFocusTo?: () => HTMLElement | null) {
   const [target, setTarget] = useState<ChannelConnection | "new" | null>(null);
   const replacing = target !== null && target !== "new" ? target : undefined;
   const close = () => setTarget(null);
@@ -66,15 +79,19 @@ export function useBotForm() {
       connection={replacing}
       onClose={close}
       onConnected={close}
+      returnFocusTo={returnFocusTo}
     />
   );
   return { open: (bot?: ChannelConnection) => setTarget(bot ?? "new"), form };
 }
 
-function ReplaceToken({ onClick }: Readonly<{ onClick: () => void }>) {
+function ReplaceToken({
+  onClick,
+  ref,
+}: Readonly<{ onClick: () => void; ref?: Ref<HTMLButtonElement> }>) {
   const t = useT();
   return (
-    <Button aria-haspopup="dialog" onClick={onClick}>
+    <Button ref={ref} aria-haspopup="dialog" onClick={onClick}>
       {t("connectors.telegramEditToken")}
     </Button>
   );
@@ -83,12 +100,27 @@ function ReplaceToken({ onClick }: Readonly<{ onClick: () => void }>) {
 /** Token, then what Telegram says about the bot, then a test message. */
 export function BotFlow({
   step,
+  place,
   nav,
-}: Readonly<{ step: number; nav: StepNav }>) {
+}: Readonly<{ step: number; place: FlowPlace; nav: StepNav }>) {
   const t = useT();
   const { query, bot } = useTelegramBot();
-  const botForm = useBotForm();
+  // A first connect takes away the Paste button that opened the form; its
+  // place goes to Replace token.
+  const replaceButton = useRef<HTMLButtonElement>(null);
+  const botForm = useBotForm(() => replaceButton.current);
   const replace = () => botForm.open(bot);
+  // A reload or a shared address may name a later step after its bot went,
+  // even when another bot has replaced it.
+  const gone = useNamedGone(
+    query,
+    step > 0 ? place.account : undefined,
+    bot !== undefined && bot.id === place.account,
+  );
+  const { lost } = nav;
+  useEffect(() => {
+    if (gone) lost();
+  }, [gone, lost]);
   let body = null;
   if (step === 0) {
     body = (
@@ -101,7 +133,7 @@ export function BotFlow({
                 title={t("addChannel.bot.connected", {
                   username: bot.channelLabel,
                 })}
-                action={<ReplaceToken onClick={replace} />}
+                action={<ReplaceToken ref={replaceButton} onClick={replace} />}
               />
             </Checklist>
           ) : (
@@ -116,7 +148,7 @@ export function BotFlow({
           )}
         </QueryStates>
         <StepActions
-          nav={nav}
+          nav={{ ...nav, next: () => nav.next(bot?.id) }}
           waitFor={bot ? undefined : t("addChannel.bot.connectFirst")}
         />
       </>
@@ -149,6 +181,7 @@ function BotChecks({
   const stopReason = botStopReason(bot.status);
   const { locale } = useLocale();
   const zone = useViewerZone();
+  useFirstPollRefetch(bot);
   // A parked or silent poller stops messages outright. A backlog and Business
   // Mode do not stop a test message from arriving.
   const polls =

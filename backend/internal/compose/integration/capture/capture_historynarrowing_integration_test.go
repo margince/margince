@@ -42,6 +42,7 @@ func pendingNarrowing(t *testing.T, env captureEnv) *capturemod.HistoryNarrowing
 // its batch, so mail it has not reached stays open and the connection counts
 // down. The next run resumes where one stopped, and every message narrows once.
 func TestHistoryNarrowsOneBatchAtATimeAndResumes(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e, sync := env.e, env.sync
 	allowSharedPosture(t, e)
@@ -91,6 +92,7 @@ func TestHistoryNarrowsOneBatchAtATimeAndResumes(t *testing.T) {
 // narrow to classified does not loosen a pending hold, and a move towards
 // shared does not cancel it.
 func TestAPendingHeldNarrowingIsNeitherLoosenedNorDropped(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e, sync := env.e, env.sync
 	allowSharedPosture(t, e)
@@ -116,6 +118,7 @@ func TestAPendingHeldNarrowingIsNeitherLoosenedNorDropped(t *testing.T) {
 // A seat's narrowing reaches only the mail its own mailbox delivered. The
 // seat's other mailbox keeps its mail, and the count names only the first.
 func TestNarrowingOneMailboxLeavesTheSeatsOtherMailboxAlone(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e, sync := env.e, env.sync
 	allowSharedPosture(t, e)
@@ -160,6 +163,7 @@ func TestNarrowingOneMailboxLeavesTheSeatsOtherMailboxAlone(t *testing.T) {
 // A batch leaves a trail for every import it narrows. That holds even when
 // another mailbox already keeps the activity limited, so its audience stays.
 func TestANarrowedImportLeavesATrailWhenTheAudienceStays(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e, sync := env.e, env.sync
 	syncOther := secondMailbox(t, e, e.Rep3)

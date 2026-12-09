@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/abandonedruns"
 	"github.com/margince/margince/backend/internal/compose/attachmentkeys"
 	"github.com/margince/margince/backend/internal/compose/companyclockrefold"
 	"github.com/margince/margince/backend/internal/compose/companyprofiles"
@@ -63,7 +64,7 @@ func newDataTaskEngine(pool *pgxpool.Pool, release string, now func() time.Time)
 func dataTaskFailureNotice(pool *pgxpool.Pool) func(context.Context, pgx.Tx, datatask.Progress) error {
 	return func(ctx context.Context, tx pgx.Tx, p datatask.Progress) error {
 		ctx = datatask.Acting(ctx, p.TaskID)
-		recipients, err := identity.DataTaskOperatorsTx(ctx, tx)
+		recipients, err := identity.DataTaskOperatorsTx(ctx, tx, installedRbacObjects())
 		if err != nil {
 			return err
 		}
@@ -117,7 +118,7 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		unaskedcommitments.DataTask(), retiredstagecards.DataTask(), colleagueSenderDataTask(), deliveryReportsDataTask(pool, now), liftedAgentCallsDataTask(), mailDealsDataTask(pool), mailBodyCompletenessDataTask(),
 		machineSenderDataTask(), signatureTitleHistoryDataTask(pool), manualSignalNoEvidenceDataTask(), companyprofiles.IndustryTask(), contactEmployersDataTask(pool), unknownEmploymentDataTask(pool), leadScoresFollowOriginDataTask(now), phaseHistoryLinksDataTask(),
 		activities.MeetingNotesDataTask(activities.NewStore(InstallationDB(pool)).WithLeadQualifyTasks(newLeadWorkTasks(InstallationDB(pool), slog.Default()))), activities.CaptureLabelsDataTask(), activities.SearchTextDataTask(), activities.OwnEndRereadDataTask(), membersOnlyMailDataTask(), signatureWindowDataTask(), unsplitAddressDataTask(), dedupeScanDataTask(),
-		leadMailDataTask(pool), documentLinksDataTask(), requestProofDataTask(), consentversions.DataTask(), identifierspellings.DataTask(), ownDomainFoldDataTask(), participantEvidenceDataTask(), polymorphicKeysDataTask(), attachmentkeys.DataTask(), initialsNamesDataTask(), seatEmploymentDataTask(), meetingNoonStartsDataTask(), meetingHistoryPrecisionDataTask(), guessedMailboxSeatsDataTask(), matchedMeetingGuestsDataTask(pool),
+		leadMailDataTask(pool), documentLinksDataTask(), requestProofDataTask(), consentversions.DataTask(), identifierspellings.DataTask(), ownDomainFoldDataTask(), bookedOrganizersDataTask(), participantEvidenceDataTask(), polymorphicKeysDataTask(), attachmentkeys.DataTask(), initialsNamesDataTask(), seatEmploymentDataTask(), meetingNoonStartsDataTask(), meetingHistoryPrecisionDataTask(), guessedMailboxSeatsDataTask(), matchedMeetingGuestsDataTask(pool),
 		meetingGuestAnswersDataTask(pool),
 		calendarDescriptionsDataTask(),
 		calendarMethodsDataTask(pool),
@@ -125,7 +126,7 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		meetingDuplicatesDataTask(pool),
 		meetingPairsDataTask(pool),
 		meetingSeriesSlotsDataTask(pool),
-		splitSeriesDataTask(pool), activities.ImportedMeetingCopiesDataTask(activities.NewStore(InstallationDB(pool)), identity.MemberPrincipalTx),
+		splitSeriesDataTask(pool), activities.ImportedMeetingCopiesDataTask(activities.NewStore(InstallationDB(pool)), memberPrincipalTx),
 		meetingOrganizerHostDataTask(pool),
 		linkedInIdentityDataTask(),
 		leadContactPairsDataTask(pool),
@@ -153,13 +154,14 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		stockLaddersDataTask(ai.NewRoutingStore(NewSettingsStore(pool), StoredConfig(pool)).AdoptStockTaskLaddersTx),
 		mailCopiesDataTask(pool),
 		answeredTasksDataTask(pool),
+		abandonedruns.DataTask(InstallationDB(pool), now),
 		offernetdeals.DataTask(InstallationDB(pool), DealsInstallation(), notices.NewStore(InstallationDB(pool))),
 		halvedprobabilities.DataTask(halvedProbabilityStore(pool)),
 		falseMeetingCancelsDataTask(now),
 		provensenders.DataTask(),
-		importscopes.DataTask(),
+		importscopes.DataTask(), activities.ChatEntitiesDataTask(),
 		invitationsenders.DataTask(),
-		meetingrosters.GraphGuestsDataTask(identity.NewService(pool)), meetingrosters.BirthRostersDataTask(), meetingrosters.SeatSetsDataTask(),
+		meetingrosters.GraphGuestsDataTask(IdentityService(pool)), meetingrosters.BirthRostersDataTask(), meetingrosters.SeatSetsDataTask(),
 		credentialrepair.DataTask(capture.NewPendingStore(InstallationDB(pool)).PurgeRawCaptureTx),
 		erasedseattraces.DataTask(),
 		newslettersDataTask(pool),

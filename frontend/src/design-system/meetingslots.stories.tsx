@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type MeetingDay, MeetingSlots, MeetingWeek } from "./meetingslots";
+import {
+  type MeetingDay,
+  MeetingDayParts,
+  MeetingSlots,
+  MeetingWeek,
+} from "./meetingslots";
 
 const meta: Meta<typeof MeetingSlots> = {
   title: "Components/Forms and input/Meeting slots",
@@ -127,5 +132,39 @@ export const WeekPreview: StoryObj<typeof MeetingWeek> = {
 };
 export const WeekPreviewDark: StoryObj<typeof MeetingWeek> = {
   ...WeekPreview,
+  globals: { theme: "dark" },
+};
+
+const DAY_PARTS = [
+  {
+    key: "morning",
+    name: "Morning",
+    slots: ["09:00", "09:15", "09:30", "10:00", "11:30"].map((time) => ({
+      start: `2026-10-05T${time}:00+02:00`,
+      end: `2026-10-05T${time}:00+02:00`,
+      time,
+    })),
+  },
+  {
+    key: "afternoon",
+    name: "Afternoon",
+    slots: ["13:00", "14:30", "16:00"].map((time) => ({
+      start: `2026-10-05T${time}:00+02:00`,
+      end: `2026-10-05T${time}:00+02:00`,
+      time,
+    })),
+  },
+];
+export const DayParts: StoryObj<typeof MeetingDayParts> = {
+  render: () => (
+    <MeetingDayParts
+      parts={DAY_PARTS}
+      empty="No times available"
+      onSelect={() => undefined}
+    />
+  ),
+};
+export const DayPartsDark: StoryObj<typeof MeetingDayParts> = {
+  ...DayParts,
   globals: { theme: "dark" },
 };

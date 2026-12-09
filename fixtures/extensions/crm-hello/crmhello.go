@@ -81,9 +81,15 @@ func keepDealAnswer(_ context.Context, _ extension.MailView, d extension.MailDea
 }
 
 // noteDealChange reads the deal a delivery names and logs its stage, the
-// smallest real use of a declared system read.
+// smallest real use of a declared system read. It reads as the unit's service
+// member, whom the delivery names; with none there is no seat to read as.
 func noteDealChange(ctx context.Context, rt extension.Runtime, d extension.Delivery) error {
-	deal, err := rt.Deals().Get(ctx, d.Entity.ID)
+	member := extension.UserID(rt.Caller().UserID)
+	if member == "" {
+		slog.InfoContext(ctx, "crm-hello: a deal changed, and no service member is declared to read it as")
+		return nil
+	}
+	deal, err := rt.Deals().GetAs(ctx, member, d.Entity.ID)
 	if errors.Is(err, extension.ErrNotFound) {
 		return nil
 	}

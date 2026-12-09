@@ -6,6 +6,7 @@
 package activities
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"testing"
@@ -36,6 +37,8 @@ type invitationCalendar struct {
 	saved func()
 	// contacts are the addresses ResolveAttendees answers as a visible contact.
 	contacts map[string]ids.UUID
+	// contactName is the name it answers for each of them, unless empty.
+	contactName string
 	// leads are the addresses it answers as a visible lead, with a name, as a
 	// resolver that leaked one would.
 	leads map[string]ids.UUID
@@ -81,6 +84,7 @@ func (c *invitationCalendar) Cancel(context.Context, ids.UserID, string, string,
 }
 
 func TestInvitationDeliveryKeepsOneActivityAndOneProviderIdentity(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	clock := time.Date(2026, 10, 5, 6, 0, 0, 0, time.UTC)
@@ -183,6 +187,7 @@ func TestInvitationDeliveryKeepsOneActivityAndOneProviderIdentity(t *testing.T) 
 }
 
 func TestAnInvitationOutsideTheCallersAudienceReadsAsNotFound(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	host := e.as(principal.RowScopeAll)
 	clock := time.Date(2026, 10, 5, 6, 0, 0, 0, time.UTC)
@@ -236,6 +241,7 @@ func TestAnInvitationOutsideTheCallersAudienceReadsAsNotFound(t *testing.T) {
 }
 
 func TestInvitationPolicyRejectsBusyAndOutOfHoursBeforeWriting(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	now := monday(6)
@@ -283,7 +289,8 @@ func (c *invitationCalendar) ResolveAttendees(_ context.Context, _ ids.UserID, a
 	out := make([]connector.CalendarAttendee, 0, len(addresses))
 	for _, address := range addresses {
 		if id, ok := c.contacts[address]; ok {
-			out = append(out, connector.CalendarAttendee{Address: address, Basis: connector.AttendeeContact, ID: id, Name: "Contact " + address, AskConsent: true})
+			name := cmp.Or(c.contactName, "Contact "+address)
+			out = append(out, connector.CalendarAttendee{Address: address, Basis: connector.AttendeeContact, ID: id, Name: name, AskConsent: true})
 			continue
 		}
 		if id, ok := c.leads[address]; ok {

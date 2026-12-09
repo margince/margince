@@ -43,11 +43,12 @@ func (e *transcriptEnv) readAsBeforeTheSplit(t *testing.T, brain completer) {
 func (e *transcriptEnv) filed(t *testing.T) int {
 	t.Helper()
 	return e.WsCount(t, `SELECT (SELECT count(*) FROM activity WHERE kind = 'task')
-		+ (SELECT count(*) FROM conversation_claim WHERE archived_at IS NULL)
+		+ (SELECT count(*) FROM conversation_claim)
 		+ (SELECT count(*) FROM approval)`)
 }
 
 func TestReReadingAMeetingAnOldIDRunFiledFilesNothingTwice(t *testing.T) {
+	t.Parallel()
 	for name, promiser := range map[string]func(t *testing.T, e *transcriptEnv) (string, string){
 		"the requester's own promise": func(_ *testing.T, e *transcriptEnv) (string, string) {
 			return "Priya", "seat:" + e.Rep1.String()

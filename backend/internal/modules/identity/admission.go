@@ -119,6 +119,8 @@ func (h Handlers) serveAsHuman(ctx context.Context, w http.ResponseWriter, r *ht
 // either arrives as the same principal.
 func withHumanPrincipal(ctx context.Context, id Identity) context.Context {
 	ctx = auth.WithIndividualPerformance(ctx, id.IndividualPerformance)
+	ctx = withAdmittedBaseLanguage(ctx, id.BaseLanguage)
+	ctx = auth.WithSessionProof(ctx, id.RecentlyProved)
 	return principal.WithActor(withIdentity(ctx, id), principal.Principal{
 		Type:        principal.PrincipalHuman,
 		ID:          "human:" + id.UserID.String(),

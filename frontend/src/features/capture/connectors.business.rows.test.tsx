@@ -1,0 +1,387 @@
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ProviderRow } from "../../design-system/providerrow";
+import { en } from "../../i18n/en";
+import { mount, team } from "./connectors.business.testkit";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const number = {
+  id: "wa-demo",
+  displayPhoneNumber: "+49 170 1234567",
+  status: "connected",
+  readerTeamId: team.id,
+  mailVisibility: "held",
+};
+function rowActions(name: string) {
+  return en["table.rowActions"].replace("{name}", name);
+}
+const actions = rowActions(number.displayPhoneNumber);
+
+// Fixed instants long past, so the lag check reads the same on any later clock.
+const RECEIVED = "2026-11-01T10:00:00Z";
+const FILED_AFTER = "2026-11-01T10:00:05Z";
+const FILED_BEFORE = "2026-11-01T09:00:00Z";
+
+async function rowReason() {
+  const name = await screen.findByRole("heading", {
+    name: number.displayPhoneNumber,
+  });
+  const row = name.closest(".provider-row");
+  if (!(row instanceof HTMLElement)) throw new Error("no row around the name");
+  return row.querySelector(".provider-row-reason")?.textContent ?? "";
+}
+
+function badge(label: string) {
+  return screen.getByText(label).closest(".badge");
+}
+
+// A dated line's words before its date, as the row prints them.
+function dated(key: "lastReceived" | "lastProcessed") {
+  return en[`connectors.business.${key}`].replace(" {date}", "");
+}
+
+function menuVerbs() {
+  const items = document.querySelector(".overflow-menu-items:not([hidden])");
+  if (!(items instanceof HTMLElement)) throw new Error("the menu is closed");
+  return within(items)
+    .getAllByRole("button")
+    .map((verb) => verb.textContent);
+}
+
+describe("an account's reason line and status", () => {
+  it("offers the test hint and waits for a first message before one arrived", async () => {
+    mount("whatsapp", { accounts: [number] });
+    expect(await rowReason()).toBe(en["connectors.business.testSetup"]);
+    expect(badge(en["connectors.business.awaiting"])).not.toHaveClass(
+      "badge-success",
+    );
+  });
+
+  it("says Capturing and when the last message came, without the test hint or the filed time", async () => {
+    mount("whatsapp", {
+      accounts: [
+        { ...number, lastReceivedAt: RECEIVED, lastProcessedAt: FILED_AFTER },
+      ],
+    });
+    const reason = await rowReason();
+    expect(reason.startsWith(`${dated("lastReceived")} `)).toBe(true);
+    expect(reason).not.toContain(en["connectors.business.testSetup"]);
+    expect(reason).not.toContain(dated("lastProcessed"));
+    expect(badge(en["connectors.business.receiving"])).toHaveClass(
+      "badge-success",
+    );
+  });
+
+  it("adds the filed time while filing lags, after the explanation and a space", async () => {
+    mount("whatsapp", {
+      accounts: [
+        { ...number, lastReceivedAt: RECEIVED, lastProcessedAt: FILED_BEFORE },
+      ],
+    });
+    const [explanation, times] = splitAfter(
+      await rowReason(),
+      en["connectors.business.delayedHelp"],
+    );
+    expect(explanation).toBe(en["connectors.business.delayedHelp"]);
+    const [received, filed] = times.split(" · ");
+    expect(received.startsWith(` ${dated("lastReceived")} `)).toBe(true);
+    expect(filed.startsWith(`${dated("lastProcessed")} `)).toBe(true);
+  });
+
+  it("says Paused while capture is off", async () => {
+    mount("whatsapp", {
+      accounts: [
+        { ...number, captureEnabled: false, lastReceivedAt: RECEIVED },
+      ],
+    });
+    expect(
+      await screen.findByText(en["connectors.business.captureOff"]),
+    ).toBeVisible();
+    const [explanation, times] = splitAfter(
+      await rowReason(),
+      en["connectors.business.captureOffReason"],
+    );
+    expect(explanation).toBe(en["connectors.business.captureOffReason"]);
+    expect(times.startsWith(` ${dated("lastReceived")} `)).toBe(true);
+  });
+});
+
+// The reason line cut where its leading sentence should end.
+function splitAfter(line: string, lead: string): [string, string] {
+  return [line.slice(0, lead.length), line.slice(lead.length)];
+}
+
+describe("an account's verbs", () => {
+  it("puts Replace credentials on the row once access expired", async () => {
+    mount("whatsapp", { accounts: [{ ...number, status: "reauth_required" }] });
+    const replace = await screen.findByRole("button", {
+      name: en["connectors.business.replaceCredentials"],
+    });
+    expect(replace).toBeVisible();
+    expect(replace.closest(".overflow-menu-items")).toBeNull();
+  });
+
+  it("keeps Resume capture in the menu of a paused account whose deliveries are refused", async () => {
+    const writes = mount("whatsapp", {
+      accounts: [
+        {
+          ...number,
+          captureEnabled: false,
+          refusedDeliveries: 2,
+          refusedSince: RECEIVED,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    expect(
+      await screen.findByRole("button", {
+        name: en["connectors.business.replaceCredentials"],
+      }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: actions }));
+    expect(menuVerbs()).not.toContain(
+      en["connectors.business.replaceCredentials"],
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["connectors.capture.resume"] }),
+    );
+    await waitFor(() => expect([...writes]).toEqual([{ enabled: true }]));
+  });
+
+  it("moves focus to the row's menu once Resume capture lands", async () => {
+    const options: Parameters<typeof mount>[1] = {
+      accounts: [{ ...number, captureEnabled: false }],
+    };
+    mount("whatsapp", options);
+    const user = userEvent.setup();
+    const resume = await screen.findByRole("button", {
+      name: en["connectors.capture.resume"],
+    });
+    // The server turns capture back on, so the reload draws Pause in the menu.
+    options.accounts = [number];
+    await user.click(resume);
+    await waitFor(() => expect(resume).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: actions })).toHaveFocus(),
+    );
+  });
+
+  it("moves focus to the row's Resume once Pause capture lands", async () => {
+    const options: Parameters<typeof mount>[1] = { accounts: [number] };
+    mount("whatsapp", options);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: actions }));
+    // The server turns capture off, so the reload draws Resume on the row.
+    options.accounts = [{ ...number, captureEnabled: false }];
+    await user.click(
+      screen.getByRole("button", { name: en["connectors.capture.pause"] }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: en["connectors.capture.resume"] }),
+      ).toHaveFocus(),
+    );
+  });
+
+  // No field says whether work is retained, so a capturing account always
+  // offers the retry; a paused one has nothing it would run.
+  it("offers retry on a capturing account and not on a paused one", async () => {
+    mount("whatsapp", {
+      accounts: [
+        number,
+        {
+          ...number,
+          id: "wa-off",
+          displayPhoneNumber: "+49 170 7654321",
+          captureEnabled: false,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: actions }));
+    expect(menuVerbs()).toContain(en["connectors.business.retryEvents"]);
+    await user.keyboard("{Escape}");
+    await user.click(
+      screen.getByRole("button", { name: rowActions("+49 170 7654321") }),
+    );
+    expect(menuVerbs()).not.toContain(en["connectors.business.retryEvents"]);
+  });
+
+  it("orders the menu with Disconnect last", async () => {
+    mount("whatsapp", {
+      accounts: [{ ...number, lastErrorClass: "retained_events" }],
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: actions }));
+    expect(menuVerbs()).toEqual([
+      en["connectors.tgbiz.changeReaders"],
+      en["chatplan.menu"],
+      en["connectors.business.replaceCredentials"],
+      en["connectors.capture.pause"],
+      en["connectors.whatsapp.checkSetup"],
+      en["connectors.business.setup"],
+      en["connectors.business.retryEvents"],
+      en["connectors.disconnect"],
+    ]);
+  });
+});
+
+describe("the card's list", () => {
+  it("keeps the Set up row through a failed refresh after an empty answer", async () => {
+    const options: Parameters<typeof mount>[1] = {};
+    const { client } = mount("whatsapp", options);
+    const setUp = await screen.findByRole("button", {
+      name: en["connectors.channel.setUpLabel"].replace(
+        "{channel}",
+        en["connectors.channel.whatsappNumber"],
+      ),
+    });
+    options.listRefused = true;
+    await act(() => client.refetchQueries({ type: "active" }));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(setUp).toBeInTheDocument();
+  });
+
+  it("draws the rows the page passes in inside the accounts' list", async () => {
+    mount("whatsapp", {
+      accounts: [number],
+      children: <ProviderRow mark={null} name="Meta app" />,
+    });
+    const account = await screen.findByRole("heading", {
+      name: number.displayPhoneNumber,
+    });
+    const passed = screen.getByRole("heading", { name: "Meta app" });
+    expect(passed.closest(".provider-list")).toBe(
+      account.closest(".provider-list"),
+    );
+  });
+});
+
+describe("a write the server confirmed, then a failed refresh", () => {
+  it("takes a disconnected account's row away", async () => {
+    const options: Parameters<typeof mount>[1] = { accounts: [number] };
+    mount("whatsapp", options);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: actions }));
+    await user.click(
+      screen.getByRole("button", { name: en["connectors.disconnect"] }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    options.listRefused = true;
+    await user.click(
+      within(dialog).getByRole("button", { name: en["connectors.disconnect"] }),
+    );
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: number.displayPhoneNumber }),
+    ).toBeNull();
+  });
+
+  it("keeps a resumed account capturing, with Pause in its menu", async () => {
+    const options: Parameters<typeof mount>[1] = {
+      accounts: [
+        {
+          ...number,
+          captureEnabled: false,
+          lastReceivedAt: RECEIVED,
+          lastProcessedAt: FILED_AFTER,
+        },
+      ],
+    };
+    mount("whatsapp", options);
+    const user = userEvent.setup();
+    const resume = await screen.findByRole("button", {
+      name: en["connectors.capture.resume"],
+    });
+    options.listRefused = true;
+    await user.click(resume);
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(badge(en["connectors.business.receiving"])).toHaveClass(
+      "badge-success",
+    );
+    await user.click(screen.getByRole("button", { name: actions }));
+    expect(menuVerbs()).toContain(en["connectors.capture.pause"]);
+  });
+});
+
+describe("the rows the page passes in", () => {
+  it("stay drawn when the account read fails with nothing kept", async () => {
+    mount("whatsapp", {
+      listRefused: true,
+      children: <ProviderRow mark={null} name="Meta app" />,
+    });
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Meta app" })).toBeVisible();
+  });
+});
+
+describe("focus after a disconnect", () => {
+  const zaloOA = {
+    id: "oa-live",
+    oaId: "2958193800373016066",
+    displayName: "Shop",
+    status: "connected",
+    readerTeamId: team.id,
+    mailVisibility: "held",
+  };
+  const cases = [
+    ["whatsapp", number, number.displayPhoneNumber, "WhatsApp Business"],
+    ["zalo-oa", zaloOA, "Shop", "Zalo Official Account"],
+  ] as const;
+
+  it.each(cases)(
+    "lands on the %s card's title once the account is gone",
+    async (provider, account, name, title) => {
+      const options: Parameters<typeof mount>[1] = { accounts: [account] };
+      const writes = mount(provider, options);
+      const user = userEvent.setup();
+      await user.click(
+        await screen.findByRole("button", { name: rowActions(name) }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: en["connectors.disconnect"] }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      await user.click(
+        within(dialog).getByRole("button", {
+          name: en["connectors.disconnect"],
+        }),
+      );
+      await waitFor(() => expect(writes).toHaveLength(1));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() =>
+        expect(screen.getByRole("heading", { name: title })).toHaveFocus(),
+      );
+      expect(screen.queryByRole("heading", { name })).toBeNull();
+      expect(options.accounts).toEqual([]);
+    },
+  );
+
+  it.each(cases)(
+    "goes back to the %s row's menu on Cancel",
+    async (provider, account, name) => {
+      mount(provider, { accounts: [account] });
+      const user = userEvent.setup();
+      const menu = await screen.findByRole("button", {
+        name: rowActions(name),
+      });
+      await user.click(menu);
+      await user.click(
+        screen.getByRole("button", { name: en["connectors.disconnect"] }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      await user.click(
+        within(dialog).getByRole("button", { name: en["create.cancel"] }),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(menu).toHaveFocus());
+    },
+  );
+});

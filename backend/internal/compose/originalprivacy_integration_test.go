@@ -11,6 +11,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -21,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/originalstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -85,6 +88,7 @@ func storeSubjectOriginal(t *testing.T, e *integration.Env, blob blobstore.Store
 }
 
 func TestARolledBackOriginalErasureKeepsTheObjectAndTheRetryQueuesIt(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	email := "original-subject@example.test"
 	contact := seedContactWithAddress(t, e, "Original subject", email)
@@ -133,6 +137,7 @@ func TestARolledBackOriginalErasureKeepsTheObjectAndTheRetryQueuesIt(t *testing.
 // The erasure commits without touching the store. A delete the store refuses
 // leaves the key queued, and the next pass deletes the bytes.
 func TestARefusedDeleteOfAnErasedOriginalIsRetriedByTheNextReap(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	email := "delete-subject@example.test"
 	contact := seedContactWithAddress(t, e, "Delete subject", email)
@@ -157,6 +162,7 @@ func TestARefusedDeleteOfAnErasedOriginalIsRetriedByTheNextReap(t *testing.T) {
 }
 
 func TestSubjectExportsHydrateOnlyReleasedOriginals(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	email := "export-subject@example.test"
 	contact := seedContactWithAddress(t, e, "Export subject", email)
@@ -194,6 +200,7 @@ func TestSubjectExportsHydrateOnlyReleasedOriginals(t *testing.T) {
 }
 
 func TestOriginalSubjectHintsDoNotDownloadUnrelatedEvidence(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	blob := &failingOriginalBlob{Store: blobstore.NewMemory()}
 	subject := seedContactWithAddress(t, e, "Indexed subject", "alice@first.example.test")
@@ -223,6 +230,7 @@ func TestOriginalSubjectHintsDoNotDownloadUnrelatedEvidence(t *testing.T) {
 }
 
 func TestMissingOriginalDoesNotBlockTheDocumentLinkRepairCursor(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	blob := blobstore.NewMemory()
 	ctx := originalstore.Bind(asConnectorFor(e.Admin(), "connector:imap", e.AdminUser), e.DB(), blob)
@@ -250,5 +258,31 @@ func TestMissingOriginalDoesNotBlockTheDocumentLinkRepairCursor(t *testing.T) {
 		return nil
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The stored-key id never changes once set, so the original store's request
+// binding reads it for the first request and opens no transaction after that.
+func TestTheOriginalStoreBindsARequestWithoutATransaction(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	bound := false
+	handler := originalStorageHTTP(e.Pool, blobstore.NewMemory(), http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		_, err := originalstore.Objects(r.Context())
+		bound = err == nil
+	}))
+	for request := range 2 {
+		ctx, meter := database.WithStatementMeter(e.Admin())
+		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/v1/me", nil).WithContext(ctx))
+		if !bound {
+			t.Fatal("the request carried no original store")
+		}
+		cost := meter.Cost()
+		if request == 0 && cost.Transactions == 0 {
+			t.Fatal("the first request read no stored-key id, so this test checks nothing")
+		}
+		if request == 1 && cost.Transactions != 0 {
+			t.Errorf("a later request opened %d transactions to bind the original store, want 0", cost.Transactions)
+		}
 	}
 }

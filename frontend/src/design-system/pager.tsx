@@ -103,6 +103,7 @@ export function Pager({
         <span className="lt-perpage">
           <Select
             aria-label={t("table.rowsPerPage")}
+            appearance="compact"
             value={identifierNumber(perPage)}
             onChange={(next) => onPerPage(Number(next))}
             options={PAGE_SIZES.map((size) => ({

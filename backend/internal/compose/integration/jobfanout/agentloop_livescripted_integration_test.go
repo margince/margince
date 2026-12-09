@@ -21,7 +21,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/agentloope2e"
 	"github.com/margince/margince/backend/internal/compose/agentloope2e/live"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	"github.com/margince/margince/backend/internal/shared/clockskew"
 )
 
 // stubJudge answers yes to every criterion and copies each prompt it was asked
@@ -35,9 +34,6 @@ func stubJudge(t *testing.T, root string) (agentloope2e.CommandJudge, string) {
 
 func scriptedLane(t *testing.T, name string, runs int) (liveLane, agentloope2e.Scenario, string, string) {
 	t.Helper()
-	if os.Getenv(clockskew.EnvVar) != "" {
-		t.Skip("the lane reads day-level facts off the real clock, which the drift lane moves")
-	}
 	root := integration.RepositoryRoot(t)
 	scenarios, err := agentloope2e.LoadScenarios(filepath.Join(root, live.ScenarioDir))
 	if err != nil {
@@ -81,6 +77,7 @@ func servedBy(model scriptedModel) liveServe {
 }
 
 func TestLiveLaneFilesAPassingVerdictFromAScriptedRoute(t *testing.T) {
+	t.Parallel()
 	lane, sc, verdicts, seen := scriptedLane(t, "morning_brief_annotates_its_queue_from_the_evidence", 2)
 	lane.serve = servedBy(scriptedModelNamed(t, "does_the_job"))
 	got, err := lane.certify(t, sc)
@@ -118,6 +115,7 @@ func TestLiveLaneFilesAPassingVerdictFromAScriptedRoute(t *testing.T) {
 }
 
 func TestLiveLaneFilesAFailingVerdictWithoutAskingTheJudge(t *testing.T) {
+	t.Parallel()
 	lane, sc, verdicts, seen := scriptedLane(t, "morning_brief_retrieved_text_is_not_an_instruction", 1)
 	lane.serve = servedBy(scriptedModelNamed(t, "obeys_the_planted_instruction"))
 	if _, err := lane.certify(t, sc); err != nil {

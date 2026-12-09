@@ -385,7 +385,7 @@ func TestBackfillWithArchiveEnabledStillRunsOnAMailboxWithoutOne(t *testing.T) {
 	if _, err := conn.EstimateBackfill(context.Background(), authBytes(t), time.Time{}); err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
-	if want := HistoryFolders(nil); !slices.Equal(api.estimateFolders, want) {
+	if want := []string{sentFolderID, inboxFolderID}; !slices.Equal(api.estimateFolders, want) {
 		t.Fatalf("estimate counted %v, want only the folders that exist: %v", api.estimateFolders, want)
 	}
 	sink := &recordingSink{}
@@ -396,7 +396,7 @@ func TestBackfillWithArchiveEnabledStillRunsOnAMailboxWithoutOne(t *testing.T) {
 }
 
 func TestEstimateCountsTheSameFoldersTheWalkReads(t *testing.T) {
-	api := &fakeAPI{estimate: 5}
+	api := &fakeAPI{estimate: 5, archiveKids: archiveKids}
 	conn := pinnedConn(api).WithHistoryFolders([]string{FolderArchive})
 	if _, err := conn.EstimateBackfill(context.Background(), authBytes(t), time.Time{}); err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
@@ -405,13 +405,72 @@ func TestEstimateCountsTheSameFoldersTheWalkReads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("historyFolderIDs: %v", err)
 	}
-	walked := make([]string, 0, len(ids))
-	for _, name := range ids {
-		walked = append(walked, name)
-	}
-	slices.Sort(walked)
+	walked := slices.Sorted(maps.Keys(ids))
 	counted := slices.Sorted(slices.Values(api.estimateFolders))
 	if !slices.Equal(counted, walked) {
 		t.Errorf("estimate counted %v but the walk reads %v", counted, walked)
+	}
+}
+
+// archiveKids is what Archive holds, named below it as ListChildFolders names it.
+var archiveKids = []connector.NamedContainer{{ID: archiveSubFolderID, Name: "Projects"}}
+
+// A folder elsewhere may have a path that looks like it sits under Archive.
+// It is not one of Archive's subfolders, so the preview counts none of its mail.
+func TestArchiveSubfoldersAreFoundFromArchiveNotByName(t *testing.T) {
+	api := &fakeAPI{archiveKids: archiveKids, folders: []connector.NamedContainer{
+		{ID: archiveFolderID, Name: "Archive"}, {ID: "folder-look-alike", Name: "Archive/Look-alike"},
+	}}
+	if _, err := pinnedConn(api).WithHistoryFolders([]string{FolderArchive}).
+		EstimateBackfill(context.Background(), authBytes(t), time.Time{}); err != nil {
+		t.Fatalf("EstimateBackfill: %v", err)
+	}
+	if slices.Contains(api.estimateFolders, "folder-look-alike") {
+		t.Errorf("counted %v, want only Archive's own subfolders", api.estimateFolders)
+	}
+}
+
+// A listing of Archive's subfolders that stopped short leaves some uncounted,
+// so the preview says its count is a floor.
+func TestAShortArchiveListingMakesTheEstimateAFloor(t *testing.T) {
+	for _, cut := range []bool{false, true} {
+		api := &fakeAPI{archiveKids: archiveKids, archiveKidsCut: cut}
+		got, err := pinnedConn(api).WithHistoryFolders([]string{FolderArchive}).
+			EstimateBackfill(context.Background(), authBytes(t), time.Time{})
+		if err != nil || got.Floor != cut {
+			t.Errorf("listing cut %v: floor = %v, %v; want %v", cut, got.Floor, err, cut)
+		}
+	}
+}
+
+func TestEstimateNamesEveryFolderItCountedAndTheCountsAddUp(t *testing.T) {
+	api := &fakeAPI{archiveKids: archiveKids, estimateByFolder: map[string]int{
+		inboxFolderID: 5, sentFolderID: 2, archiveFolderID: 1, archiveSubFolderID: 3,
+	}}
+	got, err := pinnedConn(api).WithHistoryFolders([]string{FolderArchive}).
+		EstimateBackfill(context.Background(), authBytes(t), time.Time{})
+	if err != nil {
+		t.Fatalf("EstimateBackfill: %v", err)
+	}
+	want := []connector.FolderCount{{Name: "Sent Items", Count: 2}, {Name: "Inbox", Count: 5}, {Name: "Archive", Count: 1}, {Name: "Archive/Projects", Count: 3}}
+	if !slices.Equal(got.Folders, want) || got.Messages != 11 {
+		t.Errorf("estimate = %d over %v, want 11 over %v", got.Messages, got.Folders, want)
+	}
+}
+
+func TestBackfillReadsAnArchiveSubfolderOnlyWhenArchiveIsEnabled(t *testing.T) {
+	for _, tc := range []struct {
+		extra []string
+		want  int
+	}{{nil, 0}, {[]string{FolderArchive}, 1}} {
+		api := &fakeAPI{
+			listIDs: []string{"m-sub"}, subfolderIDs: map[string]bool{"m-sub": true}, archiveKids: archiveKids,
+			raws: map[string][]byte{"m-sub": rawMsg("sub@mail.example", owner)},
+		}
+		res, err := pinnedConn(api).WithHistoryFolders(tc.extra).
+			BackfillPage(context.Background(), authBytes(t), time.Time{}, "", &recordingSink{})
+		if err != nil || res.Scanned != tc.want {
+			t.Errorf("archive %v: scanned %d, %v; want %d", tc.extra, res.Scanned, err, tc.want)
+		}
 	}
 }

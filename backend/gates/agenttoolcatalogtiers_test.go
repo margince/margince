@@ -262,11 +262,11 @@ var waitingName = regexp.MustCompile("(on\\s+)?`([a-z0-9_]+)`")
 // passport is admitted on.
 func TestTheToolGuidesStillWaitsSentenceIsTheCodes(t *testing.T) {
 	t.Parallel()
-	page, err := gatekit.ReadFile(catalogPage)
+	page, err := gatekit.ReadText(catalogPage)
 	if err != nil {
 		t.Fatalf("reading %s: %v", catalogPage, err)
 	}
-	sentence := stillWaits.FindStringSubmatch(string(page))
+	sentence := stillWaits.FindStringSubmatch(page)
 	if sentence == nil {
 		t.Fatalf("%s has no \"Some still wait for a human then.\" sentence, so nothing holds what it promises", catalogPage)
 	}

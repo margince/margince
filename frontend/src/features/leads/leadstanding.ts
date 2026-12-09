@@ -1,7 +1,9 @@
 import type { components } from "../../api/schema";
 import type { ReadingTone } from "../../design-system/readingtone";
+import { statusTone } from "../../design-system/statusbadge";
 import { activityDay, type OccurredPrecision } from "../../format/activitywhen";
 import { formatDateAbbrev } from "../../format/format";
+import { leadStatusLabel, leadStatusLook } from "../../format/leadstatus";
 import type { Locale, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
@@ -44,37 +46,27 @@ export function firstResponseClock(
   return { deadline: lead.sla_deadline_at, state: lead.sla_state };
 }
 
-// The terminal badge a lead earns (null = live/open, no badge). Keying the
-// label off the ENDING rather than a bare archived_at is what stops a promoted
-// lead reading "Disqualified".
-//
-// The merge is read first because it is the ending the ladder does not record:
-// it archives the lead, points it at the survivor and leaves `status` exactly
-// where it stood. Read from the status alone, a lead merged away mid
-// conversation wears no badge at all and every surface draws it as open work.
-//
-// Exhaustive over the four statuses below: a new value is a compile error
-// here, not a silently-unlabelled row.
-export function terminalBadge(
-  lead: Pick<Lead, "status" | "merged_into_id">,
-): { label: MessageKey; tone: "warning" } | null {
-  if (lead.merged_into_id) {
-    return { label: "lead.merged", tone: "warning" };
-  }
-  switch (lead.status) {
-    case "disqualified":
-      return { label: "lead.disqualified", tone: "warning" };
-    case "promoted":
-      return { label: "record.archived", tone: "warning" };
-    case "new":
-    case "contacted":
-    case "engaged":
-      return null;
-    default:
-      // A status a newer server added is not one this build knows to be
-      // terminal. The lead keeps no badge rather than an undefined one.
-      return null;
-  }
+export type LeadEnding = "merged" | "archived" | "promoted" | "disqualified";
+
+// A merge or retention archives the lead and leaves `status` where it stood.
+// So an open status on an archived row is no ending of its own.
+export function leadEnding(
+  lead: Pick<Lead, "merged_into_id" | "archived_at" | "status">,
+): LeadEnding | null {
+  if (lead.merged_into_id) return "merged";
+  if (!lead.archived_at) return null;
+  return lead.status === "promoted" || lead.status === "disqualified"
+    ? lead.status
+    : "archived";
+}
+
+/** The mark beside an archived row's name. Qualified and disqualified say it in their status. */
+export function archivedMark(
+  lead: Pick<Lead, "merged_into_id" | "archived_at" | "status">,
+): MessageKey | null {
+  const ending = leadEnding(lead);
+  if (ending === "merged") return "lead.merged";
+  return ending === "archived" ? "record.archived" : null;
 }
 
 /**
@@ -90,6 +82,14 @@ export function standingReasons(
   return read.isError ? [] : read.data;
 }
 
+// The verdict wears the status pill's look, so one status reads one way on the page.
+function pillTone(lead: Lead): ReadingTone {
+  const tone = statusTone(
+    leadStatusLook(lead.status, Boolean(lead.archived_at)).kind,
+  );
+  return tone === "default" ? "neutral" : tone;
+}
+
 export function leadStanding(
   lead: Lead,
   t: Translator,
@@ -99,13 +99,14 @@ export function leadStanding(
   reasons: readonly LeadDisqualifyReason[] | undefined,
 ): LeadStanding {
   const when = (at: string) => formatDateAbbrev(at, locale, zone);
+  const tone = pillTone(lead);
   // Merged away is read first: the merge archives the loser and leaves
   // `status` where it stood, so every branch below would call it open work.
   if (lead.merged_into_id) {
     return {
       word: t("lead.standing.merged"),
       sentence: t("lead.standing.mergedBecause"),
-      tone: "neutral",
+      tone,
     };
   }
   if (lead.status === "promoted") {
@@ -114,7 +115,7 @@ export function leadStanding(
       sentence: lead.promoted_at
         ? t("lead.standing.qualifiedOn", { at: when(lead.promoted_at) })
         : t("lead.standing.qualifiedUndated"),
-      tone: "success",
+      tone,
     };
   }
   if (lead.status === "disqualified") {
@@ -127,7 +128,7 @@ export function leadStanding(
         ? t("lead.standing.closedFor", { reason })
         : t("lead.standing.closedUnreasoned"),
       note: lead.disqualify_note?.trim() || undefined,
-      tone: "neutral",
+      tone,
     };
   }
   const engaged = lead.status === "engaged";
@@ -135,18 +136,18 @@ export function leadStanding(
     return {
       word: lead.first_response_at
         ? t("lead.standing.inMotion")
-        : t("lead.status.engaged"),
+        : t(leadStatusLabel("engaged")),
       sentence: engagedSentence(lead, t, (at, precision) =>
         activityDay(at, precision, locale, record, formatDateAbbrev),
       ),
-      tone: "success",
+      tone,
     };
   }
   if (!lead.first_response_at) {
     return {
-      word: t(`lead.status.${lead.status}`),
+      word: t(leadStatusLabel(lead.status)),
       sentence: t("lead.standing.noResponse"),
-      tone: "neutral",
+      tone,
     };
   }
   return {
@@ -154,7 +155,7 @@ export function leadStanding(
     sentence: t("lead.standing.answeredOn", {
       at: when(lead.first_response_at),
     }),
-    tone: "success",
+    tone,
   };
 }
 

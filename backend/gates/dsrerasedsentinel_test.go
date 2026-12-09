@@ -54,11 +54,11 @@ func TestConsentKnowsThePlaceholderTheErasureWritesOverTheSubject(t *testing.T) 
 
 func privacySentinelSource(t *testing.T) string {
 	t.Helper()
-	source, err := gatekit.ReadFile(privacySentinelFile)
+	source, err := gatekit.ReadText(privacySentinelFile)
 	if err != nil {
 		t.Fatalf("reading the privacy erasure writer: %v", err)
 	}
-	return string(source)
+	return source
 }
 
 // consentSentinelConst reads one of consent's constants from its source, so the

@@ -96,6 +96,7 @@ func (e *cimdEnv) unusedSelfMade(t *testing.T) int {
 // A full cap makes room instead of refusing: someone filling it cannot shut a
 // real tool out, and the never-used clients stay at the cap.
 func TestAFullCapMakesRoomByRemovingTheOldestUnusedClient(t *testing.T) {
+	t.Parallel()
 	e := setupCIMD(t, "dcr-cap")
 	h := Handlers{svc: e.svc}.WithUnusedDynamicClientCap(2)
 	admin := e.actorWith(t, fullAgentClientGrant)
@@ -135,6 +136,7 @@ func TestAFullCapMakesRoomByRemovingTheOldestUnusedClient(t *testing.T) {
 // A metadata-document client is a self-made client too: its first resolution
 // is held to the cap a registration is.
 func TestADocumentClientMakesRoomUnderTheSameCap(t *testing.T) {
+	t.Parallel()
 	e := setupCIMD(t, "cimd-cap")
 	h := Handlers{svc: e.svc}.WithUnusedDynamicClientCap(1)
 	_, registered := e.selfRegister(t, h, "Tool")
@@ -159,6 +161,7 @@ func TestADocumentClientMakesRoomUnderTheSameCap(t *testing.T) {
 // appears only at the token exchange. A registration flood at the cap must not
 // evict it mid-consent, so the table goes over the cap instead.
 func TestAClientStillSigningInIsNotEvictedAtTheCap(t *testing.T) {
+	t.Parallel()
 	e := setupCIMD(t, "dcr-window")
 	h := Handlers{svc: e.svc}.WithUnusedDynamicClientCap(1)
 	_, signingIn := e.selfRegister(t, h, "Signing-in")
@@ -181,6 +184,7 @@ func TestAClientStillSigningInIsNotEvictedAtTheCap(t *testing.T) {
 // A disabled document client is the ban on its URL. Neither the cap nor the
 // sweep may delete it, or the next sign-in would fetch the document again.
 func TestADisabledDocumentClientSurvivesTheCapAndTheSweep(t *testing.T) {
+	t.Parallel()
 	e := setupCIMD(t, "cimd-disabled")
 	h := Handlers{svc: e.svc}.WithUnusedDynamicClientCap(1)
 	banned := e.docs.URL + "/client.json"
@@ -213,6 +217,7 @@ func TestADisabledDocumentClientSurvivesTheCapAndTheSweep(t *testing.T) {
 }
 
 func TestTheSweepDeletesOnlyOldSelfRegisteredClientsNoConsentUsed(t *testing.T) {
+	t.Parallel()
 	e := setupCIMD(t, "dcr-sweep")
 	h := Handlers{svc: e.svc}
 	clients := map[string]string{}
@@ -268,6 +273,7 @@ func TestTheSweepDeletesOnlyOldSelfRegisteredClientsNoConsentUsed(t *testing.T) 
 // that client and still deletes the rest of its batch, and the consent then
 // commits.
 func TestTheSweepLeavesAClientAConsentHoldsAndDeletesTheRest(t *testing.T) {
+	t.Parallel()
 	e := setupCIMD(t, "dcr-race")
 	h := Handlers{svc: e.svc}
 	_, held := e.selfRegister(t, h, "Held")
@@ -299,5 +305,44 @@ func TestTheSweepLeavesAClientAConsentHoldsAndDeletesTheRest(t *testing.T) {
 	}
 	if err := consent.Commit(e.ctx); err != nil {
 		t.Fatalf("the consent could not commit after the sweep: %v", err)
+	}
+}
+
+// While every unused self-made client is inside its sign-in window, the table
+// holds at twice the cap. Registrations past that are refused with 429 and a
+// wait, and room returns once the oldest leave their window.
+func TestYoungUnusedClientsStopAtTwiceTheCap(t *testing.T) {
+	t.Parallel()
+	e := setupCIMD(t, "dcr-ceiling")
+	const limit, burst = 5, 30
+	h := Handlers{svc: e.svc}.WithUnusedDynamicClientCap(limit)
+	refused := 0
+	for range burst {
+		rec := httptest.NewRecorder()
+		h.oauthRegister(rec, httptest.NewRequest(http.MethodPost, "/oauth/register",
+			strings.NewReader(`{"client_name":"Flood","redirect_uris":["https://tool.example/cb"]}`)).WithContext(e.ctx))
+		switch rec.Code {
+		case http.StatusCreated:
+		case http.StatusTooManyRequests:
+			refused++
+			if rec.Header().Get("Retry-After") == "" || !strings.Contains(rec.Body.String(), oauthErrTemporarilyUnavailable) {
+				t.Fatalf("a refused registration answered %q with Retry-After %q", rec.Body.String(), rec.Header().Get("Retry-After"))
+			}
+		default:
+			t.Fatalf("a registration answered %d: %s", rec.Code, rec.Body.String())
+		}
+		if got := e.unusedSelfMade(t); got > selfMadeClientCeiling*limit {
+			t.Fatalf("unused self-made clients = %d, above the ceiling %d", got, selfMadeClientCeiling*limit)
+		}
+	}
+	if want := burst - selfMadeClientCeiling*limit; refused != want {
+		t.Errorf("refused %d of %d registrations inside the window, want %d", refused, burst, want)
+	}
+	e.ageSelfMade(t, 2*selfMadeClientSignInWindow)
+	if code, _ := e.selfRegister(t, h, "After the window"); code != http.StatusCreated {
+		t.Fatalf("a registration after the window answered %d, want 201", code)
+	}
+	if got := e.unusedSelfMade(t); got != limit {
+		t.Errorf("after the window, unused self-made clients = %d, want the cap %d", got, limit)
 	}
 }

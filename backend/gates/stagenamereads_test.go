@@ -27,7 +27,6 @@ import (
 var storedStageNameReads = gatekit.Waive(map[string]string{
 	"internal/compose/captureofflinedemo.go":      "writes demo mail that every reader of the demo shares, so it keeps the stored names",
 	"internal/compose/dealverdictinput.go":        "model input; the verdict is stored once for every reader, so it keeps the stored names",
-	"internal/compose/extsystemread.go":           "a system read for extensions, which carry no UI language",
 	"internal/modules/deals/deal_advance.go":      "the deal.stage_changed event keeps the stored name for subscribers",
 	"internal/modules/deals/keynamedrepair.go":    "writes the stored stage into a deal name that every reader shares",
 	"internal/modules/deals/legalreviewpacket.go": "a frozen packet several reviewers read, each in their own language",

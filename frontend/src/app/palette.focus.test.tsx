@@ -3,9 +3,10 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdExits, watchHiding } from "../design-system/presence-testing";
+import type { Command } from "../lib/palettecommand";
 import { renderWithQueryClient } from "../testing/queryrender";
 import { steppedClock } from "../testing/steppedclock";
-import { type Command, CommandPalette } from "./palette";
+import { CommandPalette } from "./palette";
 
 // One screen command is enough: this file asks where focus goes when the
 // palette closes, not what it lists.

@@ -13,7 +13,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
@@ -71,12 +70,10 @@ func human(ctx context.Context, ws, user ids.UUID, grant principal.ObjectGrant) 
 
 func setup(t *testing.T) *env {
 	t.Helper()
-	ownerDSN, appDSN := os.Getenv("MARGINCE_TEST_DSN"), os.Getenv("MARGINCE_TEST_APP_DSN")
-	if ownerDSN == "" || appDSN == "" {
-		t.Fatal("MARGINCE_TEST_DSN / MARGINCE_TEST_APP_DSN not set — run `make db-up` (integration tests fail loudly, they never skip)")
-	}
+	test := testdb.New(t)
+	appDSN := test.AppDSN
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, ownerDSN)
+	owner, err := pgx.Connect(ctx, test.OwnerDSN)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,12 +82,6 @@ func setup(t *testing.T) *env {
 			t.Errorf("closing owner connection: %v", err)
 		}
 	})
-	if err := testdb.EnsureSchema(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
-	if err := testdb.Reset(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
 	e := &env{owner: owner, ws: ids.NewV7(), hook: &hookVault{Vault: keyvault.NewMemory()}, team: ids.NewV7()}
 	e.vault = e.hook
 	adminID, repID := ids.NewV7(), ids.NewV7()
@@ -201,16 +192,20 @@ func (e *env) post(body []byte, signature string) *httptest.ResponseRecorder {
 }
 
 // hookVault is the memory vault with one hook run before the next Put and one
-// before the next Delete.
+// before the next Delete. deleteErr, while set, is what every Delete answers.
 type hookVault struct {
 	keyvault.Vault
 	beforePut, beforeDelete func()
+	deleteErr               error
 }
 
 func (h *hookVault) Delete(ctx context.Context, ws ids.WorkspaceID, ref keyvault.Ref) error {
 	if hook := h.beforeDelete; hook != nil {
 		h.beforeDelete = nil
 		hook()
+	}
+	if h.deleteErr != nil {
+		return h.deleteErr
 	}
 	return h.Vault.Delete(ctx, ws, ref)
 }

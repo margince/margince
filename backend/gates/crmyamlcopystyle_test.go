@@ -236,6 +236,11 @@ func checkContractCopy(t testing.TB, root *yaml.Node, census contractCopyCensus)
 	for _, short := range contractCopyShort(census, copies) {
 		t.Errorf("%s", short)
 	}
+	judgeContractCopy(t, copies)
+}
+
+func judgeContractCopy(t testing.TB, copies []contractCopy) {
+	t.Helper()
 	for _, said := range copies {
 		langcopytest.EnglishMarkdown(t, fmt.Sprintf("%s:%d %s", copyContract, said.Line, said.Path), said.Text)
 	}
@@ -344,8 +349,11 @@ func TestTheContractCopyWalkReportsWhatItIsGiven(t *testing.T) {
 			if !ok {
 				t.Fatalf("the contract has no passing %s to plant in", tc.name)
 			}
+			// The walk still reads the whole planted contract; only the copy at
+			// the plant is judged, since every other copy passes the real gate.
+			planted := slices.DeleteFunc(walkContractCopy(root, "", nil), func(said contractCopy) bool { return said.Path != path })
 			findings := &parityFindings{TB: t}
-			checkContractCopy(findings, root, census)
+			judgeContractCopy(findings, planted)
 			var at []string
 			for _, message := range findings.messages {
 				if strings.Contains(message, " "+path+" ") {

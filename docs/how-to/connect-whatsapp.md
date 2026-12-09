@@ -4,7 +4,7 @@ An admin connects one WhatsApp Business phone number, and Meta then posts the nu
 installation. Each customer message, and each message the business types in the WhatsApp Business app (a
 Coexistence echo), files in the customer's history through a team seat, as a shared mailbox's mail does. The
 handbook page [connecting-whatsapp-and-zalo.md](../handbook/connecting-whatsapp-and-zalo.md) covers the screen. This
-page is for the operator. The REST surface is the contract (`backend/api/crm.yaml`, `/channel-connections/whatsapp*`
+page is for whoever runs the installation. The REST surface is the contract (`backend/api/crm.yaml`, `/channel-connections/whatsapp*`
 and `/channel-events/whatsapp`).
 
 ## What you need
@@ -29,8 +29,9 @@ and `/channel-events/whatsapp`).
 
 ## Connect the number
 
-In **Settings → Integrations → Messaging accounts → WhatsApp Business**, an admin chooses **Connect account**. Its
-first step lists where in Meta each value is, with a link to the page and to Meta's guide. When **Connect with Meta**
+In **Settings → Integrations → Messaging accounts**, an admin chooses **Add customer channel** and then
+**WhatsApp Business**. On a **WhatsApp Business** card with no number yet, **Set up** on its **WhatsApp number** row
+opens the same steps. Their first step lists where in Meta each value is, with a link to the page and to Meta's guide. When **Connect with Meta**
 is on offer, that list is folded under **Where to find each detail in Meta**, which the admin opens first. The admin then chooses
 **Enter details**, enters the WhatsApp Business Account id, the access token and the app secret, and chooses **Find numbers**. The server reads
 `GET /{waba-id}/phone_numbers` from Meta, page by page, with that token (`POST /v1/channel-connections/whatsapp/phone-numbers`).
@@ -84,12 +85,18 @@ receiving, and the admin runs it again after fixing the cause. The result is not
 `override_callback_uri`, checked by Meta with the number's verify token. A shared Meta app's own callback address may
 be another installation's, so the account's events must name this one.
 
+Two installations can both pass the signup refusal below in the same seconds. The later subscription then replaces
+the earlier one's `override_callback_uri`, and no lock can stop it, because each installation has its own database and
+Meta has no conditional write. So **Check setup** also reads the account's `override_callback_uri` each time it runs.
+When it names another address, the check answers `409` with `code: whatsapp_account_taken_over`, and the admin decides
+which installation keeps the account. The check runs when an admin starts it; nothing runs it on a schedule.
+
 ## Connect with Meta (Embedded Signup)
 
 One Meta app can serve every business, and several installations. The business logs in to that app and picks its
 number in Meta's window; nobody types an id, a token or a PIN.
 
-What the operator sets up once:
+What whoever runs the installation sets up once:
 
 1. A Meta business app with the WhatsApp product and Facebook Login for Business. Its app review must grant
    `whatsapp_business_management` and `whatsapp_business_messaging` before businesses outside the app's own can sign up.
@@ -97,7 +104,8 @@ What the operator sets up once:
    configuration id.
 3. The callback address listed under the app's redirect URIs in Margince
    (`<api base>/v1/channel-connections/whatsapp/signup/callback`) in **Valid OAuth Redirect URIs**.
-4. In Margince, the app id, app secret and configuration id in **Meta app for WhatsApp**
+4. In Margince, the app id, app secret and configuration id in **Meta app for WhatsApp**, the row under the
+   numbers of the **WhatsApp Business** card
    (`PUT /v1/installation/oauth-apps/meta` with `client_id`, `client_secret` and `config_id`). The secret is sealed.
 5. A connector state key (`--connector-state-key`) and `--public-base-url`, as every OAuth connect needs.
 
@@ -115,9 +123,14 @@ The flow:
    the company and is read by no one else. Nothing is written to the database.
 3. `GET /v1/channel-connections/whatsapp/signup/numbers` lists the numbers of those accounts.
 4. `POST /v1/channel-connections/whatsapp/signup/connect` connects the picked number. It refuses an account the token
-   does not manage and a number not in the account. It writes the connection like a hand connect, with the token and
-   the app secret sealed. For a number to register, it also seals a random six-digit registration PIN. Then it
-   subscribes the app with `override_callback_uri` set to `<api_base_url>/v1/channel-events/whatsapp` and the
+   does not manage and a number not in the account. Meta keeps one `override_callback_uri` per account, so it also
+   reads the account's current one from `GET /{waba-id}/subscribed_apps`. When another address is set, for example by
+   another installation that shares the Meta app, it refuses with `409` and `code: whatsapp_account_received_elsewhere`
+   before it writes anything. An account the app is subscribed to with no override sends its events to the app's own
+   callback, which it reads from `GET /{app-id}/subscriptions` with the app's token (app id and app secret). When that
+   callback is not this installation's, it refuses the same way. It writes the connection like a hand connect, with the token and the app secret sealed.
+   For a number to register, it makes a random six-digit registration PIN, used for the registration call only and
+   kept nowhere. Then it subscribes the app with `override_callback_uri` set to `<api_base_url>/v1/channel-events/whatsapp` and the
    number's verify token; Meta checks that address before it answers. It confirms the subscription, and registers the
    number with the PIN (`POST /{phone-id}/register`). It registers no number when the signup was for Coexistence, or
    when Meta already lists the number's `platform_type` as `CLOUD_API`. When a step on Meta's side fails, the
@@ -136,7 +149,7 @@ eligibility before promising a connection. A number merely registered with Cloud
 The app owner must finish required verification, app review and permission grants. A test number proves less
 than a live customer-owned business number. Do not ask a business to paste another provider's private app secret.
 An external onboarding provider must arrange delivery compatible with Margince's signature verification under
-an app the operator controls, or this credential flow cannot connect that setup.
+an app the installation's owner controls, or this credential flow cannot connect that setup.
 
 **Verify and connect** and **Check setup** subscribe the token's app to the account through
 [the account's subscribed-apps edge](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps).
@@ -175,7 +188,12 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
    and makes the subscription when it is missing.
 5. Send a new message from a separate customer phone and look in **History** on the sender's contact. You can first
    try incoming capture using Meta's test number. For a Coexistence number, also reply from the WhatsApp Business
-   phone app and check that both messages appear once on that contact.
+   phone app and check that both messages appear once on that contact. In **Add customer channel**, the test
+   message step asks for that reply once the test message is filed. It ticks when the number's `lastEchoAt`, the
+   send time of the newest echo Margince filed through it, is later than the test message's `lastReceivedAt`. Any
+   echo on the number counts, not only one in the test conversation. While a newer receipt waits unfiled, the line
+   says a message arrived, with the filing error if the account has one. If nothing newer arrives 3 minutes after
+   the reply line appears, it names `smb_message_echoes` and keeps waiting.
 
 **Close** dismisses the guide. **Setup guide** in the account menu opens it again.
 
@@ -233,9 +251,10 @@ builds a chat record, writes its activity row or calls a provider's send API.
 
 ## Observe and recover
 
-The API status `connected` means configured and admitted for capture. The screen shows **Awaiting first event**
-until an authenticated event arrives. It shows event arrival and processing separately. Neither proves complete
-coverage. Unless a fault of the connection comes first, it shows **Deliveries refused** while `refusedDeliveries` is
+The API status `connected` means configured and admitted for capture. The screen shows **Waiting for first message**
+until an authenticated event arrives, then **Capturing** with **Last event received**. It adds **Last event processed**
+only while processing lags, once an earlier event was processed. Both stamps measure events: a reaction moves both
+and is discarded. Neither proves complete coverage. Unless a fault of the connection comes first, it shows **Deliveries refused** while `refusedDeliveries` is
 above `0`. A count alone does not prove the secret is wrong: choose **Replace credentials** only if the app secret
 changed at Meta, then send a test message. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
 
@@ -263,9 +282,10 @@ simulated, with the delivery shapes the Graph API documents. They cover these ca
 - a failed subscription and its retry, and a token that expired, lacks a permission or belongs to another business;
 - a check of a number connected by hand, and a failed check that leaves the number receiving;
 - Embedded Signup: the code exchange, a token of another app, and a business that reaches only its own accounts;
-- Embedded Signup: the override address checked with the number's verify token, the sealed PIN, and a Coexistence
+- Embedded Signup: the override address checked with the number's verify token, no PIN kept with the connection, and a Coexistence
   signup that registers nothing;
 - Embedded Signup: a failed subscription, address check or registration that leaves no live number and can be retried;
+- Embedded Signup: an account whose events another installation receives, refused before anything is written;
 - two businesses whose numbers share one app secret, each item filing only under its own number and account;
 - the verify challenge, a bad signature, a secret that covers only its own numbers, and an unknown number;
 - one thread on one contact for a customer message and an echo, in either order;

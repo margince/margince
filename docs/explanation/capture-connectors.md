@@ -247,9 +247,9 @@ A connector's records reach the CRM through one of five paths, and all of them e
      time. So there is no poll for a push to sit on top of, as there is with Gmail.
    - A dispatcher (`telegram_poll_sweep`, every `30s`) scans each live binding that is due, and queues one
      `telegram_poll` per connection. It is declared `unique` on its `args`, so a second poll for the same bot
-     cannot be under way.
-   - Each holds a long poll, and hands what it found to `telegram_ingest`. The wait is at most one
-     dispatcher tick. Because it pulls, **the installation needs no public address and no inbound
+     cannot be under way. Connect and a new token queue one at once, so a new bot does not wait for a tick.
+   - Each holds a long poll, and hands what it found to `telegram_ingest`. A bot's first poll asks with no
+     wait before it holds one. The wait is at most one dispatcher tick. Because it pulls, **the installation needs no public address and no inbound
      endpoint**.
    - There is no backfill: the Bot API has no history endpoint. Connecting one:
      [how-to/connect-telegram.md](../how-to/connect-telegram.md).

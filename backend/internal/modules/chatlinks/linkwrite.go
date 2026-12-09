@@ -62,7 +62,7 @@ func (s *Store) insertLink(ctx context.Context, kind string, id ids.UUID, sessio
 		includeHistory := req.SummarizeHistory != nil && *req.SummarizeHistory
 		args := []any{
 			session.ConnectionID, req.Provider, channel.Slug, channel.Name, deal, project,
-			req.Verbosity, includeHistory, actor, company, MessageDetailBrief, optionalRoot(req.RootID), includeHistory, channel.PostingAllowed == nil || *channel.PostingAllowed, true, nativeIdentity,
+			req.Verbosity, includeHistory, actor, company, optionalRoot(req.RootID), includeHistory, channel.PostingAllowed == nil || *channel.PostingAllowed, true, nativeIdentity,
 		}
 		holders := make([]string, len(args))
 		for i := range args {
@@ -70,7 +70,7 @@ func (s *Store) insertLink(ctx context.Context, kind string, id ids.UUID, sessio
 		}
 		out, err = scanLink(tx.QueryRow(ctx, `INSERT INTO chat_link
             (connection_id, provider, channel_slug, channel_name, deal_id, project_id,
-             verbosity, backfill_requested, linked_by, company_id,message_detail,root_id,include_history,post_supported,post_disabled,native_identity)
+             verbosity, backfill_requested, linked_by, company_id,root_id,include_history,post_supported,post_disabled,native_identity)
             VALUES (`+strings.Join(holders, ",")+`) RETURNING `+linkColumns, args...))
 		if err != nil {
 			return linkUniqueness(err)
@@ -123,11 +123,17 @@ func linkedRecords(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) (*i
 }
 
 // requireLiveConnection refuses a link whose bot was disconnected while the
-// chat was being asked.
+// chat was being asked. The share lock orders the link against a service
+// switch. An archive already under way is seen once it commits. A later one
+// waits for the link, so the switch's EndProviderLinks ends it.
 func requireLiveConnection(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
 	var live bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channel_connection
-		WHERE id = $1 AND status = 'connected' AND archived_at IS NULL)`, connection).Scan(&live); err != nil {
+	err := tx.QueryRow(ctx, `SELECT status = 'connected' AND archived_at IS NULL FROM channel_connection
+		WHERE id = $1 FOR SHARE`, connection).Scan(&live)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrBotNotConnected
+	}
+	if err != nil {
 		return err
 	}
 	if !live {
@@ -160,7 +166,6 @@ type SyncOptions struct {
 	ExpectedVersion *int64
 	Verbosity       *string
 	Read, Post      *bool
-	MessageDetail   *string
 	Root            *string
 }
 
@@ -214,7 +219,9 @@ func (s *Store) SetSyncOptions(ctx context.Context, kind string, id ids.UUID, op
 }
 
 // Unlink stops syncing the record with its channel. The channel and the notes
-// already filed stay; the link is archived so its history stays auditable.
+// already filed stay; the link is archived so its history stays auditable. A
+// record whose link is archived already answers as the first unlink did and
+// writes nothing.
 func (s *Store) Unlink(ctx context.Context, kind string, id ids.UUID) error {
 	if err := requireRecordUpdate(ctx, kind); err != nil {
 		return err
@@ -224,6 +231,9 @@ func (s *Store) Unlink(ctx context.Context, kind string, id ids.UUID) error {
 			return err
 		}
 		before, err := heldLiveLinkOf(ctx, tx, kind, id)
+		if errors.Is(err, ErrLinkNotFound) {
+			return unlinkedAlready(ctx, tx, kind, id)
+		}
 		if err != nil {
 			return err
 		}
@@ -290,16 +300,13 @@ func (options SyncOptions) validate() error {
 			return err
 		}
 	}
-	if options.MessageDetail != nil && *options.MessageDetail != MessageDetailBrief && *options.MessageDetail != MessageDetailFull {
-		return apperrors.ErrInvalidArgument
-	}
 	if options.Root != nil && (*options.Root == "" || len(*options.Root) > 1024) {
 		return apperrors.ErrInvalidArgument
 	}
 	if options.Root != nil && options.ExpectedLink == nil {
 		return fmt.Errorf("name the link the conversation is chosen for in expected_link_id: %w", apperrors.ErrInvalidArgument)
 	}
-	if options.Verbosity == nil && options.Read == nil && options.Post == nil && options.MessageDetail == nil && options.Root == nil {
+	if options.Verbosity == nil && options.Read == nil && options.Post == nil && options.Root == nil {
 		return apperrors.ErrInvalidArgument
 	}
 	return nil
@@ -386,13 +393,6 @@ func prepareSyncPatch(ctx context.Context, tx pgx.Tx, before Link, options SyncO
 	}
 	if options.Verbosity != nil {
 		patch.Set("verbosity", before.Verbosity, *options.Verbosity)
-	}
-	detail := before.MessageDetail
-	if options.MessageDetail != nil {
-		detail = *options.MessageDetail
-	}
-	if before.storedMessageDetail == nil || options.MessageDetail != nil {
-		patch.Set("message_detail", before.storedMessageDetail, &detail)
 	}
 	patch.Set("read_disabled", before.ReadDisabled, readDisabled)
 	patch.Set("post_disabled", before.PostDisabled, postDisabled)

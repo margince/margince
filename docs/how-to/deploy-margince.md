@@ -290,8 +290,9 @@ this is an alert and not a readiness check is in
 4. Finish every api rollout, and every rollback, before you leave it.
 
 On a cold database the worker may restart a few times until the api has migrated; this is expected.
-Say a worker keeps restarting *after* the api is serving, with a release mismatch in its log. That is
-a torn pull, not a slow start.
+Say a worker keeps restarting *after* the api is serving, with a release mismatch in its log. That is a torn pull, not a slow start.
+
+Before you roll back to a release from before a sync read missed mail again by itself, stop every api and worker. Then run `DELETE FROM capture_backfill WHERE window_months IS NULL;` as the owner role. Those rows are history imports with no window, which that release cannot read: its list of connections fails for the mailbox owner. A later sync at the newer release asks for them again.
 
 Do not leave api replicas from two releases running. The recorded release is last writer wins. So an old replica that restarts puts the record back, and every new worker then refuses to start
 ([why](../explanation/self-hosting.md#every-role-runs-at-one-release)). If that happened, restart the

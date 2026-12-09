@@ -2142,6 +2142,22 @@ export const en = {
   "scheduling.rescheduling": "Rescheduling your meeting…",
   "scheduling.canceling": "Canceling your meeting…",
   "scheduling.canceled": "Meeting canceled",
+  "scheduling.progress.pending":
+    "Margince is putting the meeting in your calendar and sending your guest the invitation. This usually takes a few seconds.",
+  "scheduling.progress.rescheduling":
+    "Margince is moving the meeting in your calendar and sending your guest the new time. This usually takes a few seconds.",
+  "scheduling.progress.canceling":
+    "Margince is removing the meeting from your calendar and telling your guest. This usually takes a few seconds.",
+  "scheduling.progress.slow":
+    "This is taking longer than usual. You can leave this page: Margince keeps going, and the meeting updates here once your calendar answers.",
+  "book.progress.pending":
+    "The host’s calendar is sending your invitation. This usually takes a few seconds.",
+  "book.progress.rescheduling":
+    "The host’s calendar is sending the new time. This usually takes a few seconds.",
+  "book.progress.canceling":
+    "The host’s calendar is sending the cancellation. This usually takes a few seconds.",
+  "book.progress.slow":
+    "This is taking longer than usual. You can close this page: the calendar email reaches you once it is sent.",
   "scheduling.deliveryHelp":
     "Calendar confirmation does not mean the guest has accepted. Their response arrives through your connected calendar.",
   "scheduling.openCalendar": "Open in calendar",
@@ -2188,6 +2204,9 @@ export const en = {
   "scheduling.changeTime": "Change time",
   "scheduling.confirmAt": "Confirm {day}, {time}",
   "scheduling.suggestedTimes": "Suggested times",
+  "book.dayMorning": "Morning",
+  "book.dayAfternoon": "Afternoon",
+  "book.dayEvening": "Evening",
   "book.noTimesDay": "No free times on this day. Choose another day.",
   "book.noTimesMonth": "No free times this month. Try the next month.",
   "book.noTimes": "No available times in this window. Try another date.",
@@ -2587,6 +2606,7 @@ export const en = {
   "systemJob.capture_part_slim_worker": "Mail storage cleanup",
   "systemJob.business_chat_reply": "Business message reply task",
   "systemJob.chat_clarification": "Question about forwarded messages",
+  "systemJob.channel_credential_reap": "Chat credential cleanup",
   "systemJob.capture_trace_sweep": "Mail trace cleanup",
   "systemJob.capture_which_deal": "Deal question from mail",
   "systemJob.close_date": "Close date check",
@@ -2612,6 +2632,7 @@ export const en = {
   "systemJob.client_check_read": "AI tool check switch read",
   "systemJob.client_registration_read": "AI tool registration read",
   "systemJob.erasure_replay": "Erasure replay after a restore",
+  "systemJob.first_meeting_prep": "Moving a first meeting’s preparation task",
   "systemJob.privacy_review": "Privacy review after an erasure",
   "systemJob.extension_inventory": "Extension inventory",
   "systemJob.extension_privacy": "Extension privacy check",
@@ -2644,6 +2665,7 @@ export const en = {
   "systemJob.waiting_horizon_refresh": "Reply time measurement",
   "systemJob.evidence_authorship": "Deal evidence author check",
   "systemJob.meeting_delivery": "Calendar delivery",
+  "jobs.kind.meeting_delivery_wake": "Calendar delivery right after a change",
   "systemJob.merge": "Record merge",
   "systemJob.notice_case_open": "Privacy request intake",
   "systemJob.notification_digest": "Notification digest",
@@ -3094,6 +3116,8 @@ export const en = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "{company} home, powered by Margince",
   "shell.poweredBy": "Powered by Margince",
+  "shell.newSearch": "New search",
+  "shell.changeSearch": "Change search: {q}",
   "shell.searchEverything": "Search or ask Margince",
   "shell.back": "Back",
   "shell.backToSetup": "Back to setup",
@@ -3209,13 +3233,14 @@ export const en = {
   // the catalogue by gen-composition (see i18n/index.tsx).
 
   "search.bestMatch": "Best match",
-  "search.placeholder":
-    "Search contacts, companies, deals, projects, products, activities, leads…",
-  "search.prompt": "Enter a search term.",
+  "search.prompt": "Type what you are looking for in the search bar above.",
+  "search.summary": "Matches for “{q}”, best match first.",
+  "search.emptyHint":
+    "Check the spelling, or search for part of a name, a company or an email address.",
   "search.empty": "No matches for “{q}”.",
   "search.timedOut":
     "{kind} could not be searched for this word in time. Add another word to search them.",
-  "search.nearMatches": "Did you mean:",
+  "search.nearMatches": "Did you mean",
   "search.group.contact": "Contacts",
   "search.group.company": "Companies",
   "search.group.deal": "Deals",
@@ -3373,7 +3398,22 @@ export const en = {
 
   "board.count_one": "{count} deal",
   "board.count_other": "{count} deals",
-  "board.weightedLabel": "weighted",
+  "board.expectedLabel": "expected",
+  "board.openValue": "Open value",
+  "board.needsAttention": "Needs attention",
+  "board.chance": "{percent} chance",
+  "board.chanceTip":
+    "The usual chance of winning at this stage. Each deal can have its own.",
+  "board.won": "Won",
+  "board.lost": "Lost",
+  "board.wonCount_one": "{count} deal won",
+  "board.wonCount_other": "{count} deals won",
+  "board.lostCount_one": "{count} deal lost",
+  "board.lostCount_other": "{count} deals lost",
+  "board.expectedShare": "Expected share of open value",
+  "deal.card.moreContacts_one": "1 more contact",
+  "deal.card.moreContacts_other": "{count} more contacts",
+  "deals.viewAttention": "Needs attention",
   "board.ratesOn": "Exchange rates {date}",
   "coverage.noRate_one": "{count} deal has no exchange rate{currencies}",
   "coverage.noRate_other": "{count} deals have no exchange rate{currencies}",
@@ -3382,7 +3422,7 @@ export const en = {
   "coverage.partial": "Partial",
   "coverage.partialTip": "Partial total: it leaves out these deals.",
   "board.totalsTip":
-    "{total} open, {weighted} weighted by each deal’s probability.",
+    "{total} open. {weighted} expected: each deal’s value times its chance of winning.",
   "board.convertedTip": "Converted at exchange rates as of {date}.",
   "board.matchesIn_one": "{count} result in {columns}",
   "board.matchesIn_other": "{count} results in {columns}",
@@ -3399,9 +3439,7 @@ export const en = {
   "deal.lastMail": "Last email",
   "deal.mail.title": "Previous emails",
   "deal.openDeal": "Open deal",
-  "deal.card.summary": "Deal summary: {name}",
   "deal.card.email": "Write email: {name}",
-  "deal.card.addTask": "Add task: {name}",
   "deal.card.summaryItem": "Deal summary",
   "deal.card.moveTo": "Move to {stage}",
   "deal.card.markWon": "Mark won",
@@ -6572,6 +6610,8 @@ export const en = {
   "lead.promotedOutcomeUnavailable":
     "The qualification result cannot be shown.",
   "lead.terminalPromoted": "Qualified. This lead is read-only.",
+  "lead.terminalMerged": "Merged. This lead is read-only.",
+  "lead.terminalArchived": "Archived. This lead is read-only.",
   "lead.statusNew": "New",
   "lead.statusContacted": "Contacted",
   "lead.statusEngaged": "Engaged",
@@ -6579,9 +6619,6 @@ export const en = {
   "lead.statusDisqualified": "Disqualified",
   "lead.disqualified": "Disqualified",
   "lead.merged": "Merged",
-  "lead.status.new": "New",
-  "lead.status.contacted": "Contacted",
-  "lead.status.engaged": "Engaged",
   "lead.scoreOverridden": "Human override: {reason}",
   "lead.machineScore": "Model score: {score}",
   "lead.overrideScore": "Override score",
@@ -9381,6 +9418,45 @@ export const en = {
     "{address} reached the marketing message limit.",
   "compose.sendAnyway.finding.lawfulBasis":
     "No lawful basis is on record for {address}.",
+  "compose.sendAnyway.finding.unknownPurpose":
+    "This message names no purpose the check knows for {address}.",
+  "compose.sendAnyway.finding.noSingleContact":
+    "{address} matches no single contact.",
+  "compose.sendAnyway.finding.labelMissing":
+    "The subject lacks the advertising label {address} needs.",
+  "compose.sendAnyway.finding.labelsConflict":
+    "{address} needs a different advertising label than the other recipients.",
+  "compose.sendAnyway.finding.transactionUnproven":
+    "Nothing on record shows this message to {address} is part of a transaction.",
+  "compose.sendAnyway.finding.purposeContradicted":
+    "The record reads this message to {address} as another kind than the one it names.",
+  "compose.sendAnyway.editChannel": "Edit the message to send it.",
+  "compose.sendAnyway.channelFinding.objected":
+    "This contact objected to marketing.",
+  "compose.sendAnyway.channelFinding.withdrawn":
+    "This contact withdrew consent for this kind of message.",
+  "compose.sendAnyway.channelFinding.askedToStop":
+    "This contact asked not to be contacted.",
+  "compose.sendAnyway.channelFinding.restricted":
+    "Processing of data about this contact is restricted.",
+  "compose.sendAnyway.channelFinding.optedOut":
+    "This contact opted out after asking for this quote.",
+  "compose.sendAnyway.channelFinding.noReason":
+    "No reason to write to this contact is on record.",
+  "compose.sendAnyway.channelFinding.noPermission":
+    "No marketing permission is on record for this contact.",
+  "compose.sendAnyway.channelFinding.tooMany":
+    "This contact reached the marketing message limit.",
+  "compose.sendAnyway.channelFinding.lawfulBasis":
+    "No lawful basis is on record for this contact.",
+  "compose.sendAnyway.channelFinding.unknownPurpose":
+    "This message names no purpose the check knows for this contact.",
+  "compose.sendAnyway.channelFinding.transactionUnproven":
+    "Nothing on record shows this message to the contact is part of a transaction.",
+  "compose.sendAnyway.channelFinding.purposeContradicted":
+    "The record reads this message to the contact as another kind than the one it names.",
+  "compose.sendAnyway.channelFinding.other":
+    "This message cannot be sent to this contact as it stands.",
   "compose.sendAnyway.finding.other":
     "This message cannot be sent to {address} as it stands.",
   "compose.sendAnyway.finding.none":
@@ -9497,6 +9573,8 @@ export const en = {
   "tasks.origin.website_inquiry": "This task follows a website inquiry.",
   "tasks.origin.lead_for_contact":
     "Created because a new lead arrived for this contact. No lead was made; the task says what arrived and where from.",
+  "tasks.origin.first_meeting_prep":
+    "Created because a guest booked a first meeting on a booking page: Margince has no earlier meeting with them on record that still stands. Read up on them before it starts. Moving the meeting moves this task while it is open, and canceling it closes the task.",
   "tasks.origin.lead_replied":
     "Created because this lead wrote in or booked a meeting. A reply converts nobody: qualify the lead when they are ready.",
   "tasks.origin.assurance":
@@ -9529,7 +9607,6 @@ export const en = {
   "analytics.sectionForecast": "Forecast",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Overview",
-  "analytics.overview.views": "Overview view",
   "analytics.overview.sales": "Sales review",
   "analytics.overview.prospecting": "My prospecting",
   "analytics.overview.readings": "Opening readings",
@@ -9626,6 +9703,7 @@ export const en = {
   "analytics.doNext.open": "Open",
   "analytics.doNext.openNamed": "Open {title}",
   "analytics.overview.team": "Team prospecting",
+  "analytics.overview.views": "Overview view",
   "analytics.team.chooseTeam": "Choose a team",
   "analytics.team.chooseTeamBody":
     "Team prospecting reviews a team or the whole company. Choose one in the scope above; one colleague’s work is in My prospecting.",
@@ -12275,6 +12353,8 @@ export const en = {
   "captureHealth.unreadPeriod": "{from} to {to}",
   "captureHealth.unreadPeriodFolded":
     "Mail from {from} to {to} was never read. Start an import with a window that reaches back to {from}.",
+  "captureHealth.unreadPeriodRecovering":
+    "Mail from {from} to {to} may have been missed and is being read now.",
   "captureHealth.col.owner": "Mailbox owner",
   "captureHealth.col.contacts": "Contacts waiting",
   "captureHealth.col.threads": "Threads waiting",
@@ -13434,6 +13514,7 @@ export const en = {
     "{count} email or more. Counting stopped there.",
   "backfill.estimateMessagesAtLeast_other":
     "{count} emails or more. Counting stopped there.",
+  "backfill.estimateFolders": "Counted: {folders}.",
   "backfill.estimateCost": "AI cost: about {cost}.",
   "backfill.estimateRate": "AI cost per 1,000 emails: about {rate}.",
   "backfill.estimateRateUnder": "AI cost per 1,000 emails: under {rate}.",
@@ -13897,7 +13978,6 @@ export const en = {
   // token submitted through the same inline-form shape the IMAP connector
   // uses. Unlike the mail providers, the connection stays editable in
   // place: replacing the token goes through PATCH, never a disconnect.
-  "connectors.provTelegram": "Telegram",
   "connectors.business.retryEvents": "Retry failed events",
   "connectors.business.retryResult_one":
     "Queued {count} retained event for another attempt. This does not recover events the provider never delivered.",
@@ -13956,10 +14036,9 @@ export const en = {
     "Enter new credentials for the same account. Margince checks them with Meta first and saves nothing Meta refuses. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
   "connectors.business.replaceHelpZalo":
     "Enter new credentials for the same Official Account. Margince checks the app and the token pair with Zalo first and saves nothing Zalo refuses. Zalo cannot check the Official Account secret key. If it is wrong, events that reach Margince fail their signature check, and the row can show Deliveries refused. Capture stays connected, the readers stay the same, and the webhook URL does not change.",
-  "connectors.business.awaiting": "Awaiting first event",
-  "connectors.business.receiving": "Events received",
-  "connectors.business.capture": "Capture messages",
-  "connectors.business.captureOff": "Off",
+  "connectors.business.awaiting": "Waiting for first message",
+  "connectors.business.receiving": "Capturing",
+  "connectors.business.captureOff": "Paused",
   "connectors.business.captureOffReason":
     "While capture is off, new messages stay in the messaging app. History stays available.",
   "connectors.business.disconnected": "Disconnected",
@@ -14016,9 +14095,10 @@ export const en = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "The number stays in use in the app on the phone. Margince does not register it again.",
   "connectors.whatsapp.signupContinue": "Continue to Meta",
-  "connectors.whatsapp.signupPickTitle": "Pick the WhatsApp number",
   "connectors.whatsapp.signupPickHelp":
     "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
+  "connectors.whatsapp.signupExpired":
+    "Meta’s login for these numbers has run out. Connect with Meta again to pick a number.",
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
   "connectors.whatsapp.signupDenied":
@@ -14028,10 +14108,6 @@ export const en = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
-  "connectors.business.intro":
-    "Customer messages appear in History. Replies stay in the provider’s app.",
-  "connectors.business.empty":
-    "No account connected. Connect an account to receive customer messages.",
   "connectors.business.connectHelp":
     "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
@@ -14067,7 +14143,7 @@ export const en = {
     "Zalo shows it on the app’s Webhook page once the webhook URL is saved, and signs each event with it.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
-    "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
+    "Access needs renewing. Replace credentials to renew it.",
   "connectors.business.refused.tokenRejected":
     "Meta refused the access token: it is wrong, expired or revoked. Create a new system-user token, then try again.",
   "connectors.business.refused.appSecretMismatch":
@@ -14078,6 +14154,10 @@ export const en = {
     "This access token cannot read that WhatsApp Business Account. Check the account ID, and that the token belongs to the business that owns the account.",
   "connectors.business.refused.numberNotInAccount":
     "That phone number is not in this WhatsApp Business Account. Find the numbers again and pick one from the list.",
+  "connectors.business.refused.accountReceivedElsewhere":
+    "Another installation receives this WhatsApp Business Account’s events, and only one can. Connect the number there, or pick a number of another account.",
+  "connectors.business.refused.accountTakenOver":
+    "Another installation now receives this WhatsApp Business Account’s events, so its numbers get no messages here. Decide which installation keeps it, and disconnect its numbers in the other.",
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta accepted the subscription but does not list it yet. Try again in a minute.",
   "connectors.business.refused.metaUnreachable":
@@ -14099,19 +14179,42 @@ export const en = {
   "connectors.business.disconnectTitle": "Disconnect {name}?",
   "connectors.business.disconnectHelp":
     "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",
+  "connectors.channel.setUp": "Set up",
+  "connectors.channel.setUpLabel": "Set up {channel}",
+  "connectors.channel.unavailable": "Not available",
+  "connectors.channel.unavailableReason":
+    "Not turned on for this installation. Ask your system operator.",
+  "connectors.channel.withheld":
+    "Only a role that may change messaging accounts sees them.",
+  "connectors.channel.telegram": "Telegram",
+  "connectors.channel.botFact":
+    "Customers message the bot. Replies go out from it.",
+  "connectors.channel.businessFact":
+    "A staff member’s own Telegram Business chats, linked to the bot.",
+  "connectors.channel.businessLocked": "Set up the Telegram bot first.",
+  "connectors.channel.businessGroup": "Telegram Business accounts",
+  "connectors.channel.whatsappIntro":
+    "Messages to a company WhatsApp number appear in History. Replies stay in WhatsApp.",
+  "connectors.channel.whatsappNumber": "WhatsApp number",
+  "connectors.channel.whatsappFact": "Connect the number customers write to.",
+  "connectors.channel.zaloIntro":
+    "Messages to the company’s Official Account appear in History. Replies stay in Zalo.",
+  "connectors.channel.zaloName": "Official Account",
+  "connectors.channel.zaloFact":
+    "Connect the Official Account customers write to.",
+  "connectors.capture.pause": "Pause capture",
+  "connectors.capture.resume": "Resume capture",
+  "connectors.capture.paused": "Capture paused",
+  "connectors.capture.resumed": "Capture resumed",
   "connectors.telegramTitle": "Telegram bot",
   "connectors.telegramSub":
     "One bot receives and sends messages for the whole company.",
-  "connectors.telegramNotConfigured":
-    "Messaging channels are not configured on this installation.",
-  "connectors.telegramConnectCta": "Connect Telegram bot",
 
-  "connectors.telegramEmptyTitle": "No bot connected",
-  "connectors.telegramEmptyNote":
-    "A connected bot captures and sends Telegram messages for the whole company.",
-  "connectors.telegramNotConfiguredTitle": "Not available on this installation",
-  "connectors.telegramReadOnly":
-    "Only an administrator or operations user can connect or change the bot.",
+  "connectors.telegramReadOnly": "You may not connect or change this bot.",
+  "connectors.botEntity": "Legal entity of {name}",
+  "connectors.botEntityHint":
+    "Messages to the bot are recorded for this entity, and replies through it go out for it. Messages already filed keep their entity.",
+  "connectors.botEntitySaved": "{name} now speaks for {entity}",
   "connectors.telegramEditToken": "Replace token",
   "connectors.telegramDisconnectTitle": "Disconnect this bot?",
   "connectors.telegramDisconnectBody":
@@ -14135,9 +14238,11 @@ export const en = {
     "Telegram refused the token. Create a new one in BotFather with /token, then use Replace token.",
   "connectors.telegramNotPolling": "Not polling",
   "connectors.telegramNotPolled":
-    "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Check that the worker runs and that Telegram is reachable.",
+    "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Ask your system operator to check the worker.",
+  "connectors.telegramFirstPoll":
+    "Margince has not polled this bot yet. Its first poll usually comes within a few seconds.",
   "connectors.telegramNeverPolled":
-    "Margince has not polled this bot yet. Messages stay with Telegram until it does. Check that the worker runs and that Telegram is reachable.",
+    "Margince has not polled this bot yet. Messages stay with Telegram until it does. Ask your system operator to check the worker.",
   "connectors.telegramLastPolled": "Last polled {date}",
   "connectors.telegramLastUpdate": "Last update {date}",
   "connectors.telegramSetup.check": "Check setup",
@@ -14171,8 +14276,7 @@ export const en = {
   "connectors.tgbiz.approveBeforeTest":
     "Approve this account before testing capture. Messages received before approval are discarded.",
   "connectors.tgbiz.title": "Telegram Business",
-  "connectors.tgbiz.intro":
-    "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
+  "connectors.tgbiz.unknownTeam": "a team you cannot see",
   "connectors.tgbiz.stepsTitle": "The account owner does this in Telegram:",
   "connectors.tgbiz.ownerOpen": "Open Chat Automation",
   "connectors.tgbiz.ownerOpenHelp":
@@ -14181,24 +14285,23 @@ export const en = {
   "connectors.tgbiz.ownerChoose": "Choose the chats",
   "connectors.tgbiz.ownerChooseHelp":
     "The bot sees only the chats chosen here. Telegram then sends the link to Margince.",
-  "connectors.tgbiz.businessModeFirst":
-    "Turn on Business Mode for the bot first. In BotFather: your bot, Bot Settings, Business Mode.",
-  "connectors.tgbiz.afterLink":
-    "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
-  "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
     "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears after a later message from it arrives. Messages before approval are not kept.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
-  "connectors.tgbiz.statusPaused": "Paused",
+  "connectors.tgbiz.statusPaused": "Bot stopped",
   "connectors.tgbiz.botStopped":
-    "The Telegram bot is not reading messages, so nothing arrives from this account. Fix the bot above, then choose Replace token on its row. This account then starts again.",
+    "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs.",
   "connectors.tgbiz.approveAgain":
-    "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
-  "connectors.tgbiz.linked": "Linked {date}",
-  "connectors.tgbiz.approvedOn": "Approved {date}",
+    "Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve it again.",
+  "connectors.tgbiz.changedOn":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve the account again.",
+  "connectors.tgbiz.changedHeld_one":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new message was not kept. Messages are not kept until you approve the account again.",
+  "connectors.tgbiz.changedHeld_other":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new messages were not kept. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.offReason":
     "The owner switched this link off in Telegram. Nothing new is captured. If they link the bot again, the account waits for approval again.",
-  "connectors.tgbiz.approve": "Approve as company account",
+  "connectors.tgbiz.approve": "Approve",
   "connectors.tgbiz.approveTitle": "Approve {owner} as a company account?",
   "connectors.tgbiz.approveBody":
     "Customer messages and the owner’s replies from the Telegram app appear in the customer’s History. Until you change the visibility, only the team you choose can read them. Nothing from the account is captured before you approve.",
@@ -14236,6 +14339,7 @@ export const en = {
     "Next once Margince confirms this channel can connect",
   "addChannel.live": "{channel} is set up and captures new messages.",
   "addChannel.telegramOff": "Telegram is not available on this installation.",
+  "addChannel.botExists": "The Telegram bot is already set up.",
   "addChannel.whatsappOff":
     "WhatsApp Business is not available on this installation.",
   "addChannel.zaloOff": "Zalo is not available on this installation.",
@@ -14263,6 +14367,20 @@ export const en = {
   "addChannel.filedHelp": "Open the sender’s contact and check History.",
   "addChannel.notFiled": "Received {time}, not filed",
   "addChannel.waitMessage": "Done once the test message is filed",
+  "addChannel.echo.title": "Reply from the app",
+  "addChannel.echo.filed": "Reply sent {time} and filed",
+  "addChannel.echo.filedHelp":
+    "Replies staff send from the app reach the customer’s History, in the same conversation.",
+  "addChannel.echo.notFiled": "No reply from the app filed",
+  "addChannel.echo.arrived":
+    "A message arrived {time}, no reply from the app filed yet",
+  "addChannel.whatsapp.echoAsk":
+    "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sends replies from the app only when the Meta app’s webhook subscribes to smb_message_echoes. Subscribe it under WhatsApp, Configuration in the App Dashboard, then reply again.",
+  "addChannel.zalo.echoAsk": "In OA Admin chat, reply to the test message.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sends replies from OA Admin only when the Zalo app’s webhook has the events for messages the OA sends, such as oa_send_text. Turn them on under Webhook in Zalo for Developers, then reply again.",
   "addChannel.bot.choice":
     "Customers write to the company’s Telegram bot. Colleagues who can open the contact read the messages and reply in Margince.",
   "addChannel.bot.tokenHelp":
@@ -14274,7 +14392,7 @@ export const en = {
   "addChannel.bot.send": "From your phone, send /start to @{username}.",
   "addChannel.bot.noActivityAccess":
     "This role cannot read the capture activity of company channels, so the test message is not confirmed here. Check the sender’s History.",
-  "addChannel.account.name": "Telegram account",
+  "addChannel.account.name": "Telegram Business",
   "addChannel.account.choice":
     "Customers write to a staff member’s or the company’s Telegram account, which the bot reads through Chat Automation. A team you choose reads the messages and replies in Telegram.",
   "addChannel.account.order":
@@ -14286,6 +14404,8 @@ export const en = {
     "An account links to the company’s bot. Connect the bot first.",
   "addChannel.account.connectBot": "Connect bot",
   "addChannel.account.botStopped": "Bot @{username} does not read messages",
+  "addChannel.account.botFirstPoll":
+    "Bot @{username} is connected and waits for its first poll",
   "addChannel.account.businessUnchecked":
     "Business Mode is checked once the bot is connected",
   "addChannel.account.businessUnread": "Business Mode was not checked",
@@ -14337,6 +14457,16 @@ export const en = {
   "addChannel.whatsapp.connectFirst": "Connect a number first",
   "addChannel.whatsapp.send":
     "From another phone, send a WhatsApp message to {number}.",
+  "addChannel.whatsapp.verified":
+    "A check with this number’s verify token reached Margince on {time}",
+  "addChannel.whatsapp.verifiedHelp":
+    "Margince answered the check. Meta sends one when the Callback URL is saved, and sends messages only once the messages field is subscribed.",
+  "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
+  "addChannel.whatsapp.signupDone": "{number} is connected with Meta",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta verified the Callback URL when it subscribed the number, so there is no webhook to paste.",
   "addChannel.zalo.choice":
     "Customers write to your Zalo Official Account. A team you choose reads the messages and replies in OA Admin.",
   "addChannel.zalo.guideLink": "Zalo’s setup guide",
@@ -14369,14 +14499,16 @@ export const en = {
     "The tokens open this account, so check that it is the one you are connecting.",
   "addChannel.zalo.connectFirst": "Enter the values first",
   "addChannel.zalo.send": "From a personal Zalo account, write to {name}.",
+  "addChannel.zalo.reached": "A check reached the webhook URL on {time}",
+  "addChannel.zalo.reachedHelp":
+    "Margince answered a check of the URL. Zalo sends one when the URL is saved.",
+  "addChannel.zalo.waitReach": "Waiting for a check of the webhook URL",
+  "addChannel.zalo.waitReachHelp":
+    "Save the URL in Zalo. Zalo checks it, and Margince answers.",
 
   // The Dispact bot: the self-hosted team chat a deal or project links a
   // private channel in. Words it shares with the Telegram bot stay on those keys.
-  "connectors.bot.provDispact": "Dispact",
   "connectors.bot.dispactTitle": "Dispact bot",
-  "connectors.bot.dispactSub":
-    "One bot posts deal and project news into private channels of your team chat and reads what the team says there.",
-  "connectors.bot.dispactConnectCta": "Connect Dispact bot",
   "connectors.bot.dispactEmptyNote":
     "A connected bot lets each deal and project link to a private channel in your team chat.",
   "connectors.bot.dispactDisconnectBody":
@@ -14397,6 +14529,8 @@ export const en = {
   "channelLink.confirmChannel": "Confirm channel",
   "channelLink.confirmHelp":
     "Confirm this channel to resume recaps. Saved History stays here.",
+  "channelLink.confirmNeedsEditor":
+    "Someone who can edit this record must confirm the channel before Messenger opens here.",
   "channelLink.recapsPaused": "Recaps paused",
   "channelLink.postsPaused": "CRM posts paused",
   "channelLink.privateTeamsReadOnly":
@@ -14436,10 +14570,9 @@ export const en = {
   "channelLink.verbosityHint":
     "The card in the channel stays current at every level.",
   "channelLink.verbosityFailed": "Setting not saved",
-  "channelLink.verbosity.everything": "Everything",
+  "channelLink.verbosity.everything": "All updates",
   "channelLink.verbosity.important": "Important changes",
-  "channelLink.verbosity.milestones": "Milestones only",
-  "channelLink.verbosity.silent": "Overview card only",
+  "channelLink.verbosity.silent": "Posts off (overview card only)",
   "channelLink.open": "Open {name} in the team chat",
   "channelLink.copy": "Copy channel link",
   "channelLink.copied": "Channel link copied",
@@ -15357,6 +15490,14 @@ export const en = {
   "mfa.tooManyPasswords":
     "Too many wrong passwords. Wait a minute, then retry.",
   "mfa.passwordHint": "Your Margince password, not a Google or Microsoft one.",
+  "reauth.title": "Confirm it is you",
+  "reauth.body":
+    "This needs a recent sign-in. Confirm it is you, and Margince sends your request again.",
+  "reauth.confirm": "Confirm",
+  "reauth.useCode": "Use a code from the app",
+  "reauth.usePassword": "Use your password",
+  "reauth.providerHint":
+    "Signed in with Google or Microsoft and have no Margince password? Sign out, sign in again, then repeat the change.",
   "mfa.confirmFailedTitle": "Two-step sign-in not turned on",
   "mfa.onTitle": "Two-step sign-in on",
   "mfa.onBody": "All other devices were signed out.",
@@ -16033,6 +16174,10 @@ export const en = {
   "auto.template.post_meeting_recap.name": "Draft a follow-up after a meeting",
   "auto.template.post_meeting_recap.description":
     "Drafts a follow-up once a customer meeting is held and has usable notes. The draft waits for a colleague and is never sent by the rule.",
+  "auto.template.chat_conversation.name": "Hand out new chat conversations",
+  "auto.template.chat_conversation.description":
+    "Gives each new conversation of a business messaging account to a reader of the account who can take it, with a due date. A conversation nobody can take waits unassigned, with no due date. Set it up from the account’s row.",
+  "auto.param.chatAccount": "Messaging account",
   "auto.template.website_inquiry.name": "Handle website inquiries",
   "auto.template.website_inquiry.description":
     "Routes accepted website inquiries and gives a colleague one task to answer each request.",
@@ -16612,7 +16757,7 @@ export const en = {
     "Ask an admin to connect a shared mailbox or change who reads one.",
   "sharedMailboxes.emptyTitle": "No shared mailboxes yet",
   "sharedMailboxes.empty": "Connect one so a team reads its mail in Margince.",
-  "sharedMailboxes.unknownTeam": "A team you cannot see",
+  "sharedMailboxes.unknownTeam": "a team you cannot see",
   "sharedMailboxes.readBy": "Read by {team} · {visibility}",
   "sharedMailboxes.provider": "Mail service",
   "sharedMailboxes.address": "Mailbox address",
@@ -17145,11 +17290,7 @@ export const en = {
   "license.holder.contact": "Contact",
   "license.holder.installation": "Installation",
   "license.holder.validUntil": "Valid until",
-  "license.holder.expiredOn": "Expired on",
   "license.holder.id": "License ID",
-  "license.grace.title": "This license expired",
-  "license.grace.body":
-    "The license expired on {expiry}, so Margince is locked until a valid license is set up.",
   "license.renewal.title": "License needs renewal",
   "license.renewal.body":
     "The license expires on {expiry}. Nothing changes before that date.",
@@ -18247,12 +18388,11 @@ export const en = {
   "license.locked.title": "Your Margince license is no longer valid",
   "license.locked.body":
     "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. Your data stays as it is, and nothing is deleted.",
+  "license.locked.graceUntil":
+    "The license expired on {expiry}. Its grace period ends on {graceUntil}, and after that day the license check refuses it.",
   "common.licenseLapsed":
     "This installation’s license has expired or was refused, so this change was not saved. Make it again once there is a valid license. Your data stays as it is.",
   "licensebanner.link": "Open {tab}",
-  "licensebanner.grace.title": "License expired",
-  "licensebanner.grace.body":
-    "This installation’s license has expired, so Margince is locked until a valid license is set up.",
 
   "aicalls.title": "AI call trace",
   "aicalls.withheld":
@@ -18879,6 +19019,7 @@ export const en = {
   "connectors.svc.imported": "Imported",
   "connectors.svc.stopped": "Stopped",
   "connectors.svc.mailMissing": "Mail missing",
+  "connectors.svc.recovering": "Recovering mail",
   "connectors.svc.unreadPeriod":
     "Some mail from {from} to {to} may be missing. Import older email with a window that reaches back to {from}.",
   "connectors.svc.calendar": "Calendar",
@@ -20113,6 +20254,10 @@ export const en = {
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
     "An accepted website form post on a lead or contact you own.",
+  "notifications.class.meeting_booking.label":
+    "Bookings on booking pages and team links",
+  "notifications.class.meeting_booking.help":
+    "A guest booked, moved or canceled a meeting with you.",
   "webForms.field.consentRequired":
     "Require consent before a submission is taken",
   "webForms.field.consentWording": "Consent wording",
@@ -20243,6 +20388,17 @@ export const en = {
   "inquiry.pausedConversionWarning":
     "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
   "inquiry.savePaused": "Save paused",
+  "chatplan.menu": "Conversation handling",
+  "chatplan.defaultName": "Conversation handling · {name}",
+  "chatplan.mode": "Who handles new conversations?",
+  "chatplan.keepOwner":
+    "A customer’s owner who reads this account and can take the task keeps their conversations. A customer with no owner gets the chosen colleague as owner when that colleague takes the task.",
+  "chatplan.coordinatorHint":
+    "Gets the reply task when neither the customer’s owner nor a chosen colleague can take it. If the coordinator cannot take it either, it waits unassigned.",
+  "chatplan.dueDays": "Calendar days after the message",
+  "chatplan.readersOnly":
+    "Only members of the reader team {team} can be picked.",
+  "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":
     "Existing inquiries stay as they are. This handles future accepted submissions.",
@@ -21654,8 +21810,10 @@ export const en = {
   "contact.meeting.coach.interveneIf": "Step in only if",
   "contact.meeting.background": "Background and sources",
   "contact.meeting.omittedSource": "Not in this brief",
-  "contact.meeting.preparedFor": "Prepared for {name}",
-  "contact.meeting.preparedForAt": "Prepared for {name} · {company}",
+  "contact.meeting.plan": "Your plan",
+  "contact.meeting.likelyAsksFrom": "{name} may ask",
+  "contact.meeting.arcWith": "History with {company}",
+  "contact.meeting.arcNow": "This meeting",
   "contact.meeting.about": "What this meeting is about",
   "contact.meeting.aboutUnstated":
     "Nobody in this meeting has said what they want yet.",
@@ -22456,6 +22614,8 @@ export const en = {
   "sched.undo": "Undo",
   "sched.moveFor": "Reschedule: {subject}",
   "sched.edit": "Edit",
+  "sched.channelReply": "Channel reply",
+  "sched.channelReplyTo": "To the conversation it answers",
   "sched.editFor": "Edit: {subject}",
   "sched.deleteFor": "Delete: {subject}",
   "sched.editRefused.operatorReason":
@@ -23413,6 +23573,7 @@ export const en = {
   "worklist.hidden.rows.empty": "Nothing is held back by this rule now.",
   "worklist.filter.label": "Work type",
   "worklist.filter.all": "All",
+  "worklist.filter.allTypes": "All types",
   "worklist.filter.customer_waiting": "Customer waiting",
   "worklist.filter.leads": "Prospecting",
   "worklist.filter.deals_at_risk": "Deals at risk",
@@ -24502,7 +24663,7 @@ export const en = {
   "scheduling.alias.help":
     "Optional. A short address such as /book/alex is easy to share and easy to guess. Anyone who guesses it sees your booking page and your free times. Your long address keeps working.",
   "scheduling.alias.preview": "Your link will end in {path}",
-  "scheduling.alias.save": "Save address",
+  "scheduling.alias.confirmChange": "Change short address",
   "scheduling.alias.clear": "Remove short address",
   "scheduling.alias.changeTitle": "Change your short address?",
   "scheduling.alias.clearTitle": "Remove your short address?",
@@ -25419,8 +25580,6 @@ export const en = {
   "review.onlyType": "Showing only: {finding}.",
   "review.showAll": "Show every finding",
   "review.readOnly": "Read only",
-  "analytics.hero.attainment": "Sales won against the quarter’s goal",
-  "analytics.hero.attained": "{percent}% of the {target} goal",
   "analytics.hero.remaining": "{amount} still to win",
   "analytics.hero.shortfall": "Projected shortfall {amount}",
   "analytics.hero.surplus": "Projected surplus {amount}",
@@ -25435,9 +25594,13 @@ export const en = {
   "analytics.trajectory.projection": "{amount} projected",
   "analytics.trajectory.range": "Modeled finish",
   "analytics.trajectory.pace": "Even pace",
+  "analytics.overview.chartTabs": "Charts",
+  "analytics.lead.share": "{percent}% of goal",
+  "analytics.lead.meter":
+    "{won} won and {landing} with {basis}, of the {target} goal",
+  "analytics.lead.meterUnknown":
+    "{won} won and {landing} expected, of the {target} goal",
   "analytics.hero.chart.won": "Sales won through the period",
-  "analytics.hero.chart.forecast": "Where the quarter can finish",
-  "analytics.hero.chart.range": "Modeled quarter finish",
   "analytics.hero.key.won": "Sales won",
   "analytics.hero.key.goal": "Goal",
   "analytics.hero.openForecast": "Open forecast",
@@ -25482,9 +25645,6 @@ export const en = {
   "analytics.overview.chipCountry": "Country: {name}",
   "analytics.overview.chipIndustry": "Industry: {name}",
   "analytics.overview.chipBasis": "Value: {basis}",
-  "analytics.overview.profileCompany": "Company sales",
-  "analytics.overview.profileTeam": "Team sales",
-  "analytics.overview.profileSeller": "Seller sales",
   "analytics.overview.profileProduct": "Product sales",
   "analytics.overview.removeFilter": "Remove {filter}",
   "analytics.intervention.scope":
@@ -26153,18 +26313,24 @@ export const en = {
   "messenger.replyCount_one": "View reply ({count}+)",
   "messenger.replyCount_other": "View replies ({count}+)",
   "messenger.serviceTitle": "Team messaging service",
-  "messenger.oneService":
-    "Use one service for your company: Dispact, Slack or Teams. Messenger and channel links use the same service.",
   "messenger.chooseService":
     "An administrator selects the service below. Messenger and channel links then use that choice.",
   "messenger.serviceConflict":
-    "Older connections to several services remain. Confirm the service to keep; the other accounts and channel links will be disconnected.",
+    "Keep one. The others, their personal accounts and channel links are disconnected. History stays.",
   "messenger.switchService": "Change service",
   "messenger.disconnectService": "Disconnect service",
   "messenger.switchServiceBody":
-    "Use {name} for your company. Other shared connections and personal accounts will be disconnected, and their channel links will end. History stays. Link channels again from their records and connect personal accounts to this service.",
+    "Switching to {name} disconnects the other service, its personal accounts and channel links. History stays.",
   "channelInstall.downloadSlack": "Download Slack app setup",
   "messenger.useService": "Use this service",
+  "messenger.chooseServiceCta": "Choose service",
+  "messenger.pickService": "Choose a service",
+  "messenger.useServiceTitle": "Use {name}?",
+  "messenger.firstServiceBody": "Messenger and channel links use {name}.",
+  "messenger.alreadyInUse": "{name} is already in use.",
+  "messenger.keepService": "Keep {name}",
+  "messenger.adminChoosesService": "Only an administrator chooses the service.",
+  "messenger.serviceConflictTitle": "Several services are connected",
   "messenger.reply": "Reply in thread",
   "messenger.back": "Back to conversation",
   "messenger.deleted": "Message deleted",
@@ -26264,7 +26430,11 @@ export const en = {
     "One service for your company. Messenger and channel links use it. Its shared setup follows the choice.",
   "messenger.customerGroup": "Customer messaging",
   "messenger.customerGroupAnswer":
-    "The business accounts customers write to. Messages arrive as customer conversations.",
+    "Accounts customers write to. Messages arrive as customer conversations.",
+  "messenger.serviceLabel": "Service",
+  "messenger.serviceLabelHelp":
+    "Slack asks one more question when you choose it.",
+  "messenger.inUse": "In use",
   "messenger.serviceChoice": "Company service",
   "messenger.signInTitle": "Messenger sign-in",
   "messenger.signInHelp":
@@ -26277,9 +26447,6 @@ export const en = {
   "messenger.appReady": "Ready to connect accounts.",
   "messenger.appMissing":
     "An administrator must finish setting up the app first.",
-  "messenger.participantScopes": "Required participant permissions",
-  "messenger.teamsTenant":
-    "Pin the Microsoft app to your directory ID. A directory administrator must grant the listed delegated permissions in Entra before colleagues can connect.",
   "messenger.editDraft": "Edit draft",
   "messenger.reviewDelivery": "Check delivery before editing",
   "messenger.checkedConversation": "Conversation checked",
@@ -26312,8 +26479,6 @@ export const en = {
   "messenger.externalMember": "External account",
   "messenger.inactiveMember": "Inactive account",
   "messenger.accountMenu": "Messaging account",
-  "channelLink.detailBrief": "Brief",
-  "channelLink.detailFull": "Full",
   "channelLink.coverageThrough": "Channel checked through {at}.",
   "channelLink.syncDetails": "Sync details",
   "channelLink.notificationsDelayed": "Channel updates are delayed",
@@ -26377,7 +26542,7 @@ export const en = {
   "channelPreview.channel": "Updates will go into this channel.",
   "channelPreview.audience": "Who can read this now",
   "channelPreview.settings":
-    "Frequency: {frequency}. Message detail: {detail}.",
+    "Posts: {frequency}. An email or WhatsApp message is posted only as a short summary with a link to its History entry.",
   "channelPreview.overview": "Current overview card",
   "channelPreview.updates": "Updates ready to post",
   "channelPreview.noUpdates":

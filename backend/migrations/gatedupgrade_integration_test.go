@@ -63,7 +63,10 @@ func finishDataTasks(t *testing.T, deferred []dbmigrate.Deferral) {
 		if at < 0 {
 			t.Fatalf("%s waits for %s, which the catalog does not hold", d.Version, d.Task)
 		}
-		tasks = append(tasks, catalog[at])
+		// Several migrations may wait for one task, and the engine takes each task once.
+		if !slices.ContainsFunc(tasks, func(task datatask.Task) bool { return task.ID == d.Task }) {
+			tasks = append(tasks, catalog[at])
+		}
 	}
 	engine, err := datatask.New(pool, tasks, "test", func() time.Time { return clocktest.Now(t) },
 		func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
@@ -94,6 +97,7 @@ func nothingDone(report dbmigrate.UpReport) bool {
 // negative count. The first migrate defers the floors' VALIDATE, the negative
 // counts task raises the count, and the next migrate validates the floors.
 func TestTheTokenFloorsWaitForTheNegativeCountsTask(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	resetSchema(t, conn)
@@ -114,8 +118,11 @@ func TestTheTokenFloorsWaitForTheNegativeCountsTask(t *testing.T) {
 	wired := core
 	wired.DataTaskDone = datatask.Ledger(compose.DataTasks())
 	report, err := dbmigrate.UpWithReport(ctx, conn, wired, custom)
-	if err != nil || len(report.Deferred) != 1 || report.Deferred[0].Task != negativecounts.DataTask().ID {
-		t.Fatalf("an upgrade before the task = %+v, %v; want only the token floors deferred", report, err)
+	floorsDeferred := slices.ContainsFunc(report.Deferred, func(d dbmigrate.Deferral) bool {
+		return d.Version == tokenFloorsValidated && d.Task == negativecounts.DataTask().ID
+	})
+	if err != nil || !floorsDeferred {
+		t.Fatalf("an upgrade before the task = %+v, %v; want the token floors deferred", report, err)
 	}
 	if left := unvalidatedTokenFloors(t, conn); left != 5 {
 		t.Fatalf("%d ai_call floors are NOT VALID while their migration waits, want 5", left)
@@ -135,6 +142,9 @@ func TestTheTokenFloorsWaitForTheNegativeCountsTask(t *testing.T) {
 
 // tokenFloorsAdded is the migration that added the ai_call floors unvalidated.
 const tokenFloorsAdded = "1795675788"
+
+// tokenFloorsValidated is the gated migration that validates them.
+const tokenFloorsValidated = "1796632306"
 
 func unvalidatedTokenFloors(t *testing.T, conn *pgx.Conn) int {
 	t.Helper()

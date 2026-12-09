@@ -45,6 +45,7 @@ func inTx(t *testing.T, pool *pgxpool.Pool, fn func(ctx context.Context, tx pgx.
 }
 
 func TestAStateNobodyStoredReadsAsNotFound(t *testing.T) {
+	t.Parallel()
 	pool := storePool(t)
 	key := stateUnderTest(t, pool)
 	inTx(t, pool, func(ctx context.Context, tx pgx.Tx) error {
@@ -58,6 +59,7 @@ func TestAStateNobodyStoredReadsAsNotFound(t *testing.T) {
 
 // A second store replaces the first, which an insert that kept the stored row would not.
 func TestAStoredStateReadsBackInItsWritersShape(t *testing.T) {
+	t.Parallel()
 	pool := storePool(t)
 	key := stateUnderTest(t, pool)
 	after := ids.NewV7()
@@ -80,6 +82,7 @@ func TestAStoredStateReadsBackInItsWritersShape(t *testing.T) {
 }
 
 func TestLockingAStateStoresTheInitialShapeOnlyWhenNoneIsStored(t *testing.T) {
+	t.Parallel()
 	pool := storePool(t)
 	key := stateUnderTest(t, pool)
 	for _, lock := range []struct{ initial, want int }{{initial: 1, want: 1}, {initial: 9, want: 1}} {
@@ -95,6 +98,7 @@ func TestLockingAStateStoresTheInitialShapeOnlyWhenNoneIsStored(t *testing.T) {
 
 // Two runs of one pass take turns: while one holds the state, another cannot take it.
 func TestALockedStateIsHeldUntilItsTransactionEnds(t *testing.T) {
+	t.Parallel()
 	pool := storePool(t)
 	key := stateUnderTest(t, pool)
 	// Stored first: a row another transaction has not committed is one this probe cannot see.
@@ -115,6 +119,7 @@ func TestALockedStateIsHeldUntilItsTransactionEnds(t *testing.T) {
 }
 
 func TestAStateThatDoesNotFitItsShapeIsAnErrorNotAZeroShape(t *testing.T) {
+	t.Parallel()
 	pool := storePool(t)
 	key := stateUnderTest(t, pool)
 	inTx(t, pool, func(ctx context.Context, tx pgx.Tx) error {
@@ -134,6 +139,7 @@ var errRolledBack = errors.New("rolled back on purpose")
 // The company key survives a reset whether or not the stored-key row exists,
 // and each kept row comes back as it was stored.
 func TestAResetKeepsTheCompanyKeyWhateverElseIsMissing(t *testing.T) {
+	t.Parallel()
 	pool := storePool(t)
 	company := `{"id":"00000000-0000-7000-8000-000000000002","created_at":"2025-06-01T00:00:00Z"}`
 	archived := `{"rows":[{"id":"00000000-0000-7000-8000-000000000001"}]}`

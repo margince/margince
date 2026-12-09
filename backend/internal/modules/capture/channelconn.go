@@ -85,10 +85,9 @@ const (
 // workspace's bot names this. It never assumes one live row per provider.
 const botConnectionRow = "account_id IS NULL AND parent_connection_id IS NULL"
 
-// channelConnectionColumns is the read shape, spelled once so every scan
-// agrees with every select.
-const channelConnectionColumns = `id, provider, channel_id, channel_label, address, status, version, created_at, updated_at,
-	events_credential_ref IS NOT NULL, last_polled_at, last_update_at`
+// channelConnectionColumns is the read shape scanChannelConnection scans.
+var channelConnectionColumns = `id, provider, channel_id, channel_label, address, status, version, created_at, updated_at,
+	events_credential_ref IS NOT NULL, last_polled_at, last_update_at, ` + storekit.ChannelEntitySQL("channel_connection")
 
 // ChannelConnection is one channel binding as read back. No vault ref rides this
 // shape: the bot token lives sealed in the vault, addressed by a ref no caller
@@ -118,6 +117,8 @@ type ChannelConnection struct {
 	// is not polled, and before the first poll.
 	LastPolledAt *time.Time
 	LastUpdateAt *time.Time
+	// LegalEntityID is the entity the connection speaks for (storekit.ChannelEntitySQL).
+	LegalEntityID *ids.UUID
 }
 
 // pollStoppedAfter is four missed ticks of the thirty-second telegram_poll_sweep
@@ -125,12 +126,13 @@ type ChannelConnection struct {
 const pollStoppedAfter = 2 * time.Minute
 
 // PollingStopped reports a connected Telegram bot whose last poll is older than
-// the grace. A bot never polled counts from its connection.
+// the grace. A bot never polled counts from UpdatedAt, which a new token moves
+// while it clears the poll time; a legal entity change moves neither.
 func (c ChannelConnection) PollingStopped(now time.Time) bool {
 	if c.Provider != ProviderTelegram || c.Status != channelStatusConnected {
 		return false
 	}
-	since := c.CreatedAt
+	since := c.UpdatedAt
 	if c.LastPolledAt != nil {
 		since = *c.LastPolledAt
 	}
@@ -193,6 +195,10 @@ type ChannelStore struct {
 	// zalo checks an Official Account's credentials before they are saved.
 	// Nil refuses the Zalo connect and the replacement of its credentials.
 	zalo *zalo.Client
+	// replyWork closes a business account's reply tasks when it disconnects.
+	replyWork ReplyWorkCloser
+	// pollNow queues a new Telegram bot's poll; nil leaves it to the sweep.
+	pollNow PollNow
 }
 
 // NewChannelStore wires the channel-connection store. vault may be nil when the
@@ -203,7 +209,7 @@ func NewChannelStore(db *database.DB, vault keyvault.Vault, api telegram.API, lo
 	if log == nil {
 		log = slog.Default()
 	}
-	bots := map[string]ChannelBotCheck{ProviderTelegram: telegramBotCheck{api: api}}
+	bots := map[string]ChannelBotCheck{ProviderTelegram: TelegramBotCheck{API: api}}
 	return &ChannelStore{db: db, vault: vault, bots: bots, telegram: api, log: log, now: time.Now}
 }
 
@@ -369,6 +375,9 @@ func (s *ChannelStore) sealSecret(ctx context.Context, ws ids.UUID, what, secret
 	if secret == "" {
 		return "", nil
 	}
+	if err := auth.RequireRecentSignIn(ctx); err != nil {
+		return "", err
+	}
 	ref, err := s.vault.Put(ctx, ids.From[ids.WorkspaceKind](ws), []byte(secret))
 	if err != nil {
 		return "", fmt.Errorf("capture: sealing the %s: %w", what, err)
@@ -401,6 +410,9 @@ func (s *ChannelStore) insertConnected(ctx context.Context, provider, address st
 			provider, bot.ID, bot.Label, address,
 			string(refs.token), string(refs.events), channelStatusConnected, connectedBy))
 		if err != nil {
+			return err
+		}
+		if err := s.pollNowTx(ctx, tx, provider, out.ID); err != nil {
 			return err
 		}
 		return auditLifecycle(ctx, tx, "create", channelConnectionObject, out.ID, nil, channelAuditImage(out))
@@ -441,6 +453,7 @@ func channelAuditImage(c ChannelConnection) map[string]any {
 		"address":           c.Address,
 		"status":            c.Status,
 		"events_secret_set": c.EventsSecretSet,
+		"legal_entity_id":   c.LegalEntityID,
 	}
 }
 
@@ -448,7 +461,7 @@ func scanChannelConnection(r pgx.Row) (ChannelConnection, error) {
 	var c ChannelConnection
 	var address *string
 	err := r.Scan(&c.ID, &c.Provider, &c.ChannelID, &c.ChannelLabel, &address,
-		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt)
+		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt, &c.LegalEntityID)
 	if address != nil {
 		c.Address = *address
 	}

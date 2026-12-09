@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useEffect, useState } from "react";
 import { isTeam } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
@@ -11,21 +11,34 @@ import { ErrorLine } from "../../design-system/errorline";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useViewerZone } from "../../lib/viewerzone";
-import { accountArrival, settledAnswer } from "./connectors.addchannel.model";
+import {
+  type FlowPlace,
+  NOTHING_SINCE,
+  useFlowAddress,
+} from "./connectors.addchannel.address";
+import {
+  accountArrival,
+  type ConnectedVia,
+  replyEcho,
+} from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
+  ReplyEchoStep,
   StepActions,
   type StepNav,
   useBaseline,
+  useNamedGone,
+  type WebhookCheckCopy,
+  WebhookCheckStep,
 } from "./connectors.addchannel.parts";
-import { WhatsAppConnectChoice } from "./connectors.addchannel.whatsapp";
 import {
+  type BusinessAccount,
   type BusinessProvider,
   businessAccountsKey,
   type CreatedBusinessAccount,
-  checkWhatsAppSetup,
-  listBusinessAccounts,
+  useBusinessAccounts,
 } from "./connectors.businessapi";
 import { ConnectBusinessDialog } from "./connectors.businessdialogs";
 import { businessAccountProgress } from "./connectors.businesshealth";
@@ -34,22 +47,29 @@ import {
   PROVIDER_LINKS,
   SetupValue,
   StepLinks,
-  WhatsAppWebhookSteps,
   ZALO_APP_LINKS,
   ZaloWebhookSteps,
 } from "./connectors.businesssetup";
-import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
 
 const LISTEN_MS = 5000;
 
-/** The existing connect dialog of a provider, opened from a step, whose new
- *  account the flow keeps for the steps after it. */
-function useConnectDialog(provider: BusinessProvider) {
+/** The existing connect dialog of a provider, opened from a step. The new
+ *  account's id goes to the address through `onConnected`; what only the
+ *  connect answers, such as the verify token, is kept here while it lasts. */
+export function useConnectDialog(
+  provider: BusinessProvider,
+  onConnected: (id: string, via?: ConnectedVia) => void,
+) {
   const qc = useQueryClient();
   const roster = useRoster("team", true);
   const teams = (roster.data ?? []).filter(isTeam);
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<CreatedBusinessAccount | null>(null);
+  const keep = (account: CreatedBusinessAccount, via?: ConnectedVia) => {
+    setCreated(account);
+    void qc.invalidateQueries({ queryKey: businessAccountsKey(provider) });
+    onConnected(account.id, via);
+  };
   const dialog = open && (
     <ConnectBusinessDialog
       provider={provider}
@@ -57,115 +77,59 @@ function useConnectDialog(provider: BusinessProvider) {
       onClose={() => setOpen(false)}
       onCreated={(account) => {
         setOpen(false);
-        setCreated(account);
-        void qc.invalidateQueries({ queryKey: businessAccountsKey(provider) });
+        keep(account);
       }}
     />
   );
-  return { roster, created, open: () => setOpen(true), dialog };
+  return { roster, teams, created, keep, open: () => setOpen(true), dialog };
 }
 
-/** Connect with Meta or by hand, the webhook, then a test message. */
-export function WhatsAppFlow({
-  step,
-  nav,
-}: Readonly<{ step: number; nav: StepNav }>) {
-  const t = useT();
-  const connect = useConnectDialog("whatsapp");
-  const { created } = connect;
-  let body = null;
-  if (step === 0 && created) {
-    body = <WhatsAppConfirmed created={created} nav={nav} />;
-  } else if (step === 0) {
-    body = (
-      <>
-        <WhatsAppConnectChoice onManual={connect.open} />
-        <RosterFailedLine kind="team" roster={connect.roster} />
-        <StepActions
-          nav={nav}
-          waitFor={t("addChannel.whatsapp.connectFirst")}
-        />
-      </>
-    );
-  } else if (created && step === 1) {
-    body = (
-      <>
-        <WhatsAppWebhookSteps
-          webhookUrl={created.webhookUrl}
-          verifyToken={created.verifyToken}
-        />
-        <StepActions nav={nav} />
-      </>
-    );
-  } else if (created) {
-    body = (
-      <AccountFirstMessage
-        provider="whatsapp"
-        id={created.id}
-        nav={nav}
-        send={(name) => t("addChannel.whatsapp.send", { number: name })}
-      />
-    );
-  }
-  return (
-    <>
-      {body}
-      {connect.dialog}
-    </>
-  );
-}
-
-/** What Meta confirmed on connect, and the existing setup check to ask again.
- *  The way on holds while a check runs or after one failed. */
-function WhatsAppConfirmed({
-  created,
-  nav,
-}: Readonly<{ created: CreatedBusinessAccount; nav: StepNav }>) {
-  const t = useT();
-  const check = useQuery({
-    queryKey: ["whatsapp-setup", created.id],
-    queryFn: () => checkWhatsAppSetup(created.id),
-    initialData: created.setup,
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
+/** The account the address names, once the provider's list has it. The one
+ *  this flow just created stays until a read names it, which may come later.
+ *  A read without it means it went (see `useNamedGone`), and `onGone` runs. */
+export function useFlowAccount(
+  provider: BusinessProvider,
+  flow: Readonly<{
+    id: string | undefined;
+    listening: boolean;
+    created: CreatedBusinessAccount | null;
+    onGone: () => void;
+  }>,
+) {
+  const list = useBusinessAccounts(provider, {
+    refetchInterval: flow.listening ? LISTEN_MS : undefined,
   });
-  const facts = check.data && !check.isError ? check.data : undefined;
-  return (
-    <>
-      {facts && <WhatsAppSetupFacts setup={facts} />}
-      <ErrorLine error={!check.isFetching && check.isError && check.error} />
-      <div>
-        <Button
-          pending={check.isFetching}
-          onClick={() => {
-            void check.refetch();
-          }}
-        >
-          {t("connectors.whatsapp.checkAgain")}
-        </Button>
-      </div>
-      <StepActions
-        nav={nav}
-        waitFor={settledAnswer(check) ? undefined : t("addChannel.fixFirst")}
-      />
-    </>
-  );
+  const row = flow.id
+    ? list.data?.data.find((account) => account.id === flow.id)
+    : undefined;
+  const created =
+    flow.created?.id === flow.id ? (flow.created ?? undefined) : undefined;
+  // Once a read has named the created account, a read without it means it went.
+  const [listed, setListed] = useState<string>();
+  if (row && listed !== row.id) setListed(row.id);
+  const unlisted = created !== undefined && listed !== created.id;
+  const gone = useNamedGone(list, flow.id, row !== undefined || unlisted);
+  const { onGone } = flow;
+  useEffect(() => {
+    if (gone) onGone();
+  }, [gone, onGone]);
+  return { list, row, created, id: gone ? undefined : flow.id };
 }
 
 /** Zalo's own order: the app and its domain, the webhook, which makes Zalo
  *  show the OA secret key, then the tokens and the values, then a test. */
 export function ZaloFlow({
   step,
+  place,
   nav,
-}: Readonly<{ step: number; nav: StepNav }>) {
+}: Readonly<{ step: number; place: FlowPlace; nav: StepNav }>) {
   const t = useT();
-  const connect = useConnectDialog("zalo-oa");
-  const { created } = connect;
-  const list = useQuery({
-    queryKey: businessAccountsKey("zalo-oa"),
-    queryFn: () => listBusinessAccounts("zalo-oa"),
+  const connect = useConnectDialog("zalo-oa", nav.connected);
+  const { list, row, created, id } = useFlowAccount("zalo-oa", {
+    id: place.account,
+    listening: step === 1,
+    created: connect.created,
+    onGone: nav.lost,
   });
   const webhookUrl = list.data?.webhookUrl;
   let body = null;
@@ -184,37 +148,46 @@ export function ZaloFlow({
           webhookUrl={webhookUrl}
           loaded={list.isSuccess}
           last={
-            <ChecklistStep
-              state="open"
-              title={t("addChannel.zalo.secretKey")}
-              caption={t("addChannel.zalo.secretKeyHelp")}
-            />
+            <>
+              <ChecklistStep
+                state="open"
+                title={t("addChannel.zalo.secretKey")}
+                caption={t("addChannel.zalo.secretKeyHelp")}
+              />
+              <WebhookReached
+                read={list.isSuccess && !list.data.webhookReachedUnread}
+                reachedAt={list.data?.webhookReachedAt}
+              />
+            </>
           }
         />
         <ErrorLine error={list.isError && list.error} />
         <StepActions nav={nav} />
       </>
     );
-  } else if (step === 2) {
+  } else if (step === 2 || !id) {
     body = (
       <>
-        {created ? (
-          <ZaloValuesChecked officialAccount={created.officialAccount} />
+        {id ? (
+          <ZaloValuesChecked
+            officialAccount={created?.officialAccount ?? row?.name}
+          />
         ) : (
           <ZaloConnectSteps onEnter={connect.open} />
         )}
         <RosterFailedLine kind="team" roster={connect.roster} />
         <StepActions
           nav={nav}
-          waitFor={created ? undefined : t("addChannel.zalo.connectFirst")}
+          waitFor={id ? undefined : t("addChannel.zalo.connectFirst")}
         />
       </>
     );
-  } else if (created) {
+  } else {
     body = (
       <AccountFirstMessage
+        key={id}
         provider="zalo-oa"
-        id={created.id}
+        id={id}
         nav={nav}
         send={(name) => t("addChannel.zalo.send", { name })}
       />
@@ -332,46 +305,59 @@ function ZaloConnectSteps({ onEnter }: Readonly<{ onEnter: () => void }>) {
 }
 
 /** Waits on the account's own receipt and filing times. */
-function AccountFirstMessage({
+export function AccountFirstMessage({
   provider,
   id,
   nav,
   send,
+  before,
 }: Readonly<{
   provider: BusinessProvider;
   id: string;
   nav: StepNav;
   send: (name: string) => string;
+  before?: ReactNode;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const query = useQuery({
-    queryKey: businessAccountsKey(provider),
-    queryFn: () => listBusinessAccounts(provider),
-    refetchInterval: LISTEN_MS,
-  });
+  const query = useBusinessAccounts(provider, { refetchInterval: LISTEN_MS });
   const account = query.data?.data.find((row) => row.id === id);
   const baseline = useBaseline(
     account !== undefined,
     () => account?.lastReceivedAt ?? null,
   );
-  const arrival = accountArrival(account, baseline);
+  const current = accountArrival(account, baseline);
+  // The reply asked for next is a delivery too, so the test message's line
+  // keeps the arrival that filed it.
+  const filed = useBaseline(current.state === "filed", () => current);
+  const arrival = filed ?? current;
+  const failure =
+    account &&
+    businessAccountProgress(
+      account,
+      t,
+      (instant) => formatDateTime(instant, locale, zone),
+      { now },
+    );
   return (
     <>
       <ArrivalSteps
         arrival={arrival}
-        send={send(account?.name ?? "")}
-        failure={
-          account &&
-          businessAccountProgress(
-            account,
-            t,
-            (instant) => formatDateTime(instant, locale, zone),
-            { now },
+        before={before}
+        after={
+          filed?.state === "filed" && (
+            <AppReply
+              provider={provider}
+              account={account}
+              since={filed.at}
+              failure={failure}
+            />
           )
         }
+        send={send(account?.name ?? "")}
+        failure={failure}
       />
       <ErrorLine error={query.isError && query.error} />
       <StepActions
@@ -382,4 +368,78 @@ function AccountFirstMessage({
       />
     </>
   );
+}
+
+/** Where each provider's app reply is typed, and what stops it coming back. */
+const ECHO_COPY: Readonly<
+  Record<BusinessProvider, Readonly<{ ask: MessageKey; missing: MessageKey }>>
+> = {
+  whatsapp: {
+    ask: "addChannel.whatsapp.echoAsk",
+    missing: "addChannel.whatsapp.echoMissing",
+  },
+  "zalo-oa": {
+    ask: "addChannel.zalo.echoAsk",
+    missing: "addChannel.zalo.echoMissing",
+  },
+};
+
+const ECHO_TICK_MS = 10_000;
+
+/** Waits for an echo sent after `since`, the receipt of the filed test
+ *  message. The wait is counted from when this line first showed, on the
+ *  browser's own clock. */
+function AppReply({
+  provider,
+  account,
+  since,
+  failure,
+}: Readonly<{
+  provider: BusinessProvider;
+  account: BusinessAccount | undefined;
+  since: string;
+  failure?: string;
+}>) {
+  const t = useT();
+  const now = useNow(ECHO_TICK_MS);
+  const shown = useBaseline(true, () => now) ?? now;
+  const copy = ECHO_COPY[provider];
+  return (
+    <ReplyEchoStep
+      echo={replyEcho(account, since, now - shown)}
+      ask={t(copy.ask)}
+      missing={t(copy.missing)}
+      failure={failure}
+    />
+  );
+}
+
+export const ZALO_CHECK: WebhookCheckCopy = {
+  done: "addChannel.zalo.reached",
+  doneHelp: "addChannel.zalo.reachedHelp",
+  waiting: "addChannel.zalo.waitReach",
+  waitingHelp: "addChannel.zalo.waitReachHelp",
+};
+
+/**
+ * Ticked once a check reached the webhook after this step opened. The URL
+ * serves every Official Account, so an older check may be another setup's:
+ * only one other than the step's first read counts. That read is kept in the
+ * address, so a close and reopen does not take a newer check as the start.
+ * `read` is false until a list answered with the moment readable. A moment
+ * that was there all along then never counts as new once it reads again.
+ */
+function WebhookReached({
+  read,
+  reachedAt,
+}: Readonly<{ read: boolean; reachedAt?: string | null }>) {
+  const { since, keepSince } = useFlowAddress();
+  const first = read && since === undefined;
+  useEffect(() => {
+    if (first) keepSince(reachedAt ?? NOTHING_SINCE);
+  }, [first, reachedAt, keepSince]);
+  const baseline = since === NOTHING_SINCE ? null : since;
+  const at = reachedAt ?? null;
+  const fresh = read && since !== undefined && at !== null && at !== baseline;
+  return <WebhookCheckStep at={fresh ? at : null} copy={ZALO_CHECK} />;
 }

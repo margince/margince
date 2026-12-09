@@ -50,6 +50,7 @@ func failRunAfterOnePage(t *testing.T, e *integration.SearchEnv) (*capturemod.Re
 }
 
 func TestAStartAfterAFailedRunContinuesItFromWhereItStopped(t *testing.T) {
+	t.Parallel()
 	e := integration.SetupSearch(t)
 	registry, runID := failRunAfterOnePage(t, e)
 	wsCtx := context.Background()
@@ -80,6 +81,7 @@ func TestAStartAfterAFailedRunContinuesItFromWhereItStopped(t *testing.T) {
 }
 
 func TestStartingOverReadsTheWindowAgainInANewRun(t *testing.T) {
+	t.Parallel()
 	e := integration.SetupSearch(t)
 	registry, failed := failRunAfterOnePage(t, e)
 	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})
@@ -96,7 +98,39 @@ func TestStartingOverReadsTheWindowAgainInANewRun(t *testing.T) {
 	}
 }
 
+// A failed run settles the unread period only up to when it was asked for. A
+// period that ends later is read by a new run, not by continuing the old one.
+func TestAStartAfterMailWentUnreadDoesNotContinueAnOlderRun(t *testing.T) {
+	t.Parallel()
+	e := integration.SetupSearch(t)
+	registry, failed := failRunAfterOnePage(t, e)
+	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})
+	rep := ids.From[ids.UserKind](e.Rep1)
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(context.Background(), `
+			UPDATE capture_connection c SET unread_from = b.created_at - interval '1 day',
+			       unread_to = b.created_at + interval '1 day'
+			  FROM capture_backfill b WHERE b.id = $1 AND c.id = b.connection_id`, failed)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	status, err := registry.BackfillStatus(grantCtx, capturemod.ProviderMailbox("gmail"), rep)
+	if err != nil || status == nil || status.Resumable {
+		t.Fatalf("status = %+v, %v; a run older than the unread period's end cannot be continued", status, err)
+	}
+	run, err := registry.StartBackfill(grantCtx, capturemod.ProviderMailbox("gmail"), rep, 6, connector.BackfillEstimate{Messages: 25}, enqueueNothing)
+	if err != nil {
+		t.Fatalf("StartBackfill: %v", err)
+	}
+	if run.ID == failed || run.Scanned != 0 {
+		t.Fatalf("the start = %+v; want a new run over the window, not run %s continued", run, failed)
+	}
+}
+
 func TestAnInternalPageFaultIsRetriedInsteadOfEndingTheRun(t *testing.T) {
+	t.Parallel()
 	e := integration.SetupSearch(t)
 	registry, runID := startFlakyBackfill(t, e, []error{errors.New("capture: a fault of our own")})
 	wsCtx := context.Background()
@@ -118,6 +152,7 @@ func TestAnInternalPageFaultIsRetriedInsteadOfEndingTheRun(t *testing.T) {
 }
 
 func TestARejectedPageTokenWalksTheWindowAgain(t *testing.T) {
+	t.Parallel()
 	e := integration.SetupSearch(t)
 	registry, runID := startFlakyBackfill(t, e, []error{nil, connector.ErrCursorGone, nil, connector.ErrCursorGone})
 	wsCtx := context.Background()
@@ -161,6 +196,7 @@ func (f failingMessagesConnector) BackfillPage(ctx context.Context, auth connect
 }
 
 func TestARunCountsTheMessagesItCouldNotCapture(t *testing.T) {
+	t.Parallel()
 	e := integration.SetupSearch(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(failingMessagesConnector{&pagedConnector{messages: 25, pageSize: 10}})

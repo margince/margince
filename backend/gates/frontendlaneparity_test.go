@@ -209,14 +209,14 @@ func nameOf(match []string) string {
 // parseMakefile maps every target to what it pulls in and whether it works.
 func parseMakefile(t *testing.T, path string) map[string]*makeTarget {
 	t.Helper()
-	body, err := gatekit.ReadFile(path)
+	body, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
 	targets := map[string]*makeTarget{}
-	vars := readLiteralVars(string(body))
+	vars := readLiteralVars(body)
 	var current []string
-	for line := range strings.SplitSeq(string(body), "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if strings.HasPrefix(line, "\t") {
 			delegated, works := parseRecipe(t, line, vars)
 			for _, name := range current {
@@ -541,11 +541,11 @@ func TestTheFanOutsOwnLegsAreVisibleToThisGate(t *testing.T) {
 		rootGatesFanOut = "check-root-gates"
 	)
 
-	body, err := gatekit.ReadFile("../Makefile")
+	body, err := gatekit.ReadText("../Makefile")
 	if err != nil {
 		t.Fatalf("reading ../Makefile: %v", err)
 	}
-	declared := strings.Fields(readLiteralVars(string(body))["ROOT_SCRIPT_GATES"])
+	declared := strings.Fields(readLiteralVars(body)["ROOT_SCRIPT_GATES"])
 	if len(declared) < fanOutFloor {
 		t.Fatalf("ROOT_SCRIPT_GATES reads as %d gate(s), below the floor of %d — the variable was "+
 			"renamed, or readLiteralVars stopped collecting it. Either way this gate was about to "+

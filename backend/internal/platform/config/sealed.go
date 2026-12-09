@@ -110,6 +110,11 @@ func saveSealed[T any](ctx context.Context, c *Config, s *Setting[T], v T) error
 	if err := s.checkTyped(v); err != nil {
 		return settings.InvalidValue{Setting: s.Key(), Code: settings.CodeInvalidValue, Reason: err.Error()}
 	}
+	// Asked before the seal as well as at the write, so a refused session
+	// leaves no blob to retire.
+	if err := settings.RequireRecentSignInFor(ctx, s.sealed); err != nil {
+		return err
+	}
 	db, err := c.database(s.Key())
 	if err != nil {
 		return err
@@ -133,13 +138,14 @@ func saveSealed[T any](ctx context.Context, c *Config, s *Setting[T], v T) error
 // that was never stored succeeds. A boot source that sets it refuses the
 // removal, like any other change.
 func RemoveSecret[T any](ctx context.Context, c *Config, s *Setting[T]) error {
+	c = c.serving(ctx)
 	if err := requireSealed(s); err != nil {
 		return err
 	}
 	if err := settings.RequireWrite(ctx, s.sealed); err != nil {
 		return err
 	}
-	if origin, locked := c.Locked(s.Key()); locked {
+	if origin, locked := c.Locked(ctx, s.Key()); locked {
 		return LockedError{Key: s.Key(), Origin: origin}
 	}
 	db, err := c.database(s.Key())

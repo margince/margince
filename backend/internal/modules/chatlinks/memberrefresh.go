@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func (s *Store) memberSecret(ctx context.Context, grant MemberGrant, vault keyvault.Vault) ([]byte, error) {
@@ -22,6 +23,7 @@ func (s *Store) memberSecret(ctx context.Context, grant MemberGrant, vault keyva
 	}
 	var secret []byte
 	var superseded, created keyvault.Ref
+	var issued bool
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		// Refresh tokens may rotate once. The grant lock serializes refresh across processes.
 		current, err := scanMemberGrant(tx.QueryRow(ctx, "SELECT "+memberGrantColumns+" FROM chat_member_grant WHERE id=@id AND user_id=@user FOR UPDATE", pgx.StrictNamedArgs{"id": grant.ID, userKey: grant.UserID}))
@@ -46,6 +48,7 @@ func (s *Store) memberSecret(ctx context.Context, grant MemberGrant, vault keyva
 		if bytes.Equal(secret, raw) {
 			return nil
 		}
+		issued = true
 		created, err = vault.Put(ctx, ws, secret)
 		if err != nil {
 			return err
@@ -57,10 +60,25 @@ func (s *Store) memberSecret(ctx context.Context, grant MemberGrant, vault keyva
 		_, err = storekit.Audit(ctx, tx, "update", "chat_member_grant", current.ID, grantImage(current), grantImage(current))
 		return err
 	})
+	rotation := keyvault.Rotation{Created: created, Retired: superseded, Lifecycle: "messenger token refresh"}
+	outcome, err := keyvault.Settle(ctx, vault, slog.Default(), ws.UUID, rotation, err, func(ctx context.Context) (keyvault.Ref, error) {
+		return s.memberCredentialRef(ctx, grant.ID)
+	})
 	if err != nil {
-		keyvault.DeleteDetached(ctx, vault, slog.Default(), ws.UUID, created, "messenger refresh rollback")
+		if issued && outcome == keyvault.RotationDropped {
+			slog.Default().ErrorContext(ctx, "chatlinks: the provider issued a new member credential that could not be stored; if it spent the old one, the member connects again",
+				"grant", grant.ID.String(), "err", err)
+		}
 		return nil, err
 	}
-	keyvault.DeleteDetached(ctx, vault, slog.Default(), ws.UUID, superseded, "messenger token refresh")
 	return secret, nil
+}
+
+// memberCredentialRef reads which sealed credential the grant names now.
+func (s *Store) memberCredentialRef(ctx context.Context, id ids.UUID) (keyvault.Ref, error) {
+	var ref string
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, "SELECT credential_ref FROM chat_member_grant WHERE id=@id FOR SHARE", pgx.StrictNamedArgs{"id": id}).Scan(&ref)
+	})
+	return keyvault.Ref(ref), err
 }

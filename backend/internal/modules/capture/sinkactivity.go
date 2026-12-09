@@ -42,7 +42,16 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	// event then claims to describe an activity it disagrees with. fields is a
 	// value copy, so settling it here settles it for every one of them.
 	invited, found, err := s.invitationAlreadyFiled(ctx, tx, rec, fields)
-	if err != nil || found {
+	if err != nil {
+		return invited, false, counterpartyDecision{}, err
+	}
+	if found {
+		// The booking owns the meeting's title, start and guests. The Docs
+		// Google attaches after the call reach it only through its event.
+		meeting, held, err := lockedMeetingForSeat(ctx, tx, ids.From[ids.ActivityKind](invited.ID))
+		if err == nil && held {
+			err = s.recordMeetingDocuments(ctx, tx, meeting, rec, true)
+		}
 		return invited, false, counterpartyDecision{}, err
 	}
 	if fields, err = settledFields(ctx, tx, rec, fields); err != nil {
@@ -313,8 +322,13 @@ func (s *Sink) upsertActivity(
 	if askDue && s.dueAsker == nil {
 		return ids.ActivityID{}, false, fmt.Errorf("this task has a due date far outside the allowed window, and nobody is set up to ask about it: %w", apperrors.ErrInvalidArgument)
 	}
+	entity, err := chatEntityTx(ctx, tx, fields.through)
+	if err != nil {
+		return ids.ActivityID{}, false, err
+	}
+	fields.legalEntity = entity
 	query, args := capturedActivityInsert(ctx, rec, fields, birth, now)
-	err := tx.QueryRow(ctx, query, args...).Scan(&id)
+	err = tx.QueryRow(ctx, query, args...).Scan(&id)
 	if err == nil {
 		if askDue && !fields.AssigneeID.IsZero() {
 			err := s.dueAsker.AskDueTx(ctx, tx, DueQuestion{TaskID: id, OwnerID: fields.AssigneeID, Summary: fields.Subject, Due: fields.DueAt})
@@ -333,6 +347,9 @@ func (s *Sink) upsertActivity(
 			}
 		}
 		if err := storekit.StampFields(ctx, tx, "activity", id.UUID, captureSource(rec), rec.CapturedBy, stamps); err != nil {
+			return ids.ActivityID{}, false, err
+		}
+		if err := recordChatEchoTx(ctx, tx, fields); err != nil {
 			return ids.ActivityID{}, false, err
 		}
 		if rec.Counterparty.SentByOwner() && !internalMailAdmitted(ctx) {
@@ -385,8 +402,9 @@ func capturedActivityInsert(ctx context.Context, rec connector.NormalizedRecord,
 		fields.forwardedFrom != nil,
 		mailquote.OwnEnd(fields.Kind, fields.Subject, nullableString(fields.Body)),
 		nullableTime(fields.sourceRevision), fields.sourceRevisionSeq, nullableID(fields.businessChatLink), fields.businessChatCustomerKeys,
+		nullableID(fields.legalEntity),
 	}
-	query := `INSERT INTO activity(kind,channel_provider,subject,body,occurred_at,direction,source_system,source_id,source,captured_by,thread_key,counterparty_email,counterparty_outbound_attested,bulk_mail_attested,audience,audience_reason,has_calendar_part,host_user_id,language,raw_capture_id,duration_seconds,sent_by_colleague,calendar_method,foreign_link,sender_was_stranger,inbound_sender_authenticated,body_completeness,sender_is_machine,occurred_precision,invitation_sender,agenda_fingerprint,assignee_id,due_at,calendar_uid,calendar_event,forwarded_to_self,body_own_end,source_revision,source_revision_seq,business_chat_link_id,business_chat_customer_keys)
+	query := `INSERT INTO activity(kind,channel_provider,subject,body,occurred_at,direction,source_system,source_id,source,captured_by,thread_key,counterparty_email,counterparty_outbound_attested,bulk_mail_attested,audience,audience_reason,has_calendar_part,host_user_id,language,raw_capture_id,duration_seconds,sent_by_colleague,calendar_method,foreign_link,sender_was_stranger,inbound_sender_authenticated,body_completeness,sender_is_machine,occurred_precision,invitation_sender,agenda_fingerprint,assignee_id,due_at,calendar_uid,calendar_event,forwarded_to_self,body_own_end,source_revision,source_revision_seq,business_chat_link_id,business_chat_customer_keys,legal_entity_id)
  VALUES (` + storekit.Placeholders(args) + `) ON CONFLICT(source_system,source_id) WHERE source_system IS NOT NULL AND source_id IS NOT NULL DO NOTHING RETURNING id`
 	return query, args
 }

@@ -383,10 +383,10 @@
     text-align: start;
   }
 }
-/* A lead plate's cells are narrow, so the receipt keeps its word for the
-   screen reader and shows a small mark in its place. The button keeps the
+/* A plate's and a tray's cells are narrow, so the receipt keeps its word for
+   the screen reader and shows a small mark in its place. The button keeps the
    24px pressable floor; the mark inside it is drawn at 1rem. */
-.stat-strip[data-lead] .stat-card-basis {
+.stat-strip:is([data-density="plate"], [data-density="tray"]) .stat-card-basis {
   --receipt-hit: 24px;
   position: relative;
   display: inline-block;
@@ -400,11 +400,13 @@
   border-radius: var(--r-full);
 }
 @media (pointer: coarse) {
-  .stat-strip[data-lead] .stat-card-basis {
+  .stat-strip:is([data-density="plate"], [data-density="tray"])
+    .stat-card-basis {
     --receipt-hit: 44px;
   }
 }
-.stat-strip[data-lead] .stat-card-basis::before {
+.stat-strip:is([data-density="plate"], [data-density="tray"])
+  .stat-card-basis::before {
   content: "i" / "";
   position: absolute;
   inset: calc((var(--receipt-hit) - 1rem) / 2);
@@ -414,7 +416,8 @@
   border: 1px solid var(--borderStrong);
   border-radius: var(--r-full);
 }
-.stat-strip[data-lead] .stat-card-basis:hover::before {
+.stat-strip:is([data-density="plate"], [data-density="tray"])
+  .stat-card-basis:hover::before {
   border-color: var(--accent);
   color: var(--accentText);
 }
@@ -437,4 +440,101 @@
   inset-block-end: -1px;
   block-size: 2px;
   background: var(--textPrimary);
+}
+
+/* THE TRAY: readings that switch the chart under them, drawn as a segmented
+   control's track (atoms.css `.segmented`). The cells sit on the sunken
+   --bgChip track and the shown one is raised with --segmentPressed and the
+   resting shadow, so the row reads as tabs before anything is read. */
+.stat-strip[data-density="tray"] {
+  /* auto-fit lays the tabs out, so no last tab spans the row's leftover. */
+  --stat-strip-tail: 1;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--groundEdge);
+  border-radius: var(--r-sm);
+  /* A tint over the host's ground, as the ladder asks of a band. */
+  background-image: linear-gradient(var(--bgChip), var(--bgChip));
+  color: var(--textPrimary);
+}
+.stat-strip[data-density="tray"] > .stat-card,
+.stat-strip[data-density="tray"] > * > .stat-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label glyph"
+    "figure glyph"
+    "basis glyph";
+  align-content: start;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  min-block-size: 0;
+}
+.stat-strip[data-density="tray"] .stat-card-label {
+  grid-area: label;
+}
+.stat-strip[data-density="tray"] .stat-card-value {
+  grid-area: figure;
+}
+.stat-strip[data-density="tray"] .stat-card-detail {
+  grid-area: basis;
+  margin: 0;
+}
+.stat-strip[data-density="tray"] .stat-card-glyph {
+  grid-area: glyph;
+  inline-size: 6rem;
+}
+.stat-strip[data-density="tray"] .stat-card:has(.stat-card-open):hover {
+  background: var(--groundHover);
+}
+/* The raised ground of the shown cell is the switch's own, drawn under the
+   cell's words: the card stays on the ladder, and the door is what is
+   pressed. */
+.stat-strip[data-density="tray"] .stat-card:has(.stat-card-open) {
+  isolation: isolate;
+}
+.stat-strip[data-density="tray"] .stat-card-open[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--segmentPressed);
+  box-shadow: var(--shadow-rest);
+}
+/* The whole cell is the switch; its word stays its name for a screen reader,
+   as on a plate. */
+.stat-strip[data-density="tray"] .stat-card > .stat-card-foot {
+  grid-area: auto;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+}
+.stat-strip[data-density="tray"] .stat-card-open {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  border-radius: inherit;
+}
+.stat-strip[data-density="tray"] .stat-card-open-word {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* On a phone the cells stack: a row of four switches is a list of four. */
+@container (max-width: 40rem) {
+  .stat-strip[data-density="tray"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

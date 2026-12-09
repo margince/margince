@@ -103,6 +103,7 @@ public.activity.call_outcome text gen=- def=-
 public.activity.capture_label text gen=- def=-
 public.activity.capture_label_declined_at timestamp with time zone gen=- def=-
 public.activity.capture_label_declined_ruleset text gen=- def=-
+public.activity.capture_label_retry_at timestamp with time zone gen=- def=-
 public.activity.capture_labeled_at timestamp with time zone gen=- def=-
 public.activity.captured_by text NOT NULL gen=- def=-
 public.activity.channel_provider text gen=- def=-
@@ -2462,6 +2463,7 @@ public.capture_backfill.capture_backfill_internal_mail_authorization CHECK (((in
 public.capture_backfill.capture_backfill_pkey PRIMARY KEY (id)
 public.capture_backfill.capture_backfill_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'error'::text, 'cancelled'::text])))
 public.capture_backfill.capture_backfill_window_months_check CHECK ((window_months = ANY (ARRAY[3, 6, 12, 24, 36, 60, 84, 120])))
+public.capture_backfill.capture_backfill_window_or_span CHECK ((((window_months IS NOT NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NOT NULL) AND (recovers_to IS NOT NULL) AND (recovers_from < recovers_to))))
 public.capture_backfill.captured integer NOT NULL gen=- def=0
 public.capture_backfill.companies_created integer NOT NULL gen=- def=0
 public.capture_backfill.completed_at timestamp with time zone gen=- def=-
@@ -2481,6 +2483,8 @@ public.capture_backfill.inflight_scanned integer NOT NULL gen=- def=0
 public.capture_backfill.inflight_skipped integer NOT NULL gen=- def=0
 public.capture_backfill.internal_mail_authorization jsonb gen=- def=-
 public.capture_backfill.last_error_class text gen=- def=-
+public.capture_backfill.recovers_from timestamp with time zone gen=- def=-
+public.capture_backfill.recovers_to timestamp with time zone gen=- def=-
 public.capture_backfill.scanned integer NOT NULL gen=- def=0
 public.capture_backfill.skipped integer NOT NULL gen=- def=0
 public.capture_backfill.started_at timestamp with time zone gen=- def=-
@@ -2491,7 +2495,7 @@ public.capture_backfill.total_estimate integer gen=- def=-
 public.capture_backfill.total_estimate_is_floor boolean NOT NULL gen=- def=false
 public.capture_backfill.trg_capture_backfill_updated CREATE TRIGGER trg_capture_backfill_updated BEFORE UPDATE ON public.capture_backfill FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 public.capture_backfill.updated_at timestamp with time zone NOT NULL gen=- def=now()
-public.capture_backfill.window_months integer NOT NULL gen=- def=-
+public.capture_backfill.window_months integer gen=- def=-
 public.capture_backfill.window_restarts integer NOT NULL gen=- def=0
 public.capture_backfill_creation acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_backfill_creation.backfill_id uuid NOT NULL gen=- def=-
@@ -2803,7 +2807,9 @@ public.capture_sync_state.capture_sync_state_pkey PRIMARY KEY (connection_id)
 public.capture_sync_state.connection_id uuid NOT NULL gen=- def=-
 public.capture_sync_state.consecutive_failures integer NOT NULL gen=- def=0
 public.capture_sync_state.failing_since timestamp with time zone gen=- def=-
+public.capture_sync_state.held_for_approval integer gen=- def=-
 public.capture_sync_state.last_delivery_at timestamp with time zone gen=- def=-
+public.capture_sync_state.last_echo_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_error_class text gen=- def=-
 public.capture_sync_state.last_refused_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_success_at timestamp with time zone gen=- def=-
@@ -2902,6 +2908,7 @@ public.channel_connection.capture_resumed_at timestamp with time zone gen=- def=
 public.channel_connection.channel_connection_address_check CHECK ((((provider = 'dispact'::text) = (address IS NOT NULL)) AND ((address IS NULL) OR (address ~ '^https?://'::text))))
 public.channel_connection.channel_connection_child_names_account CHECK (((parent_connection_id IS NULL) OR (account_id IS NOT NULL)))
 public.channel_connection.channel_connection_connected_by_fkey FOREIGN KEY (connected_by) REFERENCES app_user(id) ON DELETE RESTRICT
+public.channel_connection.channel_connection_legal_entity_id_fkey FOREIGN KEY (legal_entity_id) REFERENCES legal_entity(id) ON DELETE RESTRICT
 public.channel_connection.channel_connection_owner_shape CHECK (((ownership = 'member'::text) = (owner_user_id IS NOT NULL)))
 public.channel_connection.channel_connection_owner_user_id_fkey FOREIGN KEY (owner_user_id) REFERENCES app_user(id) ON DELETE RESTRICT
 public.channel_connection.channel_connection_ownership_check CHECK ((ownership = ANY (ARRAY['workspace'::text, 'member'::text])))
@@ -2916,11 +2923,13 @@ public.channel_connection.channel_label text NOT NULL gen=- def=-
 public.channel_connection.connected_by uuid NOT NULL gen=- def=-
 public.channel_connection.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.channel_connection.credential_ref text NOT NULL gen=- def=-
+public.channel_connection.credentials_destroyed_at timestamp with time zone gen=- def=-
 public.channel_connection.events_credential_ref text gen=- def=-
 public.channel_connection.home_read_fence_business_connection CREATE TRIGGER home_read_fence_business_connection AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()
 public.channel_connection.id uuid NOT NULL gen=- def=uuidv7()
 public.channel_connection.last_polled_at timestamp with time zone gen=- def=-
 public.channel_connection.last_update_at timestamp with time zone gen=- def=-
+public.channel_connection.legal_entity_id uuid gen=- def=-
 public.channel_connection.owner_user_id uuid gen=- def=-
 public.channel_connection.ownership text NOT NULL gen=- def='workspace'::text
 public.channel_connection.parent_connection_id uuid gen=- def=-
@@ -2930,7 +2939,7 @@ public.channel_connection.seat_id uuid gen=- def=-
 public.channel_connection.status text NOT NULL gen=- def=-
 public.channel_connection.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
 public.channel_connection.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
-public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN (((((to_jsonb(old.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) IS DISTINCT FROM (((to_jsonb(new.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
+public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN (((((((to_jsonb(old.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) - 'legal_entity_id'::text) - 'credentials_destroyed_at'::text) IS DISTINCT FROM (((((to_jsonb(new.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) - 'legal_entity_id'::text) - 'credentials_destroyed_at'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
 public.channel_connection.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.channel_connection.version bigint NOT NULL gen=- def=1
 public.channel_connection_owner_idx CREATE INDEX channel_connection_owner_idx ON public.channel_connection USING btree (owner_user_id) WHERE (owner_user_id IS NOT NULL)
@@ -3014,13 +3023,12 @@ public.chat_link.chat_link_connection_id_fkey FOREIGN KEY (connection_id) REFERE
 public.chat_link.chat_link_deal_id_fkey FOREIGN KEY (deal_id) REFERENCES deal(id) ON DELETE CASCADE
 public.chat_link.chat_link_history_cursor_js_safe CHECK (((history_cursor IS NULL) OR ((history_cursor >= 0) AND (history_cursor <= '9007199254740991'::bigint))))
 public.chat_link.chat_link_linked_by_fkey FOREIGN KEY (linked_by) REFERENCES app_user(id) ON DELETE RESTRICT
-public.chat_link.chat_link_message_detail_check CHECK ((message_detail = ANY (ARRAY['brief'::text, 'full'::text])))
 public.chat_link.chat_link_pkey PRIMARY KEY (id)
 public.chat_link.chat_link_project_id_fkey FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE
 public.chat_link.chat_link_provider_check CHECK ((provider = ANY (ARRAY['dispact'::text, 'slack'::text, 'teams'::text])))
 public.chat_link.chat_link_record_check CHECK ((((company_id IS NOT NULL) AND (deal_id IS NULL) AND (project_id IS NULL)) OR ((company_id IS NULL) AND ((deal_id IS NOT NULL) OR (project_id IS NOT NULL)))))
 public.chat_link.chat_link_status_check CHECK ((status = ANY (ARRAY['active'::text, 'channel_gone'::text, 'identity_needs_review'::text])))
-public.chat_link.chat_link_verbosity_check CHECK ((verbosity = ANY (ARRAY['everything'::text, 'important'::text, 'milestones'::text, 'silent'::text])))
+public.chat_link.chat_link_verbosity_check CHECK ((verbosity = ANY (ARRAY['everything'::text, 'important'::text, 'silent'::text])))
 public.chat_link.chat_link_version_js_safe CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))
 public.chat_link.company_id uuid gen=- def=-
 public.chat_link.connection_id uuid NOT NULL gen=- def=-
@@ -3031,7 +3039,6 @@ public.chat_link.id uuid NOT NULL gen=- def=uuidv7()
 public.chat_link.include_history boolean NOT NULL gen=- def=false
 public.chat_link.last_post_error text gen=- def=-
 public.chat_link.linked_by uuid NOT NULL gen=- def=-
-public.chat_link.message_detail text gen=- def=-
 public.chat_link.native_coverage_at timestamp with time zone gen=- def=-
 public.chat_link.native_cursor text gen=- def=-
 public.chat_link.native_identity boolean NOT NULL gen=- def=false
@@ -3046,8 +3053,8 @@ public.chat_link.read_disabled boolean NOT NULL gen=- def=false
 public.chat_link.read_since timestamp with time zone gen=- def=-
 public.chat_link.root_id text gen=- def=-
 public.chat_link.status text NOT NULL gen=- def='active'::text
-public.chat_link.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.chat_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "message_detail": 120, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"message_detail":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')
-public.chat_link.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.chat_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "message_detail": 120, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"message_detail":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')
+public.chat_link.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.chat_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')
+public.chat_link.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.chat_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')
 public.chat_link.trg_chat_link_updated CREATE TRIGGER trg_chat_link_updated BEFORE UPDATE ON public.chat_link FOR EACH ROW WHEN (((to_jsonb(old.*) - ARRAY['history_cursor'::text, 'history_synced_at'::text, 'card_message_id'::text, 'card_fingerprint'::text, 'native_cursor'::text, 'native_scan_started_at'::text, 'native_coverage_at'::text, 'native_scan_error'::text, 'last_post_error'::text, 'native_refresh_at'::text]) IS DISTINCT FROM (to_jsonb(new.*) - ARRAY['history_cursor'::text, 'history_synced_at'::text, 'card_message_id'::text, 'card_fingerprint'::text, 'native_cursor'::text, 'native_scan_started_at'::text, 'native_coverage_at'::text, 'native_scan_error'::text, 'last_post_error'::text, 'native_refresh_at'::text]))) EXECUTE FUNCTION set_updated_at_bump_version()
 public.chat_link.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.chat_link.verbosity text NOT NULL gen=- def='important'::text
@@ -3101,7 +3108,6 @@ public.chat_member_room_pkey CREATE UNIQUE INDEX chat_member_room_pkey ON public
 public.chat_post_item acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.chat_post_item.activity_id uuid gen=- def=-
 public.chat_post_item.chat_post_item_link_id_fkey FOREIGN KEY (link_id) REFERENCES chat_link(id) ON DELETE CASCADE
-public.chat_post_item.chat_post_item_message_detail_check CHECK ((message_detail = ANY (ARRAY['legacy'::text, 'brief'::text, 'full'::text])))
 public.chat_post_item.chat_post_item_pkey PRIMARY KEY (id)
 public.chat_post_item.chat_post_item_posted_check CHECK (((posted_at IS NULL) OR (post_id IS NOT NULL)))
 public.chat_post_item.created_at timestamp with time zone NOT NULL gen=- def=now()
@@ -3111,14 +3117,13 @@ public.chat_post_item.event_type text NOT NULL gen=- def=-
 public.chat_post_item.id uuid NOT NULL gen=- def=uuidv7()
 public.chat_post_item.last_error text gen=- def=-
 public.chat_post_item.link_id uuid NOT NULL gen=- def=-
-public.chat_post_item.message_detail text gen=- def=-
 public.chat_post_item.message_id text gen=- def=-
 public.chat_post_item.post_id uuid gen=- def=-
 public.chat_post_item.posted_at timestamp with time zone gen=- def=-
 public.chat_post_item.redacted_at timestamp with time zone gen=- def=-
 public.chat_post_item.retry_at timestamp with time zone gen=- def=-
-public.chat_post_item.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.chat_post_item FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"event_type": 20000, "last_error": 120, "message_id": 500, "message_detail": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_detail":120,"message_id":500}')
-public.chat_post_item.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.chat_post_item FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"event_type": 20000, "last_error": 120, "message_id": 500, "message_detail": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_detail":120,"message_id":500}')
+public.chat_post_item.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.chat_post_item FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"event_type": 20000, "last_error": 120, "message_id": 500}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_id":500}')
+public.chat_post_item.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.chat_post_item FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"event_type": 20000, "last_error": 120, "message_id": 500}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"event_type":20000,"last_error":120,"message_id":500}')
 public.chat_post_item.withdrawn_at timestamp with time zone gen=- def=-
 public.chat_post_item_pkey CREATE UNIQUE INDEX chat_post_item_pkey ON public.chat_post_item USING btree (id)
 public.chat_root acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
@@ -5441,7 +5446,6 @@ public.contract_account_ix CREATE INDEX contract_account_ix ON public.contract U
 public.contract_deal_ix CREATE INDEX contract_deal_ix ON public.contract USING btree (deal_id) WHERE ((deal_id IS NOT NULL) AND (archived_at IS NULL))
 public.contract_pkey CREATE UNIQUE INDEX contract_pkey ON public.contract USING btree (id)
 public.conversation_claim acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.conversation_claim.archived_at timestamp with time zone gen=- def=-
 public.conversation_claim.body text NOT NULL gen=- def=-
 public.conversation_claim.captured_by text NOT NULL gen=- def=-
 public.conversation_claim.contact_id uuid NOT NULL gen=- def=-
@@ -5471,10 +5475,10 @@ public.conversation_claim.text_bound_update CREATE TRIGGER text_bound_update AFT
 public.conversation_claim.trg_conversation_claim_updated CREATE TRIGGER trg_conversation_claim_updated BEFORE UPDATE ON public.conversation_claim FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()
 public.conversation_claim.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.conversation_claim.version bigint NOT NULL gen=- def=1
-public.conversation_claim_contact_ix CREATE INDEX conversation_claim_contact_ix ON public.conversation_claim USING btree (contact_id, kind) WHERE (archived_at IS NULL)
-public.conversation_claim_evidence_ux CREATE UNIQUE INDEX conversation_claim_evidence_ux ON public.conversation_claim USING btree (contact_id, source_activity_id, evidence_fingerprint) WHERE (archived_at IS NULL)
+public.conversation_claim_contact_ix CREATE INDEX conversation_claim_contact_ix ON public.conversation_claim USING btree (contact_id, kind)
+public.conversation_claim_evidence_key CREATE UNIQUE INDEX conversation_claim_evidence_key ON public.conversation_claim USING btree (contact_id, source_activity_id, evidence_fingerprint)
 public.conversation_claim_pkey CREATE UNIQUE INDEX conversation_claim_pkey ON public.conversation_claim USING btree (id)
-public.conversation_claim_task_ix CREATE INDEX conversation_claim_task_ix ON public.conversation_claim USING btree (task_activity_id) WHERE ((task_activity_id IS NOT NULL) AND (archived_at IS NULL))
+public.conversation_claim_task_ix CREATE INDEX conversation_claim_task_ix ON public.conversation_claim USING btree (task_activity_id) WHERE (task_activity_id IS NOT NULL)
 public.copy_activity_domain_evidence() secdef=false cfg=- acl=- 
 BEGIN
  UPDATE activity_participant SET domain_evidence_parent_version = NEW.domain_evidence_version
@@ -7191,6 +7195,7 @@ public.idx_ai_call_occurred CREATE INDEX idx_ai_call_occurred ON public.ai_call 
 public.idx_alink_company CREATE INDEX idx_alink_company ON public.activity_link USING btree (company_id) WHERE (company_id IS NOT NULL)
 public.idx_alink_contact CREATE INDEX idx_alink_contact ON public.activity_link USING btree (contact_id) WHERE (contact_id IS NOT NULL)
 public.idx_alink_deal CREATE INDEX idx_alink_deal ON public.activity_link USING btree (deal_id) WHERE (deal_id IS NOT NULL)
+public.idx_alink_deal_judged CREATE INDEX idx_alink_deal_judged ON public.activity_link USING btree (deal_id, activity_id) WHERE (deal_relevance = ANY (ARRAY['unrelated'::text, 'uncertain'::text]))
 public.idx_alink_lead CREATE INDEX idx_alink_lead ON public.activity_link USING btree (lead_id) WHERE (lead_id IS NOT NULL)
 public.idx_alink_project CREATE INDEX idx_alink_project ON public.activity_link USING btree (project_id) WHERE (project_id IS NOT NULL)
 public.idx_alink_work_given_by CREATE INDEX idx_alink_work_given_by ON public.activity_link USING btree (work_given_by) WHERE (work_given_by IS NOT NULL)
@@ -7366,7 +7371,6 @@ public.idx_contact_social_linkedin_profile CREATE INDEX idx_contact_social_linke
 public.idx_contact_strength_unfolded CREATE INDEX idx_contact_strength_unfolded ON public.contact USING btree (id) WHERE ((NOT strength_folded) AND (archived_at IS NULL))
 public.idx_contact_unkeyed_address_hashes CREATE INDEX idx_contact_unkeyed_address_hashes ON public.contact USING btree (id) WHERE ((anonymized_address_hashes IS NOT NULL) AND (anonymized_address_key_id IS NULL))
 public.idx_contact_updated_keyset CREATE INDEX idx_contact_updated_keyset ON public.contact USING btree (updated_at DESC NULLS LAST, created_at DESC, id DESC) WHERE (archived_at IS NULL)
-public.idx_conversation_claim_contact CREATE INDEX idx_conversation_claim_contact ON public.conversation_claim USING btree (contact_id)
 public.idx_conversation_claim_source_activity CREATE INDEX idx_conversation_claim_source_activity ON public.conversation_claim USING btree (source_activity_id)
 public.idx_custom_field_object CREATE INDEX idx_custom_field_object ON public.custom_field USING btree (object, status)
 public.idx_deal_acquisition_source CREATE INDEX idx_deal_acquisition_source ON public.deal USING btree (acquisition_source) WHERE ((archived_at IS NULL) AND (acquisition_source IS NOT NULL))
@@ -10964,6 +10968,7 @@ public.session.id uuid NOT NULL gen=- def=uuidv7()
 public.session.idle_expires_at timestamp with time zone NOT NULL gen=- def=-
 public.session.ip inet gen=- def=-
 public.session.last_seen_at timestamp with time zone NOT NULL gen=- def=now()
+public.session.proved_at timestamp with time zone NOT NULL gen=- def=now()
 public.session.provider_authenticated boolean NOT NULL gen=- def=false
 public.session.revoked_at timestamp with time zone gen=- def=-
 public.session.session_expires_after_creation CHECK ((expires_at > created_at))
@@ -11249,7 +11254,6 @@ public.site_read.pages_read integer NOT NULL gen=- def=0
 public.site_read.phase text gen=- def=-
 public.site_read.profile_fields jsonb NOT NULL gen=- def='[]'::jsonb
 public.site_read.proposal_hash text NOT NULL gen=- def=''::text
-public.site_read.proposal_ids uuid[] NOT NULL gen=- def='{}'::uuid[]
 public.site_read.requested_by text NOT NULL gen=- def=-
 public.site_read.seed_url text NOT NULL gen=- def=-
 public.site_read.site_read_attempt_check CHECK ((attempt >= 1))
@@ -11963,7 +11967,6 @@ public.transcript_read.finished_at timestamp with time zone gen=- def=-
 public.transcript_read.id uuid NOT NULL gen=- def=uuidv7()
 public.transcript_read.line_count integer NOT NULL gen=- def=0
 public.transcript_read.outcome jsonb gen=- def=-
-public.transcript_read.proposal_ids uuid[] NOT NULL gen=- def='{}'::uuid[]
 public.transcript_read.requested_by text NOT NULL gen=- def=-
 public.transcript_read.started_at timestamp with time zone gen=- def=-
 public.transcript_read.status text NOT NULL gen=- def='queued'::text

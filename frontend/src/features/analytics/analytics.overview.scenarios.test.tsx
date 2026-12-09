@@ -22,7 +22,11 @@ import {
   scenarioStoryName,
 } from "./analytics.overview.scenarios.fixtures";
 import * as stories from "./analytics.overview.stories";
-import { openOverview, readings } from "./analytics.overview.testkit";
+import {
+  openOverview,
+  readings,
+  showChart,
+} from "./analytics.overview.testkit";
 
 const originalFetch = globalThis.fetch;
 beforeEach(() => forgetSeat());
@@ -246,6 +250,11 @@ const SIGNATURES: Readonly<
   limitedImportHistory: { sales: lacks("4 Oct"), team: shows("Members") },
   partialValuation: {
     sales: async () => {
+      // Said beside the stage chart it qualifies.
+      await showChart(
+        userEvent.setup({ delay: null }),
+        englishCopy["reporting.stage_distribution"],
+      );
       await shows(/1 open deal in NOK has no exchange rate to EUR\./)();
       expect(await screen.findByText("of €800,000 goal")).toBeVisible();
     },

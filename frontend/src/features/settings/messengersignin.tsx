@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { MessengerAccountActions } from "../../components/messenger/messenger.account";
+import {
+  MessengerAccountActions,
+  showsDispactConnect,
+} from "../../components/messenger/messenger.account";
 import {
   MESSENGER_PROVIDERS,
   type MessengerProvider,
@@ -12,8 +15,7 @@ import {
   messengerServiceInUse,
   useMessengerService,
 } from "../../components/messenger/messenger.service";
-import { Button, Disclosure } from "../../design-system/atoms";
-import { CopyAction } from "../../design-system/clipboardcopy";
+import { Button } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
@@ -25,7 +27,8 @@ import { useCanOpenSettingsPage } from "../../lib/settingsreach";
 import { settingsHref } from "../../lib/settingsrouting";
 
 /** You → Connections → Messenger: the member's own sign-in to the company's
- *  chosen messaging service. Company setup stays under Admin. */
+ *  chosen messaging service. Company setup, with the app's redirect URI and
+ *  permissions, stays under Admin; a member sees only whether the app is ready. */
 export function MessengerSignIn() {
   const t = useT();
   const canManage = useCanOpenSettingsPage("integrations");
@@ -73,6 +76,8 @@ function ParticipantRow({
   const identity = useMessengerIdentity(provider, Boolean(seat), seat);
   const setup = useMessengerSetup(provider);
   const value = identity.data;
+  // The Dispact connect form says itself when the app is missing.
+  const dispactFormShown = showsDispactConnect(provider, value?.state);
   return (
     <ProviderRow
       mark={<ProviderMark providerKey={provider} />}
@@ -86,38 +91,17 @@ function ParticipantRow({
           showSettings={false}
         />
       </QueryStates>
-      <Disclosure summary={t("messenger.setupDetails")}>
-        <QueryStates query={setup} pendingLabel={t("messenger.loading")}>
-          {setup.data && (
-            <>
-              <p>
-                {t(
-                  setup.data.configured
-                    ? "messenger.appReady"
-                    : "messenger.appMissing",
-                )}
-              </p>
-              {provider === "teams" && <p>{t("messenger.teamsTenant")}</p>}
-              {setup.data.callback_url && (
-                <CopyAction
-                  text={setup.data.callback_url}
-                  labels={{
-                    copy: t("oauthApp.copy"),
-                    copied: t("oauthApp.redirectCopied"),
-                    remedy: t("oauthApp.redirectCopyFailed"),
-                  }}
-                />
-              )}
-              <p>{t("messenger.participantScopes")}</p>
-              <ul>
-                {setup.data.participant_scopes.map((scope) => (
-                  <li key={scope}>{scope}</li>
-                ))}
-              </ul>
-            </>
-          )}
-        </QueryStates>
-      </Disclosure>
+      <QueryStates query={setup} pendingLabel={t("messenger.loading")}>
+        {setup.data && !(dispactFormShown && !setup.data.configured) && (
+          <p>
+            {t(
+              setup.data.configured
+                ? "messenger.appReady"
+                : "messenger.appMissing",
+            )}
+          </p>
+        )}
+      </QueryStates>
     </ProviderRow>
   );
 }

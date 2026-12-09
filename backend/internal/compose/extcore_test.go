@@ -274,19 +274,19 @@ func TestTheRuntimeBindsTheUnitsAttribution(t *testing.T) {
 	}
 }
 func TestTheRosterRefusesAUnitThatDeclaredNoNeed(t *testing.T) {
-	composeUnit(t, extension.Extension{Name: "plain", Version: "1.0.0"})
-	_, err := extensionCore{unit: "plain"}.Members().List(context.Background(), extension.MemberQuery{Role: "admin"})
+	composed := composeUnit(extension.Extension{Name: "plain", Version: "1.0.0"})
+	_, err := extensionCore{unit: "plain", deps: composed.binding()}.Members().List(context.Background(), extension.MemberQuery{Role: "admin"})
 	if !errors.Is(err, extension.ErrNotDeclared) {
 		t.Fatalf("err = %v, want ErrNotDeclared", err)
 	}
 }
 
 func TestTheRosterRefusesATickEvenForAUnitThatDeclaredTheNeed(t *testing.T) {
-	composeUnit(t, extension.Extension{
+	composed := composeUnit(extension.Extension{
 		Name: "roster", Version: "1.0.0",
 		Needs: []extension.Need{{Capability: extension.CapabilityMembers, Reason: "Finds an administrator."}},
 	})
-	_, err := extensionCore{unit: "roster", unattended: true}.Members().List(context.Background(), extension.MemberQuery{})
+	_, err := extensionCore{unit: "roster", unattended: true, deps: composed.binding()}.Members().List(context.Background(), extension.MemberQuery{})
 	if !errors.Is(err, extension.ErrForbidden) {
 		t.Fatalf("err = %v, want ErrForbidden", err)
 	}
@@ -304,12 +304,18 @@ func TestAnUnattendedPortOpensOnlyForADeliveryRunningAsAServiceMember(t *testing
 func TestACallerNamesTheServiceMemberOnlyForADeliveryRunningAsOne(t *testing.T) {
 	member := ids.NewV7()
 	ctx := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, UserID: member})
-	rt := unattendedRuntimeFor(ctx, "unit", "1.0.0", "subscription/x", extensionRuntimeBinding{})
+	rt := unattendedRuntimeFor(ctx, "unit", "1.0.0", "subscription/x", extensionRuntimeBinding{pool: &pgxpool.Pool{}})
 	if rt.Caller() != (extension.Caller{}) {
 		t.Errorf("caller = %+v, want nobody for an unattended run", rt.Caller())
 	}
 	rt.actsAsSeat = true
 	if got := rt.Caller(); got.Type != extension.CallerHuman || got.UserID != member.String() {
 		t.Errorf("caller = %+v, want the service member %s", got, member)
+	}
+	// Named as a human, it still asks CanReadAs: nobody signed in receives the answer.
+	_, readErr := rt.Authority().CanRead(ctx, extension.UserID(member.String()), extension.EntityRef{Type: "company"}, nil)
+	_, writeErr := rt.Authority().CanWrite(ctx, extension.UserID(member.String()), extension.EntityRef{Type: "company"})
+	if !errors.Is(readErr, extension.ErrAttendedRead) || !errors.Is(writeErr, extension.ErrAttendedRead) {
+		t.Errorf("CanRead = %v, CanWrite = %v about the member, want ErrAttendedRead", readErr, writeErr)
 	}
 }

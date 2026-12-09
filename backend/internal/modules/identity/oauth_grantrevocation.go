@@ -288,11 +288,12 @@ const clientRevokeReason = "revoked via RFC 7009 /oauth/revoke"
 // takes the grant → refresh → passport order and no read here can invert it
 // by locking a passport or refresh row first.
 //
-// An unresolved token — unknown, from another workspace, or naming no grant
-// at all (a locally minted passport answers to no connection) — commits
-// nothing and reports success exactly like a genuine revocation: RFC 7009
-// forbids this endpoint from ever becoming an oracle for whether a token
-// string is real.
+// A passport minted in Settings or by POST /v1/passports names no grant. It
+// is revoked by itself, as its human's own act, as the Settings screen does.
+// Its holder can already test it on /mcp, so this adds no oracle.
+//
+// An unknown token, or one from another workspace, commits nothing and answers
+// as a revocation does. RFC 7009 forbids an oracle for whether a token is real.
 func (s *Service) revokeToken(ctx context.Context, in revokeTokenInput) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
 		grantID, err := resolveGrantID(ctx, tx, in)
@@ -300,7 +301,7 @@ func (s *Service) revokeToken(ctx context.Context, in revokeTokenInput) error {
 			return err
 		}
 		if grantID == ids.Nil {
-			return nil
+			return s.revokeLocalPassportTx(ctx, tx, in.Token)
 		}
 		var (
 			userID       ids.UserID
@@ -327,6 +328,25 @@ func (s *Service) revokeToken(ctx context.Context, in revokeTokenInput) error {
 	})
 }
 
+// revokeLocalPassportTx revokes the presented passport when it answers to no
+// grant. It goes through the one passport revocation, attributed to the
+// passport's human. Any other token commits nothing.
+func (s *Service) revokeLocalPassportTx(ctx context.Context, tx pgx.Tx, token string) error {
+	var passportID ids.PassportID
+	var holder ids.UserID
+	err := tx.QueryRow(ctx, `SELECT id, on_behalf_of FROM passport
+		WHERE token_hash = $1 AND oauth_grant_id IS NULL`, hashToken(token)).
+		Scan(&passportID, &holder)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	owner := Identity{UserID: holder}
+	return s.revokePassportTx(actorCtx(ctx, owner), tx, owner, passportID)
+}
+
 // resolveGrantID names which grant a presented token belongs to, checking
 // passport and oauth_refresh_token by hash — the two tables a client may hand
 // back either half of a connection's credential pair from. token_type_hint
@@ -349,10 +369,8 @@ func resolveGrantID(ctx context.Context, tx pgx.Tx, in revokeTokenInput) (ids.UU
 }
 
 // passportGrantID resolves a presented access token to the grant it was
-// issued under. A locally minted passport — one with no OAuth grant beneath
-// it — reports no grant: this endpoint's one cascade ends a CONNECTION, and a
-// passport with no connection to revoke is, for this purpose, indistinguishable
-// from an unknown token.
+// issued under. A locally minted passport reports no grant, and
+// revokeLocalPassportTx ends it by itself.
 func passportGrantID(ctx context.Context, tx pgx.Tx, hash string) (ids.UUID, error) {
 	var grantID *ids.UUID
 	err := tx.QueryRow(ctx, `SELECT oauth_grant_id FROM passport WHERE token_hash = $1`, hash).

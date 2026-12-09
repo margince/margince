@@ -165,7 +165,7 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 	// The brief's own language, as the sentences around the stage are.
 	stageName := labeltranslation.SQLIn(language, "s.name", "s.name_translations", arg)
 	err = tx.QueryRow(ctx, fmt.Sprintf(meetingQuery, clauses.deal, clauses.contact, idPos, clauses.touch, clauses.seat, clauses.project, requestedPos,
-		clauses.amount, happened, stageName, clauses.employer), args...).
+		clauses.amount, happened, stageName, clauses.employer, clauses.currency), args...).
 		Scan(&out.ID, &out.StartsAt, &out.DateOnly, &out.DurationSeconds, &subject,
 			&dealID, &deal.Name, &stage, &deal.AmountMinor, &currency, &deal.CloseDate, &deal.CompanyID,
 			&projectID, &project.Name, &project.Key, &project.Phase, &project.TargetEndDate,
@@ -290,7 +290,7 @@ var meetingQuery = `
 	  -- an unaliased expression as a placeholder name. The outer select reads the
 	  -- amount from this derived table, so without the alias a masked caller gets a
 	  -- column-not-found error rather than a withheld figure.
-	  SELECT dd.id, dd.name, %[10]s AS stage_name, %[8]s AS amount_minor, dd.currency, dd.expected_close_date, dd.company_id
+	  SELECT dd.id, dd.name, %[10]s AS stage_name, %[8]s AS amount_minor, %[12]s AS currency, dd.expected_close_date, dd.company_id
 	  FROM activity_link dl
 	  JOIN deal dd ON dd.id = dl.deal_id AND dd.archived_at IS NULL
 	  LEFT JOIN stage s ON s.id = dd.stage_id
@@ -318,10 +318,13 @@ type roomScopes struct {
 	// NUMBER and keeps the deal. The brief is grounding for generated prose, so
 	// a figure that reaches it reaches the letter.
 	amount string
+	// currency answers to its own mask as well as the amount's, as the deal
+	// read does.
+	currency string
 }
 
 // roomClauses renders the row-scope clauses, the two edge admissions and the
-// masked amount.
+// masked amount and currency.
 //
 // The last-touch sub-select reads ACTIVITIES, so it takes the activity row
 // scope like every other activity read on this page. Without it the brief
@@ -365,6 +368,9 @@ func roomClauses(ctx context.Context, tx pgx.Tx, arg func(any) int) (roomScopes,
 	// rather than the deal's: masking it at the source means the pass-through
 	// above cannot be the way around it.
 	if out.amount, err = auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "dd", "amount_minor", arg); err != nil {
+		return roomScopes{}, err
+	}
+	if out.currency, err = auth.MaskedColumnSQL(ctx, tx, "deal", "currency", "dd", "currency", arg); err != nil {
 		return roomScopes{}, err
 	}
 	return out, nil

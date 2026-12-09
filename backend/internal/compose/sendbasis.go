@@ -268,7 +268,7 @@ func itemDependencies(ctx context.Context, tx pgx.Tx, claims []ids.UUID, source 
 	slices.SortFunc(claims, compareUUID)
 	claims = slices.Compact(claims)
 	for _, claim := range claims {
-		row, ok, err := currentRow(ctx, tx, "conversation_claim", claim, `status = 'open' AND archived_at IS NULL`)
+		row, ok, err := currentRow(ctx, tx, "conversation_claim", claim, `status = 'open'`)
 		if err != nil || !ok {
 			return nil, false, err
 		}
@@ -348,7 +348,7 @@ func recordDependency(ctx context.Context, tx pgx.Tx, record notices.Target) ([]
 // seatAuthorityTx binds the recipient's authority as this transaction reads
 // it. A recipient who is no longer a live member answers false.
 func seatAuthorityTx(ctx context.Context, tx pgx.Tx, seat ids.UUID) (context.Context, bool, error) {
-	rbac, seatType, err := identity.EffectiveAuthorityTx(ctx, tx, seat)
+	rbac, seatType, err := identity.EffectiveAuthorityTx(ctx, tx, installedRbacObjects(), seat)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return ctx, false, nil
 	}

@@ -34,7 +34,7 @@ const whatsappRow = "provider = '" + whatsapp.Provider + "' AND account_id IS NO
 
 var whatsappColumns = `id, channel_id, account_id, channel_label, status, created_at, seat_id,
 	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns + chatEchoColumn
 
 // verifyTokenBytes is the size of the random verify token before encoding.
 const verifyTokenBytes = 32
@@ -53,6 +53,7 @@ type WhatsAppConnection struct {
 	ReaderTeam *ids.UUID
 	Visibility *string
 	ChatHealth
+	ChatEcho
 }
 
 // ConnectWhatsAppRequest is what the admin pastes from Meta.
@@ -76,15 +77,11 @@ func (req ConnectWhatsAppRequest) required() map[string]string {
 type whatsappSecrets struct {
 	AppSecret   string `json:"app_secret"`
 	VerifyToken string `json:"verify_token"`
-	// RegistrationPIN is the two-step PIN Embedded Signup registered the number
-	// with. Meta asks for it to register the number again; a number connected
-	// by hand has none.
-	RegistrationPIN string `json:"registration_pin,omitempty"`
 }
 
 func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
 	var c WhatsAppConnection
-	err := r.Scan(append([]any{&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, c.scanTargets()...)...)
+	err := r.Scan(append([]any{&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, append(c.scanTargets(), &c.LastEchoAt)...)...)
 	return c, err
 }
 
@@ -102,17 +99,11 @@ func whatsappAuditImage(c WhatsAppConnection) map[string]any {
 // ConnectWhatsApp seals the number's secrets and writes its live row, its seat
 // and its audit row. The verify token is made here and returned for provider setup. A human admin can retrieve it again.
 func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppRequest) (WhatsAppConnection, string, error) {
-	return s.connectWhatsAppWithPIN(ctx, req, "")
-}
-
-// connectWhatsAppWithPIN seals pin with the webhook secrets when the number is
-// registered by Margince.
-func (s *ChannelStore) connectWhatsAppWithPIN(ctx context.Context, req ConnectWhatsAppRequest, pin string) (WhatsAppConnection, string, error) {
 	verifyToken, err := newVerifyToken()
 	if err != nil {
 		return WhatsAppConnection{}, "", err
 	}
-	secrets, err := json.Marshal(whatsappSecrets{AppSecret: req.AppSecret, VerifyToken: verifyToken, RegistrationPIN: pin})
+	secrets, err := json.Marshal(whatsappSecrets{AppSecret: req.AppSecret, VerifyToken: verifyToken})
 	if err != nil {
 		return WhatsAppConnection{}, "", fmt.Errorf("capture: encoding the webhook secrets: %w", err)
 	}

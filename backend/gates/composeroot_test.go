@@ -52,7 +52,9 @@ const (
 	// the unexported state signer and nonce cookie; the held grant lives in
 	// compose/whatsappsignup.
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
-	composeRootProductionFiles = 1_403
+	// Raised by 4 when the files that hold each composition's own state met
+	// main's in the merge.
+	composeRootProductionFiles = 1_406
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -79,10 +81,12 @@ const (
 	// brief fixture.
 	// Raised by 1 test file for the re-ingest vector reuse cases, which drive the
 	// unexported knowledge ingest worker.
+	// Raised by 1 test file for the shared snapshot cases, split from the
+	// analytics share cases when t.Parallel took that file over its size.
 	// Raised by 1 test file for the retention job's purge cases, which drive the
 	// unexported job worker.
 	// Raised by 1 for the deal owner hand-over cases.
-	composeRootTestFiles = 1_943
+	composeRootTestFiles = 1_944
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -208,7 +212,22 @@ const (
 	// Raised by 11 for the deal owner hand-over of a deal's open system tasks and
 	// the nightly check's repair of one it missed.
 	// Raised by 5 for the poll time the Telegram poll worker records.
-	composeRootProductionLines = 234_096
+	// Raised by 38 for the approval sight check over a page of decided plans.
+	// It reads each record type once for the page, not once per plan.
+	// Raised by 167 production lines when the state each composition owns met
+	// main's in the merge.
+	// Raised by 16 for the VAT enqueue a store built before WithVatChecking
+	// resolves when a number lands.
+	// Raised by 3 production lines measured when main's newest commits met this
+	// tree in the merge.
+	// Raised by 23 for the mail worker's branch that sends a guest booking's
+	// notice alone; the notice writer itself lives in compose/bookingnotice.
+	// Raised by 39 for the meeting delivery wake's job kind, worker and enqueue,
+	// which jobkinds_gen can only declare in this package. Its consumer is
+	// compose/meetingwake.
+	// Raised by 27 where the disconnect retry's job and the chat reader
+	// handover, which both add wiring here, first meet.
+	composeRootProductionLines = 234_447
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -257,9 +276,32 @@ const (
 	// the unexported nightly check, the overnight sweep and the decision seam.
 	// Raised by 69 test lines for the poll-time cases, which drive the
 	// unexported Telegram poll worker.
+	// Raised by 101 test lines for the decided-plan page cost and the win-chance
+	// generic-plan cases. They drive the unexported sight check and evidence read.
 	// Raised by 7 test lines for the site-read case with no AI model, which
 	// drives the unexported crawl diagnosis.
-	composeRootTestLines = 365_167
+	// Raised by 3 test lines for the shared snapshot reader masked on the
+	// currency alone, which reuses the unexported forecast fixture.
+	// Raised by the per-test state and t.Parallel lines that let every root
+	// compose test run in parallel, met with main's in the merge.
+	// Raised by 73 for the late VAT binding cases and the composed-kind posture
+	// case, which drive the unexported store queues and job registry.
+	// Raised by 2 for develop's two root tests that now run in parallel too.
+	// Raised by 29 test lines for the original store's request binding case,
+	// which drives the unexported middleware. Raised by 14 test lines for the
+	// CanReadAs and CanWriteAs cases on a delivery, which mint the unexported
+	// call runtime. Raised by 6 test lines for the seat-bound delivery's
+	// CanRead refusal, which mints the unexported call runtime. Raised by 79
+	// for the classify cases of a call that keeps failing, which drive the
+	// unexported pass and its scripted brain. Raised by 1 for the folder entry
+	// the import-at-connect test compares. Raised by 19 test lines for the
+	// standing line check on an archived activity, which drives the unexported
+	// job worker. Raised by 113 for a Telegram bot's first poll and a token
+	// replaced mid-poll, which drive the unexported poll worker and its fake Bot API.
+	// Raised by 42 for the guest booking notice's mail case, which drives the
+	// unexported notification mail worker. Raised by 6 for the extension
+	// registration cases that now pass when one process repeats them.
+	composeRootTestLines = 369_894
 )
 
 // A read under these floors stopped early or read the wrong place, and would

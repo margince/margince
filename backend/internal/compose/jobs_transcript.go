@@ -200,7 +200,7 @@ func newTranscriptProposeWorker(pool *pgxpool.Pool, brain completer, log *slog.L
 	worker := &transcriptProposeWorker{
 		language:   installationLanguage(pool),
 		activities: activities.NewStore(InstallationDB(pool)),
-		users:      identity.NewService(pool),
+		users:      IdentityService(pool),
 		log:        log,
 	}
 	if brain != nil {

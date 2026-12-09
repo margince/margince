@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -40,6 +41,8 @@ type Filer struct {
 	Lane          ai.Completer
 	Reauthorize   func(context.Context) (context.Context, error)
 	PreviewOrigin func() string
+	// Rbac is the vocabulary a summary's readers are judged under.
+	Rbac identity.RbacObjects
 }
 
 // restricted answers which of the author addresses the summary must withhold.
@@ -139,7 +142,7 @@ func (f *Filer) summariseChosen(ctx context.Context, link chatlinks.Link, messag
 	if err != nil {
 		return chatsummary.Reply{}, err
 	}
-	reply, err := summariser{lane: f.Lane, pool: f.Pool, restricted: f.restricted}.summarise(ctx, link, record, messages, true)
+	reply, err := summariser{lane: f.Lane, pool: f.Pool, rbac: f.Rbac, restricted: f.restricted}.summarise(ctx, link, record, messages, true)
 	// errUnmatchableAuthor is a restricted or unidentifiable author: like a
 	// missing model, it files nothing and answers that no summary is available.
 	if errors.Is(err, errNoModel) || errors.Is(err, errUnmatchableAuthor) {

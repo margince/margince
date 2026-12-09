@@ -39,6 +39,7 @@ func (h reasonWorkflow) Apply(ctx context.Context, _ workflow.Event, effect work
 }
 
 func TestTheEnginePassesTheStoredRuleNameToItsStagedApproval(t *testing.T) {
+	t.Parallel()
 	fx := setupAutomationDB(t)
 	fake := &fakeApprovals{id: ids.New[ids.ApprovalKind]()}
 	h := reasonWorkflow{name: "review", approvals: fake}

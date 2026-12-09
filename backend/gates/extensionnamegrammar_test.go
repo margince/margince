@@ -52,11 +52,11 @@ func TestEveryCopyOfTheExtensionNamePatternIsThePublishedOne(t *testing.T) {
 	} {
 		t.Run(filepath.Base(source.path), func(t *testing.T) {
 			t.Parallel()
-			body, err := gatekit.ReadFile(source.path)
+			body, err := gatekit.ReadText(source.path)
 			if err != nil {
 				t.Fatalf("reading %s: %v", source.path, err)
 			}
-			lines := strings.Split(string(body), "\n")
+			lines := strings.Split(body, "\n")
 			seen := 0
 			for i, line := range lines {
 				if !source.copyLine(line) {

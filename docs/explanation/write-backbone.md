@@ -289,6 +289,7 @@ time reports it.
 | `cg:assurance-freshness` | mark the input check's findings out of date when a deal, its activities, a stage, a buying signal, its company or a forecast call changes, and queue a check of each changed deal alone | **live** (worker) |
 | `cg:ai-activity` | write every action that AI does into `ai_task_run`, the table the AI rail will read once its read moves there | **live** (worker) |
 | `cg:ai-budget-resume` | start again AI work that a budget limit put off, once the budget allows | **live** |
+| `cg:meeting-delivery-wake` | send a booked, moved or canceled meeting to the calendar as soon as the change is saved, not at the next 15-second pass | **live** (worker) |
 | `cg:contact-auto-enrich` | fill a contact from what the site of their company already shows | **live** (worker) |
 | `cg:contact-data` | fill a contact from a data provider, which costs money | **live** (worker) |
 | `cg:capture-enrich` | queue the signature pass when mail comes in or a contact shows up | **live** |
@@ -474,7 +475,9 @@ in the same run. It fails when the count starts to grow with the number of lanes
 - **Answer an archived record one way.** A change to an archived record answers
   `409 record_archived` to a caller who can see it, and `404` to anyone else. A by-id update asks
   `auth.RefuseArchived`. Tags are the one exception: an archived tag still takes an edit. A second
-  archive is a separate case: it asks `auth.ArchivedAlready` and changes nothing.
+  archive is a separate case: it asks `auth.ArchivedAlready` and changes nothing. Every `DELETE`
+  states `x-archives` in the contract, and `archivedrecordanswer_integration_test.go` holds every
+  `true` to these answers.
 
 ## Where the code lives
 

@@ -20,6 +20,11 @@ import { statusLabel, statusTone } from "../../lib/connector-status";
 import { blankRequired, problemMessageOf, unwrap } from "../../lib/problem";
 import "../../design-system/querystates.css";
 import { BOT_COPY, type BotProvider } from "./botcopy";
+import { CHANNEL_CONNECTIONS_KEY } from "./channelconfiguration";
+import {
+  addCachedConnection,
+  updateCachedConnection,
+} from "./connectors.channelrows";
 
 // The Telegram connector: one bot connects for the WHOLE workspace, not
 // per-user — there is no OAuth handshake, so first-connect is the same "paste a
@@ -50,6 +55,7 @@ export function BotConnectForm({
   onClose,
   connection,
   onConnected,
+  returnFocusTo,
 }: Readonly<{
   provider?: BotProvider;
   open: boolean;
@@ -58,7 +64,9 @@ export function BotConnectForm({
   // the first connect. Its presence alone decides PATCH vs POST below —
   // there is no separate "mode" flag to drift out of sync with it.
   connection?: ChannelConnection;
+  /** Fires when the reader leaves the confirmation, by Done or by closing it. */
   onConnected?: () => void;
+  returnFocusTo?: () => HTMLElement | null;
 }>) {
   const t = useT();
   const headingId = useId();
@@ -108,11 +116,27 @@ export function BotConnectForm({
         t,
       );
     },
-    onSuccess: () => {
-      // Never claim a connection the server did not confirm: the list is
-      // the proof, so invalidate it and let the panel's own re-read of
-      // GET /channel-connections drive whatever it shows next.
-      queryClient.invalidateQueries({ queryKey: ["channel-connections"] });
+    onSuccess: (confirmed) => {
+      // The confirmed row goes into the list before it is read again, so a
+      // failed read cannot bring back Set up or the refused token. A new token
+      // writes only what it changes: the bot it names and that bot's polling
+      // times. The rest may predate a pause made since.
+      void (connection
+        ? updateCachedConnection(
+            queryClient,
+            CHANNEL_CONNECTIONS_KEY,
+            confirmed.id,
+            {
+              status: confirmed.status,
+              pollingStopped: confirmed.pollingStopped,
+              channelId: confirmed.channelId,
+              channelLabel: confirmed.channelLabel,
+              eventsSecretSet: confirmed.eventsSecretSet,
+              lastPolledAt: confirmed.lastPolledAt,
+              lastUpdateAt: confirmed.lastUpdateAt,
+            },
+          )
+        : addCachedConnection(queryClient, CHANNEL_CONNECTIONS_KEY, confirmed));
       // A new token answers the setup check differently, so its cached
       // answer for this bot no longer holds.
       if (connection) {
@@ -157,9 +181,19 @@ export function BotConnectForm({
     ? problemMessageOf(connect.error, t)
     : null;
   const resolved = connect.isSuccess ? connect.data : null;
+  const leaveConfirmation = () => {
+    onConnected?.();
+    onClose();
+  };
 
   return (
-    <Modal open={open} onClose={onClose} labelledBy={headingId} intent="form">
+    <Modal
+      open={open}
+      onClose={resolved ? leaveConfirmation : onClose}
+      labelledBy={headingId}
+      intent="form"
+      returnFocusTo={returnFocusTo}
+    >
       <Heading size="large" id={headingId} className="t-h2 modal-title">
         {connection ? t("connectors.telegramEditTitle") : t(copy.modalTitle)}
       </Heading>
@@ -178,13 +212,7 @@ export function BotConnectForm({
             </div>
           </div>
           <div className="actions">
-            <Button
-              variant="primary"
-              onClick={() => {
-                onConnected?.();
-                onClose();
-              }}
-            >
+            <Button variant="primary" onClick={leaveConfirmation}>
               {t("webhooks.secret.done")}
             </Button>
           </div>

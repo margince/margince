@@ -62,14 +62,14 @@ func (s *Service) Login(ctx context.Context, email, plaintext, device string) (I
 			return err
 		}
 		var loadErr error
-		id.Roles, id.Teams, id.Permissions, loadErr = loadGrants(ctx, tx, account.UserID)
+		id.Roles, id.Teams, id.Permissions, loadErr = loadGrants(ctx, tx, s.rbac, account.UserID)
 		if loadErr != nil {
 			return loadErr
 		}
 		if err := s.enforceSignInPolicy(ctx, tx, id, sso); err != nil {
 			return err
 		}
-		if err := insertSession(ctx, tx, account.UserID, tokenHash, false); err != nil {
+		if err := insertSession(ctx, tx, s.sessionLifetimes(), account.UserID, tokenHash, false); err != nil {
 			return err
 		}
 		if err := auditLogin(ctx, tx, account.UserID, "password login"); err != nil {

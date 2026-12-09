@@ -1,31 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Telegram ingress by long poll (design v2 §3). Telegram's two ingress modes are
-// mutually exclusive per bot — it answers 409 to getUpdates while a webhook is
-// registered, and only one getUpdates consumer may hold a bot at a time — so
-// this is emphatically NOT Gmail's shape, where Pub/Sub only says "something
-// changed" and push therefore layers over a poll that never stops. There is one
-// ingress mode here, and it is this one.
-//
-// The SCHEDULING shape, though, is the one this repo already runs for Gmail's
-// sync (jobs_capture.go): a periodic dispatcher that due-scans the fleet and
-// enqueues one job per connection, rather than a long-running consumer of its
-// own. Three guarantees, three mechanisms:
-//
-//   - ONE getUpdates per bot — TelegramPollArgs declares UniqueOpts on the args
-//     TYPE, so a second poll job for the same connection cannot be in flight.
-//     That uniqueness IS how Telegram's rule is satisfied.
-//   - Replicas never double-poll — the dispatcher is periodic, and River elects
-//     one leader for periodic jobs across the cluster, exactly as the sweeps do.
-//   - Near-real-time without a busy loop — a 25s long poll costs one held worker
-//     per bot instead of a hot loop. It is not continuous: a poll that COMES BACK
-//     with updates ends its job, so the next one waits for the dispatcher's tick.
-//     The honest bound is therefore one dispatcher interval of latency per inbound
-//     message, and a backlog draining at one Bot API batch per tick.
-//
-// What a poll must never do is acknowledge a batch it has not stored: see
-// telegramPollWorker.persist.
+// Telegram ingress by long poll; docs/how-to/connect-telegram.md has the design.
+// A periodic dispatcher queues one poll job per connection, and the job args'
+// uniqueness keeps one getUpdates per bot. A poll never acknowledges a batch it
+// has not stored: see telegramPollWorker.persist.
 
 package compose
 
@@ -41,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/channelstore"
 	"github.com/margince/margince/backend/internal/compose/telegramlinks"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
@@ -59,28 +39,15 @@ const (
 	// with nothing to report. Long enough that a 30s dispatcher tick is
 	// effectively continuous; short enough to leave room inside the job timeout.
 	telegramPollTimeoutSeconds = 25
-	// telegramPollJobTimeout is the reasoning behind telegram_poll's declared
-	// timeout. It must EXCEED the long poll plus the headroom the client adds
-	// around it: a poll cancelled by its own job timeout returns nothing, so its
-	// offset never advances and the connection retries forever without making
-	// progress. Asserted rather than assumed — telegrampoll_test.go.
-	//
-	// api/jobs.yaml carries the value River is actually handed, so moving this
-	// number alone moves no wall clock; the declaration names this constant in
-	// its derived timeout and the job census keeps the two equal.
+	// telegramPollJobTimeout must exceed both asks of a poll plus the client's
+	// headroom, or a poll cancelled by its own timeout never advances its offset.
+	// api/jobs.yaml carries the value River gets; the job census keeps them equal.
 	telegramPollJobTimeout = 2 * time.Minute
 )
 
-// registerTelegramPoll wires the pull-ingress half of the worker role: the
-// leader-elected dispatcher and the per-connection poll worker, plus the
-// periodic tick that drives them.
-//
-// Both halves are gated on the vault TOGETHER, and neither is registered without
-// it: a dispatcher with no poll worker would queue jobs nothing works, and a poll
-// worker with no way to unseal a bot's token could only fail every job it was
-// handed. A nil api takes the real Bot API client — the acceptance suites pass a
-// fake, because a poller left on the real client would reach api.telegram.org from
-// a test run.
+// registerTelegramPoll wires the dispatcher and the per-connection poll worker,
+// both only with a vault: neither can work without the other or an unsealed
+// token. A nil api takes the real Bot API client.
 func registerTelegramPoll(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConfig, log *slog.Logger) []*river.PeriodicJob {
 	if cfg.ChannelVault == nil {
 		return nil
@@ -94,11 +61,9 @@ func registerTelegramPoll(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerCon
 	return periodicFor(cfg, TelegramPollSweepArgs{})
 }
 
-// TelegramPollSweepArgs schedules one DISPATCH pass: due-scan the fleet for live
-// channel connections and enqueue one poll job each. The dispatcher never polls
-// inline — per-connection jobs isolate one bot's outage from every other bot's
-// traffic, and only a per-connection job can carry the per-bot uniqueness
-// Telegram's one-consumer rule needs.
+// TelegramPollSweepArgs schedules one dispatch pass: it scans for live channel
+// connections and queues one poll job each. A job per connection keeps one bot's
+// outage from the others, and is the only place per-bot uniqueness can sit.
 type TelegramPollSweepArgs struct{}
 
 // Kind is the stable job identifier River persists in river_job.
@@ -108,9 +73,8 @@ func (TelegramPollSweepArgs) Kind() string { return "telegram_poll_sweep" }
 // and does no tenant work of its own (jobs.FleetWide).
 func (TelegramPollSweepArgs) FleetWide() {}
 
-// TelegramPollArgs polls ONE connection. The workspace travels in the args
-// because a job queue is not a request and carries no tenant to inherit; the
-// cursor deliberately does not, because it moves (see LoadChannelPollTarget).
+// TelegramPollArgs polls one connection. The cursor is not in the args because it
+// moves; the job reads it when it runs (see LoadChannelPollTarget).
 type TelegramPollArgs struct {
 	ConnectionID string `json:"connection_id"`
 }
@@ -118,18 +82,10 @@ type TelegramPollArgs struct {
 // Kind is the stable job identifier River persists in river_job.
 func (TelegramPollArgs) Kind() string { return "telegram_poll" }
 
-// InsertOpts binds the uniqueness to the ARGS TYPE rather than to the one call
-// site that enqueues today, because it is not a scheduling nicety: Telegram
-// permits exactly one getUpdates consumer per bot, and two in-flight polls for
-// one connection would steal each other's batches — each acknowledging updates
-// the other was about to store. Declaring it here gives every inserter the rule.
-//
-// The state window excludes `completed` (activeSweepStates): a finished poll must
-// not stop the next tick enqueueing the following one, or ingress would run
-// exactly once per process.
-//
-// The attempt cap is the one api/jobs.yaml publishes, held equal to the
-// declaration by TestArgsOwnedAttemptCapsMatchTheirDeclaration.
+// InsertOpts binds uniqueness to the args type, so every caller keeps it. Two
+// polls of one bot would each acknowledge updates the other had yet to store.
+// `completed` is outside the window, so a finished poll does not block the next.
+// TestArgsOwnedAttemptCapsMatchTheirDeclaration holds the cap to api/jobs.yaml.
 func (TelegramPollArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
 		MaxAttempts: sweptJobMaxAttempts,
@@ -249,14 +205,19 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 		return jobs.FaultContext(ctx, fmt.Errorf("telegram_poll: unsealing the bot token for connection %s: %w", connID, err))
 	}
 
-	batch, _, err := w.api.GetUpdates(ctx, string(token),
-		target.PollOffset, telegramPollTimeoutSeconds, telegram.AllowedUpdates())
+	// A bot's first ask does not wait, so its setup sees it polled at once. An
+	// empty answer then holds the long poll, so a test message need not wait for
+	// the next sweep.
+	wait := telegramPollTimeoutSeconds
+	if !target.Polled {
+		wait = 0
+	}
+	batch, err := w.ask(ctx, wsCtx, target, string(token), wait)
+	if err == nil && wait == 0 && len(batch) == 0 {
+		batch, err = w.ask(ctx, wsCtx, target, string(token), telegramPollTimeoutSeconds)
+	}
 	if err != nil {
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
-	}
-	// A failed health write must not fail the poll: the batch is still stored.
-	if err := capture.RecordChannelPoll(wsCtx, w.pool, target.ID, target.ChannelID, len(batch) > 0); err != nil {
-		w.log.WarnContext(wsCtx, "telegram_poll: could not record the poll time", "connection", target.ID.String(), "err", err)
 	}
 	if len(batch) == 0 {
 		// The long poll timed out with nothing to report — the ordinary outcome.
@@ -272,6 +233,20 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
 	}
 	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, telegram.HighestUpdateID(batch), recovered))
+}
+
+// ask is one getUpdates, and records the poll time once Telegram answers. It
+// returns Telegram's refusal as it came, for answerPollFailure.
+func (w *telegramPollWorker) ask(ctx, wsCtx context.Context, target capture.ChannelPollTarget, token string, wait int) ([]json.RawMessage, error) {
+	batch, _, err := w.api.GetUpdates(ctx, token, target.PollOffset, wait, telegram.AllowedUpdates())
+	if err != nil {
+		return nil, err
+	}
+	// A failed health write must not fail the poll: the batch is still stored.
+	if err := capture.RecordChannelPoll(wsCtx, w.pool, target.ID, target.CredentialRef, len(batch) > 0); err != nil {
+		w.log.WarnContext(wsCtx, "telegram_poll: could not record the poll time", "connection", target.ID.String(), "err", err)
+	}
+	return batch, nil
 }
 
 // persist commits the batch and the new cursor in ONE transaction.
@@ -317,7 +292,8 @@ func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.Chann
 			return nil
 		}
 		actorCtx := principal.WithCorrelationID(principal.WithActor(wsCtx, telegramChannelPrincipal()), ids.NewV7())
-		if err := capture.RecordTelegramBusinessConnectionsTx(actorCtx, tx, target.ID, recovered); err != nil {
+		replyWork := channelstore.ReplyWorkCloser(InstallationDB(w.pool))
+		if err := capture.RecordTelegramBusinessConnectionsTx(actorCtx, tx, target.ID, recovered, replyWork); err != nil {
 			return err
 		}
 		keptByID := make(map[int64]telegramPolledUpdate, len(keep))
@@ -327,7 +303,7 @@ func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.Chann
 		// Telegram's order: a link change applies to the messages after it only.
 		for _, raw := range batch {
 			updateID, _ := telegram.UpdateIDOf(raw)
-			if err := capture.RecordTelegramBusinessUpdateTx(actorCtx, tx, target.ID, raw); err != nil {
+			if err := capture.RecordTelegramBusinessUpdateTx(actorCtx, tx, target.ID, raw, replyWork); err != nil {
 				return err
 			}
 			if update, kept := keptByID[updateID]; kept {
@@ -440,7 +416,7 @@ func (w *telegramPollWorker) answerRivalConsumer(wsCtx context.Context, target c
 func (w *telegramPollWorker) stopPolling(wsCtx context.Context, target capture.ChannelPollTarget, status, reason string) error {
 	actorCtx := principal.WithCorrelationID(
 		principal.WithActor(wsCtx, telegramChannelPrincipal()), ids.NewV7())
-	return capture.StopPollingChannelConnection(actorCtx, w.pool, target.ID, status, reason)
+	return capture.StopPollingChannelToken(actorCtx, w.pool, target.ID, target.CredentialRef, status, reason)
 }
 
 // storePolledUpdate stores one kept update and queues its ingest job. It refuses

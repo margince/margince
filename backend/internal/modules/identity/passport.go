@@ -17,7 +17,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -109,23 +108,6 @@ func (e *InvalidPassportFieldError) Error() string { return e.Field + ": " + e.M
 // requiredFieldCode is the field code of a value that must be present.
 const requiredFieldCode = "required"
 
-// maxPassportLabelRunes is the label bound crm.yaml declares as maxLength,
-// which counts characters rather than bytes.
-const maxPassportLabelRunes = 120
-
-// admitCallerChosenFields refuses what IssuePassportRequest forbids on the
-// wire. An OAuth-minted passport derives its label from the client id and is
-// not caller-chosen, so only the local doors run this.
-func admitCallerChosenFields(in IssuePassportInput) error {
-	if in.Label != nil && utf8.RuneCountInString(*in.Label) > maxPassportLabelRunes {
-		return &InvalidPassportFieldError{Field: "label", Code: "label_too_long", Message: fmt.Sprintf("must be at most %d characters", maxPassportLabelRunes)}
-	}
-	if in.TTL != nil && (*in.TTL <= 0 || *in.TTL > maxPassportTTL) {
-		return &InvalidPassportFieldError{Field: "ttl_hours", Code: "ttl_out_of_range", Message: fmt.Sprintf("must be 1 to %d hours", int(maxPassportTTL/time.Hour))}
-	}
-	return nil
-}
-
 // IssuePassport mints a passport for the authenticated human in id — the
 // A1/local path, where the passport answers to no OAuth grant.
 func (s *Service) IssuePassport(ctx context.Context, id Identity, in IssuePassportInput) (IssuedPassport, error) {
@@ -202,12 +184,12 @@ func mintPassport(ctx context.Context, tx pgx.Tx, id Identity, in IssuePassportI
 	if in.Label != nil {
 		label := strings.TrimSpace(*in.Label)
 		if label == "" {
-			return IssuedPassport{}, &InvalidPassportFieldError{Field: "label", Code: requiredFieldCode, Message: "label must not be blank"}
+			return IssuedPassport{}, &InvalidPassportFieldError{Field: passportLabelField, Code: requiredFieldCode, Message: "label must not be blank"}
 		}
 		in.Label = &label
 	}
 	if grantID == nil {
-		if err := admitCallerChosenFields(in); err != nil {
+		if err := admitHandMinted(ctx, in); err != nil {
 			return IssuedPassport{}, err
 		}
 	}
@@ -247,7 +229,7 @@ func mintPassport(ctx context.Context, tx pgx.Tx, id Identity, in IssuePassportI
 	// scopes and label are the row's own fields, so they are its after image
 	// rather than evidence about the write.
 	if _, err := storekit.Audit(actorCtx(ctx, id), tx, "create", "passport", out.ID.UUID,
-		nil, map[string]any{auditFieldScopes: in.Scopes, "label": in.Label, auditFieldAreas: areasColumn(in.Areas)}); err != nil {
+		nil, map[string]any{auditFieldScopes: in.Scopes, passportLabelField: in.Label, auditFieldAreas: areasColumn(in.Areas)}); err != nil {
 		return IssuedPassport{}, err
 	}
 	return out, nil
@@ -297,7 +279,7 @@ func (s *Service) revokePassportTx(
 	if err != nil {
 		return err
 	}
-	if err := mayManagePassport(ctx, tx, id, onBehalfOf); err != nil {
+	if err := mayManagePassport(ctx, tx, s.rbac, id, onBehalfOf); err != nil {
 		return err
 	}
 	if revokedAt != nil && grantID == nil {
@@ -433,7 +415,7 @@ func (s *Service) authenticateAgentWhere(ctx context.Context, tx pgx.Tx, predica
 	}
 	a.Areas = areasFromColumn(areas)
 	var loadErr error
-	a.Roles, a.Teams, a.Permissions, loadErr = loadGrants(ctx, tx, a.OnBehalfOf)
+	a.Roles, a.Teams, a.Permissions, loadErr = loadGrants(ctx, tx, s.rbac, a.OnBehalfOf)
 	if loadErr != nil {
 		return AgentIdentity{}, loadErr
 	}

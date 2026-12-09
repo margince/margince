@@ -622,7 +622,7 @@ describe("LeadsScreen — rich create (P-15)", () => {
 });
 
 describe("LeadsScreen — archived marking (P-3)", () => {
-  it("shows a Disqualified badge on a row with archived_at set", async () => {
+  it("names a disqualified row's ending once, in its status pill and in no amber mark", async () => {
     stubFetch(async () =>
       jsonResponse({
         data: [
@@ -639,12 +639,55 @@ describe("LeadsScreen — archived marking (P-3)", () => {
     await waitFor(() =>
       expect(screen.getByText("Jonas Petersen")).toBeTruthy(),
     );
-    const warned = screen
-      .getAllByText(englishCopy["lead.disqualified"], {
-        selector: ".badge-label",
-      })
-      .filter((label) => label.closest(".badge.badge-warning"));
-    expect(warned).toHaveLength(1);
+    const pills = screen.getAllByText(englishCopy["lead.statusDisqualified"], {
+      selector: ".badge-label",
+    });
+    expect(pills.map((label) => label.closest(".badge")?.className)).toEqual([
+      "badge badge-status",
+    ]);
+    expect(document.querySelector(".badge-warning")).toBeNull();
+  });
+});
+
+describe("LeadsScreen — a lead archived at an open status", () => {
+  it("marks it archived or merged and draws its status with no attention", async () => {
+    stubFetch(async () =>
+      jsonResponse({
+        data: [
+          {
+            ...lead,
+            status: "engaged",
+            archived_at: "2026-07-01T00:00:00Z",
+          },
+          {
+            ...lead,
+            id: "l-2",
+            full_name: "Petra Vogel",
+            status: "engaged",
+            merged_into_id: "l-9",
+            archived_at: "2026-07-02T00:00:00Z",
+          },
+        ],
+        page: { next_cursor: null, has_more: false },
+      }),
+    );
+    render(<LeadsScreen />);
+    await waitFor(() => expect(screen.getByText("Petra Vogel")).toBeTruthy());
+    const marks = [englishCopy["record.archived"], englishCopy["lead.merged"]];
+    for (const mark of marks) {
+      expect(
+        screen.getByText(mark, { selector: ".badge-label" }).closest(".badge")
+          ?.className,
+      ).toBe("badge badge-status");
+    }
+    const pills = screen.getAllByText(englishCopy["lead.statusEngaged"], {
+      selector: ".badge-label",
+    });
+    expect(pills).toHaveLength(2);
+    for (const pill of pills) {
+      expect(pill.closest(".badge")?.className).toBe("badge badge-status");
+    }
+    expect(document.querySelector(".badge-dot")).toBeNull();
   });
 });
 
@@ -729,7 +772,8 @@ describe("LeadsScreen — the one ownership dial (DM-VOCAB-OWN-1)", () => {
       .find((button) => button.hasAttribute("aria-expanded"));
     if (!valueButton) throw new Error("owner value control is missing");
     await user.click(valueButton);
-    await user.click(within(owner).getByRole("radio", { name: "Unassigned" }));
+    // The value menu is drawn on the body, beside its segment, not in the row.
+    await user.click(screen.getByRole("radio", { name: "Unassigned" }));
 
     await waitFor(() =>
       expect(

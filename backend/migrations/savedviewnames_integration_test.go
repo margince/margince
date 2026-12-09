@@ -16,6 +16,7 @@ import (
 const savedViewNameMigration = "core/1795772279_a_saved_view_name_has_one_live_owner"
 
 func TestSavedViewTwinsKeepTheOldestNameAndSkipExistingSuffixes(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)

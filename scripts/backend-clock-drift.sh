@@ -8,9 +8,10 @@ cd "$(dirname "$0")/.."
 
 # The suites, one name per line. scheduled.yml runs each slice as its own job,
 # because a hosted runner whose clock is moved 200 days stops renewing its job
-# lock and is dropped after about an hour. The names live here, beside what
-# runs them.
-INTEGRATION_SLICES=6
+# lock; clock-drift-host.sh says how long it lasts. A sixteenth of the suite
+# takes eight to ten minutes at the moved clock, past that, so there are 32.
+# The names live here, beside what runs them.
+INTEGRATION_SLICES=32
 slices() {
 	# The unit legs are the prerequisites of `test:` in backend/Makefile, read
 	# from there so a leg added or dropped there changes the slices with it.

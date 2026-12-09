@@ -157,18 +157,34 @@ func (r *Registry) EstimateBackfill(ctx context.Context, mailbox Mailbox, userID
 		return BackfillPreview{}, err
 	}
 	var connID ids.UUID
+	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		connID, err = r.connectionForUser(ctx, tx, mailbox, userID)
+		return err
+	})
+	if err != nil {
+		return BackfillPreview{}, err
+	}
+	preview, err := r.estimateConnection(ctx, connID, windowMonths)
+	if err != nil {
+		return BackfillPreview{}, err
+	}
+	preview.InternalMail, err = r.internalMailHistoryPreview(ctx, connID, userID, windowMonths, preview.AfterDate)
+	return preview, err
+}
+
+// estimateConnection asks the connection's provider how many messages the
+// window holds. It serves a member's mailbox and a shared one alike, and counts
+// a shared mailbox through the reader its import pages with.
+func (r *Registry) estimateConnection(ctx context.Context, connID ids.UUID, windowMonths int) (BackfillPreview, error) {
 	var name string
+	var shared bool
 	var credentialRef *string
 	var authBytes []byte
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		id, err := r.connectionForUser(ctx, tx, mailbox, userID)
-		if err != nil {
-			return err
-		}
-		connID = id
 		return tx.QueryRow(ctx, `
-			SELECT provider, credential_ref, auth FROM capture_connection WHERE id = $1`, connID).
-			Scan(&name, &credentialRef, &authBytes)
+			SELECT provider, user_id IS NULL, credential_ref, auth FROM capture_connection WHERE id = $1`, connID).
+			Scan(&name, &shared, &credentialRef, &authBytes)
 	})
 	if err != nil {
 		return BackfillPreview{}, err
@@ -177,22 +193,25 @@ func (r *Registry) EstimateBackfill(ctx context.Context, mailbox Mailbox, userID
 	if err != nil {
 		return BackfillPreview{}, err
 	}
-	bf, ok := supportsBackfill(c)
-	if !ok {
-		return BackfillPreview{}, ErrBackfillUnsupported
-	}
 	auth, err := r.resolveCredential(ctx, credentialRef, authBytes)
 	if err != nil {
 		return BackfillPreview{}, err
+	}
+	if reader, ok := c.(connector.SharedMailboxReader); ok && shared {
+		if c, auth, err = reader.OpenShared(auth); err != nil {
+			return BackfillPreview{}, err
+		}
+	}
+	bf, ok := supportsBackfill(c)
+	if !ok {
+		return BackfillPreview{}, ErrBackfillUnsupported
 	}
 	after := r.now().AddDate(0, -windowMonths, 0)
 	estimate, err := bf.EstimateBackfill(ctx, auth, after)
 	if err != nil {
 		return BackfillPreview{}, err
 	}
-	preview := BackfillPreview{BackfillEstimate: estimate, AfterDate: after}
-	preview.InternalMail, err = r.internalMailHistoryPreview(ctx, connID, userID, windowMonths, after)
-	return preview, err
+	return BackfillPreview{BackfillEstimate: estimate, AfterDate: after}, nil
 }
 
 // EnqueueBackfill schedules the worker job that will page a run. It runs
@@ -278,6 +297,9 @@ func (r *Registry) openConnectionBackfillTx(ctx context.Context, tx pgx.Tx, conn
 	if err := lockConnectionTx(ctx, tx, connID); err != nil {
 		return run, err
 	}
+	if err := cancelLiveRecoveryTx(ctx, tx, connID); err != nil {
+		return run, err
+	}
 	// Only the current account binding's history bounds this import.
 	widest, err := widestWindowTx(ctx, tx, connID)
 	if err != nil {
@@ -356,7 +378,7 @@ func latestBackfill(ctx context.Context, tx pgx.Tx, connID ids.UUID) (*BackfillR
 		       b.started_at, b.completed_at, b.updated_at, b.last_error_class,
 		       `+resumableRunPredicate+`, b.window_restarts, b.consecutive_failures
 		FROM capture_backfill b JOIN capture_connection c ON c.id = b.connection_id
-		WHERE b.connection_id = $1
+		WHERE b.connection_id = $1 AND b.`+chosenWindowRun+`
 		ORDER BY b.created_at DESC LIMIT 1`, connID)
 	var b BackfillRun
 	err := row.Scan(&b.ID, &b.ConnectionID, &b.WindowMonths, &b.AfterDate, &b.Status, &b.Cursor, &b.Estimate, &b.EstimateIsFloor,
@@ -382,7 +404,7 @@ func (r *Registry) CancelBackfill(ctx context.Context, mailbox Mailbox, userID i
 		}
 		tag, err := tx.Exec(ctx, `
 			UPDATE capture_backfill SET status = 'cancelled', completed_at = now()`+clearBackfillAdmission+resetInflightProgress+`
-			WHERE connection_id = $1 AND status IN ('queued','running')`, connID)
+			WHERE connection_id = $1 AND status IN ('queued','running') AND `+chosenWindowRun, connID)
 		if err != nil {
 			return err
 		}

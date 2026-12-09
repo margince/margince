@@ -32,14 +32,27 @@ const backfillPageSize = 100
 // current page size, so lowering the size never strands a run in flight.
 const MaxBackfillPageSize = 500
 
-var _ connector.Backfiller = (*Connector)(nil)
+var (
+	_ connector.Backfiller    = (*Connector)(nil)
+	_ connector.GapBackfiller = (*Connector)(nil)
+)
 
-// afterQuery renders Gmail's after: operator. Gmail treats the date in the
-// mailbox's own timezone and the operator is inclusive-day; the window
-// boundary is a product parameter measured in months, so day-grain slack is
-// noise.
+// afterQuery renders Gmail's after: operator in epoch seconds. A date would be
+// read in the mailbox's timezone. A window that starts later than its
+// after_date leaves out mail the settle counts as read.
 func afterQuery(after time.Time) string {
-	return "after:" + after.Format("2006/01/02")
+	return fmt.Sprintf("after:%d", after.Unix())
+}
+
+// gapQuery bounds a listing to a span in whole seconds, widened outward so the
+// span's fractional edges are inside it. Gmail reads epoch seconds as instants,
+// where a date would shift by the mailbox's timezone.
+func gapQuery(after, before time.Time) string {
+	end := before.Truncate(time.Second)
+	if end.Before(before) {
+		end = end.Add(time.Second)
+	}
+	return fmt.Sprintf("after:%d before:%d", after.Unix(), end.Unix())
 }
 
 // EstimateBackfill asks the provider how many messages the window holds, and
@@ -60,28 +73,41 @@ func (c *Connector) EstimateBackfill(ctx context.Context, auth connector.Auth, a
 
 // BackfillPage pulls one page of the window, oldest-boundary inclusive,
 // through the same capture path as incremental sync.
-//
-// It walks the page in two passes, each fetching a few messages at once
-// (backfillpool.go) and settling them one at a time in the page's own order.
-// The first reads only headers and asks the Sink whether the message would be
-// kept out anyway (colleague mail, an exclusion); the second downloads in full
-// only what may be kept, and captures it.
 func (c *Connector) BackfillPage(ctx context.Context, auth connector.Auth, after time.Time, pageToken string, sink connector.Sink) (connector.BackfillPageResult, error) {
+	return c.queryPage(ctx, auth, afterQuery(after), pageToken, sink)
+}
+
+// BackfillGapPage pulls one page of the mail received from after up to before,
+// through the same walk as BackfillPage.
+func (c *Connector) BackfillGapPage(
+	ctx context.Context, auth connector.Auth, after, before time.Time, pageToken string, sink connector.Sink,
+) (connector.BackfillPageResult, error) {
+	return c.queryPage(ctx, auth, gapQuery(after, before), pageToken, sink)
+}
+
+func (c *Connector) queryPage(
+	ctx context.Context, auth connector.Auth, query, pageToken string, sink connector.Sink,
+) (connector.BackfillPageResult, error) {
 	var st authState
 	if err := json.Unmarshal(auth, &st); err != nil {
 		return connector.BackfillPageResult{}, fmt.Errorf("gmail: malformed auth state: %w", err)
 	}
 	return authorized(ctx, c, st, func(ctx context.Context, access string) (connector.BackfillPageResult, error) {
-		return c.backfillPageWith(ctx, access, st.Owner, after, pageToken, sink)
+		return c.backfillPageWith(ctx, access, st.Owner, query, pageToken, sink)
 	})
 }
 
-// backfillPageWith is one BackfillPage under one access token.
+// backfillPageWith is one page of the query's listing under one access token.
+//
+// It walks the page in two passes, fetching a few messages at once and settling
+// them in the page's order (backfillpool.go). The first reads headers only, and
+// asks the Sink whether it would keep the message out anyway. The second
+// downloads and captures only what may be kept.
 func (c *Connector) backfillPageWith(
-	ctx context.Context, access, owner string, after time.Time, pageToken string, sink connector.Sink,
+	ctx context.Context, access, owner, query, pageToken string, sink connector.Sink,
 ) (connector.BackfillPageResult, error) {
 	gate := &rateGate{}
-	page, err := c.listHistoryPage(ctx, access, afterQuery(after), pageToken, gate)
+	page, err := c.listHistoryPage(ctx, access, query, pageToken, gate)
 	if err != nil {
 		return connector.BackfillPageResult{}, err
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/channelcredentialreap"
 	"github.com/margince/margince/backend/internal/compose/chatclarify"
 	"github.com/margince/margince/backend/internal/compose/tracesweep"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -83,4 +84,24 @@ type chatClarificationSweepWorker struct{ sweep chatclarify.Sweep }
 // sends messages, so it runs only while a company is live.
 func (w *chatClarificationSweepWorker) Work(ctx context.Context, _ *river.Job[ChatClarificationSweepArgs]) error {
 	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.sweep.Pool, w.sweep.Workspace))
+}
+
+// ChannelCredentialReapArgs schedules one pass over the archived chat
+// connections whose sealed credentials no delete has destroyed.
+type ChannelCredentialReapArgs struct{}
+
+// Kind is the stable job identifier River persists in river_job.
+func (ChannelCredentialReapArgs) Kind() string { return "channel_credential_reap" }
+
+// FleetWide marks this as answering for the whole installation (jobs.FleetWide).
+func (ChannelCredentialReapArgs) FleetWide() {
+	// Intentionally empty: jobs.FleetWide is a marker interface.
+}
+
+type channelCredentialReapWorker struct{ pass channelcredentialreap.Pass }
+
+// Work retries the credential deletes that disconnects could not finish. It
+// runs only while a company is live, since the vault scopes each ref to it.
+func (w *channelCredentialReapWorker) Work(ctx context.Context, _ *river.Job[ChannelCredentialReapArgs]) error {
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pass.Pool, w.pass.Workspace))
 }

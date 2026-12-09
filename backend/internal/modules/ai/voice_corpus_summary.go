@@ -185,6 +185,9 @@ func latestVoiceBuild(ctx context.Context, tx pgx.Tx, profileID ids.UUID) (*Voic
 // hold it could commit a source after a build had read that hash, and the build
 // would then publish a profile built from a corpus that no longer exists.
 func lockProfileForCorpusWrite(ctx context.Context, tx pgx.Tx, profileID ids.UUID) error {
+	if err := auth.RefuseArchived(ctx, tx, "voice_profile", profileID); err != nil {
+		return err
+	}
 	_, err := storekit.LockRow(ctx, tx, "voice_profile", profileID, storekit.LiveOnly)
 	return err
 }

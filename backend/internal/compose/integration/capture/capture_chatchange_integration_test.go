@@ -121,6 +121,7 @@ func wantOutcome(t *testing.T, step string, got, want connector.ChatChangeOutcom
 }
 
 func TestAnEditEndsAtTheNewestTextWhateverOrderTheReportsArriveIn(t *testing.T) {
+	t.Parallel()
 	c := newChatChangeEnv(t)
 	id := c.file(t, "7", "first text")
 	auditsBefore, eventsBefore := c.trail(t, id)
@@ -157,6 +158,7 @@ func TestAnEditEndsAtTheNewestTextWhateverOrderTheReportsArriveIn(t *testing.T) 
 }
 
 func TestAnEditThatArrivesBeforeTheOriginalFilesTheNewestText(t *testing.T) {
+	t.Parallel()
 	c := newChatChangeEnv(t)
 	edit := chatEdit("8", "edited text", 10)
 	restated := chatOriginal("8", "edited text")
@@ -177,6 +179,7 @@ func TestAnEditThatArrivesBeforeTheOriginalFilesTheNewestText(t *testing.T) {
 }
 
 func TestAnEditThatCannotRestateTheMessageWaitsForTheOriginal(t *testing.T) {
+	t.Parallel()
 	c := newChatChangeEnv(t)
 	edit := chatEdit("9", "edited text", 10)
 
@@ -193,6 +196,7 @@ func TestAnEditThatCannotRestateTheMessageWaitsForTheOriginal(t *testing.T) {
 }
 
 func TestADeletionBeforeTheOriginalRefusesALateOriginal(t *testing.T) {
+	t.Parallel()
 	c := newChatChangeEnv(t)
 
 	wantOutcome(t, "deletion before the original", c.change(t, chatDeletion("10")), connector.ChatChangeTombstoned)
@@ -217,6 +221,7 @@ func TestADeletionBeforeTheOriginalRefusesALateOriginal(t *testing.T) {
 }
 
 func TestADeletionAfterTheOriginalDestroysAMembersOwnCopy(t *testing.T) {
+	t.Parallel()
 	c := newChatChangeEnv(t)
 	id := c.file(t, "11", "private words")
 
@@ -250,6 +255,7 @@ func TestADeletionAfterTheOriginalDestroysAMembersOwnCopy(t *testing.T) {
 }
 
 func TestADeletionOnACompanyAccountRemovesNothing(t *testing.T) {
+	t.Parallel()
 	e := newCaptureEnv(t).e
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
 	binding := connector.ChatBinding{
@@ -277,6 +283,7 @@ func TestADeletionOnACompanyAccountRemovesNothing(t *testing.T) {
 }
 
 func TestADeliveryStatusNeverTouchesTheConversation(t *testing.T) {
+	t.Parallel()
 	c := newChatChangeEnv(t)
 	id := c.file(t, "13", "sent text")
 	audits, events := c.trail(t, id)
@@ -304,6 +311,7 @@ func TestADeliveryStatusNeverTouchesTheConversation(t *testing.T) {
 }
 
 func TestAChangeNeedsTheBindingChecksFilingNeeds(t *testing.T) {
+	t.Parallel()
 	c := newChatChangeEnv(t)
 	c.file(t, "14", "text")
 	bad := c.binding
@@ -348,6 +356,7 @@ func wsScalar(t *testing.T, e *integration.SearchEnv, query string, args ...any)
 // edit in from inside the purge, after the deletion was admitted and before it
 // is carried out.
 func TestAnEditThatArrivesDuringADeletionDoesNotRestoreTheText(t *testing.T) {
+	t.Parallel()
 	c := newChatChangeEnv(t)
 	id := c.file(t, "15", "private words")
 	purger := compose.NewCapturePurger(c.e.Pool, compose.NewRetentionServiceFor(compose.InstallationDB(c.e.Pool), nil, slog.Default()))
@@ -369,6 +378,7 @@ func TestAnEditThatArrivesDuringADeletionDoesNotRestoreTheText(t *testing.T) {
 }
 
 func TestARestatementMustNameTheMessageTheChangeNames(t *testing.T) {
+	t.Parallel()
 	c := newChatChangeEnv(t)
 	other := chatOriginal("17", "someone else's message")
 	edit := chatEdit("16", "edited", 5)
@@ -407,6 +417,7 @@ func (c chatChangeEnv) rawHolding(t *testing.T, text string) int {
 }
 
 func TestEveryRawRowThatContributesToAMessageIsLinkedToItOrDeleted(t *testing.T) {
+	t.Parallel()
 	c := newChatChangeEnv(t)
 	original := chatOriginal("18", "first words")
 	original.StoredOriginal = c.seedRaw(t, "18", "first words")
@@ -446,6 +457,7 @@ func TestEveryRawRowThatContributesToAMessageIsLinkedToItOrDeleted(t *testing.T)
 }
 
 func TestTwoEditsStampedWithOneSecondEndAtTheLaterReport(t *testing.T) {
+	t.Parallel()
 	for name, order := range map[string][]int64{"earlier report first": {5, 6}, "later report first": {6, 5}} {
 		t.Run(name, func(t *testing.T) {
 			c := newChatChangeEnv(t)

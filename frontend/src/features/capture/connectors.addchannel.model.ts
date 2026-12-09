@@ -16,33 +16,77 @@ export const CUSTOMER_CHANNELS = [
 ] as const;
 export type CustomerChannel = (typeof CUSTOMER_CHANNELS)[number];
 
+/** A step as the page address names it. */
+export type StepId =
+  | "token"
+  | "checks"
+  | "owner"
+  | "approve"
+  | "app"
+  | "connect"
+  | "webhook"
+  | "message";
+
+export const STEP_TITLES: Readonly<Record<StepId, MessageKey>> = {
+  token: "addChannel.step.token",
+  checks: "addChannel.step.checks",
+  owner: "addChannel.step.ownerLinks",
+  approve: "addChannel.step.approve",
+  app: "addChannel.step.zaloApp",
+  connect: "addChannel.step.connect",
+  webhook: "addChannel.step.webhook",
+  message: "addChannel.step.firstMessage",
+};
+
 /** The steps of each channel, in the order its setup works. */
 export const CHANNEL_STEPS: Readonly<
-  Record<CustomerChannel, readonly MessageKey[]>
+  Record<CustomerChannel, readonly StepId[]>
 > = {
-  bot: [
-    "addChannel.step.token",
-    "addChannel.step.checks",
-    "addChannel.step.firstMessage",
-  ],
-  account: [
-    "addChannel.step.checks",
-    "addChannel.step.ownerLinks",
-    "addChannel.step.approve",
-    "addChannel.step.firstMessage",
-  ],
-  whatsapp: [
-    "addChannel.step.connect",
-    "addChannel.step.webhook",
-    "addChannel.step.firstMessage",
-  ],
-  zalo: [
-    "addChannel.step.zaloApp",
-    "addChannel.step.webhook",
-    "addChannel.step.connect",
-    "addChannel.step.firstMessage",
-  ],
+  bot: ["token", "checks", "message"],
+  account: ["checks", "owner", "approve", "message"],
+  whatsapp: ["connect", "webhook", "message"],
+  zalo: ["app", "webhook", "connect", "message"],
 };
+
+/** The step that makes or picks the account the later steps work on. A later
+ *  step whose account is missing or gone goes back to it. */
+export const ACCOUNT_STEP: Readonly<Record<CustomerChannel, StepId>> = {
+  bot: "token",
+  account: "owner",
+  whatsapp: "connect",
+  zalo: "connect",
+};
+
+/** Whether `step` comes after the step that names the account. */
+export function needsAccount(channel: CustomerChannel, step: StepId): boolean {
+  const steps = CHANNEL_STEPS[channel];
+  return steps.indexOf(step) > steps.indexOf(ACCOUNT_STEP[channel]);
+}
+
+/** How a business account was connected: `meta` is Embedded Signup. */
+export type ConnectedVia = "meta";
+
+/** Steps an account connected `via` has no need of. Meta checks a signup
+ *  number's callback before it subscribes it, so no webhook is pasted. */
+export function skippedSteps(
+  channel: CustomerChannel,
+  via: ConnectedVia | undefined,
+): readonly StepId[] {
+  return channel === "whatsapp" && via === "meta" ? ["webhook"] : [];
+}
+
+/** The first step after `channel`'s account step that the account still needs. */
+export function stepAfterConnect(
+  channel: CustomerChannel,
+  via: ConnectedVia | undefined,
+): StepId {
+  const steps = CHANNEL_STEPS[channel];
+  const skipped = skippedSteps(channel, via);
+  const after = steps
+    .slice(steps.indexOf(ACCOUNT_STEP[channel]) + 1)
+    .find((step) => !skipped.includes(step));
+  return after ?? "message";
+}
 
 /** Where the first message stands. `starting` is before the listening has
  *  read what came earlier, so no test message is asked for yet. */
@@ -79,6 +123,56 @@ export function accountArrival(
   }
   if (account.lastErrorClass) return { state: "failed", at: received };
   return { state: "received", at: received };
+}
+
+/** Where the reply from the provider's own app stands, asked for once the
+ *  test message is filed. `arrived` is a newer delivery that is no filed
+ *  reply yet: maybe the reply on its way, maybe another message. `failed` says
+ *  the account could not file its newest delivery. `late` has waited past
+ *  `ECHO_WAIT_MS` with nothing new, and still listens. */
+export type ReplyEcho =
+  | Readonly<{ state: "listening" }>
+  | Readonly<{ state: "late" }>
+  | Readonly<{ state: "filed"; at: string }>
+  | Readonly<{ state: "arrived"; at: string; failed: boolean }>;
+
+/** Typing the reply takes the admin a minute or two, and the provider and
+ *  the filing take seconds. Past this, the step says why none came. */
+export const ECHO_WAIT_MS = 3 * 60_000;
+
+type EchoTimes = AccountTimes & Readonly<{ lastEchoAt?: string | null }>;
+
+const later = (time: string, than: string) =>
+  Date.parse(time) > Date.parse(than);
+
+/**
+ * The account's app reply since `since`, the receipt of the filed test
+ * message. The echo time is the provider's send time. The reply is typed
+ * after the test message shows in the app, so it is later by more than any
+ * gap between the clocks. Only `waitedMs`, measured on the browser's
+ * own clock from when the line showed, ends the wait.
+ */
+export function replyEcho(
+  account: EchoTimes | undefined,
+  since: string,
+  waitedMs: number,
+): ReplyEcho {
+  const echo = account?.lastEchoAt;
+  if (echo && later(echo, since)) return { state: "filed", at: echo };
+  const received = account?.lastReceivedAt;
+  const processed = account?.lastProcessedAt;
+  if (
+    received &&
+    later(received, since) &&
+    !(processed && Date.parse(processed) >= Date.parse(received))
+  ) {
+    return {
+      state: "arrived",
+      at: received,
+      failed: Boolean(account.lastErrorClass),
+    };
+  }
+  return waitedMs >= ECHO_WAIT_MS ? { state: "late" } : { state: "listening" };
 }
 
 /**

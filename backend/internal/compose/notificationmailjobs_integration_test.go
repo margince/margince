@@ -21,22 +21,30 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 
+	"github.com/margince/margince/backend/internal/compose/bookingnotice"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/webforms"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/mailer"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // noticeMailOrigin is the installation's own public origin, as an operator
@@ -134,6 +142,7 @@ func (e *noticeMailEnv) seatAddress(t *testing.T) string {
 // of those may reach it: a colleague told twice that the same decision is
 // waiting learns to read neither message.
 func TestAnApprovalWaitingOnAnEmailSeatIsMailedOnce(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	notice := e.pendingNotice(t)
 
@@ -170,6 +179,7 @@ func TestAnApprovalWaitingOnAnEmailSeatIsMailedOnce(t *testing.T) {
 // An installation that has not been told its own origin mails the message
 // WITHOUT the closing line, rather than a link built on an empty base.
 func TestWithNoPublicOriginTheNotificationMailCarriesNoLink(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	e.worker.mail.PublicBaseURL = ""
 	notice := e.pendingNotice(t)
@@ -193,6 +203,7 @@ func TestWithNoPublicOriginTheNotificationMailCarriesNoLink(t *testing.T) {
 // Worklist like every other notice — which is why the branch says so at Warn
 // and api/jobs.yaml waives it by name.
 func TestAWorkerWithNoRelaySpendsNoClaim(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	notice := e.pendingNotice(t)
 	e.worker.mail = NotificationMailConfig{}
@@ -218,6 +229,7 @@ func TestAWorkerWithNoRelaySpendsNoClaim(t *testing.T) {
 // colleague may have opened the card. The attempt stays UNSPENT, because
 // nothing was attempted.
 func TestANoticeAlreadyReadInAppIsNotMailed(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	notice := e.pendingNotice(t)
 
@@ -242,6 +254,7 @@ func TestANoticeAlreadyReadInAppIsNotMailed(t *testing.T) {
 // archived_at alone would mail a departed colleague. Nothing is recorded as a
 // cause either: the product did not fail to send, it correctly declined to.
 func TestADeactivatedSeatIsNotMailedTheirNotice(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	notice := e.pendingNotice(t)
 	e.e.WsExec(t, `UPDATE app_user SET status = 'deactivated' WHERE id = $1`, e.e.AdminUser)
@@ -261,6 +274,7 @@ func TestADeactivatedSeatIsNotMailedTheirNotice(t *testing.T) {
 // from a delivered one. The cause is written onto the row, and the cancelled
 // job is what job health counts.
 func TestARefusedNotificationMailSpendsTheClaimAndRecordsWhy(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	e.relay.fail = errors.New("relay refused the recipient")
 	notice := e.pendingNotice(t)
@@ -290,6 +304,7 @@ func TestARefusedNotificationMailSpendsTheClaimAndRecordsWhy(t *testing.T) {
 // preference changed" in the place an operator reads to find out why a message
 // they expected never arrived.
 func TestAPreferenceChangedBeforeTheSendIsASkipAndNotAFailure(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	notice := e.pendingNotice(t)
 
@@ -317,6 +332,7 @@ func TestAPreferenceChangedBeforeTheSendIsASkipAndNotAFailure(t *testing.T) {
 // "From:" line in a message a colleague reads as the product's is the whole
 // reason every interpolated value goes through OneLine.
 func TestAnApprovalNoticeWithoutADecisionCannotInventAnEmail(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	// The approval class, on its standing default, because it is the only class
 	// with a sending leg — the others are refused the word and so could never
@@ -343,6 +359,7 @@ func TestAnApprovalNoticeWithoutADecisionCannotInventAnEmail(t *testing.T) {
 }
 
 func TestOnlyAnEmailSeatsNoticeStagesAMailJob(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	e.grantRole(t, e.e.AdminUser)
 
@@ -385,6 +402,7 @@ func TestOnlyAnEmailSeatsNoticeStagesAMailJob(t *testing.T) {
 }
 
 func TestASeatReadingTheirQueueOnScreenStagesNoMailJob(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	e.grantRole(t, e.e.AdminUser)
 	seatCtx := e.e.As(e.e.AdminUser, nil, integration.AdminPerms)
@@ -405,17 +423,13 @@ func TestASeatReadingTheirQueueOnScreenStagesNoMailJob(t *testing.T) {
 }
 
 func TestAnApprovalReadFailureIsRecordedAfterTheNoticeClaim(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	notice := e.pendingNotice(t)
 	owner := integration.OwnerConn(t)
 	if _, err := owner.Exec(context.Background(), `ALTER TABLE approval RENAME TO unavailable_approval`); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		if _, err := owner.Exec(context.Background(), `ALTER TABLE unavailable_approval RENAME TO approval`); err != nil {
-			t.Errorf("restoring the approval table: %v", err)
-		}
-	})
 	e.work(t, notice)
 	stamp, cause := e.emailState(t, notice)
 	if stamp == nil || cause == nil || e.relay.count() != 0 {
@@ -424,6 +438,7 @@ func TestAnApprovalReadFailureIsRecordedAfterTheNoticeClaim(t *testing.T) {
 }
 
 func TestAWithdrawnApprovalIsNotMailedAsAPendingDecision(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	notice := e.pendingNotice(t)
 	if _, err := integration.OwnerConn(t).Exec(context.Background(), `UPDATE approval SET status='rejected',decided_at=now(),decided_by=$1 WHERE id=(SELECT split_part(dedupe_key,':',2)::uuid FROM notice WHERE id=$2)`, e.e.AdminUser, notice); err != nil {
@@ -439,6 +454,7 @@ func TestAWithdrawnApprovalIsNotMailedAsAPendingDecision(t *testing.T) {
 // sends it once. A relay down for a few minutes then costs a delay, not the
 // mail.
 func TestAMailTheRelayNeverTookIsSentOnTheNextRung(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	e.relay.fail = &mailer.NotTakenError{Err: errors.New("relay unreachable")}
 	notice := e.pendingNotice(t)
@@ -468,6 +484,7 @@ func TestAMailTheRelayNeverTookIsSentOnTheNextRung(t *testing.T) {
 // On the last rung an untaken mail is final: the cause is on the row and the
 // cancelled job is counted dead.
 func TestTheLastRungOfAnUntakenMailRecordsWhyAndCountsAsDead(t *testing.T) {
+	t.Parallel()
 	e := setupNoticeMail(t)
 	e.relay.fail = &mailer.NotTakenError{Err: errors.New("relay unreachable")}
 	notice := e.pendingNotice(t)
@@ -483,6 +500,7 @@ func TestTheLastRungOfAnUntakenMailRecordsWhyAndCountsAsDead(t *testing.T) {
 }
 
 func TestAWebsiteNoticeMailsItsCurrentOwnerOnceAndSkipsChangedAccess(t *testing.T) {
+	t.Parallel()
 	for _, change := range []string{"none", "owner", "note access", "preference", "inactive"} {
 		t.Run(change, func(t *testing.T) {
 			e := setupNoticeMail(t)
@@ -537,6 +555,46 @@ func TestAWebsiteNoticeMailsItsCurrentOwnerOnceAndSkipsChangedAccess(t *testing.
 				if strings.Contains(body, "Please review this request") {
 					t.Fatal("website notice used approval copy")
 				}
+			}
+		})
+	}
+}
+
+func TestAGuestBookingNoticeMailsTheHostOnlyWhileTheGuestStaysOpen(t *testing.T) {
+	t.Parallel()
+	for _, archived := range []bool{false, true} {
+		t.Run(fmt.Sprintf("archived=%v", archived), func(t *testing.T) {
+			e := setupNoticeMail(t)
+			e.e.WsExec(t, `INSERT INTO role(key,name,permissions) VALUES('booking-host','Booking host','{"objects":{"contact":{"read":true}},"row_scope":"all"}')`)
+			e.e.WsExec(t, `INSERT INTO role_assignment(role_id,user_id) SELECT id,$1 FROM role WHERE key='booking-host'`, e.e.AdminUser)
+			guest := e.e.SeedContact(t, "Ada Lovelace", &e.e.AdminUser)
+			change := activities.GuestBookingChange{
+				Meeting: ids.NewV7(), Change: activities.GuestBooked, Version: 1, Host: ids.From[ids.UserKind](e.e.AdminUser),
+				Start: clocktest.Now(t).Add(48 * time.Hour), Subject: "Intro call",
+				Guest: connector.CalendarAttendee{Address: "ada@example.test", Basis: connector.AttendeeContact, ID: guest, Name: "Ada Lovelace"},
+			}
+			ctx := principal.WithCorrelationID(principal.WithActor(t.Context(), principal.Principal{
+				Type: principal.PrincipalSystem, ID: "system:booking-page",
+			}), ids.NewV7())
+			writer := bookingnotice.Notice{StageMail: func(context.Context, pgx.Tx, ids.UUID) error { return nil }}
+			if err := database.WithTx(ctx, e.e.Pool, func(tx pgx.Tx) error { return writer.GuestBookingTx(ctx, tx, change) }); err != nil {
+				t.Fatal(err)
+			}
+			var notice ids.UUID
+			if err := integration.OwnerConn(t).QueryRow(t.Context(), `SELECT id FROM notice WHERE kind=$1`, notices.KindBookingMade).Scan(&notice); err != nil {
+				t.Fatal(err)
+			}
+			if archived {
+				if _, err := e.e.Contacts.ArchiveContact(e.e.Admin(), ids.From[ids.ContactKind](guest), nil); err != nil {
+					t.Fatal(err)
+				}
+			}
+			e.work(t, notice)
+			if got, want := e.relay.count(), map[bool]int{false: 1, true: 0}[archived]; got != want {
+				t.Fatalf("mailed %d times, want %d", got, want)
+			}
+			if !archived && !strings.Contains(e.relay.bodies[0], noticeMailOrigin+"/#/contacts/"+guest.String()) {
+				t.Fatalf("the mail does not open the guest: %s", e.relay.bodies[0])
 			}
 		})
 	}

@@ -132,6 +132,7 @@ func (w workWorld) writeNote(ctx context.Context, contact ids.UUID) error {
 }
 
 func TestAnOpenTaskGivenByAWriterLetsItsAssigneeChangeTheRecord(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	w.rep2Writable(t, "before the task", false)
@@ -165,6 +166,7 @@ func TestAnOpenTaskGivenByAWriterLetsItsAssigneeChangeTheRecord(t *testing.T) {
 }
 
 func TestATaskGivenByAReaderGrantsNothing(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	task := w.fileTask(t, e.Rep1, e.Rep3, w.contact)
@@ -180,6 +182,7 @@ func TestATaskGivenByAReaderGrantsNothing(t *testing.T) {
 }
 
 func TestATaskGivenByAMemberWhoseRoleCannotUpdateTheRecordTypeGrantsNothing(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	task := w.fileTask(t, e.Rep1, e.Rep3, w.contact)
@@ -191,6 +194,7 @@ func TestATaskGivenByAMemberWhoseRoleCannotUpdateTheRecordTypeGrantsNothing(t *t
 }
 
 func TestTheRightEndsWhenTheGiverLosesTheirOwn(t *testing.T) {
+	t.Parallel()
 	losses := map[string]func(w workWorld){
 		"the share is revoked": func(w workWorld) {
 			w.e.WsExec(t, `DELETE FROM record_grant WHERE record_id = $1 AND subject_id = $2`, w.contact, w.e.Rep3)
@@ -216,6 +220,7 @@ func TestTheRightEndsWhenTheGiverLosesTheirOwn(t *testing.T) {
 }
 
 func TestTheRightEndsWhenTheTaskIsDoneOrReassigned(t *testing.T) {
+	t.Parallel()
 	for name, end := range map[string]func(w workWorld, task ids.ActivityID){
 		"done": func(w workWorld, task ids.ActivityID) {
 			w.patchTask(t, w.e.Rep2, task, activities.UpdateActivityInput{IsDone: new(true)})
@@ -243,6 +248,7 @@ func TestTheRightEndsWhenTheTaskIsDoneOrReassigned(t *testing.T) {
 }
 
 func TestAReviveTaskGrantsNothingUntilItIsHandedOverAgain(t *testing.T) {
+	t.Parallel()
 	for name, revive := range map[string]func(w workWorld, task ids.ActivityID){
 		"completed and reopened": func(w workWorld, task ids.ActivityID) {
 			w.patchTask(t, w.e.Rep2, task, activities.UpdateActivityInput{IsDone: new(true)})
@@ -271,6 +277,7 @@ func TestAReviveTaskGrantsNothingUntilItIsHandedOverAgain(t *testing.T) {
 }
 
 func TestOtherMembersAndOtherRecordsGainNothing(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	other := e.SeedContact(t, "Bo Elsewhere", &e.Rep1)
@@ -283,6 +290,7 @@ func TestOtherMembersAndOtherRecordsGainNothing(t *testing.T) {
 }
 
 func TestAnAssigneeCannotShareOrHandOverTheRecordThroughTheTask(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
@@ -295,6 +303,7 @@ func TestAnAssigneeCannotShareOrHandOverTheRecordThroughTheTask(t *testing.T) {
 }
 
 func TestEveryRecordOwnerIsToldOncePerRecordWhateverTheTaskAudience(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	second := e.SeedContact(t, "Bo Example", &e.Rep1)
@@ -353,6 +362,7 @@ var assigneePerms = principal.Permissions{
 }
 
 func TestATaskRightNeverChangesWhoOwnsTheRecordOrRetiresIt(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	b := integration.OnSeat(e.As(e.Rep2, nil, assigneePerms), principal.SeatFull)
@@ -423,6 +433,7 @@ func (w workWorld) taskedRecords(t *testing.T) map[string]ids.UUID {
 }
 
 func TestATaskRightEditsEveryRecordTypeButNeverClearsItsOwner(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	b := integration.OnSeat(e.As(e.Rep2, nil, assigneePerms), principal.SeatFull)
@@ -456,6 +467,7 @@ func TestATaskRightEditsEveryRecordTypeButNeverClearsItsOwner(t *testing.T) {
 }
 
 func TestATaskRightChangesAContactsAddresses(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
@@ -494,6 +506,7 @@ func TestATaskRightChangesAContactsAddresses(t *testing.T) {
 }
 
 func TestAHandOverOfThreeRecordsIsOneEvent(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	task := w.fileTask(t, e.Rep3, e.Rep3, w.contact)
@@ -515,6 +528,7 @@ func TestAHandOverOfThreeRecordsIsOneEvent(t *testing.T) {
 }
 
 func TestAnAgentOrALapsedGiverGrantsNothing(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	assignee := ids.From[ids.UserKind](e.Rep2)
@@ -529,6 +543,7 @@ func TestAnAgentOrALapsedGiverGrantsNothing(t *testing.T) {
 }
 
 func TestADeactivatedGiversStampsAreClearedByTheDatabase(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
@@ -546,6 +561,7 @@ func TestADeactivatedGiversStampsAreClearedByTheDatabase(t *testing.T) {
 }
 
 func TestAGiverMovedToAReadSeatLosesTheirStampsForGood(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
@@ -560,6 +576,7 @@ func TestAGiverMovedToAReadSeatLosesTheirStampsForGood(t *testing.T) {
 }
 
 func TestALinkMovedToAnotherRecordDropsItsGiverWhateverTheStatementSets(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
@@ -573,6 +590,7 @@ func TestALinkMovedToAnotherRecordDropsItsGiverWhateverTheStatementSets(t *testi
 }
 
 func TestAnAgentSeatOwningTheRecordIsNotTold(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	e.WsExec(t, `UPDATE app_user SET is_agent = true WHERE id = $1`, e.Rep1)
@@ -586,6 +604,7 @@ func TestAnAgentSeatOwningTheRecordIsNotTold(t *testing.T) {
 }
 
 func TestMoreGiversThanTheCapDenies(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
@@ -598,6 +617,7 @@ func TestMoreGiversThanTheCapDenies(t *testing.T) {
 }
 
 func TestAMergeCardAsksStandingAuthorityNotTheTask(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
@@ -613,6 +633,7 @@ func TestAMergeCardAsksStandingAuthorityNotTheTask(t *testing.T) {
 }
 
 func TestAnAssigneeReadsAnOwnerlessRecordTheTaskReaches(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	lead, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{FullName: new("Bo Example"), Source: "manual"})
@@ -640,6 +661,7 @@ func TestAnAssigneeReadsAnOwnerlessRecordTheTaskReaches(t *testing.T) {
 // A check that does not admit task work never reads the task givers. So it
 // costs no giver query, and no giver read can fail it.
 func TestAStandingCheckNeverAsksTheTaskGivers(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
@@ -672,6 +694,7 @@ func TestAStandingCheckNeverAsksTheTaskGivers(t *testing.T) {
 // A mask on write authority lifts where a task lets the assignee edit the deal,
 // on its figures as on the deal record itself.
 func TestAnAssigneeReadsTheFiguresOfADealTheTaskLetsThemEdit(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	pipeline, open, _ := integration.DealFixture(t, e)
@@ -708,6 +731,7 @@ var roomPerms = principal.Permissions{
 // A deal room write is not work on the deal's content, so an open task admits
 // none. The room its assignee reads offers neither an edit nor a preview.
 func TestATaskRightOffersNoDealRoomWriteOrPreview(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	e := w.e
 	pipeline, open, _ := integration.DealFixture(t, e)

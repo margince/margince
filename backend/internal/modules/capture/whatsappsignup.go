@@ -95,12 +95,12 @@ func (s *ChannelStore) WhatsAppSignupNumbers(ctx context.Context, app whatsapp.S
 	return out, nil
 }
 
-// ConnectWhatsAppSignup connects a number the grant reaches. It seals the
-// token, the app's secret and, for a number not yet on the Cloud API, a new
-// registration PIN with the connection. Then it subscribes the app with
-// webhookURL as the account's callback address and registers the number with
-// the PIN. A failed step on Meta's side disconnects the number again, so a
-// retry starts from nothing.
+// ConnectWhatsAppSignup connects a number the grant reaches, with the token and
+// the app's secret sealed. Then it subscribes the app with webhookURL as the
+// account's callback address. A number not yet on the Cloud API is registered
+// with a new PIN that is used for that call only and kept nowhere. A failed
+// step on Meta's side disconnects the number again, so a retry starts from
+// nothing.
 func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.SignupApp, grant WhatsAppGrant, req WhatsAppSignupRequest, webhookURL string) (WhatsAppConnection, string, WhatsAppSetup, error) {
 	if err := s.readyToSubscribe(ctx, principal.ActionCreate); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
@@ -127,11 +127,14 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	if err := s.refuseBeforeMeta(ctx, connect); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
+	if err := s.refuseAccountReceivedElsewhere(ctx, caller, app, req.WABAID, webhookURL); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
 	pin, err := registrationPIN(grant, numbers[at])
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	conn, verifyToken, err := s.connectWhatsAppWithPIN(ctx, connect, pin)
+	conn, verifyToken, err := s.ConnectWhatsApp(ctx, connect)
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
@@ -140,6 +143,31 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
 	return conn, verifyToken, WhatsAppSetup{Number: numbers[at], SubscribedNow: true}, nil
+}
+
+// refuseAccountReceivedElsewhere refuses a signup for an account whose events
+// another address already receives. Meta keeps one override per account, so
+// a second installation's signup would take every number of the account from
+// the first. A subscription with no override sends the events to the shared
+// app's own callback, which may be another installation's.
+func (s *ChannelStore) refuseAccountReceivedElsewhere(ctx context.Context, caller whatsapp.Caller, app whatsapp.SignupApp, wabaID, webhookURL string) error {
+	current, subscribed, err := s.whatsappGraph.AccountCallback(ctx, caller, wabaID, app.ID)
+	if err == nil && subscribed && current == "" {
+		current, err = s.whatsappGraph.AppCallback(ctx, app)
+	}
+	if err != nil {
+		return setupFailure(err)
+	}
+	if receivedElsewhere(current, webhookURL) {
+		return &WhatsAppSetupError{Code: SetupAccountReceivedElsewhere}
+	}
+	return nil
+}
+
+// receivedElsewhere reports whether an account's events go to an address set
+// and not this installation's webhookURL.
+func receivedElsewhere(callback, webhookURL string) bool {
+	return callback != "" && callback != webhookURL
 }
 
 // undoWhatsAppSignup disconnects a number whose signup failed after it was
@@ -178,7 +206,7 @@ func (s *ChannelStore) finishWhatsAppSignup(ctx context.Context, caller whatsapp
 // registrationPIN makes the PIN a number is registered with, or none when
 // Margince does not register it. A Coexistence number stays in the WhatsApp
 // Business app. A number Meta lists on the Cloud API is registered already,
-// maybe with a PIN that a disconnect destroyed.
+// maybe with a PIN Margince never kept.
 func registrationPIN(grant WhatsAppGrant, number whatsapp.PhoneNumber) (string, error) {
 	if grant.Coexistence || number.PlatformType == cloudAPIPlatform {
 		return "", nil

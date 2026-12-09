@@ -51,6 +51,7 @@ func (f *channelFixture) checkOverHTTP(t *testing.T, id ids.UUID) (int, crmcontr
 }
 
 func TestTelegramSetupCheckReportsWhatTelegramSaysAndChangesNothing(t *testing.T) {
+	t.Parallel()
 	f := newChannelFixture(t, nil)
 	conn, _ := f.connectSetupBot(t)
 	f.setPollOffset(t, conn.ID, 4200)
@@ -83,6 +84,7 @@ func TestTelegramSetupCheckReportsWhatTelegramSaysAndChangesNothing(t *testing.T
 }
 
 func TestTelegramSetupCheckReportsARefusedTokenAsAFinding(t *testing.T) {
+	t.Parallel()
 	f := newChannelFixture(t, nil)
 	conn, token := f.connectSetupBot(t)
 	f.api.mu.Lock()
@@ -99,6 +101,7 @@ func TestTelegramSetupCheckReportsARefusedTokenAsAFinding(t *testing.T) {
 }
 
 func TestTelegramSetupCheckAnswers502WhenTelegramCannotBeReached(t *testing.T) {
+	t.Parallel()
 	f := newChannelFixture(t, nil)
 	conn, _ := f.connectSetupBot(t)
 	f.api.mu.Lock()
@@ -111,6 +114,7 @@ func TestTelegramSetupCheckAnswers502WhenTelegramCannotBeReached(t *testing.T) {
 }
 
 func TestTelegramSetupCheckOfAnUnknownConnectionIsNotFound(t *testing.T) {
+	t.Parallel()
 	f := newChannelFixture(t, nil)
 	f.connectSetupBot(t)
 
@@ -120,6 +124,7 @@ func TestTelegramSetupCheckOfAnUnknownConnectionIsNotFound(t *testing.T) {
 }
 
 func TestTelegramSetupCheckIsOnlyForATelegramBot(t *testing.T) {
+	t.Parallel()
 	f := newChannelFixture(t, nil)
 	f.withPushProvider()
 	f.handlers = capture.NewChannelHandlers(f.store)

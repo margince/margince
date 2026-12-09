@@ -373,9 +373,6 @@ func specsNamed(t *testing.T, names []string) []mcp.ToolSpec {
 // which is an installation's own arithmetic to do.
 func servedSurface(t *testing.T) *agents.Registry {
 	t.Helper()
-	if len(composedToolNames()) > 0 {
-		t.Fatal("servedSurface is the registry without extension tools; a test that composes some builds its own")
-	}
 	return servedRegistry()
 }
 

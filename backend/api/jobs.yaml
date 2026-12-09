@@ -516,6 +516,24 @@ kinds:
       claimed before the provider is called and a refused one is paced by its own
       attempt count, so a pass never repeats a question.
 
+  channel_credential_reap:
+    role: worker
+    fleet: true
+    go_type: ChannelCredentialReapArgs
+    queue: default
+    timeout: 10m
+    opts_owner: caller
+    cadence: 1h
+    registration: {when: [ChannelVault], absent: registers_nothing}
+    reason: >-
+      Hourly. A disconnect destroys the sealed credentials of a chat connection
+      after its archive commits, and a vault delete that fails leaves them
+      decryptable with only a log line to show it. This pass retries those
+      deletes, so the hour bounds how long a revoked credential outlives its
+      connection. Ten minutes covers one batch even when every delete in it
+      waits out its own cleanup deadline. An empty pass is one read of the
+      archived rows.
+
   captured_deal_refile:
     role: worker
     go_type: CapturedDealRefileArgs
@@ -2435,3 +2453,20 @@ kinds:
     reason: >-
       Calendar commands survive request disconnects and worker restarts. A bounded
       pass retries stable provider identities while reservations remain held.
+
+  meeting_delivery_wake:
+    role: worker
+    registration: {when: [GmailRegistry], absent: registers_nothing}
+    go_type: MeetingDeliveryWakeArgs
+    queue: default
+    timeout: 2m
+    opts_owner: caller
+    args:
+      InvitationID: id
+      Version: {scalar: true, reason: "The invitation version the write left. It keys the job's uniqueness, so each write wakes its own pass; the worker never reads it."}
+    reason: >-
+      A host or guest waits on the meeting page while a booking, move or
+      cancel reaches the calendar. This wakes one delivery pass as soon as the
+      write commits, instead of at the next meeting_delivery tick. It is only
+      an alarm: the pass claims whatever is due, and the periodic sweep stays
+      the safety net for a wake that is lost.

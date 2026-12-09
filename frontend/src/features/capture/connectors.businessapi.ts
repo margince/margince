@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import type { MessageKey } from "../../i18n/en";
@@ -21,7 +22,12 @@ export type BusinessAccount = Pick<
   | "lastErrorClass"
   | "refusedDeliveries"
   | "refusedSince"
-> & { name: string };
+  | "lastEchoAt"
+> &
+  Pick<
+    Partial<components["schemas"]["WhatsAppConnection"]>,
+    "webhookVerifiedAt"
+  > & { name: string };
 // The typed fields only; createBusinessAccount sets `verify` itself.
 export type BusinessDraft = Omit<
   components["schemas"]["CreateWhatsAppConnectionRequest"],
@@ -126,12 +132,28 @@ export function businessAccountsKey(provider: BusinessProvider) {
 }
 
 /** An installation's accounts of one provider. `webhookUrl` is Zalo's, which
- *  the list gives before any account is connected. */
+ *  the list gives before any account is connected, with when a check last
+ *  reached it, or that the moment could not be read. */
 export type BusinessAccountList = Readonly<{
   notConfigured: boolean;
   data: BusinessAccount[];
   webhookUrl?: string;
+  webhookReachedAt?: string | null;
+  webhookReachedUnread?: boolean;
 }>;
+
+/** One provider's accounts, under the key every reader of them shares.
+ *  `refetchInterval` is the caller's: a list on screen polls, a check does not. */
+export function useBusinessAccounts(
+  provider: BusinessProvider,
+  options: Readonly<{ enabled?: boolean; refetchInterval?: number }> = {},
+) {
+  return useQuery({
+    queryKey: businessAccountsKey(provider),
+    queryFn: () => listBusinessAccounts(provider),
+    ...options,
+  });
+}
 
 export async function listBusinessAccounts(
   provider: BusinessProvider,
@@ -152,7 +174,7 @@ export async function listBusinessAccounts(
 
 async function readBusinessAccounts(
   provider: BusinessProvider,
-): Promise<{ data: BusinessAccount[]; webhookUrl?: string }> {
+): Promise<Omit<BusinessAccountList, "notConfigured">> {
   if (provider === "whatsapp") {
     const list = unwrap(await api.GET("/channel-connections/whatsapp"));
     return {
@@ -163,6 +185,8 @@ async function readBusinessAccounts(
   return {
     data: list.data.map((row) => ({ ...row, name: row.displayName })),
     webhookUrl: list.webhookUrl,
+    webhookReachedAt: list.webhookReachedAt,
+    webhookReachedUnread: list.webhookReachedUnread,
   };
 }
 
@@ -200,6 +224,27 @@ export type CreatedBusinessAccount = Readonly<{
   officialAccount?: string;
 }>;
 
+/** The verify token of a connected number, which only an admin may read. */
+export async function revealWhatsAppVerifyToken(id: string): Promise<string> {
+  return unwrap(
+    await api.GET("/channel-connections/whatsapp/{id}/verification", {
+      params: { path: { id } },
+      cache: "no-store",
+    }),
+  ).verifyToken;
+}
+
+function createdWhatsApp(
+  created: components["schemas"]["WhatsAppConnectionCreated"],
+): CreatedBusinessAccount {
+  return {
+    id: created.connection.id,
+    verifyToken: created.verifyToken,
+    webhookUrl: created.connection.webhookUrl,
+    setup: created.setup,
+  };
+}
+
 export async function createBusinessAccount(
   provider: BusinessProvider,
   draft: BusinessDraft,
@@ -213,25 +258,21 @@ export async function createBusinessAccount(
       accessToken,
       appSecret,
     } = draft;
-    const created = unwrap(
-      await api.POST("/channel-connections/whatsapp", {
-        body: {
-          readerTeamId,
-          wabaId,
-          phoneNumberId,
-          displayPhoneNumber,
-          accessToken,
-          appSecret,
-          verify: true,
-        },
-      }),
+    return createdWhatsApp(
+      unwrap(
+        await api.POST("/channel-connections/whatsapp", {
+          body: {
+            readerTeamId,
+            wabaId,
+            phoneNumberId,
+            displayPhoneNumber,
+            accessToken,
+            appSecret,
+            verify: true,
+          },
+        }),
+      ),
     );
-    return {
-      id: created.connection.id,
-      verifyToken: created.verifyToken,
-      webhookUrl: created.connection.webhookUrl,
-      setup: created.setup,
-    };
   }
   const {
     readerTeamId,
@@ -286,7 +327,7 @@ export async function changeBusinessVisibility(
   mail_visibility: "held" | "shared",
   readerTeamId?: string,
 ) {
-  unwrap(
+  return unwrap(
     await api.PATCH(
       provider === "whatsapp"
         ? "/channel-connections/whatsapp/{id}/visibility"
@@ -349,14 +390,18 @@ export async function listWhatsAppSignupNumbers(): Promise<
   ).data;
 }
 
+/** Connects the number picked after Meta's login, answered as any connect
+ *  is, so the steps go on with the new account. */
 export async function completeWhatsAppSignup(picked: {
   wabaId: string;
   phoneNumberId: string;
   readerTeamId: string;
-}): Promise<WhatsAppSetup | undefined> {
-  return unwrap(
-    await api.POST("/channel-connections/whatsapp/signup/connect", {
-      body: picked,
-    }),
-  ).setup;
+}): Promise<CreatedBusinessAccount> {
+  return createdWhatsApp(
+    unwrap(
+      await api.POST("/channel-connections/whatsapp/signup/connect", {
+        body: picked,
+      }),
+    ),
+  );
 }

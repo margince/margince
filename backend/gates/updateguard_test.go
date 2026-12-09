@@ -85,7 +85,6 @@ var unguardedByIDUpdates = gatekit.Waive(map[string]string{
 	"internal/modules/contacts:writeClaimStatus":            "every caller holds the claim's row lock and has read its status under it, so no other writer can move the row between the read and this write",
 	"internal/modules/capture:upsertConnection":             "priorGrantTx holds the connection FOR UPDATE in the same transaction before the grant writes it",
 	"internal/modules/chatlinks:SetCard":                    "the card columns are sync state the chat_link version trigger leaves out, and the one writer is the link's flush, which River runs once per link at a time",
-	"internal/modules/capture:RecordChannelPoll":            "last_polled_at and last_update_at are poll sync state the channel_connection version trigger leaves out, as it does poll_offset, so no edit's version check compares them; each poll stamps now(), and the session lease runs one poll per connection at a time",
 	"internal/modules/capture:storeDeferredOriginalTx":      "names the original of an activity this same transaction inserted; no other writer can hold the row yet",
 	"internal/modules/activities:copyMeetingReadersTx":      "copies a meeting's audience onto its transcript, a derived value nobody edits by hand; every caller holds the transcript's row lock, and a new transcript is not yet visible to any other writer",
 	"internal/modules/consent:assessNoticeSourceTx":         "lockNoticeCase holds this privacy_notice_case FOR UPDATE before the assessment reads or writes it",
@@ -98,7 +97,6 @@ var unguardedByIDUpdates = gatekit.Waive(map[string]string{
 	"internal/modules/privacy:clearActivityContent":         "terminal erasure empties the activity regardless of concurrent content changes; preserving a competing value would retain the erased content",
 	"internal/modules/assurance:recordReadThrough": "the pass sets one column on the run row it inserted in the same transaction, " +
 		"under the assurance pass lock, so no other writer can hold that row",
-	"internal/modules/contacts:DisqualifyLead":                 "readDisqualifiableLead locks this live lead with storekit.LockRow and checks its optional version pin before the update, in the same leadWrite transaction; the preview shares that reader",
 	"internal/modules/privacy:EraseUntoldLeadTx":               "terminal absolute write: empties the accepted proposal of a website lead whose notice failed, regardless of concurrent state, as the Art. 17 eraser empties a decided approval",
 	"internal/modules/collections:archiveSavedViewTx":          "absolute idempotent archive transition; the RETURNING + archived_at IS NULL predicate makes a lost race read as already archived",
 	"internal/modules/contacts:absorbCompanyReferences":        "runs under the merge pair lock (storekit.LockPair on both company rows) taken by MergeCompany",
@@ -208,7 +206,6 @@ var unguardedByIDUpdates = gatekit.Waive(map[string]string{
 	// now carry the version the approval was granted against and are no longer
 	// waived here. The entries that remain are types no approval ever pins.
 
-	"internal/modules/automation:archiveRule":    "absolute idempotent archive transition; concurrent archives converge, the visibility pre-read only feeds the audit before-image",
 	"internal/modules/approvals:recordEffectRan": "absolute transition after the work ran: the single-use redemption already admitted exactly one run, and the mark must land whatever the row looks like now",
 
 	// Writes that run UNDER a lock taken by their caller (or a lock the

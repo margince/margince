@@ -12,7 +12,6 @@ package gates
 
 import (
 	"go/ast"
-	"go/parser"
 	"go/token"
 	"maps"
 	"slices"
@@ -156,11 +155,11 @@ func buildConfigCensus(t *testing.T) configCensus {
 	t.Helper()
 	var census configCensus
 	fset := gatekit.SourceFileSet()
-	walkHandWrittenGoFiles(t, ".", func(path, text string) {
+	walkHandWrittenGoFiles(t, ".", func(path, _ string) {
 		if strings.HasSuffix(path, "_test.go") || strings.HasPrefix(path, "internal/contracts/") {
 			return
 		}
-		file, err := parser.ParseFile(fset, path, text, parser.SkipObjectResolution)
+		file, err := gatekit.ParseFile(path, 0)
 		if err != nil {
 			t.Fatalf("parsing %s: %v", path, err)
 		}

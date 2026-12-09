@@ -49,6 +49,7 @@ func setupRelationships(t *testing.T) *relEnv {
 }
 
 func TestRelationshipLifecycle(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 
 	var first struct {
@@ -138,6 +139,7 @@ func TestRelationshipLifecycle(t *testing.T) {
 // Under a tier floor, automatic work with no passport stages the archive for
 // its colleague instead: TestAFlooredEdgeArchiveFromAutomaticWorkWaitsForTheColleague below.
 func TestAnAgentArchivesAnEdgeOnItsOwnPassport(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 
 	var edge struct {
@@ -185,6 +187,7 @@ func TestAnAgentArchivesAnEdgeOnItsOwnPassport(t *testing.T) {
 // floor asks for, for the colleague it acts for. The edge stays live until that
 // colleague answers.
 func TestAFlooredEdgeArchiveFromAutomaticWorkWaitsForTheColleague(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 
 	var edge struct {
@@ -251,6 +254,7 @@ func flooredArchiveInvoker(t *testing.T, e *apptest.AppEnv, agentToken string) f
 }
 
 func TestPartnerPromotionLifecycle(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 
 	if status := e.Call(t, "GET", "/v1/companies/"+e.companyID+"/partner", nil, nil, nil); status != http.StatusNotFound {
@@ -292,6 +296,7 @@ func TestPartnerPromotionLifecycle(t *testing.T) {
 // A repeat archive asks the same grants as the first. A caller who may not
 // remove an edge is refused whether the edge is live or archived already.
 func TestARepeatArchiveOfAnEdgeAsksTheRemovalGrant(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 	e.DescribeCompany(t)
 	status, edge, _ := e.billingContact(t, AnyMap{"role": "recipient"})

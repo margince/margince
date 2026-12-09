@@ -121,6 +121,11 @@ func slackNoticeRoot(notice slackNotice) string {
 }
 
 func verifySlackNotice(secret string, d chatlinks.Delivery, now time.Time) error {
+	// An app saved with no signing secret verifies nothing: anyone can sign
+	// under an empty key.
+	if secret == "" {
+		return chatlinks.ErrEventRejected
+	}
 	seconds, err := strconv.ParseInt(d.Timestamp, 10, 64)
 	if err != nil || now.Sub(time.Unix(seconds, 0)) > noticeSkew || time.Unix(seconds, 0).Sub(now) > noticeSkew {
 		return chatlinks.ErrEventRejected

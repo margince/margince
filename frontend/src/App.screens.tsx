@@ -223,18 +223,6 @@ export const WorklistRedirect = lazy(() =>
   })),
 );
 
-// safeDecode tolerates malformed percent-encoding, such as a stray "%2" from a
-// hand-edited hash route. decodeURIComponent throws a URIError on bad escapes.
-// A route param is untrusted input, so a decode failure falls back to the raw
-// string rather than crashing the render.
-export function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
 // What stands in the content column when the address names a page only half
 // written. A small card is the right shape for that statement about the
 // address, since it is all there is to say.

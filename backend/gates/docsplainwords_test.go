@@ -336,11 +336,11 @@ func loadPlainPool(t *testing.T, rel string, names []string) plainVocab {
 
 func TestPlainPagesUseFewerThanAThousandWords(t *testing.T) {
 	t.Parallel()
-	glossary, err := gatekit.ReadFile(filepath.Join(docsTreeRoot, glossaryFile))
+	glossary, err := gatekit.ReadText(filepath.Join(docsTreeRoot, glossaryFile))
 	if err != nil {
 		t.Fatalf("read %s: %v", glossaryFile, err)
 	}
-	names, legacy, problems := parseGlossary(string(glossary))
+	names, legacy, problems := parseGlossary(glossary)
 	for _, p := range problems {
 		t.Errorf("%s: %s", glossaryFile, p)
 	}
@@ -368,18 +368,18 @@ func TestPlainPagesUseFewerThanAThousandWords(t *testing.T) {
 		if f.symlink || !strings.HasSuffix(f.path, ".md") {
 			continue
 		}
-		raw, err := gatekit.ReadFile(filepath.Join(docsTreeRoot, f.path))
+		raw, err := gatekit.ReadText(filepath.Join(docsTreeRoot, f.path))
 		if err != nil {
 			t.Fatalf("read %s: %v", f.path, err)
 		}
-		ok, maxWords := plainEnrolment(string(raw))
+		ok, maxWords := plainEnrolment(raw)
 		if !ok {
 			continue
 		}
 		enrolled[f.path] = true
 		limits[f.path] = maxWords
 		list := plainPoolFor(f.path)
-		res := plainCheck(string(raw), pools[list])
+		res := plainCheck(raw, pools[list])
 		for w := range res.used {
 			used[list][w] = true
 			usedNames[w] = true

@@ -144,6 +144,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `grouprolemapcap_test.go` | H3 | The ceiling on the group to role map is read in three places, and they have to be one number. |
 | `heldsendtwin_test.go` | H3 | The held-message reuse rule is written twice, and the two copies must agree. |
 | `hiddensection_test.go` | H2 | A list's hidden count is read from the statement the list reads. |
+| `historyentrylink_test.go` | H1 | A channel post links to one History entry by a query parameter. |
 | `homerepairreasons_test.go` | H3 | Home repair labels cover the reasons emitted by its canonical classifiers and reviewed projections. |
 | `humanonlyenforcement_test.go` | H1 | The declaration reaches the thing that enforces it. |
 | `idempotencymap_test.go` | H3 | The contract decides which operations promise Idempotency-Key retry safety, and internal/compose's hand-maintained replayableOperations map must list the same operations. |
@@ -210,6 +211,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `ratelimitreference_test.go` | H3 | TestRateLimitReferenceMatchesTheEnforcedConstructors derives the reference from every fixed-window limiter constructor and the configurable form defaults. |
 | `rbacvocabulary_test.go` | H3 | The RBAC vocabulary is declared in the contract and restated in Go, and the two must not drift. |
 | `recordkindopenlist_test.go` | H3 | A column that names a kind of record accepts an extension's kind only when a writer puts one there. |
+| `refusalfindings_test.go` | H3 | Every refusal the consent engine can return has its own sentence in the composer. |
 | `regionalformats_test.go` | H3 | The store validates through the generated read enum. |
 | `releasepublisheroption_test.go` | H2 | _(no doc comment)_ |
 | `reopenconditionparity_test.go` | H3 | What a snooze may wait for is spelled in four places, and all four must agree. |
@@ -302,6 +304,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `canonicaladdresscolumns_test.go` | H2 | A column that holds an address or a domain and takes part in a unique index is stored lowercased and trimmed. |
 | `capturecontainers_test.go` | H2 | Every mail connector tells the sink where the provider filed a message. |
 | `capturefactwriters_test.go` | H2 | Every writer of a fact capture remembers says so in its own transaction. |
+| `captureoutagesentinel_test.go` | H2 | Every capture connector's "could not reach the provider" error is the shared connector outage. |
 | `captureseatlessrows_test.go` | H2 | A shared mailbox is a capture\_connection with no user, and its import rows name the connection instead of a seat. |
 | `capturesinkseams_test.go` | H3 | Every optional seam the capture Sink offers is wired by the composition root. |
 | `catalogoptionsreaders_test.go` | H2 | Who may read a custom field's options. |
@@ -494,6 +497,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `ratparsebound_test.go` | H2 | A decimal string is shape-checked before math/big parses it. |
 | `readersetaside_test.go` | H1 | Every read that hides a message a reader set aside goes through one predicate, activities.readerSetAsideSQL. |
 | `recencyorigins_test.go` | H2 | Every reading of "when was this record last touched" excludes the origins the system wrote itself. |
+| `recentsigninseals_test.go` | H2 | Every function that seals a secret into the key vault asks for a recent sign-in first, or says here why it does not. |
 | `recordpagefields_test.go` | H2 | Every sidecar field the company and contact pages render is one an agent can read through read\_record and find in record\_fields. |
 | `recordsourcespelling_test.go` | H2 | A record's `source` names where the row came from, and whoever uses this product is one origin with one spelling. |
 | `recordwritekeys_test.go` | H3 | A record write names the fields the record has, or a cf\_ key. |
@@ -694,7 +698,8 @@ The eight shapes, what each is for, and how each one silently passes:
 | `handlercheckarm_test.go` | H2 | A handler answers only the CHECK it names. |
 | `harnesstransport_test.go` | H2 | A harness transport stays in the harness: only the cert lane hands the router a client of its own, and only an allowlisted directory shells out. |
 | `individualperformancefloor_test.go` | H2 | The small-group floor of "Show individual performance" is compared in one function, belowFloor, and nowhere else. |
-| `integrationmigrateonce_test.go` | H2 | Every file the integration lane compiles migrates the schema once per test process and resets between tests, rather than migrating on every setup. |
+| `integrationmigrateonce_test.go` | H2 | No file the integration lane compiles migrates the schema itself. |
+| `integrationtestdb_test.go` | H2 | Every integration test reaches Postgres through a database of its own (testdb.New and testdb.For), and runs in parallel with its siblings. |
 | `jobargscontent_test.go` | H2 | Job args carry references, never content. |
 | `jobfleetscan_test.go` | H2 | The installation's company is read in one place. |
 | `jobqueuesupplied_test.go` | H2 | A job's queue is supplied from api/jobs.yaml, never written at the insert. |
@@ -721,6 +726,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `onecurrencyconversion_test.go` | H2 | Converting money to the base currency has one implementation. |
 | `onedomainfold_test.go` | H2 | One domain fold. |
 | `owndomainpredicate_test.go` | H2 | Every own-domain decision compares one folded form of a domain. |
+| `parallelglobalwrite_test.go` | H2 | A test that calls t.Parallel never assigns a package-level variable, its own package's or an imported one. |
 | `pipefailgrepq_test.go` | H2 | A shell gate does not decide its verdict through a pipe that can break. |
 | `promptexcerpt_test.go` | H2 | A prompt built from a crawled page is bounded by this product, not by the site. |
 | `promptfence_test.go` | H1 | No prompt may declare a data boundary the writer of that data can spell. |

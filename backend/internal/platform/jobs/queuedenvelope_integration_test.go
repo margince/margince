@@ -33,6 +33,7 @@ func (w *envelopeWorker) Work(_ context.Context, job *river.Job[envelopeArgs]) e
 // A job queued before an upgrade still carries `workspace_id`. The worker that
 // no longer declares the field must run it, so an upgrade loses no queued work.
 func TestAJobQueuedWithAWorkspaceIDStillRunsOnArgsThatDroppedTheField(t *testing.T) {
+	t.Parallel()
 	worker := &envelopeWorker{seen: make(chan string, 1)}
 	r, pool := migratedAppPool(t, func(w *river.Workers) { river.AddWorker(w, worker) })
 	ctx := t.Context()

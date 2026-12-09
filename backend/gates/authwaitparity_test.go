@@ -42,12 +42,12 @@ func TestEveryFetchAnAuthenticationWaitsOnHasTheSameBound(t *testing.T) {
 
 	found := map[string]string{}
 	for name, where := range authWait {
-		raw, err := gatekit.ReadFile(filepath.Join(repoRoot, where.file))
+		raw, err := gatekit.ReadText(filepath.Join(repoRoot, where.file))
 		if err != nil {
 			t.Fatalf("reading %s: %v", where.file, err)
 		}
 		pattern := regexp.MustCompile(regexp.QuoteMeta(where.constant) + `\s*=\s*([^\n/]+)`)
-		match := pattern.FindStringSubmatch(string(raw))
+		match := pattern.FindStringSubmatch(raw)
 		if match == nil {
 			t.Fatalf("%s no longer declares %s — this gate is comparing a bound that is gone, "+
 				"which is how a census comes to certify nothing", where.file, where.constant)

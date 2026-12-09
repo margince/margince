@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/http"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/identity/internal/password"
 	"github.com/margince/margince/backend/internal/modules/identity/internal/policy"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -23,14 +25,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
-)
-
-// Session lifetimes (ADR-0043: idle + absolute, both enforced at lookup).
-// Rolling idle window capped by the absolute expiry; both are documented
-// operational defaults, not spec-ratified numbers.
-const (
-	idleTTL     = 14 * 24 * time.Hour
-	absoluteTTL = 30 * 24 * time.Hour
 )
 
 // Service owns identity: the singleton company, users, opaque
@@ -49,6 +43,11 @@ type Service struct {
 	// without sleeping. Session/passport expiries stay on the database's
 	// now() — they are enforced inside SQL predicates, not Go logic.
 	now func() time.Time
+	// lifetimes bound the sessions this service opens and admits.
+	lifetimes SessionLifetimes
+	// cimdClient fetches client metadata documents. Production shares the one
+	// guarded client of oauth_cimd.go; a test points it at its own server.
+	cimdClient *http.Client
 	// seatCeiling answers how many full seats the installation's license
 	// admits, injected by the composition root (seatceiling.go) because what
 	// a license grants is resolved from the deployment file and a validation
@@ -103,10 +102,13 @@ type Service struct {
 	// pictureFill stores a sign-in's provider picture as the seat's own. Nil
 	// leaves every seat's picture as it is. See providerpicture.go.
 	pictureFill ProviderPictureFill
+	// rbac is the extension RBAC vocabulary of the composition this service
+	// serves (rbacobjects.go).
+	rbac RbacObjects
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{db: database.ForInstallation(pool), now: time.Now}
+	return &Service{db: database.ForInstallation(pool), now: time.Now, cimdClient: processCIMDClient}
 }
 
 // NewServiceFor is NewService over a handle whose workspace is already decided.
@@ -116,7 +118,7 @@ func NewService(pool *pgxpool.Pool) *Service {
 // identity is the module that refuses when a second one exists — so it names the
 // one it means instead (ADR-0091 §9 step 3).
 func NewServiceFor(db *database.DB) *Service {
-	return &Service{db: db, now: time.Now}
+	return &Service{db: db, now: time.Now, cimdClient: processCIMDClient}
 }
 
 // Identity is the authenticated principal's resolved state — what /me
@@ -162,9 +164,15 @@ type Identity struct {
 	// IndividualPerformance is the installation's switch, read once with the
 	// session so every check in the request answers alike.
 	IndividualPerformance bool
-	Roles                 []string
-	Teams                 []ids.TeamID
-	Permissions           principal.Permissions
+	// RecentlyProved says the session's member proved who they are, at sign-in
+	// or at a re-prompt, inside auth.RecentSignInWindow.
+	RecentlyProved bool
+	// BaseLanguage is the installation's base language, read with the session.
+	// Empty when the admission did not read it.
+	BaseLanguage string
+	Roles        []string
+	Teams        []ids.TeamID
+	Permissions  principal.Permissions
 }
 
 // systemRoles is the seeded default role set (ADR-0110).
@@ -256,18 +264,17 @@ func SeedSystemRoles(ctx context.Context, tx pgx.Tx) (adminRoleID ids.UUID, err 
 			adminRoleID = roleID
 		}
 	}
-	// A new installation gets the composed units' starting grants with its roles.
-	if err := fillRegisteredDefaults(ctx, tx); err != nil {
-		return ids.Nil, err
-	}
 	return adminRoleID, nil
 }
 
-// seedSystemRolesForBootstrap is the provisioning half: the role set, plus the
-// admin role on the workspace's first user.
-func seedSystemRolesForBootstrap(ctx context.Context, tx pgx.Tx, adminUserID ids.UserID) error {
+// seedSystemRolesForBootstrap is the provisioning half: the role set with the
+// composed units' starting grants, plus the admin role on the workspace's first user.
+func seedSystemRolesForBootstrap(ctx context.Context, tx pgx.Tx, rbac RbacObjects, adminUserID ids.UserID) error {
 	adminRoleID, err := SeedSystemRoles(ctx, tx)
 	if err != nil {
+		return err
+	}
+	if err := fillRegisteredDefaults(ctx, tx, rbac); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx,
@@ -322,6 +329,7 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 		// first-class entity id — its row id has no kind and stays ids.UUID.
 		var sessionID ids.UUID
 		var providerAuthenticated, stampDue bool
+		var unusedSeconds float64
 		var userID ids.UserID
 		// The locale and the zone ride the session read because /me carries
 		// both: the SPA needs to know which catalog to render before it draws
@@ -333,7 +341,8 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 			`SELECT s.id, u.id, u.email, u.display_name, u.seat_type, u.must_change_password,
 			        u.locale, u.timezone, u.timezone_chosen, u.timezone_set_by, u.greeting_name, u.avatar_object_key,
 			        coalesce((SELECT value #>> '{}' FROM setting WHERE key = $2), ''), s.provider_authenticated,
-			        (s.last_seen_at IS NULL OR s.last_seen_at < now() - $3::interval)
+			        (s.last_seen_at IS NULL OR s.last_seen_at < now() - $3::interval),
+			        s.proved_at > now() - $4::interval, extract(epoch FROM now() - s.last_seen_at)::float8
 			 FROM session s
 			 JOIN app_user u ON u.id = s.user_id
 			 WHERE s.token_hash = $1
@@ -341,14 +350,14 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 			   AND now() < s.idle_expires_at
 			   AND now() < s.expires_at
 			   AND `+LiveMemberSQL("u")+``,
-			tokenHash, Name.Key(), stampInterval.String()).Scan(&sessionID, &userID, &id.Email, &id.DisplayName, &id.SeatType, &id.MustChangePassword, &locale, &timezone, &id.TimezoneChosen, &id.TimezoneSetBy, &id.GreetingName, &id.AvatarKey, &id.WorkspaceName, &providerAuthenticated, &stampDue)
+			tokenHash, Name.Key(), stampInterval.String(), auth.RecentSignInWindow.String()).Scan(&sessionID, &userID, &id.Email, &id.DisplayName, &id.SeatType, &id.MustChangePassword, &locale, &timezone, &id.TimezoneChosen, &id.TimezoneSetBy, &id.GreetingName, &id.AvatarKey, &id.WorkspaceName, &providerAuthenticated, &stampDue, &id.RecentlyProved, &unusedSeconds)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
-		if name, ok := config.BootVal(config.Bound(), Name); ok {
+		if name, ok := config.BootVal(ctx, config.Bound(ctx), Name); ok {
 			id.WorkspaceName = name
 		}
 		id.UserID = userID
@@ -368,15 +377,22 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 		}
 
 		var loadErr error
-		id.Roles, id.Teams, id.Permissions, loadErr = loadGrants(ctx, tx, userID)
+		id.Roles, id.Teams, id.Permissions, loadErr = loadGrants(ctx, tx, s.rbac, userID)
 		if loadErr != nil {
 			return loadErr
+		}
+		// A member whose roles allow an admin act may have a shorter idle
+		// window, known only now that the grants are loaded. A session past it
+		// is refused as an expired one, and left untouched.
+		idle := s.sessionLifetimes().idleFor(id.Permissions)
+		if unusedSeconds >= idle.Seconds() {
+			return apperrors.ErrNotFound
 		}
 		applied, err := s.admission(ctx, tx)
 		if err != nil {
 			return err
 		}
-		id.IndividualPerformance = applied.IndividualPerformance
+		id.IndividualPerformance, id.BaseLanguage = applied.IndividualPerformance, applied.BaseLanguage
 		// Provider sessions rely on the provider’s MFA policy, even when the
 		// same member also has a password session requiring enrolment.
 		if !providerAuthenticated && applied.RequireMFA {
@@ -396,7 +412,7 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 			`UPDATE session SET last_seen_at = now(),
 			   idle_expires_at = least(now() + $2::interval, expires_at)
 			 WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - $3::interval)`,
-			sessionID, idleTTL.String(), stampInterval.String())
+			sessionID, idle.String(), stampInterval.String())
 		return err
 	})
 	if err != nil {

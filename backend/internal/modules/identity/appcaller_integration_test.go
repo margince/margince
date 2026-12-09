@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -40,6 +41,7 @@ func (e *revocationEnv) appPassports(t *testing.T, subject string) int {
 }
 
 func TestAnAppCallerGetsOnePassportForTheMemberItNames(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "app-caller-mint")
 	first, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-1", e.member.Email))
 	if err != nil {
@@ -70,6 +72,7 @@ func TestAnAppCallerGetsOnePassportForTheMemberItNames(t *testing.T) {
 }
 
 func TestARevokedAppPassportStaysRefused(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "app-caller-revoked")
 	agent, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-1", e.member.Email))
 	if err != nil {
@@ -87,6 +90,7 @@ func TestARevokedAppPassportStaysRefused(t *testing.T) {
 }
 
 func TestAChangedEmailIsRefused(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "app-caller-email")
 	if _, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-1", e.member.Email)); err != nil {
 		t.Fatal(err)
@@ -104,6 +108,7 @@ func TestAChangedEmailIsRefused(t *testing.T) {
 }
 
 func TestAnAddressNoMemberHoldsHasNoSeat(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "app-caller-noseat")
 	if _, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-9", "nobody@elsewhere.test")); !errors.Is(err, ErrNoSeat) {
 		t.Fatalf("an unknown address answered %v, want ErrNoSeat", err)
@@ -114,6 +119,7 @@ func TestAnAddressNoMemberHoldsHasNoSeat(t *testing.T) {
 }
 
 func TestAnExpiredAppPassportIsRenewedForTheSameMemberOnly(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "app-caller-expired")
 	first, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-1", e.member.Email))
 	if err != nil {
@@ -143,6 +149,7 @@ func TestAnExpiredAppPassportIsRenewedForTheSameMemberOnly(t *testing.T) {
 // The areas a member limited the app passport to are the member's choice, so a
 // renewal keeps them and an unlimited passport renews unlimited.
 func TestARenewedAppPassportKeepsTheAreasItsMemberLimitedItTo(t *testing.T) {
+	t.Parallel()
 	expire := func(e *revocationEnv, subject string) {
 		t.Helper()
 		if _, err := e.owner.Exec(context.Background(),
@@ -183,6 +190,7 @@ func TestARenewedAppPassportKeepsTheAreasItsMemberLimitedItTo(t *testing.T) {
 }
 
 func TestAReleasedAppPassportLetsItsUserBeBoundAgain(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "app-caller-release")
 	agent, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-1", e.member.Email))
 	if err != nil {
@@ -212,13 +220,20 @@ func TestAReleasedAppPassportLetsItsUserBeBoundAgain(t *testing.T) {
 }
 
 func TestAnAdminMayReleaseAMembersAppPassport(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "app-caller-release-admin")
 	agent, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-1", e.member.Email))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := e.svc.RevokePassport(e.wsCtx(e.member), e.member, agent.PassportID); err != nil {
-		t.Fatal(err)
+	// Ending a colleague's passport takes access away and needs no recent sign-in.
+	// Releasing its chat user gives access back, so it does.
+	stale := auth.WithSessionProof(e.wsCtx(e.admin), false)
+	if err := e.svc.RevokePassport(stale, e.admin, agent.PassportID); err != nil {
+		t.Fatalf("an admin with a stale sign-in revoking a member's app passport: %v", err)
+	}
+	if err := e.svc.ReleaseAppBinding(stale, e.admin, agent.PassportID); !errors.As(err, new(auth.RecentSignInRequiredError)) {
+		t.Fatalf("an admin with a stale sign-in releasing it = %v, want a recent sign-in required", err)
 	}
 	if err := e.svc.ReleaseAppBinding(e.wsCtx(e.admin), e.admin, agent.PassportID); err != nil {
 		t.Fatalf("an admin releasing a member's revoked app passport: %v", err)
@@ -231,6 +246,7 @@ func TestAnAdminMayReleaseAMembersAppPassport(t *testing.T) {
 // A member who limits an app passport that a renewal has just replaced limits
 // the passport the app now calls with.
 func TestLimitingARenewedAppPassportReachesItsReplacement(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "app-caller-stale-areas")
 	first, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-stale", e.member.Email))
 	if err != nil {
@@ -272,6 +288,7 @@ func TestLimitingARenewedAppPassportReachesItsReplacement(t *testing.T) {
 // Two area changes on the old and the new passport of one binding both land.
 // The binding is locked in one order, so neither deadlocks.
 func TestTwoAreaChangesOnOneBindingDoNotDeadlock(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "app-caller-area-race")
 	first, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-race", e.member.Email))
 	if err != nil {
@@ -308,6 +325,7 @@ func TestTwoAreaChangesOnOneBindingDoNotDeadlock(t *testing.T) {
 // A renewal minting while a member limits the expiring passport cannot slip
 // past the limit. The replacement never keeps the old areas.
 func TestALimitRacingARenewalReachesTheReplacement(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "app-caller-renewal-race")
 	caller := e.appCaller("u-renew-race", e.member.Email)
 	first, err := e.svc.AuthenticateAppCaller(e.appCtx(), caller)

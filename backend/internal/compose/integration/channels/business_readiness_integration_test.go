@@ -25,6 +25,7 @@ import (
 )
 
 func TestWhatsAppCredentialsCanBeReplacedWithoutLosingWebhookVerification(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7011")
 	var verification crmcontracts.WhatsAppConnectionCreated
@@ -54,6 +55,7 @@ func TestWhatsAppCredentialsCanBeReplacedWithoutLosingWebhookVerification(t *tes
 }
 
 func TestBusinessCaptureReportsReceiptSeparatelyFromProcessing(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7012")
 	read := func() crmcontracts.WhatsAppConnection {
@@ -87,6 +89,7 @@ func TestBusinessCaptureReportsReceiptSeparatelyFromProcessing(t *testing.T) {
 }
 
 func TestAReaderTeamCanTakeOverAnExistingBusinessAccount(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7013")
 	team := c.readerTeam(t)
@@ -102,6 +105,7 @@ func TestAReaderTeamCanTakeOverAnExistingBusinessAccount(t *testing.T) {
 }
 
 func TestATelegramBusinessAccountWithoutReplyPermissionCannotSendQuestions(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -127,6 +131,7 @@ func TestATelegramBusinessAccountWithoutReplyPermissionCannotSendQuestions(t *te
 }
 
 func TestErasingOneZaloCustomerDoesNotReachTheSameUserIDUnderAnotherOA(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -187,6 +192,7 @@ func TestErasingOneZaloCustomerDoesNotReachTheSameUserIDUnderAnotherOA(t *testin
 }
 
 func TestZaloCredentialsCanBeReplacedWithoutChangingTheOAOrReaders(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	oa := c.connectOA(t, "7033")
 	c.zaloGrants.Grant(zalotest.Grant{OAID: oa.oaID, AppID: zaloAppID, AppSecret: "replacement-app-secret"}, "replacement-access", "replacement-refresh")

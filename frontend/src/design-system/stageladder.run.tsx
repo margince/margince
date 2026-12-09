@@ -2,7 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { useT } from "../i18n";
 import { useScrollRegion } from "./atoms";
 import { onFontsLoaded } from "./fontsloaded";
@@ -33,45 +39,10 @@ export function LadderRun({
   // A refused ladder holds no rung that takes focus, so an overflowing run
   // needs its own keyboard stop. The hook gives one only while it overflows.
   const region = useScrollRegion(runRef, label);
-  const settleOn = restingStage(steps);
-  useLayoutEffect(() => {
-    const scroller = runRef.current;
-    if (!scroller) {
-      return;
-    }
-    // Looked up at each settle: a renamed stage is a new element at one index.
-    const restingRung = () => scroller.firstElementChild?.children[settleOn];
-    if (!restingRung()) {
-      scroller.scrollLeft = 0;
-      return;
-    }
-    let rested = Number.NaN;
-    const settle = () => {
-      const rung = restingRung();
-      if (!rung) {
-        return;
-      }
-      // Measured against the scroller's own box, so no ancestor needs a
-      // position. The browser clamps past either end, so a ladder that fits
-      // stays put.
-      scroller.scrollLeft += restingShift(
-        rung.getBoundingClientRect(),
-        scroller,
-      );
-      rested = scroller.scrollLeft;
-    };
-    settle();
-    // The web font swaps in after the first paint and moves every rung. A run
-    // the reader has scrolled since is theirs, and stays where they put it.
-    return onFontsLoaded(() => {
-      if (scroller.scrollLeft === rested) {
-        settle();
-      }
-    });
-  }, [settleOn]);
+  const holdPlace = useRest(runRef, restingStage(steps));
   const edges = useClippedEdges(runRef);
   return (
-    <RunPager runRef={runRef} edges={edges}>
+    <RunPager runRef={runRef} edges={edges} onPage={holdPlace}>
       {/* The scroller is a box of its own because the region it may
           become would otherwise replace the list's role. */}
       <div className={runClass(edges)} ref={runRef} {...region}>
@@ -85,6 +56,130 @@ export function LadderRun({
 // offer. One the reader may not take and the record never took says nothing.
 export function isOfferedExit(step: StageStep): boolean {
   return step.terminal === true && (step.current === true || !!step.onPick);
+}
+
+// Keeps the run at rest on rung `settleOn` until the reader moves it. The pager
+// marks its press itself: the smooth scroll it starts has not moved the run yet.
+function useRest(
+  runRef: RefObject<HTMLDivElement | null>,
+  settleOn: number,
+): () => void {
+  const readerMoved = useRef(false);
+  const holdPlace = useCallback(() => {
+    readerMoved.current = true;
+  }, []);
+  useLayoutEffect(() => {
+    const scroller = runRef.current;
+    if (!scroller) {
+      return;
+    }
+    readerMoved.current = false;
+    let rested = settle(scroller, settleOn);
+    const movedOff = () =>
+      Math.abs(scroller.scrollLeft - inRange(scroller, rested)) > 0.5;
+    const resized = () => {
+      const focused = document.activeElement;
+      if (
+        focused !== scroller &&
+        focused instanceof HTMLElement &&
+        scroller.contains(focused)
+      ) {
+        // Focus outranks the reader's scroll: keys act on the focused rung, so it stays seen.
+        // Not scrollIntoView: it scrolls the page too, back to a ladder the reader left.
+        scroller.scrollLeft += inViewShift(
+          focused.getBoundingClientRect(),
+          scroller,
+        );
+      } else if (movedOff()) {
+        holdPlace();
+      } else if (!readerMoved.current) {
+        rested = settle(scroller, settleOn);
+      }
+    };
+    // A shrinking run clamps its scroll before the observer settles it, so that
+    // scroll is the run's own. A wheel down the page never scrolls the run.
+    const scrolled = () => {
+      if (movedOff()) {
+        holdPlace();
+      }
+    };
+    const focusLeft = () => {
+      if (!movedOff()) {
+        readerMoved.current = false;
+      }
+    };
+    // Not watchSize: it adds one font listener per box, and this run watches two.
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(resized);
+    observer?.observe(scroller);
+    const list = scroller.firstElementChild;
+    if (list) {
+      observer?.observe(list);
+      // Two rungs can trade width and leave the list's width as it was. A rung's
+      // padding widens it too, so its border box is the one watched.
+      for (const rung of list.children) {
+        observer?.observe(rung, { box: "border-box" });
+      }
+    }
+    scroller.addEventListener("scroll", scrolled, { passive: true });
+    scroller.addEventListener("focusin", holdPlace);
+    scroller.addEventListener("focusout", focusLeft);
+    // The fonts as well: where nothing lays the page out, the observer never fires.
+    const stopFonts = onFontsLoaded(resized);
+    return () => {
+      stopFonts();
+      observer?.disconnect();
+      scroller.removeEventListener("scroll", scrolled);
+      scroller.removeEventListener("focusin", holdPlace);
+      scroller.removeEventListener("focusout", focusLeft);
+    };
+  }, [runRef, settleOn, holdPlace]);
+  return holdPlace;
+}
+
+// Returns where the run came to rest, as the browser clamped it.
+function settle(scroller: HTMLElement, settleOn: number): number {
+  // The browser clamps past either end, so a ladder that fits stays put.
+  scroller.scrollLeft += restShift(scroller, settleOn);
+  return scroller.scrollLeft;
+}
+
+// Measured against the scroller's own box, so no ancestor needs a position.
+function restShift(scroller: HTMLElement, settleOn: number): number {
+  const rung = scroller.firstElementChild?.children[settleOn];
+  return rung
+    ? restingShift(rung.getBoundingClientRect(), scroller)
+    : -scroller.scrollLeft;
+}
+
+// Where the browser leaves a scroll at `place` within the run's current range.
+// A right-to-left run scrolls from 0 into negative values, so the sign holds.
+function inRange(scroller: HTMLElement, place: number): number {
+  const range = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+  return Math.sign(place) * Math.min(Math.abs(place), range);
+}
+
+/**
+ * How far the run scrolls to show a focused rung clear of both fades. One
+ * wider than the room between them rests its start past the start fade.
+ */
+function inViewShift(rungBox: DOMRect, scroller: HTMLElement): number {
+  const runBox = scroller.getBoundingClientRect();
+  const room = fadeRoom(getComputedStyle(scroller));
+  if (rungBox.width > runBox.width - 2 * room) {
+    return restingShift(rungBox, scroller);
+  }
+  if (rungBox.left < runBox.left + room) {
+    return rungBox.left - (runBox.left + room);
+  }
+  return Math.max(0, rungBox.right - (runBox.right - room));
+}
+
+// The room a clipped end's fade and button take, held as the run's scroll padding.
+function fadeRoom(style: CSSStyleDeclaration): number {
+  return Number.parseFloat(style.scrollPaddingInlineStart) || 0;
 }
 
 // The rung the run centres on: where the record stands, or, for a record that
@@ -104,7 +199,7 @@ function restingStage(steps: readonly StageStep[]): number {
 function restingShift(rungBox: DOMRect, scroller: HTMLElement): number {
   const runBox = scroller.getBoundingClientRect();
   const style = getComputedStyle(scroller);
-  const room = Number.parseFloat(style.scrollPaddingInlineStart) || 0;
+  const room = fadeRoom(style);
   if (rungBox.width <= runBox.width - 2 * room) {
     return (rungBox.left + rungBox.right - runBox.left - runBox.right) / 2;
   }
@@ -129,10 +224,12 @@ const PAGE_SHARE = 0.75;
 function RunPager({
   runRef,
   edges,
+  onPage,
   children,
 }: Readonly<{
   runRef: RefObject<HTMLDivElement | null>;
   edges: ClippedEdges;
+  onPage: () => void;
   children: ReactNode;
 }>) {
   const t = useT();
@@ -165,6 +262,7 @@ function RunPager({
       return;
     }
     pressed.current = side;
+    onPage();
     // scrollLeft grows rightward, toward the start of a right-to-left run.
     const rightward =
       (side === "end") === (getComputedStyle(scroller).direction !== "rtl");

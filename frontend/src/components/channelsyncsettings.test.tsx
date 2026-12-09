@@ -14,6 +14,8 @@ import {
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
+import { pickOption } from "../design-system/select-testing";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { en } from "../i18n/en";
 import {
   installFetchStub,
@@ -38,7 +40,6 @@ const channel: components["schemas"]["ChannelLink"] = {
   channel_name: "Pilot",
   channel_url: "https://fixture.slack.com/archives/C_ONE",
   verbosity: "important",
-  message_detail: "full",
   status: "active",
   send_crm_updates: false,
   created_at: "2026-06-01T00:00:00Z",
@@ -55,7 +56,6 @@ const preview: components["schemas"]["ChannelDeliveryPreview"] = {
   pending_updates: 1,
   excluded_updates: 0,
   verbosity: "important",
-  message_detail: "full",
 };
 
 afterEach(() => {
@@ -245,4 +245,84 @@ it("offers the conversation choice on a Dispact chat that reads single conversat
   expect(
     screen.getByRole("checkbox", { name: en["channelLink.followOne"] }),
   ).not.toBeChecked();
+});
+
+it("writes the posting level with the replaced-link guard, holds Close while it saves, and says Saved", async () => {
+  const bodies: unknown[] = [];
+  let answer: (response: Response) => void = () => {};
+  installFetchStub(
+    {
+      "GET /me": meRoute({ deal: ["read", "update"] }),
+      [`PATCH /channel-links/deal/${record}`]: (body) => {
+        bodies.push(body);
+        return new Promise<Response>((resolve) => {
+          answer = resolve;
+        });
+      },
+    },
+    refuseUnrouted,
+  );
+  render(
+    <StoryProviders>
+      <ToastProvider>
+        <ToastRegion />
+        <ChannelSyncSettings
+          channel={channel}
+          recordType="deal"
+          recordId={record}
+          onClose={() => {}}
+          onSaved={() => {}}
+        >
+          {null}
+        </ChannelSyncSettings>
+      </ToastProvider>
+    </StoryProviders>,
+  );
+  const user = userEvent.setup();
+  const level = screen.getByRole("combobox", {
+    name: en["channelLink.verbosity"],
+  });
+  await pickOption(user, level, en["channelLink.verbosity.silent"]);
+  await waitFor(() => expect(level).toHaveAttribute("aria-busy", "true"));
+  expect(bodies).toEqual([{ verbosity: "silent", expected_link_id: link }]);
+  for (const close of screen.getAllByRole("button", {
+    name: en["common.close"],
+  })) {
+    expect(close).toBeDisabled();
+  }
+  answer(jsonResponse({ state: "linked", link: channel }));
+  expect(await screen.findByText(en["settings.saved"])).toBeVisible();
+});
+
+it("holds the posting level while a switch saves", async () => {
+  installFetchStub(
+    {
+      "GET /me": meRoute({ deal: ["read", "update"] }),
+      [`PATCH /channel-links/deal/${record}`]: () =>
+        new Promise<Response>(() => {}),
+    },
+    refuseUnrouted,
+  );
+  render(
+    <StoryProviders>
+      <ChannelSyncSettings
+        channel={channel}
+        recordType="deal"
+        recordId={record}
+        onClose={() => {}}
+        onSaved={() => {}}
+      >
+        {null}
+      </ChannelSyncSettings>
+    </StoryProviders>,
+  );
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("switch", { name: en["channelLink.readDirection"] }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("combobox", { name: en["channelLink.verbosity"] }),
+    ).toBeDisabled(),
+  );
 });

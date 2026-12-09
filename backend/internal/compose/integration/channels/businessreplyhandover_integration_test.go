@@ -50,6 +50,7 @@ func replyTaskAssignee(t *testing.T, r replyWorkEnv, task ids.UUID) string {
 // A handover of a leaving member's work passes their claimed reply task to a
 // receiver who reads the account, and leaves it with them otherwise.
 func TestAHandoverPassesAClaimedReplyTaskOnlyToAReader(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name                string
 		receiver            func(replyWorkEnv) ids.UUID
@@ -92,6 +93,7 @@ func TestAHandoverPassesAClaimedReplyTaskOnlyToAReader(t *testing.T) {
 // Handing a contact to a new owner passes its reply task on only when the new
 // owner reads the account. The preview says the same before the move.
 func TestARecordTransferPassesAReplyTaskOnlyToAReader(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name     string
 		receiver func(replyWorkEnv) ids.UUID
@@ -132,6 +134,7 @@ func TestARecordTransferPassesAReplyTaskOnlyToAReader(t *testing.T) {
 // non-reader cannot receive it, and a teammate cannot pass on a task they do
 // not hold.
 func TestTheHolderPassesAReplyTaskToAnotherReader(t *testing.T) {
+	t.Parallel()
 	r, task := claimedReplyTask(t)
 	id := ids.From[ids.ActivityKind](task)
 	version := replyTaskVersion(t, r, task)
@@ -153,6 +156,7 @@ func TestTheHolderPassesAReplyTaskToAnotherReader(t *testing.T) {
 // A reader reopens a reply task completed by mistake. A reopen is refused
 // once a newer reply task is open for the same conversation.
 func TestAReaderReopensACompletedReplyTask(t *testing.T) {
+	t.Parallel()
 	r, task := claimedReplyTask(t)
 	id := ids.From[ids.ActivityKind](task)
 	done := completeReplyTask(t, r, task)

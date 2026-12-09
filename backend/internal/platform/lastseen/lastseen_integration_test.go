@@ -14,6 +14,7 @@ import (
 )
 
 func TestTheLatestMarkIsWhatLastAnswers(t *testing.T) {
+	t.Parallel()
 	store := New(redistest.Client(t))
 	ctx := t.Context()
 	if got, err := store.Last(ctx, "conn"); err != nil || !got.IsZero() {
@@ -31,6 +32,7 @@ func TestTheLatestMarkIsWhatLastAnswers(t *testing.T) {
 }
 
 func TestAMarkEndsWithItsTimeToLive(t *testing.T) {
+	t.Parallel()
 	store := New(redistest.Client(t))
 	ctx := t.Context()
 	if err := store.Mark(ctx, "conn", clocktest.Now(t), time.Second); err != nil {
@@ -39,5 +41,22 @@ func TestAMarkEndsWithItsTimeToLive(t *testing.T) {
 	ttl, err := store.rdb.TTL(ctx, keyPrefix+"conn").Result()
 	if err != nil || ttl <= 0 || ttl > time.Second {
 		t.Errorf("the mark lives %v (%v); want at most the second it was given", ttl, err)
+	}
+}
+
+func TestLastOfAnswersEveryKeyInOneReadAndZeroForAnUnmarkedOne(t *testing.T) {
+	t.Parallel()
+	store := New(redistest.Client(t))
+	ctx := t.Context()
+	at := clocktest.Now(t).Truncate(time.Millisecond)
+	if err := store.Mark(ctx, "b", at, time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.LastOf(ctx, []string{"a", "b"})
+	if err != nil || len(got) != 2 || !got[0].IsZero() || !got[1].Equal(at) {
+		t.Errorf("LastOf = %v, %v; want [zero, %v]", got, err, at)
+	}
+	if none, err := store.LastOf(ctx, nil); err != nil || none != nil {
+		t.Errorf("LastOf of no keys = %v, %v; want nothing and no read", none, err)
 	}
 }

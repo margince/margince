@@ -28,7 +28,7 @@ var PaymentLongOverdueDays = config.DefineStored(config.Spec[int]{
 
 // PaymentAgeForFinance applies the grouping preference without granting settings access.
 func PaymentAgeForFinance(ctx context.Context, tx pgx.Tx) (int, error) {
-	return config.StoredApplyTx(ctx, tx, config.Bound(), PaymentLongOverdueDays)
+	return config.StoredApplyTx(ctx, tx, config.Bound(ctx), PaymentLongOverdueDays)
 }
 
 func (in InstallationPatch) paymentAgeWrites() ([]pendingWrite, error) {

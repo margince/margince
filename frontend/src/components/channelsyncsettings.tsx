@@ -17,7 +17,11 @@ import { problemMessageOf, unwrap } from "../lib/problem";
 import { ChannelConversationPicker } from "./channelconversationpicker";
 import { ChannelDeliveryRecovery } from "./channeldeliveryreview";
 import { ChannelHistoryProfile } from "./channelhistoryprofile";
-import { isVerbosity, type Verbosity } from "./channellinkdialog";
+import {
+  isVerbosity,
+  type Verbosity,
+  verbosityOptions,
+} from "./channellinkdialog";
 import { ChannelOutboundPreview } from "./channeloutboundpreview";
 
 type Link = components["schemas"]["ChannelLink"];
@@ -148,11 +152,13 @@ export function ChannelSyncSettings({
           </Disclosure>
         )}
         <VerbositySetting
-          recordType={recordType}
-          recordId={recordId}
           verbosity={channel.verbosity}
+          pendingVerbosity={
+            mutation.isPending ? mutation.variables.body.verbosity : undefined
+          }
           canEdit={!paused}
-          onSaved={onSaved}
+          busy={mutation.isPending}
+          onChange={(verbosity) => patch({ verbosity })}
         />
         <ConversationSetting
           channel={channel}
@@ -178,75 +184,41 @@ export function ChannelSyncSettings({
   );
 }
 
+// The posting level writes through the dialog's one PATCH, so it carries the
+// replaced-link guard, holds Close while pending and says Saved like the switches.
 function VerbositySetting({
-  recordType,
-  recordId,
   verbosity,
+  pendingVerbosity,
   canEdit,
-  onSaved,
+  busy,
+  onChange,
 }: Readonly<{
-  recordType: Kind;
-  recordId: string;
   verbosity: Verbosity;
+  pendingVerbosity: Verbosity | undefined;
   canEdit: boolean;
-  onSaved: () => void;
+  busy: boolean;
+  onChange: (next: Verbosity) => void;
 }>) {
   const t = useT();
-  const change = useMutation({
-    mutationFn: async (next: Verbosity) =>
-      unwrap(
-        await api.PATCH("/channel-links/{record_type}/{id}", {
-          params: { path: { record_type: recordType, id: recordId } },
-          body: { verbosity: next },
-        }),
-        t,
-      ),
-    onSuccess: onSaved,
-  });
   return (
-    <>
-      <SettingList>
-        <SettingRow
-          label={t("channelLink.verbosity")}
-          description={t("channelLink.verbosityHint")}
-          control={(control) => (
-            <Select
-              {...control}
-              options={[
-                ...(verbosity === "everything" || verbosity === "milestones"
-                  ? [
-                      {
-                        value: verbosity,
-                        label: t(`channelLink.verbosity.${verbosity}`),
-                      },
-                    ]
-                  : []),
-                {
-                  value: "important",
-                  label: t("channelLink.verbosity.important"),
-                },
-                { value: "silent", label: t("channelLink.verbosity.silent") },
-              ]}
-              value={change.isPending ? change.variables : verbosity}
-              disabled={!canEdit}
-              aria-busy={change.isPending}
-              onChange={(value) => {
-                if (isVerbosity(value)) change.mutate(value);
-              }}
-            />
-          )}
-        />
-      </SettingList>
-      {change.isError && (
-        <Callout
-          tone="danger"
-          kind="outcome"
-          title={t("channelLink.verbosityFailed")}
-        >
-          {problemMessageOf(change.error, t)}
-        </Callout>
-      )}
-    </>
+    <SettingList>
+      <SettingRow
+        label={t("channelLink.verbosity")}
+        description={t("channelLink.verbosityHint")}
+        control={(control) => (
+          <Select
+            {...control}
+            options={verbosityOptions(t)}
+            value={pendingVerbosity ?? verbosity}
+            disabled={!canEdit || busy}
+            aria-busy={pendingVerbosity !== undefined}
+            onChange={(value) => {
+              if (isVerbosity(value)) onChange(value);
+            }}
+          />
+        )}
+      />
+    </SettingList>
   );
 }
 

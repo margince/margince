@@ -106,11 +106,11 @@ func planGoBounds(t *testing.T) map[string]int {
 	t.Helper()
 	out := map[string]int{}
 	for _, file := range planModuleFiles(t) {
-		body, err := gatekit.ReadFile(file)
+		body, err := gatekit.ReadText(file)
 		if err != nil {
 			t.Fatalf("reading %s: %v", file, err)
 		}
-		for _, m := range planBoundConst.FindAllStringSubmatch(string(body), -1) {
+		for _, m := range planBoundConst.FindAllStringSubmatch(body, -1) {
 			n, err := strconv.Atoi(m[2])
 			if err != nil {
 				t.Fatalf("%s: bound %q is not a number: %v", file, m[2], err)
@@ -133,11 +133,11 @@ func planSchemaBounds(t *testing.T) map[string]int {
 	sortStrings(files)
 	out := map[string]int{}
 	for _, file := range files {
-		body, err := gatekit.ReadFile(file)
+		body, err := gatekit.ReadText(file)
 		if err != nil {
 			t.Fatalf("reading %s: %v", file, err)
 		}
-		text := string(body)
+		text := body
 		if !strings.Contains(text, "weekly_plan") {
 			continue
 		}

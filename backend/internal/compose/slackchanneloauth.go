@@ -87,6 +87,11 @@ func (s Server) ConnectSlackChannels(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
+	h := s.messengerOAuthHandlers
+	if err := chatsync.CheckSlackSelected(r.Context(), InstallationDB(h.pool)); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
 	app, _, err := s.slackChannelApp(r.Context())
 	if err != nil {
 		httperr.ServiceUnavailable(w, r, "Set up the Slack app and its signing secret in Messaging providers before installing the workspace bot.")
@@ -96,23 +101,11 @@ func (s Server) ConnectSlackChannels(w http.ResponseWriter, r *http.Request) {
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
-	profile, err := chatwire.SlackHistoryProfile(string(in.Distribution), s.messengerOAuthHandlers.now())
+	profile, err := chatwire.SlackHistoryProfile(string(in.Distribution), h.now())
 	if err != nil {
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)
 		return
 	}
-	selection, err := s.links.MessengerSelection(r.Context())
-	if err != nil {
-		chatlinks.WriteMessengerFailure(w, r, err)
-		return
-	}
-	if selection.Version > 0 {
-		if err := s.links.SetWorkspaceHistoryProfile(r.Context(), selection, string(in.Distribution), s.messengerOAuthHandlers.now()); err != nil {
-			chatlinks.WriteMessengerFailure(w, r, err)
-			return
-		}
-	}
-	h := s.messengerOAuthHandlers
 	state := connectState{User: actor.UserID, Provider: "channel:slack", Version: stateVersionNamespacedCSRF}
 	state.SlackHistory = profile
 	state.Nonce = setCSRFNonce(w, "channel_slack_csrf", "/v1/channel-providers/slack")
@@ -174,5 +167,6 @@ func (s Server) SlackChannelsOAuthCallback(w http.ResponseWriter, r *http.Reques
 		land("failed")
 		return
 	}
+	chatsync.KeepSlackHistoryProfile(ctx, s.links, state.SlackHistory, h.now())
 	land("connected")
 }

@@ -41,10 +41,10 @@ func TestAReleasedRuntimeRefusesEverySystemRead(t *testing.T) {
 	ctx := context.Background()
 	deal := extension.EntityRef{Type: "deal", ID: "01a15cc1-9f33-7665-9e65-403f04f85f6b"}
 	refusals := map[string]error{}
-	_, refusals["Deals().Get"] = rt.Deals().Get(ctx, deal.ID)                       //nolint:staticcheck // this suite holds the deprecated system-actor form
-	_, refusals["Deals().Responsible"] = rt.Deals().Responsible(ctx, deal.ID)       //nolint:staticcheck // this suite holds the deprecated system-actor form
-	_, refusals["Authority().CanRead"] = rt.Authority().CanRead(ctx, "", deal, nil) //nolint:staticcheck // this suite holds the deprecated system-actor form
-	_, refusals["Directory().Emails"] = rt.Directory().Emails(ctx, nil)             //nolint:staticcheck // this suite holds the deprecated system-actor form
+	_, refusals["Deals().GetAs"] = rt.Deals().GetAs(ctx, "", deal.ID)
+	_, refusals["Deals().ResponsibleAs"] = rt.Deals().ResponsibleAs(ctx, "", deal.ID)
+	_, refusals["Authority().CanRead"] = rt.Authority().CanRead(ctx, "", deal, nil)
+	_, refusals["Directory().EmailsAs"] = rt.Directory().EmailsAs(ctx, "", nil)
 	for read, err := range refusals {
 		if !errors.Is(err, extension.ErrRuntimeExpired) {
 			t.Errorf("%s on a released runtime: err = %v, want ErrRuntimeExpired", read, err)
@@ -53,10 +53,12 @@ func TestAReleasedRuntimeRefusesEverySystemRead(t *testing.T) {
 }
 
 // A finance read and a channel send hand their result to the user who asked.
-// So only a job tick and a bus delivery answer a system read.
+// So only a job tick and a bus delivery answer a system read. CanRead and
+// CanWrite about a colleague answer on none of them; a tick asks CanReadAs.
 func TestOnlyATickAndADeliveryAnswerASystemRead(t *testing.T) {
-	composeReader(t, extension.SystemReadDirectory)
+	composed := composeReader(extension.SystemReadDirectory, extension.SystemReadAuthority)
 	ctx := context.Background()
+	deal := extension.EntityRef{Type: "deal", ID: "01a15cc1-9f33-7665-9e65-403f04f85f6b"}
 	for name, mint := range map[string]func(context.Context, string, string, string, extensionRuntimeBinding) *callRuntime{
 		"a job tick":         jobRuntimeFor,
 		"a bus delivery":     deliveryRuntimeFor,
@@ -65,12 +67,18 @@ func TestOnlyATickAndADeliveryAnswerASystemRead(t *testing.T) {
 		"an attended call":   runtimeFor,
 		"an inbound request": inboundRuntimeFor,
 	} {
-		rt := mint(ctx, "dealmirror", "1.0.0", "probe", extensionRuntimeBinding{pool: &pgxpool.Pool{}})
-		_, err := rt.Directory().Emails(context.Background(), nil) //nolint:staticcheck // this suite holds the deprecated system-actor form
+		rt := mint(ctx, "dealmirror", "1.0.0", "probe", extensionRuntimeBinding{pool: &pgxpool.Pool{}, composed: composed})
+		// With the gate passed, the missing actAs is what refuses.
+		_, err := rt.Directory().EmailsAs(context.Background(), "", nil)
+		_, readErr := rt.Authority().CanRead(ctx, extension.UserID(ids.NewV7().String()), deal, nil)
+		_, writeErr := rt.Authority().CanWrite(ctx, extension.UserID(ids.NewV7().String()), deal)
 		rt.release()
+		if !errors.Is(readErr, extension.ErrAttendedRead) || !errors.Is(writeErr, extension.ErrAttendedRead) {
+			t.Errorf("%s: CanRead = %v, CanWrite = %v, want ErrAttendedRead", name, readErr, writeErr)
+		}
 		answers := name == "a job tick" || name == "a bus delivery"
-		if answers && err != nil {
-			t.Errorf("%s: err = %v, want an answer", name, err)
+		if answers && !errors.Is(err, extension.ErrInvalid) {
+			t.Errorf("%s: err = %v, want the gate passed and ErrInvalid for the missing actAs", name, err)
 		}
 		if !answers && !errors.Is(err, extension.ErrAttendedRead) {
 			t.Errorf("%s: err = %v, want ErrAttendedRead", name, err)
@@ -82,7 +90,7 @@ func TestOnlyATickAndADeliveryAnswerASystemRead(t *testing.T) {
 // refuses every other question. The gate is passed when the record type, not
 // the caller, is what refuses: a company is no record CanRead answers for.
 func TestAnAttendedCanReadAnswersOnlyItsHumanCallerAboutThemselves(t *testing.T) {
-	composeReader(t, extension.SystemReadAuthority)
+	composed := composeReader(extension.SystemReadAuthority)
 	self, other := ids.NewV7(), ids.NewV7()
 	human := principal.Principal{Type: principal.PrincipalHuman, UserID: self}
 	agent := principal.Principal{Type: principal.PrincipalAgent, ID: "agent:probe", OnBehalfOf: self}
@@ -100,57 +108,55 @@ func TestAnAttendedCanReadAnswersOnlyItsHumanCallerAboutThemselves(t *testing.T)
 		"the same id in upper case":    {human, self, extension.ErrInvalid},
 	} {
 		ctx := principal.WithActor(context.Background(), c.actor)
-		rt := runtimeFor(ctx, "dealmirror", "1.0.0", "tool/probe", extensionRuntimeBinding{pool: &pgxpool.Pool{}})
+		rt := runtimeFor(ctx, "dealmirror", "1.0.0", "tool/probe", extensionRuntimeBinding{pool: &pgxpool.Pool{}, composed: composed})
 		about := c.about.String()
 		if name == "the same id in upper case" {
 			about = strings.ToUpper(about)
 		}
-		_, err := rt.Authority().CanRead(ctx, extension.UserID(about), company, nil) //nolint:staticcheck // this suite holds the deprecated system-actor form
+		_, err := rt.Authority().CanRead(ctx, extension.UserID(about), company, nil)
 		rt.release()
 		if !errors.Is(err, c.want) {
 			t.Errorf("%s: err = %v, want %v", name, err, c.want)
 		}
 	}
 	ctx := principal.WithActor(context.Background(), human)
-	rt := runtimeFor(ctx, "dealmirror", "1.0.0", "tool/probe", extensionRuntimeBinding{pool: &pgxpool.Pool{}})
+	rt := runtimeFor(ctx, "dealmirror", "1.0.0", "tool/probe", extensionRuntimeBinding{pool: &pgxpool.Pool{}, composed: composed})
 	defer rt.release()
 	// A deal, so the refusal is the user id's and not the record type's.
 	deal := extension.EntityRef{Type: "deal", ID: ids.NewV7().String()}
-	if _, err := rt.Authority().CanRead(ctx, "not-a-user", deal, nil); !errors.Is(err, extension.ErrInvalid) || //nolint:staticcheck // this suite holds the deprecated system-actor form
+	if _, err := rt.Authority().CanRead(ctx, "not-a-user", deal, nil); !errors.Is(err, extension.ErrInvalid) ||
 		!strings.Contains(err.Error(), "user") {
 		t.Errorf("a malformed user id: err = %v, want ErrInvalid naming the user", err)
 	}
 }
 
 // composeReader composes the dealmirror unit declaring reads for this test.
-func composeReader(t *testing.T, reads ...extension.SystemRead) {
-	t.Helper()
-	setComposedExtensions([]extension.Extension{{
+func composeReader(reads ...extension.SystemRead) *Extensions {
+	return composeUnit(extension.Extension{
 		Name: "dealmirror", Version: "1.0.0", SystemReads: reads,
 		Secrets: []extension.SecretsRequest{{Key: "token", Scope: extension.SecretScopeUser}},
-	}})
-	t.Cleanup(func() { setComposedExtensions(nil) })
+	})
 }
 
 // A unit reads only what its declaration lists, so the manifest an operator
 // reads is the whole of what it can read.
 func TestASystemReadTheUnitDidNotDeclareIsRefused(t *testing.T) {
-	composeReader(t, extension.SystemReadDirectory)
+	composed := composeReader(extension.SystemReadDirectory)
 	ctx := context.Background()
-	rt := deliveryRuntimeFor(ctx, "dealmirror", "1.0.0", "subscription/mirror", extensionRuntimeBinding{pool: &pgxpool.Pool{}})
+	rt := deliveryRuntimeFor(ctx, "dealmirror", "1.0.0", "subscription/mirror", extensionRuntimeBinding{pool: &pgxpool.Pool{}, composed: composed})
 	defer rt.release()
 	deal := extension.EntityRef{Type: "deal", ID: "01a15cc1-9f33-7665-9e65-403f04f85f6b"}
 	refusals := map[string]error{}
-	_, refusals["Deals().Get"] = rt.Deals().Get(ctx, deal.ID)                       //nolint:staticcheck // this suite holds the deprecated system-actor form
-	_, refusals["Deals().Responsible"] = rt.Deals().Responsible(ctx, deal.ID)       //nolint:staticcheck // this suite holds the deprecated system-actor form
-	_, refusals["Authority().CanRead"] = rt.Authority().CanRead(ctx, "", deal, nil) //nolint:staticcheck // this suite holds the deprecated system-actor form
+	_, refusals["Deals().GetAs"] = rt.Deals().GetAs(ctx, "", deal.ID)
+	_, refusals["Deals().ResponsibleAs"] = rt.Deals().ResponsibleAs(ctx, "", deal.ID)
+	_, refusals["Authority().CanRead"] = rt.Authority().CanRead(ctx, "", deal, nil)
 	for read, err := range refusals {
 		if !errors.Is(err, extension.ErrUndeclaredRead) {
 			t.Errorf("%s, undeclared: err = %v, want ErrUndeclaredRead", read, err)
 		}
 	}
-	if _, err := rt.Directory().Emails(ctx, nil); err != nil { //nolint:staticcheck // this suite holds the deprecated system-actor form
-		t.Errorf("Directory().Emails, declared: err = %v, want an answer", err)
+	if _, err := rt.Directory().EmailsAs(ctx, "", nil); !errors.Is(err, extension.ErrInvalid) {
+		t.Errorf("Directory().EmailsAs, declared: err = %v, want the gate passed and ErrInvalid for the missing actAs", err)
 	}
 }
 

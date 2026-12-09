@@ -122,11 +122,11 @@ func (v offeredVerbs) check(t *testing.T) {
 // enum reads the sorted verb enum off the contract's own schema.
 func (v offeredVerbs) enum(t *testing.T) []string {
 	t.Helper()
-	raw, err := gatekit.ReadFile("api/crm.yaml")
+	raw, err := gatekit.ReadText("api/crm.yaml")
 	if err != nil {
 		t.Fatalf("read contract: %v", err)
 	}
-	block := schemaBlock(t, string(raw), v.schema)
+	block := schemaBlock(t, raw, v.schema)
 	for _, anchor := range v.anchors {
 		at := strings.Index(block, anchor)
 		if at < 0 {

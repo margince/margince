@@ -55,7 +55,7 @@ artifacts() { local IFS=,; printf '{"artifacts":[%s]}' "$*"; }
 job() { printf '{"name":"%s","conclusion":%s}' "$1" "$2"; }
 jobs() { local IFS=,; printf '{"jobs":[%s]}' "$*"; }
 
-green_lane="$(jobs "$(job 'integration / integration build' '"success"')" \
+green_lane="$(jobs "$(job 'integration / integration (isolation + erasure + HTTP e2e)' '"success"')" \
 	"$(job 'integration / integration shard (1/8)' '"success"')" \
 	"$(job 'frontend / fe-unit' '"failure"')")"
 
@@ -87,10 +87,10 @@ expect "an expired artifact is no proof" proven=false \
 expect "a run of another workflow is no proof" proven=false \
 	STUB_RUN='{"path":".github/workflows/main-health.yml"}'
 expect "a failed lane job is no proof" proven=false \
-	STUB_JOBS="$(jobs "$(job 'integration / integration build' '"success"')" \
+	STUB_JOBS="$(jobs "$(job 'integration / integration (isolation + erasure + HTTP e2e)' '"success"')" \
 		"$(job 'integration / integration (extension migration gate)' '"failure"')")"
 expect "an unfinished lane job is no proof" proven=false \
-	STUB_JOBS="$(jobs "$(job 'integration / integration build' '"success"')" \
+	STUB_JOBS="$(jobs "$(job 'integration / integration (isolation + erasure + HTTP e2e)' '"success"')" \
 		"$(job 'integration / integration shard (1/8)' null)")"
 expect "a run with no lane jobs is no proof" proven=false \
 	STUB_JOBS="$(jobs "$(job 'frontend / fe-unit' '"success"')")"
@@ -109,7 +109,7 @@ pod() {
 	printf '{"name":"integration-shard-1-attempt-%s","expired":%s,"expires_at":"%s"}' "$1" "$2" "${3:-2026-01-01T12:00:00Z}"
 }
 rerun=(MERGE_GROUP_SHA= RUN_ID=9 NOW_EPOCH=1767225600 STUB_RUN_ARTIFACTS="$(artifacts "$(pod 1 false)")")
-skipped_lane="$(jobs "$(job 'integration / integration build' '"skipped"')")"
+skipped_lane="$(jobs "$(job 'integration / integration (isolation + erasure + HTTP e2e)' '"skipped"')")"
 red_lane="$(jobs "$(job 'integration / integration shard (2/8)' '"failure"')")"
 expect "a re-run whose first attempt passed the lane skips it" proven=true \
 	"${rerun[@]}" RUN_ATTEMPT=2 STUB_ATTEMPT_1="$green_lane"

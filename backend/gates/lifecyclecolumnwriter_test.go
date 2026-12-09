@@ -79,8 +79,6 @@ var appendOnlyLifecycle = gatekit.Waive(map[string]string{
 		"the row was written. ProductSetTag hashes it to tell one allocation set from the next.",
 	"list_revision.version": "version copies the list's own version at the revision it records. It is a snapshot " +
 		"of the counter on list, not a counter of this row.",
-	"conversation_claim.archived_at": "A migration archived the duplicate claims the evidence index refused, and " +
-		"contacts.ArchivedClaimsDataTask deletes them. The column goes once a release guarantees that task ran.",
 })
 
 // lifecycleCatalog is what the head catalog says: the lifecycle columns of each
@@ -92,12 +90,12 @@ type lifecycleCatalog struct {
 
 func readLifecycleCatalog(t *testing.T) lifecycleCatalog {
 	t.Helper()
-	raw, err := gatekit.ReadFile("migrations/testdata/head_catalog.txt")
+	raw, err := gatekit.ReadText("migrations/testdata/head_catalog.txt")
 	if err != nil {
 		t.Fatalf("reading the head catalog: %v", err)
 	}
 	catalog := lifecycleCatalog{columns: map[string][]string{}, versionBumped: map[string]bool{}}
-	for line := range strings.SplitSeq(string(raw), "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		if m := lifecycleColumn.FindStringSubmatch(strings.TrimSpace(line)); m != nil {
 			column, _, _ := strings.Cut(m[2], " ")
 			catalog.columns[m[1]] = append(catalog.columns[m[1]], column)
@@ -178,7 +176,7 @@ func readLifecycleEvidence(t *testing.T) lifecycleEvidence {
 			case !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || isIntegrationTagged(path):
 				return nil
 			}
-			src, err := gatekit.ReadFile(path)
+			file, err := gatekit.ParseFile(path, 0)
 			if err != nil {
 				return err
 			}
@@ -186,7 +184,7 @@ func readLifecycleEvidence(t *testing.T) lifecycleEvidence {
 			if _, ok := packages[dir]; !ok {
 				packages[dir] = newLifecycleEvidence()
 			}
-			found := packages[dir].noteGoFile(t, path, string(src), packageConstants)
+			found := packages[dir].noteGoFile(t, path, file, packageConstants)
 			marks[dir] = packageMarks{
 				increments: marks[dir].increments || found.increments,
 				archives:   marks[dir].archives || found.archives,
@@ -218,15 +216,15 @@ func readLifecycleEvidence(t *testing.T) lifecycleEvidence {
 
 // noteGoFile reads one Go file's statements and storekit row writers into its
 // package's evidence, and reports the SET items the file keeps apart.
-func (e lifecycleEvidence) noteGoFile(t *testing.T, path, src string, packageConstants map[string]map[string]string) packageMarks {
+func (e lifecycleEvidence) noteGoFile(t *testing.T, path string, file *ast.File, packageConstants map[string]map[string]string) packageMarks {
 	t.Helper()
 	var found packageMarks
-	for _, sql := range gatekit.SQLStatementsIn(t, path, src) {
+	for _, sql := range gatekit.SQLStatementsOf(file) {
 		e.note(sql)
 		found.increments = found.increments || versionIncrement.MatchString(sql)
 		found.archives = found.archives || archiveAssignment.MatchString(sql)
 	}
-	e.noteRowWritingCalls(t, path, packageConstants)
+	e.noteRowWritingFile(file, packageStringConstants(t, filepath.Dir(path), packageConstants))
 	return found
 }
 
@@ -250,28 +248,19 @@ func (e lifecycleEvidence) merge(pkg lifecycleEvidence, marks packageMarks) {
 }
 
 func noteFunctionBodies(path string, note func(string)) error {
-	raw, err := gatekit.ReadFile(path)
+	raw, err := gatekit.ReadText(path)
 	if err != nil {
 		return err
 	}
-	for _, m := range sqlFunction.FindAllStringSubmatch(string(raw), -1) {
+	for _, m := range sqlFunction.FindAllStringSubmatch(raw, -1) {
 		note(m[2])
 	}
 	return nil
 }
 
-// noteRowWritingCalls records the table a storekit row writer is handed, as a
+// noteRowWritingFile records the table a storekit row writer is handed, as a
 // literal or as a constant the package declares. A file that also sets
 // archived_at on a patch assigns it on each table it writes.
-func (e lifecycleEvidence) noteRowWritingCalls(t *testing.T, path string, packageConstants map[string]map[string]string) {
-	t.Helper()
-	file, err := gatekit.ParseFile(path, 0)
-	if err != nil {
-		t.Fatalf("parsing %s: %v", path, err)
-	}
-	e.noteRowWritingFile(file, packageStringConstants(t, filepath.Dir(path), packageConstants))
-}
-
 func (e lifecycleEvidence) noteRowWritingFile(file *ast.File, constants map[string]string) {
 	var written []string
 	archives := false

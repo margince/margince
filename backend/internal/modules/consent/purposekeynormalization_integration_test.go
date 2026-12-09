@@ -13,6 +13,7 @@ import (
 )
 
 func TestStoredPurposeReferencesNormalizeAsTheSendGateDoes(t *testing.T) {
+	t.Parallel()
 	e := setupChannelConsent(t)
 	inputs := []string{"Spring_News", "  SPRING_NEWS  ", "\tSpring_News\r\n"}
 	for r := rune(0); r <= unicode.MaxRune; r++ {

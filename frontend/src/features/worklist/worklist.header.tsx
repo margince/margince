@@ -17,6 +17,7 @@ import { useLocale, useT } from "../../i18n";
 import { WORKLIST_FILTER_PARAM } from "../../lib/worklistrouting";
 import type { WorklistView } from "../../lib/worklistviews";
 import { completenessText, loadedFigure } from "./worklist.completeness";
+import { DrawerTypeBar, DrawerViewTabs } from "./worklist.drawerhead";
 import { OwnerPicker } from "./worklist.manager";
 import type {
   Worklist,
@@ -175,7 +176,7 @@ export function WorklistHeader({
   onScope: (next: WorklistScope) => void;
   onFilter: (next: WorklistFilter) => void;
   onOwner: (next: string) => void;
-  // Home's drawer draws the dials after the view tabs, so they follow them here.
+  // Home's drawer draws its own head (worklist.drawerhead.tsx).
   embedded?: boolean;
 }>) {
   const t = useT();
@@ -184,6 +185,22 @@ export function WorklistHeader({
   const completeness = completenessText(day, filter, t, locale, loaded, view);
   const pills: readonly ViewPill[] = VIEW_PILLS[view];
   const [head, inColumn] = useLanesColumn();
+  if (embedded) {
+    const props = { day, loaded, scope, view, filter, owner };
+    const handlers = { onScope, onView, onFilter, onOwner };
+    return (
+      <div className="worklist-drawerhead" ref={head}>
+        <DrawerViewTabs {...props} {...handlers} />
+        <DrawerTypeBar {...props} {...handlers} />
+        <UnassignedHint scope={scope} owner={owner} />
+        <CutCaptions
+          filter={filter}
+          onFilter={onFilter}
+          completeness={completeness}
+        />
+      </div>
+    );
+  }
   const dials = (
     <div className="worklist-header-dials">
       {/* Drawn only when there is a choice: a rep who can see only their
@@ -238,20 +255,20 @@ export function WorklistHeader({
             claiming a row of the page. The owner picker was full width under
             the sentence, where a control as wide as the page read as a switch
             over the pills below it rather than as a dial on the day above. */}
-        {!embedded && dials}
+        {dials}
       </div>
-      {scope === "unassigned" && owner === "" && (
-        <p className="worklist-completeness">
-          {t("worklist.scope.unassignedHint")}
-        </p>
-      )}
+      <UnassignedHint scope={scope} owner={owner} />
       {/* The cuts, and the sentence about what they left out, as one block: the
           caption qualifies the pills, so it sits a step under them rather than
           at the header's own interval, where it read as a third control in the
           strip. */}
       <div className="worklist-header-cuts">
-        <WorklistViewPicker day={day} view={view} onView={onView} />
-        {embedded && dials}
+        <WorklistViewPicker
+          day={day}
+          loaded={loaded}
+          view={view}
+          onView={onView}
+        />
         {pills.length > 0 && (
           <FilterPills
             pills={pills.map((value) => ({
@@ -265,29 +282,67 @@ export function WorklistHeader({
             layout={inColumn ? "list" : "row"}
           />
         )}
-        {/* A narrowing that came by LINK names itself, because no pill is
+        <CutCaptions
+          filter={filter}
+          onFilter={onFilter}
+          completeness={completeness}
+        />
+      </div>
+    </div>
+  );
+}
+
+// Work nobody owns yet is a pile to take from, which the bare scope name does
+// not say.
+function UnassignedHint({
+  scope,
+  owner,
+}: Readonly<{ scope: WorklistScope; owner: string }>) {
+  const t = useT();
+  if (scope !== "unassigned" || owner !== "") return null;
+  return (
+    <p className="worklist-completeness">
+      {t("worklist.scope.unassignedHint")}
+    </p>
+  );
+}
+
+// The sentences that qualify the cuts: a narrowing that came by link, and what
+// the page is not showing.
+function CutCaptions({
+  filter,
+  onFilter,
+  completeness,
+}: Readonly<{
+  filter: WorklistFilter;
+  onFilter: (next: WorklistFilter) => void;
+  completeness: string | null;
+}>) {
+  const t = useT();
+  return (
+    <>
+      {/* A narrowing that came by LINK names itself, because no pill is
             pressed to name it. Without this the reader arrives from Brief at a
             short queue with the whole row unselected and nothing saying why —
             which reads as a broken page rather than a narrowed one. The way
             back out is the same control, so the sentence carries it. */}
-        {isLinkedOnlyFilter(filter) && (
-          <p className="worklist-completeness">
-            {t(`worklist.filter.linked.${filter}` as const)}{" "}
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => onFilter("all")}
-            >
-              {t("worklist.filter.linked.clear")}
-            </button>
-          </p>
-        )}
-        {/* What the page is NOT showing. Drawn only when there is a difference
+      {isLinkedOnlyFilter(filter) && (
+        <p className="worklist-completeness">
+          {t(`worklist.filter.linked.${filter}` as const)}{" "}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => onFilter("all")}
+          >
+            {t("worklist.filter.linked.clear")}
+          </button>
+        </p>
+      )}
+      {/* What the page is not showing. Drawn only when there is a difference
             to report: on a day the queue carries whole, "12 of 12" is noise. */}
-        {completeness !== null && (
-          <p className="worklist-completeness">{completeness}</p>
-        )}
-      </div>
-    </div>
+      {completeness !== null && (
+        <p className="worklist-completeness">{completeness}</p>
+      )}
+    </>
   );
 }

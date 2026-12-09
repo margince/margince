@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation } from "@tanstack/react-query";
+import {
+  type UseMutationResult,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { TeamPicker } from "../../components/readerteam";
@@ -16,6 +20,7 @@ import {
   type BusinessDraft,
   type BusinessProvider,
   blankBusinessDraft,
+  businessAccountsKey,
   businessFields,
   businessReplaceHelp,
   type CreatedBusinessAccount,
@@ -24,6 +29,7 @@ import {
   replaceBusinessCredentials,
 } from "./connectors.businessapi";
 import { PROVIDER_LINKS } from "./connectors.businesssetup";
+import { readerFields, updateCachedConnection } from "./connectors.channelrows";
 import {
   BusinessVisibilityDialog,
   readersDifferMessage,
@@ -189,15 +195,27 @@ export function BusinessReadersDialog({
   onClose: () => void;
   onDone: () => void;
 }>) {
+  const qc = useQueryClient();
   return (
     <BusinessVisibilityDialog
       owner={account.name}
       mailVisibility={account.mailVisibility}
       teams={teams}
       readerTeamId={account.readerTeamId}
-      patch={(next, team) =>
-        changeBusinessVisibility(provider, account.id, next, team)
-      }
+      patch={async (next, team) => {
+        const changed = await changeBusinessVisibility(
+          provider,
+          account.id,
+          next,
+          team,
+        );
+        void updateCachedConnection(
+          qc,
+          businessAccountsKey(provider),
+          account.id,
+          readerFields(changed, team),
+        );
+      }}
       onClose={onClose}
       onDone={onDone}
     />
@@ -273,6 +291,40 @@ export function BusinessCredentialsDialog({
           </Field>
         ))}
       </div>
+    </ConfirmModal>
+  );
+}
+
+export function DisconnectAccountDialog({
+  account,
+  disconnect,
+  returnFocusTo,
+  onClose,
+}: Readonly<{
+  account: BusinessAccount | null;
+  disconnect: UseMutationResult<unknown, Error, BusinessAccount>;
+  returnFocusTo: () => HTMLElement | null;
+  onClose: () => void;
+}>) {
+  const t = useT();
+  return (
+    <ConfirmModal
+      open={account !== null}
+      // A removed account takes its row and menu with it once the list reloads.
+      returnFocusTo={returnFocusTo}
+      onClose={onClose}
+      title={t("connectors.business.disconnectTitle", {
+        name: account?.name ?? "",
+      })}
+      confirmLabel={t("connectors.disconnect")}
+      confirmVariant="danger"
+      pending={disconnect.isPending}
+      error={disconnect.isError ? problemMessageOf(disconnect.error, t) : null}
+      onConfirm={() => {
+        if (account) disconnect.mutate(account);
+      }}
+    >
+      <p>{t("connectors.business.disconnectHelp")}</p>
     </ConfirmModal>
   );
 }

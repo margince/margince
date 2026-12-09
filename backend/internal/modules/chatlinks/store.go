@@ -23,14 +23,11 @@ const (
 	RecordProject = "project"
 )
 
-// The verbosity levels, from loudest to quietest.
+// The verbosity levels, from loudest to quietest. Everything is the screens'
+// All updates; silent posts nothing and keeps the overview card current.
 const (
-	MessageDetailBrief  = "brief"
-	MessageDetailFull   = "full"
-	MessageDetailLegacy = "legacy"
 	VerbosityEverything = "everything"
 	VerbosityImportant  = "important"
-	VerbosityMilestones = "milestones"
 	VerbositySilent     = "silent"
 )
 
@@ -46,35 +43,33 @@ const (
 const PostReviewRequired = "posting_review_required"
 
 type Link struct {
-	WorkspaceName       string
-	CardPaused          bool
-	CardGeneration      string
-	NativeIdentity      bool
-	ID                  ids.UUID
-	ConnectionID        ids.UUID
-	Provider            string
-	ChannelSlug         string
-	ChannelName         string
-	RootID              string
-	IncludeHistory      bool
-	PostSupported       bool
-	CompanyID           *ids.UUID
-	DealID              *ids.UUID
-	ProjectID           *ids.UUID
-	Verbosity           string
-	MessageDetail       string
-	storedMessageDetail *string
-	CardMessageID       string
-	CardFingerprint     string
-	HistoryCursor       *int64
-	BackfillRequested   bool
-	ReadDisabled        bool
-	PostDisabled        bool
-	postError           *string
-	ReadSince           *time.Time
-	Status              string
-	Version             int64
-	CreatedAt           time.Time
+	WorkspaceName     string
+	CardPaused        bool
+	CardGeneration    string
+	NativeIdentity    bool
+	ID                ids.UUID
+	ConnectionID      ids.UUID
+	Provider          string
+	ChannelSlug       string
+	ChannelName       string
+	RootID            string
+	IncludeHistory    bool
+	PostSupported     bool
+	CompanyID         *ids.UUID
+	DealID            *ids.UUID
+	ProjectID         *ids.UUID
+	Verbosity         string
+	CardMessageID     string
+	CardFingerprint   string
+	HistoryCursor     *int64
+	BackfillRequested bool
+	ReadDisabled      bool
+	PostDisabled      bool
+	postError         *string
+	ReadSince         *time.Time
+	Status            string
+	Version           int64
+	CreatedAt         time.Time
 }
 
 // Scheduler queues a link's jobs in the transaction that asked for them.
@@ -129,21 +124,13 @@ func (l Link) NeedsPostingReview() bool {
 }
 
 const linkColumns = `id, connection_id, provider, channel_slug, channel_name, deal_id, project_id, verbosity,
-	coalesce(card_message_id, ''), coalesce(card_fingerprint, ''), history_cursor, backfill_requested, status, version, created_at, company_id, read_disabled, post_disabled, read_since, message_detail,coalesce(root_id,''),include_history,post_supported,native_identity,card_paused,coalesce(card_generation::text,''),last_post_error`
+	coalesce(card_message_id, ''), coalesce(card_fingerprint, ''), history_cursor, backfill_requested, status, version, created_at, company_id, read_disabled, post_disabled, read_since, coalesce(root_id,''),include_history,post_supported,native_identity,card_paused,coalesce(card_generation::text,''),last_post_error`
 
 func scanLink(row pgx.Row) (Link, error) {
 	var l Link
 	err := row.Scan(&l.ID, &l.ConnectionID, &l.Provider, &l.ChannelSlug, &l.ChannelName, &l.DealID, &l.ProjectID,
 		&l.Verbosity, &l.CardMessageID, &l.CardFingerprint, &l.HistoryCursor, &l.BackfillRequested,
-		&l.Status, &l.Version, &l.CreatedAt, &l.CompanyID, &l.ReadDisabled, &l.PostDisabled, &l.ReadSince, &l.storedMessageDetail, &l.RootID, &l.IncludeHistory, &l.PostSupported, &l.NativeIdentity, &l.CardPaused, &l.CardGeneration, &l.postError)
-	switch {
-	case l.storedMessageDetail != nil:
-		l.MessageDetail = *l.storedMessageDetail
-	case l.Verbosity == VerbosityEverything:
-		l.MessageDetail = MessageDetailFull
-	default:
-		l.MessageDetail = MessageDetailBrief
-	}
+		&l.Status, &l.Version, &l.CreatedAt, &l.CompanyID, &l.ReadDisabled, &l.PostDisabled, &l.ReadSince, &l.RootID, &l.IncludeHistory, &l.PostSupported, &l.NativeIdentity, &l.CardPaused, &l.CardGeneration, &l.postError)
 	return l, err
 }
 
@@ -184,21 +171,37 @@ func readLiveLink(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, lock
 	return link, err
 }
 
+// unlinkedAlready answers nil for a record whose link is archived, and
+// ErrLinkNotFound for one that never had one.
+func unlinkedAlready(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) error {
+	column, err := recordColumn(kind)
+	if err != nil {
+		return err
+	}
+	var had bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM chat_link WHERE `+column+` = $1 AND archived_at IS NOT NULL)`, id).Scan(&had); err != nil {
+		return err
+	}
+	if !had {
+		return ErrLinkNotFound
+	}
+	return nil
+}
+
 // auditImage is the audit trail's view of a link. The card and cursor stay
 // out: they are sync state, not a decision anyone made.
 func auditImage(l Link) map[string]any {
 	return map[string]any{
 		providerKey: l.Provider, "card_paused": l.CardPaused, "card_generation": l.CardGeneration,
 		rootIDKey: l.RootID, "native_identity": l.NativeIdentity, "include_history": l.IncludeHistory, "post_supported": l.PostSupported, "read_since": l.ReadSince,
-		"channel_slug":   l.ChannelSlug,
-		"channel_name":   l.ChannelName,
-		"company_id":     l.CompanyID,
-		"deal_id":        l.DealID,
-		"project_id":     l.ProjectID,
-		"verbosity":      l.Verbosity,
-		"message_detail": l.storedMessageDetail,
-		"status":         l.Status,
-		"read_disabled":  l.ReadDisabled, "post_disabled": l.PostDisabled,
+		"channel_slug":  l.ChannelSlug,
+		"channel_name":  l.ChannelName,
+		"company_id":    l.CompanyID,
+		"deal_id":       l.DealID,
+		"project_id":    l.ProjectID,
+		"verbosity":     l.Verbosity,
+		"status":        l.Status,
+		"read_disabled": l.ReadDisabled, "post_disabled": l.PostDisabled,
 		"posting_review_required": l.NeedsPostingReview(),
 	}
 }

@@ -49,6 +49,12 @@ import (
 
 func setupWhatsApp(t *testing.T) *telegramEnv {
 	t.Helper()
+	return setupWhatsAppWith(t)
+}
+
+// setupWhatsAppWith composes extra after the channel's own options.
+func setupWhatsAppWith(t *testing.T, extra ...compose.Option) *telegramEnv {
+	t.Helper()
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	pool := apptest.EarlyPool(t)
 	key := make([]byte, 32)
@@ -64,11 +70,12 @@ func setupWhatsApp(t *testing.T) *telegramEnv {
 		t.Fatalf("jobs.NewInserter: %v", err)
 	}
 	graph, client := whatsapptest.New(t)
-	e := apptest.SetupAppWithOptions(t,
+	e := apptest.SetupAppWithOptions(t, append([]compose.Option{
 		compose.WithChannelSurface(),
 		compose.WithChatProviderAPIsForTest(client, nil),
 		compose.WithKeyvault(vault),
 		compose.WithWhatsAppEdge(inserter),
+	}, extra...)...,
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Admin")
 	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, graph: graph}
@@ -194,6 +201,7 @@ func awaitWA(t *testing.T, sub <-chan *river.Event) {
 }
 
 func TestAWhatsAppCustomerMessageAndTheBusinessAppEchoFileInOneThreadOnOneContact(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -291,6 +299,7 @@ func TestAWhatsAppCustomerMessageAndTheBusinessAppEchoFileInOneThreadOnOneContac
 }
 
 func TestAWhatsAppStatusNeverCreatesAnEntry(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, _ := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -306,6 +315,7 @@ func TestAWhatsAppStatusNeverCreatesAnEntry(t *testing.T) {
 }
 
 func TestABSUIDOnlyCustomerFilesUnderTheBusinessAccountScope(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -323,6 +333,7 @@ func TestABSUIDOnlyCustomerFilesUnderTheBusinessAccountScope(t *testing.T) {
 }
 
 func TestADisconnectBetweenStoringAndFilingLeavesNothing(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	n := c.connectNumber(t, "7004")
@@ -347,6 +358,7 @@ func TestADisconnectBetweenStoringAndFilingLeavesNothing(t *testing.T) {
 }
 
 func TestAHeldNumberKeepsMessagesFromColleaguesAndSharingOpensTheNextOne(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -379,6 +391,7 @@ func TestAHeldNumberKeepsMessagesFromColleaguesAndSharingOpensTheNextOne(t *test
 }
 
 func TestABusinessThreadOnWhatsAppCannotBeRepliedTo(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -422,6 +435,7 @@ func (c *telegramEnv) eraserCtx(t *testing.T) context.Context {
 }
 
 func TestErasingAWhatsAppContactDestroysTheRawRowOfItsMessageAndOfItsEdit(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -455,6 +469,7 @@ func TestErasingAWhatsAppContactDestroysTheRawRowOfItsMessageAndOfItsEdit(t *tes
 }
 
 func TestACustomerErasedBetweenStoringAndFilingLeavesNoOriginal(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	n := c.connectNumber(t, "7102")
@@ -463,7 +478,7 @@ func TestACustomerErasedBetweenStoringAndFilingLeavesNoOriginal(t *testing.T) {
 	}
 	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `INSERT INTO erasure_suppression (kind, value_hash) VALUES ('channel_identity', $1)`,
-			storekit.ChannelIdentityHash("whatsapp", "491701234567"))
+			storekit.ChannelIdentityHash(c.Ctx(context.Background()), "whatsapp", "491701234567"))
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -476,6 +491,7 @@ func TestACustomerErasedBetweenStoringAndFilingLeavesNoOriginal(t *testing.T) {
 }
 
 func TestAMessageNamingAPhoneAndABSUIDBindsBothAndErasureSuppressesBoth(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -519,6 +535,7 @@ func (c *telegramEnv) waBody(t *testing.T, wamid string) string {
 }
 
 func TestAReactionLeavesNoRowAndNoEntry(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -533,6 +550,7 @@ func TestAReactionLeavesNoRowAndNoEntry(t *testing.T) {
 // The account list judges a filing delay from the newest receipt, so an item
 // handled by dropping it must count as processed too.
 func TestAReactionCountsAsProcessed(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -549,6 +567,7 @@ func TestAReactionCountsAsProcessed(t *testing.T) {
 }
 
 func TestAReactionOnAPausedNumberIsNotProcessed(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	n := c.connectNumber(t, "7107")
@@ -571,6 +590,7 @@ func TestAReactionOnAPausedNumberIsNotProcessed(t *testing.T) {
 }
 
 func TestAWhatsAppEditChangesTheFiledTextAndARevokeOnACompanyNumberKeepsIt(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)

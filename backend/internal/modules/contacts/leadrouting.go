@@ -152,19 +152,30 @@ func chooseOwner(cfg RoutingConfig, lead leadRoutingFacts, openLoad map[ids.User
 			return rule.OwnerID, fmt.Sprintf("rule:%d:%s", i, rule.Field), true
 		}
 	}
+	chosen, ok := RoundRobin(cfg.Owners, openLoad, func(id ids.UserID) bool { return active[id] && underCap(id) })
+	if !ok {
+		return ids.UserID{}, routeNoCapacity, false
+	}
+	return chosen, "round_robin", true
+}
+
+// routeNoCapacity is the routing reason when no pool member may take the lead.
+const routeNoCapacity = "no_capacity"
+
+// RoundRobin is the pool member who may take work and holds the least of it,
+// ties broken by pool order. Counting held work, not a stored pointer, keeps
+// the spread within one even after work is closed or moved.
+func RoundRobin(pool []ids.UserID, held map[ids.UserID]int, mayTake func(ids.UserID) bool) (ids.UserID, bool) {
 	var chosen ids.UserID
-	for _, id := range cfg.Owners {
-		if !active[id] || !underCap(id) {
+	for _, id := range pool {
+		if !mayTake(id) {
 			continue
 		}
-		if chosen.IsZero() || openLoad[id] < openLoad[chosen] {
+		if chosen.IsZero() || held[id] < held[chosen] {
 			chosen = id
 		}
 	}
-	if chosen.IsZero() {
-		return ids.UserID{}, "no_capacity", false
-	}
-	return chosen, "round_robin", true
+	return chosen, !chosen.IsZero()
 }
 
 // RouteLead runs one routing decision for an unowned lead and persists
@@ -206,7 +217,7 @@ func (s *Store) RouteLeadAs(ctx, admit context.Context, leadID ids.LeadID, cfg R
 			return err
 		}
 		if !decision.Assigned {
-			if decision.Reason != "no_capacity" && decision.Reason != "stale_rules" {
+			if decision.Reason != routeNoCapacity && decision.Reason != "stale_rules" {
 				return nil
 			}
 			_, err := storekit.Audit(ctx, tx, "assign", "lead", leadID.UUID,
@@ -420,7 +431,7 @@ func routingDeclineReason(reason string) string {
 	switch reason {
 	case "stale_rules":
 		return "routing stopped: a saved rule uses an unsupported field. Replace source with origin where needed; assign this lead by hand, then new leads can route."
-	case "no_capacity":
+	case routeNoCapacity:
 		return "no eligible owner had capacity for this lead"
 	case "already_owned":
 		return "somebody already owns this lead"

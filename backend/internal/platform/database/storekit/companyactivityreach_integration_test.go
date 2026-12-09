@@ -39,6 +39,7 @@ func (n reachPlanNode) seqScans(relation string) int {
 // An index that leaves them out sends the walk through the whole deal table for
 // each account on a page. No result test notices that.
 func TestTheFiledReachFindsADealByItsCompanyThroughAnIndex(t *testing.T) {
+	t.Parallel()
 	pool := storePool(t)
 	ctx := context.Background()
 	var plan []struct {

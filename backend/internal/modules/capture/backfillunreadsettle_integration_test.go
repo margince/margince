@@ -25,10 +25,11 @@ func (p *oneLastPage) BackfillPage(context.Context, connector.Auth, time.Time, s
 }
 
 // A finished history import settles the unread span it read. What it read goes,
-// and what is older than it reached stays. A span that ended after the import
-// was asked for is not one it covered. A run that failed a message did not read
-// its window.
+// and what is older than it reached stays. So does the part of a span that ended
+// after the import was asked for. A run that failed a message did not read its
+// window.
 func TestAFinishedImportSettlesTheUnreadSpanItRead(t *testing.T) {
+	t.Parallel()
 	day := 24 * time.Hour
 	for _, c := range []struct {
 		name string
@@ -41,7 +42,7 @@ func TestAFinishedImportSettlesTheUnreadSpanItRead(t *testing.T) {
 		{name: "inside the window", from: 10, to: 20},
 		{name: "older than the window", from: -10, to: 20, wantFrom: new(-10), wantTo: new(0)},
 		{name: "wholly older than the window", from: -20, to: -10, wantFrom: new(-20), wantTo: new(-10)},
-		{name: "ending after the import was asked for", from: 10, to: 20, endsAfterRequest: true, wantFrom: new(10), wantTo: new(20)},
+		{name: "ending after the import was asked for", from: 10, to: 20, endsAfterRequest: true, wantFrom: new(15), wantTo: new(20)},
 		{name: "read by a run that failed a message", from: -10, to: 20, failed: 1, wantFrom: new(-10), wantTo: new(20)},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -59,7 +60,7 @@ func TestAFinishedImportSettlesTheUnreadSpanItRead(t *testing.T) {
 				t.Fatal(err)
 			}
 			if c.endsAfterRequest {
-				if _, err := owner.Exec(ctx, `UPDATE capture_backfill SET created_at = $2 WHERE id = $1`, run, at(c.to).Add(-time.Hour)); err != nil {
+				if _, err := owner.Exec(ctx, `UPDATE capture_backfill SET created_at = $2 WHERE id = $1`, run, at(c.to-5)); err != nil {
 					t.Fatal(err)
 				}
 			}

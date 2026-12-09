@@ -9,17 +9,24 @@ import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { leadWriteKeys } from "../../lib/leadkeys";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type { LeadWriter } from "./leads";
+import { type LeadEnding, leadEnding } from "./leadstanding";
 
 type Lead = components["schemas"]["Lead"];
 
+const TERMINAL_SENTENCE: Record<LeadEnding, MessageKey> = {
+  merged: "lead.terminalMerged",
+  archived: "lead.terminalArchived",
+  promoted: "lead.terminalPromoted",
+  disqualified: "lead.terminalDisqualified",
+};
+
 // The one sentence this page says about the lead taking no changes, with the
-// closure it names. Both terminal states archive the row, so keying this off
-// archived_at alone told every promoted lead it had been disqualified; the
-// status says which. A live lead that is somebody else's prints the writer's
+// ending it names. A live lead that is somebody else's prints the writer's
 // own sentence instead.
 //
 // Every control the closure refuses points at the element that carries it by
@@ -33,12 +40,8 @@ export function terminalSentence(
   if (!writer.readOnlyReason) {
     return undefined;
   }
-  if (!lead.archived_at) {
-    return writer.readOnlyReason;
-  }
-  return lead.status === "promoted"
-    ? t("lead.terminalPromoted")
-    : t("lead.terminalDisqualified");
+  const ending = leadEnding(lead);
+  return ending ? t(TERMINAL_SENTENCE[ending]) : writer.readOnlyReason;
 }
 
 // The band under the strip: a write the lead refused. A lead not this reader's

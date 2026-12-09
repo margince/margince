@@ -8,34 +8,28 @@ import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
+import { ChartTray, type TrayItem } from "./analytics.charttray";
 import type { AnalyticsScope } from "./analytics.context";
 import { ReportingEvidenceDrawer } from "./analytics.drawers";
 import { ForecastShareActions } from "./analytics.share";
 import type { ForecastPeriod } from "./forecast.queries";
-import { ReportingCharts } from "./reporting.charts";
+import { pageCharts, ReportingCharts, useChartTabs } from "./reporting.charts";
 import { useSelectionEvidence } from "./reporting.evidenceselection";
+import { MetricsTable } from "./reporting.metricstable";
 import {
   type ReportingEvaluation,
+  type ReportingEvidenceRef,
   type ReportingSelection,
   reportingQuery,
 } from "./reporting.model";
-import { MetricLabels } from "./reporting.queries";
+import { MetricLabels, useReportingCatalog } from "./reporting.queries";
 
-export function ReportingForecastGraphs({
-  scope,
-  period = "quarter",
-  inSheet = false,
-}: Readonly<{
-  scope: AnalyticsScope;
-  // The period the page around them reads. The cards and a share always read
-  // the current quarter, so any other period is said, not hidden.
-  period?: ForecastPeriod;
-  // Drawn as sections of the page's sheet rather than as cards of their own.
-  inSheet?: boolean;
-}>) {
-  const t = useT();
+/**
+ * The current quarter's open pipeline read behind the forecast's graphs. The
+ * page's tab names its figure through the same key, so the two share a read.
+ */
+function useForecastGraphs(scope: AnalyticsScope) {
   const showCharts = useCan("report_definition", "read");
-  const [snapshot, setSnapshot] = useState("latest");
   const selection: ReportingSelection = {
     scope: { ...scope, id: scope.id ?? undefined },
     period: "this_quarter",
@@ -55,6 +49,25 @@ export function ReportingForecastGraphs({
       );
     },
   });
+  return { showCharts, selection, query };
+}
+
+export function ReportingForecastGraphs({
+  scope,
+  period = "quarter",
+  lead,
+}: Readonly<{
+  scope: AnalyticsScope;
+  // The period the page around them reads. The cards and a share always read
+  // the current quarter, so any other period is said, not hidden.
+  period?: ForecastPeriod;
+  // Tabs the page puts first in one tray with these charts. Given, the charts
+  // are that tray's tabs rather than cards of their own.
+  lead?: readonly TrayItem[];
+}>) {
+  const t = useT();
+  const { showCharts, selection, query } = useForecastGraphs(scope);
+  const [snapshot, setSnapshot] = useState("latest");
   const { evidence, openEvidence, closeEvidence } = useSelectionEvidence(
     JSON.stringify(selection),
   );
@@ -63,7 +76,7 @@ export function ReportingForecastGraphs({
   const labels = useMemo(() => ({ open_pipeline: openClosing }), [openClosing]);
   const quarter = period === "quarter";
   return (
-    <div className={inSheet ? "reporting-results-part" : "reporting-results"}>
+    <div className="reporting-results">
       {/* The snapshot and the verbs that share it, as one row: the choice only
           means something to the share beside it. */}
       <div className="reporting-toolbar reporting-share-bar">
@@ -88,6 +101,8 @@ export function ReportingForecastGraphs({
       {showCharts && !quarter && (
         <p className="t-caption">{t("forecast.quarterCards")}</p>
       )}
+      {/* The landing reads apart from the charts, so it never waits on them. */}
+      {lead && (!showCharts || !query.isSuccess) && <ChartTray items={lead} />}
       {showCharts && (
         <MetricLabels.Provider value={labels}>
           <QueryGate
@@ -96,11 +111,18 @@ export function ReportingForecastGraphs({
           >
             {(evaluation) => (
               <>
-                <ReportingCharts
-                  evaluation={evaluation}
-                  board={inSheet && "sheet"}
-                  onEvidence={openEvidence}
-                />
+                {lead ? (
+                  <ChartsAsTabs
+                    lead={lead}
+                    evaluation={evaluation}
+                    onEvidence={openEvidence}
+                  />
+                ) : (
+                  <ReportingCharts
+                    evaluation={evaluation}
+                    onEvidence={openEvidence}
+                  />
+                )}
                 {evidence && (
                   <ReportingEvidenceDrawer
                     key={JSON.stringify(evidence)}
@@ -115,6 +137,30 @@ export function ReportingForecastGraphs({
         </MetricLabels.Provider>
       )}
     </div>
+  );
+}
+
+// The quarter's charts after the page's own tabs, and every figure below.
+function ChartsAsTabs({
+  lead,
+  evaluation,
+  onEvidence,
+}: Readonly<{
+  lead: readonly TrayItem[];
+  evaluation: ReportingEvaluation;
+  onEvidence: (reference: ReportingEvidenceRef) => void;
+}>) {
+  const t = useT();
+  const tabs = useChartTabs(evaluation, pageCharts(evaluation), onEvidence);
+  // The table names each metric from the catalog; the tray does not wait on it.
+  const catalog = useReportingCatalog();
+  return (
+    <>
+      <ChartTray items={[...lead, ...tabs]} />
+      <QueryGate query={catalog} pendingLabel={t("reporting.metrics")}>
+        {() => <MetricsTable evaluation={evaluation} onEvidence={onEvidence} />}
+      </QueryGate>
+    </>
   );
 }
 

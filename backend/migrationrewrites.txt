@@ -397,3 +397,11 @@
 1796168303_an_accounting_customer_domain_has_the_shared_text_limit.down.sql | * | restores the two text-bound triggers on finance_external_customer as they stood before; no existing row is changed
 1796633356_a_read_names_a_missing_model_or_lookup.down.sql | company_technical_state, site_read | runs only on a rollback and rewrites only rows holding the two values this migration added, a no-model read failure and the lanes of an installation with no technical lookup, which existed only since this release
 1796633357_a_read_names_a_missing_model_or_lookup_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1796640500_a_bot_connection_speaks_for_a_legal_entity.down.sql | * | the down migration recreates the version trigger and drops one column; it changes no row
+1796646041_a_history_import_can_recover_an_unread_period.down.sql | capture_backfill | runs only on a rollback and deletes only recovery runs, at most one per unread period of a connection, so the set is small
+1796646042_the_window_or_span_check_is_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1796694636_a_session_records_when_its_member_last_proved_who_they_are.up.sql | session | sessions are reaped once revoked or expired, so the table holds the live sign-ins of the installation's members, a few per member
+1796706798_a_channel_posts_important_or_all_updates.up.sql | chat_link | one row per record linked to a team chat channel, and only those saved as milestones change
+1796706799_a_channel_link_text_guards_drop_the_detail.up.sql | * | replaces text-limit trigger declarations for chat_link and chat_post_item without scanning or rewriting their rows
+1796706799_a_channel_link_text_guards_drop_the_detail.down.sql | * | restores text-limit trigger declarations for chat_link and chat_post_item without scanning or rewriting their rows
+1796746624_an_archived_connection_records_its_destroyed_credentials.down.sql | * | the down migration recreates the version trigger and drops one column; it changes no row

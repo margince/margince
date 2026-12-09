@@ -33,17 +33,19 @@ type SharedMailboxView struct {
 	// UnreadFrom..UnreadTo is a span no sync read, which a history import
 	// recovers. Both nil when there is none.
 	UnreadFrom, UnreadTo *time.Time
+	// Recovering says a recovery of that span is queued or running.
+	Recovering bool
 	// HistoryNarrowing is nil unless earlier mail is still being narrowed.
 	HistoryNarrowing *HistoryNarrowing
 	narrowingHeld    *bool
 }
 
-const sharedMailboxColumns = `id, provider, account_label, reader_team_id, mail_posture, status, connected_by, connected_at, backup_owner_id, cardinality(coalesce(provider_scopes, '{}')) > 0, unread_from, unread_to, history_narrowing_held`
+var sharedMailboxColumns = `id, provider, account_label, reader_team_id, mail_posture, status, connected_by, connected_at, backup_owner_id, cardinality(coalesce(provider_scopes, '{}')) > 0, unread_from, unread_to, ` + RecoveringSQL("capture_connection") + `, history_narrowing_held`
 
 func scanSharedMailbox(row pgx.Row) (SharedMailboxView, error) {
 	var v SharedMailboxView
 	err := row.Scan(&v.ID, &v.Provider, &v.Address, &v.ReaderTeam, &v.Posture, &v.Status, &v.ConnectedBy, &v.ConnectedAt, &v.BackupOwner,
-		&v.ReplyEnabled, &v.UnreadFrom, &v.UnreadTo, &v.narrowingHeld)
+		&v.ReplyEnabled, &v.UnreadFrom, &v.UnreadTo, &v.Recovering, &v.narrowingHeld)
 	return v, err
 }
 
@@ -288,17 +290,43 @@ func (r *Registry) StartSharedBackfill(ctx context.Context, id ids.UUID, windowM
 	}
 	var run BackfillRun
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		var live bool
-		err := tx.QueryRow(ctx, `SELECT status IN ('connected','error') FROM capture_connection
-		  WHERE id = $1 AND `+mailSeatSQL, id).Scan(&live)
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && !live) {
-			return fmt.Errorf("no connected shared mailbox has that id: %w", apperrors.ErrNotFound)
-		}
-		if err != nil {
+		if _, err := liveSharedConnectionTx(ctx, tx, id); err != nil {
 			return err
 		}
+		var err error
 		run, err = r.openConnectionBackfillTx(ctx, tx, id, ids.UserID{}, windowMonths, estimate, enqueue, backfillStart{resume: true, shared: true})
 		return err
 	})
 	return run, err
+}
+
+// liveSharedConnectionTx is the id of a connected shared mailbox, or not found.
+func liveSharedConnectionTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (ids.UUID, error) {
+	var live bool
+	err := tx.QueryRow(ctx, `SELECT status IN ('connected','error') FROM capture_connection
+	  WHERE id = $1 AND `+mailSeatSQL, id).Scan(&live)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !live) {
+		return ids.Nil, fmt.Errorf("no connected shared mailbox has that id: %w", apperrors.ErrNotFound)
+	}
+	return id, err
+}
+
+// EstimateSharedBackfill previews a shared mailbox's history import: the
+// provider's message count for the window, as a member's preview gives it.
+func (r *Registry) EstimateSharedBackfill(ctx context.Context, id ids.UUID, windowMonths int) (BackfillPreview, error) {
+	if _, err := RequireSharedMailboxAdmin(ctx); err != nil {
+		return BackfillPreview{}, err
+	}
+	if !r.admitsWindow(windowMonths) {
+		return BackfillPreview{}, fmt.Errorf("%w: %d months (this installation offers %v)",
+			ErrWindowInvalid, windowMonths, r.OfferedBackfillWindows())
+	}
+	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
+		_, err := liveSharedConnectionTx(ctx, tx, id)
+		return err
+	})
+	if err != nil {
+		return BackfillPreview{}, err
+	}
+	return r.estimateConnection(ctx, id, windowMonths)
 }

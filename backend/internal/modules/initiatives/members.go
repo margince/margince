@@ -161,12 +161,25 @@ func (s *Store) Members(ctx context.Context, id ids.UUID, recordType *string) (c
 			}
 			out.Data = append(out.Data, rows...)
 		}
-		// A company the reader may not open is not counted, as the deal read withholds its id.
-		visible, err := auth.VisibleSubset(ctx, tx, "company", slices.Collect(maps.Keys(companies)))
-		out.Companies = len(visible)
+		out.Companies, err = visibleCompanies(ctx, tx, companies)
 		return err
 	})
 	return out, err
+}
+
+// visibleCompanies counts the companies the reader may open, as the deal read
+// withholds a company id it may not. The count only shapes the answer, so it
+// records no company check: a reader without the grant counts none.
+func visibleCompanies(ctx context.Context, tx pgx.Tx, companies map[ids.UUID]bool) (int, error) {
+	if !auth.ReadGranted(ctx, "company") {
+		return 0, nil
+	}
+	quiet, err := auth.Unrecorded(ctx, "company", principal.ActionRead)
+	if err != nil {
+		return 0, err
+	}
+	visible, err := auth.VisibleSubset(quiet, tx, "company", slices.Collect(maps.Keys(companies)))
+	return len(visible), err
 }
 
 // memberRead is the clause every member row read carries: the wanted ids,
@@ -238,7 +251,7 @@ func dealRows(ctx context.Context, tx pgx.Tx, membership Membership, companies m
 		args = append(args, value)
 		return len(args)
 	}
-	amount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d", "d.amount_minor_base", arg)
+	amount, err := auth.MaskedDerivedSQL(ctx, tx, "deal", "amount_minor_base", "d", "d.amount_minor_base", arg)
 	if err != nil {
 		return nil, err
 	}

@@ -69,6 +69,7 @@ func (e *dedupeEnv) resolveOrCreateContactForIdentity(ctx context.Context, name 
 // identity already bound to someone is never re-pointed, and the offered
 // contact is told whose conversation it actually is.
 func TestChannelIdentityBindAdoptsTheIncumbentOwner(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	incumbent := e.seedContact(ctx, t, "Incumbent Owner", []string{"incumbent@adopt.test"}, nil)
@@ -91,6 +92,7 @@ func TestChannelIdentityBindAdoptsTheIncumbentOwner(t *testing.T) {
 }
 
 func TestTwoConcurrentResolutionsConvergeOnOneContact(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	const name = "Concurrent First Message"
@@ -154,6 +156,7 @@ func (e *dedupeEnv) countInWorkspace(ctx context.Context, t *testing.T, query st
 // Until the older (provider, channel_user_id) index is dropped, one user id binds
 // once across scopes, so only a collision in the same scope is asserted.
 func TestAnIdentityIsBoundOncePerAccountScope(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	first := e.seedContact(ctx, t, "First Scope", []string{"first@scope.test"}, nil)
@@ -183,6 +186,7 @@ func TestAnIdentityIsBoundOncePerAccountScope(t *testing.T) {
 }
 
 func TestTheSameUserIDCanBindIndependentlyInDifferentAccounts(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	first := e.seedContact(ctx, t, "Scope Holder", []string{"holder@scope.test"}, nil)

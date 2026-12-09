@@ -19,6 +19,7 @@ import (
 // many dates have passed in the installation's calendar. At UTC+14 the noon-UTC
 // anchor is already the next day, so measuring from it raised the project a day late.
 func TestAProjectWithADateOnlyActivityGoesQuietByItsDate(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	admin := e.Admin()
 	if _, err := OwnerConn(t).Exec(context.Background(),

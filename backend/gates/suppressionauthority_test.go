@@ -56,7 +56,7 @@ func TestEverySuppressionKindIsClassifiedByTheMigrationThatAddedTheLevel(t *test
 			"the column shipped with: the pattern has stopped matching", len(kinds))
 	}
 
-	classifier, err := gatekit.ReadFile(levelClassifyingMigration)
+	classifier, err := gatekit.ReadText(levelClassifyingMigration)
 	if err != nil {
 		t.Fatalf("reading the migration that classifies each kind: %v", err)
 	}
@@ -73,7 +73,7 @@ func TestEverySuppressionKindIsClassifiedByTheMigrationThatAddedTheLevel(t *test
 	// production actually sends through the ELSE arm — unliftable, silently.
 	// Under-recognition is the failure this file exists to prevent, so the
 	// corpus is the executable statement and nothing else.
-	arms := classifyingArm.FindAllStringSubmatch(sqlWithoutComments(string(classifier)), -1)
+	arms := classifyingArm.FindAllStringSubmatch(sqlWithoutComments(classifier), -1)
 	classified := make(map[string]bool, len(arms))
 	for _, arm := range arms {
 		for _, lit := range caseArmKindLiteral.FindAllStringSubmatch(arm[1], -1) {

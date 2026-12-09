@@ -12,6 +12,8 @@ const meta: Meta<typeof BusinessAccountsPanel> = {
 };
 export default meta;
 type Story = StoryObj<typeof BusinessAccountsPanel>;
+// A WhatsApp number with capture off, so its row offers Resume capture, and an
+// Official Account whose access expired.
 export const Accounts: Story = {
   render: () => {
     stubWithSession(
@@ -62,6 +64,49 @@ export const Accounts: Story = {
     );
   },
 };
+// A number that has had messages, all filed: Capturing, with the last message's
+// time and no test hint.
+export const Capturing: Story = {
+  render: () => {
+    stubWithSession(
+      {
+        "GET /teams": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000e1",
+                name: "Sales desk",
+              },
+            ],
+            page: {},
+          }),
+        "GET /channel-connections/whatsapp": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "wa-live",
+                displayPhoneNumber: "+49 170 1234567",
+                status: "connected",
+                captureEnabled: true,
+                readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+                mailVisibility: "held",
+                lastReceivedAt: "2026-11-01T10:00:00Z",
+                lastProcessedAt: "2026-11-01T10:00:05Z",
+              },
+            ],
+          }),
+      },
+      { channel_connection: ["read", "create", "update", "delete"] },
+    );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="whatsapp" />
+      </StoryProviders>
+    );
+  },
+};
+
+// No account yet: the card's one row is Set up.
 export const Empty: Story = {
   render: () => {
     stubWithSession(
@@ -71,6 +116,45 @@ export const Empty: Story = {
       },
       { channel_connection: ["read", "create", "update", "delete"] },
     );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="whatsapp" />
+      </StoryProviders>
+    );
+  },
+};
+
+// The installation serves no messaging channel: the card keeps its row and
+// says who turns it on.
+export const NotAvailable: Story = {
+  render: () => {
+    stubWithSession(
+      {
+        "GET /teams": () => jsonResponse({ data: [], page: {} }),
+        "GET /channel-connections/zalo-oa": () =>
+          jsonResponse(
+            {
+              status: 503,
+              code: "channel_connections_not_configured",
+              title: "Service Unavailable",
+            },
+            503,
+          ),
+      },
+      { channel_connection: ["read", "create", "update", "delete"] },
+    );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="zalo-oa" />
+      </StoryProviders>
+    );
+  },
+};
+
+// A reader who may not change accounts sees the card and who sees them instead.
+export const Withheld: Story = {
+  render: () => {
+    stubWithSession({}, { channel_connection: ["read"] });
     return (
       <StoryProviders>
         <BusinessAccountsPanel provider="whatsapp" />

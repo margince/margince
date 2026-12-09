@@ -37,6 +37,12 @@ type Backfiller interface {
 	BackfillPage(ctx context.Context, auth Auth, after time.Time, pageToken string, sink Sink) (BackfillPageResult, error)
 }
 
+// GapBackfiller is the OPTIONAL seam that reads back a span a sync left unread.
+// A page holds only messages received from after up to before.
+type GapBackfiller interface {
+	BackfillGapPage(ctx context.Context, auth Auth, after, before time.Time, pageToken string, sink Sink) (BackfillPageResult, error)
+}
+
 // BackfillEstimate is how big a window is, AND what kind of number that is.
 //
 // The two providers answer differently and a surface showing both has to be
@@ -55,6 +61,15 @@ type BackfillEstimate struct {
 	// Floor says the window holds AT LEAST Messages, and how many more is
 	// unknown. False means the count is the total.
 	Floor bool
+	// Folders is what each counted folder held, summing to Messages. Empty
+	// where the provider counts the mailbox as a whole.
+	Folders []FolderCount
+}
+
+// FolderCount is one folder of a preview and the messages it held.
+type FolderCount struct {
+	Name  string
+	Count int
 }
 
 // BackfillPageResult is one page's outcome: the token for the next page

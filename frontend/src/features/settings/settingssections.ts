@@ -100,6 +100,7 @@ export const SETTINGS_SECTIONS = {
     "delivery.panelTitle",
     "notifications.class.approval_pending.label",
     "notifications.class.website_lead.label",
+    "notifications.class.meeting_booking.label",
     "notifications.class.project_health.label",
     "notifications.class.coach.label",
     "notifications.class.lead_sla.label",
@@ -129,11 +130,7 @@ export const SETTINGS_SECTIONS = {
       "linkedinImport.choose",
     ],
     accounts: ["settings.part.connections.accounts"],
-    messenger: [
-      "messenger.verb",
-      "messenger.signInTitle",
-      "messenger.setupDetails",
-    ],
+    messenger: ["messenger.verb", "messenger.signInTitle"],
     activity: [
       "settings.part.connections.activity",
       "captureExclusions.title",
@@ -291,11 +288,9 @@ export const SETTINGS_SECTIONS = {
       "messenger.setupDetails",
       "channelProfile.distribution",
       "channelInstall.title",
-      "connectors.telegramTitle",
+      "connectors.channel.telegram",
       "connectors.business.whatsapp",
-      "oauthApp.meta.title",
       "connectors.business.zalo",
-      "connectors.bot.dispactTitle",
     ],
     "shared-mailboxes": [
       "settings.part.integrations.sharedMailboxes",

@@ -12,12 +12,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -40,7 +38,7 @@ func tellWebsiteLeadOwner(ctx context.Context, db *database.DB, formID, source i
 		if err != nil || owner == nil {
 			return err
 		}
-		seat, live, err := seatContext(bound, identity.NewService(db.Pool()), *owner)
+		seat, live, err := seatContext(bound, IdentityService(db.Pool()), *owner)
 		if err != nil || !live {
 			return err
 		}
@@ -80,11 +78,7 @@ func tellWebsiteLeadOwner(ctx context.Context, db *database.DB, formID, source i
 			if err != nil || delivery != notices.DeliveryEmail {
 				return err
 			}
-			queue, err := jobs.NewTxInserter(slog.Default())
-			if err != nil {
-				return err
-			}
-			return queue.EnqueueTx(bound, tx, SendNotificationEmailArgs{NoticeID: noticeID.String()}, notificationMailOpts())
+			return stageNoticeMailTx(bound, tx, noticeID)
 		})
 	})
 }

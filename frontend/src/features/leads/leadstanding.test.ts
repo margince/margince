@@ -4,7 +4,7 @@ import { browserZone, UTC_ZONE } from "../../format/timezone";
 import { type Translator, translate } from "../../i18n";
 import type { LeadDisqualifyReason } from "../../lib/leaddisqualifyreasons";
 import { withShippedLabels } from "../../lib/shippedlabels";
-import { leadStanding, standingReasons, terminalBadge } from "./leadstanding";
+import { leadStanding, standingReasons } from "./leadstanding";
 
 type Lead = components["schemas"]["Lead"];
 
@@ -72,7 +72,7 @@ describe("leadStanding", () => {
         [],
       );
       expect(standing).toEqual({
-        word: "lead.status.new",
+        word: "lead.statusNew",
         sentence: "lead.standing.noResponse",
         tone: "neutral",
       });
@@ -89,7 +89,7 @@ describe("leadStanding", () => {
       [],
     );
     expect(answered.word).toBe("lead.standing.theirMove");
-    expect(answered.tone).toBe("success");
+    expect(answered.tone).toBe("neutral");
 
     const engaged = leadStanding(
       lead({
@@ -108,6 +108,7 @@ describe("leadStanding", () => {
       [],
     );
     expect(engaged.word).toBe("lead.standing.inMotion");
+    expect(engaged.tone).toBe("warning");
     expect(engaged.sentence).toBe(
       'lead.standing.meetingBookedFor:{"name":"Jonas Weber","at":"23 Aug 2026"}',
     );
@@ -148,10 +149,22 @@ describe("leadStanding", () => {
       [],
     );
     expect(engaged).toEqual({
-      word: "lead.status.engaged",
+      word: "lead.statusEngaged",
       sentence: "lead.standing.engagedBecause",
-      tone: "success",
+      tone: "warning",
     });
+  });
+
+  it("draws an engaged lead archived without a merge in no attention tone", () => {
+    const archived = leadStanding(
+      lead({ status: "engaged", archived_at: "2026-08-30T00:00:00Z" }),
+      t,
+      "en",
+      zone,
+      zone,
+      [],
+    );
+    expect(archived.tone).toBe("neutral");
   });
 
   it("reads a closed lead off how it was closed", () => {
@@ -284,14 +297,3 @@ function reason(
     updated_at: "2026-01-01T00:00:00Z",
   };
 }
-
-describe("terminalBadge", () => {
-  // A status a newer server added is not one this build knows to be terminal.
-  it("gives a lead with an unknown status no badge, rather than an undefined one", () => {
-    expect(
-      terminalBadge(
-        lead({ status: "a_status_from_a_later_release" as Lead["status"] }),
-      ),
-    ).toBeNull();
-  });
-});

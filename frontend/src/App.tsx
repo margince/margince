@@ -348,7 +348,11 @@ function AuthedApp({
   }
   const lock = lockScreen(confinement, refusal, me.data);
   if (lock) {
-    return <RaillessFrame>{lock}</RaillessFrame>;
+    return (
+      <RaillessFrame>
+        <ViewerZoneProvider zone={browserZone}>{lock}</ViewerZoneProvider>
+      </RaillessFrame>
+    );
   }
   if (refusal !== null) {
     const kind =
@@ -419,7 +423,7 @@ function AuthedApp({
                     <ScreenFrame
                       embedded={embedded}
                       hold={hold}
-                      onOpenSearch={() => palette.show("all")}
+                      onOpenSearch={(seed) => palette.show("all", seed)}
                     >
                       <ScreenView
                         screen={route.screen}
@@ -456,6 +460,7 @@ function CoreOverlays({
           <CommandPalette
             open={palette.open}
             mode={palette.mode}
+            seed={palette.seed}
             onClose={palette.hide}
           />
         </Suspense>

@@ -92,6 +92,7 @@ func linkedName(found *crmcontracts.SearchHitActivity) string {
 }
 
 func TestAnActivityHitSaysItsKindDayAndRecord(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	day := followUpDay(t)
 	pipeline, open, _ := DealFixture(t, e)
@@ -125,6 +126,7 @@ func TestAnActivityHitSaysItsKindDayAndRecord(t *testing.T) {
 // hidden from a seat with no deal grant, a capture-private company from all
 // but its owner.
 func TestAnActivityHitNeverNamesARecordTheReaderMayNotSee(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	day := followUpDay(t)
 	pipeline, open, _ := DealFixture(t, e)
@@ -160,6 +162,7 @@ func TestAnActivityHitNeverNamesARecordTheReaderMayNotSee(t *testing.T) {
 // A task carries its stored due time and whether it is done. A task with no due
 // date carries no due time, and other kinds carry neither.
 func TestATaskHitCarriesItsDueDayAndWhetherItIsDone(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	day := followUpDay(t)
 	company := e.SeedCompany(t, "Brandt Automotive GmbH", &e.Rep1)
@@ -197,6 +200,7 @@ func TestATaskHitCarriesItsDueDayAndWhetherItIsDone(t *testing.T) {
 // A date-only due day chosen in one zone travels with that zone, so a reader
 // elsewhere can draw the day that was chosen.
 func TestATaskHitCarriesTheZoneItsDueDayWasChosenIn(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	day := followUpDay(t)
 	company := e.SeedCompany(t, "Brandt Automotive GmbH", &e.Rep1)
@@ -224,6 +228,7 @@ func TestATaskHitCarriesTheZoneItsDueDayWasChosenIn(t *testing.T) {
 // A booked meeting is placed at its chosen clock under today's zone rules, as
 // History places it. A stored instant resolved under older rules does not count.
 func TestABookedMeetingHitCarriesTheStartHistoryShows(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	day := followUpDay(t)
 	contact := e.SeedContact(t, "Jonas Brandt", &e.Rep1)

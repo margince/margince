@@ -76,6 +76,7 @@ func (r replyWorkEnv) worklist(ctx context.Context, t *testing.T) crmcontracts.W
 }
 
 func TestBusinessChatWorkStaysSharedThroughItsLifecycle(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		provider, decision string
 	}{
@@ -142,7 +143,13 @@ func TestBusinessChatWorkStaysSharedThroughItsLifecycle(t *testing.T) {
 			if got := onlyBusinessReply(t, r.worklist(outside, t).Queue); got == nil {
 				t.Fatal("a new message after explicit completion did not open work")
 			}
-			r.e.WsExec(t, `UPDATE channel_connection SET status = 'disconnected' WHERE id = @link`, pgx.StrictNamedArgs{"link": link})
+			for _, ending := range accountEndings {
+				if ending.provider == provider {
+					ending.end(t, r, link)
+					break
+				}
+			}
+			requireNoOpenReplyWork(t, r, link)
 			if got := onlyBusinessReply(t, r.worklist(outside, t).Queue); got != nil {
 				t.Fatalf("disconnected account still has work: %+v", got)
 			}
@@ -314,6 +321,7 @@ func fileReplyWorkMessage(t *testing.T, r replyWorkEnv, sink *capture.Sink, prov
 // A discarded original on a live link is destroyed and counts as processed. A
 // paused or stale link files nothing: the original goes and no success is kept.
 func TestADiscardedOriginalCountsAsProcessed(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		before    string
 		processed bool

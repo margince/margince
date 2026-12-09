@@ -106,6 +106,13 @@ func NewEstimator(totals ServedTotalsReader, rates RateResolver, ladder LadderRe
 	return &Estimator{totals: totals, rates: rates, ladder: ladder, labels: labels, yields: yields, clock: clock}
 }
 
+// WithYields returns an estimator that reads its yields from y instead.
+func (e *Estimator) WithYields(y YieldReader) *Estimator {
+	copied := *e
+	copied.yields = y
+	return &copied
+}
+
 const (
 	// estimateWindow is the trailing history the per-unit cost is measured over.
 	estimateWindow = 7 * 24 * time.Hour
@@ -142,9 +149,15 @@ func (e *Estimator) EstimateBackfill(ctx context.Context, mailbox capture.Mailbo
 	// A completed run's captured messages are stored. A re-import or a wider
 	// window replays them with no AI work, so only the rest is priced. Skipped
 	// and failed messages are not stored and stay priced.
-	scannedMessages = max(scannedMessages-yields.Captured, 0)
+	remaining := max(scannedMessages-yields.Captured, 0)
 
 	quality := QualityObserved
+	// The deduction is the last run's total, not a lookup per message. A window
+	// it empties may still hold unstored mail, so its $0 is a guess.
+	if remaining == 0 && scannedMessages > 0 {
+		quality = QualityHeuristic
+	}
+	scannedMessages = remaining
 	hasCost := false
 	var costMicro, inputTokens int64
 

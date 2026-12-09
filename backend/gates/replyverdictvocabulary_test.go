@@ -97,11 +97,11 @@ func TestTheReplyVerdictVocabularyIsSpelledOnceEverywhere(t *testing.T) {
 	// And the PROMPT has to offer every word too. Read from the system prompt
 	// alone, for the same reason the map is: a word appearing anywhere in the
 	// file would satisfy a whole-file search after the prompt stopped naming it.
-	promptSurface, err := gatekit.ReadFile("internal/compose/capturelabel/prompt.go")
+	promptSurface, err := gatekit.ReadText("internal/compose/capturelabel/prompt.go")
 	if err != nil {
 		t.Fatalf("reading the classify prompt: %v", err)
 	}
-	systemPrompt := between(string(promptSurface), "const system = `", "`")
+	systemPrompt := between(promptSurface, "const system = `", "`")
 	if systemPrompt == "" {
 		t.Fatal("no `const system` in the classify prompt surface — the prompt this gate measures has moved")
 	}
@@ -135,13 +135,13 @@ func splitCatalogTokens(body string) []string {
 // replyVerdictConstants reads the module's exported spellings.
 func replyVerdictConstants(t *testing.T) []string {
 	t.Helper()
-	raw, err := gatekit.ReadFile("internal/modules/activities/replyverdict.go")
+	raw, err := gatekit.ReadText("internal/modules/activities/replyverdict.go")
 	if err != nil {
 		t.Fatalf("reading the reply-verdict store: %v", err)
 	}
 	re := regexp.MustCompile(`ReplyVerdict(?:Positive|Negative|Neutral)\s*=\s*"([^"]+)"`)
 	var out []string
-	for _, m := range re.FindAllStringSubmatch(string(raw), -1) {
+	for _, m := range re.FindAllStringSubmatch(raw, -1) {
 		out = append(out, m[1])
 	}
 	sort.Strings(out)

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/textbounds"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -95,6 +96,10 @@ func NewStore(db *database.DB) *Store {
 // instant, a renewal delivered out of order carries an earlier one, and a
 // settled row carries none at all, and every one of those compares false.
 //
+// A source's own terminal state also lands at an equal tuple over a row the
+// abandoned-run sweep closed. The sweep only closed what nothing had settled;
+// the source's state says what happened.
+//
 // The other equal-tuple write is progress: the same attempt and state with a
 // higher processed count than the row holds. At an equal tuple the lease only
 // lengthens and the count pair only advances. A delayed renewal cannot erase
@@ -148,6 +153,10 @@ WHERE (EXCLUDED.attempt, ai_task_run_state_rank(EXCLUDED.state))
    OR (EXCLUDED.attempt = ai_task_run.attempt
        AND EXCLUDED.state = ai_task_run.state
        AND EXCLUDED.progress_processed > COALESCE(ai_task_run.progress_processed, -1))
+   OR (EXCLUDED.attempt = ai_task_run.attempt
+       AND ai_task_run.state = 'failed' AND ai_task_run.degrade_reason = '` + abandonedReason + `'
+       AND EXCLUDED.state IN ('done','degraded','failed')
+       AND (EXCLUDED.state, EXCLUDED.degrade_reason) IS DISTINCT FROM ('failed', '` + abandonedReason + `'))
 RETURNING seq`
 
 // ApplyStateChange projects one change and reports whether it landed.
@@ -190,10 +199,22 @@ func (c Change) validate() error {
 	return nil
 }
 
+// The free-text columns a source writes, cut to their column's limit on the way
+// in. A terminal state refused for its length would leave the row live for good,
+// because every redelivery is refused the same way.
+const (
+	summaryColumn       = "public.ai_task_run.summary"
+	degradeReasonColumn = "public.ai_task_run.degrade_reason"
+	subjectLabelColumn  = "public.ai_task_run.subject_label"
+)
+
 // args orders the change's columns for applyStateChangeSQL. It exists so the
 // projection above stays one readable statement rather than a wall of
 // arguments — and so the two cannot drift, because there is only one caller.
 func (c Change) args() []any {
+	c.Summary = textbounds.Fit(summaryColumn, c.Summary)
+	c.DegradeReason = textbounds.Fit(degradeReasonColumn, c.DegradeReason)
+	c.SubjectLabel = textbounds.Fit(subjectLabelColumn, c.SubjectLabel)
 	return []any{
 		c.Source, c.OccurrenceKey, c.Kind, textOrNil(c.AITask), c.Attempt,
 		c.ActorScope, uuidOrNil(c.ActorUserID), uuidOrNil(c.PassportID),
@@ -211,22 +232,13 @@ func (c Change) args() []any {
 const abandonedReason = "abandoned"
 
 // closeAbandonedSQL settles the live occurrences whose source will never settle
-// them.
-//
-// Only ai_router's, and only past their own lease. A carrier's live row is left
-// alone because a carrier holds a durable claim it can re-arm from — that is
-// what purgeSettledSQL's comment means by "an occurrence the source still holds
-// a claim on". The ROUTER holds no such claim: its start is committed in its own
-// transaction before the call, and the only thing that closes it is a flush that
-// is best-effort by design. A flush that times out, or a process that dies
-// mid-call, therefore leaves a row that renders stalled once its lease expires
-// and is reached by nothing afterwards — the live feed has no time bound and the
-// settled purge only sees settled rows. Every interrupted call would leave one
-// on a rep's rail permanently.
-//
-// It settles rather than deletes, because the work really did start and saying
-// so is more honest than erasing it — and settling hands the row to the ordinary
-// retention window instead of inventing a second lifetime for it.
+// them, each past its own lease by its source's grace. The router holds no
+// durable claim and gets the short grace ($1); every other source the long one
+// ($3). A carrier that still works re-arms with a higher attempt, which the
+// upsert guard admits over a row this closed. Without it, a lost terminal event
+// leaves a row live for good, because the purge sees only settled rows. It
+// settles rather than deletes: the work did start, and a settled row ages out
+// through the ordinary retention window.
 //
 // finished_at is set because ai_task_run_settled_has_finish requires it, and the
 // lease is cleared because a settled row has nothing left to miss.
@@ -237,23 +249,22 @@ UPDATE ai_task_run
        stale_after = NULL,
        degrade_reason = $2,
        seq = nextval('ai_task_run_seq')
- WHERE source = 'ai_router'
-   AND state IN ('queued','running')
+ WHERE state IN ('queued','running')
    AND stale_after IS NOT NULL
-   AND stale_after < $1`
+   AND ((source = 'ai_router' AND stale_after < $1)
+     OR (source <> 'ai_router' AND stale_after < $3))`
 
-// CloseAbandonedRouterRuns settles router occurrences whose lease ran out
-// before, returning how many went.
+// CloseAbandonedRuns settles live occurrences whose lease ran out before their
+// source's cutoff, returning how many went.
 //
-// The cutoff is the caller's, not now(): a sweep that closed a row the instant
-// its lease expired would race the flush that was about to settle it properly,
-// and the caller is the one that knows how much slack the flush is owed.
-func (s *Store) CloseAbandonedRouterRuns(ctx context.Context, cutoff time.Time) (int64, error) {
+// The cutoffs are the caller's, not now(). A row closed the instant its lease
+// expired would race the settle about to land. The caller knows each source's slack.
+func (s *Store) CloseAbandonedRuns(ctx context.Context, routerCutoff, otherCutoff time.Time) (int64, error) {
 	var closed int64
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, closeAbandonedSQL, cutoff, abandonedReason)
+		tag, err := tx.Exec(ctx, closeAbandonedSQL, routerCutoff, abandonedReason, otherCutoff)
 		if err != nil {
-			return fmt.Errorf("aiactivity: closing abandoned router occurrences leased before %s: %w", cutoff, err)
+			return fmt.Errorf("aiactivity: closing abandoned occurrences (router before %s, others before %s): %w", routerCutoff, otherCutoff, err)
 		}
 		closed = tag.RowsAffected()
 		return nil

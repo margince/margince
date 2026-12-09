@@ -18,6 +18,7 @@ import (
 )
 
 func TestAuthenticateTouchesSessionWithAbsoluteExpiryCap(t *testing.T) {
+	t.Parallel()
 	for _, capped := range []bool{false, true} {
 		name := "idle-window"
 		if capped {
@@ -26,9 +27,9 @@ func TestAuthenticateTouchesSessionWithAbsoluteExpiryCap(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			e := setupRevocationEnv(t, "touch-"+name)
 			token := e.signIn(t, "device")
-			lifetime := absoluteTTL
+			lifetime := DefaultSessionAbsolute
 			if capped {
-				lifetime = idleTTL / 2
+				lifetime = DefaultSessionIdle / 2
 			}
 			var previous, absolute time.Time
 			err := e.owner.QueryRow(t.Context(), `UPDATE session
@@ -53,7 +54,7 @@ func TestAuthenticateTouchesSessionWithAbsoluteExpiryCap(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			wantIdle := seen.Add(idleTTL)
+			wantIdle := seen.Add(DefaultSessionIdle)
 			if capped {
 				wantIdle = absolute
 			}
@@ -65,6 +66,7 @@ func TestAuthenticateTouchesSessionWithAbsoluteExpiryCap(t *testing.T) {
 }
 
 func TestAuthenticateDenialDoesNotTouchSession(t *testing.T) {
+	t.Parallel()
 	for _, reason := range []string{"revoked", "idle-expired", "absolute-expired"} {
 		t.Run(reason, func(t *testing.T) {
 			e := setupRevocationEnv(t, "touch-denial")
@@ -98,6 +100,7 @@ func TestAuthenticateDenialDoesNotTouchSession(t *testing.T) {
 }
 
 func TestAuthenticateLoadsGrantsBeforeLockingSession(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "touch-lock-order")
 	token := e.signIn(t, "device")
 	held, err := e.owner.Begin(t.Context())
@@ -131,5 +134,29 @@ func TestAuthenticateLoadsGrantsBeforeLockingSession(t *testing.T) {
 	<-returned
 	if authErr != nil {
 		t.Fatalf("authentication after releasing grants: %v", authErr)
+	}
+}
+
+func TestAnAdminSessionEndsAfterTheShorterAdminIdleWindow(t *testing.T) {
+	t.Parallel()
+	e := setupRevocationEnv(t, "admin-idle")
+	e.svc.WithSessionLifetimes(SessionLifetimes{Idle: DefaultSessionIdle, Absolute: DefaultSessionAbsolute, AdminIdle: time.Hour})
+	_, adminLogin, err := e.svc.Login(e.wsOnlyCtx(), e.admin.Email, bootstrapPassword, noDevice)
+	if err != nil {
+		t.Fatal(err)
+	}
+	memberToken := e.signIn(t, "device")
+	for _, token := range []string{adminLogin.Token, memberToken} {
+		if _, err := e.owner.Exec(t.Context(), `UPDATE session SET last_seen_at = now() - interval '2 hours'
+    WHERE token_hash = $1`, hashToken(token)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := e.svc.Authenticate(e.wsOnlyCtx(), adminLogin.Token); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("an admin unused for 2 hours under a 1-hour admin window = %v, want ErrNotFound", err)
+	}
+	if _, err := e.svc.Authenticate(e.wsOnlyCtx(), memberToken); err != nil {
+		t.Fatalf("a member with no admin grant unused for 2 hours = %v, want the 14-day window", err)
 	}
 }

@@ -6,7 +6,7 @@ Gradion Pte. Ltd. is the manufacturer. Its EU-wide conformity documents stay her
 apart from the country packs and customer paperwork.
 
 - [Technical documentation](technical-documentation.md): product category, risk assessment, production and release evidence.
-- [Essential requirements](essential-requirements.md): each Annex I requirement, its controls and open gaps.
+- [Essential requirements](essential-requirements.md): each Annex I requirement, the applicability decisions, controls and open gaps.
 - [Draft declaration](declaration-of-conformity.md): unsigned until the assessment demonstrates conformity.
 - [Support period](support-period.md): security fixes, free upgrades and support dates.
 - [Operator security guide](../../how-to/run-margince-securely.md): setup, updates and decommissioning under Annex II.
@@ -99,8 +99,11 @@ with no EU main establishment, it then runs through the authorised
 representative, the importer, the distributor, and last the member states where
 users are.
 
-On the first limb ours is Germany, because the decisions about this product's
-security are taken where it is built. So the coordinator is the **BSI**
+Ours is Germany, on the second limb. The product-security decisions are taken
+outside the EU, so the first limb selects no member state. The manufacturer's
+only establishment in the EU is its subsidiary NFQ Solutions GmbH, Deliusstr. 7,
+24114 Kiel, so it is the EU establishment with the most employees. So the
+coordinator is the **BSI**
 (Bundesamt für Sicherheit in der Informationstechnik), Germany's federal office
 for information security. Its CSIRT, CERT-Bund, takes our reports. Its
 published reporting channel is on `bsi.bund.de`. The pre-registration block
@@ -151,20 +154,29 @@ when they change.
       recorded here, and at least one other maintainer able to reach it.
       Registered; Dung Nguyen holds the credential. Route: a report is
       filed on the single reporting platform, which sends it to the BSI and
-      ENISA at the same time. Open: a second maintainer who can reach the
-      account.
-- [ ] **The coordinator's channel is confirmed** against the BSI's own published
+      ENISA at the same time. Lars Jankowfsky was added as a second holder.
+      Open: he signs in once to confirm his access.
+- [x] **The coordinator's channel is confirmed** against the BSI's own published
       contact, and the date of that check is written next to it. An authority's
-      address can change.
-- [ ] **The Article 14(7) basis is recorded:** which limb of the rule selects
+      address can change. Checked 2026-12-07: the BSI's
+      [CRA reporting page](https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Informationen-und-Empfehlungen/Cyber_Resilience_Act/Single_Reporting_Platform-CRA/single_reporting_platform-cra_node.html)
+      names CERT-Bund as Germany's coordinating CSIRT, and a report is filed
+      once on the [single reporting platform](https://portal.cra-srp.enisa.europa.eu/).
+      CERT-Bund's own contact:
+      [bsi.bund.de](https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Cyber-Sicherheitslage/Reaktion/CERT-Bund/cert-bund_node.html).
+- [x] **The Article 14(7) basis is recorded:** which limb of the rule selects
       our coordinator, and why. Re-check it whenever an establishment changes,
-      or where product-security decisions are taken.
+      or where product-security decisions are taken. Recorded 2026-12-08: the
+      second limb. The product-security decisions are taken outside the EU,
+      and the EU establishment with the most employees is NFQ Solutions GmbH
+      in Kiel, Germany, the only EU subsidiary of Gradion Pte. Ltd.
+      ([Where it goes](#where-it-goes)).
 - [ ] **The operator contact routes are listed**, so "tell every affected
       operator" is a list somebody works through.
 - [ ] **The tabletop below has been walked**, with its date and outcome
       recorded.
 
-**Recorded here:** Status: in progress. Owner: [name]. Target date: 2026-12-31.
+**Recorded here:** Status: in progress. Owner: Lars Strojny. Target date: 2026-12-31.
 Record each item above as it is completed. Each one is a human action against
 an external body.
 

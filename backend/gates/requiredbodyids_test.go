@@ -106,9 +106,10 @@ var probedRequiredIDBodies = map[string]bool{
 // it is, which is the difference between having fixed eleven things and having
 // closed the class.
 var unguardedRequiredIDBodies = gatekit.Waive(map[string]string{
-	"DeclareExistingCustomerNoticeRequest": "DeclareNoticeInput.validate refuses a zero legal_entity_id as a 422 naming the field, before any lookup",
-	"SetTransitionPolicyRequest":           "the route is retired and answers 501 without reading its body",
-	"ConnectSharedMailboxRequest":          "ConnectShared reads the reader team under lock first and refuses a zero reader_team_id as a 422 naming the field",
+	"DeclareExistingCustomerNoticeRequest":   "DeclareNoticeInput.validate refuses a zero legal_entity_id as a 422 naming the field, before any lookup",
+	"SetTransitionPolicyRequest":             "the route is retired and answers 501 without reading its body",
+	"SetChannelConnectionLegalEntityRequest": "requireLiveLegalEntity refuses a zero legalEntityId as a 422 naming the field, because no live legal entity has the zero id",
+	"ConnectSharedMailboxRequest":            "ConnectShared reads the reader team under lock first and refuses a zero reader_team_id as a 422 naming the field",
 	// Not a request body at all: the GDPR data-subject-request ENTITY, whose `id`
 	// is its own primary key rather than a caller-supplied reference. Waived
 	// because the name heuristic above cannot tell the two apart, and narrowing

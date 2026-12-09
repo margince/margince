@@ -8,7 +8,11 @@ import { activityDayNearYear, activitySince } from "../format/activitywhen";
 import { taskDueOnDay } from "../format/calendarday";
 import { formatDueCompact, formatMoneyWhole } from "../format/format";
 import { formatDayMonthNearYear } from "../format/format.dates";
-import { LEAD_STATUS_LABEL } from "../format/leadstatus";
+import {
+  LEAD_STATUS_LABEL,
+  leadStatusLabel,
+  leadStatusLook,
+} from "../format/leadstatus";
 import { isProjectPhase, PHASE_LABEL } from "../format/projectphase";
 import type { Locale, PluralTranslator, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -23,7 +27,7 @@ type Lead = components["schemas"]["Lead"];
 /** What a palette row shows besides the name: a second line and one status. */
 export type HitDescription = Readonly<{
   subtitle?: string;
-  status?: Readonly<{ kind: StatusKind; label: string }>;
+  status?: Readonly<{ kind: StatusKind; label: string; dot?: boolean }>;
   aside?: string;
 }>;
 
@@ -34,7 +38,7 @@ export type HitClock = Readonly<{
   companyZone: string;
 }>;
 
-type Reading = HitClock &
+export type HitReading = HitClock &
   Readonly<{
     t: Translator;
     plural: PluralTranslator;
@@ -51,19 +55,13 @@ function isLeadStatus(value: string): value is Lead["status"] {
   return Object.hasOwn(LEAD_STATUS_LABEL, value);
 }
 
-// A new lead waits on someone; a promoted one is done; the rest are under way.
-function leadStatusKind(status: Lead["status"]): StatusKind {
-  if (status === "new") return "attention";
-  return status === "promoted" ? "done" : "neutral";
-}
-
 /**
  * When the record was last in touch. A date-only touch names its date: an age
  * counted from its stored noon UTC is a day short far east of UTC.
  */
 function lastContactOf(
   standing: NonNullable<SearchResult["standing"]>,
-  { t, locale, now }: Reading,
+  { t, locale, now }: HitReading,
 ): string | undefined {
   const at = standing.last_activity_at;
   if (!at) return undefined;
@@ -83,7 +81,7 @@ function lastContactOf(
 export function describeHit(
   hit: SearchResult,
   fallback: string | undefined,
-  reading: Reading,
+  reading: HitReading,
 ): HitDescription {
   // A message cites its own subject and date, so its context would say it twice.
   if (hit.activity && searchHitGroup(hit) !== "email") {
@@ -96,7 +94,7 @@ export function describeHit(
 function describeRecord(
   hit: SearchResult,
   fallback: string | undefined,
-  reading: Reading,
+  reading: HitReading,
 ): HitDescription {
   const standing = hit.standing;
   if (!standing) return { subtitle: fallback };
@@ -120,8 +118,8 @@ function describeRecord(
         status:
           status && isLeadStatus(status)
             ? {
-                kind: leadStatusKind(status),
-                label: t(labelFor(LEAD_STATUS_LABEL, status)),
+                ...leadStatusLook(status, false),
+                label: t(leadStatusLabel(status)),
               }
             : undefined,
       };
@@ -149,7 +147,7 @@ function describeRecord(
 
 function describeDeal(
   standing: components["schemas"]["SearchHitStanding"],
-  { t, locale }: Reading,
+  { t, locale }: HitReading,
   day: (date: string) => string,
 ): HitDescription {
   const money =
@@ -174,7 +172,7 @@ function describeDeal(
  */
 function describeActivity(
   activity: NonNullable<SearchResult["activity"]>,
-  reading: Reading,
+  reading: HitReading,
 ): HitDescription {
   const { t, locale, zone, now, companyZone } = reading;
   const kind = valueFor(ACTIVITY_KIND_LABEL, activity.kind, undefined);

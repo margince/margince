@@ -40,11 +40,11 @@ func TestTheStatutoryFloorIsSpelledOnce(t *testing.T) {
 			strings.HasSuffix(path, "_test.go") {
 			return err
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
-		text := string(body)
+		text := body
 		if strings.Contains(text, handelsbrief) && strings.Contains(text, windowTest) {
 			spellings = append(spellings, path)
 		}

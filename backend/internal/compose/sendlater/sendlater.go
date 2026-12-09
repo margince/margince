@@ -112,7 +112,7 @@ func (s Service) Serve(
 	if err == nil {
 		scheduled, err = s.DecideAndSchedule(r.Context(), reviewID, in, *sched)
 	}
-	sendmetrics.ObserveSendAnywayLater(err)
+	sendmetrics.ObserveSendAnywayLater(r.Context(), err)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return true
@@ -172,9 +172,9 @@ func (s Service) DecideAndSchedule(
 // assess asks the engine about the held message as resuming it would, and
 // records nothing.
 func (s Service) assess(ctx context.Context, intent ids.UUID) (commsauthz.DecisionSet, error) {
-	prepared, err := s.Sends.PrepareHeldSend(ctx, intent, s.Gate, s.Delivery)
+	req, err := s.Sends.HeldSendAuthorization(ctx, intent, s.Gate, s.Delivery)
 	if err != nil {
 		return commsauthz.DecisionSet{}, err
 	}
-	return s.Gate.Preview(ctx, prepared.Authorization())
+	return s.Gate.Preview(ctx, req)
 }

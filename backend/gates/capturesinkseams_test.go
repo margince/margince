@@ -80,9 +80,9 @@ func captureSinkSeams(t *testing.T) []string {
 
 func readGateFile(t *testing.T, path string) string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(path)
+	raw, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	return string(raw)
+	return raw
 }

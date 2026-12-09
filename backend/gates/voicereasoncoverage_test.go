@@ -52,11 +52,11 @@ func TestEveryVoiceReviewCodeHasAClientExplanation(t *testing.T) {
 		t.Fatal("voice reason catalog is empty")
 	}
 	assertVoiceReasonWriters(t, names)
-	source, err := gatekit.ReadFile("../frontend/src/features/voice-knowledge/voice-review-reason.ts")
+	source, err := gatekit.ReadText("../frontend/src/features/voice-knowledge/voice-review-reason.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := gatekit.TSWithoutComments(string(source))
+	text := gatekit.TSWithoutComments(source)
 	start := strings.Index(text, "function plainVoiceReason(")
 	end := strings.Index(text, "function legacyReviewReason(")
 	if start < 0 || end <= start {

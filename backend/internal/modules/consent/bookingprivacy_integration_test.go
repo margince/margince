@@ -8,6 +8,7 @@ package consent
 import "testing"
 
 func TestBookingPrivacyInformationUsesThePublishedPageThenTheContact(t *testing.T) {
+	t.Parallel()
 	e := setupChannelConsent(t)
 	for _, c := range []struct{ page, contact, want string }{
 		{"https://example.test/privacy", "privacy@example.test", "https://example.test/privacy"},

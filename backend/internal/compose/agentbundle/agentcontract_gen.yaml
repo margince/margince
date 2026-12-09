@@ -3110,7 +3110,7 @@ paths:
       security: [{bearerAuth: []}]
       summary: End the partner program while keeping the company and commission history.
       description: |-
-        Retires the partner extension. Company update authority is required. Existing terms and commission entries stay on record. The partner relationship type is removed in the same transaction; other relationship types stay.
+        Retires the partner extension. Company update authority is required. Existing terms and commission entries stay on record. The partner relationship type is removed in the same transaction; other relationship types stay. An archived company answers `409 record_archived`. Ending a program that has already ended answers `204` again, writes nothing and skips `If-Match`; a company that never had a program answers `404`.
 
         Needs the passport permission Change records.
 
@@ -6117,6 +6117,13 @@ paths:
       tags: [Projects]
       operationId: removeProjectStakeholder
       summary: Detach a contact from a project (archives the edge).
+      description: |-
+        A contact detached already answers `204` again and writes nothing; a contact that was
+        never on the project answers `404`. An archived project answers `409 record_archived`.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
       parameters:
         - $ref: '#/components/parameters/ApprovalToken'
       responses:
@@ -6124,13 +6131,8 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
-      description: |-
-        Detach a contact from a project (archives the edge).
-
-        Needs the passport permission Change records.
-
-        Runs at once.
   /projects/{id}/companies:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -6176,6 +6178,8 @@ paths:
         The company keeps every record it owns; only its place on this project ends. Taking the
         LAST company off a project is refused: a project no company is on is work nobody is doing,
         and it would vanish from every company page that could lead a reader back to it.
+        A company taken off already answers `204` again and writes nothing; a company that was
+        never on the project answers `404`. An archived project answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -6187,6 +6191,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /pipelines:
     get:
@@ -6717,7 +6722,19 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
+        '409':
+          description: |-
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the stage is archived.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '503': {$ref: '#/components/responses/RetryLater'}
   /stages/{id}/exit-criteria/{criterion_id}:
@@ -6737,6 +6754,7 @@ paths:
         criterion by key across an edit, so changing it would silently orphan every
         claim already recorded against it. Archive the criterion and add a new one
         under the new key instead.
+        An archived stage answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -6768,6 +6786,7 @@ paths:
         Requires `pipeline:update`. Archiving rather than deleting is what keeps
         recorded evidence readable: a claim references the criterion it settled.
         The surviving criteria shift down so `position` stays contiguous.
+        An archived stage answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -8956,7 +8975,7 @@ paths:
       security: [{bearerAuth: []}]
       summary: Update params or flip status (enable / pause).
       description: |-
-        Re-parameterize, rename, or flip `status` between `enabled` and `paused`. This is how the editor's toggle maps to the contract (no separate enable/pause verbs).
+        Re-parameterize, rename, or flip `status` between `enabled` and `paused`. This is how the editor's toggle maps to the contract (no separate enable/pause verbs). A deleted automation answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -8975,6 +8994,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Automation'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '503': {$ref: '#/components/responses/WebsiteFormBusy'}
     delete:
@@ -8982,17 +9002,17 @@ paths:
       operationId: deleteAutomation
       security: [{bearerAuth: []}]
       summary: Delete an automation instance.
+      description: |-
+        Archives the instance, so it stops firing and its runs keep their referent. Deleting an automation that is already deleted answers `204` again and writes nothing.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
       responses:
         '204': {description: Deleted.}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '503': {$ref: '#/components/responses/WebsiteFormBusy'}
-      description: |-
-        Delete an automation instance.
-
-        Needs the passport permission Change records.
-
-        Runs at once.
   /automations/{id}/preview:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -9448,7 +9468,8 @@ paths:
       summary: Update a lead (partial).
       description: |-
         A `project_id` that names a project the caller cannot read answers 422 naming `project_id`,
-        the same for a missing record and for one hidden by row scope.
+        the same for a missing record and for one hidden by row scope. An archived lead answers
+        `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -9473,6 +9494,7 @@ paths:
             A live contact holds the new email or LinkedIn profile (`contact_holds_email`).
             `existing_id` names the contact and `field` the key that matched, only when the caller
             can read the contact.
+            An archived lead answers `record_archived`.
           headers:
             Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
@@ -9485,7 +9507,7 @@ paths:
       operationId: disqualifyLead
       summary: Disqualify (soft-archive) a lead, with a reason.
       description: |-
-        Sets `archived_at` + `status=disqualified` and records the reason and note; still fetchable by id.
+        Sets `archived_at` + `status=disqualified` and records the reason and note; still fetchable by id. A lead that is already archived answers `200` with the lead and writes nothing.
 
         Needs the passport permission Change records.
 
@@ -13064,6 +13086,7 @@ paths:
         Archives the connection as `disconnected` (which is what stops ingress, since only a
         live `connected` binding is polled) and destroys the sealed bot token and events secret. Already-captured
         activities are retained: disconnecting stops capture, it does not erase history.
+        A second disconnect answers `204` again and writes nothing.
 
         Needs the passport permission Change records.
 
@@ -13162,9 +13185,9 @@ paths:
       security: [{bearerAuth: []}]
       summary: Choose how much Margince posts into a record's channel.
       description: |-
-        `everything` posts every change, `important` (the default) the changes a team acts on,
-        `milestones` only stage, offer and contract steps, and `silent` posts nothing but keeps the
-        card current.
+        `important` (the default) posts the changes a team acts on, `everything` (All updates) also
+        routine changes, and `silent` posts nothing but keeps the card current. An email or WhatsApp
+        message is posted only as a short summary of what happened, with a link to its History entry.
 
         Needs the passport permission Change records.
 
@@ -13183,8 +13206,6 @@ paths:
                 expected_version:
                   format: int64
                   type: integer
-                message_detail:
-                  $ref: '#/components/schemas/ChannelMessageDetail'
                 save_channel_updates:
                   type: boolean
                 send_crm_updates:
@@ -13199,7 +13220,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ChannelLinkState'}
         '400':
-          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` or `message_detail` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
+          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -13257,6 +13278,8 @@ paths:
         Margince stops posting and reading. The channel and its messages stay in the chat, and the
         notes already filed stay on the record. Linking the same channel again later files no
         summary twice.
+        A record whose link is gone already answers `204` again and writes nothing; a record that
+        never had a link answers `404`.
 
         Needs the passport permission Change records.
 
@@ -21376,6 +21399,7 @@ paths:
         Idempotent on `source_ref`. Transcript inputs are speaker-filtered to the supplied owner label;
         other speakers contribute zero words. V1 accepts text/transcript formats only, never binary
         documents. Ingest updates the meter and marks a built profile stale but makes no model call.
+        An archived profile answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -21400,7 +21424,19 @@ paths:
                   summary: {$ref: '#/components/schemas/VoiceCorpusSummary'}
                   ingest_stats: {$ref: '#/components/schemas/VoiceIngestStats'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
+        '409':
+          description: |-
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the profile is archived.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
         '422':
           description: |-
             Unusable input. details.errors[].code is stable and voiceable:
@@ -21459,6 +21495,12 @@ paths:
       operationId: updateVoiceCorpusSource
       security: [{bearerAuth: []}]
       summary: Exclude/re-include a source or change its weight without rebuilding inline.
+      description: |-
+        A removed source, and any source of an archived profile, answers `409 record_archived`.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -21478,13 +21520,8 @@ paths:
                   source: {$ref: '#/components/schemas/VoiceCorpusSource'}
                   summary: {$ref: '#/components/schemas/VoiceCorpusSummary'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
-      description: |-
-        Exclude/re-include a source or change its weight without rebuilding inline.
-
-        Needs the passport permission Change records.
-
-        Runs at once.
   /voice-profiles/{id}/builds:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -22347,6 +22384,7 @@ paths:
         room's `deal_id`); any other id is 404. The attachment row is the exact
         version the buyer will be shown. The buyer sees it at once, so an agent spends
         `send` on it. Refused once the room can no longer reach a buyer.
+        An archived room answers `409 record_archived`.
 
         Needs the passport permission Send messages.
 
@@ -22380,7 +22418,7 @@ paths:
       security: [{bearerAuth: []}]
       summary: Rename, regroup or reorder a room document.
       description: |-
-        The buyer reads the change at once, like adding one, so an agent spends `send` on it.
+        The buyer reads the change at once, like adding one, so an agent spends `send` on it. The answers come in this order. First the deal's write authority (`403`), then an archived deal or room (`409 record_archived`), then a closed or expired room (`409 deal_room_content_not_editable`), and last a removed document (`409 record_archived`).
 
         Needs the passport permission Send messages.
 
@@ -22411,6 +22449,9 @@ paths:
       description: |-
         Marks the entry removed; the attachment itself is untouched. The buyer stops
         seeing it at once, so an agent spends `send` on it.
+        A document removed already answers `200` with the removed document, writes nothing and
+        skips `If-Match`. Any document of an archived room answers `409 record_archived`, a removed
+        one too.
 
         Needs the passport permission Send messages.
 
@@ -22459,8 +22500,9 @@ paths:
       description: |-
         The first comment is the body. The buyer reads it at once, so an agent spends
         `send` on it. Refused once the room can no longer reach a
-        buyer (closed, expired, archived): `409 deal_room_content_not_editable`. A
+        buyer (closed, expired): `409 deal_room_content_not_editable`. A
         document thread is pinned to the document's current version.
+        An archived room answers `409 record_archived`.
 
         Needs the passport permission Send messages.
 
@@ -22496,6 +22538,7 @@ paths:
         The buyer reads it at once, so an agent spends `send` on it. Refused on a resolved
         thread (`409 deal_room_thread_resolved`: open a new thread instead) and in a room that can no longer reach a buyer
         (`409 deal_room_content_not_editable`).
+        An archived room answers `409 record_archived`.
 
         Needs the passport permission Send messages.
 
@@ -22532,6 +22575,7 @@ paths:
         Resolving a required-change thread is the seller answering the buyer's objection.
         Resolving an already
         resolved thread answers 200 with the thread unchanged.
+        An archived room answers `409 record_archived`.
 
         Needs the passport permission Change records.
 
@@ -25255,7 +25299,9 @@ paths:
         Multipart upload. The bytes are written to object storage; the row records the
         metadata + object key. `captured_by` is server-stamped from the authenticated
         principal, never the request. The parent entity must be visible to the caller
-        (a hidden or cross-tenant entity answers 404, never leaks existence).
+        (a hidden or cross-tenant entity answers 404, never leaks existence). An archived
+        parent other than an activity, or an archived agreement named in `contract_id`, answers
+        409 `record_archived` to a caller who may change it; one who may only read it gets 403.
         The file must be an accepted kind (PDF, Office, OpenDocument, RTF, text, CSV,
         Markdown, HTML, PNG, JPEG, GIF, WebP, HEIC, HEIF, TIFF, zip, .eml or .msg); any other type
         answers 422 `unsupported_file_type`. So does a file whose content does not match its
@@ -25310,6 +25356,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /attachments/links:
     post:
@@ -25321,7 +25368,9 @@ paths:
         A document that lives somewhere else, such as a Google Doc or a web page, listed with the
         record's files. The row keeps the address and holds no bytes: `url` is set,
         `bytes_withheld` is true, and the download route answers 404 for it. The server does not
-        fetch the address here; `title` is what the caller read or typed.
+        fetch the address here; `title` is what the caller read or typed. An archived parent other
+        than an activity, or an archived agreement named in `contract_id`, answers 409
+        `record_archived` to a caller who may change it; one who may only read it gets 403.
 
         Needs the passport permission Change records.
 
@@ -25342,6 +25391,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /contacts/{id}/network:
     get:
@@ -26357,7 +26407,8 @@ paths:
       description: |-
         The bytes, the filename and the checksum are NOT patchable here:
         they are what arrived, and a surface that let a human edit them would make the
-        record a description of itself rather than of the file.
+        record a description of itself rather than of the file. An archived document answers 409
+        `record_archived` to a caller who may change it; one who may only read it gets 403.
 
         Needs the passport permission Change records.
 
@@ -26397,7 +26448,9 @@ paths:
         Sets `contract_id` on a document that is already listed, so a signed PDF that arrived by
         mail or was uploaded to the company counts as the contract's paper without a second
         upload. It runs the check an upload naming a contract runs: the caller must be able to
-        see the contract, and may change the document's own record.
+        see the contract, and may change the document's own record. An archived document or
+        contract answers 409 `record_archived` to a caller who may change it; one who may only
+        read it gets 403.
 
         Needs the passport permission Change records.
 
@@ -26416,6 +26469,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
     delete:
       tags: [Attachments]
@@ -26425,7 +26479,8 @@ paths:
       description: |-
         Clears `contract_id`; the caller needs update on that contract. The document stays on the company and keeps its category, so
         a deal that won on this paper loses that evidence on its next win check.
-        A document on no contract changes nothing.
+        A document on no contract changes nothing. An archived document or contract answers
+        409 `record_archived` to a caller who may change it; one who may only read it gets 403.
 
         Needs the passport permission Change records.
 
@@ -26439,6 +26494,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /attachments/{id}:
     parameters:
@@ -27706,7 +27762,10 @@ paths:
                     Optional. When present and not empty, only documents whose `meta.audience` is one
                     of these values are searched and cited. Values compare with no case, no accents and
                     `đ` as `d`. A document with no audience is left out. When no document matches, the
-                    outcome is `not_covered`. Absent or empty, every document is searched.
+                    outcome is `not_covered`. Absent or empty, every document is searched. The value
+                    narrows this search only and decides no access, so a reader of the corpus may also ask
+                    with no audience. Listing and downloading documents take the separate document read
+                    grant, and a document whose ingest failed cannot be downloaded.
       responses:
         '200':
           description: The answer, or the refusal; `outcome` says which.
@@ -30915,6 +30974,12 @@ components:
           items: {type: string}
         preview_token: {type: string}
         received_after: {type: string, format: date-time}
+    BackfillFolderCount:
+      type: object
+      required: [name, count]
+      properties:
+        name: {type: string, description: 'The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`.'}
+        count: {type: integer}
     BackfillPreview:
       type: object
       description: 'The scope before the spend: what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.'
@@ -30931,6 +30996,10 @@ components:
         estimated_cost_minor: {type: integer}
         estimate_quality: {type: string, enum: [observed, heuristic]}
         currency: {type: string, description: 'ISO-4217; "USD" in v1.'}
+        folders:
+          type: array
+          description: 'The provider folders this count covers, each with its own count; the counts add up to `estimated_messages`. Absent where the provider counts the mailbox as a whole.'
+          items: {$ref: '#/components/schemas/BackfillFolderCount'}
         after_date: {type: string, format: date, description: 'Calendar day of the preview query boundary; time within that day remains provider-specific. Omitted for none. Starting later recalculates the rolling window.'}
         computed_at: {type: string, format: date-time}
     StartBackfillRequest:
@@ -32125,7 +32194,13 @@ components:
         updatedAt: {type: string, format: date-time}
         lastPolledAt: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.'}
         lastUpdateAt: {type: [string, 'null'], format: date-time, readOnly: true, description: Most recent poll that brought an update.}
-        pollingStopped: {type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.'}
+        pollingStopped: {type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider.'}
+        legalEntityId:
+          type: string
+          format: uuid
+          readOnly: true
+          description: >-
+            The legal entity the bot speaks for: the one an admin chose with `setChannelConnectionLegalEntity`, else the default entity. Messages it files are recorded for this entity, and a reply through it goes out for it.
     ChannelConnectionListResponse:
       type: object
       required: [data]
@@ -32154,13 +32229,10 @@ components:
       type: string
       enum: [company, deal, project]
       description: The kind of record a chat channel is linked to.
-    ChannelMessageDetail:
-      type: string
-      enum: [brief, full]
     ChannelVerbosity:
       type: string
-      enum: [everything, important, milestones, silent]
-      description: How much Margince posts into a linked channel.
+      enum: [everything, important, silent]
+      description: How much Margince posts into a linked channel. `everything` is All updates.
     ChannelLinkState:
       type: object
       additionalProperties: false
@@ -32219,7 +32291,6 @@ components:
         channel_slug: {type: string}
         channel_name: {type: string}
         channel_url: {type: string, description: The channel's address in the chat.}
-        message_detail: {$ref: '#/components/schemas/ChannelMessageDetail'}
         verbosity: {$ref: '#/components/schemas/ChannelVerbosity'}
         status: {type: string, enum: [active, channel_gone, identity_needs_review]}
         company_id: {type: [string, 'null'], format: uuid}
@@ -32978,7 +33049,7 @@ components:
         than the notice kinds: a reader who muted "an automation fired" has not muted "somebody
         is waiting on your approval", so the choice is made per class and every kind the product
         raises is placed in one of them.
-      enum: [automation, lead_sla, approval_pending, website_lead, capture, coach, system, project_health]
+      enum: [automation, lead_sla, approval_pending, website_lead, meeting_booking, capture, coach, system, project_health]
     NotificationDelivery:
       type: string
       description: |-
@@ -40464,6 +40535,17 @@ components:
           enum: [inbound, outbound, null]
           description: >-
             Which way the mail went. Null on a logged email that named no direction, which is a fact about how it was captured rather than about the exchange.
+    DealMainContact:
+      type: object
+      description: The stakeholder `Deal.main_contact` names.
+      required: [contact_id, name, others]
+      properties:
+        contact_id: {type: string, format: uuid}
+        name: {type: string, description: 'The contact''s full name; empty when none is recorded.'}
+        role:
+          type: [string, 'null']
+          description: The seat's buying role, as `Relationship.role` stores it. Null when the seat records none.
+        others: {type: integer, minimum: 0, description: 'Other contacts on the committee the reader may see; a contact holding two roles counts once.'}
     Deal:
       type: object
       description: A deal. Mirrors the `deal` table.
@@ -40616,6 +40698,11 @@ components:
           readOnly: true
           description: >-
             The newest email on this deal that the whole company may see: what a board card states as "last mail, N days ago" beside the deal, so a rep reads the silence without opening every card. Null on a deal nobody has mailed about. Counts what `last_activity_at` counts, narrowed to mail: company-audience rows only, and never the product's own system writing: a message limited to its participants must not move a date every colleague reads, and a mail the installation sent itself is not the buyer engaging. The rows a reader may discover through `GET /activities` can therefore be newer than this instant.
+        main_contact:
+          allOf: [{$ref: '#/components/schemas/DealMainContact'}]
+          readOnly: true
+          description: >-
+            The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader may not read contacts or relationships.
         source: {type: string, description: 'The channel this record arrived by, one of the values `CreateDealRequest.source` lists. A record written before the list was fixed may still carry an older value until the background correction reaches it.'}
         captured_by: {type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.'}
         created_by:
@@ -44384,6 +44471,10 @@ components:
         scheduled_tz:
           type: string
           description: The IANA zone the human picked the moment in, kept so it re-renders as meant.
+        channel_provider:
+          type: string
+          description: >-
+            Set on a channel reply the consent check refused, which is held for Send anyway on its review. It names the network the reply goes out on. Such a reply has no subject and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the recipient is resolved from it when the reply is sent. It cannot be edited or moved here; its review sends it, now or later, or it is canceled.
         subject: {type: string}
         to: {type: array, items: {type: string, format: email}}
         cc: {type: array, items: {type: string, format: email}}
@@ -51834,12 +51925,16 @@ components:
     CaptureUnreadPeriod:
       type: object
       additionalProperties: false
-      required: [from, to]
+      required: [from, to, recovering]
       description: >-
         The span between where a first sync was to read from and where it had to start instead. Both ends or neither: a start with no end is a period nobody can ask for again.
       properties:
         from: {type: string, format: date-time, description: The first moment nobody read.}
         to: {type: string, format: date-time, description: The moment reading resumed.}
+        recovering:
+          type: boolean
+          description: >-
+            A recovery is queued or running: a history import over this span alone, which the sync that recorded the span asked for. It reads no further back than the installation's import cap, so a span that starts before the cap is read only from the cap on. A recovery counts only when it reaches the span's end. Where the span joins several connections, true only when each of them has one. So false does not say nothing reads the span: one of the connections, or an earlier part of a span that grew since, can still be in recovery.
     CaptureOwnerReview:
       type: object
       additionalProperties: false
@@ -53337,7 +53432,7 @@ components:
             goes to the operator log instead.
         summary:
           type: [string, 'null']
-          maxLength: 2000
+          maxLength: 500
           description: |-
             The occurrence's own prose when it wrote any, capped on the way to the wire. It is
             optional by construction: nothing validates that a finishing occurrence produced one,
@@ -55624,6 +55719,9 @@ components:
         reason_code: {type: string}
         explanation: {type: string}
         warning_version: {type: string}
+        channel_reply:
+          type: boolean
+          description: The held message is a channel reply. It has no subject and no markup, so a correction changes its body only.
       additionalProperties: false
     ConfirmSubmission:
       type: object

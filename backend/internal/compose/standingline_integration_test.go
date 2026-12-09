@@ -11,6 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
+
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/standingline"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -38,6 +41,7 @@ func (s *scriptedLine) Complete(_ context.Context, req model.Request) (model.Res
 // A mail on a contact writes the line the contact page shows. The same input
 // is not asked about twice, and a reader who may not open the mail gets none.
 func TestAMailOnAContactWritesTheLineItsPageShows(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	const address = "anna@kunde.example"
 	contact := seedLinkedContact(t, e, address)
@@ -88,5 +92,21 @@ func TestAMailOnAContactWritesTheLineItsPageShows(t *testing.T) {
 	}
 	if blind.StandingLine != nil {
 		t.Errorf("a reader who may not open the mail was served %q", blind.StandingLine.Text)
+	}
+}
+
+// A check for an archived activity completes on its first attempt.
+func TestAStandingLineCheckForAnArchivedActivityCompletesAtOnce(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	note, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{Kind: "note", Subject: new("Archived"), Source: "manual"})
+	if err == nil {
+		_, err = e.Activities.ArchiveActivity(e.Admin(), ids.From[ids.ActivityKind](ids.UUID(note.Id)), nil)
+	}
+	if err == nil {
+		err = newStandingLineCheckWorker(e.Pool, JobRunnerConfig{}).Work(e.Admin(), &river.Job[StandingLineCheckArgs]{JobRow: &rivertype.JobRow{Attempt: 1}, Args: StandingLineCheckArgs{ActivityID: ids.UUID(note.Id)}})
+	}
+	if err != nil {
+		t.Fatalf("the first attempt failed, so River would retry it to discard: %v", err)
 	}
 }

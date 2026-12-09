@@ -16,30 +16,49 @@ import (
 	"github.com/margince/margince/backend/pkg/extension/messaging"
 )
 
+// unheldCode answers a jurisdiction code that no registry in this process holds.
+// The registries have no deregister, and preflight refuses a code one holds. So a
+// test that applies a unit takes a new code on every run (-count).
+func unheldCode(t *testing.T) jurisdiction.Code {
+	t.Helper()
+	for i := range 26 * 26 {
+		code := jurisdiction.Code([]byte{byte('a' + i/26), byte('a' + i%26)})
+		_, pack := jurisdiction.For(code)
+		_, rules := messagingrules.For(code)
+		_, rights := subjectrightsrules.For(code)
+		if !pack && !rules && !rights && len(compliancedocs.For(code)) == 0 {
+			return code
+		}
+	}
+	t.Fatal("every two-letter jurisdiction code is already registered in this process")
+	return ""
+}
+
 func TestRegisterExtensionsAppliesDeadlinesAndDocuments(t *testing.T) {
-	err := RegisterExtensions(composableAll([]extension.Extension{{
+	code := unheldCode(t)
+	_, err := RegisterExtensions(composableAll([]extension.Extension{{
 		Name:          "rights-ok",
 		Version:       "0.0.1",
-		Jurisdictions: []jurisdiction.Pack{fakePack{code: "zn"}},
+		Jurisdictions: []jurisdiction.Pack{fakePack{code: code}},
 		SubjectRights: []subjectrightsrules.Rules{{
-			Jurisdiction: "zn", Version: 2,
+			Jurisdiction: code, Version: 2,
 			Instruments: []messaging.Instrument{{Name: "Test Act 1/2026"}},
 			Deadlines:   map[subjectrightsrules.RequestKind]subjectrightsrules.Deadline{"access": {Hours: 72}},
 		}},
 		Documents: []pubdocs.Document{{
-			Jurisdiction: "zn", ID: "staff-notice", Title: "Staff notice", Language: "en",
+			Jurisdiction: code, ID: "staff-notice", Title: "Staff notice", Language: "en",
 			Audience: pubdocs.Employee, Kind: pubdocs.Template, Body: []byte("# Notice"), MediaType: "text/markdown",
 		}},
 	}}), nil, nil)
 	if err != nil {
 		t.Fatalf("RegisterExtensions: %v", err)
 	}
-	rules, ok := subjectrightsrules.For("zn")
+	rules, ok := subjectrightsrules.For(code)
 	if !ok || rules.Version != 2 || rules.Deadlines["access"].Hours != 72 {
-		t.Fatalf("subjectrightsrules.For(zn) = %+v, %v; want the declared version-2 set with a 72-hour access deadline", rules, ok)
+		t.Fatalf("subjectrightsrules.For(%s) = %+v, %v; want the declared version-2 set with a 72-hour access deadline", code, rules, ok)
 	}
-	if docs := compliancedocs.For("zn"); len(docs) != 1 || docs[0].ID != "staff-notice" {
-		t.Fatalf("compliancedocs.For(zn) = %+v, want the one declared document", docs)
+	if docs := compliancedocs.For(code); len(docs) != 1 || docs[0].ID != "staff-notice" {
+		t.Fatalf("compliancedocs.For(%s) = %+v, want the one declared document", code, docs)
 	}
 }
 
@@ -80,7 +99,7 @@ func TestADeclarationForAnotherUnitsJurisdictionIsRefused(t *testing.T) {
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			err := RegisterExtensions(composableAll([]extension.Extension{c.unit}), nil, nil)
+			_, err := RegisterExtensions(composableAll([]extension.Extension{c.unit}), nil, nil)
 			if err == nil || !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), "carries no jurisdiction pack") {
 				t.Fatalf("err = %v, want the %s refused for carrying no pack of its own", err, c.want)
 			}

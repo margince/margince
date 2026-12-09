@@ -273,6 +273,9 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "book.deliveryUnknown",
     "book.personalGuest",
     "book.unavailable",
+    "book.progress.pending",
+    "book.progress.rescheduling",
+    "book.progress.canceling",
     // Names this rename leaves alone: Settings → People, which heads the SEATS
     // group beside Company and Sales, not this record type.
     "settings.group.people",
@@ -410,7 +413,6 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "oauthApp.drawer.slack.scopesBody",
     "messenger.disconnectBody",
     "messenger.appReady",
-    "messenger.participantScopes",
     "messenger.noTeam",
     "messenger.failureReview",
     "messenger.viewAudience",
@@ -477,6 +479,10 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "health.impact.intake",
     "health.impact.recovery",
     "health.impact.automatic",
+    // A channel's reasons send the reader to the system operator.
+    "connectors.channel.unavailableReason",
+    "connectors.telegramNotPolled",
+    "connectors.telegramNeverPolled",
 
     // A duplicate case asks whether two contacts are the same human being; an owner is a human too.
     "contactCase.intro",

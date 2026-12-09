@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: .github/workflows/ci.yml .github/workflows/_lane-frontend.yml .github/workflows/_lane-integration.yml .github/workflows/cache-warm.yml .github/workflows/lint-cache.yml .github/workflows/pace.yml .github/workflows/scheduled.yml .github/workflows/mcp-sweep.yml .github/workflows/_records.yml .github/actions/go-build-cache .github/actions/gate-binaries .github/actions/golangci-cache-key .github/actions/ci-image scripts/ci-verdict.sh scripts/ci-integration-proven.sh scripts/ci-stable-mtimes.sh scripts/pace-workflow.sh .github/actions/go-module-cache frontend/e2e/sharding.ts -->
+<!-- describes: .github/workflows/ci.yml .github/workflows/_lane-frontend.yml .github/workflows/_lane-integration-build.yml .github/workflows/_lane-integration.yml .github/workflows/cache-warm.yml .github/workflows/lint-cache.yml .github/workflows/pace.yml .github/workflows/scheduled.yml .github/workflows/mcp-sweep.yml .github/workflows/_records.yml .github/actions/go-build-cache .github/actions/gate-binaries .github/actions/golangci-cache-key .github/actions/ci-image scripts/ci-verdict.sh scripts/ci-integration-proven.sh scripts/ci-stable-mtimes.sh scripts/pace-workflow.sh .github/actions/go-module-cache frontend/e2e/sharding.ts -->
 # CI pipeline
 
 The merge gate as GitHub Actions. The workflow is
@@ -220,9 +220,8 @@ ci-image  (every non-draft change, beside `changes`; the jobs marked * need it)
 changes ──┬─> deterministic-gates *
           ├─> backend-lint *
           ├─> craftsmanship
-          ├─> integration (after deterministic-gates and backend-lint)
-          │                     integration-build                   │
-          │                        └─> integration-shards (×8)──> fan-in
+          ├─> integration-build ──> integration (and after deterministic-gates, backend-lint)
+          │                  integration-shards (×8) ──> fan-in │   │
           ├─> vuln                                              │   │
           ├─> license gate  (`deps` scope)                      │   │
           ├─> frontend  →  _lane-frontend.yml                  │   │
@@ -238,10 +237,9 @@ changes ──┬─> deterministic-gates *
   repeat-changed-tests  (every non-draft pull request, independent, advisory)
   story-plays *  (`frontend` scope, non-draft pull request or merge queue, independent)
 
-  ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates,
-         backend-lint, craftsmanship, craft-residue, secret-scan, integration,
-         frontend, uat, story-plays, license-gate, images, release-scripts (fourteen;
-         vuln, live-boot, home-budget, repeat-changed-tests advisory)
+  ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates, backend-lint, craftsmanship,
+         craft-residue, secret-scan, integration-build, integration, frontend, uat, story-plays, license-gate,
+         images, release-scripts (fifteen; vuln, live-boot, home-budget, repeat-changed-tests advisory)
 ```
 
 ### Two lanes are called, not inlined
@@ -266,8 +264,7 @@ pass, one level down.
 **`defaults.run.working-directory` is not passed on** into a called workflow. Each lane states it again;
 without that, every step would run from the repository root.
 
-Check names inside a lane are reported as `<caller-job> / <lane-job>`, for example
-`integration / integration shard (3/8)`. No check inside a lane is required, so no ruleset names one.
+Check names inside a lane read `<caller-job> / <lane-job>`, for example `integration / integration shard (3/8)`. No check inside a lane is required, so no ruleset names one.
 
 The pipeline stays **one caller**, and does not split into `pr.yml` and `merge-queue.yml`. The `ci`
 aggregate is the single required build check. Two callers would mean two copies of it that must stay the same
@@ -288,14 +285,17 @@ at most. A suite that runs in order stays whole, and the axe sweeps reach all th
 reporter that `frontend/playwright.config.ts` sets prints each test's time in the log.
 
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
+- The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. On `redis-test`, each test leases a Redis database of its own.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
 
-Integration starts once `deterministic-gates` and `backend-lint` pass. The `integration build`
-job links each package's test binary with the shards' flags and builds `cmd/migrate`. The shards
-start after the build passes, open its artifact and run their tests in the package directory.
-They use the packed migration command to build their templates and set up and clean test databases.
-A failed build skips the shards and the fan-in reports the build failure. Other checks keep running
-so the verdict can report every failure.
+The `integration build` job is a call of its own, as a called workflow cannot wait for a job of its caller. It
+needs no database and no gate, so it starts with the run. The shards wait for the build, `deterministic-gates`
+and `backend-lint`. A red or cancelled build, gate or lint skips them; `ci` needs `integration-build` too, so
+each failure turns `ci` red. Other checks keep running so the verdict can report every failure.
+
+The build starts early as it sits in the middle of the longest path to `ci`, which saves about 11 minutes of the
+median green verdict. The maintainers accept the cost. A run whose gates fail, or that a new push cancels, still pays
+for its build: about 300 to 400 runner minutes a day. The shards hold 8 runners, so they wait for the gates.
 
 The shards **share one queue**, so they end close together. Runner speed differs by up to 1.9 times,
 and with a fixed split the fast shards waited for the slow ones. Parts of about 120 seconds of test time
@@ -491,7 +491,7 @@ What each job of `ci.yml` checks: [ci-jobs.md](../reference/ci-jobs.md). `determ
 - **`deterministic-gates (unit)` stages `crm-hello` last.** After the merge gate it copies the fixture
   into `extensions/`, then runs the composed build, the tests of `cmd/` and every unit's own tests. Its
   coverage profile goes to `sonarcloud`, because the shard profiles cannot reach a unit's module.
-- **`INTEGRATION_JOBS=8`**, twice the cores of a runner: the tests wait on Postgres, and 16 ran out of memory.
+- **`INTEGRATION_JOBS=8`** and **`LANE_TEST_PARALLEL=1`**: 8 packages at once, one test each. More tests at once measured slower on a 4-core runner, and 16 jobs ran out of memory. A local run keeps 3 tests at once.
 - **`deterministic-gates (unit)` and `deterministic-gates (solo)` measure coverage** when the integration
   lane runs, since the shards run only the integration packages. Go caches no run with `-shuffle`, so
   this costs one pass over the tests, where a separate job ran every package again. A local run

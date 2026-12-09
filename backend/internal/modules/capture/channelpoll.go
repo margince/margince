@@ -50,6 +50,9 @@ type ChannelPollTarget struct {
 	ChannelID     string
 	CredentialRef keyvault.Ref
 	PollOffset    int64
+	// Polled says Telegram has answered a poll of this bot since it connected
+	// or took its token.
+	Polled bool
 }
 
 // DueChannelConnections lists every live connection of one provider. Only a
@@ -110,11 +113,11 @@ func LoadChannelPollTarget(ctx context.Context, pool *pgxpool.Pool, provider str
 	out.WorkspaceID = company.UUID
 	err = database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
-			SELECT id, channel_id, credential_ref, poll_offset
+			SELECT id, channel_id, credential_ref, poll_offset, last_polled_at IS NOT NULL
 			  FROM channel_connection
 			 WHERE id = $1 AND provider = $2 AND status = $3 AND archived_at IS NULL AND `+botConnectionRow,
 			id, provider, channelStatusConnected).
-			Scan(&out.ID, &out.ChannelID, &credentialRef, &out.PollOffset)
+			Scan(&out.ID, &out.ChannelID, &credentialRef, &out.PollOffset, &out.Polled)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ChannelPollTarget{}, apperrors.ErrNotFound
@@ -165,15 +168,15 @@ func AdvanceChannelPollOffsetTx(ctx context.Context, tx pgx.Tx, id ids.UUID, bot
 // answer carried an update. The poll offset write sits beside it for the same
 // reason: it is ingress's own read position, so it has no audit row.
 //
-// `channel_id = bot` keeps a poll that spoke to the outgoing bot of a replaced
-// token from stamping the incoming one.
-func RecordChannelPoll(ctx context.Context, pool *pgxpool.Pool, id ids.UUID, bot string, sawUpdate bool) error {
+// `credential_ref = token` keeps a poll of a replaced token, even one of the
+// same bot, from calling the new token polled before anything used it.
+func RecordChannelPoll(ctx context.Context, pool *pgxpool.Pool, id ids.UUID, token keyvault.Ref, sawUpdate bool) error {
 	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
 			UPDATE channel_connection
 			   SET last_polled_at = now(),
 			       last_update_at = CASE WHEN $3 THEN now() ELSE last_update_at END
-			 WHERE id = $1 AND channel_id = $2 AND archived_at IS NULL`, id, bot, sawUpdate)
+			 WHERE id = $1 AND credential_ref = $2 AND archived_at IS NULL`, id, string(token), sawUpdate)
 		return err
 	})
 	if err != nil {
@@ -183,32 +186,34 @@ func RecordChannelPoll(ctx context.Context, pool *pgxpool.Pool, id ids.UUID, bot
 }
 
 // StopPollingChannelConnection takes a connection out of the poll rotation and
-// records why, under the the installation's workspace.
-//
-// status must be one the due-scan does not select, which is what actually stops
-// the polling — there is no separate "enabled" flag to clear, and a second flag
-// would be a second truth about the same fact. reason is what an operator reads
-// to know which of the two happened: a token Telegram now refuses
-// (reauth_required, the admin re-pastes it) or a rival consumer holding the
-// bot's updates (error, the admin finds and stops it).
-//
-// The version predicate is deliberately absent: this write is not acting on a
-// decision made from a stale snapshot, it is recording what the provider just
-// answered about the token the row named a moment ago. If a replacement
-// committed in between, the next poll re-reads the new token and the connection
-// comes back — refusing here would instead leave a connection nothing ever
-// reports on.
+// records why. status must be one the due-scan skips; no other flag stops a poll.
+// reason tells an operator which fix applies. No version check: the write
+// records the provider's answer, not a choice made from an old read.
 func StopPollingChannelConnection(ctx context.Context, pool *pgxpool.Pool, id ids.UUID, status, reason string) error {
+	return stopPollingChannel(ctx, pool, id, nil, status, reason)
+}
+
+// StopPollingChannelToken stops polling only while the row still names token.
+// A token replaced while it was being asked is left to the next poll, which
+// reads the new one.
+func StopPollingChannelToken(ctx context.Context, pool *pgxpool.Pool, id ids.UUID, token keyvault.Ref, status, reason string) error {
+	return stopPollingChannel(ctx, pool, id, &token, status, reason)
+}
+
+func stopPollingChannel(ctx context.Context, pool *pgxpool.Pool, id ids.UUID, token *keyvault.Ref, status, reason string) error {
 	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		if _, err := storekit.LockRow(ctx, tx, "channel_connection", id, storekit.LiveOnly); err != nil {
 			return err
 		}
-		var was string
+		var was, named string
 		var provider, channelID, label string
 		if err := tx.QueryRow(ctx,
-			`SELECT provider, channel_id, channel_label, status FROM channel_connection WHERE id = $1`, id).
-			Scan(&provider, &channelID, &label, &was); err != nil {
+			`SELECT provider, channel_id, channel_label, status, credential_ref FROM channel_connection WHERE id = $1`, id).
+			Scan(&provider, &channelID, &label, &was, &named); err != nil {
 			return fmt.Errorf("capture: reading channel connection %s before stopping its poll: %w", id, err)
+		}
+		if token != nil && keyvault.Ref(named) != *token {
+			return nil
 		}
 		if was == status {
 			// Already recorded — a redelivered poll job re-learning the same
