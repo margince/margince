@@ -125,7 +125,7 @@ func TestAFileTypeDeclaredWithNoBodyIsStillAFile(t *testing.T) {
 
 // A route this installation does not serve answers 501, which no retry changes,
 // so the caller is told that rather than that the server failed. A refusal keeps
-// the route's structured details, such as the grant a 403 names.
+// its code and the route's details, such as a 503's write_contention or a 403's grant.
 func TestARouteThatIsNotOfferedHereSaysSoAndAServerFaultDoesNot(t *testing.T) {
 	answered := func(status int) *cappedRecorder {
 		return recorded(status, "application/problem+json", "", []byte(`{"code":"not_implemented","detail":"no connector is configured","details":{"missing_grant":"deal.update"}}`))
@@ -141,7 +141,7 @@ func TestARouteThatIsNotOfferedHereSaysSoAndAServerFaultDoesNot(t *testing.T) {
 		t.Fatalf("a 500 answered %v as a classified refusal, want a fault of the server", err)
 	}
 	_, err = routeAnswer(verb, recorded(http.StatusServiceUnavailable, "application/problem+json", "", []byte(`{"status":503,"code":"write_contention","detail":"the table is busy"}`)))
-	if fault, _ := httperr.Classify(err); !fault.Transient() {
+	if fault, classified := httperr.Classify(err); !classified || fault.Code != httperr.WriteContentionCode {
 		t.Fatalf("a routed write contention answered %v, want a refusal the caller sends again", err)
 	}
 	_, err = routeAnswer(verb, answered(http.StatusForbidden))

@@ -116,6 +116,10 @@ func TestAViewRefusalKeepsItsKind(t *testing.T) {
 	if err == nil || errors.As(err, &detailed) {
 		t.Errorf("a route failing with 500 surfaced as %v, want a server fault, not the caller's bad argument", err)
 	}
+	busy := &viewDoor{api: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { httperr.Write(w, r, httperr.WriteContention("busy")) })}
+	if _, err := readViewThrough(busy)(context.Background(), agents.ReadView{Pattern: "/v1/x"}, nil, nil); !errors.As(err, &detailed) || detailed.Code != httperr.WriteContentionCode {
+		t.Errorf("a busy route surfaced as %v, want its write_contention, which the caller sends again", err)
+	}
 }
 
 // A route this installation does not offer answers as not offered here, with

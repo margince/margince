@@ -276,11 +276,11 @@ func viewAnswer(res *http.Response) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	if refusal, known := viewRefusals[res.StatusCode]; known {
-		return nil, refusal
-	}
 	if fault := httperr.RouteFault("read_view", res, body); fault != nil {
 		return nil, fault
+	}
+	if refusal, known := viewRefusals[res.StatusCode]; known {
+		return nil, refusal
 	}
 	if res.StatusCode >= http.StatusBadRequest {
 		var problem struct {

@@ -16,16 +16,21 @@ func answered(refusal error) *httptest.ResponseRecorder {
 	return answer
 }
 
-// A route's refusal that clears on its own reaches the tool as the same refusal.
-// It keeps its code, its detail and its wait, so the caller sends it again.
+// A route's refusal that clears on its own reaches the tool as the same refusal,
+// at any status. It keeps its code, its detail and its wait, so the caller sends it again.
 func TestARoutedRefusalThatClearsOnItsOwnKeepsItsCodeAndWait(t *testing.T) {
 	t.Parallel()
-	sent := WriteContention("the target table is busy; send the same change again")
-	answer := answered(sent)
-	fault, known := Classify(RouteFault("create_custom_field", answer.Result(), answer.Body.Bytes()))
-	if !known || !fault.Transient() || fault.Code != WriteContentionCode || fault.Detail != sent.Detail ||
-		fault.Status != http.StatusServiceUnavailable || fault.RetryAfterSeconds != sent.RetryAfterSeconds {
-		t.Fatalf("a routed write contention reads %+v (classified %v), want the route's own refusal", fault, known)
+	for _, sent := range []*DetailedError{
+		WriteContention("the target table is busy; send the same change again"),
+		{Status: http.StatusConflict, Code: IdempotencyInProgressCode, Detail: "the first attempt is still running"},
+		{Status: http.StatusTooManyRequests, Code: "rate_limited", Detail: "too many calls", RetryAfterSeconds: 30},
+	} {
+		answer := answered(sent)
+		fault, known := Classify(RouteFault("create_custom_field", answer.Result(), answer.Body.Bytes()))
+		if !known || !fault.Transient() || fault.Code != sent.Code || fault.Detail != sent.Detail ||
+			fault.Status != sent.Status || fault.RetryAfterSeconds != sent.RetryAfterSeconds {
+			t.Errorf("a routed %d %s reads %+v (classified %v), want the route's own refusal", sent.Status, sent.Code, fault, known)
+		}
 	}
 }
 
