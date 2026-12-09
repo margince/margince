@@ -32,7 +32,7 @@
     "main side"
     "foot foot";
   gap: var(--space-6) var(--space-10);
-  padding: var(--space-8) var(--space-10) var(--space-6);
+  padding: var(--space-8) var(--space-10) var(--space-6); /* ds:ignore the Home hero card breathes wider than a plain card */
   background-image: radial-gradient(
     120% 90% at 100% 20%,
     color-mix(in srgb, var(--aiLight) 70%, transparent),
@@ -316,7 +316,7 @@
 @media (max-width: 1000px) {
   .card.hz-card {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: var(--space-6);
+    padding: var(--space-6); /* ds:ignore the hero inset steps down at tablet width */
   }
   .hz-orb {
     inline-size: 6rem;
@@ -337,7 +337,7 @@
       "side"
       "main"
       "foot";
-    padding: var(--space-5);
+    padding: var(--space-5); /* ds:ignore the hero inset steps down at phone width */
   }
   .hz-side {
     flex-direction: row;
