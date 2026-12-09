@@ -21,8 +21,7 @@ MARGINCE_OWNER_DSN="<the owner DSN>" go run ./cmd/migrate up
 
 The DSN reaches the command through the environment instead of the command line. It holds a password, and
 any user on the machine can read a command line. The `make` target names its target database with the
-password removed (`postgres://***@localhost:15432/margince`), so `migrate-down` says which database it is
-about to roll back.
+password removed (`postgres://***@localhost:15432/margince`), so `migrate-down` says which database it is about to roll back.
 
 ## Run the command by hand
 
@@ -31,8 +30,7 @@ MARGINCE_OWNER_DSN=<owner-dsn> migrate up
 MARGINCE_OWNER_DSN=<owner-dsn> migrate down --steps 1
 ```
 
-`--dsn <owner-dsn>` still works and comes before the environment. Use the environment, so the password stays
-out of the process list.
+`--dsn <owner-dsn>` still works and comes before the environment. Use the environment, so the password stays out of the process list.
 
 - `up` applies every pending core and custom migration.
 - `down` rolls back the newest `--steps` migrations (default 1).
@@ -42,16 +40,14 @@ out of the process list.
 With no `--dsn`, the DSN comes from `MARGINCE_OWNER_DSN`, else from `MARGINCE_DSN`. The owner value comes first
 because every command here runs DDL, and only the owner may run `CREATE TABLE`, `CREATE ROLE` and `CREATE TRIGGER`.
 In the rest of the product, `MARGINCE_DSN` is the app role (`NOSUPERUSER NOBYPASSRLS`, no DDL rights).
-`MARGINCE_DSN` stays the last option, for an installation that runs everything under one account with
-enough rights.
+`MARGINCE_DSN` stays the last option, for an installation that runs everything under one account with enough rights.
 
 An empty `--dsn ""` is refused, so it does not go back to the environment. A script that passes an empty
 value then stops. It does not run `down` or `drop-db` against any DSN the environment names.
 
 ## Write a migration
 
-Follow this checklist. Fitness tests check several of these rules, so a missed one fails `make check` or
-`make test-integration`.
+Follow this checklist. Fitness tests check several of these rules, so a missed one fails `make check` or `make test-integration`.
 
 1. **Create the pair.** `make migrate-create NAME=<name>` writes two files in `backend/migrations/core/`.
    They are `<unix-seconds>_<name>.up.sql` **and** `.down.sql`.
@@ -76,8 +72,7 @@ Follow this checklist. Fitness tests check several of these rules, so a missed o
    The runner normally puts each migration in one transaction. An index built with
    `CREATE INDEX CONCURRENTLY` runs outside it, as the section below shows. Take an `ALTER TABLE ... ADD COLUMN`, then an
    `UPDATE` of every row and a `CHECK`. The migration keeps `ACCESS EXCLUSIVE` while it fills every row.
-   Every reader of that table waits that whole time. `lock_timeout` does not keep readers safe while
-   you fill rows.
+   Every reader of that table waits that whole time. `lock_timeout` does not keep readers safe while you fill rows.
 
    On a table with real rows, you cannot fill the rows over many transactions here. One transaction per
    migration is the contract of the runner. So add the column with a `DEFAULT`, so no row is written again. Then fill the rows from app
@@ -89,16 +84,14 @@ Follow this checklist. Fitness tests check several of these rules, so a missed o
    In the same file, it asks for that lighter lock while the
    `ALTER` still holds `ACCESS EXCLUSIVE` until the commit. Readers and writers then wait as long as a
    plain `ADD CONSTRAINT` would have made them wait. `backend/gates/migrationvalidatesplit_test.go`
-   refuses the same-file form. The applied migrations that have it are registered there, because no one
-   edits an applied migration.
+   refuses the same-file form. The applied migrations that have it are registered there, because no one edits an applied migration.
 
    `1787968162_a_brief_names_the_currency_it_normalized_against.up.sql` and
    `1787968163_the_brief_currency_check_is_validated.up.sql` are the worked pair. The second one explains
    why it is a file of its own.
 
    A `CHECK` that older rows may break needs a `VALIDATE` that runs only when no row breaks it.
-   PostgreSQL checks a `NOT VALID` rule again on every update of a row. So a row that breaks it can
-   no longer change.
+   PostgreSQL checks a `NOT VALID` rule again on every update of a row. So a row that breaks it can no longer change.
 
    That file counts the rows that break each rule. It runs `VALIDATE` on the ones with none.
    For the others it drops the rule and prints a notice with its name and the count. It touches no data.
@@ -122,8 +115,7 @@ Follow this checklist. Fitness tests check several of these rules, so a missed o
 8. **Rebuild the [table list](../reference/entity-model/README.md).** It reads `head_catalog.txt` and
    `tableOwners`, so it comes last: `cd backend && go test ./gates -run EntityModel -update-entity-model`.
    A module that owned no table before now needs the line
-   `// Tables owned: docs/reference/entity-model/<name>.md.` in its `doc.go`.
-   `<name>` is the name of the module's directory.
+   `// Tables owned: docs/reference/entity-model/<name>.md.` in its `doc.go`. `<name>` is the name of the module's directory.
 9. **Apply and check.** Run `make migrate`, then `make check` or `make test-integration`.
 
 Schema that only a fork needs goes in `backend/migrations/custom/`. It has its own tracking table and
@@ -160,6 +152,14 @@ migration sets a short `lock_timeout`, so on a busy installation it fails, and d
 Run it when the app is not busy, and run `migrate up` again if it timed out.
 
 - `1790401426_bookings_reserve_their_exact_interval` builds the rule that stops two booking holds sharing time. It locks the whole activity table, and waits at most three seconds for that lock.
+
+## Migrations that are not safe to roll back
+
+`1796645517_the_read_lists_drop_their_arrays` drops `proposal_ids` from `site_read` and `transcript_read`. It runs after
+the data task `core/1795796173_read_proposals_keyed` copied each list to `site_read_proposal` and `transcript_read_proposal`.
+Its down file adds both columns back empty, and does not fill them again, because that would write every read again. A binary
+that still reads the columns then shows each website and transcript read with no proposals, though the keyed tables keep
+them. Do not roll it back to run an older binary. Restore the database from a copy taken before the upgrade instead.
 
 ## Build an index while the app still writes
 
@@ -209,8 +209,7 @@ the same `WHERE`. It fails once the declared index no longer exists, so remove t
 
 On the `up` path an applied version never runs again. Only `migrate down` runs a version again, by
 hand. So an edit to an applied migration changes what a new installation gets, while every database already
-in use keeps working the old way. Nothing shows this. An installation can end up without a
-row fill, with no sign that it is missing.
+in use keeps working the old way. Nothing shows this. An installation can end up without a row fill, with no sign that it is missing.
 
 Two edits to applied migrations exist, and each one was safe for a stated reason:
 

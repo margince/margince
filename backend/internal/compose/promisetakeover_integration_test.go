@@ -397,3 +397,36 @@ func TestAPromiseFromAQuotedSubjectIsTakenOverOnceWithoutBackslashes(t *testing.
 		t.Error("the task body lost its descriptor, so a German reader would read it in English")
 	}
 }
+
+// A promise whose mail on a thread the rule never reads is refused, and the
+// refusal names why instead of saying the conversation changed.
+func TestATakeOverRefusalNamesWhyTheMailIsNotRead(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		mail func(takeOverFixture, *testing.T)
+		says string
+	}{
+		"recorded by hand": {func(takeOverFixture, *testing.T) {}, "its mail was recorded by hand"},
+		"reaching two companies": {func(f takeOverFixture, t *testing.T) {
+			f.e.WsExec(t, `UPDATE activity SET captured_by = 'connector:gmail' WHERE id = $1`, f.source)
+			for _, company := range []string{"Adler GmbH", "Brandt AG"} {
+				f.e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, company_id) VALUES ($1, 'company', $2)`,
+					f.source, f.e.SeedCompany(t, company, &f.e.Rep1))
+			}
+		}, "its mail reaches more than one company"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := setupTakeOver(t)
+			f.e.WsExec(t, `UPDATE activity SET thread_key = 'thread-' || $1::text WHERE id = $1`, f.source)
+			tc.mail(f, t)
+			_, err := f.h.TakeOver(f.priya, f.claim)
+			if !errors.Is(err, apperrors.ErrConflict) || !strings.Contains(err.Error(), tc.says) {
+				t.Fatalf("take over = %v, want a conflict saying %q", err, tc.says)
+			}
+			if n := f.tasks(t); n != 0 {
+				t.Errorf("a refused take over wrote %d tasks", n)
+			}
+		})
+	}
+}
