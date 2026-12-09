@@ -159,7 +159,7 @@ Run it when the app is not busy, and run `migrate up` again if it timed out.
 the data task `core/1795796173_read_proposals_keyed` copied each list to `site_read_proposal` and `transcript_read_proposal`.
 Its down file adds both columns back empty, and does not fill them again, because that would write every read again. A binary
 that still reads the columns then shows each website and transcript read with no proposals, though the keyed tables keep
-them. Do not roll it back to run an older binary. Restore the database from a copy taken before the upgrade instead.
+them. To run an older binary, restore the database from a copy taken before the upgrade instead of rolling it back. A change made after the upgrade is not in that copy and is lost, so save a copy of the current database first.
 
 ## Build an index while the app still writes
 
@@ -317,7 +317,7 @@ changed, unless an `equivalentContent` entry accepts the old text at the new ver
 `backend/tools/check-equivalentmove`, which reads that list the way `migrate up` does.
 
 An older binary started after this move runs the moved migrations again and stops with an error. To go
-back to an older binary, restore the database from a copy taken before the upgrade.
+back to an older binary, restore the database from a copy taken before the upgrade. A change made after the upgrade is not in that copy and is lost, so save a copy of the current database first.
 
 ## Data tasks
 
