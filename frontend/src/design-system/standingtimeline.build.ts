@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { motionAllowed, tokenMs } from "./focuscard.motion";
+import { TIMELINE_ZOOMS, type TimelineZoom } from "./standingtimeline.zoom";
 
 /**
  * Whether the line around it builds. Outside a Focus card it never does
@@ -24,13 +25,14 @@ export const TimelineBuild = createContext<number | null | undefined>(
 /**
  * Builds the stage once inside a Focus card: when the card arrives, or when
  * the line's rows land after it (`pending` at first). The axis draws left to
- * right, each thing on it arrives as the line reaches its place, and Today
- * comes last with one soft ring. A zoom after that only fades.
+ * right and each thing on it, Today too, arrives as the line reaches its
+ * place; Today then gives one soft ring. A zoom after that moves the line's
+ * contents a short way from where the old span put them, and fades.
  */
 export function useTimelineBuild(
   stage: RefObject<HTMLElement | null>,
   pending: boolean,
-  zoom: string,
+  zoom: TimelineZoom,
 ): void {
   const card = useContext(TimelineBuild);
   // Rows not on hand when the line first drew are news when they land.
@@ -56,12 +58,15 @@ export function useTimelineBuild(
     if (shownZoom.current === zoom || !host) {
       return;
     }
+    const wider =
+      TIMELINE_ZOOMS.indexOf(zoom) > TIMELINE_ZOOMS.indexOf(shownZoom.current);
     shownZoom.current = zoom;
     if (motionAllowed() && typeof host.animate === "function") {
       host.animate([{ opacity: 0.4 }, { opacity: 1 }], {
         duration: tokenMs("--dur-state"),
         easing: easeOut(),
       });
+      rezoomStage(host, wider);
     }
   }, [stage, zoom]);
 }
@@ -150,9 +155,11 @@ function drawStage(stage: HTMLElement, at: number): void {
       fill: "backwards",
     });
   });
+  const now = stage.querySelector(".standing-timeline-now");
+  const landed = now ? when(span(now)[0]) : at + draw;
   each(".standing-timeline-now, .standing-timeline-today", (today) => {
     today.animate([{ opacity: 0 }, { opacity: 1 }], {
-      delay: at + draw,
+      delay: landed,
       duration: move,
       easing: ease,
       fill: "backwards",
@@ -166,13 +173,64 @@ function drawStage(stage: HTMLElement, at: number): void {
       ],
       {
         pseudoElement: "::before",
-        delay: at + draw + move,
-        duration: 2 * enter,
+        delay: landed + move,
+        duration: enter,
         easing: ease,
       },
     );
   });
 }
+
+// A new zoom starts each thing a share of the way back toward where the old
+// span drew it, so the change reads as a zoom about Today. One layout read,
+// then transforms only: the wave stretches, the words and chips slide.
+function rezoomStage(stage: HTMLElement, wider: boolean): void {
+  const box = stage.getBoundingClientRect();
+  const now = stage.querySelector(".standing-timeline-now");
+  const pivot = now
+    ? now.getBoundingClientRect().left - box.left
+    : box.width / 2;
+  const stretch = wider ? 1 + REZOOM : 1 / (1 + REZOOM);
+  const timing = {
+    duration: tokenMs("--dur-move"),
+    easing: easeOut(),
+  };
+  const drift = (node: Element) => {
+    const place = node.getBoundingClientRect();
+    const middle = (place.left + place.right) / 2 - box.left;
+    return (middle - pivot) * (stretch - 1);
+  };
+  const moved = [...stage.querySelectorAll(`${REZOOMED}, ${WORDS}`)].map(
+    (node) => [node, drift(node)] as const,
+  );
+  for (const [node, by] of moved) {
+    node.animate(
+      [{ translate: `${by.toFixed(1)}px 0` }, { translate: "0 0" }],
+      timing,
+    );
+  }
+  stage.querySelectorAll(".standing-timeline-wave").forEach((wave) => {
+    wave.animate(
+      [
+        { transform: `scaleX(${stretch})`, transformOrigin: `${pivot}px 0` },
+        { transform: "scaleX(1)", transformOrigin: `${pivot}px 0` },
+      ],
+      timing,
+    );
+  });
+}
+
+// How far past its new place a zoom starts a thing, as a share of its
+// distance from Today: enough to say which way time moved, never a jump.
+const REZOOM = 0.15;
+
+// The chips and bands that slide with a zoom; the spine and Today hold still.
+const REZOOMED = [
+  ".standing-timeline-mark",
+  ".standing-timeline-marker",
+  ".standing-timeline-gap",
+  ".standing-timeline-overdue",
+].join(", ");
 
 // The words on the line and their leaders, each shown as the line reaches
 // where it starts.

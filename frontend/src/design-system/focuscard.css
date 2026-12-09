@@ -3,8 +3,8 @@
    then the evidence, the signals and the timeline across its foot.
 
    The card's ground is the page's own pane in either theme. Its state is light
-   on it, never paint: a 2px top edge in the state's hue and a glow from that
-   edge that is gone a third of the way down. Healthy and won light in the
+   on it, never paint: a 2px edge in the state's hue (focuscard.motion.css) and
+   a glow from that edge that is gone a third of the way down. Healthy and won light in the
    brand accent, so the card never shows two greens; attention is amber, risk
    and lost red; a closed, archived or unjudged record has no light. The word
    keeps its own state ink (--focus-ink), never a dot. */
@@ -164,9 +164,10 @@
 
 /* The step: its title, then everything about it close under it. */
 .focus-card-step {
+  --focus-step-gap: var(--space-2);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--focus-step-gap);
 }
 .focus-card-move-body,
 .focus-card-row {
@@ -245,8 +246,13 @@
 /* The other steps, opened in place: compact rows parted by hairlines. */
 .focus-card-more-list {
   margin: 0;
-  padding: 0;
+  padding: var(--focus-step-gap) 0 0;
   list-style: none;
+}
+/* The step's gap above the rows travels inside the fold, so a shut box takes
+   no room and nothing snaps when it leaves the page. */
+.focus-card-more {
+  margin-block-start: calc(-1 * var(--focus-step-gap));
 }
 .focus-card-more-list > li {
   padding-block: var(--space-2);
@@ -299,9 +305,16 @@
   gap: var(--space-1);
   max-inline-size: 72ch;
 }
+/* The rule takes a little of the card's light, so it sits in the same wash;
+   with no light the mix is the plain rule. */
 .focus-card-evidence[data-quoted] {
   padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--borderSubtle);
+  border-inline-start: 2px solid
+    color-mix(
+      in oklab,
+      var(--focus-hue, var(--borderSubtle)) 35%,
+      var(--borderSubtle)
+    );
 }
 .focus-card-evidence-head {
   display: flex;
@@ -349,6 +362,7 @@
 
 /* ClampedText: two lines until Show more. */
 .clamped-text {
+  --clamp-lines: 2;
   margin: 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -357,8 +371,8 @@
 .clamped-text[data-clamped] {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: var(--clamp-lines);
+  line-clamp: var(--clamp-lines);
   overflow: hidden;
 }
 .clamped-text-toggle {
@@ -466,19 +480,6 @@
 }
 .stat-strip-wrap + .focus-card-timeline {
   margin-block-start: calc(-1 * var(--focus-gap));
-}
-.focus-card-more > .focus-card-more-list {
-  transition: opacity var(--dur-move) var(--ease-out);
-}
-@starting-style {
-  .focus-card-more > .focus-card-more-list {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .focus-card-more > .focus-card-more-list {
-    transition: none;
-  }
 }
 
 /* The Breakdown's panel: the measures as rows, a peek on each that counts. */

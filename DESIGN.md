@@ -573,8 +573,9 @@ time goes to the depth.
    - a foot that says who wrote it.
 
    Its ground is the page's own pane in either theme. The state is light on it, never paint: a 2px
-   top edge in the state's hue and a glow from that edge that is gone a third of the way down,
-   a little stronger in dark. Healthy and won light in the brand accent, so the card never shows two
+   top edge in the state's hue that rounds both corners and fades down the sides, and a glow from
+   that edge on the same falloff, gone a third of the way down and a little stronger in dark. The
+   quote rule under the step takes a little of that hue. Healthy and won light in the brand accent, so the card never shows two
    greens; attention is amber, risk and lost red. A closed, archived or unjudged record has no light
    and no edge. The status word keeps its own state ink, and the signal the status rests on is the
    one tile tinted in the state's hue (`--focusCauseTint`).

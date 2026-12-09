@@ -384,9 +384,11 @@ describe("text held to two lines", () => {
   // happy-dom loads no stylesheet, so the two-line cut is read off the sheet.
   it("cuts clamped text at two lines", () => {
     const css = readFileSync(join(here, "focuscard.css"), "utf8");
+    const lines = /\.clamped-text\s*\{([^}]*)\}/.exec(css);
+    expect(lines?.[1]).toMatch(/--clamp-lines:\s*2;/);
     const rule = /\.clamped-text\[data-clamped\]\s*\{([^}]*)\}/.exec(css);
-    expect(rule?.[1]).toMatch(/(?:^|[\s;])line-clamp:\s*2;/);
-    expect(rule?.[1]).toMatch(/-webkit-line-clamp:\s*2;/);
+    expect(rule?.[1]).toMatch(/(?:^|[\s;])line-clamp:\s*var\(--clamp-lines\);/);
+    expect(rule?.[1]).toMatch(/-webkit-line-clamp:\s*var\(--clamp-lines\);/);
     expect(rule?.[1]).toMatch(/display:\s*-webkit-box;/);
     expect(rule?.[1]).toMatch(/-webkit-box-orient:\s*vertical;/);
     expect(rule?.[1]).toMatch(/overflow:\s*hidden;/);

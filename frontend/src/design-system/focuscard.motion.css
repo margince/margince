@@ -1,10 +1,34 @@
-/* FocusCard motion: the reveal on a record's first read, the skeleton's
-   bones fading out under it, and the light that follows a fine pointer. The
-   reveal reuses the product's arrival (enter.css): fade over --dur-enter,
-   rise over --dur-move, --stagger-enter apart, in reading order. */
+/* FocusCard light and motion: the lit edge, the reveal on a record's first
+   read, the skeleton's bones fading out under it, the light that follows a
+   fine pointer and the "+N more" fold. The reveal reuses the product's arrival
+   (enter.css): fade over --dur-enter, rise over --dur-move, --stagger-enter
+   apart, in reading order. */
 
 .focus-card {
   position: relative;
+}
+
+/* The edge: 2px along the top, round both corners and down the sides, fading
+   on the glow's own stops so edge and wash read as one light. It lies over the
+   pane's border and under the pointer light. */
+.focus-card:not([data-light="neutral"])::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 2px 1px 0;
+  border-radius: var(--r-lg);
+  background: linear-gradient(
+    to bottom,
+    var(--focus-hue),
+    color-mix(in oklab, var(--focus-hue) 45%, transparent) 14%,
+    color-mix(in oklab, var(--focus-hue) 12%, transparent) 24%,
+    transparent 33%
+  );
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -13,7 +37,9 @@
   .focus-card[data-revealed] {
     animation: none;
   }
-  .focus-card[data-reveal] > .focus-card-pane:not(.focus-card-ghost) > :is(
+  .focus-card[data-reveal]
+    > .focus-card-pane:not(.focus-card-ghost)
+    > :is(
       .focus-card-head,
       .focus-card-step,
       .focus-card-evidence,
@@ -50,9 +76,9 @@
     --focus-arrive: 7;
   }
 
-  /* The light comes on first: the top edge grows from the centre out while
-     the glow under it fades in. The edge is drawn over the pane's own border
-     for the length of the reveal, then the border takes over. */
+  /* The light comes on first: the edge grows from the centre out and down
+     the sides while the glow under it fades in. The pane's own top border
+     waits out the reveal, so only the growing edge shows. */
   .focus-card[data-reveal]:not([data-light="neutral"])
     > .focus-card-pane:not(.focus-card-ghost) {
     position: relative;
@@ -74,20 +100,33 @@
     animation: ds-arrive-fade var(--dur-draw) var(--ease-out) backwards;
   }
   .focus-card[data-reveal]:not([data-light="neutral"])::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    inset: 0 0 auto;
-    block-size: 2px;
-    border-radius: var(--r-lg) var(--r-lg) 0 0 / 2px 2px 0 0;
-    background: var(--focus-hue);
-    pointer-events: none;
     animation: focus-card-edge-in var(--dur-draw) var(--ease-out) backwards;
   }
 }
 @keyframes focus-card-edge-in {
   from {
-    transform: scaleX(0);
+    clip-path: inset(0 50%);
+  }
+}
+
+/* "+N more": the rows fade as their box folds, on the fold's time and curve,
+   so the close is the open played backwards. */
+.focus-card-more > .focus-card-more-list {
+  transition: opacity var(--dur-move) var(--ease-in-out);
+}
+.focus-card-more-toggle[aria-expanded="false"]
+  + .focus-card-more
+  > .focus-card-more-list {
+  opacity: 0;
+}
+@starting-style {
+  .focus-card-more > .focus-card-more-list {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-card-more > .focus-card-more-list {
+    transition: none;
   }
 }
 

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { EvidenceLine } from "./focuscard.evidence";
 
@@ -74,5 +74,26 @@ export const LongQuoteClamps: Story = {
     const more = await canvas.findByRole("button", { name: "Show more" });
     await userEvent.click(more);
     await expect(more).toHaveAttribute("aria-expanded", "true");
+  },
+};
+
+/** Show less folds the words back; the clamp and its ellipsis return only once
+ *  the fold has landed. */
+export const LongQuoteFoldsBack: Story = {
+  args: LongQuoteClamps.args,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Show more" }),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Show less" }));
+    await waitFor(() =>
+      expect(canvasElement.querySelector(".clamped-text")).toHaveAttribute(
+        "data-clamped",
+      ),
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Show more" }),
+    ).toHaveAttribute("aria-expanded", "false");
   },
 };
