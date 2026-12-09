@@ -5,6 +5,7 @@ package graph
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -103,4 +104,42 @@ func (g *goneFolders) FolderID(ctx context.Context, access, name string) (string
 		return "", errFolderAbsent
 	}
 	return g.fakeAPI.FolderID(ctx, access, name)
+}
+
+// brokenAPI fails the discovery calls the way a provider outage would.
+type brokenAPI struct {
+	*fakeAPI
+	listErr, idErr error
+}
+
+func (b brokenAPI) ListHistoryFolders(ctx context.Context, access string) ([]FolderNode, error) {
+	if b.listErr != nil {
+		return nil, b.listErr
+	}
+	return b.fakeAPI.ListHistoryFolders(ctx, access)
+}
+
+func (b brokenAPI) FolderID(ctx context.Context, access, name string) (string, error) {
+	if b.idErr != nil {
+		return "", b.idErr
+	}
+	return b.fakeAPI.FolderID(ctx, access, name)
+}
+
+func TestListBackfillFoldersSurfacesProviderAndCredentialFailures(t *testing.T) {
+	boom := errors.New("provider down")
+	cases := map[string]brokenAPI{
+		"the folder walk fails": {fakeAPI: &fakeAPI{}, listErr: boom},
+		"a folder lookup fails": {fakeAPI: &fakeAPI{historyTree: folderTree()}, idErr: boom},
+	}
+	for name, api := range cases {
+		c := New(&fakeOAuth{access: "access-1"}, api).WithHistoryFolders([]string{FolderPickable})
+		if _, err := c.ListBackfillFolders(context.Background(), authBytes(t)); !errors.Is(err, boom) {
+			t.Errorf("%s: err = %v, want the provider error", name, err)
+		}
+	}
+	c := pinnedConn(&fakeAPI{}).WithHistoryFolders([]string{FolderPickable})
+	if _, err := c.ListBackfillFolders(context.Background(), connector.Auth("not json")); err == nil {
+		t.Error("an unreadable credential must fail the listing")
+	}
 }
