@@ -28687,6 +28687,8 @@ components:
         thread_key: {type: string, description: The contact History conversation key.}
         preview: {type: string, maxLength: 240}
         native_url: {type: string, format: uri, description: A provider link to the exact customer when available.}
+        reply:
+          $ref: '#/components/schemas/ActivityBusinessReply'
     WebsiteInquiryWork:
       type: object
       description: Inquiry facts under the current task and source content permissions. Missing source facts remain unknown.
@@ -36884,6 +36886,11 @@ components:
           type: boolean
           description: >-
             True when the task `task_activity_id` names is open and this reader may see it. Set only by the contact 360 read; absent elsewhere and when the claim names no task. `next_steps` is capped, so a claim whose task is past the cap still counts as owed, and one whose task is done or hidden does not.
+        task_assignee_id:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Who the open task `task_activity_id` names is assigned to. A promise whose task is past the `next_steps` cap is held by them. Set only by the contact 360 read, and only when `task_open` is true and the task has an assignee.
         taken_by_user_id:
           type: [string, 'null']
           format: uuid
@@ -37091,7 +37098,8 @@ components:
         generated_by: {$ref: '#/components/schemas/WrittenBy'}
         scope:
           $ref: '#/components/schemas/ProjectScope'
-          description: The project this was narrowed to, when the request named one.
+          description: >-
+            The project this was narrowed to: the one the meeting is filed under, else the one the request named. Absent when the brief was read unscoped.
         sections:
           type: array
           description: >-
@@ -42236,6 +42244,26 @@ components:
           enum: [archived, no_address, lead_closed]
           description: >-
             Why no email goes to the target: `archived` for an archived contact, `no_address` for a contact or lead with no address an email may use, and `lead_closed` for a lead that was promoted or disqualified.
+    ActivityBusinessReply:
+      type: object
+      additionalProperties: false
+      required: [anchor_id]
+      description: >-
+        A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+      properties:
+        anchor_id:
+          type: string
+          format: uuid
+          description: The message a reply sent from this row answers, which `send-message` takes as its `{id}`.
+        refusal:
+          type: string
+          enum: [not_reader, needs_human, no_reply_right, window_closed, account_offline]
+          description: >-
+            Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+        window_closes_at:
+          type: string
+          format: date-time
+          description: When the network stops taking a reply to the customer's last message; absent when the customer never wrote.
     ActivityLink:
       type: object
       required: [entity_type, entity_id]
@@ -42885,6 +42913,8 @@ components:
             Task only. For a `reply` or `reach_out` task, the kind of the activity it follows (`source_activity_id`), so the answer goes back the way the conversation went: a commitment made in a mail is kept by mail. Null for every other type, and for a task with no source of one of these kinds.
         email_target:
           $ref: '#/components/schemas/ActivityEmailTarget'
+        business_reply:
+          $ref: '#/components/schemas/ActivityBusinessReply'
         source:
           type: string
           description: >-

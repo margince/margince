@@ -1903,6 +1903,7 @@ export const en = {
   "reporting.cohortLinkedRate": "Share linked",
   "reporting.cohortEntry.repeat": "Back in this stage",
   "reporting.cohortEntry.reopened": "Reopened after a close",
+  "reporting.cohortNotes": "How to read this table",
   "reporting.cohortStillOpenNote":
     "Still open means no outcome yet when these figures were read. These are not counted as lost and stay out of the rate.",
   "reporting.cohortPartialNote":
@@ -8114,6 +8115,7 @@ export const en = {
   "brief.rail.numbers": "Numbers",
   "extensionReports.withheld": "Withheld: too few records to show",
   "extensionReports.unavailable": "This report could not be loaded.",
+  "extensionReports.empty": "Nothing to show yet.",
   "extensionReports.noValue": "No value",
   "extensionReports.excluded_one":
     "{count} record is hidden from you by a field permission.",
@@ -8898,6 +8900,16 @@ export const en = {
   "whoCanSee.emails.company":
     "Emails filed to this company have their own audience. Open an email in the timeline to see who can read it.",
   "compose.reply": "Reply",
+  "compose.businessReply.not_reader":
+    "Only the team that reads this business account can reply as it.",
+  "compose.businessReply.needs_human":
+    "An assistant can draft this reply, but a member of the account’s team sends it.",
+  "compose.businessReply.no_reply_right":
+    "The account owner has not allowed replies from here. Answer in the messaging app.",
+  "compose.businessReply.window_closed":
+    "Replies from here are possible for 24 hours after the customer’s last message. Answer in the messaging app.",
+  "compose.businessReply.account_offline":
+    "This business account is not connected, so no reply can go out as it.",
   "invitation.answer.label": "Answer the invitation",
   "invitation.answer.accepted": "Accept",
   "invitation.answer.tentative": "Maybe",
@@ -10251,6 +10263,7 @@ export const en = {
     "The check is running. Findings appear here when it lands.",
   "review.recheck.label": "Check again",
   "review.recheck.starting": "Starting the check…",
+  "review.firstCheck.gaps": "What the check could not read",
   "review.firstCheck.cannotLook":
     "A check right now could not read every source it needs, so it cannot say what it would find. Starting is still allowed; the run will report the same gap.",
   "review.check.failed": "The check could not be started",
@@ -14058,6 +14071,11 @@ export const en = {
     "Since {date}, {count} event naming this account was refused: its signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
   "connectors.business.refusedZalo_other":
     "Since {date}, {count} events naming this account were refused: their signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
+  "connectors.business.mediaFailed_one":
+    "Since {date}, {count} file in messages could not be downloaded. Its message was filed without it.",
+  "connectors.business.mediaFailed_other":
+    "Since {date}, {count} files in messages could not be downloaded. Their messages were filed without them.",
+  "connectors.business.mediaFailedLatest": "Latest message on",
   "connectors.business.delayed": "Delayed",
   "connectors.business.delayedHelp":
     "New messages are not being filed. Check in System health that the background worker runs. Received messages wait until it does.",
@@ -14101,10 +14119,38 @@ export const en = {
     "Meta’s login for these numbers has run out. Connect with Meta again to pick a number.",
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
+  "connectors.whatsapp.signupStateExpired":
+    "The signup ran out after ten minutes, or Margince could not verify Meta’s return. Nothing was connected. Start Connect with Meta again. If Meta asks you to create a business account or verify a number, have that ready first.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Margince could not match Meta’s return to a signup this browser started: Meta came back to another browser, a second signup started here since, or the browser blocks cookies. Nothing was connected. Allow cookies for Margince, start Connect with Meta once, and finish it in the same browser.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta refused the signup for a reason other than an expired code. Nothing was connected, and a new attempt most likely fails the same way. Common causes are a wrong app secret in Meta app for WhatsApp, a callback address missing from the app’s Valid OAuth Redirect URIs, or a token another Meta app issued. Whoever runs Margince finds Meta’s reason in the server log.",
   "connectors.whatsapp.signupDenied":
     "The Meta login was canceled. Nothing was connected.",
   "connectors.whatsapp.signupFailed":
-    "Meta did not finish the signup, or it expired. Nothing was connected. Start Connect with Meta again.",
+    "Margince could not finish the signup. Nothing was connected. Start Connect with Meta again. If it fails again, whoever runs Margince finds the cause in the server log.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta returned before the signup was finished. Nothing was connected. Start Connect with Meta again and finish every step in Meta’s window.",
+  "connectors.whatsapp.signupNoAccess":
+    "Your role no longer lets you connect channels. Nothing was connected. Ask an admin to connect the number.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Your seat is read-only, so it cannot connect channels. Nothing was connected. Ask an admin for a full seat, or to connect the number.",
+  "connectors.whatsapp.signupNoApp":
+    "The Meta app for WhatsApp is no longer set up. Nothing was connected. Set it up with its configuration ID on the WhatsApp Business card, then start Connect with Meta again.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Meta’s signup code ran out or was already used. Nothing was connected. Start Connect with Meta again and finish it without reloading the page.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Meta could not be reached. Nothing was connected. Start Connect with Meta again in a minute.",
+  "connectors.whatsapp.signupNoAccount":
+    "The Meta login gave Margince no WhatsApp Business Account. Nothing was connected. Start Connect with Meta again, and in Meta’s window pick the business account and allow access to it.",
+  "connectors.whatsapp.platformCloudApi":
+    "Platform: Cloud API. Meta lists this number for the Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Platform: Coexistence. The number stays in use in the WhatsApp Business app, and the Cloud API reaches it too.",
+  "connectors.whatsapp.platformNeither":
+    "Platform: neither the Cloud API nor Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "No message of this number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, then check again. To let Connect with Meta register it instead, disconnect the number first, then connect it with Connect with Meta. For a number that stays in the WhatsApp Business app, choose that kind there.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",

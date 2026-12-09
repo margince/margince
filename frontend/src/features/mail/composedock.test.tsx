@@ -7,7 +7,7 @@ import { useContext, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { UnsavedExits, useExitAsking } from "../../components/unsaved";
 import { en as englishCopy } from "../../i18n/en";
-import { installComposeClock } from "./compose.testkit";
+import { installComposeClock } from "../../testing/compose.testkit";
 import { render, stubRoutes } from "./compose-saveddraft.testkit";
 import { ComposeDockProvider, ComposeModal } from "./composedock";
 import { ComposeDockContext } from "./composedockcontext";

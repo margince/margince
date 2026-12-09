@@ -50,14 +50,17 @@ func (h ChannelHandlers) CheckWhatsAppConnectionSetup(w http.ResponseWriter, r *
 }
 
 func wireWhatsAppSetup(s WhatsAppSetup) crmcontracts.WhatsAppSetupResult {
-	return crmcontracts.WhatsAppSetupResult{SubscribedNow: s.SubscribedNow, Number: wirePhoneNumber(s.Number)}
+	return crmcontracts.WhatsAppSetupResult{
+		SubscribedNow: s.SubscribedNow, Number: wirePhoneNumber(s.Number),
+		Platform: crmcontracts.WhatsAppSetupResultPlatform(s.Platform),
+	}
 }
 
 func wirePhoneNumber(n whatsapp.PhoneNumber) crmcontracts.WhatsAppPhoneNumber {
 	return crmcontracts.WhatsAppPhoneNumber{
 		Id: n.ID, DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: optionalString(n.VerifiedName),
 		CodeVerificationStatus: optionalString(n.CodeVerificationStatus), PlatformType: optionalString(n.PlatformType),
-		Status: optionalString(n.Status),
+		IsOnBizApp: &n.IsOnBizApp, Status: optionalString(n.Status),
 	}
 }
 

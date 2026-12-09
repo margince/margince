@@ -10,11 +10,6 @@ import {
 } from "../../design-system/richtext-testing";
 import { en as englishCopy } from "../../i18n/en";
 import {
-  pressDraft,
-  purposeField,
-  redraft,
-} from "../../testing/composedraft.testkit";
-import {
   activity202,
   DISCLOSURE,
   emptyResponse,
@@ -31,7 +26,12 @@ import {
   WHY_ASK,
   WHY_LABEL,
   waitForSendReady,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import {
+  pressDraft,
+  purposeField,
+  redraft,
+} from "../../testing/composedraft.testkit";
 
 beforeEach(installComposeClock);
 

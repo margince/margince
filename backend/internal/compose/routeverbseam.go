@@ -145,8 +145,8 @@ func routeAnswer(call agents.RouteVerb, rec *cappedRecorder) (json.RawMessage, e
 	if res.StatusCode < http.StatusBadRequest {
 		return routeSuccess(call, rec, res)
 	}
-	if res.StatusCode >= http.StatusInternalServerError && res.StatusCode != http.StatusNotImplemented {
-		return nil, fmt.Errorf("%s: the route failed with %d", verb, res.StatusCode)
+	if fault := httperr.RouteFault(verb, res, rec.Body.Bytes()); fault != nil {
+		return nil, fault
 	}
 	var problem struct {
 		Code    string         `json:"code"`

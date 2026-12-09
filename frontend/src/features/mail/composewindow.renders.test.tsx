@@ -4,7 +4,11 @@ import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messageBox } from "../../design-system/richtext-testing";
 import { en } from "../../i18n/en";
-import { installComposeClock, render, stubRoutes } from "./compose.testkit";
+import {
+  installComposeClock,
+  render,
+  stubRoutes,
+} from "../../testing/compose.testkit";
 import { renderCounter } from "./composerenders.testkit";
 import { ComposeWindow } from "./composewindow";
 

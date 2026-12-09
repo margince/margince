@@ -127,19 +127,19 @@ func TestLoginWithAConfirmedFactorRequiresTheSecondStep(t *testing.T) {
 	// resolved in the SAME transaction, so it is already the signed-in shape.
 	e.atInstant(base.Add(totpStep))
 	fresh, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-	signedIn, sessionToken, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, fresh)
+	signedIn, session, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, fresh, "")
 	if err != nil {
 		t.Fatalf("CompleteMFAChallenge: %v", err)
 	}
 	if signedIn.Email != e.member.Email || signedIn.UserID != e.member.UserID {
 		t.Errorf("the completed challenge resolved identity %q/%s, want the member's own", signedIn.Email, signedIn.UserID)
 	}
-	if _, err := e.svc.Authenticate(e.wsOnlyCtx(), sessionToken); err != nil {
+	if _, err := e.svc.Authenticate(e.wsOnlyCtx(), session.Token); err != nil {
 		t.Fatalf("the session minted after the second factor does not authenticate: %v", err)
 	}
 
 	// A wrong code is refused.
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, "000000"); !errors.Is(err, errBadMFACode) {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, "000000", ""); !errors.Is(err, errBadMFACode) {
 		t.Fatalf("wrong second-factor code: err=%v, want errBadMFACode", err)
 	}
 }
@@ -155,7 +155,7 @@ func TestACompletedChallengeCannotBeSpentTwice(t *testing.T) {
 
 	e.atInstant(base.Add(totpStep))
 	code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: jti, Epoch: e.memberEpoch(t)}, code); err != nil {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: jti, Epoch: e.memberEpoch(t)}, code, ""); err != nil {
 		t.Fatalf("first completion: %v", err)
 	}
 
@@ -164,7 +164,7 @@ func TestACompletedChallengeCannotBeSpentTwice(t *testing.T) {
 	// error, disclosing nothing about which half failed.
 	e.atInstant(base.Add(2 * totpStep))
 	next, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: jti, Epoch: e.memberEpoch(t)}, next); !errors.Is(err, errBadMFACode) {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: jti, Epoch: e.memberEpoch(t)}, next, ""); !errors.Is(err, errBadMFACode) {
 		t.Fatalf("replayed challenge: err=%v, want errBadMFACode", err)
 	}
 
@@ -172,7 +172,7 @@ func TestACompletedChallengeCannotBeSpentTwice(t *testing.T) {
 	// never be made single-use.
 	e.atInstant(base.Add(3 * totpStep))
 	last, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: "", Epoch: e.memberEpoch(t)}, last); !errors.Is(err, errBadMFACode) {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: "", Epoch: e.memberEpoch(t)}, last, ""); !errors.Is(err, errBadMFACode) {
 		t.Fatalf("nonce-less challenge: err=%v, want errBadMFACode", err)
 	}
 }

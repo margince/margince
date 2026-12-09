@@ -70,12 +70,20 @@ func FileChatMessage(
 	if err != nil {
 		return datasource.EntityRef{}, err
 	}
+	if !route.held && isBusinessReplyMessage(binding, route.msg) {
+		ctx = withBusinessEcho(ctx, binding, route.msg, rec.ThreadKey)
+	}
 	ref, err := sink.Upsert(ctx, rec)
 	if err != nil {
 		return ref, err
 	}
 	if !route.held {
-		if settler, ok := sink.(businessChatSettler); ok && isBusinessReplyMessage(binding, route.msg) {
+		settler, ok := sink.(businessChatSettler)
+		switch adopted := adoptedBusinessReply(ctx); {
+		case !ok || !isBusinessReplyMessage(binding, route.msg):
+		case adopted.UUID == ref.ID:
+			err = settler.SettleSentBusinessReply(ctx, adopted, route.msg.OccurredAt)
+		default:
 			err = settler.SettleBusinessChat(ctx, binding.Connection, ref.ID)
 		}
 		return ref, err
@@ -150,6 +158,7 @@ func chatRecord(binding connector.ChatBinding, msg connector.ChatMessage) (conne
 			businessChatLink:         businessLink,
 			businessChatCustomerKeys: businessCustomerKeys,
 			through:                  throughConnectionOf(binding),
+			downloads:                msg.Downloads,
 			sourceRevision:           msg.Revision,
 			sourceRevisionSeq:        msg.RevisionSeq,
 		},

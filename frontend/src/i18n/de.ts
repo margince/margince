@@ -1981,6 +1981,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.cohortLinkedRate": "Anteil verknüpft",
   "reporting.cohortEntry.repeat": "Erneut in dieser Phase",
   "reporting.cohortEntry.reopened": "Nach Abschluss wieder geöffnet",
+  "reporting.cohortNotes": "So ist die Tabelle zu lesen",
   "reporting.cohortStillOpenNote":
     "Noch offen heißt: beim Abruf dieser Zahlen gab es noch kein Ergebnis. Diese zählen nicht als verloren und fließen nicht in die Quote ein.",
   "reporting.cohortPartialNote":
@@ -8147,6 +8148,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extensionReports.withheld":
     "Zurückgehalten: zu wenige Datensätze für eine Anzeige",
   "extensionReports.unavailable": "Dieser Bericht konnte nicht geladen werden.",
+  "extensionReports.empty": "Noch nichts zu zeigen.",
   "extensionReports.noValue": "Kein Wert",
   "extensionReports.excluded_one":
     "{count} Datensatz ist für dich durch eine Feldberechtigung ausgeblendet.",
@@ -8932,6 +8934,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "whoCanSee.emails.company":
     "E-Mails zu diesem Unternehmen haben ihre eigene Zielgruppe. Öffne eine E-Mail im Verlauf, um zu sehen, wer sie lesen kann.",
   "compose.reply": "Antworten",
+  "compose.businessReply.not_reader":
+    "Nur das Team, das dieses Geschäftskonto liest, kann als dieses Konto antworten.",
+  "compose.businessReply.needs_human":
+    "Ein Assistent kann diese Antwort entwerfen, senden muss sie ein Mensch.",
+  "compose.businessReply.no_reply_right":
+    "Der Kontoinhaber erlaubt keine Antworten von hier. Antworte in der Messaging-App.",
+  "compose.businessReply.window_closed":
+    "Antworten von hier sind bis 24 Stunden nach der letzten Nachricht des Kunden möglich. Antworte in der Messaging-App.",
+  "compose.businessReply.account_offline":
+    "Dieses Geschäftskonto ist nicht verbunden, daher kann keine Antwort in seinem Namen gesendet werden.",
   "invitation.answer.label": "Auf die Einladung antworten",
   "invitation.answer.accepted": "Zusagen",
   "invitation.answer.tentative": "Vielleicht",
@@ -10332,6 +10344,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Prüfung läuft. Die Befunde erscheinen hier, sobald die Prüfung abgeschlossen ist.",
   "review.recheck.label": "Erneut prüfen",
   "review.recheck.starting": "Prüfung wird gestartet…",
+  "review.firstCheck.gaps": "Was die Prüfung nicht lesen konnte",
   "review.firstCheck.cannotLook":
     "Es lässt sich nicht sagen, was eine Prüfung jetzt finden würde, da sie nicht alle nötigen Quellen lesen kann. Das Starten ist trotzdem möglich. Der Lauf meldet dann dieselbe Lücke.",
   "review.check.failed": "Die Prüfung konnte nicht gestartet werden",
@@ -14170,6 +14183,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Seit {date} wurde {count} Ereignis für dieses Konto abgelehnt, weil sich seine Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
   "connectors.business.refusedZalo_other":
     "Seit {date} wurden {count} Ereignisse für dieses Konto abgelehnt, weil sich ihre Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
+  "connectors.business.mediaFailed_one":
+    "Seit {date} konnte {count} Datei aus Nachrichten nicht heruntergeladen werden. Die Nachricht wurde ohne sie abgelegt.",
+  "connectors.business.mediaFailed_other":
+    "Seit {date} konnten {count} Dateien aus Nachrichten nicht heruntergeladen werden. Die Nachrichten wurden ohne sie abgelegt.",
+  "connectors.business.mediaFailedLatest": "Letzte Nachricht bei",
   "connectors.business.delayed": "Verzögert",
   "connectors.business.delayedHelp":
     "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",
@@ -14213,10 +14231,38 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Anmeldung bei Meta für diese Nummern ist abgelaufen. Verbinde dich erneut mit Meta, um eine Nummer zu wählen.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
+  "connectors.whatsapp.signupStateExpired":
+    "Die Anmeldung ist nach zehn Minuten abgelaufen, oder Margince konnte die Rückkehr von Meta nicht prüfen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto erstellen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Margince konnte die Rückkehr von Meta keiner Anmeldung zuordnen, die dieser Browser gestartet hat: Meta kam in einem anderen Browser zurück, hier wurde seitdem eine zweite Anmeldung gestartet, oder der Browser blockiert Cookies. Nichts wurde verbunden. Erlaube Cookies für Margince, starte „Mit Meta verbinden“ nur einmal und schließe es im selben Browser ab.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta hat die Anmeldung aus einem anderen Grund als einem abgelaufenen Code abgelehnt. Nichts wurde verbunden, und ein neuer Versuch scheitert sehr wahrscheinlich genauso. Häufige Ursachen sind ein falsches App-Geheimnis unter „Meta-App für WhatsApp“, eine Rückrufadresse, die unter „Gültige OAuth-Weiterleitungs-URIs“ der App fehlt, oder ein Token einer anderen Meta-App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
-    "Meta hat die Anmeldung nicht abgeschlossen, oder sie ist abgelaufen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut.",
+    "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, findet, wer Margince betreibt, die Ursache im Serverprotokoll.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta kam zurück, bevor die Anmeldung abgeschlossen war. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe jeden Schritt im Fenster von Meta ab.",
+  "connectors.whatsapp.signupNoAccess":
+    "Deine Rolle erlaubt dir nicht mehr, Kanäle zu verbinden. Nichts wurde verbunden. Lass die Nummer von einem Admin verbinden.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Dein Platz hat nur Lesezugriff und kann keine Kanäle verbinden. Nichts wurde verbunden. Lass den Platz von einem Admin hochstufen oder die Nummer von ihm verbinden.",
+  "connectors.whatsapp.signupNoApp":
+    "Die Meta-App für WhatsApp ist nicht mehr eingerichtet. Nichts wurde verbunden. Richte sie mit ihrer Konfigurations-ID auf der Karte „WhatsApp Business“ ein und starte dann „Mit Meta verbinden“ erneut.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Der Anmeldecode von Meta ist abgelaufen oder wurde schon verwendet. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe es ab, ohne die Seite neu zu laden.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Meta war nicht erreichbar. Nichts wurde verbunden. Starte „Mit Meta verbinden“ in einer Minute erneut.",
+  "connectors.whatsapp.signupNoAccount":
+    "Die Anmeldung bei Meta hat Margince kein WhatsApp-Business-Konto gegeben. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut, wähle im Fenster von Meta das Business-Konto und erlaube den Zugriff darauf.",
+  "connectors.whatsapp.platformCloudApi":
+    "Plattform: Cloud API. Meta führt diese Nummer für die Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Plattform: Coexistence. Die Nummer bleibt in der WhatsApp-Business-App in Gebrauch, und die Cloud API erreicht sie auch.",
+  "connectors.whatsapp.platformNeither":
+    "Plattform: weder Cloud API noch Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "Noch erreicht keine Nachricht dieser Nummer Margince. Registriere die Nummer im WhatsApp Manager für die Cloud API und prüfe dann erneut. Soll „Mit Meta verbinden“ sie registrieren, trenne die Nummer zuerst und verbinde sie dann mit „Mit Meta verbinden“. Für eine Nummer, die in der WhatsApp-Business-App bleibt, wähle dort diese Art.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",

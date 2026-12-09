@@ -188,7 +188,7 @@ func TestASyncThatLostItsCursorRecoversTheMailItLeftOut(t *testing.T) {
 	if row.Backfill == nil || row.Backfill.ID != chosen.ID || row.Backfill.WindowMonths != 3 {
 		t.Errorf("the owner's import reads as %+v, want the three months they chose", row.Backfill)
 	}
-	yields, err := r.registry.BackfillYields(r.owner, capturemod.ProviderMailbox("gmail"), ids.From[ids.UserKind](r.e.Rep1))
+	yields, err := r.registry.BackfillYields(r.owner, capturemod.ProviderMailbox("gmail"), ids.From[ids.UserKind](r.e.Rep1), 3)
 	if err != nil || yields.Scanned != int64(chosen.Scanned) {
 		t.Errorf("the cost preview reads yields %+v, %v; want the owner's own window's, which scanned %d", yields, err, chosen.Scanned)
 	}

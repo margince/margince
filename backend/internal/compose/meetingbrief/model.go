@@ -51,7 +51,7 @@ type Completer interface {
 // one idea per sentence, and never performs enthusiasm. The banned openers are
 // the ones that make a brief read as generated.
 const briefSystem = `You write a pre-meeting brief for a salesperson, from a JSON summary of one meeting in their CRM.
-Return ONLY a JSON object: {"sections":[{"kind":"header|goal|what_changed|attendees|commitments|deal_state|talking_points|company_context","sentences":[{"text":"...","nature":"fact|assessment|recommendation","evidence":[{"entity_type":"activity|deal|contact","entity_id":"<the record's ref, such as a1>"}]}]}]}.
+Return ONLY a JSON object: {"sections":[{"kind":"header|goal|what_changed|attendees|commitments|deal_state|talking_points|company_context","sentences":[{"text":"...","nature":"fact|assessment|recommendation","evidence":[{"entity_type":"activity|deal|contact|lead","entity_id":"<the record's ref, such as a1>"}]}]}]}.
 Write every sentence from the summary and from nothing else. Never invent a fact, a name, a date or a number. If the summary does not say it, do not write it.
 Label every sentence. A FACT restates what the summary says. An ASSESSMENT is a reading you draw from it — allowed only in deal_state. A RECOMMENDATION is one concrete move — allowed only in goal and talking_points, at most three in the whole brief.
 ` + speakerRule + `

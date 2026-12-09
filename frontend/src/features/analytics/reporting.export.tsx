@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -13,15 +14,29 @@ import { reloadReportingFigures } from "./reporting.queries";
  * the same question that carries its charts. Its chart rows follow the
  * figures, and each row keeps the receipt it was read with.
  */
-export function ReportingExportButton({
-  evaluation,
-  charts,
-  editionId,
-}: Readonly<{
+export function ReportingExportButton(props: Readonly<ExportRead>) {
+  const { button, failure } = useReportingExport(props);
+  return (
+    <>
+      {button}
+      {failure}
+    </>
+  );
+}
+
+type ExportRead = {
   evaluation: ReportingEvaluation;
   charts?: ReportingEvaluation;
   editionId?: string;
-}>) {
+};
+
+// The verb and its failure, apart. A verb inside a menu that closes on the
+// press keeps its failure on the page, outside the menu.
+export function useReportingExport({
+  evaluation,
+  charts,
+  editionId,
+}: Readonly<ExportRead>): { button: ReactNode; failure: ReactNode } {
   const t = useT();
   const client = useQueryClient();
   const download = useMutation({
@@ -57,8 +72,8 @@ export function ReportingExportButton({
         "text/csv",
       ),
   });
-  return (
-    <>
+  return {
+    button: (
       <Button
         variant="ghost"
         pending={download.isPending}
@@ -66,26 +81,26 @@ export function ReportingExportButton({
       >
         {t("reporting.exportCsv")}
       </Button>
-      {isVersionSkewOf(download.error) ? (
-        <ErrorLine
-          actions={
-            <Button
-              onClick={() => {
-                void reloadReportingFigures(client);
-                download.reset();
-              }}
-            >
-              {t("common.retry")}
-            </Button>
-          }
-        >
-          {t("reporting.exportStale")}
-        </ErrorLine>
-      ) : (
-        <ErrorLine error={download.error} />
-      )}
-    </>
-  );
+    ),
+    failure: isVersionSkewOf(download.error) ? (
+      <ErrorLine
+        actions={
+          <Button
+            onClick={() => {
+              void reloadReportingFigures(client);
+              download.reset();
+            }}
+          >
+            {t("common.retry")}
+          </Button>
+        }
+      >
+        {t("reporting.exportStale")}
+      </ErrorLine>
+    ) : (
+      <ErrorLine error={download.error} />
+    ),
+  };
 }
 
 // The server names the file for its scope, period and day.

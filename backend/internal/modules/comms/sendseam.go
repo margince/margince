@@ -74,6 +74,46 @@ type sendSeam struct {
 	recheck func(ctx context.Context) error
 }
 
+// channelSeam binds the send to the workspace's bot, or to the business
+// account a reply goes out as. A resolver that cannot send as an account parks
+// the reply rather than sending it from the bot, which the customer never wrote to.
+func (d *Dispatcher) channelSeam(ctx context.Context, del Delivery) (sendSeam, error) {
+	var sender connector.MessageSender
+	var auth connector.Auth
+	var err error
+	switch business, ok := d.resolver.(BusinessChannelResolver); {
+	case del.ConnectionID == nil:
+		sender, auth, err = d.resolver.ResolveChannel(ctx, del.UserID, del.Provider)
+	case !ok:
+		err = fmt.Errorf("%w: this installation sends as no business account", ErrCannotSend)
+	default:
+		sender, auth, err = business.ResolveBusinessChannel(ctx, del.UserID, del.Provider, *del.ConnectionID, del.ActivityID)
+	}
+	if err != nil {
+		return sendSeam{}, err
+	}
+	return sendSeam{carriage: connector.CarriageOf(sender), transmit: func(ctx context.Context, files []connector.OutboundFile, handoff connector.SendHandoff) (connector.SendReceipt, error) {
+		return handoff(ctx, func(wire context.Context) (connector.SendReceipt, error) {
+			return sender.SendMessage(wire, auth, connector.ChannelMessage{
+				ActivityID: del.ActivityID,
+				// Account IDs remain stable when a username changes owners.
+				Recipient: connector.ChannelIdentity{
+					Provider:      del.Provider,
+					ChannelUserID: del.ChannelRecipient(),
+				},
+				Body:    del.Body,
+				ReplyTo: del.InReplyTo,
+				// A delivery keeps its idempotency key across retries.
+				IdempotencyKey: del.ID.String(),
+				Attempt:        transmissionsBefore(del),
+				// The set the carriage gate already cleared, under the same
+				// all-or-nothing obligation the mail seam carries.
+				Files: files,
+			})
+		})
+	}}, nil
+}
+
 // resolveSeam resolves the delivery's transmitting credential and binds the
 // provider call for it. THIS is the branch on provider class, and it reads the
 // ROW's shape discriminator rather than the provider name: the schema guarantees
@@ -88,30 +128,7 @@ func (d *Dispatcher) resolveSeam(ctx context.Context, del Delivery) (sendSeam, e
 		return d.controllerSeam(ctx, del)
 	}
 	if del.IsChannel() {
-		sender, auth, err := d.resolver.ResolveChannel(ctx, del.UserID, del.Provider)
-		if err != nil {
-			return sendSeam{}, err
-		}
-		return sendSeam{carriage: connector.CarriageOf(sender), transmit: func(ctx context.Context, files []connector.OutboundFile, handoff connector.SendHandoff) (connector.SendReceipt, error) {
-			return handoff(ctx, func(wire context.Context) (connector.SendReceipt, error) {
-				return sender.SendMessage(wire, auth, connector.ChannelMessage{
-					ActivityID: del.ActivityID,
-					// Account IDs remain stable when a username changes owners.
-					Recipient: connector.ChannelIdentity{
-						Provider:      del.Provider,
-						ChannelUserID: del.ChannelRecipient(),
-					},
-					Body:    del.Body,
-					ReplyTo: del.InReplyTo,
-					// A delivery keeps its idempotency key across retries.
-					IdempotencyKey: del.ID.String(),
-					Attempt:        transmissionsBefore(del),
-					// The set the carriage gate already cleared, under the same
-					// all-or-nothing obligation the mail seam carries.
-					Files: files,
-				})
-			})
-		}}, nil
+		return d.channelSeam(ctx, del)
 	}
 	sender, auth, granted, err := d.resolver.Resolve(ctx, del.UserID, del.Provider, del.ConnectionID)
 	if err != nil {

@@ -86,6 +86,7 @@ var unguardedByIDUpdates = gatekit.Waive(map[string]string{
 	"internal/modules/capture:upsertConnection":             "priorGrantTx holds the connection FOR UPDATE in the same transaction before the grant writes it",
 	"internal/modules/chatlinks:SetCard":                    "the card columns are sync state the chat_link version trigger leaves out, and the one writer is the link's flush, which River runs once per link at a time",
 	"internal/modules/capture:storeDeferredOriginalTx":      "names the original of an activity this same transaction inserted; no other writer can hold the row yet",
+	"internal/modules/activities:fileReplyUnderKeyTx":       "AdoptBusinessReplyEchoTx, its one caller, holds the reply FOR UPDATE in the same transaction before re-keying it",
 	"internal/modules/activities:copyMeetingReadersTx":      "copies a meeting's audience onto its transcript, a derived value nobody edits by hand; every caller holds the transcript's row lock, and a new transcript is not yet visible to any other writer",
 	"internal/modules/consent:assessNoticeSourceTx":         "lockNoticeCase holds this privacy_notice_case FOR UPDATE before the assessment reads or writes it",
 	"internal/modules/consent:ReviewUnverifiedNoticeTx":     "lockNoticeCase holds this privacy_notice_case FOR UPDATE before the source decision is read or changed",

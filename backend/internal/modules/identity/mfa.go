@@ -272,7 +272,16 @@ func (s *Service) DisableMFA(ctx context.Context, code string) error {
 		return err
 	}
 	var ref string
+	// A wrong code is a refusal the transaction must commit, because the
+	// failure it counts into the account lockout has to land.
+	var wrongCode error
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		// The member row before the factor row, the order every second-factor
+		// attempt takes, so concurrent guesses queue instead of deadlocking.
+		lock, lockErr := lockSecondFactorStreak(ctx, tx, human)
+		if lockErr != nil {
+			return lockErr
+		}
 		_, confirmedAt, _, lockErr := lockEnrolment(ctx, tx, human)
 		if errors.Is(lockErr, errMFANotEnrolled) {
 			return nil
@@ -281,12 +290,16 @@ func (s *Service) DisableMFA(ctx context.Context, code string) error {
 			return lockErr
 		}
 		if confirmedAt != nil {
+			if lock.locked(s.now()) {
+				return errAccountLocked
+			}
 			verified, verifyErr := s.verifyMFA(ctx, tx, wsID, human, code)
 			if verifyErr != nil {
 				return verifyErr
 			}
 			if !verified {
-				return errBadMFACode
+				wrongCode = errBadMFACode
+				return s.recordFailedSecondFactor(ctx, tx, human, lock)
 			}
 		}
 		if scanErr := tx.QueryRow(ctx,
@@ -295,6 +308,9 @@ func (s *Service) DisableMFA(ctx context.Context, code string) error {
 		}
 		return logAuthEvent(ctx, tx, human, "mfa_disabled", "authenticator and recovery codes removed")
 	})
+	if err == nil {
+		err = wrongCode
+	}
 	if err != nil {
 		return err
 	}
