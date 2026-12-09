@@ -119,8 +119,8 @@ func (h *heap) bthWalk(hid uint32, wantKey, wantEnt, maxRecords int, fn func(key
 			size = wantKey + 4
 		}
 		// Allocations are padded to 8 bytes with zeros. Anything else after the
-		// last whole record is a cut-off record, which would otherwise be dropped
-		// silently and make the table look shorter than it is.
+		// last whole record is a cut-off record. Dropping it silently would make
+		// the table look shorter than it is.
 		if cutOff(recs, size) {
 			return damaged("BTH", "an allocation ends with a partial record")
 		}

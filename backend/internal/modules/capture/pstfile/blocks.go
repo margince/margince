@@ -41,8 +41,8 @@ func (r *Reader) readBlock(bid uint64) ([]byte, error) {
 		return nil, damaged("block", fmt.Sprintf("trailer of block %#x does not match its index entry", bid))
 	}
 	data := raw[:cb]
-	// The CRC covers the stored bytes, so a flipped byte that keeps the size
-	// and id is caught before it can be taken for an intact attachment.
+	// The CRC covers the stored bytes. A flipped byte that keeps the size and
+	// id is caught before it can pass for an intact attachment.
 	if le32(tr[4:]) != blockCRC(data) {
 		return nil, damaged("block", fmt.Sprintf("block %#x fails its checksum", bid))
 	}

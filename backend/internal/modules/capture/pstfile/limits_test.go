@@ -71,7 +71,7 @@ func TestLatin1BodyIsBoundedByDecodedSize(t *testing.T) {
 	}
 }
 
-// UTF-16 spends two bytes on each ASCII character, so a body that fits the
+// UTF-16 spends two bytes on each ASCII character. A body that fits the
 // message limit once decoded must not be refused for its raw size.
 func TestUTF16BodyThatFitsDecodedIsAccepted(t *testing.T) {
 	got, err := walkOne(t, &wmsg{subject: "s", plain: strings.Repeat("a", 6000)}, Limits{MaxMessageBytes: 20000})
@@ -81,8 +81,8 @@ func TestUTF16BodyThatFitsDecodedIsAccepted(t *testing.T) {
 }
 
 // The base64 lines add two bytes per 76 characters, which an allowance of
-// four thirds alone does not cover, so the attachment must become a note
-// instead of stopping the walk with ErrTooLarge.
+// four thirds alone does not cover. The attachment must become a note and
+// not stop the walk with ErrTooLarge.
 func TestAttachmentAllowanceCountsMIMEWrapping(t *testing.T) {
 	const limit = 1_000_000
 	got, err := walkOne(t, &wmsg{subject: "s", plain: "x", atts: []watt{{"big.bin", "application/octet-stream", 1, make([]byte, 740_000)}}}, Limits{MaxMessageBytes: limit})

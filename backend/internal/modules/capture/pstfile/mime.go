@@ -61,7 +61,7 @@ type rawHeader struct{ name, text string }
 // caller synthesizes headers instead of passing damage through.
 func soundHeaders(raw string) ([]rawHeader, bool) {
 	var out []rawHeader
-	// The folded lines of the current field are joined once when it ends, so a
+	// The folded lines of the current field are joined once when it ends. A
 	// field with many continuations is not copied again for each of them.
 	var field []string
 	flush := func() {
@@ -136,8 +136,8 @@ func (m *parts) recipientList(kind int) string {
 }
 
 // ensureMessageID returns the stored id, or a stable one derived from the
-// whole content so that importing the same file twice deduplicates while two
-// different messages never share an id. Each field is length-prefixed so a
+// whole content. Importing the same file twice then deduplicates, while two
+// different messages never share an id. Each field is length-prefixed, so a
 // boundary cannot move between fields and still hash the same.
 func (m *parts) ensureMessageID() string {
 	id := strings.Trim(strings.TrimSpace(oneLine(m.messageID)), "<>")

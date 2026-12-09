@@ -121,7 +121,7 @@ func capture(ctx context.Context, m Message, mb Mailbox, sink connector.Sink) (b
 		return false, nil
 	}
 	// Without a received time the message cannot be shown to be inside the
-	// reach limit, so it is not trusted to be: a stored Date header is the
+	// reach limit, so it is not trusted to be. A stored Date header is the
 	// sender's claim, not the file's record of arrival.
 	if !mb.After.IsZero() && (m.ReceivedAt.IsZero() || m.ReceivedAt.Before(mb.After)) {
 		return false, nil

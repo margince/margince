@@ -93,9 +93,9 @@ type cachedFile struct {
 	ready  chan struct{}
 	users  int
 	stale  bool
-	// use is held while a page reads: the file reader keeps a page cache and
-	// must not be used by two readers at once, and runs of one member on
-	// two mailboxes share this entry.
+	// use is held while a page reads. The file reader keeps a page cache and
+	// must not be used by two readers at once. Runs of one member on two
+	// mailboxes share this entry.
 	use sync.Mutex
 }
 
@@ -164,8 +164,8 @@ func (c *fileCache) acquireOnce(ctx context.Context, blobs blobstore.Store, key 
 	return e, release, found, nil
 }
 
-// forget takes a failed copy out of the cache at once, so the next page for
-// the key starts afresh instead of waiting on, and inheriting, the failure.
+// forget takes a failed copy out of the cache at once. The next page for the
+// key then starts afresh and does not wait on, or inherit, the failure.
 func (c *fileCache) forget(key string, e *cachedFile) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

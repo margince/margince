@@ -24,8 +24,8 @@ function uploadPath(mailbox: Mailbox): string {
 }
 
 // onStarted runs when the start is accepted. It is the mutation's own callback
-// and not one passed to mutate(), because the dialog may be left (Back) while
-// the request is still out, and a callback given at mutate() is then dropped.
+// and not one passed to mutate(). The dialog may be left (Back) while the
+// request is still out, and a callback given at mutate() is then dropped.
 export function useHistoryFile(mailbox: Mailbox, onStarted: () => void) {
   const qc = useQueryClient();
   const [progress, setProgress] = useState(0);

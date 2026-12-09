@@ -72,7 +72,7 @@ var ErrClarificationRecipient = errors.New("a company account asks only a verifi
 var ErrCursorGone = errors.New("connector: sync cursor no longer valid")
 
 // ErrSourceRefused marks a source that cannot be read at all, such as a damaged
-// file: another attempt reads the same bytes and fails the same way, so the
+// file. Another attempt reads the same bytes and fails the same way, so the
 // run ends instead of retrying.
 var ErrSourceRefused = errors.New("connector: the source cannot be read")
 
