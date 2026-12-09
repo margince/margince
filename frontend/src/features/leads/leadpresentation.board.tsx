@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch, requireVersion } from "../../api/version";
 import type { ListQuery } from "../../components/listquery";
@@ -115,15 +115,9 @@ function terminalColumns({
 function LeadCard({
   lead,
   onOpen,
-  dragHandlers,
 }: Readonly<{
   lead: Lead;
   onOpen: (lead: Lead) => void;
-  dragHandlers?: {
-    draggable: true;
-    onDragStart: (event: React.DragEvent) => void;
-    onDragEnd: () => void;
-  };
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -131,7 +125,7 @@ function LeadCard({
   // A div with a stretched opener, as the deal card has. A company link inside
   // a button would be invalid markup and would not take its own click.
   return (
-    <div className="deal-card" data-lead={lead.id} {...dragHandlers}>
+    <div className="deal-card" data-lead={lead.id}>
       <button
         type="button"
         className="deal-name deal-open lead-card-open"
@@ -186,8 +180,6 @@ export function LeadBoard({
   const t = useT();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
-  const dragging = useRef<string | null>(null);
-  const lastDragEnd = useRef(0);
   // Collapsed by default, and the two of them together. Leads in these columns
   // are no longer work. A reader opening the board wants the three stages they
   // still act on, and the terminal pair folded to a count each.
@@ -281,25 +273,29 @@ export function LeadBoard({
   //
   // A terminal column is checked first, since neither of its transitions is a
   // status change. The server refuses a bare status PATCH into either. The drop
-  // opens the dialog that collects what the transition needs; only an open
-  // stage is a move.
-  function dropLeadOn(stage: string, lead: Lead) {
-    // The source has to be a live lead. The cards refuse to drag a terminal
-    // one, and this refuses to act on one too. A drop carries an id through a
-    // dataTransfer string, so the guard belongs where the decision is taken.
-    if (!isOpenStatus(lead.status)) return;
+  // opens the dialog that collects what the transition needs. Only an open
+  // stage is a move, and only a saved move keeps the card where it landed.
+  function dropLeadOn(stage: string, lead: Lead): Promise<boolean> | boolean {
+    // The source has to be a live lead. The board refuses to carry a terminal
+    // one, and this refuses to act on one too, so the guard sits with the
+    // decision.
+    if (!isOpenStatus(lead.status)) return false;
     const terminal = LEAD_TERMINAL_STAGES.find((s) => s.stage === stage);
     if (terminal) {
       // No "is it already there" test: the guard above has already ruled out
       // every terminal status, and the compiler says so.
       const seq = (pending?.seq ?? 0) + 1;
       setPending({ lead, dialog: terminal.dialog, open: true, seq });
-      return;
+      return false;
     }
     const target = LEAD_BOARD_STAGES.find((s) => s.stage === stage);
-    if (target && lead.status !== target.stage) {
-      move.mutate({ id: lead.id, version: lead.version, status: target.stage });
-    }
+    if (!target || lead.status === target.stage) return false;
+    return move
+      .mutateAsync({ id: lead.id, version: lead.version, status: target.stage })
+      .then(
+        () => true,
+        () => false,
+      );
   }
 
   return (
@@ -357,31 +353,7 @@ export function LeadBoard({
           return (
             <LeadCard
               lead={lead}
-              onOpen={(opened) => {
-                if (Date.now() - lastDragEnd.current > 250) {
-                  navigate({ screen: "leads", id: opened.id });
-                }
-              }}
-              // A terminal lead does not drag. It is archived, and every
-              // destination refuses it. UpdateLead reads live rows only, so a
-              // drop on an open stage returns 409, and the other terminal
-              // dialog's own mutation rejects it too. Offering a gesture that
-              // fails is worse than not offering it.
-              dragHandlers={
-                isOpenStatus(lead.status)
-                  ? {
-                      draggable: true,
-                      onDragStart: (event) => {
-                        dragging.current = lead.id;
-                        event.dataTransfer.setData("text/plain", lead.id);
-                      },
-                      onDragEnd: () => {
-                        dragging.current = null;
-                        lastDragEnd.current = Date.now();
-                      },
-                    }
-                  : undefined
-              }
+              onOpen={(opened) => navigate({ screen: "leads", id: opened.id })}
             />
           );
         }}
@@ -397,25 +369,16 @@ export function LeadBoard({
             open === terminal.stage ? null : terminal.stage,
           );
         }}
-        columnDropHandlers={(column) => ({
-          onDragOver: (event) => {
-            event.preventDefault();
-            event.currentTarget.classList.add("droptarget");
-          },
-          onDragLeave: (event) => {
-            event.currentTarget.classList.remove("droptarget");
-          },
-          onDrop: (event) => {
-            event.preventDefault();
-            event.currentTarget.classList.remove("droptarget");
-            const id =
-              event.dataTransfer.getData("text/plain") || dragging.current;
-            dragging.current = null;
-            lastDragEnd.current = Date.now();
-            const lead = id ? leadsById.get(id) : undefined;
-            if (lead) dropLeadOn(column.stage, lead);
-          },
-        })}
+        // A terminal lead does not move. It is archived, and every destination
+        // refuses it. Offering a gesture that fails is worse than not offering it.
+        canMove={(card) => {
+          const lead = leadsById.get(card.id);
+          return lead !== undefined && isOpenStatus(lead.status);
+        }}
+        onMove={(card, column) => {
+          const lead = leadsById.get(card.id);
+          return lead ? dropLeadOn(column.stage, lead) : false;
+        }}
       />
       <LoadMoreButton
         query={{

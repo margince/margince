@@ -19384,6 +19384,55 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /channel-connections/zalo-oa/{id}/setup:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Connectors]
+      operationId: checkZaloOAConnectionSetup
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Check a connected Official Account with Zalo by renewing its tokens now.
+      description: |
+        Runs the check the connect runs, on the pair Margince holds: renews the token pair with the
+        app id and app secret, keeps the new pair as a renewal pass does, and reads the Official
+        Account the new access token opens. A pair renewed in the last 10 minutes is not renewed
+        again; the check reads the Official Account with it (`renewed: false`). Admin only, in a
+        signed-in session. The audit log records a renewal made by a check.
+
+        Each refusal's `code` says what happened to this account:
+        `zalo_check_needs_credentials` (422): the pair no longer renews, because the account was not
+        `connected`, or Zalo refused the refresh token now and the account became `reauth_required`
+        with `tokenRenewalRefusal: grant_refused`, or the account lost a pair Zalo renewed.
+        `zalo_check_oa_mismatch` (422): the kept pair opens another Official Account.
+        `zalo_check_renewal_running` (409): a renewal pass holds the pair; check again in a minute.
+        `zalo_check_not_renewed` (502): Zalo did not answer or asked Margince to wait; the account
+        keeps its pair. `zalo_check_oa_unread` (502): the pair was kept, but Zalo did not name the
+        Official Account. `zalo_check_unsettled` (502): Zalo renewed the pair and Margince could not
+        confirm it kept it; read the account again.
+      responses:
+        '200':
+          description: What Zalo confirmed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloOASetupResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '502':
+          description: 'Zalo did not answer, did not name the Official Account, or renewed a pair Margince could not confirm it kept; the `code` says which.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: The credential store or messaging surface is unavailable.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /channel-connections/zalo-oa/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -51605,6 +51654,24 @@ components:
         failedMediaSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First failed download counted in `failedMediaDownloads`. }
         lastFailedMediaActivityId: { type: [string, 'null'], format: uuid, readOnly: true, description: 'The message that most recently lost a file this way. Null when the caller may not read that message.' }
         lastEchoAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When the newest message the Official Account sent on Zalo''s side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer''s History.' }
+        tokenExpiresAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When the access token Margince holds stops working. Margince renews it on its own before then. Absent until the first renewal of an account connected before this field existed.' }
+        tokenRenewsAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When the renewal of the access token becomes due: 6 hours before `tokenExpiresAt`. The renewal pass runs every half hour, so it renews the token within that time after this moment. Absent with `tokenExpiresAt`.' }
+        lastRenewedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When Margince last renewed the token pair and kept the new one: at the connect, a replacement of the credentials, **Check setup** or a renewal pass. Absent until the first renewal of an account connected before this field existed.' }
+        tokenRenewalRefusal:
+          type: [string, 'null']
+          enum: [grant_refused, renewal_lost, unreachable, rate_limited, renewal_failed, null]
+          x-extensible-enum: true
+          readOnly: true
+          description: >-
+            Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`:
+            Zalo refused the refresh token, so the account needs a new token pair (`status` is
+            `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one,
+            and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did
+            not answer. `rate_limited`: Zalo asked Margince to wait. `renewal_failed`: Zalo turned the renewal
+            away for another reason, or Margince failed before it asked Zalo. After the last three the account
+            keeps its pair and the next pass tries again. No token value is part of it.
+        heldColleagueBatches: { type: integer, minimum: 0, readOnly: true, description: 'Batches of colleague forwards through this Official Account that wait for the colleague to name the customer, and that the account asked about (a question whose delivery is unknown counts as asked) or can still ask about. A forward a colleague sent that names no author is held for that colleague; forwards of one colleague a short time apart form one batch, and the account asks about each batch once. Only the count is given, never who forwarded what.' }
+        expiredColleagueBatches: { type: integer, minimum: 0, readOnly: true, description: 'Batches of held colleague forwards that the account never asked about and can no longer ask about: Zalo''s reply window to the colleague closed first, or Zalo refused every attempt to ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived.' }
         id: { type: string, format: uuid }
         oaId: { type: string, description: 'Zalo''s id of the Official Account, the key a webhook event is matched to its connection by.' }
         appId: { type: string, description: The Zalo app that serves the Official Account. }
@@ -51767,6 +51834,15 @@ components:
         refreshToken: { type: string, minLength: 1, maxLength: 8192 }
         appSecret: { type: string, minLength: 1, maxLength: 8192 }
         oaSecretKey: { type: string, minLength: 1, maxLength: 8192 }
+    ZaloOASetupResult:
+      type: object
+      required: [oaId, tokenExpiresAt, renewed]
+      description: 'What Zalo confirmed when the setup was checked: Zalo accepted the token pair, and its access token opens this Official Account. A check that cannot confirm both answers an error instead. No token value is part of it.'
+      properties:
+        oaId: { type: string, description: 'Zalo''s id of the Official Account the access token opens.' }
+        oaName: { type: string, description: 'The name Zalo shows for that Official Account. Absent when Zalo answered none.' }
+        tokenExpiresAt: { type: string, format: date-time, description: When the access token stops working. }
+        renewed: { type: boolean, description: 'True when this check renewed the pair. False when the pair was renewed minutes before, so the check read the Official Account with it instead of spending its refresh token.' }
     ChatCaptureRetryResponse:
       type: object
       required: [retried]
@@ -58856,6 +58932,13 @@ components:
             only by the contact 360 read; absent elsewhere and when the claim names no task.
             `next_steps` is capped, so a claim whose task is past the cap still counts as owed,
             and one whose task is done or hidden does not.
+        task_assignee_id:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Who the open task `task_activity_id` names is assigned to. A promise whose task is past
+            the `next_steps` cap is held by them. Set only by the contact 360 read, and only when
+            `task_open` is true and the task has an assignee.
         taken_by_user_id:
           type: [string, 'null']
           format: uuid
@@ -59095,7 +59178,9 @@ components:
         generated_by: { $ref: '#/components/schemas/WrittenBy' }
         scope:
           $ref: '#/components/schemas/ProjectScope'
-          description: The project this was narrowed to, when the request named one.
+          description: >-
+            The project this was narrowed to: the one the meeting is filed under, else the one
+            the request named. Absent when the brief was read unscoped.
         sections:
           type: array
           description: >-

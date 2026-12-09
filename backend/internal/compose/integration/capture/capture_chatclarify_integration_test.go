@@ -324,7 +324,13 @@ func newClarifyCase(t *testing.T, n clarifyNetwork, e *integration.SearchEnv, si
 // activity.
 func (c *clarifyCase) forward(id, body string) ids.UUID {
 	c.t.Helper()
-	msg := c.n.message(id, body, clocktest.Now(c.t).Add(-30*time.Minute))
+	return c.forwardAt(id, body, clocktest.Now(c.t).Add(-30*time.Minute))
+}
+
+// forwardAt files a held forward the colleague wrote at at.
+func (c *clarifyCase) forwardAt(id, body string, at time.Time) ids.UUID {
+	c.t.Helper()
+	msg := c.n.message(id, body, at)
 	msg.Forward = &connector.ChatForward{}
 	msg.StoredOriginal = storeOriginal(c.t, c.e, c.n.name+"-"+id)
 	ref, err := capturemod.FileChatMessage(c.ctx, c.sink, c.n.bindingOf(), msg)

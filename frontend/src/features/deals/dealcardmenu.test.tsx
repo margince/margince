@@ -210,7 +210,7 @@ describe("deal card menu on the deals board", () => {
     expect(document.activeElement).not.toBe(await cardLinkIn("s2"));
   });
 
-  it("takes no drag out of the stage list for the card's own", async () => {
+  it("carries no card when the stage list's search is dragged", async () => {
     vi.stubGlobal("fetch", stubBackend([deal({})]));
     const user = userEvent.setup();
     const client = newClient();
@@ -223,11 +223,11 @@ describe("deal card menu on the deals board", () => {
       name: englishCopy["deals.bulkStagePick"],
     });
     await user.type(search, "Prop");
-    const setData = vi.fn();
-    fireEvent.dragStart(search, { dataTransfer: { setData } });
+    fireEvent.pointerDown(search, { clientX: 10, clientY: 10, button: 0 });
+    fireEvent.pointerMove(window, { clientX: 400, clientY: 200 });
 
-    dropOnStage("s2", "Prop");
-    expect(setData).not.toHaveBeenCalled();
+    expect(document.querySelector(".board-lift")).toBeNull();
+    fireEvent.pointerUp(window, { clientX: 400, clientY: 200 });
     expect(client.isMutating()).toBe(0);
     expect(screen.queryByRole("alert")).toBeNull();
   });

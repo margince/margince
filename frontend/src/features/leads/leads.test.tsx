@@ -3,7 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
-  fireEvent,
   render as rtlRender,
   screen,
   waitFor,
@@ -13,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { carryCard } from "../../testing/boardcarry";
 import { showLayout } from "../../testing/listquery.testkit";
 import { openViewStep } from "../../testing/listview.testkit";
 import { meFixture } from "../../testing/mefixture";
@@ -455,21 +455,8 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
     render(<LeadsScreen />);
 
     await showLayout(userEvent.setup(), "Board");
-    const card = await screen.findByText("Jonas Petersen");
-    const workingColumn = screen.getByRole("region", { name: "Contacted" });
-
-    // jsdom ships no DataTransfer, so the drag carries the same two methods
-    // the handlers actually use — setData on the way out, getData on the way
-    // in. Anything richer would be a mock of a thing this code never touches.
-    const carried = new Map<string, string>();
-    const data = {
-      setData: (key: string, value: string) => carried.set(key, value),
-      getData: (key: string) => carried.get(key) ?? "",
-    };
-    fireEvent.dragStart(card.closest("button") as HTMLElement, {
-      dataTransfer: data,
-    });
-    fireEvent.drop(workingColumn, { dataTransfer: data });
+    await screen.findByText("Jonas Petersen");
+    carryCard("l-1", "contacted");
 
     await waitFor(() => expect(patched.length).toBe(1));
     expect(patched[0].body).toMatchObject({ status: "contacted" });

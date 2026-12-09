@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // leadRoom is a meeting with a referrer whose name sorts first and the buyer.
@@ -90,5 +91,57 @@ func TestWithNoDealTheExternalOrganiserLeads(t *testing.T) {
 	}
 	if got := briefedCompany(t, e, room.meeting); got != "Zenith Logistics" {
 		t.Errorf("the brief is about %q, want the organiser's Zenith Logistics", got)
+	}
+}
+
+// A brief no contact leads still reports the project it is narrowed to. That
+// is a room led by a lead record, or a room with nobody in it.
+func TestABriefNoContactLeadsReportsItsScope(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	owner := OwnerConn(t)
+	company := e.SeedCompany(t, "Lumen Labs", &e.Rep1)
+	project := SeedIDRow(t, owner, `INSERT INTO project (id, owner_id, name, key, phase, company_id, source, captured_by)
+		VALUES ($1, $2, 'Pilot', 'PIL-1', 'delivering', $3, 'manual', 'human:x')`, e.Rep1, company)
+	lead := SeedIDRow(t, owner, `INSERT INTO lead (id, owner_id, full_name, source, captured_by)
+		VALUES ($1, $2, 'Lena Lead', 'manual', 'human:x')`, e.Rep1)
+	meeting := func(subject string, withLead, filed bool) ids.UUID {
+		t.Helper()
+		id := SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+			VALUES ($1, 'meeting', $2, $3, 'manual', 'human:x')`, subject, roomTomorrow)
+		if withLead {
+			e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, lead_id) VALUES ($1, 'lead', $2)`, id, lead)
+		}
+		if filed {
+			e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, project_id) VALUES ($1, 'project', $2)`, id, project)
+		}
+		return id
+	}
+	// withoutGrant with no object named is a deep copy, so adding the lead
+	// grant leaves roomPerms as the other tests read it.
+	perms := withoutGrant(roomPerms, "")
+	perms.Objects["lead"] = principal.ObjectGrant{Read: true}
+	perms.RowScope = principal.RowScopeAll
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
+
+	for _, tc := range []struct {
+		name     string
+		meeting  ids.UUID
+		reported bool
+	}{
+		{"a lead's room filed under the project", meeting("Pilot kickoff", true, true), true},
+		{"an empty room filed under the project", meeting("Pilot review", false, true), true},
+		{"a lead's room read unscoped", meeting("Intro call", true, false), false},
+	} {
+		brief, err := meetingBriefService(e).Get(rep, tc.meeting)
+		if err != nil {
+			t.Fatalf("%s: Get: %v", tc.name, err)
+		}
+		switch {
+		case !tc.reported && brief.Scope != nil:
+			t.Errorf("%s: the brief reports scope %+v, want none", tc.name, *brief.Scope)
+		case tc.reported && (brief.Scope == nil || ids.UUID(brief.Scope.ProjectId) != project):
+			t.Errorf("%s: the brief reports scope %+v, want the project it is filed under", tc.name, brief.Scope)
+		}
 	}
 }
