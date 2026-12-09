@@ -405,4 +405,4 @@
 1796706799_a_channel_link_text_guards_drop_the_detail.up.sql | * | replaces text-limit trigger declarations for chat_link and chat_post_item without scanning or rewriting their rows
 1796706799_a_channel_link_text_guards_drop_the_detail.down.sql | * | restores text-limit trigger declarations for chat_link and chat_post_item without scanning or rewriting their rows
 1796746624_an_archived_connection_records_its_destroyed_credentials.down.sql | * | the down migration recreates the version trigger and drops one column; it changes no row
-1796822166_a_colleague_can_be_on_a_deal_without_a_named_job.down.sql | record_role | deletes the one shipped deal_team role, and only when no assignment uses it
+1796834383_a_colleague_can_be_on_a_deal_without_a_named_job.down.sql | record_role | deletes the one shipped deal_team role, and only when no assignment uses it
