@@ -38,6 +38,19 @@ async function rowReason() {
   return row.querySelector(".provider-row-reason")?.textContent ?? "";
 }
 
+// The reason's lines: why the row needs someone, then its times.
+async function rowReasonLines() {
+  const name = await screen.findByRole("heading", {
+    name: number.displayPhoneNumber,
+  });
+  const reason = name
+    .closest(".provider-row")
+    ?.querySelector(".provider-row-reason");
+  return Array.from(reason?.childNodes ?? [])
+    .filter((node) => node.nodeName !== "BR")
+    .map((node) => node.textContent ?? "");
+}
+
 function badge(label: string) {
   return screen.getByText(label).closest(".badge");
 }
@@ -79,19 +92,16 @@ describe("an account's reason line and status", () => {
     );
   });
 
-  it("adds the filed time while filing lags, after the explanation and a space", async () => {
+  it("adds the filed time while filing lags, on a line under the explanation", async () => {
     mount("whatsapp", {
       accounts: [
         { ...number, lastReceivedAt: RECEIVED, lastProcessedAt: FILED_BEFORE },
       ],
     });
-    const [explanation, times] = splitAfter(
-      await rowReason(),
-      en["connectors.business.delayedHelp"],
-    );
+    const [explanation, times] = await rowReasonLines();
     expect(explanation).toBe(en["connectors.business.delayedHelp"]);
     const [received, filed] = times.split(" · ");
-    expect(received.startsWith(` ${dated("lastReceived")} `)).toBe(true);
+    expect(received.startsWith(`${dated("lastReceived")} `)).toBe(true);
     expect(filed.startsWith(`${dated("lastProcessed")} `)).toBe(true);
   });
 
@@ -104,12 +114,9 @@ describe("an account's reason line and status", () => {
     expect(
       await screen.findByText(en["connectors.business.captureOff"]),
     ).toBeVisible();
-    const [explanation, times] = splitAfter(
-      await rowReason(),
-      en["connectors.business.captureOffReason"],
-    );
+    const [explanation, times] = await rowReasonLines();
     expect(explanation).toBe(en["connectors.business.captureOffReason"]);
-    expect(times.startsWith(` ${dated("lastReceived")} `)).toBe(true);
+    expect(times.startsWith(`${dated("lastReceived")} `)).toBe(true);
   });
 });
 
@@ -157,11 +164,6 @@ describe("an account whose files failed to download", () => {
     expect(screen.queryByText(/could not be downloaded/)).toBeNull();
   });
 });
-
-// The reason line cut where its leading sentence should end.
-function splitAfter(line: string, lead: string): [string, string] {
-  return [line.slice(0, lead.length), line.slice(lead.length)];
-}
 
 describe("an account's verbs", () => {
   it("puts Replace credentials on the row once access expired", async () => {

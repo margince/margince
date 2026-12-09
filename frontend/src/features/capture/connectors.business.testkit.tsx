@@ -98,6 +98,8 @@ function fixedAnswer(path: string, options: ServerOptions) {
     return json({
       data: [metaNumber, { id: "p2", displayPhoneNumber: "+49 30 2" }],
     });
+  if (path.endsWith("/setup") && path.includes("/zalo-oa/"))
+    return zaloSetupAnswer(options);
   if (path.endsWith("/setup"))
     return options.setupRefused
       ? problem(422, "whatsapp_token_rejected", {
@@ -110,6 +112,36 @@ function fixedAnswer(path: string, options: ServerOptions) {
         });
   return undefined;
 }
+
+/** Zalo's check renews the pair, so the list read after it shows the renewal.
+ *  A refused check parks the account, as the server's renewer does. */
+function zaloSetupAnswer(options: ServerOptions) {
+  const refused = options.setupRefused;
+  options.accounts = options.accounts?.map((account) =>
+    typeof account === "object" && account !== null
+      ? refused
+        ? {
+            ...account,
+            status: "reauth_required",
+            tokenRenewalRefusal: "grant_refused",
+          }
+        : { ...account, lastRenewedAt: zaloRenewedAt }
+      : account,
+  );
+  if (refused)
+    return problem(422, "zalo_check_needs_credentials", {
+      detail: "Zalo no longer renews this account's tokens.",
+    });
+  return json({
+    oaId: "9990001",
+    oaName: "Shop OA",
+    tokenExpiresAt: "2026-11-02T10:00:00Z",
+    renewed: true,
+  });
+}
+
+/** When the fake's Zalo check renewed the pair. */
+export const zaloRenewedAt = "2026-11-01T09:00:00Z";
 
 function listAnswer(path: string, options: ServerOptions) {
   if (options.notConfigured)
