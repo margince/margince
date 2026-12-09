@@ -3,14 +3,11 @@
 
 package compose
 
-// The HTTP mux assembly: contractAPI builds the generated /v1 surface with
-// its admission/idempotency/overlay-guard middleware stack, and
-// operationalMux mounts that surface next to the operational edges (health
-// probes, metrics, the anonymous public paths, the gated remote MCP
-// connector, and the provider push webhooks). server.go owns the Server
-// inventory and its wiring options; this file owns how those handlers
-// become one mux — including the one client-IP rule every throttled edge
-// mounted here keys on.
+// The HTTP mux assembly. contractAPI builds the generated /v1 surface with its
+// admission, idempotency and overlay-guard stack. operationalMux mounts it next to
+// the probes, metrics, anonymous public paths, MCP connector and push webhooks.
+// server.go owns the Server and its options; this file owns how those handlers
+// become one mux.
 
 import (
 	"context"
@@ -27,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
@@ -270,6 +268,7 @@ func operationalMux(srv Server, pool *pgxpool.Pool, log *slog.Logger, identitySv
 	mountProviderPushWebhooks(mux, srv, log)
 	mountInbound(mux, srv.extensions, identitySvc, log)
 	mountSecurityTxt(mux, srv.securityTxt)
+	mux.Handle("/{zaloVerifierFile}", capture.NewZaloDomainFile(InstallationDB(pool)))
 	return mux
 }
 

@@ -81,6 +81,7 @@ Regenerate with `cd backend && go test ./gates -run TestRateLimitReferenceMatche
 | `public-preferences/per-token` | 20 | 1m0s | [internal/compose/publicpreferences.go:42](../../backend/internal/compose/publicpreferences.go) |
 | `record-previews/per-ip` | 60 | 1m0s | [internal/compose/publicrecordpreview.go:32](../../backend/internal/compose/publicrecordpreview.go) |
 | `setup/claim-per-ip` | 20 | 1m0s | [internal/compose/handlers_setup.go:47](../../backend/internal/compose/handlers_setup.go) |
+| `zalo-domain-file` | 60 | 1m0s | [internal/modules/capture/zalodomain.go:193](../../backend/internal/modules/capture/zalodomain.go) |
 
 ## Website form defaults
 

@@ -944,6 +944,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "health.setup.recovery.todo",
     // The requester of a privacy request is the human being it is about.
     "privacy.answerRemoved",
+    // Zalo's console names its permission group "Quản lý người dùng".
+    "addChannel.zalo.consoleCreateHelp",
   ],
 };
 

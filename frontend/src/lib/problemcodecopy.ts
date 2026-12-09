@@ -92,6 +92,8 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["slot_taken", "common.duplicate.slotTaken"],
   ["import_source_busy", "import.sourceBusy"],
   ...chatCredentialRefusalCopy(),
+  // The field refusal of a pasted Zalo file; the server's words are for API callers.
+  ["zalo_verifier_unreadable", "addChannel.zalo.verifierUnreadable"],
   // The team chat link refusals: each detail is an English API sentence.
   ["channel_bot_not_connected", "channelLink.refused.botNotConnected"],
   ["channel_not_found", "channelLink.refused.channelNotFound"],

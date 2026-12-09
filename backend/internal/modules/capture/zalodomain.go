@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+// Zalo refuses a webhook URL until the Zalo app has verified the URL's domain.
+// Of Zalo's three methods, the HTML file is the one the api can answer alone.
+// Zalo names a file zalo_verifier<code>.html and fetches it from the domain root.
+// The api serves that one file for the one saved code.
+
+import (
+	"context"
+	"crypto/subtle"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/platform/httpserver"
+	"github.com/margince/margince/backend/internal/platform/ratelimit"
+)
+
+// ZaloVerifierPrefix opens the name of every file Zalo's domain check fetches.
+const ZaloVerifierPrefix = "/zalo_verifier"
+
+const zaloVerifierSuffix = ".html"
+
+// zaloVerifierCode is the code in the name of Zalo's file. The bound keeps a
+// stray word from being saved and serves nothing a path could not already say.
+var zaloVerifierCode = regexp.MustCompile(`^[A-Za-z0-9_-]{8,128}$`)
+
+// zaloMetaTag is the tag Zalo shows for the meta tag method. It carries the
+// code the file method names, so a pasted tag saves the same file.
+var zaloMetaTag = regexp.MustCompile(`zalo-platform-site-verification["']?\s+content\s*=\s*["']([^"']*)["']`)
+
+// ErrZaloVerifierUnreadable is a pasted value that holds no Zalo code.
+var ErrZaloVerifierUnreadable = errors.New("capture: no zalo verification code in the value")
+
+// ZaloDomainVerifier is the code of the file the api serves. A boot source
+// sets it for a stack whose admin cannot reach the screen, such as a dev tunnel.
+var ZaloDomainVerifier = config.DefineStored(config.Spec[string]{
+	Key:      "capture.zalo_domain_verifier",
+	Env:      "MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER",
+	Type:     config.String,
+	Default:  config.Some(""),
+	Validate: validZaloVerifier,
+	Roles:    []config.Role{config.RoleAPI},
+	Doc:      "The code in the name of the domain check file a Zalo app issued; the api serves zalo_verifier<code>.html at the root of its host.",
+}, config.Store{
+	RBACObject: channelConnectionObject, AuditVerb: captureAuditVerb,
+	// The file is fetched by Zalo, which holds no session to read it with.
+	MachineryApplied: true,
+})
+
+func validZaloVerifier(code string) error {
+	if code != "" && !zaloVerifierCode.MatchString(code) {
+		return ErrZaloVerifierUnreadable
+	}
+	return nil
+}
+
+// ReadZaloVerifier reads what an admin pasted from Zalo: the file's name, its
+// address, the bare code or the meta tag. Empty answers empty, which stops
+// serving the file.
+func ReadZaloVerifier(pasted string) (string, error) {
+	value := strings.TrimSpace(pasted)
+	if value == "" {
+		return "", nil
+	}
+	if tag := zaloMetaTag.FindStringSubmatch(value); tag != nil {
+		value = tag[1]
+	} else if address, err := url.Parse(value); err == nil && address.Host != "" {
+		value = address.Path
+	}
+	value = strings.TrimPrefix(value, "/")
+	value = strings.TrimSuffix(strings.TrimPrefix(value, ZaloVerifierPrefix[1:]), zaloVerifierSuffix)
+	if !zaloVerifierCode.MatchString(value) {
+		return "", ErrZaloVerifierUnreadable
+	}
+	return value, nil
+}
+
+// ZaloDomainSettings reads and saves the code for the admin's screen. Its zero
+// value answers 503, for a role that composes no stored settings.
+type ZaloDomainSettings struct {
+	Config *config.Config
+	Locks  func(context.Context, []config.Any) *[]crmcontracts.SettingLock
+}
+
+// WithZaloDomainSettings returns a copy that serves the verification file's settings.
+func (h ChannelHandlers) WithZaloDomainSettings(settings ZaloDomainSettings) ChannelHandlers {
+	h.domain = settings
+	return h
+}
+
+// GetZaloDomainVerification answers the file the api serves now.
+func (h ChannelHandlers) GetZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+	if !h.domainComposed(w, r) {
+		return
+	}
+	code, err := config.StoredVal(r.Context(), h.domain.Config, ZaloDomainVerifier)
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, h.wireZaloDomain(r.Context(), code))
+}
+
+// UpdateZaloDomainVerification saves the code of the file Zalo issued.
+func (h ChannelHandlers) UpdateZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+	if !h.domainComposed(w, r) {
+		return
+	}
+	var req crmcontracts.UpdateZaloDomainVerificationRequest
+	if !httperr.Decode(w, r, &req) {
+		return
+	}
+	code, err := ReadZaloVerifier(req.Value)
+	if err != nil {
+		httperr.Write(w, r, httperr.Validation("value", "zalo_verifier_unreadable",
+			"Paste the name of the HTML file Zalo gives, zalo_verifier<code>.html, or its meta tag."))
+		return
+	}
+	if err := auth.RequireHuman(r.Context()); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	if err := config.Save(r.Context(), h.domain.Config, ZaloDomainVerifier, code); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, h.wireZaloDomain(r.Context(), code))
+}
+
+func (h ChannelHandlers) domainComposed(w http.ResponseWriter, r *http.Request) bool {
+	if h.domain.Config != nil {
+		return true
+	}
+	httperr.NotImplementedBecause(w, r, "This deployment stores no settings, so it serves no Zalo verification file.")
+	return false
+}
+
+func (h ChannelHandlers) wireZaloDomain(ctx context.Context, code string) crmcontracts.ZaloDomainVerification {
+	var out crmcontracts.ZaloDomainVerification
+	if h.domain.Locks != nil {
+		out.Locks = h.domain.Locks(ctx, []config.Any{ZaloDomainVerifier})
+	}
+	if code == "" {
+		return out
+	}
+	name := ZaloVerifierPrefix[1:] + code + zaloVerifierSuffix
+	out.FileName = &name
+	if root, err := url.Parse(h.webhookBaseURL); err == nil && root.Scheme != "" && root.Host != "" {
+		address := (&url.URL{Scheme: root.Scheme, Host: root.Host, Path: "/" + name}).String()
+		out.FileUrl = &address
+	}
+	return out
+}
+
+// zaloFileCallsPerMinute bounds how often one caller may ask for a file name:
+// each ask that names one reads the database.
+const zaloFileCallsPerMinute = 60
+
+// ZaloDomainFile serves Zalo's verification file. Every path but the one file
+// the saved code names answers the mux's own 404, so a prober learns nothing.
+type ZaloDomainFile struct {
+	code    func(context.Context) (string, error)
+	perPeer *ratelimit.Limiter
+}
+
+// NewZaloDomainFile serves the file for the code stored through db.
+func NewZaloDomainFile(db *database.DB) ZaloDomainFile {
+	return zaloDomainFileOn(func(ctx context.Context) (code string, err error) {
+		err = db.Tx(ctx, func(tx pgx.Tx) error {
+			code, err = config.StoredApplyTx(ctx, tx, config.Bound(ctx), ZaloDomainVerifier)
+			return err
+		})
+		return code, err
+	}, ratelimit.New)
+}
+
+func zaloDomainFileOn(code func(context.Context) (string, error), newLimiter func(string, ratelimit.Kind, int, time.Duration) *ratelimit.Limiter) ZaloDomainFile {
+	return ZaloDomainFile{code: code, perPeer: newLimiter("zalo-domain-file", ratelimit.FailClosed, zaloFileCallsPerMinute, time.Minute)}
+}
+
+func (f ZaloDomainFile) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	asked, named := strings.CutPrefix(r.URL.Path, ZaloVerifierPrefix)
+	asked, file := strings.CutSuffix(asked, zaloVerifierSuffix)
+	if !named || !file || !zaloVerifierCode.MatchString(asked) || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
+		http.NotFound(w, r)
+		return
+	}
+	if !f.perPeer.Allow(httpserver.ClientIP(r)) {
+		ratelimit.SetHeaders(w.Header(), f.perPeer.Limit(), f.perPeer.RetryAfterSeconds())
+		httperr.Write(w, r, &httperr.DetailedError{
+			Status: http.StatusTooManyRequests, Code: "rate_limited",
+			RetryAfterSeconds: f.perPeer.RetryAfterSeconds(), Detail: "Too many requests. Send it again after the wait.",
+		})
+		return
+	}
+	saved, err := f.code(r.Context())
+	if err != nil {
+		httperr.Write(w, r, &httperr.DetailedError{
+			Status: http.StatusServiceUnavailable, Code: "zalo_domain_file_unavailable",
+			Detail: "The file cannot be read now. Try again later.",
+		})
+		return
+	}
+	if saved == "" || subtle.ConstantTimeCompare([]byte(saved), []byte(asked)) != 1 {
+		http.NotFound(w, r)
+		return
+	}
+	header := w.Header()
+	header.Set("Content-Type", "text/html; charset=utf-8")
+	header.Set("Cache-Control", "no-store")
+	header.Set("Content-Security-Policy", "default-src 'none'")
+	header.Set("X-Content-Type-Options", "nosniff")
+	if r.Method == http.MethodHead {
+		return
+	}
+	_, _ = io.WriteString(w, zaloVerifierPage(saved))
+}
+
+// zaloVerifierPage is the file as Zalo issues it: its meta tag names the code,
+// which zaloVerifierCode holds to letters, digits, "_" and "-".
+func zaloVerifierPage(code string) string {
+	return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta property="zalo-platform-site-verification" content="` + code + `" />
+</head>
+<body>
+There Is No Limit To What You Can Accomplish Using Zalo!
+</body>
+</html>
+`
+}

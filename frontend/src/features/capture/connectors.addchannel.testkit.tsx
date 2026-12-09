@@ -27,6 +27,7 @@ type BusinessLink = components["schemas"]["TelegramBusinessConnection"];
 type TraceEntry = components["schemas"]["CaptureTraceEntry"];
 type BotSetup = components["schemas"]["TelegramBotSetup"];
 type WhatsAppSetup = components["schemas"]["WhatsAppSetupResult"];
+type ZaloDomainFile = components["schemas"]["ZaloDomainVerification"];
 
 export const ADMIN: GrantSpec = {
   channel_connection: ["read", "create", "update", "delete"],
@@ -108,6 +109,8 @@ export type FakeServer = {
   zaloReachedAt?: string;
   /** The mark store failed, so the list answers no moment and says so. */
   zaloUnread?: boolean;
+  /** The Zalo verification file the api serves. */
+  zaloDomain: ZaloDomainFile;
   activity: TraceEntry[];
   /** "METHOD /path" of every write, in order. */
   writes: string[];
@@ -130,6 +133,7 @@ export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
     whatsappSetup: { subscribedNow: false, number: metaNumber },
     zaloOAName: ZALO_OA_NAME,
     zaloWebhook: `${WEBHOOK}/zalo-oa`,
+    zaloDomain: { locks: [] },
     activity: [],
     writes: [],
     readPaths: [],
@@ -189,6 +193,8 @@ function reads(server: FakeServer, path: string): Response | undefined {
     return Array.isArray(server.zalo)
       ? zaloList(server, server.zalo)
       : businessList(server.zalo);
+  if (path === "/channel-connections/zalo-oa/domain-verification")
+    return json(server.zaloDomain);
   if (path.endsWith("/verification"))
     return json({ verifyToken: "demo-verification-again" });
   if (path === "/installation/oauth-apps/meta")

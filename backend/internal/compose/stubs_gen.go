@@ -1235,6 +1235,14 @@ func (stubs) CreateZaloOAConnection(w nethttp.ResponseWriter, r *nethttp.Request
 	httperr.NotImplemented(w, r, "CreateZaloOAConnection")
 }
 
+func (stubs) GetZaloDomainVerification(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "GetZaloDomainVerification")
+}
+
+func (stubs) UpdateZaloDomainVerification(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "UpdateZaloDomainVerification")
+}
+
 func (stubs) DisconnectZaloOAConnection(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "DisconnectZaloOAConnection")
 }

@@ -243,6 +243,8 @@ describe("connecting a Zalo OA", () => {
     ).toHaveTextContent(/^crm\.example$/);
     await user.click(button("addChannel.zalo.copyDomain"));
     expect(clipboard.written).toEqual(["crm.example"]);
+    // Zalo's file goes in under the domain, before Zalo takes the webhook URL.
+    expect(await findButton("addChannel.zalo.verifierEnter")).toBeVisible();
 
     await user.click(nextButton());
     expect(screen.getByText(en["addChannel.zalo.secretKeyHelp"])).toBeVisible();
@@ -311,6 +313,11 @@ describe("connecting a Zalo OA", () => {
     ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: en["addChannel.zalo.copyDomain"] }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: en["addChannel.zalo.verifierEnter"],
+      }),
     ).not.toBeInTheDocument();
   });
 

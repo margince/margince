@@ -70,7 +70,7 @@ Also called: connect a company number, WhatsApp Coexistence.
 <!-- opens: settings/integrations -->
 To connect a Zalo OA, choose **Add customer channel**, then **Zalo Official Account**. On a **Zalo Official Account** card with no OA yet, **Set up** on the **Official Account** row opens the same steps. The steps follow the order Zalo sets:
 
-1. **Zalo app**: create an app in **Zalo for Developers** and link the OA. Copy the App ID and app secret key. Add the domain Margince shows under **Domain verification**. Zalo gives a DNS record, a file or a tag. Whoever runs Margince adds it, then you confirm it in Zalo.
+1. **Zalo app**: create an app in **Zalo for Developers** and link the OA. Copy the App ID and app secret key. Under **Official Account API**, turn on the groups for OA details, messages and **Quản lý người dùng**. Wait for Zalo to approve them. Add the domain Margince shows under **Domain verification** and choose the HTML file. In Margince, choose **Enter Zalo’s file**, paste its name and save, then choose **Verify** in Zalo.
 2. **Webhook**: save the webhook URL on the app's **Webhook** page and turn on the events. Zalo then shows the OA secret key. Saving the URL sends a check. Once a check of the URL reaches Margince, the step shows a ticked line with its time.
 3. **Connect**: in **API Explorer**, choose **Version 4** and **OA Access Token**, pick the OA and allow access. The OA administrator must allow it. Then choose **Enter values**, enter the values and pick the reader team.
 
@@ -124,6 +124,12 @@ Also called: WhatsApp photos, Zalo documents, missing attachment.
 ### How does a message find an existing customer?
 A network account already linked to a contact finds that contact again. A phone-based WhatsApp sender can also match one existing contact by phone. If several contacts share that number, Margince creates a separate contact and raises an identity review instead of choosing an owner. Telegram and Zalo account IDs do not give a phone number, and a name alone does not prove two records are the same customer. Review possible duplicates when connecting a new network.
 Also called: duplicate WhatsApp customer, match a Zalo contact.
+
+### Why does a Zalo customer have a number for a name?
+A Zalo customer is named `zalo_oa:` and their user ID when Zalo refuses to give Margince their profile. The message is still filed on that contact. Zalo refuses when the Zalo app has no approved **Quản lý người dùng** group.
+
+Turn the group on under **Official Account API** and wait for Zalo to approve it, so new customers get their Zalo name. A customer Margince already knows keeps the name, because their later messages do not ask Zalo again. To fix it, open the contact and press the **Full name** at the top to change it.
+Also called: Zalo contact with no name, Zalo customer ID as name.
 
 ### Where do I see customer messaging IDs?
 Open **Details** on the customer's contact. Telegram shows the user ID and any handle it sent. WhatsApp shows each ID and its business account scope if the provider sent it. A WhatsApp ID without a scope is the customer's phone number, so it shows only if you may see phone numbers. Zalo shows the user ID and the receiving OA. Each ID stays as the provider sent it.

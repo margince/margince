@@ -14474,13 +14474,26 @@ export const en = {
     "Choose Version 4 and OA Access Token, pick your Official Account and allow access. Copy the access token and the refresh token.",
   "addChannel.zalo.consoleCreate": "Create app and link Official Account",
   "addChannel.zalo.consoleCreateHelp":
-    "On the app’s page, copy the App ID and the app secret key.",
+    "On the app’s page, copy the App ID and the app secret key. Under Official Account API, turn on User management and wait for Zalo to approve it, so Margince can read each customer’s name.",
   "addChannel.zalo.consoleTokens": "Get tokens in API Explorer",
   "addChannel.zalo.consoleDomain": "Verify this domain",
   "addChannel.zalo.consoleDomainHelp":
-    "In the app, open Domain verification and add this domain. Send the DNS record, file or meta tag Zalo gives to whoever runs Margince, then choose Verify.",
+    "In the app, open Domain verification, add this domain and choose the HTML file method. Enter the file Zalo gives below, then choose Verify.",
   "addChannel.zalo.domain": "Domain",
   "addChannel.zalo.copyDomain": "Copy domain",
+  "addChannel.zalo.verifierEnter": "Enter Zalo’s file",
+  "addChannel.zalo.verifierChange": "Change Zalo’s file",
+  "addChannel.zalo.verifierTitle": "Zalo’s verification file",
+  "addChannel.zalo.verifierLabel": "File name or meta tag",
+  "addChannel.zalo.verifierHint":
+    "Paste the name of the HTML file Zalo gives, such as zalo_verifier…html. The meta tag Zalo shows works too. Leave it empty to stop serving the file.",
+  "addChannel.zalo.verifierSave": "Save file",
+  "addChannel.zalo.verifierFile": "File Zalo checks",
+  "addChannel.zalo.copyVerifierFile": "Copy file address",
+  "addChannel.zalo.verifierServed":
+    "Margince serves this file now. Choose Verify in Zalo.",
+  "addChannel.zalo.verifierUnreadable":
+    "Paste the name of the HTML file Zalo gives, such as zalo_verifier…html, or its meta tag.",
   "addChannel.zalo.secretKey": "Copy Official Account secret key",
   "addChannel.zalo.secretKeyHelp":
     "Zalo shows it on the Webhook page once the URL is saved. Enter it with the tokens in the next step.",

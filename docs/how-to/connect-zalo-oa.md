@@ -23,18 +23,41 @@ Create the app in the [developer console](https://developers.zalo.me/) and link 
 the app's message-event grants and the OA's current API plan, quota and account requirements there. The app's page
 shows the app id and the app secret key.
 
+Under **Official Account API**, turn on the permission groups that cover each call Margince makes. Zalo must approve
+each group before its calls answer, so wait for the approval before the connect:
+
+| Call | What Margince does with it |
+|---|---|
+| `GET /v2.0/oa/getoa` | Checks that the tokens open this OA, at the connect and at a credential replacement. |
+| `GET /v3.0/oa/user/detail` | Reads a new customer's name. It is in **Quản lý người dùng** (user management), with the call "Lấy thông tin cơ bản của người dùng". |
+| `POST /v3.0/oa/message/cs` | Sends the question to a member who forwarded messages that name no author. |
+
+Without user management, Zalo refuses the profile read, and a new customer's contact is named `zalo_oa:<user id>`.
+The message is still filed. A customer Margince already knows keeps the name their first message gave them, because
+later messages do not read the profile again. So turn the group on, then rename each such contact by hand.
+
 ## Verify the domain and set the webhook
 
 Zalo fixes the order. It refuses a webhook URL until the app has verified the domain, and it shows the OA secret key
 only once the webhook URL is saved. So the webhook comes before the connect:
 
-1. In the app's **Domain verification**, add the host of `<api_base_url>`. Zalo offers a DNS TXT record, an
-   HTML file or a meta tag. Margince serves none of them, so whoever runs the installation adds one, then verifies in Zalo.
+1. In the app's **Domain verification**, add the host of `<api_base_url>` and choose the HTML file. Zalo names the
+   file `zalo_verifier<code>.html`. Paste that name, or the meta tag Zalo shows, into **Enter Zalo’s file** on the
+   setup's domain step, then choose **Verify** in Zalo. The DNS TXT record also works, and Margince takes no part in it.
 2. On the app's **Webhook** page, save `<api_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
    message events.
 3. Copy the OA secret key that the page now shows.
 
-`GET /v1/channel-connections/zalo-oa` returns this URL as `webhookUrl` before any OA is connected. Until the connect,
+The api answers `GET /zalo_verifier<code>.html` at the root of its host for the one code saved in
+`capture.zalo_domain_verifier`, with the page that holds Zalo's meta tag. Any other code, method or path is the same
+`404` as an unknown route, and the route allows 60 requests a minute from one address. The front server must send
+that path to the api even when `<api_base_url>` has a path of its own; the
+[deploy guide](deploy-margince.md) has the route. `PUT /v1/channel-connections/zalo-oa/domain-verification` saves the
+code and needs a human with `channel_connection.update`. `GET` on the same path returns the file name and its address
+and needs `channel_connection.read`. The installation holds one code, so a second Zalo app's file replaces the first.
+Setting `MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER` locks the value, and the save then answers `409`.
+
+`GET /v1/channel-connections/zalo-oa` returns the webhook URL as `webhookUrl` before any OA is connected. Until the connect,
 there is no key to verify an event by. Zalo's registration test answers `200` and nothing of it is stored. It is the
 `user_send_text` event with the message id "This is message id" and the text "This is testing message". An empty body
 or `{}` answers `200` too. Every other event that no key signs answers `403`.

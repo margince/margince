@@ -61,6 +61,9 @@ var openToAnyone = gatekit.Waive(map[string]string{
 		"has a token, which is what discovery is for (RFC 8414)",
 	"/.well-known/oauth-protected-resource":     "the same, for the protected-resource metadata (RFC 9728)",
 	"/.well-known/oauth-protected-resource/mcp": "the MCP-scoped spelling of the same document",
+	"/{zaloVerifierFile}": "the file a Zalo app's domain check fetches, which holds no session. It answers " +
+		"only GET or HEAD of zalo_verifier<code>.html for the one code an admin saved, and the mux's own 404 " +
+		"for every other path; the code is in the path, so the file tells a caller nothing it did not send",
 	"GET /.well-known/security.txt": "the file a researcher reads to learn where to report a hole (RFC 9116). " +
 		"It is served only when the deployment configured one, and it holds no installation data",
 })

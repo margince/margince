@@ -1,0 +1,233 @@
+import { spawn } from "node:child_process";
+import {
+  copyFileSync,
+  existsSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import http from "node:http";
+import { dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+
+// A tunnel shows what it points at to anyone with its address, and a seeded dev
+// stack has an administrator whose password is in the tree. So the tunnel points
+// at this proxy, which passes on only what Meta and Zalo call.
+const passedPaths = [
+  /^\/v1\/channel-events\/[a-z-]+(\/[a-z-]+)?$/,
+  /^\/zalo_verifier[A-Za-z0-9_-]+\.html$/,
+];
+
+export const baseUrlSetting = "MARGINCE_API_BASE_URL";
+
+export function passes(target) {
+  const path = target.split("?")[0];
+  return passedPaths.some((route) => route.test(path));
+}
+
+export function tunnelAddress(line) {
+  return /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(line)?.[0] ?? null;
+}
+
+// The one assignment of `name` in an env file, set to `value` or removed when
+// `value` is null. Every other line is left as the engineer wrote it.
+export function withEnvLine(text, name, value) {
+  const assignment = new RegExp(`^\\s*(export\\s+)?${name}=`);
+  const lines = text.split("\n").filter((line) => !assignment.test(line));
+  while (lines.length > 0 && lines.at(-1) === "") lines.pop();
+  if (value !== null) lines.push(`${name}=${value}`);
+  return lines.length === 0 ? "" : `${lines.join("\n")}\n`;
+}
+
+export function envValue(text, name) {
+  const assignment = new RegExp(`^\\s*(?:export\\s+)?${name}=(.*)$`);
+  for (const line of text.split("\n")) {
+    const match = assignment.exec(line);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+// The API port is read on every request, because `make dev` may claim the
+// stack's ports again while the tunnel stays up.
+export function startProxy(stateFile) {
+  const server = http.createServer((req, res) => {
+    if (!passes(req.url ?? "")) {
+      res.writeHead(404).end();
+      return;
+    }
+    const port = existsSync(stateFile)
+      ? envValue(readFileSync(stateFile, "utf8"), "API_PORT")
+      : null;
+    if (!port) {
+      res
+        .writeHead(503, { "content-type": "text/plain" })
+        .end("No dev stack is running. Start it with make dev.\n");
+      return;
+    }
+    const upstream = http.request(
+      {
+        host: "127.0.0.1",
+        port: Number(port),
+        path: req.url,
+        method: req.method,
+        headers: req.headers,
+      },
+      (answer) => {
+        res.writeHead(answer.statusCode ?? 502, answer.headers);
+        answer.pipe(res);
+      },
+    );
+    upstream.on("error", () => res.writeHead(502).end());
+    req.pipe(upstream);
+  });
+  return new Promise((done, fail) => {
+    server.once("error", fail);
+    server.listen(0, "127.0.0.1", () => done(server));
+  });
+}
+
+function waitForAddress(tunnel, seconds) {
+  return new Promise((done, fail) => {
+    const timer = setTimeout(
+      () => fail(new Error(`cloudflared printed no address in ${seconds}s`)),
+      seconds * 1000,
+    );
+    createInterface({ input: tunnel.stderr }).on("line", (line) => {
+      const address = tunnelAddress(line);
+      if (address) {
+        clearTimeout(timer);
+        done(address);
+      }
+    });
+    tunnel.once("exit", (code) => {
+      clearTimeout(timer);
+      fail(
+        new Error(
+          `cloudflared stopped with code ${code}; a 429 means Cloudflare is throttling new tunnels, so wait a minute`,
+        ),
+      );
+    });
+  });
+}
+
+function setBaseUrl(envFile, value) {
+  const text = existsSync(envFile) ? readFileSync(envFile, "utf8") : "";
+  writeFileSync(envFile, withEnvLine(text, baseUrlSetting, value));
+}
+
+function restartStack(root, slug) {
+  return new Promise((done, fail) => {
+    spawn("bash", ["scripts/dev.sh", "up", slug], {
+      cwd: root,
+      stdio: "inherit",
+    }).once("exit", (code) =>
+      code === 0
+        ? done()
+        : fail(
+            new Error(`make dev failed with code ${code}; its log says why`),
+          ),
+    );
+  });
+}
+
+// openTunnel leaves nothing behind when it fails: the tunnel and the proxy stop,
+// and .env.local holds what it held before. close() does the same after success.
+export async function openTunnel({
+  root,
+  stateFile,
+  cloudflared = "cloudflared",
+  restart,
+}) {
+  const envFile = join(root, ".env.local");
+  if (!existsSync(envFile) && existsSync(join(root, ".env.example")))
+    copyFileSync(join(root, ".env.example"), envFile);
+  const existed = existsSync(envFile);
+  const before = existed
+    ? envValue(readFileSync(envFile, "utf8"), baseUrlSetting)
+    : null;
+
+  const proxy = await startProxy(stateFile);
+  const tunnel = spawn(
+    cloudflared,
+    [
+      "tunnel",
+      "--no-autoupdate",
+      "--url",
+      `http://127.0.0.1:${proxy.address().port}`,
+    ],
+    {
+      stdio: ["ignore", "ignore", "pipe"],
+    },
+  );
+  const stopped = new Promise((done) => tunnel.once("exit", done));
+  let closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    tunnel.kill();
+    proxy.close();
+    if (existed) setBaseUrl(envFile, before);
+    else rmSync(envFile, { force: true });
+    await stopped;
+  };
+  try {
+    const address = await waitForAddress(tunnel, 60);
+    setBaseUrl(envFile, address);
+    await restart();
+    return { address, before, stopped, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+function printAddress(address) {
+  process.stdout.write(`
+dev-tunnel: ${address} reaches this stack's webhooks and Zalo's domain file, and nothing else.
+  Zalo webhook:      ${address}/v1/channel-events/zalo-oa
+  WhatsApp webhook:  ${address}/v1/channel-events/whatsapp
+  Zalo domain file:  ${address}/zalo_verifier<code>.html, once Zalo's file is entered in the
+                     Zalo setup's domain step, or set as MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER in .env.local
+Ctrl-C closes the tunnel and takes ${baseUrlSetting} back out of .env.local.\n`);
+}
+
+async function main(stateFile, slug) {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  let tunnel;
+  try {
+    tunnel = await openTunnel({
+      root,
+      stateFile,
+      restart: () => restartStack(root, slug),
+    });
+  } catch (error) {
+    process.stderr.write(`dev-tunnel: ${error.message}\n`);
+    process.exit(1);
+  }
+  printAddress(tunnel.address);
+  let closing = false;
+  const close = async (code, why) => {
+    if (closing) return;
+    closing = true;
+    if (why) process.stderr.write(`dev-tunnel: ${why}\n`);
+    await tunnel.close();
+    process.stdout.write(
+      `dev-tunnel: closed. Run make dev to put the stack back on ${tunnel.before ?? "localhost"}.\n`,
+    );
+    process.exit(code);
+  };
+  process.once("SIGINT", () => close(0));
+  process.once("SIGTERM", () => close(0));
+  tunnel.stopped.then(() =>
+    close(1, "cloudflared stopped, so the address no longer works."),
+  );
+}
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  await main(process.argv[2], process.argv[3] ?? "");
+}
