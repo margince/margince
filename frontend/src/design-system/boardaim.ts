@@ -111,7 +111,10 @@ export function retarget(drag: Drag, board: HTMLElement) {
   const shift = board.scrollLeft - drag.scrollLeft0;
   const column = drag.columns.find(
     (each) =>
-      drag.x >= each.rect.left - shift && drag.x < each.rect.right - shift,
+      drag.x >= each.rect.left - shift &&
+      drag.x < each.rect.right - shift &&
+      drag.y >= each.rect.top &&
+      drag.y < each.rect.bottom,
   );
   if (!column) return aim(drag, null);
   if (column === drag.home) {

@@ -78,7 +78,7 @@ export function useMoves<
   const [held, setHeld] = useState<readonly HeldMove[]>([]);
   const [seen, setSeen] = useState(columns);
   // New data is the only thing that ends a hold, so it is checked as it arrives.
-  if (seen !== columns) {
+  if (held.length > 0 && seen !== columns) {
     setSeen(columns);
     const kept = stillHeld(columns, held);
     if (kept.length !== held.length) setHeld(kept);

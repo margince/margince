@@ -77,6 +77,8 @@ function attachBoardDrag(
   let press: Press | null = null;
   let drag: Drag | null = null;
   let flying = false;
+  // A drag that Escape ended while the button is still down: its release clicks.
+  let releasePending = false;
 
   const begin = (x: number, y: number) => {
     if (!press) return;
@@ -129,6 +131,8 @@ function attachBoardDrag(
   const onUp = (event: PointerEvent) => {
     if (press?.touch) window.clearTimeout(press.touch);
     press = null;
+    if (releasePending) swallowNextClick();
+    releasePending = false;
     if (!drag) return;
     // A drop can come before the next frame has aimed at where it happened.
     drag.x = event.clientX;
@@ -144,6 +148,7 @@ function attachBoardDrag(
   const onKey = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || !drag) return;
     event.preventDefault();
+    releasePending = true;
     end(false);
   };
   // A link inside a card would start the browser's own drag and end ours.
@@ -194,7 +199,7 @@ function attachBoardDrag(
     flying = true;
     cancelAnimationFrame(done.frame);
     cancelAnimationFrame(done.scroll);
-    swallowNextClick();
+    if (!releasePending) swallowNextClick();
     const target = commit ? done.target : null;
     const moves =
       target &&
