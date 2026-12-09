@@ -56,6 +56,7 @@ export const SHIPPED_LABEL_KEYS = [
   "recordRoles.builtin.technical_contact",
   "recordRoles.builtin.executive_sponsor",
   "recordRoles.builtin.support_team",
+  "recordRoles.builtin.deal_team",
   "reviewTemplates.builtin.win_review",
   "reviewTemplates.builtin.loss_review",
   "reviewTemplates.builtin.question.why_we_won",

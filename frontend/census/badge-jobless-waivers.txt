@@ -197,7 +197,6 @@ src/features/contacts/introdecision.tsx 1
 src/features/deals/buyerroomframe.tsx 1
 src/features/deals/deal360/dealbrief.tsx 1
 src/features/deals/deal360/dealcommitments.tsx 2
-src/features/deals/deal360/dealcommittee.tsx 1
 src/features/deals/deal360/dealproducts.tsx 1
 src/features/deals/deal360/dealroombrief.tsx 1
 src/features/deals/dealaccount.tsx 2

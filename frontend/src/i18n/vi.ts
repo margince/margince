@@ -7144,6 +7144,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "recordRoles.builtin.project_manager": "Quản lý dự án",
   "recordRoles.builtin.technical_contact": "Liên hệ kỹ thuật",
   "recordRoles.builtin.executive_sponsor": "Lãnh đạo bảo trợ",
+  "recordRoles.builtin.deal_team": "Tham gia deal",
   "recordRoles.builtin.support_team": "Nhóm hỗ trợ",
   "recordRoles.loading": "Đang tải vai trò…",
   "recordRoles.addOpen": "Th\u00eam vai tr\u00f2",
@@ -22676,7 +22677,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.committee.owner": "Người phụ trách",
   "deal.committee.ourTeam": "Nhóm của bạn",
   "deal.committee.theirTeam": "Phía khách hàng",
-  "deal.committee.legend": "Ý nghĩa các ký hiệu",
   "deal.committee.noRole": "Chưa có vai trò",
   "deal.committee.seatWrote":
     "{role} · {engagement} · phản hồi lần cuối {date}",
@@ -22721,7 +22721,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.meetCompanyWithheld":
     "Công ty của deal này không được chia sẻ với bạn, nên không thể đặt lịch họp từ đây.",
   "deal.committee.card": "Nhóm quyết định mua",
-  "deal.committee.change": "Sửa hoặc gỡ bên liên quan",
+  "deal.committee.added":
+    "Margince đã thêm vì họ tham gia hoặc được nêu tên trong hồ sơ của deal này",
+  "deal.committee.addColleague": "Thêm đồng nghiệp",
+  "deal.committee.takeOff": "Gỡ {name} khỏi deal",
+  "deal.committee.editRole": "Sửa vai trò: {role}",
+  "deal.committee.removeRole": "Gỡ {name} khỏi deal với vai trò {role}",
   "deal.links.card": "Liên kết",
   "deal.links.add": "Thêm liên kết",
   "deal.links.none": "Deal này chưa liên kết với hồ sơ nào khác.",
