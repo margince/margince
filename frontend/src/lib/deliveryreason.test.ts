@@ -30,6 +30,32 @@ describe("deliveryReasonSentence", () => {
     );
   });
 
+  it("tells an unconfirmed double opt-in from a missing permission", () => {
+    expect(deliveryReasonSentence(en, "unconfirmed_double_opt_in")).toBe(
+      translate("en", "deliveryReason.unconfirmed"),
+    );
+  });
+
+  it("tells a suppression by an earlier bounce from a bounce of this message", () => {
+    expect(deliveryReasonSentence(en, "hard_bounce")).toBe(
+      translate("en", "deliveryReason.bouncedBefore"),
+    );
+    expect(deliveryReasonSentence(en, "bounced")).toBe(
+      translate("en", "deliveryReason.bounced"),
+    );
+  });
+
+  it.each([
+    ["connection_rejected", "deliveryReason.connectionRejected"],
+    ["caption_too_long", "deliveryReason.captionTooLong"],
+    ["outcome_unknown", "deliveryReason.outcomeUnknown"],
+  ] as const)("gives the park code %s its own sentence", (code, key) => {
+    expect(deliveryReasonSentence(en, code)).toBe(translate("en", key));
+    expect(deliveryReasonSentence(en, code)).not.toBe(
+      translate("en", "deliveryReason.other"),
+    );
+  });
+
   it("falls back to one neutral sentence for a code it does not know", () => {
     const neutral = translate("en", "deliveryReason.other");
     expect(deliveryReasonSentence(en, "a_code_from_a_newer_server")).toBe(

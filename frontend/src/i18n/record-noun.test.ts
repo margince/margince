@@ -389,6 +389,7 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "deliveryReason.restricted",
     "deliveryReason.senderInactive",
     "deliveryReason.tooMany",
+    "deliveryReason.unconfirmed",
     "tools.name.run_research",
     "changes.check.ownerOnly",
     "webForms.field.notifyOwnerHint",
