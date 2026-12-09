@@ -16,7 +16,12 @@ type Metric = ReportingEvaluation["metrics"][number];
 // figure that was not measured is left out rather than guessed.
 export function WrittenSummary({
   evaluation,
-}: Readonly<{ evaluation: ReportingEvaluation }>) {
+  readOut = false,
+}: Readonly<{
+  evaluation: ReportingEvaluation;
+  // Beside figures that say the same, it is read out rather than shown.
+  readOut?: boolean;
+}>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -24,7 +29,11 @@ export function WrittenSummary({
   if (sentences.length === 0) {
     return null;
   }
-  return <p className="reporting-written">{sentences.join(" ")}</p>;
+  return (
+    <p className={readOut ? "reporting-written sr-only" : "reporting-written"}>
+      {sentences.join(" ")}
+    </p>
+  );
 }
 
 export function writtenSummary(

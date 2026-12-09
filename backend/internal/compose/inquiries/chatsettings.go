@@ -75,11 +75,12 @@ func (s ChatSettings) Save(ctx context.Context, account ids.UUID, in crmcontract
 	if err := json.Unmarshal(raw, &params); err != nil {
 		return crmcontracts.ChatConversationHandling{}, err
 	}
-	saved, err := s.savePlan(ctx, account, in, params)
+	// Read first, so a failed roster read leaves the plan as it was.
+	readers, err := s.readerIDs(ctx, account)
 	if err != nil {
 		return crmcontracts.ChatConversationHandling{}, err
 	}
-	readers, err := s.readerIDs(ctx, account)
+	saved, err := s.savePlan(ctx, account, in, params)
 	if err != nil {
 		return crmcontracts.ChatConversationHandling{}, err
 	}

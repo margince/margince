@@ -54,6 +54,22 @@ type ChatAsker struct {
 	Log     *slog.Logger
 }
 
+// pastReplyWindow says the provider no longer lets the account ask about a
+// batch whose newest forward is lastWrote. pastReplyWindowSQL is the same rule
+// over a column, for the reads that count such batches.
+func pastReplyWindow(provider string, lastWrote, now time.Time) bool {
+	window := replyWindowOf(provider)
+	return window > 0 && now.Sub(lastWrote) > window
+}
+
+func pastReplyWindowSQL(provider, lastWrote string) string {
+	window := replyWindowOf(provider)
+	if window <= 0 {
+		return "false"
+	}
+	return lastWrote + " < now() - " + quoteInterval(window)
+}
+
 // replyWindowOf is how long after a colleague last wrote the provider lets the
 // account answer them, zero when it states none.
 func replyWindowOf(provider string) time.Duration {
@@ -107,11 +123,11 @@ func (a *ChatAsker) ask(ctx context.Context, batch ClarifyBatch) error {
 	if err != nil || !verified {
 		return err
 	}
-	if window := replyWindowOf(batch.Provider); window > 0 && a.Now().Sub(batch.LastWrote) > window {
+	if pastReplyWindow(batch.Provider, batch.LastWrote, a.Now()) {
 		a.Log.InfoContext(ctx, "capture: a batch of forwards is past the provider's reply window and stays held")
 		return nil
 	}
-	if err := connector.AllowChannelSend(connector.PurposeClarification, batch.Provider, batch.ThreadKey, verified); err != nil {
+	if err := connector.AllowChannelSend(connector.PurposeClarification, batch.Provider, batch.ThreadKey, connector.SendStanding{RecipientIsVerifiedMember: verified}); err != nil {
 		return nil //nolint:nilerr // a refused conversation is left unasked, not retried
 	}
 	var claimed bool
@@ -215,7 +231,7 @@ func (a *ChatAsker) sendFollowUp(ctx context.Context, f *followUp) error {
 	if err != nil || !verified {
 		return err
 	}
-	if err := connector.AllowChannelSend(connector.PurposeClarification, f.provider, f.thread, verified); err != nil {
+	if err := connector.AllowChannelSend(connector.PurposeClarification, f.provider, f.thread, connector.SendStanding{RecipientIsVerifiedMember: verified}); err != nil {
 		return nil //nolint:nilerr // a refused conversation is left unasked, not retried
 	}
 	var claimed int64

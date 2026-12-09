@@ -73,7 +73,8 @@ func TestDoneIsNotAskedOverAReplyTheReaderMayNotOpen(t *testing.T) {
 		},
 		RowScope: principal.RowScopeAll,
 	}
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
+	// The author owns the contact, so the promise is theirs to be asked about.
+	author := e.As(e.AdminUser, nil, perms)
 	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, perms)
 	p := e.SeedPromiseThread(t)
 	reply := e.LogThreadMail(author, t, p.Contact, "thread-listing", p.Address, "outbound", p.SentAt.AddDate(0, 0, 2))

@@ -9,7 +9,6 @@ import { en as englishCopy } from "../../i18n/en";
 import { vi as viCatalog } from "../../i18n/vi";
 import { AnalyticsScreen } from "./analytics";
 import { buildStageAggregates } from "./analytics.pipeline";
-import { SECTION_REPORTS } from "./analytics.reports";
 import {
   openPipeline,
   render,
@@ -23,8 +22,6 @@ afterEach(() => {
 });
 
 type Stage = components["schemas"]["Stage"];
-
-const SECTION_REPORT_COUNT_PIPELINE = SECTION_REPORTS.pipeline.length;
 
 // Money never sums across currencies (AC-DS-FX1). Every plan this screen runs
 // groups by currency, so a stage or a band holding two currencies has two
@@ -313,9 +310,8 @@ describe("reports never sum money across currencies", () => {
     );
     render(<AnalyticsScreen />);
     await openPipeline();
-    expect(
-      (await stageTable()).getByText("1 deal has no exchange rate (JPY)"),
-    ).toBeTruthy();
+    await stageTable();
+    expect(screen.getByText("1 deal has no exchange rate (JPY)")).toBeTruthy();
   });
 
   it("shows no footnote when the row omits the counts entirely", async () => {
@@ -489,20 +485,20 @@ describe("reports never sum money across currencies", () => {
 
     expect(
       await screen.findByText(
-        `${formatAnalyticsMoney(2_500_000, "EUR", "en")} Partial`,
+        `${formatAnalyticsMoney(2_500_000, "EUR", "en")}*`,
       ),
     ).toBeTruthy();
     // Fragments on the tile's second line, never "Label: value" pairs: a
-    // caption is read as one sentence about the figure above it. Where the
-    // money covers every deal the count says so; here it does not. So the count
-    // states the gap. Without it the total reads as covering both deals when
-    // it covers one.
+    // caption is read as one sentence about the figure above it. The count
+    // stays on the tile; why the money is short goes to the note under the
+    // strip, which every starred figure points to.
     const [detail] = screen.getAllByText((text) =>
-      text.includes("weighted Partial · "),
+      text.includes("weighted* · "),
     );
     expect(detail.textContent).toBe(
-      `${formatAnalyticsMoney(250_000, "EUR", "en")} weighted Partial · 2 deals · 1 deal has no exchange rate (JPY)`,
+      `${formatAnalyticsMoney(250_000, "EUR", "en")} weighted* · 2 deals`,
     );
+    expect(screen.getByText("1 deal has no exchange rate (JPY)")).toBeTruthy();
   });
 });
 
@@ -513,14 +509,26 @@ describe("the report frame", () => {
     vi.stubGlobal("fetch", reportsStub());
     render(<AnalyticsScreen />);
     await openPipeline();
-    // One per report, not one per screen: each result carries its own frame.
-    // A section holding two reports could be showing two results computed
-    // moments apart. A single caption over both would claim they share an
-    // instant they do not.
+    // Once over the page while every report was cut at the same instant. A
+    // report cut at another moment says its own, so one caption never claims
+    // an instant a report does not share.
     const captions = await screen.findAllByText(
       /Central European .* Time · UTC\+[12]/,
     );
-    expect(captions).toHaveLength(SECTION_REPORT_COUNT_PIPELINE);
+    expect(captions).toHaveLength(1);
+  });
+
+  it("keeps its own stamp on a report cut at another moment", async () => {
+    vi.stubGlobal(
+      "fetch",
+      reportsStub({ asOf: { forecast: "2026-03-04T09:07:00Z" } }),
+    );
+    render(<AnalyticsScreen />);
+    await openPipeline();
+    const captions = await screen.findAllByText(
+      /Central European .* Time · UTC\+[12]/,
+    );
+    expect(captions).toHaveLength(2);
   });
 
   it("writes the zone as its readable name and an offset, never the IANA id", async () => {

@@ -330,6 +330,33 @@ func (e ActivityAuthorKind) Valid() bool {
 	}
 }
 
+// Defines values for ActivityBusinessReplyRefusal.
+const (
+	AccountOffline ActivityBusinessReplyRefusal = "account_offline"
+	NeedsHuman     ActivityBusinessReplyRefusal = "needs_human"
+	NoReplyRight   ActivityBusinessReplyRefusal = "no_reply_right"
+	NotReader      ActivityBusinessReplyRefusal = "not_reader"
+	WindowClosed   ActivityBusinessReplyRefusal = "window_closed"
+)
+
+// Valid indicates whether the value is a known member of the ActivityBusinessReplyRefusal enum.
+func (e ActivityBusinessReplyRefusal) Valid() bool {
+	switch e {
+	case AccountOffline:
+		return true
+	case NeedsHuman:
+		return true
+	case NoReplyRight:
+		return true
+	case NotReader:
+		return true
+	case WindowClosed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityDealFilingRecordType.
 const (
 	ActivityDealFilingRecordTypeCompany ActivityDealFilingRecordType = "company"
@@ -1946,6 +1973,9 @@ type Activity struct {
 	// BulkMailAttested This message carried an RFC 2369 List-Unsubscribe header, so the SENDER declared it bulk. Per message, never per sender: the same address sends a newsletter and a reply, and treating the sender as bulk would bury the reply.
 	BulkMailAttested *bool `json:"bulk_mail_attested,omitempty"`
 
+	// BusinessReply A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+	BusinessReply *ActivityBusinessReply `json:"business_reply,omitempty"`
+
 	// CalendarManaged Whether a live calendar invitation holds this meeting. Then a write through this activity that sets `subject`, `body`, `occurred_at`, `occurred_precision` or a `meeting_status` other than `held` or `no_show` is refused with `calendar_managed`; that change goes through the invitation (`PATCH /scheduling/invitations/{id}`). Archiving or restoring the activity is refused with `calendar_managed` too, and the undo of its creation is refused. Every read that carries `writable` carries this. Absent means false.
 	CalendarManaged *bool `json:"calendar_managed,omitempty"`
 
@@ -2193,6 +2223,21 @@ type ActivityAuthor struct {
 
 // ActivityAuthorKind `colleague` is a seat in your company, recorded as such by capture or by the seat that logged it. `machine` is a sending system rather than a human (`automatic_kind` sending_system). `contact_record` is a contact this caller may see. `unresolved` is an address, or an imported author's name, that resolved to neither.
 type ActivityAuthorKind string
+
+// ActivityBusinessReply A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+type ActivityBusinessReply struct {
+	// AnchorId The message a reply sent from this row answers, which `send-message` takes as its `{id}`.
+	AnchorId string `json:"anchor_id"`
+
+	// Refusal Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+	Refusal *ActivityBusinessReplyRefusal `json:"refusal,omitempty"`
+
+	// WindowClosesAt When the network stops taking a reply to the customer's last message; absent when the customer never wrote.
+	WindowClosesAt *time.Time `json:"window_closes_at,omitempty"`
+}
+
+// ActivityBusinessReplyRefusal Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+type ActivityBusinessReplyRefusal string
 
 // ActivityDealFiling defines model for ActivityDealFiling.
 type ActivityDealFiling struct {
@@ -4031,6 +4076,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "bulk_mail_attested")
 	}
 
+	if raw, found := object["business_reply"]; found {
+		err = json.Unmarshal(raw, &a.BusinessReply)
+		if err != nil {
+			return fmt.Errorf("error reading 'business_reply': %w", err)
+		}
+		delete(object, "business_reply")
+	}
+
 	if raw, found := object["calendar_managed"]; found {
 		err = json.Unmarshal(raw, &a.CalendarManaged)
 		if err != nil {
@@ -4634,6 +4687,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["bulk_mail_attested"], err = json.Marshal(a.BulkMailAttested)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'bulk_mail_attested': %w", err)
+		}
+	}
+
+	if a.BusinessReply != nil {
+		object["business_reply"], err = json.Marshal(a.BusinessReply)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'business_reply': %w", err)
 		}
 	}
 

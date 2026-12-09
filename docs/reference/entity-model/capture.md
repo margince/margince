@@ -726,16 +726,20 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_sync_state
 
-12 columns · primary key `(connection_id)` · referenced by 0 foreign keys
+16 columns · primary key `(connection_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `connection_id` | `uuid` | yes | Points at `capture_connection.id`. |
 | `consecutive_failures` | `integer`, default `0` | yes |  |
+| `failed_media_downloads` | `integer`, default `0` | yes |  |
+| `failed_media_since` | `timestamp with time zone` |  |  |
 | `failing_since` | `timestamp with time zone` |  |  |
 | `held_for_approval` | `integer` |  |  |
 | `last_delivery_at` | `timestamp with time zone` |  |  |
+| `last_echo_at` | `timestamp with time zone` |  |  |
 | `last_error_class` | `text` |  | One of `rate_limited`, `unreachable`, `auth`, `history_gone`, `forbidden`, `internal`. |
+| `last_failed_media_activity_id` | `uuid` |  | Points at `activity.id`. |
 | `last_refused_at` | `timestamp with time zone` |  |  |
 | `last_success_at` | `timestamp with time zone` |  |  |
 | `last_synced_at` | `timestamp with time zone` |  |  |
@@ -748,6 +752,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | Columns | Table | When the parent goes |
 |---|---|---|
 | `connection_id` | `capture_connection` | deleting the parent deletes this row |
+| `last_failed_media_activity_id` | `activity` | deleting the parent keeps this row and clears the link |
 
 **Rules**
 
@@ -757,6 +762,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 - `capture_sync_state_pkey`: `unique, btree (connection_id)`
 - `idx_capture_sync_due`: `btree (next_sync_at)`
+- `idx_capture_sync_state_last_failed_media_activity`: `btree (last_failed_media_activity_id) WHERE (last_failed_media_activity_id IS NOT NULL)`
 
 **Triggers**
 
@@ -886,7 +892,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## channel_connection
 
-27 columns · primary key `(id)` · referenced by 4 foreign keys
+30 columns · primary key `(id)` · referenced by 4 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -913,6 +919,9 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `provider` | `text` | yes | One of `telegram`, `telegram_business`, `dispact`, `whatsapp`, `zalo_oa`, `slack` and 1 more. |
 | `seat_id` | `uuid` |  | Points at `capture_connection.id`. |
 | `status` | `text` | yes | Only `connected` is live, and it is the only state a connect can produce: a pull ingress makes no provider call after the write, so there is no half-connected state. |
+| `token_expires_at` | `timestamp with time zone` |  |  |
+| `token_renewal_refusal` | `text` |  | One of `grant_refused`, `renewal_lost`, `unreachable`, `rate_limited`, `renewal_failed`. |
+| `token_renewed_at` | `timestamp with time zone` |  |  |
 | `archived_at` | `timestamp with time zone` |  | Soft-delete marker. `NULL` means live, and nearly every read filters on it. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 | `updated_at` | `timestamp with time zone`, default `now()` | yes | When the row last changed. Refreshed on every write. |
@@ -936,6 +945,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `channel_connection_ownership_check`: `CHECK ((ownership = ANY (ARRAY['workspace', 'member'])))`
 - `channel_connection_provider_check`: `CHECK ((provider = ANY (ARRAY['telegram', 'telegram_business', 'dispact', 'whatsapp', 'zalo_oa', 'slack', 'teams'])))`
 - `channel_connection_status_check`: `CHECK ((status = ANY (ARRAY['connected', 'disconnected', 'error', 'reauth_required', 'pending_approval'])))`
+- `channel_connection_token_renewal_refusal_check`: `CHECK ((token_renewal_refusal = ANY (ARRAY['grant_refused', 'renewal_lost', 'unreachable', 'rate_limited', 'renewal_failed'])))`
 - `channel_connection_version_js_safe`: `CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))`
 
 **Indexes**

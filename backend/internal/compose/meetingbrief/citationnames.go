@@ -45,10 +45,11 @@ func (said briefCopy) citationKind(kind string) string {
 	return upperFirst(said.Say(phrase))
 }
 
-// attendeeName is the name of the attendee a contact citation names, or "".
-func attendeeName(in Input, contactID string) string {
+// attendeeName is the name of the attendee a contact or lead citation names,
+// or "".
+func attendeeName(in Input, cited Evidence) string {
 	for _, attendee := range in.Attendees {
-		if attendee.ContactID == contactID {
+		if attendee.cite() == cited {
 			return attendee.FullName
 		}
 	}

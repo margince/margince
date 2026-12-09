@@ -99,6 +99,19 @@ func (c chatConversation) ownerMayOwnCustomers(ctx context.Context, owner ids.UU
 	return auth.AllowsWrite(admit, "contact", principal.ActionUpdate), nil
 }
 
+// TeamReaders is the reader team of the plan's account. The audience gate asks
+// them, not the admin who saved the plan, whether the task may be handed out.
+func (c chatConversation) TeamReaders(ctx context.Context, ev workflow.Event) ([]ids.UUID, error) {
+	policy, err := ParseChatConversationPolicy(ev.Params)
+	if err != nil {
+		return nil, err
+	}
+	if c.ex.Conversations == nil {
+		return nil, errors.New("automation: chat conversation plans are not configured")
+	}
+	return c.ex.Conversations.Readers(ctx, ids.UUID(policy.ChatAccountId))
+}
+
 // IdempotencyKey is the task: a redelivered event hands it out once.
 func (chatConversation) IdempotencyKey(ev workflow.Event) string {
 	return ChatConversationRecipe + ":" + ev.Entity.ID.String()

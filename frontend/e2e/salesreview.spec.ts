@@ -167,7 +167,10 @@ test("sales won and three quarter readings precede a readable outlook at 1366×7
   const outlook = page.getByRole("region", {
     name: de["analytics.outlook.sales"],
   });
-  await inFirstScreen("outlook heading", outlook.locator(".panel-title"));
+  await inFirstScreen(
+    "outlook heading",
+    outlook.getByRole("heading", { name: de["analytics.outlook.sales"] }),
+  );
   await expect(outlook.locator(".analytics-outlook-prose p")).toHaveCount(2);
   await expect(
     page.getByRole("region", { name: "Zusammenfassung" }),

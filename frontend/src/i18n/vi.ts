@@ -1933,6 +1933,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.cohortLinkedRate": "Tỷ lệ đã gắn",
   "reporting.cohortEntry.repeat": "Quay lại giai đoạn này",
   "reporting.cohortEntry.reopened": "Mở lại sau khi đã đóng",
+  "reporting.cohortNotes": "Cách đọc bảng này",
   "reporting.cohortStillOpenNote":
     "Vẫn đang mở nghĩa là chưa có kết quả khi số liệu này được đọc. Các mục này không bị tính là thua và không tính vào tỷ lệ.",
   "reporting.cohortPartialNote":
@@ -3138,6 +3139,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "Trang chủ {company}, chạy trên Margince",
   "shell.poweredBy": "Chạy trên Margince",
+  "shell.newSearch": "Tìm kiếm mới",
+  "shell.changeSearch": "Đổi tìm kiếm: {q}",
   "shell.searchEverything": "Tìm kiếm hoặc hỏi Margince",
   "shell.back": "Quay lại",
   "shell.backToSetup": "Quay lại thiết lập",
@@ -3234,13 +3237,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bản cài đặt này không bật tiện ích mở rộng nào tên “{name}”.",
 
   "search.bestMatch": "Kết quả phù hợp nhất",
-  "search.placeholder":
-    "Tìm liên hệ, công ty, deal, dự án, sản phẩm, hoạt động, lead…",
-  "search.prompt": "Nhập từ khóa tìm kiếm.",
+  "search.prompt": "Nhập nội dung cần tìm vào thanh tìm kiếm ở trên.",
+  "search.summary": "Kết quả cho “{q}”, kết quả phù hợp nhất ở trên cùng.",
+  "search.emptyHint":
+    "Kiểm tra chính tả, hoặc tìm một phần của tên, công ty hoặc địa chỉ email.",
   "search.empty": "Không có kết quả cho “{q}”.",
   "search.timedOut":
     "Không kịp tìm {kind} cho từ này. Hãy thêm một từ khác để tìm lại.",
-  "search.nearMatches": "Có phải bạn muốn tìm:",
+  "search.nearMatches": "Có phải bạn muốn tìm",
   "search.group.contact": "Liên hệ",
   "search.group.company": "Công ty",
   "search.group.deal": "Deal",
@@ -7931,6 +7935,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.rail.numbers": "Số liệu",
   "extensionReports.withheld": "Đã ẩn: quá ít bản ghi để hiển thị",
   "extensionReports.unavailable": "Không tải được báo cáo này.",
+  "extensionReports.empty": "Chưa có gì để hiển thị.",
   "extensionReports.noValue": "Không có giá trị",
   "extensionReports.excluded_one":
     "{count} bản ghi bị ẩn với bạn do quyền trên trường.",
@@ -8694,6 +8699,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "whoCanSee.emails.company":
     "Email xếp vào công ty này có phạm vi đọc riêng. Mở một email trong lịch sử để xem ai có thể đọc.",
   "compose.reply": "Trả lời",
+  "compose.businessReply.not_reader":
+    "Chỉ nhóm đọc tài khoản doanh nghiệp này mới có thể trả lời thay tài khoản.",
+  "compose.businessReply.needs_human":
+    "Trợ lý có thể soạn câu trả lời này, nhưng phải do một thành viên trong nhóm của tài khoản gửi.",
+  "compose.businessReply.no_reply_right":
+    "Chủ tài khoản chưa cho phép trả lời từ đây. Hãy trả lời trong ứng dụng nhắn tin.",
+  "compose.businessReply.window_closed":
+    "Chỉ có thể trả lời từ đây trong 24 giờ kể từ tin nhắn cuối cùng của khách hàng. Hãy trả lời trong ứng dụng nhắn tin.",
+  "compose.businessReply.account_offline":
+    "Tài khoản doanh nghiệp này chưa được kết nối, nên không thể gửi trả lời thay tài khoản.",
   "invitation.answer.label": "Trả lời lời mời",
   "invitation.answer.accepted": "Chấp nhận",
   "invitation.answer.tentative": "Có thể",
@@ -10035,6 +10050,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đang kiểm tra. Phát hiện sẽ hiện ở đây khi kiểm tra xong.",
   "review.recheck.label": "Kiểm tra lại",
   "review.recheck.starting": "Đang bắt đầu kiểm tra…",
+  "review.firstCheck.gaps": "Những gì lần kiểm tra không đọc được",
   "review.firstCheck.cannotLook":
     "Lần kiểm tra lúc này không thể đọc mọi nguồn cần thiết, nên chưa thể biết sẽ tìm thấy gì. Vẫn có thể bắt đầu; lần chạy sẽ báo cùng khoảng trống đó.",
   "review.check.failed": "Không thể bắt đầu kiểm tra",
@@ -13780,6 +13796,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
   "connectors.business.refusedZalo_other":
     "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
+  "connectors.business.mediaFailed_one":
+    "Từ {date}, {count} tệp trong tin nhắn không tải xuống được. Các tin nhắn đã được lưu mà không có các tệp đó.",
+  "connectors.business.mediaFailed_other":
+    "Từ {date}, {count} tệp trong tin nhắn không tải xuống được. Các tin nhắn đã được lưu mà không có các tệp đó.",
+  "connectors.business.mediaFailedLatest": "Tin nhắn gần nhất trên",
   "connectors.business.delayed": "Bị chậm",
   "connectors.business.delayedHelp":
     "Tin nhắn mới chưa được lưu. Kiểm tra trong Tình trạng hệ thống rằng tác vụ nền đang chạy. Tin nhắn đã nhận sẽ chờ đến khi tác vụ chạy.",
@@ -13799,11 +13820,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.pairMatched":
     "Đã khớp mã và khóa: mã truy cập và khóa bí mật ứng dụng thuộc cùng một ứng dụng Meta.",
   "connectors.whatsapp.checkSetup": "Kiểm tra thiết lập",
-  "connectors.whatsapp.checkTitle": "Kiểm tra thiết lập của {name}",
+  "connectors.check.title": "Kiểm tra thiết lập của {name}",
   "connectors.whatsapp.checking": "Đang kiểm tra với Meta…",
   "connectors.whatsapp.checkWebhook":
     "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Lần kiểm tra thất bại không thay đổi gì trên kết nối.",
-  "connectors.whatsapp.checkAgain": "Kiểm tra lại",
+  "connectors.check.again": "Kiểm tra lại",
   "connectors.whatsapp.signup": "Kết nối với Meta",
   "connectors.whatsapp.signupTitle": "Kết nối WhatsApp với Meta",
   "connectors.whatsapp.signupHelp":
@@ -13817,15 +13838,44 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "Số vẫn được dùng trong ứng dụng trên điện thoại. Margince không đăng ký lại số.",
   "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
-  "connectors.whatsapp.signupPickTitle": "Chọn số WhatsApp",
   "connectors.whatsapp.signupPickHelp":
     "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
+  "connectors.whatsapp.signupExpired":
+    "Phiên đăng nhập Meta cho các số này đã hết hạn. Hãy kết nối lại với Meta để chọn một số.",
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
+  "connectors.whatsapp.signupStateExpired":
+    "Quá trình đăng ký đã hết hạn sau mười phút, hoặc Margince không thể xác minh lần quay lại từ Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu Meta yêu cầu tạo tài khoản doanh nghiệp hoặc xác minh số, hãy chuẩn bị sẵn trước.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Margince không thể khớp lần quay lại từ Meta với một lần đăng ký mà trình duyệt này đã bắt đầu: Meta quay lại một trình duyệt khác, một lần đăng ký thứ hai đã bắt đầu tại đây, hoặc trình duyệt chặn cookie. Không có gì được kết nối. Hãy cho phép cookie cho Margince, chỉ bắt đầu Kết nối với Meta một lần và hoàn tất trên cùng một trình duyệt.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta đã từ chối đăng ký vì một lý do khác ngoài mã đã hết hạn. Không có gì được kết nối, và lần thử mới nhiều khả năng cũng thất bại như vậy. Nguyên nhân thường gặp là mã bí mật ứng dụng sai trong Ứng dụng Meta cho WhatsApp, địa chỉ gọi lại thiếu trong Valid OAuth Redirect URIs của ứng dụng, hoặc token do một ứng dụng Meta khác cấp. Bên vận hành Margince tìm lý do của Meta trong nhật ký máy chủ.",
   "connectors.whatsapp.signupDenied":
     "Đăng nhập Meta đã bị hủy. Không có gì được kết nối.",
   "connectors.whatsapp.signupFailed":
-    "Meta chưa hoàn tất đăng ký, hoặc đăng ký đã hết hạn. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",
+    "Margince không thể hoàn tất đăng ký. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu vẫn lỗi, bên vận hành Margince tìm nguyên nhân trong nhật ký máy chủ.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta đã quay lại trước khi đăng ký hoàn tất. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại và hoàn tất mọi bước trong cửa sổ của Meta.",
+  "connectors.whatsapp.signupNoAccess":
+    "Vai trò của bạn không còn cho phép kết nối kênh. Không có gì được kết nối. Liên hệ quản trị viên để kết nối số này.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Tài khoản của bạn chỉ có quyền xem nên không thể kết nối kênh. Không có gì được kết nối. Liên hệ quản trị viên để được cấp tài khoản đầy đủ quyền, hoặc để kết nối số này.",
+  "connectors.whatsapp.signupNoApp":
+    "Ứng dụng Meta cho WhatsApp không còn được thiết lập. Không có gì được kết nối. Hãy thiết lập ứng dụng này với ID cấu hình trên thẻ WhatsApp Business, rồi bắt đầu Kết nối với Meta lại.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Mã đăng ký của Meta đã hết hạn hoặc đã được dùng. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại và hoàn tất mà không tải lại trang.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Không thể kết nối tới Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại sau một phút.",
+  "connectors.whatsapp.signupNoAccount":
+    "Lần đăng nhập Meta không cấp cho Margince tài khoản WhatsApp Business nào. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại, chọn tài khoản doanh nghiệp trong cửa sổ của Meta và cho phép truy cập.",
+  "connectors.whatsapp.platformCloudApi":
+    "Nền tảng: Cloud API. Meta ghi nhận số này cho Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Nền tảng: Coexistence. Số này vẫn được dùng trong ứng dụng WhatsApp Business, và Cloud API cũng tới được số này.",
+  "connectors.whatsapp.platformNeither":
+    "Nền tảng: không phải Cloud API cũng không phải Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "Chưa có tin nhắn nào của số này tới Margince. Hãy đăng ký số cho Cloud API trong WhatsApp Manager, sau đó kiểm tra lại. Để Kết nối với Meta đăng ký số, hãy ngắt kết nối số này trước, rồi kết nối lại bằng Kết nối với Meta. Với số vẫn dùng trong ứng dụng WhatsApp Business, hãy chọn loại đó ở đó.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",
@@ -13897,6 +13947,49 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không thể kết nối Zalo, nên không lưu gì. Thử lại sau một phút.",
   "connectors.business.refused.zaloRefused":
     "Zalo từ chối việc kiểm tra, nên không lưu gì. Kiểm tra các giá trị đã nhập rồi thử lại.",
+  "connectors.business.refused.zaloCheckNeedsCredentials":
+    "Zalo không còn gia hạn cặp mã của tài khoản này, nên tài khoản cần thông tin xác thực mới. Hãy chọn “Thay thông tin xác thực” và dán cặp mã mới từ trang dành cho nhà phát triển của Zalo.",
+  "connectors.business.refused.zaloCheckOAMismatch":
+    "Zalo đã gia hạn cặp mã của tài khoản này, nhưng cặp mã mở một Official Account khác. Hãy chọn “Thay thông tin xác thực” và dán cặp mã của Official Account này.",
+  "connectors.business.refused.zaloCheckRenewalRunning":
+    "Margince đang gia hạn cặp mã của tài khoản này. Hãy kiểm tra lại sau một phút.",
+  "connectors.business.refused.zaloCheckNotRenewed":
+    "Zalo không trả lời hoặc yêu cầu Margince chờ, nên cặp mã chưa được gia hạn. Tài khoản vẫn giữ cặp mã cũ. Hãy kiểm tra lại sau vài phút.",
+  "connectors.business.refused.zaloCheckOAUnread":
+    "Margince giữ cặp mã của tài khoản này, nhưng Zalo không cho biết cặp mã mở Official Account nào. Hãy kiểm tra lại sau một phút.",
+  "connectors.business.refused.zaloCheckUnsettled":
+    "Zalo đã gia hạn cặp mã của tài khoản này, nhưng Margince không xác nhận được là đã giữ chúng. Hãy tải lại trang: nếu tài khoản cần xử lý, hãy chọn “Thay thông tin xác thực”.",
+  "connectors.zalo.renewsIn": "Mã truy cập được gia hạn {when}",
+  "connectors.zalo.renewalDue": "Đã đến lúc gia hạn mã truy cập",
+  "connectors.zalo.lastRenewed": "Gia hạn mã truy cập gần nhất {date}",
+  "connectors.zalo.renewal.grantRefused":
+    "Zalo từ chối gia hạn mã truy cập. Hãy chọn “Thay thông tin xác thực” và dán cặp mã mới từ trang dành cho nhà phát triển của Zalo.",
+  "connectors.zalo.renewal.renewalLost":
+    "Zalo đã gia hạn mã, nhưng Margince không lưu được cặp mã mới, và cặp mã cũ không còn dùng được. Hãy chọn “Thay thông tin xác thực” và dán cặp mã mới.",
+  "connectors.zalo.renewal.unreachable":
+    "Zalo không trả lời lần gia hạn mã truy cập gần nhất. Margince thử lại mỗi nửa giờ.",
+  "connectors.zalo.renewal.rateLimited":
+    "Zalo yêu cầu Margince chờ trước lần gia hạn mã truy cập tiếp theo. Margince thử lại mỗi nửa giờ.",
+  "connectors.zalo.renewal.renewalFailed":
+    "Lần gia hạn mã truy cập gần nhất thất bại trước khi Zalo gia hạn, nên cặp mã vẫn dùng được. Margince thử lại mỗi nửa giờ. Nếu lỗi vẫn còn, hãy liên hệ quản trị viên để xem nhật ký máy chủ.",
+  "connectors.zalo.heldBatches_one":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp đang chờ đồng nghiệp cho biết khách hàng là ai.",
+  "connectors.zalo.heldBatches_other":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp đang chờ đồng nghiệp cho biết khách hàng là ai.",
+  "connectors.zalo.expiredBatches_one":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp không thể được hỏi nữa: khung thời gian trả lời của Zalo đã đóng, hoặc Zalo từ chối câu hỏi. Đồng nghiệp có thể tự xếp chúng trong 7 ngày kể từ khi tin đến.",
+  "connectors.zalo.expiredBatches_other":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp không thể được hỏi nữa: khung thời gian trả lời của Zalo đã đóng, hoặc Zalo từ chối câu hỏi. Đồng nghiệp có thể tự xếp chúng trong 7 ngày kể từ khi tin đến.",
+  "connectors.zalo.checking": "Đang kiểm tra với Zalo…",
+  "connectors.zalo.check.renewed": "Zalo đã gia hạn cặp mã",
+  "connectors.zalo.check.renewedHelp":
+    "Margince giữ cặp mã mới và sẽ gia hạn lại trước khi hết hạn.",
+  "connectors.zalo.check.fresh": "Zalo đã chấp nhận cặp mã",
+  "connectors.zalo.check.freshHelp":
+    "Cặp mã vừa được gia hạn vài phút trước, nên Margince kiểm tra mà không gia hạn lại.",
+  "connectors.zalo.check.account": "Tài khoản Official Account: {name}",
+  "connectors.zalo.check.accountHelp":
+    "Cặp mã Margince đang giữ mở tài khoản này.",
   "connectors.business.disconnectTitle": "Ngắt kết nối {name}?",
   "connectors.business.disconnectHelp":
     "Ngắt kết nối sẽ ngừng nhận tin nhắn mới và xóa thông tin truy cập đã lưu. Lịch sử hiện có vẫn được giữ. Kết nối mới bắt đầu ở chế độ Giữ riêng.",
@@ -14090,6 +14183,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.filedHelp": "Mở liên hệ đã gửi tin và kiểm tra Lịch sử.",
   "addChannel.notFiled": "Đã nhận lúc {time}, chưa lưu",
   "addChannel.waitMessage": "Xong khi tin nhắn thử đã được lưu",
+  "addChannel.echo.title": "Trả lời từ ứng dụng",
+  "addChannel.echo.filed": "Đã gửi trả lời lúc {time} và đã lưu",
+  "addChannel.echo.filedHelp":
+    "Tin trả lời nhân viên gửi từ ứng dụng sẽ vào Lịch sử của khách hàng, trong cùng cuộc trò chuyện.",
+  "addChannel.echo.notFiled": "Chưa lưu trả lời nào từ ứng dụng",
+  "addChannel.echo.arrived":
+    "Có tin nhắn đến lúc {time}, chưa lưu trả lời nào từ ứng dụng",
+  "addChannel.whatsapp.echoAsk":
+    "Trong ứng dụng WhatsApp Business, hãy trả lời tin nhắn thử. Bỏ qua bước này nếu số không có trong ứng dụng.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta chỉ gửi tin trả lời từ ứng dụng khi webhook của ứng dụng Meta đăng ký smb_message_echoes. Hãy đăng ký trong App Dashboard tại WhatsApp, Configuration, rồi trả lời lại.",
+  "addChannel.zalo.echoAsk": "Trong OA Admin chat, hãy trả lời tin nhắn thử.",
+  "addChannel.zalo.echoMissing":
+    "Zalo chỉ gửi tin trả lời từ OA Admin khi webhook của ứng dụng Zalo bật các sự kiện cho tin nhắn OA gửi, như oa_send_text. Hãy bật chúng tại Webhook trong Zalo for Developers, rồi trả lời lại.",
   "addChannel.bot.choice":
     "Khách hàng nhắn đến bot Telegram của công ty. Đồng nghiệp mở được liên hệ sẽ đọc tin nhắn và trả lời trong Margince.",
   "addChannel.bot.tokenHelp":
@@ -14166,6 +14273,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.connectFirst": "Kết nối một số trước",
   "addChannel.whatsapp.send":
     "Từ một điện thoại khác, gửi tin nhắn WhatsApp đến {number}.",
+  "addChannel.whatsapp.verified":
+    "Một lượt kiểm tra với mã xác minh của số này đã đến Margince lúc {time}",
+  "addChannel.whatsapp.verifiedHelp":
+    "Margince đã trả lời lượt kiểm tra. Meta gửi một lượt khi lưu Callback URL, và chỉ gửi tin nhắn khi trường messages đã được đăng ký.",
+  "addChannel.whatsapp.waitVerify": "Đang chờ lượt kiểm tra Callback URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "Không có lượt kiểm tra gần đây nào để hiển thị. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",
+  "addChannel.whatsapp.signupDone": "Đã kết nối {number} với Meta",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta đã xác minh Callback URL khi đăng ký số này nên không cần dán webhook.",
   "addChannel.zalo.choice":
     "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong OA Admin.",
   "addChannel.zalo.guideLink": "Hướng dẫn thiết lập của Zalo",
@@ -14198,6 +14315,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cặp mã mở tài khoản này, nên hãy kiểm tra đây đúng là tài khoản bạn đang kết nối.",
   "addChannel.zalo.connectFirst": "Nhập giá trị trước",
   "addChannel.zalo.send": "Từ một tài khoản Zalo cá nhân, nhắn đến {name}.",
+  "addChannel.zalo.reached":
+    "Một lượt kiểm tra đã gọi đến URL webhook lúc {time}",
+  "addChannel.zalo.reachedHelp":
+    "Margince đã trả lời một lượt kiểm tra URL. Zalo gửi lượt này khi URL được lưu.",
+  "addChannel.zalo.waitReach": "Đang chờ lượt kiểm tra URL webhook",
+  "addChannel.zalo.waitReachHelp":
+    "Lưu URL trong Zalo. Zalo kiểm tra URL và Margince trả lời.",
 
   "connectors.bot.dispactTitle": "Bot Dispact",
   "connectors.bot.dispactEmptyNote":
@@ -24354,7 +24478,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.alias.help":
     "Không bắt buộc. Địa chỉ ngắn như /book/alex dễ chia sẻ và cũng dễ đoán. Ai đoán được sẽ thấy trang đặt lịch và các giờ trống của bạn. Địa chỉ dài của bạn vẫn hoạt động.",
   "scheduling.alias.preview": "Liên kết của bạn sẽ kết thúc bằng {path}",
-  "scheduling.alias.save": "Lưu địa chỉ",
+  "scheduling.alias.confirmChange": "Đổi địa chỉ ngắn",
   "scheduling.alias.clear": "Gỡ địa chỉ ngắn",
   "scheduling.alias.changeTitle": "Đổi địa chỉ ngắn?",
   "scheduling.alias.clearTitle": "Gỡ địa chỉ ngắn?",

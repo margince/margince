@@ -23,7 +23,7 @@ export function Pending({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-const loadMeetingBrief = () => import("./meetingbrief/drawer");
+const loadMeetingBrief = () => import("../../components/meetingbrief/drawer");
 const loadWeeklyPage = () => import("./brief.weeklypage");
 const loadWeekly = () => import("./brief.weekly");
 
@@ -54,8 +54,8 @@ export function warmWhenIdle(loads: readonly (() => Promise<unknown>)[]): void {
   else setTimeout(all, 0);
 }
 
-export const ContactMeetingBrief = lazy(
-  async () => ({ default: (await loadMeetingBrief()).ContactMeetingBrief }),
+export const MeetingBriefDrawer = lazy(
+  async () => ({ default: (await loadMeetingBrief()).MeetingBriefDrawer }),
   "complete",
   Quiet,
 );

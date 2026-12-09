@@ -52,13 +52,15 @@ func TestSettingTheAccountMomentAsideHandsTheCardToTheNextPromise(t *testing.T) 
 		t.Fatalf("moment after the set-aside = %+v, want the next promise %q", after.Moment, second)
 	}
 
-	// Another reader's card is theirs: one rep's set-aside hides nothing from them.
+	// A colleague's card never draws the rep's promises, set aside or not: it
+	// counts both. TestSuggestionDismissalIsPerUser holds that the store is per user.
+	const colleagueLine = "Rep has 2 open tasks here"
 	other, err := svc.Assemble(e.Admin(), company)
 	if err != nil {
 		t.Fatalf("assemble for another reader: %v", err)
 	}
-	if other.Moment == nil || other.Moment.Headline != first {
-		t.Errorf("another reader's moment = %+v, want %q untouched", other.Moment, first)
+	if other.Moment == nil || other.Moment.Headline != colleagueLine {
+		t.Errorf("a colleague's moment = %+v, want %q", other.Moment, colleagueLine)
 	}
 
 	if err := svc.RestoreSuggestion(rep, company, fingerprint); err != nil {
@@ -74,11 +76,11 @@ func TestSettingTheAccountMomentAsideHandsTheCardToTheNextPromise(t *testing.T) 
 }
 
 // logCompanyTask files one open task against the account through the real
-// activity writer.
+// activity writer, held by the rep (Rep1), whose card it then headlines.
 func logCompanyTask(t *testing.T, e *integration.Env, company ids.UUID, subject string, due time.Time) {
 	t.Helper()
 	if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
-		Kind: "task", Subject: &subject, DueAt: &due, Source: "manual",
+		Kind: "task", Subject: &subject, DueAt: &due, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.Rep1)),
 		Links: []activities.ActivityLinkInput{{EntityType: "company", EntityID: company}},
 	}); err != nil {
 		t.Fatalf("logging task %q: %v", subject, err)

@@ -17,8 +17,12 @@ import { useProviderLabel } from "./channelproviders";
 
 type Activity = components["schemas"]["Activity"];
 
-// The wire has no send affordance, so this mirrors connector.IsCaptureOnlyThread.
+// A business chat takes a reply only where the server offers one
+// (`business_reply`); any other thread mirrors connector.IsCaptureOnlyThread.
 function captureOnly(activity: Activity): boolean {
+  if (activity.business_reply) {
+    return activity.business_reply.refusal !== undefined;
+  }
   const provider = activity.channel_provider;
   const thread = activity.thread_key ?? "";
   if (!provider) return false;

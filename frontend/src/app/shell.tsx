@@ -137,7 +137,7 @@ export function Shell({
 }: Readonly<{
   children: ReactNode;
   counts?: ShellCounts;
-  onOpenSearch: () => void;
+  onOpenSearch: (seed?: string) => void;
   /** The onboarding gate holds the reader on the few pages it lets them see. */
   held?: boolean;
 }>) {

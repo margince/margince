@@ -125,7 +125,7 @@ func TestAFileTypeDeclaredWithNoBodyIsStillAFile(t *testing.T) {
 
 // A route this installation does not serve answers 501, which no retry changes,
 // so the caller is told that rather than that the server failed. A refusal keeps
-// the route's structured details, such as the grant a 403 names.
+// its code and the route's details, such as a 503's write_contention or a 403's grant.
 func TestARouteThatIsNotOfferedHereSaysSoAndAServerFaultDoesNot(t *testing.T) {
 	answered := func(status int) *cappedRecorder {
 		return recorded(status, "application/problem+json", "", []byte(`{"code":"not_implemented","detail":"no connector is configured","details":{"missing_grant":"deal.update"}}`))
@@ -136,9 +136,11 @@ func TestARouteThatIsNotOfferedHereSaysSoAndAServerFaultDoesNot(t *testing.T) {
 	if !classified || fault.Status != http.StatusNotImplemented || fault.Detail != "no connector is configured" {
 		t.Fatalf("a 501 answered %v (classified %v, %+v), want the route's own 501", err, classified, fault)
 	}
-	_, err = routeAnswer(verb, answered(http.StatusInternalServerError))
-	if _, classified := httperr.Classify(err); classified {
-		t.Fatalf("a 500 answered %v as a classified refusal, want a fault of the server", err)
+	for sent, want := range map[*cappedRecorder]string{answered(http.StatusInternalServerError): "", recorded(http.StatusServiceUnavailable, "application/problem+json", "", []byte(`{"status":503,"code":"write_contention","detail":"busy"}`)): httperr.WriteContentionCode} {
+		_, err := routeAnswer(verb, sent)
+		if fault, _ := httperr.Classify(err); err == nil || fault.Code != want {
+			t.Fatalf("a %d answered %v, want code %q: a server fault stays one, a busy route keeps its code", sent.Code, err, want)
+		}
 	}
 	_, err = routeAnswer(verb, answered(http.StatusForbidden))
 	if fault, _ := httperr.Classify(err); fault.Status != http.StatusForbidden || fault.Details["missing_grant"] != "deal.update" {

@@ -15,7 +15,6 @@ import {
 } from "../../design-system/richtext-testing";
 import { browserZone } from "../../format/timezone";
 import { en as englishCopy } from "../../i18n/en";
-import { meFixture } from "../../testing/mefixture";
 import {
   activity202,
   installComposeClock,
@@ -23,7 +22,8 @@ import {
   pressSend,
   render,
   stubRoutes,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { meFixture } from "../../testing/mefixture";
 import { OpenEmailDrawer } from "./openemaildrawer";
 
 type EmailPresentation = components["schemas"]["EmailPresentation"];

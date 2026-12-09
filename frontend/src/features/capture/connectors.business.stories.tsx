@@ -236,3 +236,72 @@ export const Delayed: Story = {
     );
   },
 };
+
+// Two files in customers' messages could not be downloaded: the row counts them
+// and links the record the latest such message is filed on.
+export const FailedMedia: Story = {
+  render: () => {
+    stubWithSession(
+      {
+        "GET /teams": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000e1",
+                name: "Sales desk",
+              },
+            ],
+            page: {},
+          }),
+        "GET /channel-connections/whatsapp": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "wa-media",
+                displayPhoneNumber: "+49 170 1234567",
+                status: "connected",
+                captureEnabled: true,
+                readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+                mailVisibility: "held",
+                lastReceivedAt: "2026-11-01T10:00:00Z",
+                lastProcessedAt: "2026-11-01T10:00:05Z",
+                failedMediaDownloads: 2,
+                failedMediaSince: "2026-10-30T08:00:00Z",
+                lastFailedMediaActivityId:
+                  "018f3a1b-0000-7000-8000-0000000000a1",
+              },
+            ],
+          }),
+        "GET /activities/018f3a1b-0000-7000-8000-0000000000a1": () =>
+          jsonResponse({
+            id: "018f3a1b-0000-7000-8000-0000000000a1",
+            links: [
+              {
+                entity_type: "contact",
+                entity_id: "018f3a1b-0000-7000-8000-0000000000c1",
+              },
+            ],
+          }),
+        "GET /records/references": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000c1",
+                name: "Linh Tran",
+                archived: false,
+              },
+            ],
+          }),
+      },
+      {
+        channel_connection: ["read", "create", "update", "delete"],
+        contact: ["read"],
+      },
+    );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="whatsapp" />
+      </StoryProviders>
+    );
+  },
+};

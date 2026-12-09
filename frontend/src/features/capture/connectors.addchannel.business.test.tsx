@@ -2,22 +2,22 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
-import type userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubClipboard } from "../../design-system/clipboard-testing";
-import { pickOption } from "../../design-system/select-testing";
-import { en, type MessageKey } from "../../i18n/en";
+import { en } from "../../i18n/en";
 import {
   button,
+  connectInDialog,
   copy,
   fakeServer,
   findButton,
   metaNumber,
   mountDialog,
   nextButton,
-  team,
   updateAccount,
   WEBHOOK,
+  WHATSAPP_FIELDS,
+  ZALO_FIELDS,
   ZALO_OA_NAME,
 } from "./connectors.addchannel.testkit";
 import { PROVIDER_LINKS } from "./connectors.businesssetup";
@@ -26,62 +26,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-
-type User = ReturnType<typeof userEvent.setup>;
-
-const WHATSAPP_FIELDS: readonly MessageKey[] = [
-  "connectors.business.wabaId",
-  "connectors.business.accessToken",
-  "connectors.business.appSecret",
-];
-
-// In the order the setup steps reach them: the app, the webhook, API Explorer.
-const ZALO_FIELDS: readonly MessageKey[] = [
-  "connectors.business.appId",
-  "connectors.business.appSecret",
-  "connectors.business.oaSecretKey",
-  "connectors.business.oaId",
-  "connectors.business.accessToken",
-  "connectors.business.refreshToken",
-  "connectors.business.name",
-];
-
-/** Fills the provider's existing connect dialog and submits it. */
-async function connectInDialog(
-  user: User,
-  fields: readonly MessageKey[],
-  confirm: MessageKey,
-) {
-  const dialog = within(
-    await screen.findByRole("dialog", {
-      name: en[
-        fields === WHATSAPP_FIELDS
-          ? "connectors.business.enterWhatsApp"
-          : "connectors.business.enterZalo"
-      ],
-    }),
-  );
-  for (const [index, label] of fields.entries()) {
-    await user.type(
-      dialog.getByLabelText(en[label], { exact: false }),
-      `demo-${index}`,
-    );
-  }
-  if (fields === WHATSAPP_FIELDS) {
-    await user.click(
-      dialog.getByRole("button", {
-        name: en["connectors.whatsapp.findNumbers"],
-      }),
-    );
-    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
-  }
-  await pickOption(
-    user,
-    dialog.getByRole("combobox", { name: en["sharedMailboxes.readerTeam"] }),
-    team.name,
-  );
-  await user.click(dialog.getByRole("button", { name: en[confirm] }));
-}
 
 /** The titles of the steps in the checklist that holds `inside`. */
 function stepsAround(inside: Element) {
@@ -99,7 +43,7 @@ async function connectWhatsApp(server: ReturnType<typeof fakeServer>) {
     WHATSAPP_FIELDS,
     "connectors.whatsapp.verifyAndConnect",
   );
-  await screen.findByText(en["connectors.whatsapp.checkAgain"]);
+  await screen.findByText(en["connectors.check.again"]);
   return mounted;
 }
 
@@ -193,9 +137,10 @@ describe("connecting a WhatsApp number", () => {
       ),
       expect.stringContaining(en["connectors.whatsapp.subscribedNow"]),
       expect.stringContaining(en["connectors.whatsapp.pairMatched"]),
+      expect.stringContaining(en["connectors.whatsapp.platformCloudApi"]),
     ]);
     expect(nextButton()).toBeEnabled();
-    await user.click(button("connectors.whatsapp.checkAgain"));
+    await user.click(button("connectors.check.again"));
     await waitFor(() =>
       expect(server.writes).toContain(
         "POST /channel-connections/whatsapp/wa-new/setup",
@@ -213,7 +158,7 @@ describe("connecting a WhatsApp number", () => {
     const server = fakeServer({ whatsappSetup: 502 });
     const { user } = await connectWhatsApp(server);
     expect(nextButton()).toBeEnabled();
-    await user.click(button("connectors.whatsapp.checkAgain"));
+    await user.click(button("connectors.check.again"));
     expect(
       await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();

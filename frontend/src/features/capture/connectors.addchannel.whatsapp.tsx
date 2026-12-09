@@ -1,13 +1,42 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQuery } from "@tanstack/react-query";
+import { RosterFailedLine } from "../../components/roster";
 import { Button, PendingBody } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { Disclosure } from "../../design-system/disclosure";
+import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useOAuthApp } from "../../lib/oauth-app";
-import { PROVIDER_LINKS, StepLinks } from "./connectors.businesssetup";
-import { WhatsAppSignupButton } from "./connectors.whatsappsignup";
+import type { FlowPlace, SignupOutcome } from "./connectors.addchannel.address";
+import {
+  AccountFirstMessage,
+  useConnectDialog,
+  useFlowAccount,
+} from "./connectors.addchannel.business";
+import {
+  StepActions,
+  type StepNav,
+  type WebhookCheckCopy,
+  WebhookCheckStep,
+} from "./connectors.addchannel.parts";
+import {
+  checkWhatsAppSetup,
+  type WhatsAppSetup,
+} from "./connectors.businessapi";
+import {
+  PROVIDER_LINKS,
+  StepLinks,
+  useVerifyTokenReveal,
+  WhatsAppWebhookSteps,
+} from "./connectors.businesssetup";
+import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
+import {
+  SignupNumberPicker,
+  WhatsAppSignupButton,
+} from "./connectors.whatsappsignup";
 
 /** The first WhatsApp step: Connect with Meta where the installation has the
  *  Meta app, and the way by hand with where in Meta each value is. */
@@ -113,5 +142,201 @@ function WhatsAppManualSteps({ onEnter }: Readonly<{ onEnter: () => void }>) {
         </div>
       </ChecklistStep>
     </Checklist>
+  );
+}
+
+/** Connect with Meta or by hand, the webhook, then a test message. A number
+ *  Meta connected skips the webhook: Meta checked it before subscribing. */
+export function WhatsAppFlow({
+  step,
+  place,
+  nav,
+}: Readonly<{ step: number; place: FlowPlace; nav: StepNav }>) {
+  const t = useT();
+  const connect = useConnectDialog("whatsapp", nav.connected);
+  const { row, created, id } = useFlowAccount("whatsapp", {
+    id: place.account,
+    listening: step === 1,
+    created: connect.created,
+    onGone: nav.lost,
+  });
+  let body = null;
+  if (step === 0 && id) {
+    body = <WhatsAppConfirmed id={id} setup={created?.setup} nav={nav} />;
+  } else if (step === 0 || !id) {
+    body = (
+      <>
+        {place.signup === "ready" ? (
+          <SignupNumberPicker
+            teams={connect.teams}
+            onConnected={(account) => connect.keep(account, "meta")}
+            onCancel={() => nav.lost("connect")}
+          />
+        ) : (
+          <>
+            <SignupRefusal outcome={place.signup} />
+            <WhatsAppConnectChoice onManual={connect.open} />
+          </>
+        )}
+        <RosterFailedLine kind="team" roster={connect.roster} />
+        <StepActions
+          nav={nav}
+          waitFor={t("addChannel.whatsapp.connectFirst")}
+        />
+      </>
+    );
+  } else if (step === 1) {
+    body = (
+      <>
+        <WhatsAppWebhook
+          id={id}
+          webhookUrl={row?.webhookUrl ?? created?.webhookUrl}
+          verifyToken={created?.verifyToken}
+          verifiedAt={row?.webhookVerifiedAt}
+        />
+        <StepActions nav={nav} />
+      </>
+    );
+  } else {
+    body = (
+      <AccountFirstMessage
+        key={id}
+        provider="whatsapp"
+        id={id}
+        nav={nav}
+        before={place.via === "meta" && <SignupConnected number={row?.name} />}
+        send={(name) => t("addChannel.whatsapp.send", { number: name })}
+      />
+    );
+  }
+  return (
+    <>
+      {body}
+      {connect.dialog}
+    </>
+  );
+}
+
+/** What each way Meta's return connected nothing says, with the next step. */
+const SIGNUP_REFUSALS = {
+  expired: "connectors.whatsapp.signupStateExpired",
+  other_browser: "connectors.whatsapp.signupOtherBrowser",
+  denied: "connectors.whatsapp.signupDenied",
+  no_code: "connectors.whatsapp.signupNoCode",
+  no_access: "connectors.whatsapp.signupNoAccess",
+  read_only_seat: "connectors.whatsapp.signupReadOnlySeat",
+  no_app: "connectors.whatsapp.signupNoApp",
+  code_refused: "connectors.whatsapp.signupCodeRefused",
+  app_refused: "connectors.whatsapp.signupAppRefused",
+  meta_unreachable: "connectors.whatsapp.signupMetaUnreachable",
+  no_account: "connectors.whatsapp.signupNoAccount",
+  failed: "connectors.whatsapp.signupFailed",
+} as const satisfies Record<Exclude<SignupOutcome, "ready">, MessageKey>;
+
+/** Why Meta's login connected nothing, on the step it returned to, so the
+ *  admin can start it again or enter the number by hand. */
+function SignupRefusal({
+  outcome,
+}: Readonly<{ outcome: FlowPlace["signup"] }>) {
+  const t = useT();
+  if (!outcome || outcome === "ready") return null;
+  return <ErrorLine inline>{t(SIGNUP_REFUSALS[outcome])}</ErrorLine>;
+}
+
+/** A number connected with Meta: its webhook needs nothing from the admin. */
+function SignupConnected({ number }: Readonly<{ number?: string }>) {
+  const t = useT();
+  return (
+    <ChecklistStep
+      state="done"
+      title={
+        number
+          ? t("addChannel.whatsapp.signupDone", { number })
+          : t("connectors.whatsapp.signupConnected")
+      }
+      caption={t("addChannel.whatsapp.signupDoneHelp")}
+    />
+  );
+}
+
+/** The values to paste into Meta, then whether Meta's check came back. The
+ *  token lives only in the connect's answer; after a reload the admin reveals
+ *  it again. */
+function WhatsAppWebhook({
+  id,
+  webhookUrl,
+  verifyToken,
+  verifiedAt,
+}: Readonly<{
+  id: string;
+  webhookUrl?: string;
+  verifyToken?: string;
+  verifiedAt?: string | null;
+}>) {
+  const reveal = useVerifyTokenReveal(id);
+  return (
+    <>
+      {/* The token is the number's own, so any check on record is this setup's. */}
+      <WhatsAppWebhookSteps
+        webhookUrl={webhookUrl}
+        verifyToken={verifyToken ?? reveal.verifyToken}
+        revealToken={reveal.revealToken}
+        last={<WebhookCheckStep at={verifiedAt} copy={WHATSAPP_CHECK} />}
+      />
+      {reveal.error && <ErrorLine>{reveal.error}</ErrorLine>}
+    </>
+  );
+}
+
+export const WHATSAPP_CHECK: WebhookCheckCopy = {
+  done: "addChannel.whatsapp.verified",
+  doneHelp: "addChannel.whatsapp.verifiedHelp",
+  waiting: "addChannel.whatsapp.waitVerify",
+  waitingHelp: "addChannel.whatsapp.waitVerifyHelp",
+};
+
+/** What Meta confirmed on connect, and the existing setup check to ask again.
+ *  The way on holds while a check runs or after one failed. The check can
+ *  subscribe the app on Meta, so after a reload it waits for the press. */
+function WhatsAppConfirmed({
+  id,
+  setup,
+  nav,
+}: Readonly<{ id: string; setup?: WhatsAppSetup; nav: StepNav }>) {
+  const t = useT();
+  const check = useQuery({
+    queryKey: ["whatsapp-setup", id],
+    queryFn: () => checkWhatsAppSetup(id),
+    initialData: setup,
+    enabled: false,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const facts = check.data && !check.isError ? check.data : undefined;
+  return (
+    <>
+      {facts && <WhatsAppSetupFacts setup={facts} />}
+      <ErrorLine error={!check.isFetching && check.isError && check.error} />
+      <div>
+        <Button
+          pending={check.isFetching}
+          onClick={() => {
+            void check.refetch();
+          }}
+        >
+          {t("connectors.check.again")}
+        </Button>
+      </div>
+      <StepActions
+        nav={nav}
+        waitFor={
+          check.isFetching || check.isError
+            ? t("addChannel.fixFirst")
+            : undefined
+        }
+      />
+    </>
   );
 }

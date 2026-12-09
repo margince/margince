@@ -1981,6 +1981,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.cohortLinkedRate": "Anteil verknüpft",
   "reporting.cohortEntry.repeat": "Erneut in dieser Phase",
   "reporting.cohortEntry.reopened": "Nach Abschluss wieder geöffnet",
+  "reporting.cohortNotes": "So ist die Tabelle zu lesen",
   "reporting.cohortStillOpenNote":
     "Noch offen heißt: beim Abruf dieser Zahlen gab es noch kein Ergebnis. Diese zählen nicht als verloren und fließen nicht in die Quote ein.",
   "reporting.cohortPartialNote":
@@ -3243,6 +3244,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "Home von {company}, läuft mit Margince",
   "shell.poweredBy": "Läuft mit Margince",
+  "shell.newSearch": "Neue Suche",
+  "shell.changeSearch": "Suche ändern: {q}",
   "shell.searchEverything": "Suchen oder Margince fragen",
   "shell.back": "Zurück",
   "shell.backToSetup": "Zurück zur Einrichtung",
@@ -3340,13 +3343,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "In dieser Installation ist keine Erweiterung namens „{name}“ aktiviert.",
 
   "search.bestMatch": "Bester Treffer",
-  "search.placeholder":
-    "Kontakte, Unternehmen, Deals, Projekte, Produkte, Aktivitäten, Leads durchsuchen…",
-  "search.prompt": "Gib einen Suchbegriff ein.",
+  "search.prompt": "Gib oben in der Suchleiste ein, was du suchst.",
+  "search.summary": "Treffer für „{q}“, der beste zuerst.",
+  "search.emptyHint":
+    "Prüfe die Schreibweise oder suche nach einem Teil eines Namens, eines Unternehmensnamens oder einer E-Mail-Adresse.",
   "search.empty": "Keine Treffer für „{q}“.",
   "search.timedOut":
     "{kind} konnten für dieses Wort nicht rechtzeitig durchsucht werden. Füge ein weiteres Wort hinzu, um sie zu durchsuchen.",
-  "search.nearMatches": "Meintest du:",
+  "search.nearMatches": "Meintest du",
   "search.group.contact": "Kontakte",
   "search.group.company": "Unternehmen",
   "search.group.deal": "Deals",
@@ -8144,6 +8148,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extensionReports.withheld":
     "Zurückgehalten: zu wenige Datensätze für eine Anzeige",
   "extensionReports.unavailable": "Dieser Bericht konnte nicht geladen werden.",
+  "extensionReports.empty": "Noch nichts zu zeigen.",
   "extensionReports.noValue": "Kein Wert",
   "extensionReports.excluded_one":
     "{count} Datensatz ist für dich durch eine Feldberechtigung ausgeblendet.",
@@ -8929,6 +8934,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "whoCanSee.emails.company":
     "E-Mails zu diesem Unternehmen haben ihre eigene Zielgruppe. Öffne eine E-Mail im Verlauf, um zu sehen, wer sie lesen kann.",
   "compose.reply": "Antworten",
+  "compose.businessReply.not_reader":
+    "Nur das Team, das dieses Geschäftskonto liest, kann als dieses Konto antworten.",
+  "compose.businessReply.needs_human":
+    "Ein Assistent kann diese Antwort entwerfen, senden muss sie ein Mensch.",
+  "compose.businessReply.no_reply_right":
+    "Der Kontoinhaber erlaubt keine Antworten von hier. Antworte in der Messaging-App.",
+  "compose.businessReply.window_closed":
+    "Antworten von hier sind bis 24 Stunden nach der letzten Nachricht des Kunden möglich. Antworte in der Messaging-App.",
+  "compose.businessReply.account_offline":
+    "Dieses Geschäftskonto ist nicht verbunden, daher kann keine Antwort in seinem Namen gesendet werden.",
   "invitation.answer.label": "Auf die Einladung antworten",
   "invitation.answer.accepted": "Zusagen",
   "invitation.answer.tentative": "Vielleicht",
@@ -10329,6 +10344,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Prüfung läuft. Die Befunde erscheinen hier, sobald die Prüfung abgeschlossen ist.",
   "review.recheck.label": "Erneut prüfen",
   "review.recheck.starting": "Prüfung wird gestartet…",
+  "review.firstCheck.gaps": "Was die Prüfung nicht lesen konnte",
   "review.firstCheck.cannotLook":
     "Es lässt sich nicht sagen, was eine Prüfung jetzt finden würde, da sie nicht alle nötigen Quellen lesen kann. Das Starten ist trotzdem möglich. Der Lauf meldet dann dieselbe Lücke.",
   "review.check.failed": "Die Prüfung konnte nicht gestartet werden",
@@ -14167,6 +14183,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Seit {date} wurde {count} Ereignis für dieses Konto abgelehnt, weil sich seine Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
   "connectors.business.refusedZalo_other":
     "Seit {date} wurden {count} Ereignisse für dieses Konto abgelehnt, weil sich ihre Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
+  "connectors.business.mediaFailed_one":
+    "Seit {date} konnte {count} Datei aus Nachrichten nicht heruntergeladen werden. Die Nachricht wurde ohne sie abgelegt.",
+  "connectors.business.mediaFailed_other":
+    "Seit {date} konnten {count} Dateien aus Nachrichten nicht heruntergeladen werden. Die Nachrichten wurden ohne sie abgelegt.",
+  "connectors.business.mediaFailedLatest": "Letzte Nachricht bei",
   "connectors.business.delayed": "Verzögert",
   "connectors.business.delayedHelp":
     "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",
@@ -14186,11 +14207,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.pairMatched":
     "Token und Geheimnis passen: Zugriffstoken und App-Geheimnis gehören zur selben Meta-App.",
   "connectors.whatsapp.checkSetup": "Einrichtung prüfen",
-  "connectors.whatsapp.checkTitle": "Einrichtung von {name} prüfen",
+  "connectors.check.title": "Einrichtung von {name} prüfen",
   "connectors.whatsapp.checking": "Prüfung bei Meta…",
   "connectors.whatsapp.checkWebhook":
     "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Eine fehlgeschlagene Prüfung ändert nichts an der Verbindung.",
-  "connectors.whatsapp.checkAgain": "Erneut prüfen",
+  "connectors.check.again": "Erneut prüfen",
   "connectors.whatsapp.signup": "Mit Meta verbinden",
   "connectors.whatsapp.signupTitle": "WhatsApp mit Meta verbinden",
   "connectors.whatsapp.signupHelp":
@@ -14204,15 +14225,44 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "Die Nummer bleibt in der App auf dem Telefon in Gebrauch. Margince registriert sie nicht erneut.",
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
-  "connectors.whatsapp.signupPickTitle": "WhatsApp-Nummer wählen",
   "connectors.whatsapp.signupPickHelp":
     "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wähle eine und das Team, das ihre Nachrichten liest.",
+  "connectors.whatsapp.signupExpired":
+    "Die Anmeldung bei Meta für diese Nummern ist abgelaufen. Verbinde dich erneut mit Meta, um eine Nummer zu wählen.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
+  "connectors.whatsapp.signupStateExpired":
+    "Die Anmeldung ist nach zehn Minuten abgelaufen, oder Margince konnte die Rückkehr von Meta nicht prüfen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto erstellen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Margince konnte die Rückkehr von Meta keiner Anmeldung zuordnen, die dieser Browser gestartet hat: Meta kam in einem anderen Browser zurück, hier wurde seitdem eine zweite Anmeldung gestartet, oder der Browser blockiert Cookies. Nichts wurde verbunden. Erlaube Cookies für Margince, starte „Mit Meta verbinden“ nur einmal und schließe es im selben Browser ab.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta hat die Anmeldung aus einem anderen Grund als einem abgelaufenen Code abgelehnt. Nichts wurde verbunden, und ein neuer Versuch scheitert sehr wahrscheinlich genauso. Häufige Ursachen sind ein falsches App-Geheimnis unter „Meta-App für WhatsApp“, eine Rückrufadresse, die unter „Gültige OAuth-Weiterleitungs-URIs“ der App fehlt, oder ein Token einer anderen Meta-App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
-    "Meta hat die Anmeldung nicht abgeschlossen, oder sie ist abgelaufen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut.",
+    "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, findet, wer Margince betreibt, die Ursache im Serverprotokoll.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta kam zurück, bevor die Anmeldung abgeschlossen war. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe jeden Schritt im Fenster von Meta ab.",
+  "connectors.whatsapp.signupNoAccess":
+    "Deine Rolle erlaubt dir nicht mehr, Kanäle zu verbinden. Nichts wurde verbunden. Lass die Nummer von einem Admin verbinden.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Dein Platz hat nur Lesezugriff und kann keine Kanäle verbinden. Nichts wurde verbunden. Lass den Platz von einem Admin hochstufen oder die Nummer von ihm verbinden.",
+  "connectors.whatsapp.signupNoApp":
+    "Die Meta-App für WhatsApp ist nicht mehr eingerichtet. Nichts wurde verbunden. Richte sie mit ihrer Konfigurations-ID auf der Karte „WhatsApp Business“ ein und starte dann „Mit Meta verbinden“ erneut.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Der Anmeldecode von Meta ist abgelaufen oder wurde schon verwendet. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe es ab, ohne die Seite neu zu laden.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Meta war nicht erreichbar. Nichts wurde verbunden. Starte „Mit Meta verbinden“ in einer Minute erneut.",
+  "connectors.whatsapp.signupNoAccount":
+    "Die Anmeldung bei Meta hat Margince kein WhatsApp-Business-Konto gegeben. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut, wähle im Fenster von Meta das Business-Konto und erlaube den Zugriff darauf.",
+  "connectors.whatsapp.platformCloudApi":
+    "Plattform: Cloud API. Meta führt diese Nummer für die Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Plattform: Coexistence. Die Nummer bleibt in der WhatsApp-Business-App in Gebrauch, und die Cloud API erreicht sie auch.",
+  "connectors.whatsapp.platformNeither":
+    "Plattform: weder Cloud API noch Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "Noch erreicht keine Nachricht dieser Nummer Margince. Registriere die Nummer im WhatsApp Manager für die Cloud API und prüfe dann erneut. Soll „Mit Meta verbinden“ sie registrieren, trenne die Nummer zuerst und verbinde sie dann mit „Mit Meta verbinden“. Für eine Nummer, die in der WhatsApp-Business-App bleibt, wähle dort diese Art.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",
@@ -14283,6 +14333,49 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zalo ist nicht erreichbar, und es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
   "connectors.business.refused.zaloRefused":
     "Zalo hat die Prüfung abgelehnt, und es wurde nichts gespeichert. Prüfe deine Eingaben und versuche es dann erneut.",
+  "connectors.business.refused.zaloCheckNeedsCredentials":
+    "Zalo erneuert die Tokens dieses Kontos nicht mehr, daher braucht es neue Zugangsdaten. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar aus der Zalo-Entwicklerkonsole ein.",
+  "connectors.business.refused.zaloCheckOAMismatch":
+    "Zalo hat die Tokens dieses Kontos erneuert, aber sie öffnen ein anderes Zalo OA. Wähle „Zugangsdaten ersetzen“ und füge ein Tokenpaar für dieses Zalo OA ein.",
+  "connectors.business.refused.zaloCheckRenewalRunning":
+    "Margince erneuert die Tokens dieses Kontos gerade. Prüfe in einer Minute erneut.",
+  "connectors.business.refused.zaloCheckNotRenewed":
+    "Zalo hat nicht geantwortet oder Margince gebeten zu warten, daher wurden die Tokens nicht erneuert. Das Konto behält seine Tokens. Prüfe in ein paar Minuten erneut.",
+  "connectors.business.refused.zaloCheckOAUnread":
+    "Margince behält die Tokens dieses Kontos, aber Zalo hat nicht gesagt, welches Zalo OA sie öffnen. Prüfe in einer Minute erneut.",
+  "connectors.business.refused.zaloCheckUnsettled":
+    "Zalo hat die Tokens dieses Kontos erneuert, und Margince konnte nicht bestätigen, dass es sie behalten hat. Lade die Seite neu: Braucht das Konto Aufmerksamkeit, wähle „Zugangsdaten ersetzen“.",
+  "connectors.zalo.renewsIn": "Token wird {when} erneuert",
+  "connectors.zalo.renewalDue": "Token-Erneuerung ist fällig",
+  "connectors.zalo.lastRenewed": "Token zuletzt erneuert: {date}",
+  "connectors.zalo.renewal.grantRefused":
+    "Zalo hat die Erneuerung des Zugriffstokens abgelehnt. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar aus der Zalo-Entwicklerkonsole ein.",
+  "connectors.zalo.renewal.renewalLost":
+    "Zalo hat die Tokens erneuert, aber Margince konnte das neue Paar nicht speichern, und das alte gilt nicht mehr. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar ein.",
+  "connectors.zalo.renewal.unreachable":
+    "Zalo hat auf die letzte Token-Erneuerung nicht geantwortet. Margince versucht es jede halbe Stunde erneut.",
+  "connectors.zalo.renewal.rateLimited":
+    "Zalo hat Margince gebeten, mit der nächsten Token-Erneuerung zu warten. Margince versucht es jede halbe Stunde erneut.",
+  "connectors.zalo.renewal.renewalFailed":
+    "Die letzte Token-Erneuerung ist gescheitert, bevor Zalo die Tokens erneuert hat, daher gelten die Tokens weiter. Margince versucht es jede halbe Stunde erneut. Bitte wende dich an die Systemadministration, wenn der Hinweis bleibt.",
+  "connectors.zalo.heldBatches_one":
+    "{count} Gruppe weitergeleiteter Nachrichten eines Teammitglieds wartet darauf, dass das Teammitglied sagt, wer sie geschrieben hat.",
+  "connectors.zalo.heldBatches_other":
+    "{count} Gruppen weitergeleiteter Nachrichten von Teammitgliedern warten darauf, dass die Teammitglieder sagen, wer sie geschrieben hat.",
+  "connectors.zalo.expiredBatches_one":
+    "Zu {count} Gruppe weitergeleiteter Nachrichten eines Teammitglieds kann Margince nicht mehr nachfragen: Das Antwortfenster von Zalo hat sich geschlossen, oder Zalo hat die Rückfrage abgelehnt. Das Teammitglied kann sie bis 7 Tage nach Eingang selbst zuordnen.",
+  "connectors.zalo.expiredBatches_other":
+    "Zu {count} Gruppen weitergeleiteter Nachrichten von Teammitgliedern kann Margince nicht mehr nachfragen: Das Antwortfenster von Zalo hat sich geschlossen, oder Zalo hat die Rückfrage abgelehnt. Die Teammitglieder können sie bis 7 Tage nach Eingang selbst zuordnen.",
+  "connectors.zalo.checking": "Prüfung bei Zalo…",
+  "connectors.zalo.check.renewed": "Zalo hat die Tokens erneuert",
+  "connectors.zalo.check.renewedHelp":
+    "Margince behält das neue Paar und erneuert es wieder, bevor es abläuft.",
+  "connectors.zalo.check.fresh": "Zalo hat die Tokens angenommen",
+  "connectors.zalo.check.freshHelp":
+    "Die Tokens wurden vor wenigen Minuten erneuert, daher hat Margince sie geprüft, ohne sie noch einmal zu erneuern.",
+  "connectors.zalo.check.account": "Zalo OA: {name}",
+  "connectors.zalo.check.accountHelp":
+    "Die Tokens, die Margince hält, öffnen dieses Konto.",
   "connectors.business.disconnectTitle": "{name} trennen?",
   "connectors.business.disconnectHelp":
     "Beim Trennen werden keine neuen Nachrichten empfangen und die gespeicherten Zugangsdaten entfernt. Der Verlauf bleibt. Eine neue Verbindung beginnt mit Zurückgehalten.",
@@ -14482,6 +14575,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Öffne den Kontakt, der die Nachricht gesendet hat, und prüfe den Verlauf.",
   "addChannel.notFiled": "Empfangen {time}, nicht abgelegt",
   "addChannel.waitMessage": "Fertig, sobald die Testnachricht abgelegt ist",
+  "addChannel.echo.title": "Antwort aus der App",
+  "addChannel.echo.filed": "Antwort gesendet {time} und abgelegt",
+  "addChannel.echo.filedHelp":
+    "Antworten, die das Team aus der App sendet, landen im Verlauf des Kunden, im selben Gespräch.",
+  "addChannel.echo.notFiled": "Keine Antwort aus der App abgelegt",
+  "addChannel.echo.arrived":
+    "Eine Nachricht kam {time} an, noch keine Antwort aus der App abgelegt",
+  "addChannel.whatsapp.echoAsk":
+    "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sendet Antworten aus der App nur, wenn der Webhook der Meta-App smb_message_echoes abonniert. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und antworte dann erneut.",
+  "addChannel.zalo.echoAsk": "Antworte im OA-Admin-Chat auf die Testnachricht.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sendet Antworten aus OA Admin nur, wenn der Webhook der Zalo-App die Ereignisse für Nachrichten des OA hat, etwa oa_send_text. Schalte sie in Zalo for Developers unter Webhook ein und antworte dann erneut.",
   "addChannel.bot.choice":
     "Kunden schreiben an den Telegram-Bot des Unternehmens. Mitglieder, die den Kontakt öffnen können, lesen die Nachrichten und antworten in Margince.",
   "addChannel.bot.tokenHelp":
@@ -14561,6 +14668,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.connectFirst": "Verbinde zuerst eine Nummer",
   "addChannel.whatsapp.send":
     "Sende von einem anderen Handy eine WhatsApp-Nachricht an {number}.",
+  "addChannel.whatsapp.verified":
+    "Eine Prüfung mit dem Verify token dieser Nummer hat Margince am {time} erreicht",
+  "addChannel.whatsapp.verifiedHelp":
+    "Margince hat die Prüfung beantwortet. Meta sendet eine, wenn die Callback-URL gespeichert wird, und Nachrichten erst, wenn das Feld messages abonniert ist.",
+  "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
+  "addChannel.whatsapp.signupDone": "{number} ist mit Meta verbunden",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta hat die Callback-URL beim Abonnieren der Nummer bestätigt, daher ist kein Webhook einzufügen.",
   "addChannel.zalo.choice":
     "Kunden schreiben an dein Zalo OA. Ein Team deiner Wahl liest die Nachrichten und antwortet in OA Admin.",
   "addChannel.zalo.guideLink": "Einrichtungsanleitung von Zalo",
@@ -14593,6 +14710,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Tokens öffnen dieses Zalo OA, also prüfe, ob es das ist, das du verbindest.",
   "addChannel.zalo.connectFirst": "Gib zuerst die Werte ein",
   "addChannel.zalo.send": "Schreibe von einem privaten Zalo-Konto an {name}.",
+  "addChannel.zalo.reached":
+    "Eine Prüfung hat die Webhook-URL am {time} erreicht",
+  "addChannel.zalo.reachedHelp":
+    "Margince hat eine Prüfung der URL beantwortet. Zalo sendet eine, wenn die URL gespeichert wird.",
+  "addChannel.zalo.waitReach": "Warten auf eine Prüfung der Webhook-URL",
+  "addChannel.zalo.waitReachHelp":
+    "Speichere die URL in Zalo. Zalo prüft sie, und Margince antwortet.",
 
   "connectors.bot.dispactTitle": "Dispact-Bot",
   "connectors.bot.dispactEmptyNote":
@@ -25037,7 +25161,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.alias.help":
     "Optional. Eine Kurzadresse wie /book/alex lässt sich leicht teilen und leicht erraten. Wer sie errät, sieht deine Buchungsseite und deine freien Zeiten. Deine lange Adresse funktioniert weiter.",
   "scheduling.alias.preview": "Dein Link endet dann auf {path}",
-  "scheduling.alias.save": "Adresse speichern",
+  "scheduling.alias.confirmChange": "Kurzadresse ändern",
   "scheduling.alias.clear": "Kurzadresse entfernen",
   "scheduling.alias.changeTitle": "Kurzadresse ändern?",
   "scheduling.alias.clearTitle": "Kurzadresse entfernen?",

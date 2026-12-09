@@ -25,7 +25,7 @@ func (h ChannelHandlers) UpdateWhatsAppConnectionCredentials(w http.ResponseWrit
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, h.wireWhatsAppConnection(out))
+	httperr.WriteJSON(w, http.StatusOK, h.wireWhatsAppConnection(r.Context(), out))
 }
 
 // UpdateZaloOAConnectionCredentials replaces an OA's secrets once Zalo accepts them; the account and its readers stay.

@@ -58,7 +58,15 @@ export function ChartTray({ items }: Readonly<{ items: readonly TrayItem[] }>) {
           ))}
         </StatStrip>
       )}
-      <Panel className="analytics-tray-surface">{current.panel}</Panel>
+      <Panel
+        className={
+          items.length > 1
+            ? "analytics-tray-surface analytics-tray-tabbed"
+            : "analytics-tray-surface"
+        }
+      >
+        {current.panel}
+      </Panel>
     </>
   );
 }

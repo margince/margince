@@ -9,6 +9,8 @@ package lastseen
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -39,4 +41,33 @@ func (s Store) Last(ctx context.Context, key string) (time.Time, error) {
 		return time.Time{}, err
 	}
 	return time.UnixMilli(ms), nil
+}
+
+// LastOf answers the moments under keys in one round trip, in the same order,
+// with the zero time for each key that holds none.
+func (s Store) LastOf(ctx context.Context, keys []string) ([]time.Time, error) {
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	prefixed := make([]string, len(keys))
+	for i, key := range keys {
+		prefixed[i] = keyPrefix + key
+	}
+	values, err := s.rdb.MGet(ctx, prefixed...).Result()
+	if err != nil {
+		return nil, err
+	}
+	moments := make([]time.Time, len(keys))
+	for i, value := range values {
+		text, held := value.(string)
+		if !held {
+			continue
+		}
+		ms, err := strconv.ParseInt(text, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("lastseen: %s holds %q, not a moment: %w", keys[i], text, err)
+		}
+		moments[i] = time.UnixMilli(ms)
+	}
+	return moments, nil
 }
