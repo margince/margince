@@ -237,10 +237,10 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await page.goto("/#/search/brandt");
     await page.waitForLoadState("networkidle");
     await expectShellRendered(page);
-    await page.getByRole("button", { name: "Produkte", exact: true }).click();
-    await expect(
-      page.getByRole("button", { name: "Produkte", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
+    // The pill carries its count, so its name begins with the kind.
+    const products = page.getByRole("button", { name: /^Produkte\b/ });
+    await products.click();
+    await expect(products).toHaveAttribute("aria-pressed", "true");
     await settleAnimations(page);
     await expectNoAaViolations(page, "search/brandt (narrowed to products)");
   });

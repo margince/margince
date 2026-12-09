@@ -13,7 +13,7 @@ import {
   isExtensionEntityKind,
 } from "./entity";
 import { recordKindLabel } from "./recordkinds";
-import type { Route } from "./router";
+import { type Route, safeDecode } from "./router";
 import { settingsHref } from "./settingsrouting";
 
 // What a search hit IS to the two surfaces that draw one — the ⌘K palette and
@@ -137,7 +137,7 @@ export function groupSearchHits<
 }
 
 /** The directory's entries, as far as a heading needs them. */
-type KindDirectory = readonly { name: string; display_name: string }[];
+export type KindDirectory = readonly { name: string; display_name: string }[];
 
 /** The heading of a group: its catalog text, or an extension's declared name. */
 export function searchGroupHeading(
@@ -367,4 +367,23 @@ export function bestIdentifierMatch(
         (leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0)
       );
     })[0];
+}
+
+/** The `?q=` a link may carry the term in, as most sites spell a search address. */
+export const SEARCH_QUERY_PARAM = "q";
+
+/**
+ * The term the results screen at `route` shows: its path segment, or the
+ * `?q=` a link carried when the path has none. Empty on every other screen.
+ */
+export function searchedTerm(
+  route: Route,
+  params: ReadonlyMap<string, string>,
+): string {
+  if (route.screen !== "search") return "";
+  return (
+    (route.id ? safeDecode(route.id) : "") ||
+    params.get(SEARCH_QUERY_PARAM) ||
+    ""
+  );
 }

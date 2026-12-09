@@ -127,6 +127,69 @@ function beginsAWord(field: string, word: string): boolean {
   return false;
 }
 
+/** A stretch of a displayed string, as offsets into it. */
+export type TextSpan = Readonly<{ start: number; end: number }>;
+
+/**
+ * Where the query's words begin a word of `text`, as offsets into the text as
+ * displayed, so a row can mark what matched. Folded one code point at a time,
+ * which keeps each folded offset tied to the character it came from.
+ */
+export function wordStartSpans(text: string, query: string): TextSpan[] {
+  const words = searchWords(query);
+  if (words.length === 0) return [];
+  let folded = "";
+  const origin: number[] = [];
+  const originEnd: number[] = [];
+  let offset = 0;
+  for (const character of text) {
+    const piece = foldForSearch(character);
+    folded += piece;
+    for (let k = 0; k < piece.length; k++) {
+      origin.push(offset);
+      originEnd.push(offset + character.length);
+    }
+    offset += character.length;
+  }
+  // Lower case depends on context (a word-final Σ is ς), so search the text
+  // folded whole, as matching does, wherever it lines up unit for unit.
+  const whole = foldForSearch(text);
+  if (whole.length === folded.length) folded = whole;
+  const spans: TextSpan[] = [];
+  for (const word of words) {
+    for (
+      let at = folded.indexOf(word);
+      at >= 0;
+      at = folded.indexOf(word, at + 1)
+    ) {
+      if (at === 0 || !WORD_CHARACTER.test(folded.charAt(at - 1))) {
+        spans.push({
+          start: origin[at] ?? 0,
+          end: originEnd[at + word.length - 1] ?? text.length,
+        });
+      }
+    }
+  }
+  return mergeSpans(spans);
+}
+
+function mergeSpans(spans: TextSpan[]): TextSpan[] {
+  const sorted = [...spans].sort((a, b) => a.start - b.start);
+  const merged: TextSpan[] = [];
+  for (const span of sorted) {
+    const last = merged.at(-1);
+    if (last && span.start <= last.end) {
+      merged[merged.length - 1] = {
+        start: last.start,
+        end: Math.max(last.end, span.end),
+      };
+    } else {
+      merged.push(span);
+    }
+  }
+  return merged;
+}
+
 /**
  * A sentence written as a CONTINUATION, made to open a line instead.
  *

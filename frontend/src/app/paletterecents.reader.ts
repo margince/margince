@@ -2,6 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { fetchEntityReference } from "../components/entityref.queries";
+import {
+  type RecentEntry,
+  readRecents,
+  recentIdentity,
+  writeRecents,
+} from "../lib/paletterecents.storage";
 import { problemCodeOf, problemStatus } from "../lib/problem";
 import {
   readStored,
@@ -9,12 +15,6 @@ import {
   STORAGE_KEYS,
   watchStored,
 } from "../lib/storage";
-import {
-  type RecentEntry,
-  readRecents,
-  recentIdentity,
-  writeRecents,
-} from "./paletterecents.storage";
 
 export type RecentRecord = Extract<RecentEntry, { kind: "record" }>;
 export type ShownRecent = RecentEntry & { logo?: string | null };
