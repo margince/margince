@@ -468,7 +468,7 @@ describe("a message that did not arrive", () => {
     activity_id: MESSAGE,
     status: "sent",
     scheduled_at: "2026-09-01T09:00:00Z",
-    scheduled_tz: "UTC",
+    scheduled_tz: browserZone(),
     subject: "Angebot Q4",
     to: ["ana@brandt.example"],
     version: 2,

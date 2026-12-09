@@ -69,8 +69,8 @@ func TestAParkedMailReadsNotDeliveredAndWaitsForNoReply(t *testing.T) {
 	delivered := p.sendExpectingAcceptance(t, "marketing_email", "Spring pricing", "Here is what changed.")
 	deliveredID, _ := p.deliveryFor(t, delivered)
 	p.transmit(t, deliveredID, "")
-	if copy := p.presentedCopy(t, delivered.String()); copy.Move != crmcontracts.EmailSummaryMoveWaitingForThem {
-		t.Fatalf("a delivered mail reads %q, want it waiting for their reply", copy.Move)
+	if saved := p.presentedCopy(t, delivered.String()); saved.Move != crmcontracts.EmailSummaryMoveWaitingForThem {
+		t.Fatalf("a delivered mail reads %q, want it waiting for their reply", saved.Move)
 	}
 	if rule := p.contactMoment(t); rule != crmcontracts.ContactMomentRuleAwaitingReply {
 		t.Fatalf("after a delivered mail the contact page leads with %q, want awaiting_reply", rule)
@@ -82,12 +82,12 @@ func TestAParkedMailReadsNotDeliveredAndWaitsForNoReply(t *testing.T) {
 	if outcome != comms.OutcomeParked {
 		t.Fatalf("dispatch after the objection → %q, want parked", outcome)
 	}
-	copy := p.presentedCopy(t, parked.String())
-	if copy.Delivery == nil || copy.Delivery.State != crmcontracts.EmailDeliveryStateParked || copy.Delivery.Reason == nil {
-		t.Fatalf("the parked copy's delivery is %+v, want parked with its reason", copy.Delivery)
+	saved := p.presentedCopy(t, parked.String())
+	if saved.Delivery == nil || saved.Delivery.State != crmcontracts.EmailDeliveryStateParked || saved.Delivery.Reason == nil {
+		t.Fatalf("the parked copy's delivery is %+v, want parked with its reason", saved.Delivery)
 	}
-	if copy.Move != crmcontracts.EmailSummaryMoveNone {
-		t.Errorf("the parked copy reads %q, want it waiting on nobody", copy.Move)
+	if saved.Move != crmcontracts.EmailSummaryMoveNone {
+		t.Errorf("the parked copy reads %q, want it waiting on nobody", saved.Move)
 	}
 	if rule := p.contactMoment(t); rule == crmcontracts.ContactMomentRuleAwaitingReply {
 		t.Errorf("the contact page awaits a reply to a mail that never left")
@@ -105,8 +105,10 @@ func TestOnlyAHardBounceStopsTheWait(t *testing.T) {
 		cc       []string
 		want     crmcontracts.EmailSummaryMove
 	}{
-		"bounced hard, copy reached": {transmit: true, bounce: connector.BounceHard, cc: []string{"desk@preflight.test"},
-			want: crmcontracts.EmailSummaryMoveWaitingForThem},
+		"bounced hard, copy reached": {
+			transmit: true, bounce: connector.BounceHard, cc: []string{"desk@preflight.test"},
+			want: crmcontracts.EmailSummaryMoveWaitingForThem,
+		},
 		"bounced hard": {transmit: true, bounce: connector.BounceHard, want: crmcontracts.EmailSummaryMoveNone},
 		"bounced soft": {transmit: true, bounce: connector.BounceSoft, want: crmcontracts.EmailSummaryMoveWaitingForThem},
 		"on its way":   {want: crmcontracts.EmailSummaryMoveWaitingForThem},
