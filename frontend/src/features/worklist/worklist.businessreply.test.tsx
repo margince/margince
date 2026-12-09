@@ -63,8 +63,8 @@ describe("the reply task of a linked business chat", () => {
 
   it("offers no Reply on an account the server offers none for", async () => {
     stubRoutes();
-    // The offered row beside it settles the lazy Reply, so its absence on the
-    // other row is a fact and not a load still in flight.
+    // The offered row beside it settles the lazy Reply. Its absence on the
+    // other row is then a fact, not a load still in flight.
     render(
       <>
         <BusinessReplyLine item={replyTask({ anchor_id: "a-chat" })} />
