@@ -8,23 +8,17 @@
 // The import runs one way, rows to relationships, so the add verb and the row
 // verbs agree on what a scope is.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
-import { api } from "../api/client";
-import { ifMatch, requireVersion } from "../api/version";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Badge, Button, EmptyState } from "../design-system/atoms";
-import { ConfirmModal } from "../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../design-system/datatable";
-import { ErrorLine } from "../design-system/errorline";
 import { type Fact, FactList } from "../design-system/factlist";
 import { Panel, PanelBody, PanelRow } from "../design-system/panel";
 import { QueryGate } from "../design-system/querystates";
 import { useLocale, useT } from "../i18n";
 import { useCanWrite } from "../lib/capability";
 import { useEmploymentZone } from "../lib/employmentcurrency";
-import { unwrap } from "../lib/problem";
 import { useViewerZone } from "../lib/viewerzone";
-import { EditAction } from "./edit";
 import "../design-system/querystates.css";
 import { EntityRef } from "./entityref";
 import "./relationshiprows.css";
@@ -33,19 +27,18 @@ import {
   counterpartyRef,
   dateRange,
   fetchRelationships,
-  invalidateAfterEdge,
   kindLabelFor,
-  orNull,
   type Relationship,
   type RelationshipScope,
-  relationshipEditFields,
-  roleEditable,
-  roleSent,
   roleShown,
   scopeCopy,
   scopeQueryKey,
 } from "./relationships";
 import { dateRangeParts, RANGE_DASH } from "./relationships.edges";
+import {
+  EditRelationshipAction,
+  useRelationshipRemoval,
+} from "./relationshipverbs";
 
 // Each date is held whole, since an ISO date breaks at its hyphens, so the
 // range breaks only after its dash.
@@ -137,7 +130,6 @@ export function RelationshipRows({
   stacked?: boolean;
 }>) {
   const t = useT();
-  const queryClient = useQueryClient();
   const copy = scopeCopy(scope);
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -157,25 +149,8 @@ export function RelationshipRows({
     queryFn: () => fetchRelationships(scope),
   });
 
-  // Two-step confirm, mirroring ArchiveAction (archive.tsx) — Remove is a
-  // hard DELETE with no restore path, so it never fires from a single click.
-  // The ROW, not its id: what the write invalidates depends on whether the edge
-  // names a deal, and an id alone cannot answer that.
-  const [removing, setRemoving] = useState<Relationship | null>(null);
-
-  const remove = useMutation({
-    mutationFn: async (doomed: Relationship) => {
-      return unwrap(
-        await api.DELETE("/relationships/{id}", {
-          params: { path: { id: doomed.id } },
-        }),
-      );
-    },
-    onSuccess: (_removed, doomed) => {
-      invalidateAfterEdge(queryClient, doomed.deal_id != null);
-      setRemoving(null);
-    },
-  });
+  // Remove is a hard step with no restore, so it always asks first.
+  const removal = useRelationshipRemoval(scope);
 
   // The same facts the table draws as columns, as label→value pairs for the
   // stacked shape. Built from one list so a column added to the table is a row
@@ -225,53 +200,17 @@ export function RelationshipRows({
       }
     >
       {canUpdate && (
-        <EditAction
-          disabledReasonId={refusedReasonId}
-          label={t(copy.edit)}
-          savedMessage={t("rel.saveDone")}
-          fields={relationshipEditFields}
-          record={{
-            id: rel.id,
-            version: rel.version,
-            role: roleEditable(rel, t),
-            stored_role: rel.role ?? "",
-            started_at: rel.started_at ?? "",
-            ended_at: rel.ended_at ?? "",
-          }}
-          update={async (values, _rows, opened) => {
-            // The stored role, so a shown label saved untouched keeps its spelling.
-            const stored = opened?.stored_role;
-            const typed = typeof values.role === "string" ? values.role : "";
-            return unwrap(
-              await api.PATCH("/relationships/{id}", {
-                params: {
-                  path: { id: rel.id },
-                  ...ifMatch(requireVersion(opened?.version)),
-                },
-                body: {
-                  role: orNull(
-                    roleSent(
-                      rel.kind,
-                      typed,
-                      t,
-                      typeof stored === "string" ? [stored] : [],
-                    ),
-                  ),
-                  started_at: orNull(values.started_at),
-                  ended_at: orNull(values.ended_at),
-                },
-              }),
-            );
-          }}
-          invalidate="relationships"
-          recordKey="relationship"
+        <EditRelationshipAction
+          rel={rel}
+          scope={scope}
+          refusedReasonId={refusedReasonId}
         />
       )}
       {mayRemove(rel) && (
         <Button
           variant="danger"
           reasonId={refusedReasonId}
-          onClick={() => setRemoving(rel)}
+          onClick={() => removal.ask(rel)}
           data-testid="remove-relationship"
         >
           {t("rel.remove")}
@@ -371,27 +310,7 @@ export function RelationshipRows({
           );
         }}
       </QueryGate>
-      <ConfirmModal
-        open={removing !== null}
-        // The mutation is reset with the dialog, not just the row it was aimed
-        // at, so the next seat's dialog never opens on an earlier refusal.
-        onClose={() => {
-          setRemoving(null);
-          remove.reset();
-        }}
-        title={t(copy.remove)}
-        confirmLabel={t("rel.remove")}
-        confirmVariant="danger"
-        onConfirm={() => {
-          if (removing) {
-            remove.mutate(removing);
-          }
-        }}
-        pending={remove.isPending}
-      >
-        <p>{t("rel.removeConfirm")}</p>
-        <ErrorLine error={remove.error} />
-      </ConfirmModal>
+      {removal.dialog}
     </>
   );
 }

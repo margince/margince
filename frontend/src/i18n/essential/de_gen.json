@@ -2753,6 +2753,7 @@
   "recordRoles.builtin.project_manager": "Projektleitung",
   "recordRoles.builtin.technical_contact": "Technische Ansprechperson",
   "recordRoles.builtin.executive_sponsor": "Patenschaft der Geschäftsleitung",
+  "recordRoles.builtin.deal_team": "Am Deal beteiligt",
   "recordRoles.builtin.support_team": "Support-Team",
   "deal.archivedReadOnly": "Dieser Deal ist archiviert und lässt keine Änderungen zu.",
   "deal.notYoursToChange": "Du kannst Aktivitäten erfassen und Aufgaben hinzufügen. Um diesen Deal zu ändern, muss die verantwortliche Person ihn mit dir teilen.",

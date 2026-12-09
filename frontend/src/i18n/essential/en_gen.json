@@ -2753,6 +2753,7 @@
   "recordRoles.builtin.project_manager": "Project manager",
   "recordRoles.builtin.technical_contact": "Technical contact",
   "recordRoles.builtin.executive_sponsor": "Executive sponsor",
+  "recordRoles.builtin.deal_team": "On the deal",
   "recordRoles.builtin.support_team": "Support team",
   "deal.archivedReadOnly": "This deal is archived and takes no changes.",
   "deal.notYoursToChange": "You can log activity and add tasks. Changing this deal needs its owner to share it.",

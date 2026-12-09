@@ -252,7 +252,11 @@ describe("the deal's committee card", () => {
       }),
     );
     await ours.findByText("Noah Weber");
-    expect(ours.getAllByRole("listitem")).toHaveLength(6);
+    expect(
+      ours
+        .getAllByRole("listitem")
+        .filter((row) => !row.querySelector(".dc-face-open")),
+    ).toHaveLength(6);
     expect(ours.getByText("Owner, Sales owner")).toBeInTheDocument();
     const badge = ours.getByText(
       translate("en", "deal.committee.carriesContact"),
@@ -342,6 +346,13 @@ describe("the deal's committee card", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the add row when nobody is named yet", async () => {
+    stubFetch();
+    draw(coverage({ stakeholders: [] }));
+    await screen.findByText(translate("en", "deal.standing.committee.none"));
+    expect(await screen.findAllByTestId("add-relationship")).toHaveLength(1);
+  });
+
   it("says the seats are withheld rather than that nobody is named", async () => {
     stubFetch();
     draw(coverage({ stakeholders: [] }), { withheld: true });
@@ -349,6 +360,41 @@ describe("the deal's committee card", () => {
     expect(
       screen.queryByText(translate("en", "deal.standing.committee.none")),
     ).toBeNull();
+  });
+
+  // Both teams end on one add row, in the same place and style, and the
+  // card's header carries no second Add.
+  it("ends each team on its own add row", async () => {
+    stubFetch();
+    draw(coverage());
+    const ours = within(
+      await screen.findByRole("region", {
+        name: translate("en", "deal.committee.ourTeam"),
+      }),
+    );
+    const theirs = within(
+      screen.getByRole("region", {
+        name: translate("en", "deal.committee.theirTeam"),
+      }),
+    );
+    expect(
+      await ours.findByRole("button", {
+        name: translate("en", "deal.committee.addColleague"),
+      }),
+    ).toBeInTheDocument();
+    expect(theirs.getAllByTestId("add-relationship")).toHaveLength(1);
+    expect(screen.getAllByTestId("add-relationship")).toHaveLength(1);
+  });
+
+  it("lets a missing seat's row stand in for the add row", async () => {
+    stubFetch();
+    draw(
+      coverage({
+        risks: [{ kind: "coverage_gap", summary: "no engaged champion" }],
+      }),
+    );
+    await screen.findByText(translate("en", "deal.committee.missing.champion"));
+    expect(await screen.findAllByTestId("add-relationship")).toHaveLength(1);
   });
 
   it("offers no way to add a seat to a reader whose role holds no grant", async () => {
@@ -359,15 +405,12 @@ describe("the deal's committee card", () => {
   });
 
   // The committee is where a stakeholder is added, so it is where one is
-  // changed or taken off: each edge sits under a fold with Edit and Remove.
+  // changed or taken off. Each seat's row carries its Edit and Remove.
   it("takes a stakeholder off the deal from the committee card", async () => {
     const deleted: string[] = [];
     stubFetch(["read", "create", "update", "delete"], [], deleted);
     const user = userEvent.setup();
     draw(coverage());
-    await user.click(
-      await screen.findByText(translate("en", "deal.committee.change")),
-    );
     expect(
       await screen.findByRole("button", {
         name: translate("en", "rel.editStakeholder"),
@@ -392,9 +435,6 @@ describe("the deal's committee card", () => {
     stubFetch(["read", "create", "update"], [], deleted);
     const user = userEvent.setup();
     draw(coverage());
-    await user.click(
-      await screen.findByText(translate("en", "deal.committee.change")),
-    );
     await user.click(await screen.findByTestId("remove-relationship"));
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
@@ -413,25 +453,85 @@ describe("the deal's committee card", () => {
       ...EDGE,
       can_archive: false,
     });
-    const user = userEvent.setup();
     draw(coverage());
-    await user.click(
-      await screen.findByText(translate("en", "deal.committee.change")),
-    );
     await screen.findByRole("button", {
       name: translate("en", "rel.editStakeholder"),
     });
     expect(screen.queryByTestId("remove-relationship")).toBeNull();
   });
 
-  // A reader who may not write the deal is offered no fold.
+  // A reader who may not write the deal is offered no verb on a seat.
   it("offers no change for a reader who cannot write the deal", async () => {
     stubFetch(["read", "create", "update", "delete"]);
     draw(coverage(), { canWrite: false });
     await screen.findByText("Mai Trần");
+    expect(screen.queryByTestId("remove-relationship")).toBeNull();
     expect(
-      screen.queryByText(translate("en", "deal.committee.change")),
+      screen.queryByRole("button", {
+        name: translate("en", "rel.editStakeholder"),
+      }),
     ).toBeNull();
+  });
+
+  it("marks a contact Margince seated, and only that one", async () => {
+    stubFetch(["read"], [], [], { ...EDGE, source: "deal_seats" });
+    draw(coverage());
+    const mark = await screen.findByText(
+      translate("en", "deal.committee.added"),
+    );
+    expect(mark.closest("li")).toHaveTextContent("Mai Trần");
+    expect(
+      screen.getAllByText(translate("en", "deal.committee.added")),
+    ).toHaveLength(1);
+  });
+
+  // A colleague Margince seated can be taken off here; the jobs a colleague gave
+  // stay for the deal's team panel.
+  it("says why a seated contact was added when the keyboard reaches its row", async () => {
+    stubFetch(["read"], [], [], { ...EDGE, source: "deal_seats" });
+    draw(coverage());
+    const mark = await screen.findByText(
+      translate("en", "deal.committee.added"),
+    );
+    const row = mark.closest("button");
+    if (!row) {
+      throw new Error("the seated contact's row is no button");
+    }
+    row.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      translate("en", "deal.committee.added"),
+    );
+  });
+
+  it("takes a colleague Margince added off the deal", async () => {
+    const deleted: string[] = [];
+    stubFetch(
+      ["read"],
+      [
+        {
+          ...held("u-2", "Josh Ziethen", "On the deal"),
+          source: "deal_seats",
+        },
+        held("u-3", "Ana Lima", "Legal"),
+      ],
+      deleted,
+    );
+    const user = userEvent.setup();
+    draw(coverage());
+    await screen.findByText("Josh Ziethen");
+    expect(
+      screen.queryByRole("button", {
+        name: translate("en", "deal.committee.takeOff", { name: "Ana Lima" }),
+      }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("en", "deal.committee.takeOff", {
+          name: "Josh Ziethen",
+        }),
+      }),
+    );
+    await vi.waitFor(() => expect(deleted).toEqual(["/v1/assignments/a-u-2"]));
   });
 
   it("names who talks to which seat, and the seat nobody has reached", async () => {
