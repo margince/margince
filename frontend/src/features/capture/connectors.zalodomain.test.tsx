@@ -186,11 +186,7 @@ describe("Zalo's verification file", () => {
     const field = screen.getByRole("textbox", {
       name: en["addChannel.zalo.verifierLabel"],
     });
-    expect(
-      screen.queryByText(en["addChannel.zalo.verifierReplaces"], {
-        exact: false,
-      }),
-    ).toBeNull();
+    expect(screen.queryByText(/Margince serves one file\./)).toBeNull();
     await user.type(field, `zalo_verifier${CODE}.html`);
     await user.click(
       screen.getByRole("button", { name: en["addChannel.zalo.verifierSave"] }),

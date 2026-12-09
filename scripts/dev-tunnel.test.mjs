@@ -455,3 +455,26 @@ test("a state file that cannot be read counts as no stack", (t) => {
   assert.equal(apiPort(join(dir, "gone")), null);
   assert.equal(apiPort(dir), null);
 });
+
+test("a stop that came before openTunnel looked writes nothing and restarts nothing", async (t) => {
+  const root = fakeRoot(t, "GEMINI_API_KEY=k\n");
+  let restarted = false;
+
+  await assert.rejects(
+    openTunnel({
+      root,
+      stateFile: join(root, "env"),
+      cloudflared: fakeCloudflared(root, printsAnAddress),
+      restart: async () => {
+        restarted = true;
+      },
+      signal: AbortSignal.abort(),
+    }),
+    /stopped before the tunnel was ready/,
+  );
+  assert.equal(restarted, false);
+  assert.equal(
+    readFileSync(join(root, ".env.local"), "utf8"),
+    "GEMINI_API_KEY=k\n",
+  );
+});

@@ -226,13 +226,12 @@ export async function openTunnel({
     }
     await stopped;
   };
-  const aborted = new Promise((_, fail) =>
-    signal?.addEventListener(
-      "abort",
-      () => fail(new Error("stopped before the tunnel was ready")),
-      { once: true },
-    ),
-  );
+  // A stop that came while the proxy started has already fired its event.
+  const aborted = new Promise((_, fail) => {
+    const stop = () => fail(new Error("stopped before the tunnel was ready"));
+    if (signal?.aborted) stop();
+    else signal?.addEventListener("abort", stop, { once: true });
+  });
   aborted.catch(() => {});
   try {
     const address = await Promise.race([waitForAddress(tunnel, 60), aborted]);
