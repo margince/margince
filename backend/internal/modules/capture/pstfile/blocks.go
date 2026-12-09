@@ -5,6 +5,7 @@ package pstfile
 
 import (
 	"fmt"
+	"hash/crc32"
 	"math"
 )
 
@@ -40,6 +41,11 @@ func (r *Reader) readBlock(bid uint64) ([]byte, error) {
 		return nil, damaged("block", fmt.Sprintf("trailer of block %#x does not match its index entry", bid))
 	}
 	data := raw[:cb]
+	// The CRC covers the stored bytes, so a flipped byte that keeps the size
+	// and id is caught before it can be taken for an intact attachment.
+	if le32(tr[4:]) != blockCRC(data) {
+		return nil, damaged("block", fmt.Sprintf("block %#x fails its checksum", bid))
+	}
 	if r.hdr.crypt == cryptPermut && bid&bidInternal == 0 {
 		for i, c := range data {
 			data[i] = permuteDecode[c]
@@ -216,3 +222,7 @@ func (n *node) sub(nid uint32) (*node, bool, error) {
 	}
 	return nil, false, nil
 }
+
+// blockCRC is the format's checksum: the usual CRC-32 table, started from zero
+// and not inverted at the end, unlike the library's own wrapper.
+func blockCRC(p []byte) uint32 { return ^crc32.Update(math.MaxUint32, crc32.IEEETable, p) }

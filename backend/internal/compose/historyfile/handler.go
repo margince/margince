@@ -66,7 +66,8 @@ func (h Handler) ready(w http.ResponseWriter, r *http.Request, op string, provid
 
 // UploadConnectorHistoryFile stores an uploaded data file and previews it.
 func (h Handler) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.UploadConnectorHistoryFileParams) {
-	userID, seat, ok := h.ready(w, r, "UploadConnectorHistoryFile", provider, capture.MailboxNamed(string(provider), params.ConnectionId))
+	mailbox := capture.MailboxNamed(string(provider), params.ConnectionId)
+	userID, _, ok := h.ready(w, r, "UploadConnectorHistoryFile", provider, mailbox)
 	if !ok {
 		return
 	}
@@ -83,6 +84,13 @@ func (h Handler) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Reque
 		httperr.Write(w, r, httperr.MultipartRefusal(err, Ceiling))
 		return
 	}
+	// A body past the spill threshold lands in temporary files that closing the
+	// part does not remove, and nothing else removes them on this route.
+	defer func() {
+		if err := r.MultipartForm.RemoveAll(); err != nil {
+			h.Log.WarnContext(ctx, "removing the upload's temporary files", "err", err)
+		}
+	}()
 	file, header, err := r.FormFile("file")
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("file", "missing", "Attach the Outlook data file as `file`."))
@@ -93,6 +101,13 @@ func (h Handler) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Reque
 			h.Log.WarnContext(ctx, "closing the uploaded data file", "err", err)
 		}
 	}()
+	// The upload took time, and a run may have started on the member's file
+	// meanwhile. Ask again now, so replacing it cannot pull the file from under one.
+	seat, err := h.Registry.SeatForFileImport(ctx, mailbox, userID)
+	if err != nil {
+		h.Fail(w, r, err)
+		return
+	}
 	out, err := Store(ctx, h.Blob, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)))
 	if err != nil {
 		WriteError(w, r, h.Log, err)

@@ -146,7 +146,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 // done without err must never page a run that has already ended.
 func (r *Registry) recordPageFault(ctx context.Context, backfillID ids.UUID, cause error) (done, completed bool, retryAfter time.Duration, err error) {
 	class := classifySyncError(cause)
-	if !retriesPage(class) {
+	if !retriesPage(class) || errors.Is(cause, connector.ErrSourceRefused) {
 		return true, false, 0, errors.Join(cause, r.failBackfill(ctx, backfillID, cause))
 	}
 	failures, live, countErr := r.countBackfillFailure(ctx, backfillID, class, cause)

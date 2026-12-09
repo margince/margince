@@ -25284,14 +25284,18 @@ paths:
         time; a new upload replaces the last. The owner name inside the file is never read, because
         the mail belongs to the connected mailbox.
 
-        Only an Outlook data file in the Unicode format is read. Each refusal stores nothing:
+        The upload reads the file's header and folder index and counts the rows of each folder. It
+        does not read every message, so damage inside one message or attachment passes the upload
+        and can stop the import later. Only an Outlook data file in the Unicode format is read.
+        Each refusal stores nothing:
         `413` when the file is larger than 2,147,483,648 bytes; `422` with `pst_not_a_pst` for a
         file that is not a data file, `pst_ansi` for the older ANSI format, `pst_encrypted` for a
-        password protected or encrypted file, `pst_damaged` for a file that cannot be read to the
-        end, and `pst_too_many_items` when it holds more folders, messages or nesting than one
+        password protected or encrypted file, `pst_damaged` for a file whose header or folder index
+        cannot be read, and `pst_too_many_items` when it holds more folders, messages or nesting than one
         import reads. Each detail says what to do next. `422` with `connector_unsupported` means
-        the provider is not Outlook. `409 backfill_running` means a history import is live, because
-        the stored file it reads must not be replaced.
+        the provider is not Outlook. `409 backfill_running` means a history import is live on the
+        mailbox, or a file import on any mailbox of the member, because the stored file it reads
+        must not be replaced.
       requestBody:
         required: true
         content:
@@ -25331,7 +25335,10 @@ paths:
         `cancelConnectorBackfill`: a status with `file_name` set belongs to a file import and has no
         `window`. Every message goes through the same capture path as any history import, so
         exclusions, the internal-only gate, deduplication by message id, contact matching and audit
-        apply unchanged, and a message already imported through the provider is a no-op.
+        apply unchanged, and a message already imported through the provider is a no-op. The one
+        exception is a folder exclusion. A file has folder paths and no Outlook folder ids, so an
+        exclusion written with an id cannot match a folder of the file. Leave such a folder
+        unticked instead.
 
         Starting again with the same file and folders continues a run that ended on an error
         instead of reading the file again. `422` with `folder_unknown` names a `folder_ids` entry

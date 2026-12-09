@@ -44,7 +44,7 @@ export function HistoryFileImport({
   onStarted: () => void;
 }>) {
   const t = useT();
-  const { upload, start, progress } = useHistoryFile(mailbox);
+  const { upload, start, progress } = useHistoryFile(mailbox, onStarted);
   const preview = upload.data;
   return (
     <Panel actions={<Button onClick={onBack}>{t("backfill.pstBack")}</Button>}>
@@ -56,10 +56,7 @@ export function HistoryFileImport({
             starting={start.isPending}
             startError={start.isError ? refusalText(start.error, t) : null}
             onStart={(folderIds) =>
-              start.mutate(
-                { fileRef: preview.file_ref, folderIds },
-                { onSuccess: onStarted },
-              )
+              start.mutate({ fileRef: preview.file_ref, folderIds })
             }
           />
         ) : (
@@ -157,9 +154,14 @@ export function FilePreview({
         choices={preview.folders.map((folder) => ({
           value: folder.id,
           label: `${folder.path} (${count(folder.messages)})`,
+          // A start refuses a folder with no messages, so it cannot be ticked.
+          disabled: folder.messages === 0,
         }))}
         value={ticked}
-        onChange={setTicked}
+        onChange={(next) => {
+          faults.edited("folders");
+          setTicked(next);
+        }}
         disabled={starting}
       />
       <p className="t-caption">

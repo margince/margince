@@ -5,6 +5,7 @@ package pstfile
 
 import (
 	"encoding/binary"
+	"fmt"
 	"math"
 	"strings"
 	"time"
@@ -123,14 +124,25 @@ const maxShortText = 64 << 10
 
 func (p *pc) str(id uint16, cpid int) string { return p.text(id, cpid, maxShortText) }
 
-// text decodes a string property whose UTF-8 form is at most limit bytes. The raw
-// read is capped at half of that because Latin-1 can double in size.
+// text decodes a string property whose UTF-8 form is at most limit bytes. The
+// raw read allows what that form can come from: UTF-16 spends two bytes on an
+// ASCII character, an 8-bit encoding never fewer than it yields. The decoded
+// size is checked after, so only a body that really exceeds the limit fails.
 func (p *pc) text(id uint16, cpid int, limit int64) string {
-	b, typ, ok := p.raw(id, limit/2)
+	rawLimit := limit
+	if pr, found := p.props[id]; found && pr.typ == ptUnicode {
+		rawLimit = limit * 2
+	}
+	b, typ, ok := p.raw(id, rawLimit)
 	if !ok {
 		return ""
 	}
-	return decodeText(typ, b, cpid)
+	out := decodeText(typ, b, cpid)
+	if int64(len(out)) > limit {
+		p.err = fmt.Errorf("%w: text is over %d bytes", ErrTooLarge, limit)
+		return ""
+	}
+	return out
 }
 
 func (p *pc) u32(id uint16) (uint32, bool) {

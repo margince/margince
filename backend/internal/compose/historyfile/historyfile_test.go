@@ -138,9 +138,9 @@ func isTrue(t *testing.T, ok bool, msg ...any) {
 	}
 }
 
-func errIs(t *testing.T, err, target error, msg ...any) {
+func errIs(t *testing.T, err, target error) {
 	t.Helper()
 	if !errors.Is(err, target) {
-		t.Errorf("want error %v, got %v %v", target, err, msg)
+		t.Errorf("want error %v, got %v", target, err)
 	}
 }

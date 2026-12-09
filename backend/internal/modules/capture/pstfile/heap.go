@@ -3,7 +3,10 @@
 
 package pstfile
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 const (
 	heapSig       = 0xEC
@@ -80,6 +83,16 @@ func (h *heap) item(hid uint32) ([]byte, error) {
 	return p[start:end], nil
 }
 
+// bthLayout reports whether a BTH header describes the record sizes and depth the caller reads.
+func bthLayout(hdr []byte, wantKey, wantEnt int) bool {
+	return len(hdr) >= 8 && hdr[0] == sigBTH && int(hdr[1]) == wantKey && int(hdr[2]) == wantEnt && hdr[3] <= maxBTHLevels
+}
+
+// cutOff reports whether bytes other than padding follow the last whole record.
+func cutOff(recs []byte, size int) bool {
+	return slices.ContainsFunc(recs[len(recs)-len(recs)%size:], func(b byte) bool { return b != 0 })
+}
+
 // bthWalk visits every leaf record of a B-tree-on-heap. Keys and records have
 // fixed sizes, checked against what the caller expects, so a wrong header
 // cannot make the caller misread records.
@@ -88,7 +101,7 @@ func (h *heap) bthWalk(hid uint32, wantKey, wantEnt, maxRecords int, fn func(key
 	if err != nil {
 		return err
 	}
-	if len(hdr) < 8 || hdr[0] != sigBTH || int(hdr[1]) != wantKey || int(hdr[2]) != wantEnt || hdr[3] > maxBTHLevels {
+	if !bthLayout(hdr, wantKey, wantEnt) {
 		return damaged("BTH", "header does not describe the expected record layout")
 	}
 	count := 0
@@ -104,6 +117,12 @@ func (h *heap) bthWalk(hid uint32, wantKey, wantEnt, maxRecords int, fn func(key
 		size := wantKey + wantEnt
 		if level > 0 {
 			size = wantKey + 4
+		}
+		// Allocations are padded to 8 bytes with zeros. Anything else after the
+		// last whole record is a cut-off record, which would otherwise be dropped
+		// silently and make the table look shorter than it is.
+		if cutOff(recs, size) {
+			return damaged("BTH", "an allocation ends with a partial record")
 		}
 		for off := 0; off+size <= len(recs); off += size {
 			rec := recs[off : off+size]

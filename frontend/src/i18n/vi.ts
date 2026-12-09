@@ -13338,7 +13338,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.pstError.tooMany":
     "Tệp này có nhiều thư mục hoặc email hơn mức một đợt nhập đọc được. Hãy xuất một phần hộp thư và nhập từng phần.",
   "backfill.pstError.tooLarge":
-    "Tệp này lớn hơn 2 GB. Hãy xuất một phần hộp thư và nhập từng phần.",
+    "Tệp này lớn hơn mức bản cài đặt này chấp nhận. Hãy xuất một phần hộp thư và nhập từng phần.",
   "backfill.pstError.unsupported":
     "Chỉ hộp thư Outlook mới nhập được tệp dữ liệu.",
   "backfill.pstError.running":

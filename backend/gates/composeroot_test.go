@@ -236,7 +236,8 @@ const (
 	// handover, which both add wiring here, first meet.
 	// Raised by 13 for the frozen forecast deal's withheld money and the account
 	// coverage population, which both read the deal field masks.
-	composeRootProductionLines = 234_460
+	// Raised by 20 for the history file import's wiring: its handler seam and generated stubs.
+	composeRootProductionLines = 234_480
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

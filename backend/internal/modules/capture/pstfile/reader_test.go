@@ -452,3 +452,19 @@ func TestWalkFromSeeksIntoTheFolder(t *testing.T) {
 		t.Errorf("unknown folder must be refused")
 	}
 }
+
+// A flipped attachment byte keeps the block's size and id, so only the stored
+// checksum can tell it from an intact attachment.
+func TestACorruptedBlockFailsItsChecksum(t *testing.T) {
+	bad := buildPST(fixtureTree(), wopts{})
+	// The attachment spans several blocks, so the first one is found by its head.
+	at := bytes.Index(bad, pdfData[:1000])
+	if at < 0 {
+		t.Fatal("the attachment bytes are not in the fixture file")
+	}
+	bad[at+500] ^= 0xff
+	err := openFile(t, bad, Limits{}).Walk(context.Background(), nil, func(Message) error { return nil })
+	if !errors.Is(err, ErrDamaged) {
+		t.Errorf("corrupted attachment: err = %v, want ErrDamaged", err)
+	}
+}

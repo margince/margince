@@ -87,6 +87,7 @@ func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userI
 		if err != nil {
 			return err
 		}
+		run.FileName = fileNameOf(source)
 		if err := enqueue(ctx, tx, run.ID); err != nil {
 			return fmt.Errorf("capture: scheduling the file import: %w", err)
 		}
@@ -149,6 +150,18 @@ func (r *Registry) insertFileRunTx(ctx context.Context, tx pgx.Tx, connID ids.UU
 	return run, err
 }
 
+// fileNameOf reads the display name a file run's source carries, which a later
+// status read returns from the same place.
+func fileNameOf(source json.RawMessage) *string {
+	var s struct {
+		Name string `json:"name"`
+	}
+	if json.Unmarshal(source, &s) != nil || s.Name == "" {
+		return nil
+	}
+	return &s.Name
+}
+
 // FileSeat is what a member needs to store a file for their import: the
 // workspace its key lives under.
 type FileSeat struct{ Workspace ids.UUID }
@@ -156,7 +169,9 @@ type FileSeat struct{ Workspace ids.UUID }
 // SeatForFileImport answers whether the member may import a file into the
 // mailbox now, before anything is stored. It asks what a start asks, so a
 // refusal comes ahead of a long upload. It refuses while a run is live,
-// because that run may be reading the file an upload would replace.
+// because that run may be reading the file an upload would replace. The file is
+// the member's, not the mailbox's, so a file run on any of their mailboxes
+// refuses it too.
 func (r *Registry) SeatForFileImport(ctx context.Context, mailbox Mailbox, userID ids.UserID) (FileSeat, error) {
 	if err := r.requireCapturingMember(ctx, userID); err != nil {
 		return FileSeat{}, err
@@ -168,8 +183,10 @@ func (r *Registry) SeatForFileImport(ctx context.Context, mailbox Mailbox, userI
 			return err
 		}
 		var live bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM capture_backfill
-			WHERE connection_id = $1 AND status IN ('queued','running'))`, connID).Scan(&live); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM capture_backfill b
+			JOIN capture_connection c ON c.id = b.connection_id
+			WHERE b.status IN ('queued','running')
+			  AND (b.connection_id = $1 OR (c.user_id = $2 AND b.source IS NOT NULL)))`, connID, userID).Scan(&live); err != nil {
 			return err
 		}
 		if live {

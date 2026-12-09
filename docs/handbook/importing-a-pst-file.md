@@ -6,14 +6,14 @@ An Outlook data file (`.pst`) holds a whole mailbox as one file, such as an arch
 
 ### How do I import an Outlook data file?
 To import one, upload the file to a connected Outlook mailbox, check the folders, and start the import.
-1. Open **Settings → Connections**, open the account's menu and choose **Import a PST file**.
+1. Open **Settings → Connections**, open the account's menu and choose **Import older email**, then **Import a PST file**.
 2. Choose the `.pst` file. Margince lists the folders in the file and how many emails each one holds.
-3. Untick the folders you do not want, then press **Start import**.
+3. Untick the folders you do not want, then press **Start the import**.
 The **Past email** row shows how far the import is. **Stop** keeps what was imported so far.
 Also called: `.pst` import, import an Outlook archive, import an Outlook export.
 
 ### Which folders are read?
-Every folder with email is ticked, except **Deleted Items** and **Junk Email**. You can tick those too. A folder with no email is not ticked. The import reads only the folders you leave ticked.
+Every folder with email is ticked, except **Deleted Items** and **Junk Email**, which are left out by their English names. You can tick those too. A folder with no email cannot be ticked. The import reads only the folders you leave ticked.
 
 ### Whose email is it?
 The email belongs to the mailbox you connected. The owner named in the file is not used.
@@ -30,6 +30,6 @@ Margince says why, and nothing is stored. Each message says what to do.
 - **Too large.** A file may be up to 2 GB.
 
 ### What if the import stops?
-If it stops on an error, start it again with the same file and folders. It goes on from where it stopped. Only one import runs for a mailbox at a time. A new upload replaces the last one, so wait until a running import ends.
+If it stops on an error, upload the file again and start a new import. Email that was already imported is not stored twice, so only the rest is added. Only one import runs for a mailbox at a time. A new upload replaces the last one, so wait until a running import ends.
 
 An Outlook data file imports only into a connected Outlook mailbox. Contacts, calendar and tasks in the file are not imported.

@@ -107,6 +107,7 @@ func (w *pstWriter) addBlock(data []byte, internal bool) uint64 {
 	}
 	tr := blk[len(blk)-trailerSize:]
 	copy(tr, u16(len(data)))
+	copy(tr[4:], u32(blockCRC(blk[:len(data)])))
 	copy(tr[8:], u64(bid))
 	w.buf = append(w.buf, blk...)
 	w.bbt = append(w.bbt, concat(u64(bid), u64(uint64(ib)), u16(len(data)), u16(2), u32(0)))

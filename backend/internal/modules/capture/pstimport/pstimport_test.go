@@ -202,6 +202,19 @@ func TestMailOlderThanTheReachLimitIsSkippedNotStored(t *testing.T) {
 	}
 }
 
+func TestUndatedMailIsSkippedWhenAReachLimitApplies(t *testing.T) {
+	r, plan := file(1)
+	r.mail[1][0].ReceivedAt = time.Time{}
+	limited := mb
+	limited.After = time.Unix(1_600_000_000, 0)
+	res, err := pstimport.Page(t.Context(), r, plan, limited, "", &fakeSink{})
+	noErr(t, err)
+	eq(t, 1, res.Skipped)
+	open, err := pstimport.Page(t.Context(), r, plan, mb, "", &fakeSink{})
+	noErr(t, err)
+	eq(t, 0, open.Skipped)
+}
+
 func noErr(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {

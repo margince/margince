@@ -66,14 +66,15 @@ func (p pstReader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn f
 }
 
 // translatePST puts the file reader's refusals under the import's own, which
-// are what a refusal is mapped from.
+// are what a refusal is mapped from. Each also says the source is refused, so
+// a run never retries a page of a file that cannot be read.
 func translatePST(err error) error {
 	for from, to := range map[error]error{
 		pstfile.ErrNotPST: pstimport.ErrNotPST, pstfile.ErrANSI: pstimport.ErrANSI, pstfile.ErrEncrypted: pstimport.ErrEncrypted,
 		pstfile.ErrDamaged: pstimport.ErrDamaged, pstfile.ErrTooLarge: pstimport.ErrTooLarge,
 	} {
 		if errors.Is(err, from) {
-			return fmt.Errorf("%w: %w", to, err)
+			return fmt.Errorf("%w: %w: %w", connector.ErrSourceRefused, to, err)
 		}
 	}
 	return err
@@ -92,6 +93,10 @@ type cachedFile struct {
 	ready  chan struct{}
 	users  int
 	stale  bool
+	// use is held while a page reads: the file reader keeps a page cache and
+	// must not be used by two readers at once, and runs of one member on
+	// two mailboxes share this entry.
+	use sync.Mutex
 }
 
 // fileCache holds the files being read. ponytail: one local copy per file per
@@ -116,6 +121,19 @@ func newFileCache(limit int) *fileCache {
 // acquire returns the key's local copy. The download runs outside the lock, so
 // a long copy of one file never holds up a page of another.
 func (c *fileCache) acquire(ctx context.Context, blobs blobstore.Store, key string) (*cachedFile, func(), error) {
+	for {
+		e, release, waited, err := c.acquireOnce(ctx, blobs, key)
+		// A page that only waited on someone else's copy must not take over the
+		// failure of a copy that other page's own cancellation broke. It tries
+		// again, and the failed entry is already gone, so it makes the copy.
+		if err != nil && waited && ctx.Err() == nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+			continue
+		}
+		return e, release, err
+	}
+}
+
+func (c *fileCache) acquireOnce(ctx context.Context, blobs blobstore.Store, key string) (*cachedFile, func(), bool, error) {
 	c.mu.Lock()
 	e, found := c.entries[key]
 	if !found {
@@ -128,19 +146,32 @@ func (c *fileCache) acquire(ctx context.Context, blobs blobstore.Store, key stri
 	release := func() { c.release(key, e) }
 	if !found {
 		e.fill(ctx, blobs, key, c.open)
+		if e.err != nil {
+			c.forget(key, e)
+		}
 	} else {
 		select {
 		case <-e.ready:
 		case <-ctx.Done():
 			release()
-			return nil, nil, ctx.Err()
+			return nil, nil, true, ctx.Err()
 		}
 	}
 	if e.err != nil {
 		release()
-		return nil, nil, e.err
+		return nil, nil, found, e.err
 	}
-	return e, release, nil
+	return e, release, found, nil
+}
+
+// forget takes a failed copy out of the cache at once, so the next page for
+// the key starts afresh instead of waiting on, and inheriting, the failure.
+func (c *fileCache) forget(key string, e *cachedFile) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.entries[key] == e {
+		delete(c.entries, key)
+	}
 }
 
 func (e *cachedFile) fill(ctx context.Context, blobs blobstore.Store, key string, open func(io.ReaderAt, int64) (pstReader, error)) {
@@ -237,6 +268,8 @@ func NewPager(blobs blobstore.Store) capture.FilePager {
 			return connector.BackfillPageResult{}, err
 		}
 		defer release()
+		file.use.Lock()
+		defer file.use.Unlock()
 		all, err := file.reader.Folders()
 		if err != nil {
 			return connector.BackfillPageResult{}, err

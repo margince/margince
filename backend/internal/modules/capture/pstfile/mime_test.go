@@ -49,3 +49,27 @@ func TestHeaderBlockFallsBackToSynthesis(t *testing.T) {
 		})
 	}
 }
+
+func TestMessagesWithoutAnIDGetIDsFromTheirWholeContent(t *testing.T) {
+	a := &parts{subject: "s", plain: "same", html: "<p>A</p>"}
+	b := &parts{subject: "s", plain: "same", html: "<p>B</p>"}
+	if a.ensureMessageID() == b.ensureMessageID() {
+		t.Error("two messages that differ only in their HTML must not share an id")
+	}
+	c := &parts{subject: "s", plain: "same", html: "<p>A</p>"}
+	if a.ensureMessageID() != c.ensureMessageID() {
+		t.Error("the same content must give the same id")
+	}
+	// Moving a boundary between two fields must change the hash.
+	if (&parts{subject: "ab", plain: "c"}).ensureMessageID() == (&parts{subject: "a", plain: "bc"}).ensureMessageID() {
+		t.Error("field boundaries must be part of the hash")
+	}
+}
+
+func TestLongFoldedHeaderIsJoinedOnce(t *testing.T) {
+	raw := "From: a@example.test\r\nReceived: x" + strings.Repeat("\r\n y", 20000) + "\r\n\r\n"
+	got, ok := soundHeaders(raw)
+	if !ok || len(got) != 2 || strings.Count(got[1].text, "\r\n") != 20000 {
+		t.Fatalf("folded header lost lines: ok=%v headers=%d", ok, len(got))
+	}
+}

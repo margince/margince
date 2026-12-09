@@ -13608,7 +13608,7 @@ export const en = {
   "backfill.pstError.tooMany":
     "This file holds more folders or emails than one import reads. Export part of the mailbox and import it in pieces.",
   "backfill.pstError.tooLarge":
-    "This file is larger than 2 GB. Export part of the mailbox and import it in pieces.",
+    "This file is larger than this installation accepts. Export part of the mailbox and import it in pieces.",
   "backfill.pstError.unsupported":
     "Only an Outlook mailbox can import a data file.",
   "backfill.pstError.running":

@@ -26,6 +26,7 @@ const PREVIEW: Preview = {
   folders: [
     { id: "11", path: "Inbox", messages: 20, selected: true },
     { id: "12", path: "Deleted Items", messages: 10, selected: false },
+    { id: "13", path: "Drafts", messages: 0, selected: false },
   ],
 };
 
@@ -174,6 +175,82 @@ describe("importing an Outlook data file", () => {
     await user.click(start);
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(onStarted).not.toHaveBeenCalled();
+  });
+
+  it("does not let a folder without messages be ticked", async () => {
+    const user = userEvent.setup();
+    render(
+      <HistoryFileImport
+        mailbox={mailbox}
+        onBack={() => undefined}
+        onStarted={() => undefined}
+      />,
+    );
+    await pickFile(user);
+    FakeUpload.last.answer(200, PREVIEW);
+    const drafts = await screen.findByRole("checkbox", { name: /Drafts/ });
+    expect((drafts as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("drops the folder refusal once the ticks change", async () => {
+    const user = userEvent.setup();
+    render(
+      <HistoryFileImport
+        mailbox={mailbox}
+        onBack={() => undefined}
+        onStarted={() => undefined}
+      />,
+    );
+    await pickFile(user);
+    FakeUpload.last.answer(200, PREVIEW);
+    const inbox = await screen.findByRole("checkbox", { name: /Inbox/ });
+    await user.click(inbox);
+    await user.click(
+      screen.getByRole("button", { name: en["backfill.pstStartCta"] }),
+    );
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    await user.click(inbox);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("still finishes a start that was accepted after the dialog was left", async () => {
+    let accept: (response: Response) => void = () => undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (request: Request) => {
+        calls.push(request);
+        if (new URL(request.url).pathname.endsWith("/backfill/file/start")) {
+          return new Promise<Response>((resolve) => {
+            accept = resolve;
+          });
+        }
+        return jsonResponse({ state: "none" });
+      }),
+    );
+    const user = userEvent.setup();
+    const onStarted = vi.fn();
+    render(
+      <HistoryFileImport
+        mailbox={mailbox}
+        onBack={() => undefined}
+        onStarted={onStarted}
+      />,
+    );
+    await pickFile(user);
+    FakeUpload.last.answer(200, PREVIEW);
+    await user.click(
+      await screen.findByRole("button", { name: en["backfill.pstStartCta"] }),
+    );
+    await waitFor(() =>
+      expect(
+        calls.some((r) =>
+          new URL(r.url).pathname.endsWith("/backfill/file/start"),
+        ),
+      ).toBe(true),
+    );
+    cleanup();
+    accept(jsonResponse({ state: "queued", file_name: "archive.pst" }, 202));
+    await waitFor(() => expect(onStarted).toHaveBeenCalled());
   });
 
   it.each([

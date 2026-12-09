@@ -13714,7 +13714,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "backfill.pstError.tooMany":
     "Die Datei enthält mehr Ordner oder E-Mails, als ein Import liest. Exportiere einen Teil des Postfachs und importiere ihn in Teilen.",
   "backfill.pstError.tooLarge":
-    "Die Datei ist größer als 2 GB. Exportiere einen Teil des Postfachs und importiere ihn in Teilen.",
+    "Die Datei ist größer, als diese Installation annimmt. Exportiere einen Teil des Postfachs und importiere ihn in Teilen.",
   "backfill.pstError.unsupported":
     "Nur ein Outlook-Postfach kann eine Datendatei importieren.",
   "backfill.pstError.running":

@@ -13,6 +13,7 @@ import (
 	"mime/quotedprintable"
 	"net/mail"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -60,6 +61,14 @@ type rawHeader struct{ name, text string }
 // caller synthesizes headers instead of passing damage through.
 func soundHeaders(raw string) ([]rawHeader, bool) {
 	var out []rawHeader
+	// The folded lines of the current field are joined once when it ends, so a
+	// field with many continuations is not copied again for each of them.
+	var field []string
+	flush := func() {
+		if len(field) > 0 {
+			out[len(out)-1].text = strings.Join(field, "\r\n")
+		}
+	}
 	for line := range strings.SplitSeq(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
 		if line == "" {
 			if len(out) > 0 {
@@ -71,15 +80,18 @@ func soundHeaders(raw string) ([]rawHeader, bool) {
 			if len(out) == 0 {
 				return nil, false
 			}
-			out[len(out)-1].text += "\r\n" + line
+			field = append(field, line)
 			continue
 		}
 		i := strings.IndexByte(line, ':')
 		if i <= 0 || strings.ContainsAny(line[:i], " \t\x00") {
 			return nil, false
 		}
-		out = append(out, rawHeader{line[:i], line})
+		flush()
+		out = append(out, rawHeader{line[:i], ""})
+		field = append(field[:0], line)
 	}
+	flush()
 	for _, h := range out {
 		if n := strings.ToLower(h.name); n == "from" || n == "message-id" {
 			return out, true
@@ -124,14 +136,24 @@ func (m *parts) recipientList(kind int) string {
 }
 
 // ensureMessageID returns the stored id, or a stable one derived from the
-// content so that importing the same file twice deduplicates.
+// whole content so that importing the same file twice deduplicates while two
+// different messages never share an id. Each field is length-prefixed so a
+// boundary cannot move between fields and still hash the same.
 func (m *parts) ensureMessageID() string {
 	id := strings.Trim(strings.TrimSpace(oneLine(m.messageID)), "<>")
 	if id != "" {
 		return "<" + id + ">"
 	}
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%s|%s|%s|%s|%d", m.subject, m.from.email, m.date.Format(time.RFC3339), m.plain[:min(len(m.plain), 2048)], len(m.html))))
-	return "<pst-" + hex.EncodeToString(sum[:16]) + "@pst-import.invalid>"
+	h := sha256.New()
+	field := func(s string) { h.Write([]byte(strconv.Itoa(len(s)) + ":" + s + ";")) }
+	for _, s := range []string{m.subject, m.from.email, m.date.Format(time.RFC3339), m.recipientList(1), m.recipientList(2), m.plain, m.html} {
+		field(s)
+	}
+	for _, a := range m.atts {
+		field(a.name)
+		field(string(a.data))
+	}
+	return "<pst-" + hex.EncodeToString(h.Sum(nil)[:16]) + "@pst-import.invalid>"
 }
 
 func (m *parts) headerBlock() []string {

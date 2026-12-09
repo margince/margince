@@ -304,14 +304,14 @@ func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
 		}
 		if method, _ := ap.u32(propAttachMethod); method != attachByValue {
 			a.note = fmt.Sprintf(attachNote, a.name+", not a file attachment")
-		} else if limit := min((bud.left-8192)*3/4, r.lim.MemoryBudget); limit <= 0 {
+		} else if limit := min(maxAttachmentBytes(bud.left-8192), r.lim.MemoryBudget); limit <= 0 {
 			a.note = fmt.Sprintf(attachNote, a.name+", message size limit")
 		} else {
 			a.data, _ = ap.bytes(propAttachData, limit)
 			if errors.Is(ap.err, ErrTooLarge) {
 				ap.err, a.note = nil, fmt.Sprintf(attachNote, a.name+", too large")
 			}
-			if err := bud.take(int64(len(a.data))*4/3 + 512); err != nil {
+			if err := bud.take(mimeSize(int64(len(a.data)))); err != nil {
 				return err
 			}
 		}
@@ -325,6 +325,17 @@ func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
 		return nil
 	})
 }
+
+// mimeSize is what an attachment of n bytes costs once it is base64 encoded,
+// wrapped at 76 characters with CRLF, and given its part headers.
+func mimeSize(n int64) int64 {
+	enc := (n + 2) / 3 * 4
+	return enc + (enc/76+1)*2 + 512
+}
+
+// maxAttachmentBytes is the largest attachment whose encoded form fits in
+// room: 57 raw bytes become one 76-character line plus CRLF.
+func maxAttachmentBytes(room int64) int64 { return (room - 520) / 78 * 57 }
 
 func attachName(p *pc, bud *budget, cpid int) string {
 	for _, id := range []uint16{propAttachLong, propAttachShort, propDisplayName} {
