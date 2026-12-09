@@ -7,10 +7,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
+	"slices"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/require"
 
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -72,18 +72,18 @@ func TestAPageStopsAtItsSizeAndTheNextOneResumesFromTheToken(t *testing.T) {
 	r, plan := file(pstimport.PageSize + 5)
 	sink := &fakeSink{}
 	first, err := pstimport.Page(t.Context(), r, plan, mb, "", sink)
-	require.NoError(t, err)
-	require.Equal(t, pstimport.PageSize, first.Scanned)
-	require.Equal(t, "0.100", first.NextToken)
+	noErr(t, err)
+	eq(t, pstimport.PageSize, first.Scanned)
+	eq(t, "0.100", first.NextToken)
 
 	second, err := pstimport.Page(t.Context(), r, plan, mb, first.NextToken, sink)
-	require.NoError(t, err)
-	require.Equal(t, 6, second.Scanned, "the rest of the inbox and the sent folder")
-	require.Empty(t, second.NextToken)
-	require.Len(t, sink.keys, pstimport.PageSize+6)
+	noErr(t, err)
+	eq(t, 6, second.Scanned, "the rest of the inbox and the sent folder")
+	eq(t, "", second.NextToken)
+	eq(t, pstimport.PageSize+6, len(sink.keys))
 	seen := map[string]bool{}
 	for _, k := range sink.keys {
-		require.False(t, seen[k], "no message is sent twice across pages")
+		isTrue(t, !seen[k], "no message is sent twice across pages")
 		seen[k] = true
 	}
 }
@@ -91,45 +91,45 @@ func TestAPageStopsAtItsSizeAndTheNextOneResumesFromTheToken(t *testing.T) {
 func TestAFolderEndingExactlyOnAPageBoundaryMovesTheTokenOn(t *testing.T) {
 	r, plan := file(pstimport.PageSize)
 	res, err := pstimport.Page(t.Context(), r, plan, mb, "", &fakeSink{})
-	require.NoError(t, err)
-	require.Equal(t, "1.0", res.NextToken)
+	noErr(t, err)
+	eq(t, "1.0", res.NextToken)
 }
 
 func TestAMessageTheSinkRefusesIsASkipAndAWriteFaultNamesTheMessage(t *testing.T) {
 	r, plan := file(2)
 	sink := &fakeSink{fail: map[string]error{"in0@customer.example": connector.ErrSkip}}
 	res, err := pstimport.Page(t.Context(), r, plan, mb, "", sink)
-	require.NoError(t, err)
-	require.Equal(t, 1, res.Skipped)
-	require.Equal(t, 2, res.Captured)
+	noErr(t, err)
+	eq(t, 1, res.Skipped)
+	eq(t, 2, res.Captured)
 
 	sink = &fakeSink{fail: map[string]error{"in1@customer.example": errors.New("database down")}}
 	_, err = pstimport.Page(t.Context(), r, plan, mb, "", sink)
 	fault, ok := errors.AsType[*connector.MessageFaultError](err)
-	require.True(t, ok)
-	require.Equal(t, "0.2", fault.ID)
+	isTrue(t, ok)
+	eq(t, "0.2", fault.ID)
 
 	skipped := connector.WithBackfillSkip(t.Context(), "0.2")
 	res, err = pstimport.Page(skipped, r, plan, mb, "", sink)
-	require.NoError(t, err)
-	require.Equal(t, 1, res.Failed, "a message that failed its strikes is walked past")
+	noErr(t, err)
+	eq(t, 1, res.Failed, "a message that failed its strikes is walked past")
 }
 
 func TestAnUnreadableMessageIsASkipNotAFault(t *testing.T) {
 	r, plan := file(1)
 	r.mail[1][0].MIME = nil
 	res, err := pstimport.Page(t.Context(), r, plan, mb, "", &fakeSink{})
-	require.NoError(t, err)
-	require.Equal(t, 1, res.Skipped)
+	noErr(t, err)
+	eq(t, 1, res.Skipped)
 }
 
 func TestAForeignTokenFailsTheRun(t *testing.T) {
 	r, plan := file(1)
 	_, err := pstimport.Page(t.Context(), r, plan, mb, "garbage", &fakeSink{})
-	require.ErrorIs(t, err, pstimport.ErrBadToken)
+	errIs(t, err, pstimport.ErrBadToken)
 	for _, bad := range []string{"1", "a.b", "-1.0", "1.-2"} {
 		_, err := pstimport.ParseToken(bad)
-		require.ErrorIs(t, err, pstimport.ErrBadToken, bad)
+		errIs(t, err, pstimport.ErrBadToken, bad)
 	}
 }
 
@@ -142,13 +142,13 @@ func TestTheDefaultSelectionLeavesOutDiscardedMailAndEmptyFolders(t *testing.T) 
 		{ID: 5, Path: "Top/Archive/2019", Messages: 4},
 	}
 	plan := pstimport.Plan(all, nil)
-	require.Equal(t, []uint64{5, 1}, []uint64{plan[0].ID, plan[1].ID}, "ordered by path")
-	require.Len(t, plan, 2)
-	require.Equal(t, 7, pstimport.Total(plan))
+	eq(t, []uint64{5, 1}, []uint64{plan[0].ID, plan[1].ID}, "ordered by path")
+	eq(t, 2, len(plan))
+	eq(t, 7, pstimport.Total(plan))
 
 	chosen := pstimport.Plan(all, []uint64{2})
-	require.Len(t, chosen, 1, "a chosen folder is read even where the default would not")
-	require.Equal(t, []uint64{99, 4}, pstimport.Unknown(all, []uint64{99, 4, 1}))
+	eq(t, 1, len(chosen), "a chosen folder is read even where the default would not")
+	eq(t, []uint64{99, 4}, pstimport.Unknown(all, []uint64{99, 4, 1}))
 }
 
 // seekingReader counts the messages it hands out, so a test can see what a
@@ -178,11 +178,13 @@ func TestAResumedPageOfASeekingReaderReadsOnlyItsOwnMessages(t *testing.T) {
 	sink := &fakeSink{}
 	token := "0.200"
 	res, err := pstimport.Page(t.Context(), r, plan, mb, token, sink)
-	require.NoError(t, err)
-	require.Equal(t, pstimport.PageSize, res.Scanned)
-	require.Equal(t, "0.300", res.NextToken)
-	require.LessOrEqual(t, r.delivered, pstimport.PageSize+1, "the 200 messages before the token are not read again")
-	require.Equal(t, "in200@customer.example", sink.keys[0])
+	noErr(t, err)
+	eq(t, pstimport.PageSize, res.Scanned)
+	eq(t, "0.300", res.NextToken)
+	if r.delivered > pstimport.PageSize+1 {
+		t.Errorf("%s: delivered %d", "the 200 messages before the token are not read again", r.delivered)
+	}
+	eq(t, "in200@customer.example", sink.keys[0])
 }
 
 func TestMailOlderThanTheReachLimitIsSkippedNotStored(t *testing.T) {
@@ -192,8 +194,38 @@ func TestMailOlderThanTheReachLimitIsSkippedNotStored(t *testing.T) {
 	limited.After = time.Unix(1_600_000_000, 0)
 	sink := &fakeSink{}
 	res, err := pstimport.Page(t.Context(), r, plan, limited, "", sink)
-	require.NoError(t, err)
-	require.Equal(t, 1, res.Skipped)
-	require.Equal(t, 2, res.Captured)
-	require.NotContains(t, sink.keys, "in0@customer.example")
+	noErr(t, err)
+	eq(t, 1, res.Skipped)
+	eq(t, 2, res.Captured)
+	if slices.Contains(sink.keys, "in0@customer.example") {
+		t.Error("a skipped message was stored")
+	}
+}
+
+func noErr(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func eq[T any](t *testing.T, want, got T, msg ...any) {
+	t.Helper()
+	if !reflect.DeepEqual(want, got) {
+		t.Errorf("want %v, got %v %v", want, got, msg)
+	}
+}
+
+func isTrue(t *testing.T, ok bool, msg ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatalf("expected true %v", msg)
+	}
+}
+
+func errIs(t *testing.T, err, target error, msg ...any) {
+	t.Helper()
+	if !errors.Is(err, target) {
+		t.Errorf("want error %v, got %v %v", target, err, msg)
+	}
 }

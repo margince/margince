@@ -9,9 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"testing"
-
-	"github.com/stretchr/testify/require"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -29,31 +28,31 @@ func historyHandlers(t *testing.T) (blobstore.Store, string, string) {
 	t.Helper()
 	blob := blobstore.NewMemory()
 	meta, err := json.Marshal(historyIndex)
-	require.NoError(t, err)
+	noErr(t, err)
 	ref := ids.NewV7().String()
 	prefix := "ws/history-file/user/"
-	require.NoError(t, blob.Put(t.Context(), prefix+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"))
+	noErr(t, blob.Put(t.Context(), prefix+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"))
 	return blob, prefix, ref
 }
 
 func TestAStartReadsTheStoredIndexAndSelectsTheDefaultFolders(t *testing.T) {
 	blob, prefix, ref := historyHandlers(t)
 	source, estimate, err := Source(t.Context(), blob, prefix, crmcontracts.StartHistoryFileRequest{FileRef: ref})
-	require.NoError(t, err)
-	require.Equal(t, 3, estimate.Messages, "Deleted Items and the empty folder are not read by default")
+	noErr(t, err)
+	eq(t, 3, estimate.Messages, "Deleted Items and the empty folder are not read by default")
 	var got pstimport.Source
-	require.NoError(t, json.Unmarshal(source, &got))
-	require.Equal(t, prefix+ref+".pst", got.File)
-	require.Equal(t, []uint64{1}, got.Folders)
-	require.Equal(t, "archive.pst", got.Name)
+	noErr(t, json.Unmarshal(source, &got))
+	eq(t, prefix+ref+".pst", got.File)
+	eq(t, []uint64{1}, got.Folders)
+	eq(t, "archive.pst", got.Name)
 }
 
 func TestAStartMayPickAFolderTheDefaultLeavesOut(t *testing.T) {
 	blob, prefix, ref := historyHandlers(t)
 	chosen := []string{"2"}
 	_, estimate, err := Source(t.Context(), blob, prefix, crmcontracts.StartHistoryFileRequest{FileRef: ref, FolderIds: &chosen})
-	require.NoError(t, err)
-	require.Equal(t, 9, estimate.Messages)
+	noErr(t, err)
+	eq(t, 9, estimate.Messages)
 }
 
 func TestAStartRefusesWhatTheStoredFileDoesNotHold(t *testing.T) {
@@ -67,17 +66,17 @@ func TestAStartRefusesWhatTheStoredFileDoesNotHold(t *testing.T) {
 	} {
 		_, _, err := Source(t.Context(), blob, prefix, req)
 		detailed, ok := errors.AsType[*httperr.DetailedError](err)
-		require.True(t, ok, name)
-		require.Equal(t, http.StatusUnprocessableEntity, detailed.Status, name)
+		isTrue(t, ok, name)
+		eq(t, http.StatusUnprocessableEntity, detailed.Status, name)
 	}
 }
 
 func TestTheUploadPreviewMarksWhatADefaultImportReads(t *testing.T) {
 	out := preview("ref", historyIndex, nil)
-	require.Equal(t, 12, out.TotalMessages)
-	require.Equal(t, 3, out.SelectedMessages)
-	require.Equal(t, []bool{true, false, false}, []bool{out.Folders[0].Selected, out.Folders[1].Selected, out.Folders[2].Selected})
-	require.Equal(t, "2", out.Folders[1].Id)
+	eq(t, 12, out.TotalMessages)
+	eq(t, 3, out.SelectedMessages)
+	eq(t, []bool{true, false, false}, []bool{out.Folders[0].Selected, out.Folders[1].Selected, out.Folders[2].Selected})
+	eq(t, "2", out.Folders[1].Id)
 }
 
 func TestAFileThatIsNotADataFileIsRefusedAndNothingIsStored(t *testing.T) {
@@ -87,19 +86,19 @@ func TestAFileThatIsNotADataFileIsRefusedAndNothingIsStored(t *testing.T) {
 	body := bytes.Repeat([]byte("not an outlook file "), 100)
 	_, err := Store(t.Context(), blob, user, seat, bytes.NewReader(body), int64(len(body)), "a.pst")
 	refusal, ok := errors.AsType[*httperr.DetailedError](Problem(err))
-	require.True(t, ok, "got %v", err)
-	require.Equal(t, "pst_not_a_pst", refusal.Code)
+	isTrue(t, ok, "got", err)
+	eq(t, "pst_not_a_pst", refusal.Code)
 	n, err := blob.DeletePrefix(t.Context(), Prefix(seat.Workspace, user))
-	require.NoError(t, err)
-	require.Zero(t, n, "a refused file leaves nothing in the store")
+	noErr(t, err)
+	eq(t, 0, n, "a refused file leaves nothing in the store")
 }
 
 func TestAFileOverTheCapIsRefusedWith413BeforeItIsRead(t *testing.T) {
 	blob, _, _ := historyHandlers(t)
 	_, err := Store(t.Context(), blob, ids.UserID{}, capture.FileSeat{}, bytes.NewReader(nil), pstimport.MaxFileBytes+1, "big.pst")
 	detailed, ok := errors.AsType[*httperr.DetailedError](err)
-	require.True(t, ok)
-	require.Equal(t, http.StatusRequestEntityTooLarge, detailed.Status)
+	isTrue(t, ok)
+	eq(t, http.StatusRequestEntityTooLarge, detailed.Status)
 }
 
 func TestEveryRefusalSaysWhatToDo(t *testing.T) {
@@ -108,10 +107,40 @@ func TestEveryRefusalSaysWhatToDo(t *testing.T) {
 		pstimport.ErrDamaged: "pst_damaged", pstimport.ErrTooLarge: "pst_too_many_items",
 	} {
 		got, ok := errors.AsType[*httperr.DetailedError](Problem(fmt.Errorf("opening: %w", err)))
-		require.True(t, ok)
-		require.Equal(t, code, got.Code)
-		require.Equal(t, http.StatusUnprocessableEntity, got.Status)
-		require.NotEmpty(t, got.Detail)
+		isTrue(t, ok)
+		eq(t, code, got.Code)
+		eq(t, http.StatusUnprocessableEntity, got.Status)
+		isTrue(t, got.Detail != "", "detail is empty")
 	}
-	require.Nil(t, Problem(errors.New("disk full")))
+	if Problem(errors.New("disk full")) != nil {
+		t.Error("an unknown error must not become a problem")
+	}
+}
+
+func noErr(t *testing.T, err error, msg ...any) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("unexpected error: %v %v", err, msg)
+	}
+}
+
+func eq[T any](t *testing.T, want, got T, msg ...any) {
+	t.Helper()
+	if !reflect.DeepEqual(want, got) {
+		t.Errorf("want %v, got %v %v", want, got, msg)
+	}
+}
+
+func isTrue(t *testing.T, ok bool, msg ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatalf("expected true %v", msg)
+	}
+}
+
+func errIs(t *testing.T, err, target error, msg ...any) {
+	t.Helper()
+	if !errors.Is(err, target) {
+		t.Errorf("want error %v, got %v %v", target, err, msg)
+	}
 }

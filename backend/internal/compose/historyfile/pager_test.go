@@ -12,8 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 )
 
@@ -48,11 +46,11 @@ func TestPagesOfOneFileShareOneDownloadAndAnotherFileIsNotHeldUp(t *testing.T) {
 	for range 3 {
 		wg.Go(func() {
 			_, release, err := cache.acquire(t.Context(), blobs, "same")
-			require.NoError(t, err)
+			noErr(t, err)
 			got <- release
 		})
 	}
-	require.Eventually(t, func() bool { return blobs.gets.Load() == 1 }, time.Second, time.Millisecond)
+	eventually(t, func() bool { return blobs.gets.Load() == 1 })
 
 	// While "same" downloads, the cache lock is free: a different key reaches its own download.
 	other := make(chan struct{})
@@ -63,12 +61,12 @@ func TestPagesOfOneFileShareOneDownloadAndAnotherFileIsNotHeldUp(t *testing.T) {
 		}
 		close(other)
 	}()
-	require.Eventually(t, func() bool { return blobs.gets.Load() == 2 }, time.Second, time.Millisecond)
+	eventually(t, func() bool { return blobs.gets.Load() == 2 })
 
 	close(blobs.release)
 	wg.Wait()
 	<-other
-	require.EqualValues(t, 2, blobs.gets.Load(), "three pages of one file made one download")
+	eq(t, int32(2), blobs.gets.Load(), "three pages of one file made one download")
 	for range 3 {
 		(<-got)()
 	}
@@ -80,16 +78,31 @@ func TestAFailedDownloadIsNotCachedAndAWaitingPageStopsWithItsContext(t *testing
 	ctx, cancel := context.WithCancel(t.Context())
 	first := make(chan error, 1)
 	go func() { _, _, err := cache.acquire(ctx, blobs, "k"); first <- err }()
-	require.Eventually(t, func() bool { return blobs.gets.Load() == 1 }, time.Second, time.Millisecond)
+	eventually(t, func() bool { return blobs.gets.Load() == 1 })
 
 	waiterCtx, stop := context.WithTimeout(t.Context(), 20*time.Millisecond)
 	defer stop()
 	_, _, err := cache.acquire(waiterCtx, blobs, "k")
-	require.ErrorIs(t, err, context.DeadlineExceeded)
+	errIs(t, err, context.DeadlineExceeded)
 
 	cancel()
-	require.Error(t, <-first)
+	if <-first == nil {
+		t.Error("the first page must fail once cancelled")
+	}
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
-	require.Empty(t, cache.entries, "a failed copy leaves nothing for the next page to trust")
+	if len(cache.entries) != 0 {
+		t.Errorf("%s: %v", "a failed copy leaves nothing for the next page to trust", cache.entries)
+	}
+}
+
+func eventually(t *testing.T, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatal("condition not met in time")
+		}
+		time.Sleep(time.Millisecond)
+	}
 }
