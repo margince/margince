@@ -176,7 +176,7 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
       empty: !project.description,
     },
   ];
-  const people: DetailRow[] = [
+  const team: DetailRow[] = [
     {
       key: "owner",
       term: t("project.owner"),
@@ -201,12 +201,12 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
             rows: facts,
           },
           {
-            key: "people",
-            tier: "people",
-            label: t("record.details.people"),
-            edit: edits.people,
-            rows: people,
-            empty: t("record.people.empty"),
+            key: "team",
+            tier: "team",
+            label: t("record.details.team"),
+            edit: edits.team,
+            rows: team,
+            empty: t("record.team.empty"),
           },
           {
             key: "more",
@@ -287,17 +287,17 @@ function useSectionEdits(project: Project) {
       "description",
     ],
   });
-  const people = useSectionEdit(edit, {
-    label: t("record.details.people"),
+  const team = useSectionEdit(edit, {
+    label: t("record.details.team"),
     keys: ["owner_id"],
   });
   return {
     facts: facts.edit,
-    people: people.edit,
+    team: team.edit,
     element: (
       <>
         {facts.element}
-        {people.element}
+        {team.element}
       </>
     ),
   };

@@ -20,9 +20,11 @@ import {
 } from "../../testing/story-utils";
 import { DealAside } from "./dealaside";
 
+const TEAM_SECTION = en["record.details.team"];
+
 // Each details section of the deal offers one Edit, which opens only the
 // fields that section shows and saves them through the deal's one write. The
-// sections are About, People, and More details, which starts folded.
+// sections are About, the team, and More details, which starts folded.
 
 type Deal = components["schemas"]["Deal"];
 
@@ -135,7 +137,7 @@ function labels(dialog: HTMLElement): string[] {
 
 it("offers one Edit per section to a reader who may change the deal", async () => {
   mount(["read", "update"]);
-  for (const section of ["About", "People", "More details"]) {
+  for (const section of ["About", TEAM_SECTION, "More details"]) {
     expect(
       await screen.findByRole("button", { name: `Edit ${section}` }),
     ).toHaveTextContent(en["record.edit"]);
@@ -159,22 +161,22 @@ it("opens About with the money and forecast fields it shows", async () => {
 });
 
 // About holds seven fields, so it opens as a drawer; the others stay small.
-it("keeps People and More details within a small dialog's fields", async () => {
+it("keeps the team and More details within a small dialog's fields", async () => {
   const user = userEvent.setup();
   mount(["read", "update"]);
-  for (const section of ["People", "More details"]) {
+  for (const section of [TEAM_SECTION, "More details"]) {
     const dialog = await openSection(user, section);
     expect(labels(dialog).length).toBeLessThanOrEqual(FORM_DIALOG_MAX_FIELDS);
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   }
 });
 
-it("opens People with the owner and More details with the source, ARR and tags", async () => {
+it("opens the team with the owner and More details with the source, ARR and tags", async () => {
   const user = userEvent.setup();
   mount(["read", "update"]);
-  const people = await openSection(user, "People");
-  expect(labels(people)).toEqual([en["list.owner"]]);
-  await user.click(within(people).getByRole("button", { name: "Cancel" }));
+  const team = await openSection(user, TEAM_SECTION);
+  expect(labels(team)).toEqual([en["list.owner"]]);
+  await user.click(within(team).getByRole("button", { name: "Cancel" }));
   const more = await openSection(user, "More details");
   expect(labels(more)).toEqual([
     en["deal.acquisitionSource"],
@@ -392,7 +394,9 @@ it("says the owner left and opens Ownership from the note's action", async () =>
   await user.click(
     screen.getByRole("button", { name: en["deal.owner.choose"] }),
   );
-  expect(await screen.findByRole("dialog", { name: "People" })).toBeTruthy();
+  expect(
+    await screen.findByRole("dialog", { name: TEAM_SECTION }),
+  ).toBeTruthy();
 });
 
 it("gives a reader who may not edit the sentence and no action", async () => {
@@ -417,12 +421,12 @@ it("says nothing for an owner who is still here or a deal with no owner", async 
     undefined,
     here,
   );
-  await screen.findByRole("region", { name: "People" });
+  await screen.findByRole("region", { name: TEAM_SECTION });
   await screen.findByText("Ada Here");
   expect(screen.queryByText(/This needs a new owner/)).toBeNull();
   cleanup();
   mount(["read", "update"], deal, "en", undefined, gone);
-  await screen.findByRole("region", { name: "People" });
+  await screen.findByRole("region", { name: TEAM_SECTION });
   expect(screen.queryByText(/This needs a new owner/)).toBeNull();
 });
 
@@ -434,7 +438,7 @@ it("shows no note on an archived deal, which cannot be handed over", async () =>
     undefined,
     gone,
   );
-  await screen.findByRole("region", { name: "People" });
+  await screen.findByRole("region", { name: TEAM_SECTION });
   await screen.findByText(/Shay Left/);
   expect(screen.queryByText(/This needs a new owner/)).toBeNull();
 });
@@ -451,7 +455,7 @@ it("drops the note once the deal is saved with a new owner", async () => {
   await user.click(
     await screen.findByRole("button", { name: en["deal.owner.choose"] }),
   );
-  const dialog = await screen.findByRole("dialog", { name: "People" });
+  const dialog = await screen.findByRole("dialog", { name: TEAM_SECTION });
   await user.click(within(dialog).getByRole("combobox"));
   await user.click(await screen.findByRole("option", { name: /Ada Here/ }));
   await user.click(within(dialog).getByRole("button", { name: "Save" }));

@@ -304,10 +304,10 @@ function LeadDetailsBody({
       empty: t("record.reach.empty"),
     },
     {
-      key: "people",
-      tier: "people",
-      label: t("record.details.people"),
-      edit: edits.people,
+      key: "team",
+      tier: "team",
+      label: t("record.details.team"),
+      edit: edits.team,
       rows: [
         {
           key: "owner",
@@ -390,8 +390,8 @@ function useSectionEdits(
     label: t("record.reach.label"),
     keys: [...ADDABLE_REACH, "linkedin_url"],
   });
-  const people = useSectionEdit(edit, {
-    label: t("record.details.people"),
+  const team = useSectionEdit(edit, {
+    label: t("record.details.team"),
     keys: ["owner"],
     flows: owner.flow && { owner: owner.flow },
     readOnly: locks,
@@ -404,13 +404,13 @@ function useSectionEdits(
   return {
     about: about.edit,
     reach: reach.edit,
-    people: people.edit,
+    team: team.edit,
     more: moreEdit.edit,
     element: (
       <>
         {about.element}
         {reach.element}
-        {people.element}
+        {team.element}
         {moreEdit.element}
         {pickers.element}
         {owner.element}

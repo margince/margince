@@ -11,7 +11,7 @@ import {
 } from "../../testing/story-utils";
 import { ControllerParticularsCard } from "./controllerparticulars";
 
-// Who the controller is and how a person objects, as every notice names them.
+// Who the controller is and how a data subject objects, as every notice names them.
 
 const STORED = {
   legal_name: "Example Trading GmbH",

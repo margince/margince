@@ -33,10 +33,10 @@ export type DetailRow = Readonly<{
 
 /**
  * Where a section stands, top to bottom: the key facts, the ways to reach the
- * record, then the people of ours on it. The system and reference data come
+ * record, then our team on it. The system and reference data come
  * last, folded behind More details.
  */
-export type DetailTier = "facts" | "reach" | "people" | "more";
+export type DetailTier = "facts" | "reach" | "team" | "more";
 
 /** A missing way to reach the record, offered to an editor as "+ Add phone". */
 export type DetailQuickAdd = Readonly<{
@@ -72,7 +72,7 @@ type Tiers = Readonly<Record<DetailTier, readonly DetailSection[]>>;
  * The details under a record's head, one panel per section, in four tiers that
  * every kind keeps in one order. A row with no value is not drawn, and a
  * section with nothing left to show draws nothing unless it names its `empty`
- * line. Past six key facts the rest join More details. On a phone, people,
+ * line. Past six key facts the rest join More details. On a phone, the team,
  * lists and More details fold into one Details panel. `lists` holds the chips
  * of the lists the record is on; pass it only when there is one.
  */
@@ -90,14 +90,14 @@ export function RecordDetails({
     ? [
         {
           key: "lists",
-          tier: "people",
+          tier: "team",
           label: t("lists.record.title"),
           children: lists,
         },
       ]
     : [];
-  const people = [...tiers.people, ...listed];
-  const rest = [...people, ...tiers.more];
+  const team = [...tiers.team, ...listed];
+  const rest = [...team, ...tiers.more];
   return (
     <div className="recorddetails">
       {[...tiers.facts, ...tiers.reach].map((section) => (
@@ -107,7 +107,7 @@ export function RecordDetails({
         <FoldPanel label={t("record.details.title")} sections={rest} />
       ) : (
         <>
-          {people.map((section) => (
+          {team.map((section) => (
             <DetailPanel key={section.key} section={section} />
           ))}
           <MoreDetails sections={tiers.more} />
@@ -153,7 +153,7 @@ function tiersOf(sections: readonly DetailSection[]): Tiers {
   return {
     facts,
     reach: of("reach"),
-    people: of("people"),
+    team: of("team"),
     more: [...overflow, ...of("more")],
   };
 }

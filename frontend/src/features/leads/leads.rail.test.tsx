@@ -122,7 +122,11 @@ async function pickOwner(
   user: ReturnType<typeof userEvent.setup>,
   name: string,
 ) {
-  await user.click(await screen.findByRole("button", { name: "Edit People" }));
+  await user.click(
+    await screen.findByRole("button", {
+      name: `Edit ${englishCopy["record.details.team"]}`,
+    }),
+  );
   await user.click(await screen.findByRole("option", { name }));
 }
 

@@ -24,6 +24,8 @@ import { CompanyActionBadges } from "./companyheader";
 import { CompanyMarks } from "./companymarks";
 import { CompanyRail } from "./companyrail";
 
+const TEAM_SECTION = en["record.details.team"];
+
 // Who wrote the record and the record's own verbs are pinned in
 // companyheaderfacts.test.tsx and companyheaderactions.test.tsx: the two
 // pieces that moved out of this file when the header was split for the
@@ -153,12 +155,12 @@ function renderInApp(
   );
 }
 
-// The owner's dialog, opened from the details' People Edit.
+// The owner's dialog, opened from the details' team Edit.
 async function openOwner(user: UserEvent) {
   return openChoiceDialog(
     user,
     "Owner",
-    await screen.findByRole("button", { name: "Edit People" }),
+    await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
   );
 }
 
@@ -168,12 +170,12 @@ async function openOwnerChoices(user: UserEvent) {
   await user.click(chooser);
 }
 
-// The details column, where the People section names and changes the owner.
+// The details column, where the team section names and changes the owner.
 function renderOwnership(company: Company = COMPANY) {
   renderInApp(<CompanyRail company={company} loading={false} />);
 }
 
-const ownership = () => screen.getByRole("region", { name: "People" });
+const ownership = () => screen.getByRole("region", { name: TEAM_SECTION });
 
 // Who owns the record, off the roster read. The owner has three states.
 // Reading the owner through the generic record reference would paint the id
@@ -195,7 +197,7 @@ describe("who owns this record", () => {
     // "no longer in the user list" is a claim about a read that came back. Said
     // over one still running, it reports an owner as departed on the evidence
     // of nothing having arrived yet.
-    await screen.findByRole("button", { name: "Edit People" });
+    await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` });
     expect(ownership()).toHaveTextContent("Loading…");
     expect(
       screen.queryByText("Current owner (no longer in the user list)"),
@@ -348,10 +350,12 @@ describe("claiming an unowned account", () => {
     renderOwnership(UNOWNED);
 
     await screen.findByRole("region", { name: en["record.details.about"] });
-    expect(screen.getByRole("region", { name: "People" })).toHaveTextContent(
-      en["record.people.empty"],
-    );
-    expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
+    expect(
+      screen.getByRole("region", { name: TEAM_SECTION }),
+    ).toHaveTextContent(en["record.team.empty"]);
+    expect(
+      screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+    ).toBeNull();
   });
 });
 
@@ -705,7 +709,9 @@ it("names an owner for readers who cannot edit the company", async () => {
   stub([{ id: "u-owner", display_name: "Mira Voss" }]);
   renderOwnership({ ...COMPANY, writable: false });
   expect(await screen.findByText("Mira Voss")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+  ).toBeNull();
 });
 // The stage is edited in the side rail and shown there; the head has no
 // second control for it.

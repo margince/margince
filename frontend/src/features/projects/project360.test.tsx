@@ -477,7 +477,9 @@ describe("ProjectScreen", () => {
 
     expect(await screen.findByText(NOT_YOURS)).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: /^Edit (About|People)$/ }),
+      screen.queryByRole("button", {
+        name: new RegExp(`^Edit (About|${en["record.details.team"]})$`),
+      }),
     ).toBeNull();
   });
 

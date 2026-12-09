@@ -51,7 +51,7 @@ export function avatarKindOf(recordType: string): AvatarKind {
 /** A chip's outline, each drawn by avatar.css. */
 export type AvatarShape = "circle" | "square" | "plus" | "hexagon";
 
-// The one map from kind to outline. A person is round, a lead being a person
+// The one map from kind to outline. A human is round, a lead being a human
 // not yet a contact; a company, partners included, is a square.
 const SHAPE_OF_KIND: Readonly<Record<AvatarKind, AvatarShape>> = {
   human: "circle",

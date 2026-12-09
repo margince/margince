@@ -16,7 +16,7 @@ import type { Project } from "./projects.form";
 beforeEach(() => pretendReaderZone(UTC_ZONE));
 
 // The project's details column and the head's lines: the key facts, the
-// people, More details, and the account and day line under the name.
+// team, More details, and the account and day line under the name.
 
 // The owner and the company each resolve through their own read. Every route
 // answers the same empty page.
@@ -84,7 +84,7 @@ describe("the details tiers", () => {
     details({ started_at: "2026-03-01" });
     for (const key of [
       "record.details.about",
-      "record.details.people",
+      "record.details.team",
       "project.started",
       "project.owner",
     ] as const) {

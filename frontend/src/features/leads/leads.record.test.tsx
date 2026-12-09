@@ -34,6 +34,8 @@ import {
   stubFetchWithMe,
 } from "./leads.testkit";
 
+const TEAM_SECTION = englishCopy["record.details.team"];
+
 beforeEach(() => {
   globalThis.localStorage.setItem("margince.workspaceSlug", "acme");
 });
@@ -560,7 +562,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     // one of its options (ADR-0108).
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit People" }),
+      await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     );
     await user.click(await screen.findByRole("option", { name: "Me" }));
 
@@ -593,7 +595,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />, client);
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit People" }),
+      await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     );
     const option = await screen.findByRole("option", { name: "Dana Fischer" });
 
@@ -637,7 +639,9 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
       }),
     );
 
-    await user.click(screen.getByRole("button", { name: "Edit People" }));
+    await user.click(
+      screen.getByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+    );
     const option = await screen.findByRole("option", { name: "Dana Fischer" });
     expect(option).toHaveAttribute("aria-disabled", "true");
     await user.click(option);
@@ -665,7 +669,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />);
 
     expect(
-      await screen.findByRole("button", { name: "Edit People" }),
+      await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     ).toBeEnabled();
     expect(screen.getByText("Unassigned")).toBeInTheDocument();
   });
@@ -701,7 +705,9 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />);
 
     expect(await screen.findByText("Unassigned")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+    ).toBeNull();
     // The page's view-only sentence says why, in the seat's words: a role
     // change would not lift it.
     const reason = translate("en", "settings.seatRefused");
@@ -736,7 +742,9 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />);
 
     expect(await screen.findByText("Unassigned")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+    ).toBeNull();
     const reason = translate("en", "record.roleReadsOnly");
     expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
   });
@@ -761,7 +769,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     const owner = await detailValue(englishCopy["lead.ownerLabel"]);
     await waitFor(() => expect(owner).toHaveTextContent("Me"));
     await user.click(
-      await screen.findByRole("button", { name: "Edit People" }),
+      await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     );
     const own = await screen.findByRole("option", { name: "Me" });
     expect(own).toHaveAttribute("aria-selected", "true");

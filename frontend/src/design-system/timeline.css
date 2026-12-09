@@ -30,7 +30,7 @@
 }
 
 /* Five type roles, and nothing in a row takes a sixth: two sizes, two inks
-   and the accent for links, one weight step for a title and a person's name. */
+   and the accent for links, one weight step for a title and a sender's name. */
 /* Title: what happened. */
 .timeline
   :is(
@@ -72,7 +72,7 @@
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
-/* Name: the person who wrote a message, and the day over its rows. */
+/* Name: who wrote a message, and the day over its rows. */
 .timeline :is(.tl-msg-who, .tl-day-label) {
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);

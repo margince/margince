@@ -18,18 +18,20 @@ import {
   view,
 } from "./companyrail.testkit";
 
+const TEAM_SECTION = en["record.details.team"];
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-// The owner is its own flow: People's Edit opens the owner's dialog directly.
+// The owner is its own flow: the team's Edit opens the owner's dialog directly.
 async function changeOwner(name: string) {
   const user = userEvent.setup();
   const { dialog, chooser } = await openChoiceDialog(
     user,
     "Owner",
-    await screen.findByRole("button", { name: "Edit People" }),
+    await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
   );
   await pickOption(user, chooser, name);
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -39,7 +41,7 @@ describe("the details' Edit links", () => {
   it("offer each section's Edit to a reader who may change it, and no pencil on a row", async () => {
     stub();
     renderRail();
-    for (const section of ["About", "Reach", "People", "More details"]) {
+    for (const section of ["About", "Reach", TEAM_SECTION, "More details"]) {
       expect(
         await screen.findByRole("button", { name: `Edit ${section}` }),
       ).toHaveTextContent(/^Edit$/);

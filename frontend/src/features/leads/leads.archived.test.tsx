@@ -18,6 +18,8 @@ import {
   stubFetchWithMe,
 } from "./leads.testkit";
 
+const TEAM_SECTION = en["record.details.team"];
+
 const DISQUALIFY_REASON = {
   id: "r-2",
   label: "Bad timing",
@@ -233,7 +235,9 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     expect(screen.queryByRole("button", { name: "Qualify" })).toBeNull();
     // The owner reads as text with no edit, the page's one reason beside it.
     expect(screen.getByText("Unassigned").closest("button")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+    ).toBeNull();
   });
 
   it("shows an 'overridden' badge when the score is human-overridden", async () => {
@@ -515,7 +519,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
 
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit People" }),
+      await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     );
     await user.click(
       await screen.findByRole("option", { name: "Dana Fischer" }),

@@ -420,7 +420,7 @@ export function AutomaticFlag({ entry }: Readonly<{ entry: TimelineEntry }>) {
   return label ? <span className="tl-head-part">{t(label)}</span> : null;
 }
 
-// SourceWords is where a row came from, in the meta line's words. A person's
+// SourceWords is where a row came from, in the meta line's words. A human's
 // own entry is the default and says nothing; a model's or a relay's keeps its tag.
 export function SourceWords({
   provenance,

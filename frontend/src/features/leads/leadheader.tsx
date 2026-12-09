@@ -132,7 +132,7 @@ function useOwnerRefused(lead: Lead): boolean {
   return Boolean(lead.archived_at) || !mayAssign || held;
 }
 
-/** The owner handover as a flow of the People section, with the claim of an unowned lead. */
+/** The owner handover as a flow of the team section, with the claim of an unowned lead. */
 export function useLeadOwnerFlow(
   lead: Lead,
   writer: LeadWriter,

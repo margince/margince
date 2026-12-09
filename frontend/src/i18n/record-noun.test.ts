@@ -184,7 +184,7 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // A human being on the committee, or who owns or sets something, not the record type.
     "contact.card.committee_one",
     "contact.card.committee_other",
-    "record.details.people",
+    "record.details.team",
   ],
   de: [
     "webForms.field.notifyOwnerHint",
@@ -363,7 +363,7 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "filters.pickOwner",
     "contact.card.committee_one",
     "contact.card.committee_other",
-    "record.details.people",
+    "record.details.team",
     // The person who runs the server restores the backup.
     "health.setup.recovery.todo",
     // The data subject who asked for the erasure: the privacy term itself.
@@ -381,7 +381,7 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // "Người phụ trách" is the person responsible for a record, and "mọi
     // người" is everyone: both are human beings.
     "approvalPreferences.explain",
-    "record.people.empty",
+    "record.team.empty",
     "reporting.owner",
     "contact.attachRefused",
     "record.attachRefused",
@@ -925,7 +925,7 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "ownerPick.change",
     // A human being on the committee, or who owns or sets something, not the record type.
     "co.overview.noEconomicBuyer",
-    "record.details.people",
+    "record.details.team",
     "deal.committee.missing.champion",
     "deal.committee.foot",
     "contact.card.noEconomicBuyer",

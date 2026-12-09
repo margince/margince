@@ -121,7 +121,7 @@ describe("an open deal's status line", () => {
       "Close date passed 5 days ago",
       "value",
     ],
-    [{ kind: "coverage_gap" }, "No engaged champion", "people"],
+    [{ kind: "coverage_gap" }, "No engaged champion", "committee"],
     [{ kind: "overdue_task", count: 2 }, "2 tasks overdue", undefined],
     [{ kind: "meeting_booked", days: 3 }, "Meeting in 3 days", "meeting"],
     [{ kind: "no_next_step" }, "Nothing agreed yet", "meeting"],
@@ -250,7 +250,7 @@ describe("an open deal's signals", () => {
       "value",
       "stage",
       "meeting",
-      "people",
+      "committee",
     ]);
     expect(signals[1]).toMatchObject({
       value: "Proposal",
@@ -265,7 +265,7 @@ describe("an open deal's signals", () => {
     expect(signals.find((signal) => signal.key === "meeting")?.value).toBe(
       t("deal.focus.noMeeting"),
     );
-    expect(signals.some((signal) => signal.key === "people")).toBe(false);
+    expect(signals.some((signal) => signal.key === "committee")).toBe(false);
   });
 
   it("drops the value tile of a deal with no amount, chance or close", () => {

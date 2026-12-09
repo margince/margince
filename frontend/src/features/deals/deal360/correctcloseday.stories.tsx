@@ -14,7 +14,7 @@ import {
 import { CorrectCloseDayAction } from "./correctcloseday";
 
 // Change close date as a row of a closed deal's menu: the day it closed,
-// corrected by a person.
+// corrected by hand.
 const meta: Meta = { title: "Records/Deal 360/Change close date" };
 export default meta;
 type Story = StoryObj;

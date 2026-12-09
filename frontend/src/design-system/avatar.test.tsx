@@ -157,7 +157,7 @@ describe("Avatar", () => {
     });
   });
 
-  // The outline tells a company from a person; the tone stays the record's.
+  // The outline tells a company from a human; the tone stays the record's.
   describe("the kind", () => {
     it("is a round human unless the caller names another", () => {
       const { container } = render(

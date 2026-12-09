@@ -30,17 +30,17 @@ type Company = components["schemas"]["Company"];
 type DetailsSection = Readonly<{ section: DetailSection; element: ReactNode }>;
 
 /** Who holds the account; an unowned one says so, with the picker for a reader who may claim it. */
-export function usePeopleSection(
+export function useTeamSection(
   company: Company,
   edit: RailEdit,
 ): DetailsSection {
   const t = useT();
-  const label = t("record.details.people");
+  const label = t("record.details.team");
   const term = t("co.pulse.owner");
   const owner = useCompanyOwnerFlow(company);
   const named = useMemberName(company.owner_id).data;
   const unowned = t("co.pulse.unowned");
-  const people = useSectionEdit(edit, {
+  const team = useSectionEdit(edit, {
     label,
     keys: ["owner"],
     flows: owner.open && {
@@ -63,16 +63,16 @@ export function usePeopleSection(
   ];
   return {
     section: {
-      key: "people",
-      tier: "people",
+      key: "team",
+      tier: "team",
       label,
       rows,
-      edit: people.edit,
-      empty: t("record.people.empty"),
+      edit: team.edit,
+      empty: t("record.team.empty"),
     },
     element: (
       <>
-        {people.element}
+        {team.element}
         {owner.element}
       </>
     ),

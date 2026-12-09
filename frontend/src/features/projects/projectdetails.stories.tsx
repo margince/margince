@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import { COMPANY, project, project360 } from "../../testing/projects.fixtures";
 import {
   installFetchStub,
@@ -13,7 +14,7 @@ import {
 import { ProjectDetails, ProjectSubtitle } from "./projectdetails";
 import { deliveringProject360 } from "./projectstanding.fixtures";
 
-// The project's details column (key facts, people, More details) and the lines
+// The project's details column (key facts, the team, More details) and the lines
 // under its name. A date nobody set draws no row; an account the grant
 // withholds is said to be withheld.
 
@@ -127,6 +128,6 @@ export const SectionEditsReadOnly: Story = {
   render: column(deliveringProject360()),
   play: async ({ canvasElement }) => {
     // state: the sections draw only once the project read answers.
-    await within(canvasElement).findByText("People");
+    await within(canvasElement).findByText(en["record.details.team"]);
   },
 };

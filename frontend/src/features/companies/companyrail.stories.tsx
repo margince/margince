@@ -14,7 +14,7 @@ import {
 } from "../../testing/story-utils";
 import { CompanyRail } from "./companyrail";
 
-// The record's details column: key facts, reach, people, then More details.
+// The record's details column: key facts, reach, the team, then More details.
 
 const meta: Meta = {
   title: "Records/Company 360/Rail/Full rail",

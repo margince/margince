@@ -61,7 +61,7 @@ describe("the kind", () => {
     expect(avatarKindOf("constructor")).toBe("human");
   });
 
-  it("draws a person round, an organisation square, a deal a plus and a project a hexagon", () => {
+  it("draws a human round, a company square, a deal a plus and a project a hexagon", () => {
     expect(avatarShapeOf("human")).toBe("circle");
     expect(avatarShapeOf("lead")).toBe("circle");
     expect(avatarShapeOf("company")).toBe("square");

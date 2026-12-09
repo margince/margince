@@ -36,11 +36,11 @@ import {
 import { useCompanyVerbRefusal } from "./companyheader";
 import { CompanyLeads } from "./companyleads";
 import { useCompanyEdit, useCompanyFieldSave } from "./companyrailedit";
-import { useMoreSection, usePeopleSection } from "./companyrailgroups";
+import { useMoreSection, useTeamSection } from "./companyrailgroups";
 import { useReachSection } from "./companyrailreach";
 
 // The company's details under its head: its lifecycle, industry and size (and
-// a partner's programme) as key facts, then reach, people and More details.
+// a partner's programme) as key facts, then reach, the team and More details.
 
 type Company = components["schemas"]["Company"];
 type Company360 = components["schemas"]["Company360"];
@@ -109,13 +109,13 @@ function RailBody({
   const edit = useCompanyEdit(company, gate.canEdit);
   const about = useAboutSection(company, edit);
   const reach = useReachSection(company, edit);
-  const people = usePeopleSection(company, edit);
+  const team = useTeamSection(company, edit);
   const more = useMoreSection(company, edit, gate);
   const sections: DetailSection[] = [
     about.section,
     ...partnerSection(company, t),
     reach.section,
-    people.section,
+    team.section,
     more.section,
   ];
   return (
@@ -128,7 +128,7 @@ function RailBody({
       )}
       {about.element}
       {reach.element}
-      {people.element}
+      {team.element}
       {more.element}
     </>
   );

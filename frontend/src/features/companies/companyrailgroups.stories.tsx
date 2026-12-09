@@ -11,11 +11,11 @@ import {
 } from "../../testing/story-utils";
 import { CompanyRail } from "./companyrail";
 
-// The details' People and More details: who holds the account, and its
+// The details' team and More details: who holds the account, and its
 // reference data folded under More details.
 
 const meta: Meta = {
-  title: "Records/Company 360/People and more",
+  title: "Records/Company 360/Team and more",
   parameters: { layout: "padded" },
 };
 export default meta;
@@ -41,7 +41,7 @@ const company: Company = {
   updated_at: "2026-06-01T08:00:00Z",
 };
 
-function People({ record }: Readonly<{ record: Company }>) {
+function Team({ record }: Readonly<{ record: Company }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
     "GET /users": () =>
@@ -62,14 +62,14 @@ function People({ record }: Readonly<{ record: Company }>) {
 }
 
 export const Yours: Story = {
-  render: () => <People record={{ ...company, owner_id: YOU }} />,
+  render: () => <Team record={{ ...company, owner_id: YOU }} />,
 };
 
 export const Colleagues: Story = {
-  render: () => <People record={{ ...company, writable: false }} />,
+  render: () => <Team record={{ ...company, writable: false }} />,
 };
 
 // An unowned account keeps its owner row only for a reader who may claim it.
 export const Unowned: Story = {
-  render: () => <People record={{ ...company, owner_id: undefined }} />,
+  render: () => <Team record={{ ...company, owner_id: undefined }} />,
 };

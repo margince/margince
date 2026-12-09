@@ -68,7 +68,7 @@ const signals: FocusSignal[] = [
   },
   { key: "meeting", label: "Next meeting", value: "None booked", absent: true },
   {
-    key: "people",
+    key: "committee",
     label: "Engaged",
     value: "1 of 4",
     detail: "Annabelle Malherbe",

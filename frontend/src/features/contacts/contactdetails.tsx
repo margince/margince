@@ -109,12 +109,12 @@ export function useContactAboutSections(
       empty: t("record.reach.empty"),
     },
     {
-      key: "people",
-      tier: "people",
-      label: t("record.details.people"),
-      edit: edits.people,
+      key: "team",
+      tier: "team",
+      label: t("record.details.team"),
+      edit: edits.team,
       rows: [ownerRow],
-      empty: t("record.people.empty"),
+      empty: t("record.team.empty"),
     },
     {
       key: "more",
@@ -235,20 +235,20 @@ function useSectionEdits(
       },
     },
   });
-  const people = useSectionEdit(edit, {
-    label: t("record.details.people"),
+  const team = useSectionEdit(edit, {
+    label: t("record.details.team"),
     keys: ["owner_id"],
   });
   return {
     reach: reach.edit,
     more: more.edit,
-    people: people.edit,
+    team: team.edit,
     element: (
       <>
         {employerChange.element}
         {reach.element}
         {more.element}
-        {people.element}
+        {team.element}
       </>
     ),
   };

@@ -109,9 +109,11 @@ describe("a lead's edit dialogs", () => {
         : jsonResponse({ ...lead, owner_id: "u-2" }),
     );
     render(<LeadScreen id="l-1" />);
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("button", { name: "Edit People" }));
+    await userEvent.setup().click(
+      await screen.findByRole("button", {
+        name: `Edit ${en["record.details.team"]}`,
+      }),
+    );
 
     expect(
       await screen.findByRole("option", { name: "Dana Fischer" }),

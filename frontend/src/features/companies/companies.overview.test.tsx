@@ -340,7 +340,7 @@ describe("CompanyScreen — Ask Margince", () => {
 // then its cards. Every other reading lives on the tab the design
 // gives it, so a layout change is never an availability change.
 describe("CompanyScreen — the Overview and the details beside it", () => {
-  it("puts the account's details beside the work: About, Reach, People, then More details folded", async () => {
+  it("puts the account's details beside the work: About, Reach, the team, then More details folded", async () => {
     stubFetch(companyBackstop, { company360 });
     const { container } = render(<CompanyScreen id="o-1" />);
     await screen.findByRole("heading", { name: company.display_name });
@@ -356,7 +356,7 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
     ).toEqual([
       en["record.details.about"],
       en["record.reach.label"],
-      en["record.details.people"],
+      en["record.details.team"],
     ]);
     const fold = pane?.querySelector(
       "details.recorddetails-fold, .recorddetails-fold details",

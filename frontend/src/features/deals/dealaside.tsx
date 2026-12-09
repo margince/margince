@@ -56,7 +56,7 @@ type AsideProps = Readonly<{
 type ListRef = Readonly<{ id: string; name: string }>;
 
 /**
- * The deal's details under its head: its key facts, our people on it and the
+ * The deal's details under its head: its key facts, our team on it and the
  * lists it is on. How it reached Margince is folded behind More details.
  */
 export function DealAside(props: AsideProps) {
@@ -105,12 +105,12 @@ function DealAsideBody({
       rows: keyFactRows(facts, stages),
     },
     {
-      key: "people",
-      tier: "people",
-      label: t("record.details.people"),
-      edit: change.people,
-      rows: peopleRows(facts),
-      empty: t("record.people.empty"),
+      key: "team",
+      tier: "team",
+      label: t("record.details.team"),
+      edit: change.team,
+      rows: teamRows(facts),
+      empty: t("record.team.empty"),
     },
     {
       key: "more",
@@ -124,7 +124,7 @@ function DealAsideBody({
     <>
       <DealOwnerLeft
         ownerId={deal.archived_at ? null : deal.owner_id}
-        onChoose={change.people?.onEdit}
+        onChoose={change.team?.onEdit}
       />
       <RecordDetails
         sections={sections}
@@ -161,8 +161,8 @@ function useSectionEdits(
     ],
     readOnly: locks,
   });
-  const people = useSectionEdit(edit, {
-    label: t("record.details.people"),
+  const team = useSectionEdit(edit, {
+    label: t("record.details.team"),
     keys: ["owner_id", "partner_company_id", "partner_attribution"],
   });
   const more = useSectionEdit(edit, {
@@ -173,12 +173,12 @@ function useSectionEdits(
   });
   return {
     facts: facts.edit,
-    people: people.edit,
+    team: team.edit,
     more: more.edit,
     element: (
       <>
         {facts.element}
-        {people.element}
+        {team.element}
         {more.element}
         {tags.element}
       </>
@@ -338,7 +338,7 @@ function keyFactRows(facts: Facts, stages: readonly Stage[]): DetailRow[] {
   ];
 }
 
-function peopleRows({ deal, t, row }: Facts): DetailRow[] {
+function teamRows({ deal, t, row }: Facts): DetailRow[] {
   const partnerMasked = deal.masked_fields?.includes("partner_company_id");
   return [
     row(

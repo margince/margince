@@ -115,7 +115,7 @@
   --avatarInk: var(--avatarStoneInk);
 }
 
-/* An organisation is a square whose corner is a quarter of its side: the
+/* A company is a square whose corner is a quarter of its side: the
    rail's workspace mark (8 of 32), at every size. The company badge is one. */
 .avatar[data-shape="square"],
 .avatar-badge {
@@ -329,7 +329,7 @@
   object-fit: cover;
 }
 
-/* The linked company's logo on a person's or deal's chip: a small mark at the
+/* The linked company's logo on a contact's or deal's chip: a small mark at the
    bottom end, ringed in the ground it sits on so it reads as laid over the
    chip, never as part of the monogram. */
 .avatar-badged {

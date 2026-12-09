@@ -173,14 +173,16 @@ export const Lists: Story = {
   },
 };
 
-/** People's one change is the owner, so its Edit opens the owner list at once: the pick is the save. */
+/** The team's one change is the owner, so its Edit opens the owner list at once: the pick is the save. */
 export const OwnerList: Story = {
   render: page({ ...base, owner_id: "u-2" }),
   play: async () => {
     // state: the owner list opens on a press once the roster arrives
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit People" }),
+      await screen.findByRole("button", {
+        name: `Edit ${englishCopy["record.details.team"]}`,
+      }),
     );
     const list = within(await screen.findByRole("dialog"));
     await list.findByRole("option", { name: "Dana Fischer" });

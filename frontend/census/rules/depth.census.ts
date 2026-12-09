@@ -91,7 +91,7 @@ export const NOT_DEPTH: readonly string[] = [
   // behind them. A shadow rather than a border so a stacked face stays the
   // size of the lone chip beside it (avatarstack.css says why).
   "src/design-system/avatarstack.css: box-shadow: 0 0 0 2px var(--ground)",
-  // The company logo laid over a person's or deal's chip, ringed the same way.
+  // The company logo laid over a contact's or deal's chip, ringed the same way.
   // The ring makes it read as on top of the chip, not part of the monogram.
   "src/design-system/avatar.css: box-shadow: 0 0 0 2px var(--ground)",
   // How it stands draws its marks over the spine and its neighbours. A ring

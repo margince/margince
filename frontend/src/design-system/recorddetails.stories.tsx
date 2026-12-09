@@ -59,9 +59,9 @@ export const Company: Story = {
         ],
       },
       {
-        key: "people",
-        tier: "people",
-        label: "People",
+        key: "team",
+        tier: "team",
+        label: en["record.details.team"],
         rows: [{ key: "owner", term: "Owner", value: "Lena Fischer" }],
       },
       {
@@ -188,11 +188,11 @@ export const EmptySections: Story = {
         ],
       },
       {
-        key: "people",
-        tier: "people",
-        label: "People",
+        key: "team",
+        tier: "team",
+        label: en["record.details.team"],
         rows: [{ key: "owner", term: "Owner", value: "", empty: true }],
-        empty: en["record.people.empty"],
+        empty: en["record.team.empty"],
       },
       {
         key: "registration",
@@ -205,7 +205,7 @@ export const EmptySections: Story = {
   play: async ({ canvasElement }) => {
     // state: an empty section with a line keeps its panel; one without draws nothing
     const canvas = within(canvasElement);
-    await canvas.findByText(en["record.people.empty"]);
+    await canvas.findByText(en["record.team.empty"]);
     await expect(canvas.queryByText(en["record.details.more"])).toBeNull();
   },
 };
@@ -251,8 +251,8 @@ export const LongGermanTerms: Story = {
         ],
       },
       {
-        key: "people",
-        tier: "people",
+        key: "team",
+        tier: "team",
         label: "Personen",
         rows: [{ key: "owner", term: "Zuständig", value: "Lena Fischer" }],
       },

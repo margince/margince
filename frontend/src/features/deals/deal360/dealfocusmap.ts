@@ -72,7 +72,7 @@ export type DealSignalKey =
   | "value"
   | "stage"
   | "meeting"
-  | "people"
+  | "committee"
   | "closed"
   | "cycle"
   | "project";
@@ -207,7 +207,7 @@ export function driverWords(
 
 // Where the driver shows among the signals. A booking or its absence lights
 // the meeting tile, and a passed close the value tile. A silence lights the
-// stage tile, and who sits on the deal the people tile. A reply owed or an
+// stage tile, and who sits on the deal the committee tile. A reply owed or an
 // overdue task has no tile; the step says it.
 export function driverSignal(kind: string): DealSignalKey | undefined {
   switch (kind) {
@@ -221,7 +221,7 @@ export function driverSignal(kind: string): DealSignalKey | undefined {
     case "no_activity":
       return "stage";
     default:
-      return COVERAGE_DRIVERS[kind] ? "people" : undefined;
+      return COVERAGE_DRIVERS[kind] ? "committee" : undefined;
   }
 }
 
@@ -284,7 +284,7 @@ export function openDealSignals(
         ]
       : []),
     meetingSignal(activities, asOf, { t, locale, zone }),
-    ...peopleSignal(
+    ...committeeSignal(
       committeeOf(coverage.coverage, coverage.withheld),
       coverage,
       {
@@ -381,7 +381,7 @@ function meetingSignal(
 
 // Who on the buying side is engaged, by name. A committee the page could not
 // read is left out; one withheld from this reader says so.
-function peopleSignal(
+function committeeSignal(
   committee: Committee,
   { coverage, withheld }: DealStandingInputs["coverage"],
   { t, locale }: Omit<DealFocusWords, "viewerId">,
@@ -389,13 +389,13 @@ function peopleSignal(
   const label = t("deal.focus.engaged");
   if (committee.state === "unknown") {
     return withheld
-      ? [{ key: "people", label, value: t("record.notShown"), absent: true }]
+      ? [{ key: "committee", label, value: t("record.notShown"), absent: true }]
       : [];
   }
   if (committee.named === 0) {
     return [
       {
-        key: "people",
+        key: "committee",
         label,
         value: t("deal.standing.committee.none"),
         absent: true,
@@ -408,7 +408,7 @@ function peopleSignal(
     .map((contact) => contact.contact_name);
   return [
     {
-      key: "people",
+      key: "committee",
       label,
       value: t("deal.focus.engagedOf", {
         engaged: formatNumber(committee.engaged, locale),

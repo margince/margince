@@ -427,7 +427,11 @@ describe("the left column's sections", () => {
 
   it("offers one Edit per section, and rests every value as a reading", async () => {
     showColumn({ contact: ["read", "update"] });
-    for (const name of ["Edit Reach", "Edit People", "Edit More details"]) {
+    for (const name of [
+      "Edit Reach",
+      `Edit ${en["record.details.team"]}`,
+      "Edit More details",
+    ]) {
       expect(await screen.findByRole("button", { name })).toHaveTextContent(
         en["record.edit"],
       );
