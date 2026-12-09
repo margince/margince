@@ -5,6 +5,7 @@ package pstfile
 
 import (
 	"encoding/binary"
+	"slices"
 	"sort"
 	"time"
 	"unicode/utf16"
@@ -310,8 +311,8 @@ func (w *pstWriter) bth(h *heapBuilder, keySize, entSize int, recs [][]byte) uin
 
 func leNum(b []byte) uint64 {
 	var v uint64
-	for i := len(b) - 1; i >= 0; i-- {
-		v = v<<8 | uint64(b[i])
+	for _, c := range slices.Backward(b) {
+		v = v<<8 | uint64(c)
 	}
 	return v
 }
@@ -386,7 +387,7 @@ type wrow struct {
 }
 
 // tc builds a table context. Cells of variable types go through the heap.
-func (w *pstWriter) tc(cols []wcol, rows []wrow) (*wnode, uint32) {
+func (w *pstWriter) tc(cols []wcol, rows []wrow) *wnode {
 	cols = append([]wcol{{0x67F2, ptInt32, 4}, {0x67F3, ptInt32, 4}}, cols...)
 	offs := map[uint16]int{}
 	end, ends := 0, map[int]int{}
@@ -461,9 +462,8 @@ func (w *pstWriter) tc(cols []wcol, rows []wrow) (*wnode, uint32) {
 	for _, c := range cols {
 		info = append(info, concat(u16(int(c.typ)), u16(int(c.id)), u16(offs[c.id]), []byte{byte(c.size)}, []byte{byte(indexOf(cols, c.id))})...)
 	}
-	root := h.alloc(info)
-	pages := h.finishPages(root)
-	return &wnode{chunks: pages, subs: subs}, root
+	pages := h.finishPages(h.alloc(info))
+	return &wnode{chunks: pages, subs: subs}
 }
 
 func indexOf(cols []wcol, id uint16) int {

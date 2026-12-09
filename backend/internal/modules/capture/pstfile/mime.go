@@ -60,7 +60,7 @@ type rawHeader struct{ name, text string }
 // caller synthesizes headers instead of passing damage through.
 func soundHeaders(raw string) ([]rawHeader, bool) {
 	var out []rawHeader
-	for _, line := range strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
 		if line == "" {
 			if len(out) > 0 {
 				break
@@ -277,9 +277,9 @@ func wrap76(s string) []byte {
 	return b.Bytes()
 }
 
-// build assembles the message. Text over max is refused rather than cut, so
+// build assembles the message. Text over the limit is refused rather than cut, so
 // the caller never imports a silently truncated message.
-func (m *parts) build(max int64) ([]byte, error) {
+func (m *parts) build(limit int64) ([]byte, error) {
 	var buf bytes.Buffer
 	for _, l := range m.headerBlock() {
 		buf.WriteString(l + "\r\n")
@@ -302,8 +302,8 @@ func (m *parts) build(max int64) ([]byte, error) {
 		top = entity([]string{h}, body)
 	}
 	buf.Write(top)
-	if int64(buf.Len()) > max {
-		return nil, fmt.Errorf("%w: message is %d bytes, limit %d", ErrTooLarge, buf.Len(), max)
+	if int64(buf.Len()) > limit {
+		return nil, fmt.Errorf("%w: message is %d bytes, limit %d", ErrTooLarge, buf.Len(), limit)
 	}
 	return buf.Bytes(), nil
 }

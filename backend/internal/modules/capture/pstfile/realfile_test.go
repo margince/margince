@@ -23,7 +23,11 @@ func TestRealFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	t.Cleanup(func() {
+		if err := f.Close(); err != nil {
+			t.Log(err)
+		}
+	})
 	st, err := f.Stat()
 	if err != nil {
 		t.Fatal(err)

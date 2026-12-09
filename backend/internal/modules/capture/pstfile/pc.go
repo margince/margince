@@ -4,6 +4,8 @@
 package pstfile
 
 import (
+	"encoding/binary"
+	"math"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -54,7 +56,7 @@ func (r *Reader) openPC(n *node) (*pc, error) {
 	}
 	p := &pc{n: n, h: h, props: map[uint16]prop{}, max: r.lim.MemoryBudget}
 	err = h.bthWalk(h.userRoot, 2, 6, maxProps, func(k, e []byte) error {
-		p.props[uint16(le16(k))] = prop{uint16(le16(e)), le32(e[2:])}
+		p.props[leU16(k)] = prop{leU16(e), le32(e[2:])}
 		return nil
 	})
 	if err != nil {
@@ -74,36 +76,36 @@ func variable(typ uint16) bool {
 
 // hnidValue resolves a heap-or-subnode reference: heap ids have zero type
 // bits, anything else is a subnode id of the owning node.
-func hnidValue(n *node, h *heap, hnid uint32, max int64) ([]byte, error) {
+func hnidValue(n *node, h *heap, hnid uint32, limit int64) ([]byte, error) {
 	switch {
 	case hnid == 0:
 		return nil, nil
 	case hnid&0x1F == 0:
 		return h.item(hnid)
 	}
-	s, err := n.sub(hnid)
+	s, ok, err := n.sub(hnid)
 	if err != nil {
 		return nil, err
 	}
-	if s == nil {
+	if !ok {
 		return nil, damaged("property", "value subnode is missing")
 	}
 	d, err := s.data()
 	if err != nil {
 		return nil, err
 	}
-	return d.all(max)
+	return d.all(limit)
 }
 
-func (p *pc) raw(id uint16, max int64) ([]byte, uint16, bool) {
+func (p *pc) raw(id uint16, limit int64) ([]byte, uint16, bool) {
 	pr, ok := p.props[id]
 	if !ok || p.err != nil {
 		return nil, 0, false
 	}
 	if !variable(pr.typ) {
-		return []byte{byte(pr.val), byte(pr.val >> 8), byte(pr.val >> 16), byte(pr.val >> 24)}, pr.typ, true
+		return binary.LittleEndian.AppendUint32(nil, pr.val), pr.typ, true
 	}
-	b, err := hnidValue(p.n, p.h, pr.val, max)
+	b, err := hnidValue(p.n, p.h, pr.val, limit)
 	if err != nil {
 		p.err = err
 		return nil, 0, false
@@ -111,8 +113,8 @@ func (p *pc) raw(id uint16, max int64) ([]byte, uint16, bool) {
 	return b, pr.typ, true
 }
 
-func (p *pc) bytes(id uint16, max int64) ([]byte, bool) {
-	b, _, ok := p.raw(id, max)
+func (p *pc) bytes(id uint16, limit int64) ([]byte, bool) {
+	b, _, ok := p.raw(id, limit)
 	return b, ok
 }
 
@@ -121,10 +123,10 @@ const maxShortText = 64 << 10
 
 func (p *pc) str(id uint16, cpid int) string { return p.text(id, cpid, maxShortText) }
 
-// text decodes a string property whose UTF-8 form is at most max bytes. The raw
+// text decodes a string property whose UTF-8 form is at most limit bytes. The raw
 // read is capped at half of that because Latin-1 can double in size.
-func (p *pc) text(id uint16, cpid int, max int64) string {
-	b, typ, ok := p.raw(id, max/2)
+func (p *pc) text(id uint16, cpid int, limit int64) string {
+	b, typ, ok := p.raw(id, limit/2)
 	if !ok {
 		return ""
 	}
@@ -155,7 +157,7 @@ func filetime(b []byte) time.Time {
 	}
 	ticks := le64(b)
 	const epoch = 11644473600 // seconds between 1601 and 1970
-	sec := int64(ticks/10_000_000) - epoch
+	sec := int64(ticks/10_000_000&math.MaxInt64) - epoch
 	if ticks == 0 || sec < 0 || sec > 7_258_118_400 {
 		return time.Time{}
 	}

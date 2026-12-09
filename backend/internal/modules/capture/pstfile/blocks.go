@@ -5,6 +5,7 @@ package pstfile
 
 import (
 	"fmt"
+	"math"
 )
 
 const (
@@ -121,11 +122,11 @@ func (d *dataTree) block(i int) ([]byte, error) {
 	return d.r.readBlock(d.leaves[i])
 }
 
-// all concatenates the node's data, refusing past max bytes so one huge
+// all concatenates the node's data, refusing past limit bytes so one huge
 // attachment cannot exhaust the memory budget.
-func (d *dataTree) all(max int64) ([]byte, error) {
-	if d.total > max {
-		return nil, fmt.Errorf("%w: node holds %d bytes, limit %d", ErrTooLarge, d.total, max)
+func (d *dataTree) all(limit int64) ([]byte, error) {
+	if d.total > limit {
+		return nil, fmt.Errorf("%w: node holds %d bytes, limit %d", ErrTooLarge, d.total, limit)
 	}
 	var out []byte
 	for i := range d.leaves {
@@ -133,8 +134,8 @@ func (d *dataTree) all(max int64) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		if int64(len(out)+len(b)) > max {
-			return nil, fmt.Errorf("%w: node data is over %d bytes", ErrTooLarge, max)
+		if int64(len(out)+len(b)) > limit {
+			return nil, fmt.Errorf("%w: node data is over %d bytes", ErrTooLarge, limit)
 		}
 		out = append(out, b...)
 	}
@@ -176,18 +177,18 @@ func (n *node) data() (*dataTree, error) {
 // sub looks a nid up in the node's subnode tree: an SLBLOCK of 24-byte
 // entries, or an SIBLOCK of 16-byte entries pointing at SLBLOCKs. It returns
 // nil when absent.
-func (n *node) sub(nid uint32) (*node, error) {
+func (n *node) sub(nid uint32) (*node, bool, error) {
 	bid := n.bidSub
 	for range 2 {
 		if bid&^1 == 0 {
-			return nil, nil
+			return nil, false, nil
 		}
 		b, err := n.r.readBlock(bid)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if len(b) < 8 || b[0] != 2 || b[1] > 1 {
-			return nil, damaged("subnode", "subnode block header is invalid")
+			return nil, false, damaged("subnode", "subnode block header is invalid")
 		}
 		cEnt, level := le16(b[2:]), int(b[1])
 		size := 24
@@ -195,23 +196,23 @@ func (n *node) sub(nid uint32) (*node, error) {
 			size = 16
 		}
 		if len(b) < 8+size*cEnt {
-			return nil, damaged("subnode", "subnode block is shorter than its entry count")
+			return nil, false, damaged("subnode", "subnode block is shorter than its entry count")
 		}
 		next := uint64(0)
 		for i := range cEnt {
 			e := b[8+size*i:]
-			key := uint32(le64(e))
+			key := uint32(le64(e) & math.MaxUint32)
 			if level == 0 && key == nid {
-				return &node{r: n.r, nid: nid, bidData: le64(e[8:]), bidSub: le64(e[16:])}, nil
+				return &node{r: n.r, nid: nid, bidData: le64(e[8:]), bidSub: le64(e[16:])}, true, nil
 			}
 			if level == 1 && key <= nid {
 				next = le64(e[8:])
 			}
 		}
 		if level == 0 {
-			return nil, nil
+			return nil, false, nil
 		}
 		bid = next
 	}
-	return nil, nil
+	return nil, false, nil
 }

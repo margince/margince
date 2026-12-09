@@ -76,10 +76,10 @@ func (w *pstWriter) folderTables(folder uint32, kids, msgs []uint32, parent uint
 	for _, m := range msgs {
 		crows = append(crows, wrow{id: m, cells: map[uint16][]byte{propSubject: u16s2("s"), propDeliveryTime: make([]byte, 8)}})
 	}
-	h, _ := w.tc(hierCols, hrows)
+	h := w.tc(hierCols, hrows)
 	h.nid = tableNID(folder, kindHierarchy)
 	w.addNode(h, parent)
-	c, _ := w.tc(contentsCols, crows)
+	c := w.tc(contentsCols, crows)
 	c.nid = tableNID(folder, kindContents)
 	w.addNode(c, parent)
 }
@@ -163,7 +163,7 @@ func (w *pstWriter) recipientTable(rs []wrcpt) *wnode {
 		}
 		rows = append(rows, wrow{id: uint32(i + 1), cells: cells})
 	}
-	t, _ := w.tc(cols, rows)
+	t := w.tc(cols, rows)
 	t.nid = nidRecipientTable
 	return t
 }
@@ -184,7 +184,7 @@ func (w *pstWriter) attachments(as []watt) []*wnode {
 		out = append(out, p)
 		rows = append(rows, wrow{id: nid, cells: map[uint16][]byte{propAttachMethod: u32(a.method)}})
 	}
-	t, _ := w.tc([]wcol{{propAttachMethod, ptInt32, 4}}, rows)
+	t := w.tc([]wcol{{propAttachMethod, ptInt32, 4}}, rows)
 	t.nid = nidAttachmentTable
 	return append(out, t)
 }

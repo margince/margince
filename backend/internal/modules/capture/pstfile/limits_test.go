@@ -44,14 +44,14 @@ func TestRecipientAndAttachmentCountsAreCapped(t *testing.T) {
 
 func TestSmallFieldsShareOneMessageBudget(t *testing.T) {
 	var rcpts []wrcpt
-	for i := 0; i < 200; i++ {
+	for i := range 200 {
 		rcpts = append(rcpts, wrcpt{name: strings.Repeat("n", 100), smtp: fmt.Sprintf("u%d@example.test", i), kind: 1})
 	}
 	if _, err := walkOne(t, &wmsg{subject: "s", plain: "x", rcpts: rcpts}, Limits{MaxMessageBytes: 8000}); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("recipient names past the budget: err = %v", err)
 	}
 	var atts []watt
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		atts = append(atts, watt{name: strings.Repeat("f", 200), method: 5})
 	}
 	if _, err := walkOne(t, &wmsg{subject: "s", plain: "x", atts: atts}, Limits{MaxMessageBytes: 8000}); !errors.Is(err, ErrTooLarge) {

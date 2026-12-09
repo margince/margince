@@ -228,8 +228,8 @@ func pickAddress(p *pc, bud *budget, cpid int, name, email, smtp uint16) addr {
 }
 
 func (r *Reader) recipients(n *node, cpid int, bud *budget) ([]recipient, error) {
-	s, err := n.sub(nidRecipientTable)
-	if err != nil || s == nil {
+	s, ok, err := n.sub(nidRecipientTable)
+	if err != nil || !ok {
 		return nil, err
 	}
 	t, err := r.openTC(s)
@@ -273,8 +273,8 @@ func (r *Reader) recipients(n *node, cpid int, bud *budget) ([]recipient, error)
 // references and anything past the size budget become a text note, so one
 // unsupported attachment never fails the whole message.
 func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
-	s, err := n.sub(nidAttachmentTable)
-	if err != nil || s == nil {
+	s, ok, err := n.sub(nidAttachmentTable)
+	if err != nil || !ok {
 		return err
 	}
 	t, err := r.openTC(s)
@@ -285,11 +285,11 @@ func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
 		return fmt.Errorf("%w: message has more than %d attachments", ErrTooLarge, maxAttachments)
 	}
 	return t.each(func(id uint32, _ []byte) error {
-		an, err := n.sub(id)
+		an, ok, err := n.sub(id)
 		if err != nil {
 			return err
 		}
-		if an == nil {
+		if !ok {
 			return damaged("attachment", "row refers to a missing subnode")
 		}
 		ap, err := r.openPC(an)

@@ -59,11 +59,11 @@ func (r *Reader) openTC(n *node) (*tc, error) {
 	}
 	for i := range int(info[1]) {
 		c := info[22+colDescSize*i:]
-		cd := colDesc{typ: uint16(le16(c)), off: le16(c[4:]), size: int(c[6]), bits: int(c[7])}
+		cd := colDesc{typ: leU16(c), off: le16(c[4:]), size: int(c[6]), bits: int(c[7])}
 		if cd.off+cd.size > t.bmOff || t.bmOff+cd.bits/8 >= t.rowSize {
 			return nil, damaged("table", "column lies outside the row")
 		}
-		t.cols[uint16(le16(c[2:]))] = cd
+		t.cols[leU16(c[2:])] = cd
 	}
 	if err := t.loadIndex(le32(info[10:]), r.lim.MaxMessages); err != nil {
 		return nil, err
@@ -71,11 +71,11 @@ func (r *Reader) openTC(n *node) (*tc, error) {
 	return t, t.loadMatrix(le32(info[14:]))
 }
 
-func (t *tc) loadIndex(hid uint32, max int) error {
+func (t *tc) loadIndex(hid uint32, limit int) error {
 	if hid == 0 {
 		return nil
 	}
-	err := t.h.bthWalk(hid, 4, 4, max, func(k, e []byte) error {
+	err := t.h.bthWalk(hid, 4, 4, limit, func(k, e []byte) error {
 		t.rows = append(t.rows, rowRef{le32(k), le32(e)})
 		return nil
 	})
@@ -92,11 +92,11 @@ func (t *tc) loadMatrix(hnid uint32) error {
 		t.inHeap = b
 		return err
 	}
-	s, err := t.n.sub(hnid)
+	s, ok, err := t.n.sub(hnid)
 	if err != nil {
 		return err
 	}
-	if s == nil {
+	if !ok {
 		return damaged("table", "row matrix subnode is missing")
 	}
 	t.inSub, err = s.data()

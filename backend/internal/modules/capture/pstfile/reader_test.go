@@ -62,7 +62,7 @@ var variants = map[string]wopts{
 	"deep-xxblock": {treeFan: 2, pageFan: 2},
 }
 
-func open(t *testing.T, data []byte, lim Limits) *Reader {
+func openFile(t *testing.T, data []byte, lim Limits) *Reader {
 	t.Helper()
 	r, err := Open(bytes.NewReader(data), int64(len(data)), lim)
 	if err != nil {
@@ -84,7 +84,7 @@ func collect(t *testing.T, r *Reader, ids []uint64) []Message {
 func TestFoldersListMailFoldersOnly(t *testing.T) {
 	for name, o := range variants {
 		t.Run(name, func(t *testing.T) {
-			r := open(t, buildPST(fixtureTree(), o), Limits{})
+			r := openFile(t, buildPST(fixtureTree(), o), Limits{})
 			got, err := r.Folders()
 			if err != nil {
 				t.Fatal(err)
@@ -151,7 +151,7 @@ func bodyParts(t *testing.T, msg *mail.Message) (string, map[string][]byte) {
 func TestWalkBuildsMIMEForEveryVariant(t *testing.T) {
 	for name, o := range variants {
 		t.Run(name, func(t *testing.T) {
-			msgs := collect(t, open(t, buildPST(fixtureTree(), o), Limits{}), nil)
+			msgs := collect(t, openFile(t, buildPST(fixtureTree(), o), Limits{}), nil)
 			if len(msgs) != 5 {
 				t.Fatalf("got %d messages, want 5", len(msgs))
 			}
@@ -261,7 +261,7 @@ func checkAttachment(t *testing.T, m Message) {
 }
 
 func TestWalkOrderSubsetAndStop(t *testing.T) {
-	r := open(t, buildPST(fixtureTree(), wopts{}), Limits{})
+	r := openFile(t, buildPST(fixtureTree(), wopts{}), Limits{})
 	folders, _ := r.Folders()
 	ids := map[string]uint64{}
 	for _, f := range folders {
@@ -331,12 +331,12 @@ func TestLimitsRefuseWithErrTooLarge(t *testing.T) {
 		"depth":    {MaxDepth: 1},
 		"messages": {MaxMessages: 3},
 	} {
-		r := open(t, data, lim)
+		r := openFile(t, data, lim)
 		if _, err := r.Folders(); !errors.Is(err, ErrTooLarge) {
 			t.Errorf("%s: Folders err = %v", name, err)
 		}
 	}
-	r := open(t, data, Limits{MaxMessageBytes: 30000})
+	r := openFile(t, data, Limits{MaxMessageBytes: 30000})
 	var invoice []byte
 	err := r.Walk(context.Background(), nil, func(m Message) error {
 		if bytes.Contains(m.MIME, []byte("Subject: Invoice")) {
@@ -347,7 +347,7 @@ func TestLimitsRefuseWithErrTooLarge(t *testing.T) {
 	if err != nil || !bytes.Contains(invoice, []byte("attachment not imported: report.pdf, too large")) {
 		t.Errorf("oversized attachment must become a note: err=%v", err)
 	}
-	if err := open(t, data, Limits{MaxMessageBytes: 300}).Walk(context.Background(), nil, func(Message) error { return nil }); !errors.Is(err, ErrTooLarge) {
+	if err := openFile(t, data, Limits{MaxMessageBytes: 300}).Walk(context.Background(), nil, func(Message) error { return nil }); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("message over the byte limit: %v", err)
 	}
 }
@@ -357,13 +357,13 @@ func TestMutatedFilesNeverPanic(t *testing.T) {
 		good := buildPST(fixtureTree(), o)
 		rnd := rand.New(rand.NewSource(42))
 		var positions []int
-		for i := 0; i < 600; i++ {
+		for i := range 600 {
 			positions = append(positions, i)
 		}
 		for i := len(good) - 6000; i < len(good); i += 3 {
 			positions = append(positions, i)
 		}
-		for i := 0; i < 400; i++ {
+		for range 400 {
 			positions = append(positions, rnd.Intn(len(good)))
 		}
 		for _, pos := range positions {
@@ -410,7 +410,7 @@ func exercise(t *testing.T, data []byte, pos int) {
 }
 
 func TestWalkFromSeeksIntoTheFolder(t *testing.T) {
-	r := open(t, buildPST(fixtureTree(), wopts{subRows: true}), Limits{})
+	r := openFile(t, buildPST(fixtureTree(), wopts{subRows: true}), Limits{})
 	folders, _ := r.Folders()
 	var inbox uint64
 	for _, f := range folders {
