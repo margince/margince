@@ -376,7 +376,7 @@ export const WORDS_ONLY = new Map<string, string>([
     "the reminder chip's lines are times to pick, not verbs",
   ],
   [
-    "src/features/analytics/analytics.tabverbs.tsx",
+    "src/features/analytics/analytics.headverbs.tsx",
     "Setup lists the analytics pages a reader may set up: places",
   ],
   [
@@ -393,8 +393,7 @@ export const WORDS_ONLY = new Map<string, string>([
  * Menus that state no `glyphs=` yet, counted per file. Migrating a menu
  * lowers its file's count, and the last one deletes the line. Never raise one.
  */
-export const ACCEPTED = new Map<string, number>([
-]);
+export const ACCEPTED = new Map<string, number>([]);
 
 /** Each file's menus that state nothing, held to its ACCEPTED count both ways. */
 export function unstatedAgainst(

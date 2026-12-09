@@ -182,11 +182,11 @@ func entityModelOnDisk(t *testing.T) map[string]string {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
 			continue
 		}
-		body, err := gatekit.ReadFile(filepath.Join(entityModelDir, entry.Name()))
+		body, err := gatekit.ReadText(filepath.Join(entityModelDir, entry.Name()))
 		if err != nil {
 			t.Fatalf("reading %s: %v", entry.Name(), err)
 		}
-		pages[entry.Name()] = string(body)
+		pages[entry.Name()] = body
 	}
 	return pages
 }

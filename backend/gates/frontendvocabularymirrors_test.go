@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/whatsappsignup"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -120,6 +121,14 @@ var frontendVocabularyMirrors = []frontendVocabularyMirror{
 			"the row it describes is never offered, and a dead entry teaches the next author the map is not maintained",
 	},
 	{
+		test: "TestTheFrontendSignupOutcomesMatchTheServerOnes", owner: "whatsappsignup.Outcomes()",
+		path:   "../frontend/src/features/capture/connectors.addchannel.address.ts",
+		marker: "export const SIGNUP_OUTCOMES = [",
+		server: whatsappsignup.Outcomes, floor: 2,
+		missing: "the server lands a WhatsApp signup on %q and SIGNUP_OUTCOMES leaves it out, so the admin reads the plain failure instead of its next step",
+		extra:   "SIGNUP_OUTCOMES names %q and the server never lands a signup on it, so its words are never shown",
+	},
+	{
 		test: "TestTheFrontendDealRolesMatchTheGoVocabulary", owner: "dealrole.Shown",
 		path: "../frontend/src/lib/recordlabels.ts", marker: "const DEAL_ROLE_LABELS",
 		server:  func() []string { return dealrole.Shown },
@@ -197,11 +206,11 @@ func (m frontendVocabularyMirror) browserValues(t *testing.T) []string {
 // either would let the read differ from the list the screen holds.
 func tsArrayStrings(t *testing.T, path, marker string) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(path)
+	source, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	text := gatekit.TSWithoutComments(string(source))
+	text := gatekit.TSWithoutComments(source)
 	at := indexAfter(text, marker)
 	if at < 0 {
 		t.Fatalf("%s no longer declares %q as an array literal, so this gate reads a shape that is gone", path, marker)

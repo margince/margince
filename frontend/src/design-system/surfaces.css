@@ -12,7 +12,6 @@
   --groundSeam: var(--borderSubtle);
 }
 :where(
-  .panel:not(.analytics-sheet .panel),
   .panel-plate,
   .card,
   .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -38,7 +37,6 @@
   .backfill-estimate,
   .aiconnect-path,
   .aiconnect-admin,
-  .mb-open,
   .co-ask-answer,
   .co-facts-add,
   .co-strip-withheld,
@@ -88,7 +86,8 @@
   .page-pane,
   .analytics-sheet,
   .palette-tile,
-  .palette-foot
+  .palette-foot,
+  .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
 ) {
   --ground: var(--ladder1Solid);
   --groundEdge: var(--ladder1Edge);
@@ -106,7 +105,6 @@
   background-color: var(--ladder1);
 }
 :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -132,7 +130,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -182,10 +179,10 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -211,7 +208,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -261,7 +257,8 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -279,7 +276,6 @@
   background-color: var(--ladder2);
 }
 :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -305,7 +301,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -355,10 +350,10 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -384,7 +379,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -434,10 +428,10 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -463,7 +457,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -513,7 +506,8 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -531,7 +525,6 @@
   background-color: var(--ladder3);
 }
 :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -557,7 +550,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -607,10 +599,10 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -636,7 +628,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -686,10 +677,10 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -715,7 +706,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -765,10 +755,10 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -794,7 +784,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -844,7 +833,8 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -921,7 +911,6 @@
     .trajectory-chart-readout
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -947,7 +936,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -997,7 +985,8 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -1037,7 +1026,6 @@
     .trajectory-chart-readout
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -1063,7 +1051,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -1113,10 +1100,10 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -1142,7 +1129,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -1192,7 +1178,8 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -1232,7 +1219,6 @@
     .trajectory-chart-readout
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -1258,7 +1244,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -1308,10 +1293,10 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -1337,7 +1322,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -1387,10 +1371,10 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -1416,7 +1400,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -1466,7 +1449,8 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -1523,7 +1507,8 @@
     .analytics-body .meterbar-flat span,
     .analytics-body .stat-card-meter-fill,
     .arphead,
-    .avatar-fallback,
+    .avatar[data-shape="hexagon"],
+    .avatar[data-shape="plus"],
     .brief-triage-frame,
     .core-glass,
     .core-glow,
@@ -1538,6 +1523,7 @@
     .report-chart-bullet-fill,
     .report-chart-column-fill,
     .report-chart-range-band,
+    .stat-strip[data-density="tray"] .stat-card-open[aria-pressed="true"],
     .voiceprint-bars span,
     .waterfall-anchor .waterfall-fill,
     .waterfall-down .waterfall-fill,
@@ -1546,7 +1532,6 @@
     [data-ai-reveal="run"]
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
@@ -1572,7 +1557,6 @@
     .backfill-estimate,
     .aiconnect-path,
     .aiconnect-admin,
-    .mb-open,
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
@@ -1622,7 +1606,8 @@
     .page-pane,
     .analytics-sheet,
     .palette-tile,
-    .palette-foot
+    .palette-foot,
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   background-color: var(--ground);
 }

@@ -279,11 +279,14 @@ type PhoneNumber struct {
 	VerifiedName           string `json:"verified_name"`
 	CodeVerificationStatus string `json:"code_verification_status"`
 	PlatformType           string `json:"platform_type"`
-	Status                 string `json:"status"`
+	// IsOnBizApp says the number stays in use in the WhatsApp Business app
+	// beside the Cloud API, as Coexistence onboarding leaves it.
+	IsOnBizApp bool   `json:"is_on_biz_app"`
+	Status     string `json:"status"`
 }
 
 const (
-	phoneNumberFields = "id,display_phone_number,verified_name,code_verification_status,platform_type,status"
+	phoneNumberFields = "id,display_phone_number,verified_name,code_verification_status,platform_type,is_on_biz_app,status"
 	phoneNumberPage   = "100"
 	// maxNumberPages bounds the paging; an account with more numbers is refused
 	// rather than listed in part, because a short list hides the number sought.
@@ -379,13 +382,42 @@ func (c *Client) SubscribedApps(ctx context.Context, caller Caller, wabaID strin
 
 // AccountCallback returns the address the app's subscription to the account
 // sends its events to instead of the app's own callback, or "" when it sets none.
-func (c *Client) AccountCallback(ctx context.Context, caller Caller, wabaID, appID string) (string, error) {
+// subscribed says whether the app is subscribed to the account at all.
+func (c *Client) AccountCallback(ctx context.Context, caller Caller, wabaID, appID string) (callback string, subscribed bool, err error) {
 	subscriptions, err := c.subscriptions(ctx, caller, wabaID)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	for _, entry := range subscriptions {
 		if entry.AppID == appID {
+			return entry.CallbackURL, true, nil
+		}
+	}
+	return "", false, nil
+}
+
+// accountObject is the webhook object of WhatsApp Business Accounts in an
+// app's own subscriptions.
+const accountObject = "whatsapp_business_account"
+
+// AppCallback returns the app's own callback address for account events, or ""
+// when the app sets none. It reads with the app's token, its id and secret.
+func (c *Client) AppCallback(ctx context.Context, app SignupApp) (string, error) {
+	raw, err := c.get(ctx, c.graphURL(app.ID, "subscriptions"), app.ID+"|"+app.Secret)
+	if err != nil {
+		return "", err
+	}
+	var list struct {
+		Data []struct {
+			Object      string `json:"object"`
+			CallbackURL string `json:"callback_url"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &list); err != nil {
+		return "", fmt.Errorf("whatsapp: the app's subscriptions are unreadable: %w", ErrUnreachable)
+	}
+	for _, entry := range list.Data {
+		if entry.Object == accountObject {
 			return entry.CallbackURL, nil
 		}
 	}

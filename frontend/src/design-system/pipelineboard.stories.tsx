@@ -7,6 +7,7 @@ import { expect, within } from "storybook/test";
 import { lastEmailAgo } from "../testing/dealmail";
 import { AnsweredSearch } from "./answeredsearch";
 import { Button, SegmentedControl } from "./atoms";
+import { ColumnHead, StageChance } from "./boardcolumnhead";
 import { ListSurface } from "./listsurface";
 import {
   type BoardColumn,
@@ -66,6 +67,7 @@ const boardColumns: BoardMoneyColumn[] = [
         closeDate: "2026-10-14",
         owner: { id: "u-1", name: "Ada Lindqvist" },
         lastEmail: lastEmailAgo(2 * DAY_MS, "inbound"),
+        mainContact: { name: "Lena Vogt", role: "economic_buyer", others: 0 },
       }),
       // A close date the nightly run set and nobody confirmed: marked, not
       // hidden.
@@ -77,6 +79,7 @@ const boardColumns: BoardMoneyColumn[] = [
         closeDate: "2026-09-30",
         closeDateProvisional: true,
         lastEmail: lastEmailAgo(10 * DAY_MS, "outbound"),
+        mainContact: { name: "Jonas Meyer", role: "champion", others: 2 },
       }),
     ],
   },
@@ -91,6 +94,7 @@ const boardColumns: BoardMoneyColumn[] = [
       boardDeal("d3", "Globex onboarding", 28_000, 14, {
         probabilityPct: 30,
         owner: { id: "u-2", name: "Tim Rasche" },
+        mainContact: { name: "Aylin Demir", role: null, others: 1 },
       }),
     ],
   },
@@ -120,6 +124,7 @@ const boardColumns: BoardMoneyColumn[] = [
   {
     stage: "won",
     label: "Closed Won",
+    closed: "won",
     probabilityPct: 100,
     rawMinor: 61_000,
     weightedMinor: 61_000,
@@ -585,4 +590,18 @@ export const AtPhoneWidth: Story = {
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
+};
+
+// A stage head alone: the name, the count and the stage's usual chance.
+export const StageHeadAlone: Story = {
+  render: () => (
+    <div className="board" style={{ width: 300 }}>
+      <div className="board-col">
+        <ColumnHead label="Negotiation" fold={{}}>
+          <span className="stage">Negotiation</span>
+          <StageChance percent={60} />
+        </ColumnHead>
+      </div>
+    </div>
+  ),
 };

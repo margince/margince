@@ -91,6 +91,8 @@ type fakeTelegramAPI struct {
 	// threaded under one can be told from a reply threaded under another.
 	sent          []telegram.OutboundChannelMessage
 	nextMessageID int64
+	// refusal, when set, is what every send answers instead of a number.
+	refusal error
 
 	// onGetMe runs inside GetMe, which is the only moment a test can observe
 	// the system's state BEFORE the connect wrote or sealed anything.
@@ -110,6 +112,13 @@ func (f *fakeTelegramAPI) holdLink(link telegram.BusinessConnection) {
 		f.links = map[string]telegram.BusinessConnection{}
 	}
 	f.links[link.ID] = link
+}
+
+// refuseSends makes every later send fail with refusal.
+func (f *fakeTelegramAPI) refuseSends(refusal error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.refusal = refusal
 }
 
 func (f *fakeTelegramAPI) GetBusinessConnection(_ context.Context, _ string, id string) (telegram.BusinessConnection, error) {
@@ -221,6 +230,9 @@ func (f *fakeTelegramAPI) SendFiles(_ context.Context, _ string, m telegram.Outb
 func (f *fakeTelegramAPI) accept(m telegram.OutboundChannelMessage) (int64, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.refusal != nil {
+		return 0, f.refusal
+	}
 	f.sent = append(f.sent, m)
 	f.nextMessageID++
 	return 900000 + f.nextMessageID, nil
@@ -250,16 +262,16 @@ type telegramEnv struct {
 	graph      *whatsapptest.Graph
 }
 
-// setupTelegram boots the api composition with the channel surface live and then
-// binds the workspace's bot through the REAL ChannelStore over the fake provider.
-// There is no ingress surface on the api role at all any more: updates are polled
-// by the worker role (newTelegramWorker).
-//
-// Connect runs rather than a hand-inserted row on purpose: every later test
-// reads what connect wrote (the vault refs the webhook unseals, the bot id the
-// natural keys are namespaced on), and a fixture row could agree with the
-// tests while disagreeing with production.
+// setupTelegram is the fixture's api composition with no options more.
 func setupTelegram(t *testing.T) *telegramEnv {
+	t.Helper()
+	return setupTelegramWith(t, nil)
+}
+
+// setupTelegramWith boots the api composition with the channel surface live. The
+// api role takes no updates in: the worker role polls them (newTelegramWorker).
+// more builds options from the fixture's own inserter and Bot API.
+func setupTelegramWith(t *testing.T, more func(*jobs.Runner, telegram.API) []compose.Option) *telegramEnv {
 	t.Helper()
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	// The vault and the job inserter both need a pool before apptest.SetupAppWithOptions
@@ -282,11 +294,15 @@ func setupTelegram(t *testing.T) *telegramEnv {
 
 	// Option ORDER is the contract WithChannelSurface states: the transport is
 	// composed first, and WithKeyvault is what hands it the vault it seals with.
-	e := apptest.SetupAppWithOptions(t,
+	opts := []compose.Option{
 		compose.WithChannelSurface(),
 		compose.WithKeyvault(vault),
 		compose.WithChatLinks(inserter, true, nil),
-	)
+	}
+	if more != nil {
+		opts = append(opts, more(inserter, api)...)
+	}
+	e := apptest.SetupAppWithOptions(t, opts...)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Telegram Admin")
 
 	c := &telegramEnv{AppEnv: e, vault: vault, api: api, inserter: inserter, log: quiet}
@@ -364,7 +380,8 @@ func (c *telegramEnv) channelStore() *capture.ChannelStore {
 	return capture.NewChannelStore(c.DB(), c.vault, c.api, c.log)
 }
 
-// connectBot binds the workspace's bot and records the live connection.
+// connectBot binds the workspace's bot through the real ChannelStore, not a
+// hand-inserted row, so later tests read the vault refs and bot id connect wrote.
 func (c *telegramEnv) connectBot(t *testing.T) {
 	t.Helper()
 	conn, err := c.channelStore().Connect(c.adminCtx(t), capture.ConnectRequest{

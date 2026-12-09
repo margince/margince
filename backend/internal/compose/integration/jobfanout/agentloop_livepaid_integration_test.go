@@ -23,7 +23,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/agentloope2e"
 	"github.com/margince/margince/backend/internal/compose/agentloope2e/live"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	"github.com/margince/margince/backend/internal/shared/clockskew"
 )
 
 // The settings `make e2e-agent-loop` passes. Each is read here and nowhere else.
@@ -44,9 +43,6 @@ const (
 func TestE2EAgentLoopLive(t *testing.T) {
 	if os.Getenv(envOptIn) == "" {
 		t.Fatalf("TestE2EAgentLoopLive requires %s=1 (set by `make e2e-agent-loop`): this lane costs real tokens, so it never runs implicitly", envOptIn)
-	}
-	if os.Getenv(clockskew.EnvVar) != "" {
-		t.Skip("the lane reads day-level facts off the real clock, which the drift lane moves")
 	}
 	for _, name := range []string{"MARGINCE_TEST_DSN", "MARGINCE_TEST_APP_DSN"} {
 		if err := live.RequireLocalDSN(os.Getenv(name)); err != nil {

@@ -218,11 +218,11 @@ func rewriteWaivers(body string) (map[string]rewriteWaiver, error) {
 
 func TestCoreMigrationsKeepLargeCorrectionsInDataTasks(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile("migrationrewrites.txt")
+	raw, err := gatekit.ReadText("migrationrewrites.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	waivers, err := rewriteWaivers(string(raw))
+	waivers, err := rewriteWaivers(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,11 +250,11 @@ func migrationRewriteErrors(files []string, waivers map[string]rewriteWaiver) ([
 		if version <= migrationRewriteBaseline {
 			continue
 		}
-		raw, err := gatekit.ReadFile(file)
+		raw, err := gatekit.ReadText(file)
 		if err != nil {
 			return nil, err
 		}
-		tables, err := migrationRewrites(string(raw))
+		tables, err := migrationRewrites(raw)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}

@@ -436,9 +436,9 @@ Three ways it refuses, all `422`, all before anything is staged:
 | No live bot is set up for the provider at all | `channel_not_send_capable` |
 
 The outbound activity carries **no subject and no source key**. A channel has no subject line. A bot
-also files no copy of the sent message back into capture for a `(source_system, source_id)` key to
-merge onto. It does carry the `thread_key` of the activity it answers. The reply must be filed on the
-conversation it answers, or the reply check will never see it.
+files no copy of the sent message back into capture for a key to merge onto; a business account does
+([channel capture](channel-capture-parity.md#a-reply-sent-as-a-business-account)). It carries the `thread_key`
+of the activity it answers, or the reply check would never see the reply.
 
 The delivery itself is staged **on no single
 message**. The chat *is* the conversation, and staging it on one message would need us to know

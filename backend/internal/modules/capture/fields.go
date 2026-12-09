@@ -37,6 +37,9 @@ type ActivityFields struct {
 	// entity the activity is stamped with (chatEntityTx).
 	through     chatThrough
 	legalEntity ids.UUID
+	// downloads counts the chat message's failed downloads on the account it
+	// came through (recordChatDownloadsTx).
+	downloads *connector.ChatDownloads
 
 	Subject    string
 	Body       string

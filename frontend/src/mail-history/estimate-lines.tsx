@@ -6,13 +6,16 @@ import { type Locale, useLocale, usePlural, useT } from "../i18n";
 // units, so USD is the fallback. onboarding-backread.tsx names it the same way.
 const FALLBACK_CURRENCY = "USD";
 
-function perThousand(
+// Null for a total that rounded to zero. The server sends whole minor units,
+// so such a total can hide any real rate. No bound can be stated for it.
+export function perThousand(
   costMinor: number,
   messages: number,
   currency: string,
   locale: Locale,
   t: ReturnType<typeof useT>,
-): string {
+): string | null {
+  if (costMinor < 1) return null;
   const rateMinor = Math.round(
     // money-scale-exempt: a rate per 1,000 emails, not a currency scale.
     (costMinor * 1000) / messages,
@@ -37,6 +40,21 @@ export function EstimateLines({
   const plural = usePlural();
   const { locale } = useLocale();
   const costMinor = preview?.estimated_cost_minor;
+  // The server sends whole cents, so a rate under one cent per 1,000 emails
+  // reads "under" and never a flat zero.
+  const rate =
+    preview &&
+    costMinor !== undefined &&
+    typeof preview.estimated_messages === "number" &&
+    preview.estimated_messages > 0
+      ? perThousand(
+          costMinor,
+          preview.estimated_messages,
+          preview.currency ?? FALLBACK_CURRENCY,
+          locale,
+          t,
+        )
+      : null;
   return (
     <>
       {/* The count is its own line and its own condition. `estimated_messages`
@@ -59,6 +77,18 @@ export function EstimateLines({
           )}
         </p>
       )}
+      {preview?.folders && preview.folders.length > 0 && (
+        <p className="t-caption">
+          {t("backfill.estimateFolders", {
+            folders: preview.folders
+              .map(
+                (folder) =>
+                  `${folder.name} (${formatNumber(folder.count, locale)})`,
+              )
+              .join(", "),
+          })}
+        </p>
+      )}
       {preview && costMinor !== undefined && (
         <p className="t-caption">
           {t("backfill.estimateCost", {
@@ -70,22 +100,7 @@ export function EstimateLines({
           })}
         </p>
       )}
-      {preview &&
-        costMinor !== undefined &&
-        typeof preview.estimated_messages === "number" &&
-        preview.estimated_messages > 0 && (
-          <p className="t-caption">
-            {/* The server sends whole cents, so a rate under one cent per 1,000
-                emails reads "under" and never a flat zero. */}
-            {perThousand(
-              costMinor,
-              preview.estimated_messages,
-              preview.currency ?? FALLBACK_CURRENCY,
-              locale,
-              t,
-            )}
-          </p>
-        )}
+      {rate && <p className="t-caption">{rate}</p>}
       {preview?.estimate_is_floor && costMinor !== undefined && (
         <p className="t-caption">{t("backfill.costFloorNote")}</p>
       )}

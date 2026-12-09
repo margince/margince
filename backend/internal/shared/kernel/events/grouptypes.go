@@ -68,6 +68,7 @@ var (
 	AIActivityTypes            = NewTypeSet("ai_task.state_changed")
 	ScheduledSendStopTypes     = NewTypeSet("consent.suppressed", "consent.changed")
 	CommitmentSettleTypes      = NewTypeSet("activity.updated", "conversation_claim.changed")
+	MeetingDeliveryWakeTypes   = NewTypeSet("meeting_invitation.updated")
 	NoticeCaseOpenTypes        = NewTypeSet("contact.created", "contact.updated", "contact.merged", "activity.captured", "activity.updated")
 	CompanyAutoEnrichTypes     = NewTypeSet("company.created", "company.updated", "company.merged")
 	ContactAutoEnrichTypes     = NewTypeSet("contact.created", "contact.updated", "contact.restored", "contact.merged")

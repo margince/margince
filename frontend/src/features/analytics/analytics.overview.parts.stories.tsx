@@ -10,13 +10,14 @@ import { Panel, PanelBody } from "../../design-system/panel";
 import { StoryProviders } from "../../testing/story-utils";
 import { useAnalyticsContext } from "./analytics.context";
 import { DecisionsPanel } from "./analytics.decisions";
-import { StockCharts } from "./analytics.overview.board";
+import { BoardChart } from "./analytics.overview.board";
 import { ForecastCoverage } from "./analytics.overview.decision";
 import { DoNext } from "./analytics.overview.donext";
 import { ADMIN_GRANTS, SELF } from "./analytics.overview.fixtures";
-import { HeroAside, heroReceipt } from "./analytics.overview.hero";
+import { HeroAside, HeroFacts } from "./analytics.overview.hero";
 import { InterventionPanel } from "./analytics.overview.interventions";
-import { SalesOverviewMetrics } from "./analytics.overview.metrics";
+import { SalesLead } from "./analytics.overview.lead";
+import { SalesLeadFigures } from "./analytics.overview.metrics";
 import { MonthlyTargets } from "./analytics.overview.monthly";
 import { MyProspecting } from "./analytics.overview.prospecting";
 import { prospectingWeeks } from "./analytics.overview.prospectingdata";
@@ -40,6 +41,7 @@ import {
 } from "./analytics.overview.scenarios.fixtures";
 import { installOverviewServer } from "./analytics.overview.server.fixtures";
 import { QuarterTrajectory } from "./analytics.overview.trajectory";
+import { SalesTray } from "./analytics.overview.tray";
 import { EvidenceRecords } from "./reporting.evidencerecords";
 import {
   useReportingCatalog,
@@ -119,46 +121,56 @@ function RoleOverview({ view }: Readonly<{ view: "sales" | "prospecting" }>) {
 function SalesReadings({
   evaluation = sales,
 }: Readonly<{ evaluation?: typeof sales }>) {
-  return (
-    <SalesOverviewMetrics
-      evaluation={evaluation}
-      forecastHref="#/analytics/forecast"
-      onEvidence={() => {}}
-      aside={
-        <HeroAside
-          evaluation={evaluation}
-          onApply={() => {}}
-          targetSetup={null}
-        />
-      }
-      receipt={heroReceipt(evaluation, evaluation)}
-      trajectory={(shown) => (
-        <QuarterTrajectory
-          evaluation={evaluation}
-          charts={evaluation}
-          emphasis={
-            shown === "won"
-              ? "actual"
-              : shown === "forecast"
-                ? "projection"
-                : "range"
-          }
-          onEvidence={() => {}}
-        />
-      )}
-    />
-  );
-}
-
-function Charts() {
   const charts = useQuery({
-    queryKey: ["story-sales-charts"],
-    queryFn: async () => sales,
+    queryKey: ["story-sales-charts", evaluation.selection.period],
+    queryFn: async () => evaluation,
   });
   return (
     <>
+      <SalesLead
+        evaluation={evaluation}
+        aside={
+          <HeroAside
+            evaluation={evaluation}
+            onApply={() => {}}
+            targetSetup={null}
+          />
+        }
+        facts={<HeroFacts evaluation={evaluation} charts={evaluation} />}
+        onEvidence={() => {}}
+      />
+      <SalesLeadFigures
+        evaluation={evaluation}
+        forecastHref="#/analytics/forecast"
+        onEvidence={() => {}}
+      />
+      <SalesTray
+        evaluation={evaluation}
+        charts={charts}
+        forecastHref="#/analytics/forecast"
+        onEvidence={() => {}}
+        trajectory={
+          <QuarterTrajectory
+            evaluation={evaluation}
+            charts={evaluation}
+            onEvidence={() => {}}
+          />
+        }
+      />
+    </>
+  );
+}
+
+// The open pipeline line, and the stage chart the tray shows behind its tab.
+function Charts() {
+  return (
+    <>
       <OpenPipelineLine evaluation={sales} onEvidence={() => {}} />
-      <StockCharts charts={charts} onEvidence={() => {}} />
+      <BoardChart
+        evaluation={sales}
+        kind="stage_distribution"
+        onEvidence={() => {}}
+      />
     </>
   );
 }

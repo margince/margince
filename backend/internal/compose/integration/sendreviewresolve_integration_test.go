@@ -21,10 +21,11 @@ import (
 const sendMetricsToken = "send-metrics-scrape"
 
 // setupScrapedConsent is setupConsent with a /metrics this test may scrape, so
-// the counts are read through the exposition the api serves.
+// the counts are read through the exposition the api serves. The server counts
+// only its own sends, so a parallel test cannot move them.
 func setupScrapedConsent(t *testing.T) *consentEnv {
 	t.Helper()
-	e := apptest.SetupAppWithOptions(t, compose.WithOperatorMail(apptest.DiscardingMailer{}), compose.WithMetricsToken(sendMetricsToken))
+	e := apptest.SetupAppWithOptions(t, compose.WithOperatorMail(apptest.DiscardingMailer{}), compose.WithMetricsToken(sendMetricsToken), compose.WithOwnSendCounts())
 	apptest.BootstrapWorkspaceSession(t, e, "Send Review", "dpo@fable.test", "Admin")
 	return seedConsentSubject(t, e)
 }

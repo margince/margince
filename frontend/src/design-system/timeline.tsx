@@ -2,6 +2,7 @@ import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { useLocale, useT } from "../i18n";
+import { useHistoryEntry } from "../lib/historyentry";
 import { Button } from "./atoms";
 import { EmailEntry } from "./emailentry";
 import { GeneratedText } from "./generatedtext";
@@ -132,7 +133,11 @@ function BulkGroupRow({
 }: Readonly<{ group: TimelineGroup; zone: string }>) {
   const { locale } = useLocale();
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const linked = useHistoryEntry();
+  // A group opens when the address names one of its copies.
+  const [open, setOpen] = useState(() =>
+    group.entries.some((entry) => entry.id === linked),
+  );
   const [newest] = group.entries;
   if (newest === undefined) {
     return null;
@@ -340,7 +345,7 @@ export function TimelineRow({
   // keeps the row below: a note, a change or a meeting has no email's shape.
   if (entry.kind === "email" && entry.emailSummary) {
     return (
-      <li className={rowClass}>
+      <li className={rowClass} data-entry={entry.id} tabIndex={-1}>
         <TimelineWhen entry={entry} zone={zone} />
         <span className="tl-rail" aria-hidden="true">
           <span className={dotClass(entry)} />
@@ -369,7 +374,7 @@ export function TimelineRow({
     );
   }
   return (
-    <li className={rowClass}>
+    <li className={rowClass} data-entry={entry.id} tabIndex={-1}>
       <TimelineWhen entry={entry} zone={zone} />
       {/* The axis, and this row's place on it: a ring for something said, a
           quieter one for something that merely changed. */}

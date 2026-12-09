@@ -58,8 +58,7 @@ func (s *Store) SetAttachmentContract(
 ) (crmcontracts.Attachment, error) {
 	var out crmcontracts.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		entityType, err := changeableAttachmentParent(ctx, tx, id)
-		if err != nil {
+		if _, err := changeableAttachmentParent(ctx, tx, id); err != nil {
 			return err
 		}
 		// The contracts are held before the file, the order a company merge
@@ -71,7 +70,7 @@ func (s *Store) SetAttachmentContract(
 		if err := authorizeContractFiling(ctx, tx, id, seen, contractID); err != nil {
 			return err
 		}
-		lock, err := lockLiveAttachment(ctx, tx, id)
+		lock, entityType, err := lockChangeableAttachment(ctx, tx, id)
 		if err != nil {
 			return err
 		}

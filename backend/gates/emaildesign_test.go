@@ -85,11 +85,11 @@ type cssTheme map[string]string
 
 func productTokenThemes(t *testing.T) (cssTheme, cssTheme) {
 	t.Helper()
-	source, err := gatekit.ReadFile("../frontend/src/design-system/tokens.css")
+	source, err := gatekit.ReadText("../frontend/src/design-system/tokens.css")
 	if err != nil {
 		t.Fatal(err)
 	}
-	css := string(source)
+	css := source
 	light := declarations(cssBlock(t, css, ":root {"))
 	dark := maps.Clone(light)
 	maps.Copy(dark, declarations(cssBlock(t, css, `[data-theme="dark"] {`)))

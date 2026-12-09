@@ -81,6 +81,8 @@ type CompanyCommitment struct {
 	// sharing a due date. Precision says whether it names only a date.
 	OccurredAt time.Time
 	Precision  string
+	// TakenBy is the colleague who took the promise over, nil when nobody did.
+	TakenBy *ids.UUID
 }
 
 // OpenCommitmentsForCompany reads the open promises made to the contacts
@@ -208,12 +210,11 @@ func rankedClaims(
 	query := fmt.Sprintf(`
 		SELECT c.id, c.contact_id, coalesce(pr.full_name, ''), c.body, c.source_quote,
 		       c.source_activity_id, a.kind, c.due_at, a.occurred_at, a.occurred_precision,
-		       count(*) OVER () AS admitted
+		       c.taken_by_user_id, count(*) OVER () AS admitted
 		  FROM conversation_claim c
 		  JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL
 		  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
 		 WHERE `+side(asOf, arg)+`
-		   AND c.archived_at IS NULL
 		   AND (%[3]s)
 		   AND (%[2]s) AND (%[1]s)
 		 ORDER BY (c.due_at IS NOT NULL AND c.due_at < now()) DESC,
@@ -232,7 +233,7 @@ func rankedClaims(
 	for rows.Next() {
 		var row CompanyCommitment
 		if err := rows.Scan(&row.ID, &row.ContactID, &row.ContactName, &row.Body, &row.SourceQuote,
-			&row.ActivityID, &row.SourceKind, &row.DueAt, &row.OccurredAt, &row.Precision, &admitted); err != nil {
+			&row.ActivityID, &row.SourceKind, &row.DueAt, &row.OccurredAt, &row.Precision, &row.TakenBy, &admitted); err != nil {
 			return nil, 0, fmt.Errorf("scan an open commitment: %w", err)
 		}
 		out = append(out, row)
@@ -262,7 +263,6 @@ func countCompanyCommitments(ctx context.Context, tx pgx.Tx, companyID ids.UUID,
 		  JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL
 		  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
 		 WHERE ` + side(asOf, arg) + `
-		   AND c.archived_at IS NULL
 		   AND EXISTS (
 		         SELECT 1 FROM relationship r
 		          WHERE r.contact_id = pr.id AND r.kind = 'employment'
@@ -336,7 +336,6 @@ func (s *Store) OpenCommitmentsAcrossWorkspace(
 		  JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL
 		  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
 		 WHERE `+ourPromiseNotYetATask(s.clock(), arg)+`
-		   AND c.archived_at IS NULL
 		   AND (%[1]s) AND (%[2]s)
 		 ORDER BY (c.due_at IS NOT NULL AND c.due_at < now()) DESC,
 		          CASE WHEN c.due_at < now() THEN c.due_at END DESC,
@@ -416,7 +415,6 @@ func (s *Store) CountAccountCommitments(ctx context.Context, tx pgx.Tx, companyI
 		  JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL
 		  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
 		 WHERE `+openCommitmentEitherSide(s.clock(), arg)+`
-		   AND c.archived_at IS NULL
 		   AND (%[4]s)
 		   AND (%[2]s) AND (%[3]s)`, companyPos, activityScope, contactScope, employed)
 	if err := tx.QueryRow(ctx, query, args...).Scan(&total); err != nil {

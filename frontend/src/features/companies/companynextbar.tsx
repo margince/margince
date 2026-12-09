@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
+import { colleagueWorkStep } from "../../components/latestinbound";
 import { taskLine, useTaskHolder } from "../../components/taskassignee";
 import type { FocusMore, FocusStep } from "../../design-system/focuscard";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatDueCompact } from "../../format/format.dates";
 import { useLocale, usePlural, useT, type Words } from "../../i18n";
+import { colleagueWork } from "../../lib/colleaguework";
 import { taskDueClocks, useCompanyZone } from "../../lib/companyzone";
 import { type LatePromise, latePromise } from "../../lib/latepromise";
 import {
@@ -47,8 +49,12 @@ export function promisedTask(view: Company360): NextStep | undefined {
 }
 
 /** The task the step names: the moment's own when it names something owed,
- *  else the first open one. */
+ *  else the first open one. When the open work is all colleagues', the step
+ *  names none of it as the reader's. */
 export function nextBarTask(view: Company360): NextStep | undefined {
+  if (colleagueWork(view.moment)) {
+    return undefined;
+  }
   return view.moment && view.moment.rule !== "nothing_needed"
     ? promisedTask(view)
     : view.next_steps?.data[0];
@@ -174,6 +180,15 @@ export function useCompanyNext({
         },
       ],
       about: moment.evidence.flatMap((item) => (item.id ? [item.id] : [])),
+      more,
+      failure,
+    };
+  }
+  const colleagues = colleagueWork(view.moment);
+  if (colleagues) {
+    return {
+      steps: [colleagueWorkStep(colleagues, onOpenTasks)],
+      about: [],
       more,
       failure,
     };

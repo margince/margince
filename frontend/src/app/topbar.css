@@ -43,6 +43,24 @@
 .topbar-searchslot {
   width: var(--topbarSearchW);
 }
+/* On the results screen the slot carries the term, with a cross that starts a
+   new search set inside the field's far end, after the key caps. */
+.topbar-searchslot-term {
+  position: relative;
+}
+.topbar-searchslot-term .topbar-search {
+  padding-inline-end: var(--controlHeight);
+}
+.topbar-searchslot-term .topbar-searchlabel {
+  color: var(--textPrimary);
+}
+.topbar-searchclear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+}
 /* A BUTTON that opens the palette, drawn as a search pill at a control's height
    so it sits in the strip's row of controls. `font: inherit` because the app
    reset hands a button the body FAMILY and nothing else. */
@@ -119,6 +137,13 @@
 /* Below this width the search drops to its glyph, never off the bar: on touch
    there is no ⌘K to fall back on. */
 @media (max-width: 1100px) {
+  /* The glyph alone has no room for a cross; the page under it shows the term. */
+  .topbar-searchclear {
+    display: none;
+  }
+  .topbar-searchslot-term .topbar-search {
+    padding-inline-end: 0;
+  }
   .topbar {
     /* One gap for the whole strip, so the row reads as one rhythm. */
     gap: var(--topbarGlyphGap);
@@ -215,6 +240,13 @@
 /* A thumb gets 44px-tall targets (WCAG 2.5.8 AA asks 24px). Under
    `pointer: coarse`, not a width, because a narrow desktop window is a mouse. */
 @media (pointer: coarse) {
+  .topbar-searchslot-term .topbar-search {
+    padding-inline-end: var(--topbarTarget);
+  }
+  .topbar-searchclear .icon-action {
+    inline-size: var(--topbarTarget);
+    block-size: var(--topbarTarget);
+  }
   .topbar {
     --topbarTarget: max(var(--controlHeight), 44px);
     --topbarTargetInset: calc((var(--topbarTarget) - var(--controlHeight)) / 2);

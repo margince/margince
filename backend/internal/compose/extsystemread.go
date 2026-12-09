@@ -19,7 +19,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -30,7 +29,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/fieldmask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -55,11 +53,11 @@ func (r *callRuntime) systemRead(ctx context.Context, read extension.SystemRead)
 	return r.gatedRead(ctx, read, r.systemReads)
 }
 
-// authorityRead is systemRead for CanRead and CanWrite. They also answer a
-// signed-in human about themselves. That answer is what their own grants already show
-// them, so it hands the caller nothing they could not open.
+// authorityRead is the gate of CanRead and CanWrite. They answer only a
+// signed-in human about themselves: what their own grants already show them.
+// A job tick or a bus delivery asks CanReadAs, under the unit's own seat.
 func (r *callRuntime) authorityRead(ctx context.Context, user extension.UserID) (context.Context, error) {
-	return r.gatedRead(ctx, extension.SystemReadAuthority, r.systemReads || r.asksAboutItself(user))
+	return r.gatedRead(ctx, extension.SystemReadAuthority, r.asksAboutItself(user))
 }
 
 // asksAboutItself reports whether user is the human this call runs as. An agent
@@ -70,6 +68,11 @@ func (r *callRuntime) asksAboutItself(user extension.UserID) bool {
 	id, err := unitID(string(user), "user")
 	if err != nil {
 		return true
+	}
+	// A delivery bound to a service member names that member as a human
+	// Caller, yet nobody signed in receives the answer.
+	if r.unattended {
+		return false
 	}
 	caller := r.Caller()
 	return caller.Type == extension.CallerHuman && !caller.IsAgent && caller.UserID == id.String()
@@ -152,79 +155,6 @@ func unitID(raw, what string) (ids.UUID, error) {
 }
 
 type systemDeals struct{ rt *callRuntime }
-
-func (d systemDeals) Get(ctx context.Context, dealID string) (extension.DealSummary, error) {
-	ctx, err := d.rt.systemRead(ctx, extension.SystemReadDeals)
-	if err != nil {
-		return extension.DealSummary{}, err
-	}
-	id, err := unitID(dealID, "deal")
-	if err != nil {
-		return extension.DealSummary{}, err
-	}
-	if err := d.rt.traceSystemRead(ctx, extension.SystemReadDeals, fieldmask.Deal, dealID); err != nil {
-		return extension.DealSummary{}, err
-	}
-	deal, err := readDealSummary(ctx, d.rt.deps.pool, id)
-	if err != nil && !errors.Is(err, extension.ErrNotFound) {
-		return extension.DealSummary{}, d.rt.systemReadFault(ctx, err)
-	}
-	return deal, err
-}
-
-func (d systemDeals) Responsible(ctx context.Context, dealID string) ([]extension.Responsible, error) {
-	ctx, err := d.rt.systemRead(ctx, extension.SystemReadDeals)
-	if err != nil {
-		return nil, err
-	}
-	id, err := unitID(dealID, "deal")
-	if err != nil {
-		return nil, err
-	}
-	if err := d.rt.traceSystemRead(ctx, extension.SystemReadDeals, fieldmask.Deal, dealID); err != nil {
-		return nil, err
-	}
-	responsible, err := readDealResponsible(ctx, d.rt.deps.pool, id)
-	if err != nil && !errors.Is(err, extension.ErrNotFound) {
-		return nil, d.rt.systemReadFault(ctx, err)
-	}
-	return responsible, err
-}
-
-// readDealSummary reads the deal, archived or not.
-func readDealSummary(ctx context.Context, pool *pgxpool.Pool, id ids.UUID) (extension.DealSummary, error) {
-	out := extension.DealSummary{ID: id.String()}
-	var (
-		owner      *ids.UUID
-		mergedInto string
-		archivedAt *time.Time
-	)
-	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `
-			SELECT d.name, s.name, d.status, d.amount_minor, d.currency, d.expected_close_date,
-			       d.owner_id, d.archived_at, COALESCE(d.merged_into_id::text, '')
-			  FROM deal d
-			  JOIN stage s ON s.id = d.stage_id
-			 WHERE d.id = $1`, id).
-			Scan(&out.Name, &out.StageName, &out.Status, &out.AmountMinor, &out.Currency, &out.ExpectedClose,
-				&owner, &archivedAt, &mergedInto)
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return extension.DealSummary{}, extension.ErrNotFound
-	}
-	if err != nil {
-		return extension.DealSummary{}, fmt.Errorf("compose: reading deal %s for an extension: %w", id, err)
-	}
-	if owner != nil {
-		out.OwnerID = extension.UserID(owner.String())
-	}
-	if out.AmountMinor != nil && out.Currency != nil {
-		out.AmountDisplay = mailcopy.For(string(mailcopy.English)).Money(*out.AmountMinor, *out.Currency)
-	}
-	out.Archived = archivedAt != nil
-	out.MergedIntoID = mergedInto
-	return out, nil
-}
 
 // dealResponsibleQuery names the deal's owner, its assigned users and the
 // members of its assigned teams that are not archived, as live human seats.
@@ -411,28 +341,6 @@ func workerSeat(ctx context.Context, pool *pgxpool.Pool, colleague ids.UUID) (co
 }
 
 type systemDirectory struct{ rt *callRuntime }
-
-func (d systemDirectory) Emails(ctx context.Context, users []extension.UserID) (map[extension.UserID]string, error) {
-	ctx, err := d.rt.systemRead(ctx, extension.SystemReadDirectory)
-	if err != nil {
-		return nil, err
-	}
-	wanted, err := colleagueIDs(users)
-	if err != nil {
-		return nil, err
-	}
-	if len(wanted) == 0 {
-		return map[extension.UserID]string{}, nil
-	}
-	if err := d.rt.traceSystemRead(ctx, extension.SystemReadDirectory, "user", fmt.Sprintf("%d users", len(wanted))); err != nil {
-		return nil, err
-	}
-	emails, err := readColleagueEmails(ctx, d.rt.deps.pool, wanted)
-	if err != nil {
-		return nil, d.rt.systemReadFault(ctx, err)
-	}
-	return emails, nil
-}
 
 // readColleagueEmails answers the address of each live human seat among users.
 func readColleagueEmails(ctx context.Context, pool *pgxpool.Pool, users []ids.UUID) (map[extension.UserID]string, error) {

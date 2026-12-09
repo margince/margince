@@ -21,6 +21,7 @@ package jobs
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -103,7 +104,11 @@ func CoreFailureClasses() []string {
 	// classes an infrastructure outage arrives under, which are the ones an
 	// alert is most likely to be watching.
 	for _, technical := range technicalFaults {
-		out = append(out, technical.class)
+		// A shape may publish a sentinel's class, as a connector outage does.
+		// One token is one series.
+		if !slices.Contains(out, technical.class) {
+			out = append(out, technical.class)
+		}
 	}
 	return out
 }

@@ -273,6 +273,9 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "book.deliveryUnknown",
     "book.personalGuest",
     "book.unavailable",
+    "book.progress.pending",
+    "book.progress.rescheduling",
+    "book.progress.canceling",
     // Names this rename leaves alone: Settings → People, which heads the SEATS
     // group beside Company and Sales, not this record type.
     "settings.group.people",

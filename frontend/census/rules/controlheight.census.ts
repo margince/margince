@@ -185,9 +185,9 @@ export const ACCEPTED = new Map<string, string>([
       "inside it keeps its own height, so a row of marks keeps one line",
   ],
   [
-    ".lt-search, .lt-fsearch-input, .lt-vtrigger, .lt-vtab, .lt-frow, .lt-pager button, .lt-vpanel :is(.lt-mi, .lt-mback)",
+    ".lt-search, .lt-fsearch-input, .lt-vtrigger, .lt-vtab, .lt-frow, .lt-pager button, .lt-tools .select-control.input, .lt-tools input.input, .lt-vpanel :is(.lt-mi, .lt-mback)",
     "the list's own controls that are not a Button (searches, view tabs, " +
-      "filter rows, pages, menu rows) take the coarse-pointer 44px floor",
+      "filter rows, pages, toolbar fields, menu rows) take the coarse-pointer 44px floor",
   ],
   [
     "worklist-rank-select",

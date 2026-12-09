@@ -11,7 +11,7 @@ import {
 import { ladderText, lists, TYPE } from "../../scripts/lib/surface-sheets";
 
 // Joining or leaving the ladder is a decision, so it moves these numbers too.
-const LADDER_SIZE = { surfaces: 81, overlays: 20 };
+const LADDER_SIZE = { surfaces: 80, overlays: 20 };
 
 describe("the ladder's lists", () => {
   it("are one list each, copied into every depth", () => {
@@ -80,7 +80,7 @@ describe("a pane's ground is its depth", () => {
 
   // The scenarios run on a short list: the sheet is ladderSheet's output (asserted above), and the two tests at the end hold every entry.
   const used = [
-    ".panel:not(.analytics-sheet .panel)",
+    ".panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)",
     ".card",
     ".record-card",
     ".page-pane",

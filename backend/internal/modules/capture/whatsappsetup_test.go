@@ -59,3 +59,23 @@ func TestASetupRefusalLogsMetasCause(t *testing.T) {
 		t.Errorf("the refusal logged %q, want Meta's code, Meta's message and the code %s", line, SetupTokenRejected)
 	}
 }
+
+func TestTheSetupNamesTheNumbersPlatformFromPlatformTypeAndIsOnBizApp(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		number whatsapp.PhoneNumber
+		want   string
+	}{
+		{whatsapp.PhoneNumber{PlatformType: "CLOUD_API"}, PlatformCloudAPI},
+		{whatsapp.PhoneNumber{PlatformType: "CLOUD_API", IsOnBizApp: true}, PlatformCoexistence},
+		{whatsapp.PhoneNumber{PlatformType: "ON_PREMISE"}, PlatformNeither},
+		{whatsapp.PhoneNumber{PlatformType: "NOT_APPLICABLE"}, PlatformNeither},
+		// A number in the WhatsApp Business app that no Coexistence signup put on the Cloud API.
+		{whatsapp.PhoneNumber{PlatformType: "NOT_APPLICABLE", IsOnBizApp: true}, PlatformNeither},
+		{whatsapp.PhoneNumber{}, PlatformNeither},
+	} {
+		if got := numberPlatform(tc.number); got != tc.want {
+			t.Errorf("platform_type %q with is_on_biz_app %v reads as %q, want %q", tc.number.PlatformType, tc.number.IsOnBizApp, got, tc.want)
+		}
+	}
+}

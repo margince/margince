@@ -185,16 +185,18 @@ export function MyProspecting({
           />
         }
         caption={validDates ? periodCaption(query.data, locale, t) : undefined}
-      />
-      <OverviewViewMenu
-        footer={
-          <OverviewSaveActions
-            selection={
-              query.data
-                ? { ...query.data.selection, blocks: sdrBlocks }
-                : undefined
+        view={
+          <OverviewViewMenu
+            footer={
+              <OverviewSaveActions
+                selection={
+                  query.data
+                    ? { ...query.data.selection, blocks: sdrBlocks }
+                    : undefined
+                }
+                scope={scopeKey(self)}
+              />
             }
-            scope={scopeKey(self)}
           />
         }
       />

@@ -13,8 +13,12 @@ type BusinessHealth = Readonly<{
   lastErrorClass?: string | null;
   refusedDeliveries?: number;
   refusedSince?: string | null;
+  failedMediaDownloads?: number;
+  failedMediaSince?: string | null;
   canAskColleagues?: boolean | null;
   readerTeamId?: string | null;
+  linkChangedAt?: string | null;
+  heldForApproval?: number | null;
 }>;
 
 /** What a row knows beyond the account itself. `now` turns on the lag check;
@@ -24,6 +28,8 @@ export type BusinessHealthContext = Readonly<{
   botStopped?: boolean;
   /** The sentence `refusalReason` wrote, which leads the row's reason. */
   refusal?: string | null;
+  /** The sentence `reapprovalReason` wrote, which replaces the undated one. */
+  reapproval?: string | null;
 }>;
 
 // The worker files a message within seconds. Two minutes leaves room for a
@@ -65,6 +71,53 @@ export function polledRecently(
   return Boolean(bot.lastPolledAt) && !pollStopped(bot);
 }
 
+/** Whether a connected bot waits for its first poll and the server still calls
+ *  that wait normal. A parked bot does not wait: nothing polls it. */
+export function awaitingFirstPoll(
+  bot: Readonly<{
+    status: string;
+    lastPolledAt?: string | null;
+    pollingStopped?: boolean;
+  }>,
+): boolean {
+  return bot.status === "connected" && !bot.lastPolledAt && !pollStopped(bot);
+}
+
+/** Why a connected bot is silent: when it last polled, that its first poll is
+ *  on its way, or that it never polled within the grace. */
+export function notPolledReason(
+  bot: Readonly<{ lastPolledAt?: string | null; pollingStopped?: boolean }>,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+): string {
+  if (bot.lastPolledAt) {
+    return t("connectors.telegramNotPolled", { date: date(bot.lastPolledAt) });
+  }
+  return pollStopped(bot)
+    ? t("connectors.telegramNeverPolled")
+    : t("connectors.telegramFirstPoll");
+}
+
+/** When an account approved before waits again, the dated sentence that says
+ *  what the wait has cost so far. The server dates only such a wait. */
+export function reapprovalReason(
+  account: BusinessHealth,
+  words: Readonly<{ t: ReturnType<typeof useT>; plural: PluralTranslator }>,
+  formatCount: (count: number) => string,
+  date: (instant: string) => string,
+): string | null {
+  if (account.status !== "pending_approval" || !account.linkChangedAt)
+    return null;
+  const held = account.heldForApproval ?? 0;
+  const on = date(account.linkChangedAt);
+  return held > 0
+    ? words.plural("connectors.tgbiz.changedHeld", held, {
+        count: formatCount(held),
+        date: on,
+      })
+    : words.t("connectors.tgbiz.changedOn", { date: on });
+}
+
 /** Whether deliveries naming the account fail their signature check. A stored
  *  message sets the server's count back to zero, so any count is current. */
 export function deliveriesRefused(account: BusinessHealth): boolean {
@@ -87,6 +140,23 @@ export function refusalReason(
   return plural(base, count, {
     count: formatCount(count),
     date: date(account.refusedSince),
+  });
+}
+
+/** The sentence that counts the files the account's messages lost because
+ *  their download failed, or null when none did. A message whose files were
+ *  all kept sets the server's count back to zero. */
+export function mediaFailureReason(
+  account: BusinessHealth,
+  plural: PluralTranslator,
+  formatCount: (count: number) => string,
+  date: (instant: string) => string,
+): string | null {
+  const count = account.failedMediaDownloads ?? 0;
+  if (count === 0 || !account.failedMediaSince) return null;
+  return plural("connectors.business.mediaFailed", count, {
+    count: formatCount(count),
+    date: date(account.failedMediaSince),
   });
 }
 
@@ -159,10 +229,18 @@ export function businessAccountProgress(
   if (account.status === "disconnected") return t("connectors.tgbiz.offReason");
   const paused = account.captureEnabled === false;
   const explanation = progressExplanation(account, paused, context);
+  const reapproval =
+    account.status === "pending_approval" ? (context.reapproval ?? null) : null;
+  // The dated sentence says more than the plain approval one, so it replaces it.
+  const replaced =
+    reapproval !== null &&
+    (explanation === "connectors.tgbiz.approveAgain" ||
+      explanation === "connectors.tgbiz.approveBeforeTest");
   const sentences = [
     paused ? t("connectors.business.captureOffReason") : null,
     context.refusal ?? null,
-    explanation ? t(explanation) : null,
+    explanation && !replaced ? t(explanation) : null,
+    reapproval,
   ];
   // The filed time differs from the received one only while filing lags.
   const times = [

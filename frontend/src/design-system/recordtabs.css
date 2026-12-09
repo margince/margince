@@ -188,10 +188,9 @@
     var(--recordtabs-rule);
   color: var(--textSecondary);
   font-family: var(--fontFamilyBody);
-  /* Medium, the weight of text inside a component and of anything that may sit
-     beside a line icon: a tab carries a count and a mark on the same line, and
-     the stroke of the glyph and the stroke of the letter should match. */
-  font-weight: var(--fontWeightMedium);
+  /* Regular, so the tab a reader is on is the one word in the row set heavier:
+     ten medium labels read as ten equal claims on the eye. */
+  font-weight: var(--fontWeightRegular);
   white-space: nowrap;
   cursor: pointer;
   transition: color var(--dur-state) var(--ease-out);
@@ -250,6 +249,7 @@
 .recordtabs-tab[aria-pressed="true"] {
   --recordtabs-ink: var(--accent);
   color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
 }
 
 /* A record with ONE body draws it as a label rather than a button: the same
@@ -259,6 +259,7 @@
 .recordtabs-tab[aria-current="page"] {
   --recordtabs-ink: var(--accent);
   color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
   cursor: default;
 }
 
@@ -359,7 +360,6 @@
   border-radius: 0;
   box-shadow: none;
   font: inherit;
-  font-weight: var(--fontWeightMedium);
 }
 .recordtabs-more .overflow-menu-labelled:hover {
   background-color: transparent;

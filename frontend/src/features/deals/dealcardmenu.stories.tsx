@@ -109,6 +109,7 @@ function CardWithMenu({ deal }: Readonly<{ deal: Deal }>) {
             <DealCardMenu
               deal={deal}
               stages={stages}
+              verbs={verbs}
               onAdvance={() => undefined}
               copyRefusal={copyRefusal}
             />
@@ -155,8 +156,8 @@ export const WonDeal: Story = {
   play: openMenuShowing("Mark lost"),
 };
 
-// A seat that may not change the deal keeps what reads it. The groups that
-// emptied draw neither themselves nor their separators.
+// A seat that may not change the deal keeps the card's verbs and what reads
+// it. The groups that emptied draw neither themselves nor their separators.
 export const ASeatThatMayNotWrite: Story = {
   render: () => <MenuOnCard deal={wire({ writable: false })} />,
   play: async ({ canvasElement }) => {
@@ -166,7 +167,12 @@ export const ASeatThatMayNotWrite: Story = {
         name: "More actions for ERP connector, phase 2",
       }),
     );
-    await expect(lines).toEqual(["Copy link"]);
+    await expect(lines).toEqual([
+      englishCopy["deal.card.summaryItem"],
+      englishCopy["compose.writeEmail"],
+      englishCopy["log.addTask"],
+      "Copy link",
+    ]);
   },
 };
 

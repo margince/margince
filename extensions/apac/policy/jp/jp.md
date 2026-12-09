@@ -2,7 +2,7 @@
 jurisdiction: jp
 version: 1
 created: 2026-11-19
-source-checked: 2026-11-25
+source-checked: 2026-12-09
 instruments:
   - name: "Act on Regulation of Transmission of Specified Electronic Mail (Act No. 26 of 2002)"
     effective: 2002-07-01
@@ -10,9 +10,12 @@ instruments:
     source-url: https://laws.e-gov.go.jp/law/414AC0100000026
     text-url: "https://laws.e-gov.go.jp/api/2/law_data/414AC0100000026?response_format=xml"
     text-digest: 5a418a3003c3ec77bbc5923dfdff9d835c80d582cba508062d14e0d828fb62d7
-    text-fetched: 2026-11-25
+    text-fetched: 2026-12-09
   - name: "Act No. 54 of 2008, amending Act No. 26 of 2002"
     effective: 2008-12-01
+    source-url: https://www.shugiin.go.jp/internet/itdb_housei.nsf/html/housei/16920080606054.htm
+    text-digest: 67423606a3c0d12055fb0b2f7128276461034c6023d08aab89ee1181f6901259
+    text-fetched: 2026-12-09
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions:

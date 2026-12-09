@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, Suspense, useState } from "react";
 import type { components } from "../../api/schema";
+import { PageHeadAction } from "../../components/pageheadaction";
 import { Button, PendingBody } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { FilterBar } from "../../design-system/filterbar";
+import { FlatPanelHeads } from "../../design-system/panel";
 import { QueryStates } from "../../design-system/querystates";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { type Locale, useLocale, useT } from "../../i18n";
@@ -29,6 +31,7 @@ import {
   useAnalyticsSelection,
 } from "./analytics.context";
 import { FirstRunNotice } from "./analytics.firstrun";
+import { AnalyticsViewsSlot, PageHeadVerbs } from "./analytics.headverbs";
 import { AnalyticsOverview } from "./analytics.overview";
 import {
   OverviewNavigation,
@@ -47,7 +50,6 @@ import {
   SharedForecastView,
 } from "./analytics.sections";
 import { useAnalyticsSections } from "./analytics.tabs";
-import { AnalyticsViewSlot, TabVerbs } from "./analytics.tabverbs";
 import { stagesOfEveryPipeline } from "./pipelinestages";
 import { VIEW_SHAPE, viewOfSection } from "./reporting.views";
 import "./analytics.css";
@@ -81,7 +83,7 @@ export function AnalyticsScreen({
     // Only report cards name stages, so the other sections never wait on this.
     enabled: !holding && SECTION_REPORTS[section].length > 0,
   });
-  const [viewSlot, setViewSlot] = useState<HTMLElement | null>(null);
+  const [viewsSlot, setViewsSlot] = useState<HTMLElement | null>(null);
   const scopeControl =
     selection && context.data ? (
       <div className="analytics-scope-control">
@@ -109,10 +111,18 @@ export function AnalyticsScreen({
   return (
     <div className="wrap">
       <OverviewNavigation value={registerOverview}>
+        <PageHeadAction>
+          <PageHeadVerbs
+            library={library}
+            setup={setup}
+            section={section}
+            viewsSlot={setViewsSlot}
+          />
+        </PageHeadAction>
         <RecordTabs
           options={tabs}
-          // Reports and Setup pages mark no tab: the button beside the row names
-          // where the reader is.
+          // Reports and Setup pages mark no tab: the button beside the page's
+          // name says where the reader is.
           value={section}
           onChange={(next) => {
             if (section === "overview" && overviewDials.current)
@@ -141,49 +151,44 @@ export function AnalyticsScreen({
             questions: t("analytics.sectionQuestions"),
           }}
           label={t("analytics.sections")}
-          trailing={
-            <TabVerbs
-              library={library}
-              setup={setup}
-              section={section}
-              viewSlot={setViewSlot}
-            />
-          }
         />
-        <AnalyticsViewSlot.Provider value={viewSlot}>
+        <AnalyticsViewsSlot.Provider value={viewsSlot}>
           <div className="analytics-body page-pane">
-            <ReviewActionsContext
-              value={reviewActions ?? inheritedReviewActions}
-            >
-              {holding ? (
-                <PendingBody label={t("analytics.sections")} />
-              ) : refusedScope && context.data ? (
-                <ScopeRefused
-                  fallback={context.data.default_scope}
-                  allowed={context.data.allowed_scopes}
-                />
-              ) : (
-                <Suspense
-                  fallback={<PendingBody label={t("analytics.sections")} />}
-                >
-                  <SectionBody
-                    section={section}
-                    locale={locale}
-                    context={context.data}
-                    contextQuery={context}
-                    selection={selection}
-                    onSelectScope={selectScope}
-                    scopeControl={scopeControl}
-                    stages={stagesOfEveryPipeline(
-                      pipelinesQuery.data ?? [],
-                      (name) => t("analytics.retiredPipeline", { name }),
-                    )}
+            {/* One sheet of sections: every panel head is flat, one title size. */}
+            <FlatPanelHeads value>
+              <ReviewActionsContext
+                value={reviewActions ?? inheritedReviewActions}
+              >
+                {holding ? (
+                  <PendingBody label={t("analytics.sections")} />
+                ) : refusedScope && context.data ? (
+                  <ScopeRefused
+                    fallback={context.data.default_scope}
+                    allowed={context.data.allowed_scopes}
                   />
-                </Suspense>
-              )}
-            </ReviewActionsContext>
+                ) : (
+                  <Suspense
+                    fallback={<PendingBody label={t("analytics.sections")} />}
+                  >
+                    <SectionBody
+                      section={section}
+                      locale={locale}
+                      context={context.data}
+                      contextQuery={context}
+                      selection={selection}
+                      onSelectScope={selectScope}
+                      scopeControl={scopeControl}
+                      stages={stagesOfEveryPipeline(
+                        pipelinesQuery.data ?? [],
+                        (name) => t("analytics.retiredPipeline", { name }),
+                      )}
+                    />
+                  </Suspense>
+                )}
+              </ReviewActionsContext>
+            </FlatPanelHeads>
           </div>
-        </AnalyticsViewSlot.Provider>
+        </AnalyticsViewsSlot.Provider>
       </OverviewNavigation>
     </div>
   );
@@ -337,13 +342,15 @@ function SectionBody({
     default:
       return (
         <>
-          {section === "delivery" && (
-            <p className="sub">{t("analytics.deliveryCoversAll")}</p>
-          )}
           <ReportBoard
             reports={SECTION_REPORTS[section]}
             stages={stages}
             locale={locale}
+            note={
+              section === "delivery"
+                ? t("analytics.deliveryCoversAll")
+                : undefined
+            }
           />
         </>
       );

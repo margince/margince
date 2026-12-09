@@ -76,6 +76,7 @@ export const UNDERLAY_HOSTS = [
   ".report-chart-bullet-fill",
   ".report-chart-column-fill",
   ".report-chart-range-band",
+  '.stat-strip[data-density="tray"] .stat-card-open[aria-pressed="true"]',
   ".voiceprint-bars span",
   ".waterfall-anchor .waterfall-fill",
   ".waterfall-down .waterfall-fill",

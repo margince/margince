@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/account-settings.tsx frontend/src/features/settings/signeddevices.tsx frontend/src/features/settings/notification-settings.tsx frontend/src/features/sign-in/mfasetup.tsx frontend/src/features/booking/booking-setup.tsx frontend/src/features/voice-knowledge/voice-dna.tsx frontend/src/features/capture/connection-settings.tsx frontend/src/features/capture/unrouted-mail.tsx backend/internal/modules/identity/mfa.go backend/internal/modules/activities/scheduling_profile.go frontend/src/features/settings/settingssignaturerow.tsx backend/internal/modules/contacts/emailsignature.go backend/internal/modules/activities/signature.go frontend/src/app/setup-reminder.tsx frontend/src/app/account.tsx backend/internal/modules/identity/avatar.go backend/internal/modules/identity/providerpicture.go backend/internal/modules/identity/federatedidentity.go backend/internal/compose/avatarprovider.go backend/internal/compose/connectors_picture.go frontend/src/lib/shortcuts.ts frontend/src/lib/setup-checklist.ts frontend/src/features/onboarding/onboarding-conversation/voice-scenes.tsx frontend/src/features/onboarding/onboarding-conversation/connect-scene.tsx frontend/src/features/onboarding/onboarding-account.tsx frontend/src/app/onboarding-gate.ts frontend/src/features/onboarding/onboarding-journey.ts backend/internal/modules/ai/teamrules.go frontend/src/features/ai/ai-tasks.tsx -->
+<!-- describes: frontend/src/app/reauthprompt.tsx frontend/src/features/settings/account-settings.tsx frontend/src/features/settings/signeddevices.tsx frontend/src/features/settings/notification-settings.tsx frontend/src/features/sign-in/mfasetup.tsx frontend/src/features/booking/booking-setup.tsx frontend/src/features/voice-knowledge/voice-dna.tsx frontend/src/features/capture/connection-settings.tsx frontend/src/features/capture/unrouted-mail.tsx backend/internal/modules/identity/mfa.go backend/internal/modules/activities/scheduling_profile.go frontend/src/features/settings/settingssignaturerow.tsx backend/internal/modules/contacts/emailsignature.go backend/internal/modules/activities/signature.go frontend/src/app/setup-reminder.tsx frontend/src/app/account.tsx backend/internal/modules/identity/avatar.go backend/internal/modules/identity/providerpicture.go backend/internal/modules/identity/federatedidentity.go backend/internal/compose/avatarprovider.go backend/internal/compose/connectors_picture.go frontend/src/lib/shortcuts.ts frontend/src/lib/setup-checklist.ts frontend/src/features/onboarding/onboarding-conversation/voice-scenes.tsx frontend/src/features/onboarding/onboarding-conversation/connect-scene.tsx frontend/src/features/onboarding/onboarding-account.tsx frontend/src/app/onboarding-gate.ts frontend/src/features/onboarding/onboarding-journey.ts backend/internal/modules/ai/teamrules.go frontend/src/features/ai/ai-tasks.tsx -->
 # Your own settings
 
 Your own settings in Margince are the pages under **You** in Settings: **Account**, **Notifications**, **Meetings**, **Writing voice**, **AI assistants** and **Connections**. Everything here changes your own seat and nobody else's.
@@ -8,8 +8,7 @@ The **Activity** tab of Connections also carries one card that holds for the who
 For everything else, see [Settings](settings.md).
 
 ### How do I open my own settings?
-To open your own settings in Margince, open the account menu at the top right and choose **Settings**, then pick a page under **You**.
-The pages are **Account**, **Notifications**, **Meetings**, **Writing voice**, **AI assistants** and **Connections**. **Account** holds your name, password, signature, language and look, and whether Margince prepares your Morning brief overnight. **Meetings** holds your booking link, calendar, working hours and what guests see.
+To open your own settings in Margince, open the account menu at the top right and choose **Settings**, then pick a page under **You**. The pages are **Account**, **Notifications**, **Meetings**, **Writing voice**, **AI assistants** and **Connections**. **Account** holds your name, password, signature, language and look, and whether Margince prepares your Morning brief overnight. **Meetings** holds your booking link, calendar, working hours and what guests see.
 You can also press ⌘K (Ctrl+K) and type the page name, or a word such as "password", "language", "theme" or "mailbox".
 Also called: my profile, my account, preferences, user settings.
 
@@ -127,6 +126,13 @@ Type the code your phone app shows now, or one of your backup codes, into **Code
 Each backup code works once. A wrong code is refused, and after too many wrong codes Margince makes you wait a short while.
 
 The code page stays open for five minutes. After that, choose **Back to sign in** and start again with your password. Also called: sign-in code, code not working, use a backup code.
+
+### Why does Margince ask for my password again?
+Before an admin change, Margince asks you to confirm it is you if you last signed in or confirmed more than 15 minutes ago. Admin changes are changing a role, a member or a team, changing capture settings, and creating a passport by hand. Saving a key, password or secret is one too, such as an AI provider key or a webhook secret. So is changing who may sign in and how, such as two-step sign-in for everyone. Margince does not ask when you remove a key, block an AI tool or take away access. Nor does it ask when a save leaves the sign-in rules as they were.
+
+Enter your current password, or choose **Use a code from the app** and enter the code your phone app shows. Choose **Confirm**, and Margince sends your change again. **Cancel** leaves it not saved.
+
+If you sign in with Google or Microsoft and have no Margince password, sign out and sign in again. Then repeat the change. Also called: confirm it is you, recent sign-in.
 
 ### How do I turn off two-step sign-in?
 <!-- opens: settings/account -->

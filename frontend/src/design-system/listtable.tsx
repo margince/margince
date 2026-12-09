@@ -100,6 +100,7 @@ export function ListTable<Row>({
   problem,
   widthsKey,
   tools,
+  lead,
   layout: viewLayout,
   viewRows,
   changed,
@@ -302,6 +303,7 @@ export function ListTable<Row>({
       displayToggles={bodyOwnsPaging ? undefined : displayDials.toggles}
       changed={changed}
       tools={tools}
+      lead={lead}
       saveView={saveView}
       notice={notice}
       footer={

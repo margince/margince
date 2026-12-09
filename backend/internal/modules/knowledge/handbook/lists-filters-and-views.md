@@ -6,9 +6,9 @@ The list screens in Margince are **Contacts**, **Companies**, **Leads**, **Deals
 
 ## How a list screen looks
 
-Every Margince list screen has the same three rows. The header row holds the view tabs (such as **All** and **Mine**), the count ("1-25 of 200") and the create button. On a phone drag the tabs left or right. The toolbar row holds the **Search** box and one **View** button, and the rows sit under it. A table ends with the pages, **Previous**, **Next** and **Rows per page**; a board has **Load more** in each **Deals** column and one below **Leads**. Click a row to open the record.
+Every Margince list screen has the same three rows. The header row holds the view tabs (**All**, **Mine**), the count ("1-25 of 200") and the create button; on a phone, drag the tabs. The toolbar row holds the **Search** box and one **View** button, and the rows sit under it. On **Deals** with several pipelines, a button before the search names the pipeline you see; press it to pick another. A table ends with the pages, **Previous**, **Next** and **Rows per page**; a board has **Load more** in each **Deals** column and one below **Leads**. Click a row to open the record.
 
-**View** opens a panel: a small window on a computer, a full screen on a phone. On **Deals** and **Leads** the **Table** / **Board** switch is at the top. Then comes one row for each setting: **Pipeline** (Deals, with several pipelines), **Filters**, **Sort** and **Columns**. Each row shows its value now, and a dot when it differs from how the list opens (never for **Default order**). Press a row to open its step, and press the step's name at the top to go back. Next come **Show archived** and **Compact**, which are On or Off.
+**View** opens a panel: a small window on a computer, a full screen on a phone. On **Deals** and **Leads** the **Table** / **Board** switch is at the top. Then comes one row for each setting: **Filters**, **Sort** and **Columns**. Each row shows its value now, and a dot when it differs from how the list opens (never for **Default order**). Press a row to open its step, and press the step's name at the top to go back. Next come **Show archived** and **Compact**, which are On or Off.
 
 **Save view** and **Manage views** are at the bottom. Each change applies at once. The address keeps the search, **Table** or **Board**, **Pipeline**, the filters, the sort and **Show archived**, so a copied link opens the same list. **Columns** and **Compact** stay out of the address.
 
@@ -21,7 +21,7 @@ What each list offers:
 | **Contacts** | name or job title, or exact email | Owner, Team, Tag | All, Mine, Shared with me | table only | Assign owner, Add or Remove tag, Create task, Add to Shortlist, Archive |
 | **Companies** | name, legal name or industry, or exact domain | Owner, Team, **Company size**, Partner kinds, Relationship stage and Stage meaning (if you may see partners), Tag, Lifecycle, Relationship type, Activity | All, Mine, Customers, Prospects | table only | Assign owner, Add or Remove tag, Create task, Add to Shortlist, Archive |
 | **Leads** | name, company name or job title, or exact email or LinkedIn URL | Status, Score, Response, Origin, Owner, Team, Tag, **Industry**, **Country**, **Company size** | Mine, All, Unassigned, New and unassigned, New, Contacted, Engaged, Hot, Overdue | both | Assign, Disqualify |
-| **Deals** | name or description | Owner, Team, Stage, Company, Tag, Close date, Value, Currency, **Country**, Status, Stalled only, Partner-sourced, Probability, Motion, Priority, Linked as, Source, Partner | All, Mine | both, opens on Board | Assign owner, Move to stage, Add or Remove tag, Create task, Add to Shortlist, Archive |
+| **Deals** | name or description | Owner, Team, Stage, Company, Tag, Close date, Value, Currency, **Country**, Status, Stalled only, Partner-sourced, Probability, Motion, Priority, Linked as, Source, Partner | All, Mine, Needs attention | both, opens on Board | Assign owner, Move to stage, Add or Remove tag, Create task, Add to Shortlist, Archive |
 | **Projects** | name or project key | Owner, Team, Phase | All, Delivering | table only | none |
 
 **Response** on Leads shows only while a target for the first answer is turned on, and so does the **Overdue** tab. **Industry**, **Country** and **Company size** on Leads read the company the lead is linked to. A lead counts under its own typed **Industry** in three cases. It has no linked company, that company has no industry, or you cannot open that company. They show only if you may open companies. On Deals, **Value** shows once your company has a main currency, and **Linked as**, **Source** and **Partner** only when there is something to pick.
@@ -83,7 +83,7 @@ Also called: my team's deals, accounts of a sales team, records owned by a team.
 ### How do I filter deals by company or stage?
 To filter deals by company or stage in Margince, open **Deals**, press **View** → **Filters**, and pick **Company** or **Stage**.
 1. For **Company**, type part of the company's name and pick it.
-2. For **Stage**, pick a stage of the pipeline shown. The **Pipeline** row in **View** decides which stages you can pick. Changing the pipeline clears the stage filter.
+2. For **Stage**, pick a stage of the pipeline shown. The pipeline button before the search decides which stages you can pick. Changing the pipeline clears the stage filter.
 3. **Stalled only** shows open deals with no activity for more than 60 days.
 4. **Value** takes a lowest and a highest amount, or one of them, in your company's main currency. An open deal in another currency counts at today's rate. A won or lost deal counts at the rate of the day it closed. A deal with no value, or with no rate for its currency, is left out.
 5. **Currency** shows deals priced in one currency. **Country** shows deals whose company has its address there; a deal with no company is left out.

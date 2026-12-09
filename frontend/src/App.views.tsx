@@ -37,7 +37,6 @@ import {
   SearchRoute,
   SettingsScreen,
   ShareRoute,
-  safeDecode,
   TagResultScreen,
   UnknownAddress,
   UnsubscribeScreen,
@@ -135,9 +134,7 @@ const SCREEN_VIEWS: Readonly<Record<Screen, (args: ScreenArgs) => ReactNode>> =
     scheduled: () => <ScheduledSendsScreen />,
     "legal-reviews": ({ id }) => <LegalReviewsRoute id={id} />,
     offers: ({ id }) => (id ? <OfferScreen id={id} /> : <OffersRedirect />),
-    search: ({ id, id2 }) => (
-      <SearchRoute q={id ? safeDecode(id) : ""} openActivityId={id2} />
-    ),
+    search: () => <SearchRoute />,
     tags: ({ id }) => <TagResultScreen tagID={id} />,
     lists: ({ id }) => <FiltersScreen list={id ?? ""} />,
     share: ({ id, id2 }) => <ShareRoute id={id} id2={id2} />,

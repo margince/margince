@@ -228,7 +228,7 @@ func insertLoggedParticipant(ctx context.Context, tx pgx.Tx, activityID ids.Acti
 // name is the party's display name; nil leaves the column NULL, as the logged
 // path has always written it.
 func insertParticipantRow(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, role string, userID, contactID *ids.UUID, address string, name *string) error {
-	address = correspondence.Fold(address)
+	address, domain := storedParticipantAddress(address)
 	// The user arm is written through a SELECT over app_user rather than a
 	// bare VALUES: a principal's UserID is not guaranteed to name a workspace
 	// member. An agent or a service principal can carry an id that belongs to
@@ -244,10 +244,17 @@ func insertParticipantRow(ctx context.Context, tx pgx.Tx, activityID ids.Activit
 		SELECT $1, $2, $3, $4, NULLIF($5, ''), $6, $7
 		 WHERE $2::uuid IS NULL
 		    OR EXISTS (SELECT 1 FROM app_user u WHERE u.id = $2)
-		ON CONFLICT DO NOTHING`, activityID, userID, contactID, role, address, owndomain.StoredOfAddress(address), name); err != nil {
+		ON CONFLICT DO NOTHING`, activityID, userID, contactID, role, address, domain, name); err != nil {
 		return fmt.Errorf("activities: recording who was in a logged interaction: %w", err)
 	}
 	return nil
+}
+
+// storedParticipantAddress is an address as a participant row stores it, and
+// the folded domain the own-domain checks compare.
+func storedParticipantAddress(raw string) (string, *string) {
+	address := correspondence.Fold(raw)
+	return address, owndomain.StoredOfAddress(address)
 }
 
 // stampSuppliedEmailParticipants records the address headers an importer

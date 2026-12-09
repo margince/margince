@@ -35,7 +35,7 @@ type History struct {
 	// Estimator projects the AI cost of reading a message count; nil leaves a
 	// preview with the count alone.
 	Estimator interface {
-		EstimateBackfill(context.Context, capture.Mailbox, ids.UserID, int64) (costestimate.BackfillCost, error)
+		EstimateBackfill(context.Context, capture.Mailbox, ids.UserID, int64, int) (costestimate.BackfillCost, error)
 	}
 	Log *slog.Logger
 }
@@ -81,6 +81,7 @@ func (h History) Preview(w http.ResponseWriter, r *http.Request, id crmcontracts
 			EstimatedMessages: counted.Messages,
 			ComputedAt:        time.Now().UTC(),
 			AfterDate:         &types.Date{Time: counted.AfterDate},
+			Folders:           costestimate.FolderCounts(counted.Folders),
 		}
 		if counted.Floor {
 			floor := true
@@ -88,7 +89,7 @@ func (h History) Preview(w http.ResponseWriter, r *http.Request, id crmcontracts
 		}
 		// Cost is advisory: a failed projection leaves the count alone.
 		if h.Estimator != nil {
-			cost, err := h.Estimator.EstimateBackfill(ctx, capture.Mailbox{ID: ids.UUID(id)}, ids.UserID{}, int64(counted.Messages))
+			cost, err := h.Estimator.EstimateBackfill(ctx, capture.Mailbox{ID: ids.UUID(id)}, ids.UserID{}, int64(counted.Messages), months)
 			if err != nil {
 				h.Log.ErrorContext(ctx, "shared history preview cost estimate", "err", err)
 			} else {

@@ -36,6 +36,31 @@ type WhatsAppSetup struct {
 	// SubscribedNow says this check made the subscription. False means the app
 	// was already subscribed, as for a second number of the same account.
 	SubscribedNow bool
+	// Platform is one of the Platform values: where Meta lists the number.
+	Platform string
+	// app is the Meta app the token was issued for.
+	app string
+}
+
+// The platforms the setup check names. A number on neither gets no messages
+// here until it is registered for the Cloud API or onboarded with Coexistence.
+const (
+	PlatformCloudAPI    = "cloud_api"
+	PlatformCoexistence = "coexistence"
+	PlatformNeither     = "neither"
+)
+
+// numberPlatform reads the platform Meta lists the number on. A Coexistence
+// number is on the Cloud API and in the WhatsApp Business app at once.
+func numberPlatform(n whatsapp.PhoneNumber) string {
+	switch {
+	case n.PlatformType != cloudAPIPlatform:
+		return PlatformNeither
+	case n.IsOnBizApp:
+		return PlatformCoexistence
+	default:
+		return PlatformCloudAPI
+	}
 }
 
 // The codes of the setup steps Meta can refuse. writeWhatsAppSetupErr gives
@@ -53,6 +78,8 @@ const (
 	SetupTwoStepPINSet           = "whatsapp_two_step_pin_set"
 	// SetupAccountReceivedElsewhere: another installation receives the account's events.
 	SetupAccountReceivedElsewhere = "whatsapp_account_received_elsewhere"
+	// SetupAccountTakenOver: a live account's events now go to another installation.
+	SetupAccountTakenOver = "whatsapp_account_taken_over"
 )
 
 // WhatsAppSetupError is a setup step Meta refused. Code is one of the Setup
@@ -134,9 +161,9 @@ func (s *ChannelStore) VerifyAndConnectWhatsApp(ctx context.Context, req Connect
 // CheckWhatsAppSetup runs the same check for a live connection with its sealed
 // token, and subscribes the app when the subscription is missing. The new
 // subscription sends the account's events to webhookURL, checked with the
-// connection's verify token. A shared app's own callback address may be another
-// installation's. The connection itself is not changed, whatever Meta
-// answers.
+// connection's verify token. An account whose events go to another address
+// was taken over by another installation's later signup, and is refused. The
+// connection itself is not changed, whatever Meta answers.
 func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webhookURL string) (WhatsAppConnection, WhatsAppSetup, error) {
 	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
@@ -149,8 +176,29 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webh
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
-	setup, err := s.ensureWhatsAppSetup(ctx, whatsapp.Caller{Token: string(token), AppSecret: events.AppSecret}, conn.WABAID, conn.PhoneNumberID, hook)
-	return conn, setup, err
+	caller := whatsapp.Caller{Token: string(token), AppSecret: events.AppSecret}
+	setup, err := s.ensureWhatsAppSetup(ctx, caller, conn.WABAID, conn.PhoneNumberID, hook)
+	if err == nil && hook != nil {
+		err = s.refuseAccountTakenOver(ctx, caller, conn.WABAID, setup.app, webhookURL)
+	}
+	if err != nil {
+		return WhatsAppConnection{}, WhatsAppSetup{}, err
+	}
+	return conn, setup, nil
+}
+
+// refuseAccountTakenOver refuses a live account whose events Meta sends to
+// another address. Two installations can pass the signup refusal in the same
+// seconds, and the later subscription then replaces the earlier one's address.
+func (s *ChannelStore) refuseAccountTakenOver(ctx context.Context, caller whatsapp.Caller, wabaID, appID, webhookURL string) error {
+	current, _, err := s.whatsappGraph.AccountCallback(ctx, caller, wabaID, appID)
+	if err != nil {
+		return setupFailure(err)
+	}
+	if receivedElsewhere(current, webhookURL) {
+		return &WhatsAppSetupError{Code: SetupAccountTakenOver}
+	}
+	return nil
 }
 
 // whatsappHook reads a live number with its sealed webhook secrets, and the
@@ -220,11 +268,11 @@ func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, caller whatsapp.
 	if at < 0 {
 		return WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupNumberNotInAccount}
 	}
-	setup := WhatsAppSetup{Number: numbers[at]}
 	app, err := s.whatsappGraph.TokenApp(ctx, caller)
 	if err != nil {
 		return WhatsAppSetup{}, setupFailure(err)
 	}
+	setup := WhatsAppSetup{Number: numbers[at], Platform: numberPlatform(numbers[at]), app: app}
 	subscribed, err := s.whatsappGraph.SubscribedApps(ctx, caller, wabaID)
 	if err != nil {
 		return WhatsAppSetup{}, setupFailure(err)

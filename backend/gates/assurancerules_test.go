@@ -78,11 +78,11 @@ func assuranceSources(t *testing.T) (declared []string, tests []string) {
 		}
 		path := filepath.Join(assuranceDir, name)
 		if strings.HasSuffix(name, "_test.go") {
-			body, err := gatekit.ReadFile(path)
+			body, err := gatekit.ReadText(path)
 			if err != nil {
 				t.Fatalf("reading %s: %v", name, err)
 			}
-			tests = append(tests, string(body))
+			tests = append(tests, body)
 			continue
 		}
 		file, err := gatekit.ParseFile(path, 0)

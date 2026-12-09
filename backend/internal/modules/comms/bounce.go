@@ -62,12 +62,6 @@ const bounceReasonCap = 500
 // A forged report failing any of the three records nothing, which reduces
 // the forgery surface to a genuine recipient lying about their own mail.
 func (s *Store) RecordBounce(ctx context.Context, report connector.BounceReport) (bool, error) {
-	if report.MessageID == "" || report.Recipient == "" {
-		return false, errors.New("comms: a bounce names no message or no recipient")
-	}
-	if report.Kind != connector.BounceHard && report.Kind != connector.BounceSoft {
-		return false, fmt.Errorf("comms: unknown bounce kind %q", report.Kind)
-	}
 	actor, err := storekit.Actor(ctx)
 	if err != nil {
 		return false, err
@@ -75,10 +69,50 @@ func (s *Store) RecordBounce(ctx context.Context, report connector.BounceReport)
 	if actor.UserID.IsZero() {
 		return false, errors.New("comms: a bounce report carries no capturing mailbox owner")
 	}
+	return s.markBounce(ctx, report, bounceMailbox{column: "user_id", id: actor.UserID})
+}
+
+// RecordSharedMailboxBounce is RecordBounce for a shared mailbox. It has no
+// owner, and refusing its first report failed the mailbox's whole sync. So the
+// named message must have gone out from this mailbox, or be controller mail.
+// A member's reply as the shared mailbox carries its connection_id.
+func (s *Store) RecordSharedMailboxBounce(
+	ctx context.Context, report connector.BounceReport, connection ids.UUID,
+) (bool, error) {
+	if connection.IsZero() {
+		return false, errors.New("comms: a shared mailbox bounce names no mailbox")
+	}
+	if _, err := storekit.Actor(ctx); err != nil {
+		return false, err
+	}
+	return s.markBounce(ctx, report, bounceMailbox{column: "connection_id", id: connection})
+}
+
+// bounceMailbox is the mailbox a delivery report arrived in. column is the
+// comms_outbound column that ties a sent row to it: user_id for a member's
+// mailbox, connection_id for a shared one. It is a constant, never input.
+type bounceMailbox struct {
+	column string
+	id     ids.UUID
+}
+
+// owns is the SQL test that a comms_outbound row belongs to this mailbox, or
+// is controller mail, with the mailbox id at placeholder param.
+func (m bounceMailbox) owns(param string) string {
+	return "(" + m.column + " = " + param + " OR sender_kind = 'controller')"
+}
+
+func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, mailbox bounceMailbox) (bool, error) {
+	if report.MessageID == "" || report.Recipient == "" {
+		return false, errors.New("comms: a bounce names no message or no recipient")
+	}
+	if report.Kind != connector.BounceHard && report.Kind != connector.BounceSoft {
+		return false, fmt.Errorf("comms: unknown bounce kind %q", report.Kind)
+	}
 	reason := textcut.Runes(report.Reason, bounceReasonCap)
 
 	var marked bool
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var id ids.UUID
 		var activityID ids.ActivityID
 		err := tx.QueryRow(ctx, `
@@ -86,14 +120,14 @@ func (s *Store) RecordBounce(ctx context.Context, report connector.BounceReport)
 			   SET bounced_at = $2, bounce_kind = $3, bounce_reason = nullif($4, ''),
 			       bounce_recipient = lower($6)
 			 WHERE message_id = $1 AND status IN ('pending', 'sent') AND bounced_at IS NULL
-			   AND (user_id = $5 OR sender_kind = 'controller')
+			   AND `+mailbox.owns("$5")+`
 			   AND EXISTS (
 				SELECT 1 FROM jsonb_array_elements_text(
 					recipients || coalesce(cc, '[]'::jsonb) || coalesce(bcc, '[]'::jsonb)
 				) AS went(addr) WHERE lower(went.addr) = lower($6))
 			RETURNING id, activity_id`,
 			report.MessageID, s.now().UTC(), string(report.Kind), reason,
-			actor.UserID, report.Recipient).Scan(&id, &activityID)
+			mailbox.id, report.Recipient).Scan(&id, &activityID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			// Nothing to mark. Usually a report about mail this installation
 			// never sent, or a redelivery of one already marked.
@@ -109,7 +143,7 @@ func (s *Store) RecordBounce(ctx context.Context, report connector.BounceReport)
 			// field on a report is attacker-writable, and a fallback that
 			// skipped them would let anyone post a report-shaped message naming
 			// any address and have this installation stop writing to it.
-			return s.stopVerifiedHard(ctx, tx, report, actor.UserID)
+			return s.stopVerifiedHard(ctx, tx, report, mailbox)
 		}
 		if err != nil {
 			return fmt.Errorf("comms: recording the bounce: %w", err)
@@ -149,14 +183,13 @@ func (s *Store) RecordBounce(ctx context.Context, report connector.BounceReport)
 // stopVerifiedHard stops an address whose report named a message this
 // installation really sent, when the ledger had no mark left to set.
 //
-// It re-asks the two checks that make a report trustworthy — the message is a
-// row this store sent to the mailbox owner who is reporting, and the address is
-// one that message actually went to — and drops only `bounced_at IS NULL`,
-// which is the clause that makes a second recipient's report look like nothing.
-// Without the checks this would be an open door: anyone can post a
-// report-shaped message into a captured mailbox.
+// It re-asks the two checks that make a report trustworthy. The message is a
+// row this store sent from the reporting mailbox. The address is one that
+// message went to. It drops only `bounced_at IS NULL`, the clause that makes a
+// second recipient's report look like nothing. Anyone can post a report-shaped
+// message into a captured mailbox, so the checks stay.
 func (s *Store) stopVerifiedHard(
-	ctx context.Context, tx pgx.Tx, report connector.BounceReport, owner ids.UUID,
+	ctx context.Context, tx pgx.Tx, report connector.BounceReport, mailbox bounceMailbox,
 ) error {
 	if s.bounce == nil || report.Kind != connector.BounceHard {
 		return nil
@@ -165,12 +198,12 @@ func (s *Store) stopVerifiedHard(
 	err := tx.QueryRow(ctx, `
 		SELECT id FROM comms_outbound
 		 WHERE message_id = $1 AND status IN ('pending', 'sent')
-		   AND (user_id = $2 OR sender_kind = 'controller')
+		   AND `+mailbox.owns("$2")+`
 		   AND EXISTS (
 			SELECT 1 FROM jsonb_array_elements_text(
 				recipients || coalesce(cc, '[]'::jsonb) || coalesce(bcc, '[]'::jsonb)
 			) AS went(addr) WHERE lower(went.addr) = lower($3))
-		 LIMIT 1`, report.MessageID, owner, report.Recipient).Scan(&deliveryID)
+		 LIMIT 1`, report.MessageID, mailbox.id, report.Recipient).Scan(&deliveryID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The report names no message this installation sent to this address.
 		// Nothing is stopped, which is the same silence an unverifiable report

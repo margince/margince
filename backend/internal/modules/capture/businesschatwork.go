@@ -5,12 +5,14 @@ package capture
 
 import (
 	"context"
+	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type businessChatSettler interface {
 	SettleBusinessChat(context.Context, ids.UUID, ids.UUID) error
+	SettleSentBusinessReply(context.Context, ids.ActivityID, time.Time) error
 }
 
 // WithBusinessChatWork binds the activity owner's reply task writer.
@@ -26,4 +28,13 @@ func (s *Sink) SettleBusinessChat(ctx context.Context, link, message ids.UUID) e
 		return nil
 	}
 	return s.businessChatWork.SettleBusinessChat(ctx, link, message)
+}
+
+// SettleSentBusinessReply settles the work a reply sent from Margince answered,
+// as of the time the account's copy says it went.
+func (s *Sink) SettleSentBusinessReply(ctx context.Context, reply ids.ActivityID, sentAt time.Time) error {
+	if s.businessChatWork == nil {
+		return nil
+	}
+	return s.businessChatWork.SettleSentBusinessReply(ctx, reply, sentAt)
 }

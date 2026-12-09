@@ -31,8 +31,8 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 367 |
-| Columns | 4503 |
-| Foreign keys | 651 |
+| Columns | 4510 |
+| Foreign keys | 652 |
 | Owning areas | 40 |
 
 ## The 12 records everything else hangs off
@@ -42,7 +42,7 @@ Ranked by how many foreign keys point at them.
 | Record | Lives in | Columns | Foreign keys pointing at it |
 |---|---|--:|--:|
 | [`app_user`](identity.md#app_user) | [identity](identity.md) | 52 | 155 |
-| [`activity`](activities.md#activity) | [activities](activities.md) | 96 | 53 |
+| [`activity`](activities.md#activity) | [activities](activities.md) | 97 | 54 |
 | [`company`](contacts.md#company) | [contacts](contacts.md) | 46 | 51 |
 | [`contact`](contacts.md#contact) | [contacts](contacts.md) | 50 | 51 |
 | [`deal`](deals.md#deal) | [deals](deals.md) | 53 | 32 |
@@ -142,7 +142,7 @@ erDiagram
 
 | Table | Area | Columns | Referenced by |
 |---|---|--:|--:|
-| [`activity`](activities.md#activity) | activities | 96 | 53 |
+| [`activity`](activities.md#activity) | activities | 97 | 54 |
 | [`activity_audience_member`](activities.md#activity_audience_member) | activities | 5 | 0 |
 | [`activity_calendar_method_backfill`](activities.md#activity_calendar_method_backfill) | activities | 5 | 0 |
 | [`activity_commitment_admission`](activities.md#activity_commitment_admission) | activities | 13 | 0 |
@@ -206,7 +206,7 @@ erDiagram
 | [`capture_alias_sighting`](capture.md#capture_alias_sighting) | capture | 4 | 0 |
 | [`capture_auto_enrich_budget`](capture.md#capture_auto_enrich_budget) | capture | 2 | 0 |
 | [`capture_auto_enrich_state`](capture.md#capture_auto_enrich_state) | capture | 6 | 0 |
-| [`capture_backfill`](capture.md#capture_backfill) | capture | 31 | 5 |
+| [`capture_backfill`](capture.md#capture_backfill) | capture | 33 | 5 |
 | [`capture_backfill_creation`](capture.md#capture_backfill_creation) | capture | 4 | 0 |
 | [`capture_connection`](capture.md#capture_connection) | capture | 35 | 6 |
 | [`capture_counterparty_hold`](capture.md#capture_counterparty_hold) | capture | 6 | 0 |
@@ -220,18 +220,18 @@ erDiagram
 | [`capture_pending_counterparty`](capture.md#capture_pending_counterparty) | capture | 21 | 0 |
 | [`capture_sender_override`](capture.md#capture_sender_override) | capture | 6 | 0 |
 | [`capture_sweep_run`](capture.md#capture_sweep_run) | capture | 8 | 0 |
-| [`capture_sync_state`](capture.md#capture_sync_state) | capture | 11 | 0 |
+| [`capture_sync_state`](capture.md#capture_sync_state) | capture | 16 | 0 |
 | [`capture_test_mailbox_sent`](capture.md#capture_test_mailbox_sent) | capture | 8 | 0 |
 | [`capture_thread_verdict`](capture.md#capture_thread_verdict) | capture | 16 | 0 |
 | [`capture_trace`](capture.md#capture_trace) | capture | 13 | 0 |
-| [`channel_connection`](capture.md#channel_connection) | capture | 26 | 4 |
+| [`channel_connection`](capture.md#channel_connection) | capture | 27 | 4 |
 | [`channel_provider`](compose.md#channel_provider) | compose | 5 | 2 |
 | [`chat_bot_delivery`](chatlinks.md#chat_bot_delivery) | chatlinks | 10 | 0 |
 | [`chat_channel_watch`](chatlinks.md#chat_channel_watch) | chatlinks | 18 | 0 |
-| [`chat_link`](chatlinks.md#chat_link) | chatlinks | 35 | 3 |
+| [`chat_link`](chatlinks.md#chat_link) | chatlinks | 34 | 3 |
 | [`chat_member_grant`](chatlinks.md#chat_member_grant) | chatlinks | 12 | 2 |
 | [`chat_member_room`](chatlinks.md#chat_member_room) | chatlinks | 8 | 0 |
-| [`chat_post_item`](chatlinks.md#chat_post_item) | chatlinks | 15 | 0 |
+| [`chat_post_item`](chatlinks.md#chat_post_item) | chatlinks | 14 | 0 |
 | [`chat_root`](chatlinks.md#chat_root) | chatlinks | 13 | 0 |
 | [`chat_send_attempt`](chatlinks.md#chat_send_attempt) | chatlinks | 17 | 0 |
 | [`chat_service`](chatlinks.md#chat_service) | chatlinks | 6 | 0 |
@@ -280,7 +280,7 @@ erDiagram
 | [`contact_signature_enrich_state`](contacts.md#contact_signature_enrich_state) | contacts | 13 | 0 |
 | [`contact_social`](contacts.md#contact_social) | contacts | 5 | 0 |
 | [`contract`](contracts.md#contract) | contracts | 29 | 3 |
-| [`conversation_claim`](contacts.md#conversation_claim) | contacts | 19 | 0 |
+| [`conversation_claim`](contacts.md#conversation_claim) | contacts | 18 | 0 |
 | [`currency_minor_digits`](platform.md#currency_minor_digits) | platform | 2 | 0 |
 | [`custom_field`](customfields.md#custom_field) | customfields | 19 | 0 |
 | [`data_subject_request`](consent.md#data_subject_request) | consent | 17 | 1 |
@@ -448,7 +448,7 @@ erDiagram
 | [`sdr_handoff`](contacts.md#sdr_handoff) | contacts | 17 | 1 |
 | [`sdr_handoff_event`](contacts.md#sdr_handoff_event) | contacts | 10 | 0 |
 | [`sdr_handoff_reason`](contacts.md#sdr_handoff_reason) | contacts | 7 | 2 |
-| [`session`](identity.md#session) | identity | 11 | 0 |
+| [`session`](identity.md#session) | identity | 12 | 0 |
 | [`setting`](platform.md#setting) | platform | 3 | 0 |
 | [`setup_token`](identity.md#setup_token) | identity | 4 | 0 |
 | [`signal`](signals.md#signal) | signals | 31 | 3 |

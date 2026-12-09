@@ -54,7 +54,7 @@ func TestTheOnboardingConversationSpeaksEveryShippedLanguage(t *testing.T) {
 // benefit of the thing checking it.
 func onboardingCopyDeclares(t *testing.T, code string) bool {
 	t.Helper()
-	body, err := gatekit.ReadFile("internal/compose/onboardingcopy.go")
+	body, err := gatekit.ReadText("internal/compose/onboardingcopy.go")
 	if err != nil {
 		t.Fatalf("reading the onboarding copy table: %v", err)
 	}
@@ -63,5 +63,5 @@ func onboardingCopyDeclares(t *testing.T, code string) bool {
 		t.Fatalf("the product ships %q and this gate does not know its textlang constant — "+
 			"teach it here rather than letting the copy check pass vacuously", code)
 	}
-	return strings.Contains(string(body), "textlang."+name+": {")
+	return strings.Contains(body, "textlang."+name+": {")
 }

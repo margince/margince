@@ -22,6 +22,10 @@ import { TimelineFilterBar } from "../../../design-system/timelinefilterbar";
 import { groupChronology } from "../../../design-system/timelinegroups";
 import { stable } from "../../../format/collate";
 import { useLocale, useT } from "../../../i18n";
+import {
+  useHistoryEntry,
+  useScrollToHistoryEntry,
+} from "../../../lib/historyentry";
 import { useDealChangesWhere } from "../../../lib/marginchanges";
 import { invalidateRecord } from "../../../lib/recordwritekeys";
 import { useViewerZone } from "../../../lib/viewerzone";
@@ -60,6 +64,7 @@ export function DealHistoryTab({
   const [filter, setFilter] = useChronologyFilter(deal.id);
   const [filters, setFilters] = useTimelineFilters(deal.id);
   const timeline = useRecordTimeline("deal", deal.id, { filters });
+  useScrollToHistoryEntry(useHistoryEntry(), !timeline.isPending);
   // The changes the notes on screen report, asked for by note so one older
   // than a page of the deal's changes still finds its Undo.
   const noteIds = timeline.activities

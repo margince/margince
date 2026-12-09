@@ -188,7 +188,10 @@ func insertChatAccount(ctx context.Context, tx pgx.Tx, a chatAccount, refs conne
 
 // listChatAccounts returns one network's live accounts, newest first. columns is
 // that network's own select list, scanned by position into T.
-func listChatAccounts[T any](ctx context.Context, s *ChannelStore, provider, columns string) ([]T, error) {
+func listChatAccounts[T any, PT interface {
+	*T
+	chatHealth() *ChatHealth
+}](ctx context.Context, s *ChannelStore, provider, columns string) ([]T, error) {
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
 		return nil, err
 	}
@@ -200,7 +203,14 @@ func listChatAccounts[T any](ctx context.Context, s *ChannelStore, provider, col
 			return err
 		}
 		out, err = pgx.CollectRows(rows, pgx.RowToStructByPos[T])
-		return err
+		if err != nil {
+			return err
+		}
+		healths := make([]*ChatHealth, len(out))
+		for i := range out {
+			healths[i] = PT(&out[i]).chatHealth()
+		}
+		return hideUnseenFailedMedia(ctx, tx, healths...)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("capture: listing %s connections: %w", provider, err)
@@ -270,7 +280,7 @@ func (s *ChannelStore) disconnectChatAccount(ctx context.Context, provider strin
 		return fmt.Errorf("capture: disconnecting a %s connection: %w", provider, err)
 	}
 	if !repeat {
-		s.destroyDetached(ctx, ws, provider+"-disconnected", refs.token, refs.events)
+		s.destroyDisconnected(ctx, ws, archivedCredentials{id: id, refs: refs}, provider+"-disconnected")
 	}
 	return nil
 }

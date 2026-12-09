@@ -15,6 +15,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/fieldmask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -153,8 +154,20 @@ func (s *Store) GetDealLines(ctx context.Context, dealID ids.DealID) (crmcontrac
 // Every price and figure of its lines reconstructs that amount, so the same
 // mask withholds them.
 func dealAmountReadable(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (bool, error) {
+	return dealFieldReadable(ctx, tx, dealID, fieldmask.DealAmountMinor)
+}
+
+// dealCurrencyReadable answers whether the caller may read this deal's currency.
+// A mask on the amount withholds the currency with it. One on the currency
+// alone withholds only the code. The money's own readers ask this beside
+// dealAmountReadable.
+func dealCurrencyReadable(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (bool, error) {
+	return dealFieldReadable(ctx, tx, dealID, fieldmask.DealCurrency)
+}
+
+func dealFieldReadable(ctx context.Context, tx pgx.Tx, dealID ids.DealID, field string) (bool, error) {
 	args := []any{dealID}
-	clause, masked, err := auth.MaskExcludedClause(ctx, tx, "deal", "amount_minor", "deal", func(value any) int {
+	clause, masked, err := auth.MaskExcludedClause(ctx, tx, "deal", field, "deal", func(value any) int {
 		args = append(args, value)
 		return len(args)
 	})
@@ -163,7 +176,7 @@ func dealAmountReadable(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (bool
 	}
 	var readable bool
 	if err := tx.QueryRow(ctx, `SELECT `+clause+` FROM deal WHERE deal.id = $1`, args...).Scan(&readable); err != nil {
-		return false, fmt.Errorf("read the deal's amount mask: %w", err)
+		return false, fmt.Errorf("read the deal's %s mask: %w", field, err)
 	}
 	return readable, nil
 }
@@ -183,6 +196,10 @@ func (s *Store) dealCommercialForCaller(ctx context.Context, tx pgx.Tx, dealID i
 		return crmcontracts.DealCommercial{}, err
 	}
 	readable, err := dealAmountReadable(ctx, tx, dealID)
+	if err != nil {
+		return crmcontracts.DealCommercial{}, err
+	}
+	currencyReadable, err := dealCurrencyReadable(ctx, tx, dealID)
 	if err != nil {
 		return crmcontracts.DealCommercial{}, err
 	}
@@ -217,7 +234,13 @@ func (s *Store) dealCommercialForCaller(ctx context.Context, tx pgx.Tx, dealID i
 		if err != nil {
 			return crmcontracts.DealCommercial{}, err
 		}
+		if !currencyReadable {
+			wire.Currency = ""
+		}
 		out.Lines = append(out.Lines, wire)
+	}
+	if !currencyReadable {
+		out.Currency = nil
 	}
 	if readable && head.Mode == modeLines {
 		out.CommittedNetMinor, out.ArrMinor = figures.CommittedNetMinor, figures.ArrMinor

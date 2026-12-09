@@ -2,25 +2,30 @@
 jurisdiction: vn
 version: 5
 created: 2026-09-04
-source-checked: 2026-11-25
+source-checked: 2026-12-09
 instruments:
   - name: Decree 91/2020/ND-CP
     effective: 2020-10-01
     source-url: https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=200773
-    text-digest: 7e247f256c0f2ca7b1830e9c6672a7401c527500e9e959015beac831ef58fd8c
-    text-fetched: 2026-11-25
+    text-url: https://datafiles.chinhphu.vn/cpp/files/vbpq/2020/08/91.signed.pdf
+    text-digest: ab6f13f2043449cc97646bad8535adfa8506f591bb158e9f6e06a6ba80e86647
+    text-fetched: 2026-12-09
   - name: Law 91/2025/QH15
     effective: 2026-01-01
     source-url: https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/6/45578/57730-1-2025971-97291-2025-qh15.pdf
     text-digest: 226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e
-    text-fetched: 2026-11-25
+    text-fetched: 2026-12-09
   - name: Decree 356/2025/ND-CP
     effective: 2026-01-01
+    source-url: https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/356-nd.signed.pdf
+    text-digest: 5b36a060c22db1df6c32b8c66da63b0c36571a1f7fa01765e719baac215b6c12
+    text-fetched: 2026-12-09
   - name: "Advertising Law 16/2012/QH13, as amended by Law 75/2025/QH15"
     effective: 2013-01-01
     source-url: https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=163008
-    text-digest: 8c6d5303f751c38f87b1e3c7c4beb31ece80c4f80621b45ba3162acb075e5e4a
-    text-fetched: 2026-11-25
+    text-url: https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/8/45976/58538-1-20251243-124488-vbhn-vpqh.pdf
+    text-digest: 3e99b0c3b679f94177f7612ab7cab0e7d0088fadd49a3b05729e17bc1ca96676
+    text-fetched: 2026-12-09
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []

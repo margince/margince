@@ -82,6 +82,7 @@ export function DealPipelineBoard({
         <DealCardMenu
           deal={record}
           stages={menu.stages}
+          verbs={verbs}
           copyRefusal={copyRefusal}
           onAdvance={(dealId, stageId) => {
             void menu.onAdvance(dealId, stageId).then((landed) => {

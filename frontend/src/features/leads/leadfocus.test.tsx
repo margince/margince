@@ -110,7 +110,7 @@ it("never repeats the status word the header chip shows", async () => {
   const heading = await screen.findByRole("heading", {
     name: new RegExp(englishCopy["lead.focus.noTouch"]),
   });
-  expect(heading).not.toHaveTextContent(englishCopy["lead.status.contacted"]);
+  expect(heading).not.toHaveTextContent(englishCopy["lead.statusContacted"]);
 });
 
 it("reads a built-in closing reason in the reader's language", async () => {

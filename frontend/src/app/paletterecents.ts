@@ -8,11 +8,11 @@ import { avatarKindOf } from "../design-system/avatarfallback";
 import type { Translator } from "../i18n";
 import { ENTITY } from "../lib/entity";
 import { healthScope } from "../lib/healthscopekey";
+import type { Command } from "../lib/palettecommand";
+import { recentIdentity } from "../lib/paletterecents.storage";
 import { SEARCH_HIT_KIND_KEY, searchHitHasCard } from "../lib/searchkinds";
 import { readSession, useMe } from "../lib/session";
-import type { Command } from "./palette";
 import { createRecentReader, type ShownRecent } from "./paletterecents.reader";
-import { recentIdentity } from "./paletterecents.storage";
 
 type Me = components["schemas"]["MeResponse"];
 const EMPTY: ShownRecent[] = [];

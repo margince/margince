@@ -42,7 +42,16 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	// event then claims to describe an activity it disagrees with. fields is a
 	// value copy, so settling it here settles it for every one of them.
 	invited, found, err := s.invitationAlreadyFiled(ctx, tx, rec, fields)
-	if err != nil || found {
+	if err != nil {
+		return invited, false, counterpartyDecision{}, err
+	}
+	if found {
+		// The booking owns the meeting's title, start and guests. The Docs
+		// Google attaches after the call reach it only through its event.
+		meeting, held, err := lockedMeetingForSeat(ctx, tx, ids.From[ids.ActivityKind](invited.ID))
+		if err == nil && held {
+			err = s.recordMeetingDocuments(ctx, tx, meeting, rec, true)
+		}
 		return invited, false, counterpartyDecision{}, err
 	}
 	if fields, err = settledFields(ctx, tx, rec, fields); err != nil {
@@ -338,6 +347,12 @@ func (s *Sink) upsertActivity(
 			}
 		}
 		if err := storekit.StampFields(ctx, tx, "activity", id.UUID, captureSource(rec), rec.CapturedBy, stamps); err != nil {
+			return ids.ActivityID{}, false, err
+		}
+		if err := recordChatEchoTx(ctx, tx, fields); err != nil {
+			return ids.ActivityID{}, false, err
+		}
+		if err := recordChatDownloadsTx(ctx, tx, fields, id.UUID); err != nil {
 			return ids.ActivityID{}, false, err
 		}
 		if rec.Counterparty.SentByOwner() && !internalMailAdmitted(ctx) {

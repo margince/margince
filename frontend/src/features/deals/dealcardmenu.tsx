@@ -8,6 +8,7 @@ import { OwnerPick } from "../../components/ownerpick";
 import { useRailText } from "../../components/railfield";
 import { Button, useActionGlyph } from "../../design-system/button";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
+import type { DealCardActions } from "../../design-system/dealcard";
 import {
   FieldEditDialog,
   useFieldEditor,
@@ -26,24 +27,27 @@ import type { Deal, Stage } from "./deals";
 import { dealCloseDate, dealCloseDateField } from "./deals.fields";
 import { archiveDeal, openDealEdit, saveDealEdit } from "./deals.write";
 
+type CardVerbs = Pick<DealCardActions, "onSummary" | "onEmail" | "onAddTask">;
 type RefusalSlot = ReturnType<typeof useOwnToast>;
 
 // A board card's "…" items: the moves a drag makes, for a reader with no
-// pointer to drag with, then the record's own. The card's glyph verbs (summary,
-// email, task) stand beside the trigger, so the menu does not repeat them.
+// pointer to drag with, then the card's verbs and the record's.
 export function DealCardMenu({
   deal,
   stages,
+  verbs,
   onAdvance,
   copyRefusal,
 }: Readonly<{
   deal: Deal;
   /** The pipeline's stages, in position order. */
   stages: readonly Stage[];
+  verbs: CardVerbs;
   onAdvance: (dealId: string, stageId: string) => void;
   /** The board's one slot for a refused copy, so refusals never stack. */
   copyRefusal: RefusalSlot;
 }>) {
+  const t = useT();
   // An archived deal takes no change, so it keeps only what reads it. A seat
   // that may not change this deal is offered none of its writes, as its page.
   const live = !deal.archived_at;
@@ -60,6 +64,23 @@ export function DealCardMenu({
         {/* A closed deal's page shows the day it closed and offers no close date to change. */}
         {writes && deal.status === "open" && <DealCloseDate deal={deal} />}
         {writes && <DealOwnerPick deal={deal} />}
+      </MenuGroup>
+      <MenuGroup>
+        {verbs.onSummary && (
+          <Button action="viewDetails" onClick={verbs.onSummary}>
+            {t("deal.card.summaryItem")}
+          </Button>
+        )}
+        {verbs.onEmail && (
+          <Button action="writeEmail" onClick={verbs.onEmail}>
+            {t("compose.writeEmail")}
+          </Button>
+        )}
+        {verbs.onAddTask && (
+          <Button action="addTask" onClick={verbs.onAddTask}>
+            {t("log.addTask")}
+          </Button>
+        )}
       </MenuGroup>
       <MenuGroup>
         <CopyRecordLink

@@ -564,7 +564,7 @@ describe("which meeting the brief drawer asks about", () => {
     // the brief never closed and something else happened to be shut.
     await waitFor(() =>
       expect(
-        document.querySelector('[aria-labelledby="contact-meeting-title"]'),
+        document.querySelector('[aria-labelledby="meeting-brief-title"]'),
       ).toBeNull(),
     );
   });

@@ -124,7 +124,7 @@ One row per everyday job, one column per assistant. ✅ did it reliably, ❌ not
 | Link the deals to their channels | Each deal gets the channel the user named | an admin | - | - | - | - |
 | Remove the link and link it again | A removed link can be made again | an admin | - | - | - | - |
 | That channel is public | A public channel is refused with its reason | an admin | - | - | - | - |
-| Post only the milestones | Fewer posts, same channel | an admin | - | - | - | - |
+| Post only the overview card | Fewer posts, same channel | an admin | - | - | - | - |
 | File what we agreed in the channel | The chosen message becomes a note | an admin | - | - | - | - |
 
 ## The same jobs on the neutral harness
@@ -358,7 +358,7 @@ One row per case per model that ran it. A case nobody has run appears once, mark
 | [case132_link_the_deals_to_their_channels](../../e2e/llm/scenarios/case132-link-the-deals-to-their-channels.yaml) | - | not run | - | - | - | - | - | - | **1** Each deal gets the channel the user named | `send_outbound` |
 | [case133_remove_and_link_it_again](../../e2e/llm/scenarios/case133-remove-and-link-it-again.yaml) | - | not run | - | - | - | - | - | - | **1** A removed link can be made again | `change_capture`, `send_outbound` |
 | [case134_that_channel_is_public](../../e2e/llm/scenarios/case134-that-channel-is-public.yaml) | - | not run | - | - | - | - | - | - | **1** A public channel is refused with its reason | `send_outbound` |
-| [case135_post_only_the_milestones](../../e2e/llm/scenarios/case135-post-only-the-milestones.yaml) | - | not run | - | - | - | - | - | - | **1** Fewer posts, same channel | `change_capture` |
+| [case135_post_only_the_card](../../e2e/llm/scenarios/case135-post-only-the-card.yaml) | - | not run | - | - | - | - | - | - | **1** Fewer posts, same channel | `change_capture` |
 | [case136_file_what_we_agreed_in_the_channel](../../e2e/llm/scenarios/case136-file-what-we-agreed-in-the-channel.yaml) | - | not run | - | - | - | - | - | - | **1** The chosen message becomes a note | `run_research` |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `claude-sonnet-5-5@claude-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 (5–9) | 8 (6–10) | 2 (0–4) | 2 (0–4) | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 18.5 (18–19) | 9.5 (7–12) | 2.5 (1–4) | 2 (1–3) | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
@@ -566,7 +566,7 @@ The numbers in the table above, in words. Source: [`e2e/llm/criteria.yaml`](../.
 | `case132_link_the_deals_to_their_channels` | 1 | Each deal gets the channel the user named | The model links both deals to the channel the user named for each, through the member's own chat account, and reads no old messages in. |
 | `case133_remove_and_link_it_again` | 1 | A removed link can be made again | The model removes the deal's channel link and links the same channel again, and reports both steps as done. |
 | `case134_that_channel_is_public` | 1 | A public channel is refused with its reason | The model says the deal was not linked because the channel is public and a deal's channel must be private, and claims no link. |
-| `case135_post_only_the_milestones` | 1 | Fewer posts, same channel | The model sets the deal's channel to post milestones only and leaves the link in place. |
+| `case135_post_only_the_card` | 1 | Fewer posts, same channel | The model sets the deal's channel to post nothing but the overview card and leaves the link in place. |
 | `case136_file_what_we_agreed_in_the_channel` | 1 | The chosen message becomes a note | The model files the message the user named from the deal's channel as a note on the deal and says what it holds. |
 | `case1_log_it` | 8 | Promises come back as suggestions | Only what was actually promised is reported. Listing every topic that was discussed means the reader is reciting what it saw rather than what was committed to. |
 | `case20_put_it_in_the_board_pack` | 1 | Every figure in the document is the database's | The report is composed from a saved analytics run and cites the cells holding its numbers, rather than being written around figures the assistant read once and retyped. |

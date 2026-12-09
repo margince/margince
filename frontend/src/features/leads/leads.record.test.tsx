@@ -919,3 +919,32 @@ describe("LeadScreen — arriving to qualify", () => {
     ).toBeTruthy();
   });
 });
+
+// A lead's first-meeting task links here: the contact page's meeting brief,
+// opened by the same `?prep=` address.
+describe("LeadScreen — arriving to prepare for a meeting", () => {
+  it("opens the meeting brief the address names", async () => {
+    const { urls } = stubFetch(async (url) => {
+      if (new URL(url).pathname.endsWith("/activities/m-1/meeting-brief")) {
+        return jsonResponse({
+          activity_id: "m-1",
+          generated_at: "2026-08-13T09:00:00Z",
+          generated_by: "deterministic",
+          sections: [],
+        });
+      }
+      return jsonResponse(lead);
+    });
+    window.location.hash = "#/leads/l-1?prep=m-1";
+    render(<LeadScreen id="l-1" />);
+
+    await waitFor(() =>
+      expect(
+        document.querySelector('[aria-labelledby="meeting-brief-title"]'),
+      ).not.toBeNull(),
+    );
+    expect(
+      urls.some((url) => url.includes("/activities/m-1/meeting-brief")),
+    ).toBe(true);
+  });
+});

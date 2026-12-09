@@ -220,7 +220,16 @@ const (
 	// resolves when a number lands.
 	// Raised by 3 production lines measured when main's newest commits met this
 	// tree in the merge.
-	composeRootProductionLines = 234_358
+	// Raised by 23 for the mail worker's branch that sends a guest booking's
+	// notice alone; the notice writer itself lives in compose/bookingnotice.
+	// Raised by 39 for the meeting delivery wake's job kind, worker and enqueue,
+	// which jobkinds_gen can only declare in this package. Its consumer is
+	// compose/meetingwake.
+	// Raised by 27 where the disconnect retry's job and the chat reader
+	// handover, which both add wiring here, first meet.
+	// Raised by 13 for the frozen forecast deal's withheld money and the account
+	// coverage population, which both read the deal field masks.
+	composeRootProductionLines = 234_460
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -280,10 +289,25 @@ const (
 	// Raised by 73 for the late VAT binding cases and the composed-kind posture
 	// case, which drive the unexported store queues and job registry.
 	// Raised by 2 for develop's two root tests that now run in parallel too.
-	// Raised by 28 test lines for the original store's request binding case,
-	// which drives the unexported middleware.
-	// Raised by 1 for that case's own t.Parallel() line.
-	composeRootTestLines = 369_614
+	// Raised by 29 test lines for the original store's request binding case,
+	// which drives the unexported middleware. Raised by 14 test lines for the
+	// CanReadAs and CanWriteAs cases on a delivery, which mint the unexported
+	// call runtime. Raised by 6 test lines for the seat-bound delivery's
+	// CanRead refusal, which mints the unexported call runtime. Raised by 79
+	// for the classify cases of a call that keeps failing, which drive the
+	// unexported pass and its scripted brain. Raised by 1 for the folder entry
+	// the import-at-connect test compares. Raised by 19 test lines for the
+	// standing line check on an archived activity, which drives the unexported
+	// job worker. Raised by 113 for a Telegram bot's first poll and a token
+	// replaced mid-poll, which drive the unexported poll worker and its fake Bot API.
+	// Raised by 42 for the guest booking notice's mail case, which drives the
+	// unexported notification mail worker. Raised by 6 for the extension
+	// registration cases that now pass when one process repeats them.
+	// Raised by 10 test lines for the account coverage case under a masked
+	// company reference, which drives the unexported coverage read.
+	// Raised by 3 for two branches that each fit under the ceiling and meet
+	// above it when merged.
+	composeRootTestLines = 369_907
 )
 
 // A read under these floors stopped early or read the wrong place, and would

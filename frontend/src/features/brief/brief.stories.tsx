@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { briefReady } from "../../components/meetingbrief/fixtures";
 import { calendarDay } from "../../format/calendarday";
 import { UTC_ZONE } from "../../format/timezone";
 import { en } from "../../i18n/en";
@@ -49,7 +50,6 @@ import {
 } from "../../testing/worklist.receiptreview.fixtures";
 import type { WorklistItem } from "../worklist/worklist.queries";
 import { BriefScreen } from "./brief";
-import { briefReady } from "./meetingbrief/fixtures";
 
 // Decisions share the ranked agenda. Their full proposal opens in the same
 // review drawer used by the worklist, and accepting one refreshes the agenda.

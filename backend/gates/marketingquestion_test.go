@@ -72,12 +72,12 @@ var theQuestionsLanguages = []struct {
 func TestThePublishedQuestionIsTheOneTheScreenAsks(t *testing.T) {
 	t.Parallel()
 
-	server, err := gatekit.ReadFile(serverCopyFile)
+	server, err := gatekit.ReadText(serverCopyFile)
 	if err != nil {
 		t.Fatalf("reading the published copy: %v", err)
 	}
 	for _, field := range theQuestionsSharedFields {
-		published := publishedRenderings(t, string(server), field.serverField)
+		published := publishedRenderings(t, server, field.serverField)
 		for _, language := range theQuestionsLanguages {
 			shown := screenRendering(t, language.file, field.screenKey)
 			want := published[language.position]
@@ -119,7 +119,7 @@ func publishedRenderings(t *testing.T, source, field string) [3]string {
 // screenRendering pulls one key's value out of a frontend catalog.
 func screenRendering(t *testing.T, file, key string) string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(frontendCopyRoot + file)
+	raw, err := gatekit.ReadText(frontendCopyRoot + file)
 	if err != nil {
 		t.Fatalf("reading %s: %v", file, err)
 	}
@@ -131,7 +131,7 @@ func screenRendering(t *testing.T, file, key string) string {
 	// TypeScript and the LAST one wins at runtime, so a gate reading the first
 	// would compare a sentence the screen does not show — which is how a
 	// second, disagreeing definition would have slipped past this check.
-	matches := entry.FindAllStringSubmatch(string(raw), -1)
+	matches := entry.FindAllStringSubmatch(raw, -1)
 	if len(matches) == 0 {
 		t.Fatalf("%s is not in %s: the screen no longer asks the question this gate compares",
 			key, file)

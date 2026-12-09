@@ -185,7 +185,8 @@ type SlackProfiles interface {
 }
 
 // CheckSlackSelected refuses a Slack install before consent with the rule
-// every other writer applies: another service selected, or none, is a 409.
+// every other writer applies. Another service selected, or none left after a
+// choice, is a 409; a workspace that never chose and holds no other service passes.
 func CheckSlackSelected(ctx context.Context, db *database.DB) error {
 	return db.Tx(ctx, func(tx pgx.Tx) error {
 		return teamchat.Check(ctx, tx, chatlinks.ProviderSlack)

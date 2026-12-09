@@ -9,14 +9,15 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // SharedYields reads a shared mailbox's yields by the id its mailbox carries.
 type SharedYields struct{ Registry *capture.Registry }
 
 // BackfillYields reads the yields of the shared mailbox the mailbox names.
-func (y SharedYields) BackfillYields(ctx context.Context, mailbox capture.Mailbox, _ ids.UserID) (capture.BackfillYields, error) {
-	return y.Registry.SharedBackfillYields(ctx, mailbox.ID)
+func (y SharedYields) BackfillYields(ctx context.Context, mailbox capture.Mailbox, _ ids.UserID, windowMonths int) (capture.BackfillYields, error) {
+	return y.Registry.SharedBackfillYields(ctx, mailbox.ID, windowMonths)
 }
 
 // ApplyTo writes the estimate onto a backfill preview's wire fields, so a
@@ -33,4 +34,16 @@ func (c BackfillCost) ApplyTo(preview *crmcontracts.BackfillPreview) {
 		preview.EstimatedCostMinor = &costMinor
 		preview.Currency = &c.Currency
 	}
+}
+
+// FolderCounts names each folder a preview counted; nil when it counted none.
+func FolderCounts(in []connector.FolderCount) *[]crmcontracts.BackfillFolderCount {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]crmcontracts.BackfillFolderCount, 0, len(in))
+	for _, f := range in {
+		out = append(out, crmcontracts.BackfillFolderCount{Name: f.Name, Count: f.Count})
+	}
+	return &out
 }

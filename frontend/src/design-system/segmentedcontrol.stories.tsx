@@ -270,9 +270,9 @@ function GermanStatusDemo() {
       value={status}
       onChange={setStatus}
       labels={{
-        new: t("lead.status.new"),
-        contacted: t("lead.status.contacted"),
-        engaged: t("lead.status.engaged"),
+        new: t("lead.statusNew"),
+        contacted: t("lead.statusContacted"),
+        engaged: t("lead.statusEngaged"),
       }}
       counts={{ new: 0, contacted: 0, engaged: 0 }}
       label="Status"

@@ -7,16 +7,19 @@
 // would read next, so no case waits on a clock.
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import type { components } from "../../api/schema";
+import { pickOption } from "../../design-system/select-testing";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en, type MessageKey } from "../../i18n/en";
+import { hashWithParams, NO_URL_PARAMS } from "../../lib/urlstate";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import { AddChannelDialog } from "./connectors.addchannel";
+import { openedAt } from "./connectors.addchannel.address";
 import type { CustomerChannel } from "./connectors.addchannel.model";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
@@ -101,9 +104,15 @@ export type FakeServer = {
   zaloOAName?: string;
   /** The Zalo webhook URL the list answers; null when no public URL is set. */
   zaloWebhook: string | null;
+  /** When an unsigned request last reached the Zalo webhook. */
+  zaloReachedAt?: string;
+  /** The mark store failed, so the list answers no moment and says so. */
+  zaloUnread?: boolean;
   activity: TraceEntry[];
   /** "METHOD /path" of every write, in order. */
   writes: string[];
+  /** The path of every read, in order. */
+  readPaths: string[];
 };
 
 export const ZALO_OA_NAME = "Demo Shop";
@@ -118,11 +127,16 @@ export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
     whatsapp: [],
     zalo: [],
     meta: { configured: false },
-    whatsappSetup: { subscribedNow: false, number: metaNumber },
+    whatsappSetup: {
+      subscribedNow: false,
+      number: metaNumber,
+      platform: "cloud_api",
+    },
     zaloOAName: ZALO_OA_NAME,
     zaloWebhook: `${WEBHOOK}/zalo-oa`,
     activity: [],
     writes: [],
+    readPaths: [],
     ...overrides,
   };
 }
@@ -155,6 +169,16 @@ function businessList(accounts: BusinessAccounts): Response {
   return accounts === "off" ? notConfigured() : page(accounts);
 }
 
+/** Zalo's list, with the webhook's mark as the fake store holds it. */
+function zaloList(server: FakeServer, accounts: unknown[]): Response {
+  return json({
+    data: accounts,
+    webhookUrl: server.zaloWebhook ?? undefined,
+    webhookReachedAt: server.zaloUnread ? undefined : server.zaloReachedAt,
+    webhookReachedUnread: server.zaloUnread || undefined,
+  });
+}
+
 function reads(server: FakeServer, path: string): Response | undefined {
   if (path === "/me") return json(meFixture({ allow: server.grants }));
   if (path === "/channel-connections")
@@ -167,8 +191,10 @@ function reads(server: FakeServer, path: string): Response | undefined {
     return businessList(server.whatsapp);
   if (path === "/channel-connections/zalo-oa")
     return Array.isArray(server.zalo)
-      ? json({ data: server.zalo, webhookUrl: server.zaloWebhook ?? undefined })
+      ? zaloList(server, server.zalo)
       : businessList(server.zalo);
+  if (path.endsWith("/verification"))
+    return json({ verifyToken: "demo-verification-again" });
   if (path === "/installation/oauth-apps/meta")
     return json({ provider: "meta", redirect_uris: [], ...server.meta });
   if (path === "/capture/activity/workspace") return page(server.activity);
@@ -203,7 +229,11 @@ function writes(
       {
         connection,
         verifyToken: "demo-verification-once",
-        setup: { subscribedNow: true, number: metaNumber },
+        setup: {
+          subscribedNow: true,
+          number: metaNumber,
+          platform: "cloud_api",
+        },
       },
       201,
     );
@@ -240,6 +270,7 @@ export function installServer(server: FakeServer) {
     vi.fn(async (request: Request) => {
       const path = new URL(request.url).pathname.replace(/^\/v1/, "");
       if (request.method === "GET") {
+        server.readPaths.push(path);
         return reads(server, path) ?? refused(404, "not_found");
       }
       server.writes.push(`${request.method} ${path}`);
@@ -255,7 +286,19 @@ export function installServer(server: FakeServer) {
   );
 }
 
-export function mountWith(server: FakeServer, ui: ReactNode) {
+/** What the test's one `userEvent` needs, such as `advanceTimers` under fake timers. */
+type UserOptions = Parameters<typeof userEvent.setup>[0];
+
+/** The settings page the channels live on, with no flow open. */
+export const CHANNELS_PAGE = "#/settings/integrations/telegram";
+
+export function mountWith(
+  server: FakeServer,
+  ui: ReactNode,
+  userOptions?: UserOptions,
+  address = CHANNELS_PAGE,
+) {
+  globalThis.location.hash = address;
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -272,19 +315,28 @@ export function mountWith(server: FakeServer, ui: ReactNode) {
   );
   return {
     client,
-    user: userEvent.setup(),
+    user: userEvent.setup(userOptions),
     /** Reads every open query again, as the next poll would. */
     poll: () => act(() => client.refetchQueries({ type: "active" })),
   };
 }
 
-export function mountDialog(server: FakeServer, startWith?: CustomerChannel) {
+/** The flow opened from the page's button, on `startWith` when given, as
+ *  its address names it. */
+export function mountDialog(
+  server: FakeServer,
+  startWith?: CustomerChannel,
+  userOptions?: UserOptions,
+) {
   const onClose = vi.fn();
+  const onDone = vi.fn();
   const mounted = mountWith(
     server,
-    <AddChannelDialog onClose={onClose} startWith={startWith} />,
+    <AddChannelDialog onClose={onClose} onDone={onDone} />,
+    userOptions,
+    hashWithParams(CHANNELS_PAGE, openedAt(NO_URL_PARAMS, "button", startWith)),
   );
-  return { ...mounted, onClose };
+  return { ...mounted, onClose, onDone };
 }
 
 export function button(key: MessageKey) {
@@ -310,4 +362,58 @@ export function copy(
     text = text.replace(`{${name}}`, value);
   }
   return text;
+}
+
+export const WHATSAPP_FIELDS: readonly MessageKey[] = [
+  "connectors.business.wabaId",
+  "connectors.business.accessToken",
+  "connectors.business.appSecret",
+];
+
+// In the order the setup steps reach them: the app, the webhook, API Explorer.
+export const ZALO_FIELDS: readonly MessageKey[] = [
+  "connectors.business.appId",
+  "connectors.business.appSecret",
+  "connectors.business.oaSecretKey",
+  "connectors.business.oaId",
+  "connectors.business.accessToken",
+  "connectors.business.refreshToken",
+  "connectors.business.name",
+];
+
+/** Fills the provider's existing connect dialog and submits it. */
+export async function connectInDialog(
+  user: ReturnType<typeof userEvent.setup>,
+  fields: readonly MessageKey[],
+  confirm: MessageKey,
+) {
+  const dialog = within(
+    await screen.findByRole("dialog", {
+      name: en[
+        fields === WHATSAPP_FIELDS
+          ? "connectors.business.enterWhatsApp"
+          : "connectors.business.enterZalo"
+      ],
+    }),
+  );
+  for (const [index, label] of fields.entries()) {
+    await user.type(
+      dialog.getByLabelText(en[label], { exact: false }),
+      `demo-${index}`,
+    );
+  }
+  if (fields === WHATSAPP_FIELDS) {
+    await user.click(
+      dialog.getByRole("button", {
+        name: en["connectors.whatsapp.findNumbers"],
+      }),
+    );
+    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
+  }
+  await pickOption(
+    user,
+    dialog.getByRole("combobox", { name: en["sharedMailboxes.readerTeam"] }),
+    team.name,
+  );
+  await user.click(dialog.getByRole("button", { name: en[confirm] }));
 }

@@ -91,7 +91,7 @@ func (s *Service) buyerSide(ctx context.Context, tx pgx.Tx, room meeting) (map[i
 	var company *ids.UUID
 	if room.Deal != nil && room.Deal.CompanyID != nil {
 		company = room.Deal.CompanyID
-	} else if lead, ok := room.lead(); ok {
+	} else if lead, ok := room.lead(); ok && !lead.ContactID.IsZero() {
 		of = []ids.UUID{lead.ContactID}
 	}
 	colleagues, err := s.readColleagues(ctx, tx, of, company, room, 0)

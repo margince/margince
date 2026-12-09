@@ -14,6 +14,10 @@ import type {
 import { TimelineFilterBar } from "../../design-system/timelinefilterbar";
 import { groupChronology } from "../../design-system/timelinegroups";
 import { useLocale, useT } from "../../i18n";
+import {
+  useHistoryEntry,
+  useScrollToHistoryEntry,
+} from "../../lib/historyentry";
 import { useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { OpenReceipt } from "../records/record360";
@@ -103,6 +107,7 @@ export function useChronologySlots({
     firstPage: view?.activities,
     enabled: active && filter !== "changes" && !withheld && !waitForSeed,
   });
+  useScrollToHistoryEntry(useHistoryEntry(), !timeline.isPending);
 
   const [openEmail, setOpenEmail] = useOpenEmail();
   const history = useRecordChronology({

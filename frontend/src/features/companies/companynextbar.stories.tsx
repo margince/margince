@@ -69,14 +69,17 @@ function view(moment: Moment): Company360 {
   };
 }
 
-function Bar({ data }: Readonly<{ data: Company360 }>) {
+function Bar({
+  data,
+  locale,
+}: Readonly<{ data: Company360; locale?: "en" | "de" }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read"], contact: ["read", "update"] }),
     [`GET /companies/${company.id}/finance-summary`]: () =>
       jsonResponse({ company_id: company.id, state: "no_connection" }),
   });
   return (
-    <StoryProviders>
+    <StoryProviders locale={locale}>
       <CompanyFocusCard
         view={data}
         onOpenTab={() => {}}
@@ -171,4 +174,70 @@ export const UnbrokenVerbLabelPhone: Story = {
     await expect(bar).not.toBeNull();
     if (bar) await expectTextFits(verb, bar.getBoundingClientRect());
   },
+};
+
+// The reader owes nothing on the account and a colleague does. The step names
+// the colleague and the count in the server's line, and opens the Tasks tab;
+// the colleague's late task is no headline. The server writes the line in the
+// reader's language, so each language has its own story.
+function colleagueWork(headline: string, whyNow: string, label: string) {
+  return {
+    ...view({
+      claim_key: "moment:nothing_needed",
+      evidence_fingerprint: "quiet",
+      rule: "nothing_needed",
+      headline,
+      why_now: whyNow,
+      confidence: "observed_fact",
+      evidence: [],
+      recommended_action: {
+        kind: "open_record",
+        label,
+        state: "available",
+        destination: {
+          surface: "task_list",
+          entity_type: "company",
+          entity_id: company.id,
+        },
+      },
+    }),
+    next_steps: {
+      data: [
+        {
+          activity_id: "t-1",
+          subject: "Send the revised quote",
+          due_at: "2026-09-14T17:00:00Z",
+          overdue: true,
+          assignee_id: "u-priya",
+          assignee_name: "Priya Raman",
+        },
+      ],
+      page,
+    },
+  };
+}
+
+export const ColleaguesOpenWork: Story = {
+  render: () => (
+    <Bar
+      data={colleagueWork(
+        "Priya Raman has 1 open task here",
+        "None of the open work here is yours.",
+        "Open the tasks",
+      )}
+    />
+  ),
+};
+
+export const ColleaguesOpenWorkGerman: Story = {
+  render: () => (
+    <Bar
+      locale="de"
+      data={colleagueWork(
+        "Priya Raman hat hier 1 offene Aufgabe",
+        "Keine der offenen Aufgaben hier ist Ihnen zugewiesen.",
+        "Aufgaben öffnen",
+      )}
+    />
+  ),
 };

@@ -47,27 +47,40 @@ function useDisconnectMessenger() {
   });
 }
 
+type MessengerIdentityState =
+  | components["schemas"]["MessengerIdentity"]["state"]
+  | undefined;
+
+/** Whether MessengerAccountActions renders the Dispact connect form, which
+ *  states a missing app setup itself. */
+export function showsDispactConnect(
+  provider: MessengerProvider,
+  state: MessengerIdentityState,
+): boolean {
+  return provider === "dispact" && state !== "connected" && state !== undefined;
+}
+
 export function MessengerAccountActions({
   state,
   provider,
   showSettings = true,
   returnRecord,
 }: Readonly<{
-  state: components["schemas"]["MessengerIdentity"]["state"] | undefined;
+  state: MessengerIdentityState;
   provider: MessengerProvider;
   showSettings?: boolean;
   returnRecord?: Pick<MessengerScope, "record_type" | "id">;
 }>) {
   if (state === "connected")
     return <DisconnectMessengerAccount provider={provider} />;
-  if (state === undefined) return null;
-  if (provider === "dispact")
+  if (showsDispactConnect(provider, state))
     return (
       <div className="messenger-compose">
         <DispactParticipantConnect />
         {showSettings && <MessengerSettingsAction />}
       </div>
     );
+  if (state === undefined) return null;
   return (
     <ConnectMessengerAccount
       provider={provider}

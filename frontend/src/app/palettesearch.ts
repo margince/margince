@@ -8,37 +8,25 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
-import type { components } from "../api/schema";
-import { avatarKindOf } from "../design-system/avatarfallback";
 import { useSettledValue } from "../design-system/debouncedsearch";
-import { activityDay } from "../format/activitywhen";
 import { foldForSearch } from "../format/collate";
 import { useNow } from "../format/now";
 import { useLocale, usePlural, useT } from "../i18n";
 import { useCompanyZone } from "../lib/companyzone";
-import { SCREEN_ENTITY } from "../lib/entity";
 import { previousOfScope, useHealthScope } from "../lib/healthscope";
+import type { Command } from "../lib/palettecommand";
 import {
   problemFieldErrors,
   problemMessageOf,
   throwProblem,
 } from "../lib/problem";
-import type { Route } from "../lib/router";
 import {
-  bestIdentifierMatch,
-  groupSearchHits,
-  type SearchHitType,
-  searchGroupHeading,
-  searchHitDestination,
-  searchHitGroup,
-  searchHitHasCard,
-  searchHitType,
-} from "../lib/searchkinds";
-import { describeHit } from "../lib/searchstanding";
+  hitCounts,
+  searchHitCommands,
+  withBestMatch,
+} from "../lib/searchcommands";
+import type { SearchHitType } from "../lib/searchkinds";
 import { useViewerZone } from "../lib/viewerzone";
-import type { Command } from "./palette";
-
-type SearchResult = components["schemas"]["SearchResult"];
 
 // The code the server answers a search it could not rank in time under.
 const TOO_BROAD = "query_too_broad";
@@ -160,25 +148,6 @@ export function useSearchCommands(
       };
     },
   });
-  // The second line says which one of a kind this is; the group heading
-  // already says what kind. A project's is its key and its account, which is
-  // how two projects called "Rollout" are told apart, and the server sends it.
-  const secondLine = (hit: SearchResult): string | undefined => {
-    // A partner is a property of a company rather than a kind of its own.
-    if (hit.type === "company" && hit.is_partner === true) {
-      return t("search.partner.badge");
-    }
-    // A contact found through its employer, which is why it is listed at all.
-    if (hit.works_at) {
-      return t("search.contact.worksAt", {
-        company: hit.works_at.company_name,
-      });
-    }
-    return hit.snippet ?? undefined;
-  };
-  // Every hit with somewhere to go, asked of the one place that knows where
-  // each kind lives. An activity goes to the results screen with it open in
-  // its panel, the one page that already owns both drawers.
   // Kept-over hits and failures go once the words or the type change: `settled`
   // lags a burst, and another word's answer under the box misleads.
   const answer =
@@ -189,68 +158,14 @@ export function useSearchCommands(
       ? result.data
       : undefined;
   const failed = enabled && result.isError && sameSubject(settled, typed);
-  const commands = groupSearchHits(answer?.hits ?? []).flatMap(
-    ({ group, hits }) =>
-      hits.flatMap((hit): Command[] => {
-        const route = answer ? searchHitDestination(hit, answer.q) : null;
-        if (!route) {
-          return [];
-        }
-        return [
-          {
-            id: `record:${hit.type}:${hit.id}`,
-            label: hit.title ?? hit.id,
-            ...describeHit(hit, secondLine(hit), {
-              t,
-              plural,
-              locale,
-              zone,
-              now,
-              companyZone,
-            }),
-            kind: searchHitGroup(hit),
-            // A message is cited the way every surface cites one; this file
-            // carries the subject and the date and draws neither.
-            cite: hit.email_summary
-              ? {
-                  subject: hit.email_summary.subject,
-                  occurredAt: activityDay(
-                    hit.email_summary.occurred_at,
-                    hit.email_summary.occurred_precision,
-                    locale,
-                    zone,
-                  ),
-                }
-              : undefined,
-            mark: searchHitHasCard(hit.type)
-              ? {
-                  identity: hit.id,
-                  name: hit.title ?? hit.id,
-                  logo: hit.logo_url,
-                  kind: avatarKindOf(hit.type),
-                }
-              : undefined,
-            // An extension's hit has no destination and never reaches this
-            // row, so no directory is needed to name its group.
-            group: searchGroupHeading(group, t, []),
-            type: "record",
-            route,
-            executedQuery: answer?.q,
-            searchedRecord: recentRecord(hit, route),
-          },
-        ];
-      }),
-  );
-  const best = bestIdentifierMatch(answer?.hits ?? []);
-  const command =
-    best &&
-    commands.find((item) => item.id === `record:${best.type}:${best.id}`);
-  if (command)
-    commands.unshift({
-      ...command,
-      id: `best:${command.id}`,
-      group: t("search.bestMatch"),
-    });
+  const reading = { t, plural, locale, zone, now, companyZone };
+  // Only hits with somewhere to go: a palette row is a destination.
+  const commands = searchHitCommands(
+    answer?.hits ?? [],
+    answer?.q ?? "",
+    reading,
+  ).filter((command) => command.route !== undefined);
+  withBestMatch(commands, answer?.hits ?? [], t);
 
   return {
     commands,
@@ -293,33 +208,4 @@ function timedOutOf(
   answer: Readonly<{ timedOut: readonly string[] }> | undefined,
 ): Pick<SearchArm, "timedOut"> {
   return { timedOut: answer?.timedOut ?? [] };
-}
-
-function hitCounts(
-  hits: readonly SearchResult[],
-  more: readonly string[],
-): Pick<SearchArm, "counts" | "floors"> {
-  const counts: Partial<Record<SearchHitType, number>> = {};
-  const floors: Partial<Record<SearchHitType, boolean>> = {};
-  for (const hit of hits) {
-    const type = searchHitType(hit.type);
-    if (!type) continue;
-    counts[type] = (counts[type] ?? 0) + 1;
-    floors[type] = more.includes(type);
-  }
-  return { counts, floors };
-}
-
-function recentRecord(
-  hit: SearchResult,
-  route: Route,
-): Command["searchedRecord"] {
-  const kind = SCREEN_ENTITY[route.screen];
-  if (!kind || route.id !== hit.id) return undefined;
-  return {
-    kind: "record",
-    entity_type: kind,
-    id: hit.id,
-    label: hit.title ?? hit.id,
-  };
 }

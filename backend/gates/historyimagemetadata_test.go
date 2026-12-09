@@ -18,7 +18,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-func historyEvidenceFields(t *testing.T) map[string][]string {
+// historyEvidenceFields is read once for the run: the history gate asks it of
+// every audit door site.
+var historyEvidenceFields = onceForTheRun(func(t testing.TB) map[string][]string {
 	t.Helper()
 	raw, err := gatekit.ReadFile("migrations/testdata/head_catalog.txt")
 	if err != nil {
@@ -45,8 +47,11 @@ func historyEvidenceFields(t *testing.T) map[string][]string {
 			out["company"] = append(out["company"], field[1])
 		}
 	}
+	for kind := range out {
+		out[kind] = slices.Clip(out[kind])
+	}
 	return out
-}
+})
 
 // The merge reads reach declarations, not record columns chosen by a caller.
 func historyReachEntities(t *testing.T) []string {

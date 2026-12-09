@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { ProviderList } from "../../design-system/providerrow";
 import { en } from "../../i18n/en";
@@ -64,6 +65,12 @@ it("draws the Meta app as a row headed at its list's level and lets a manager se
   });
   await waitFor(() => expect(setUp).toBeEnabled());
   expect(screen.queryByText(en["oauthApp.noWriteReason"])).toBeNull();
+  await userEvent.setup().click(setUp);
+  expect(
+    await screen.findByRole("dialog", {
+      name: en["oauthApp.drawer.meta.title"],
+    }),
+  ).toBeVisible();
 });
 
 it("refuses the Meta app setup to a reader without the settings grant and says why", async () => {

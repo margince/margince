@@ -42,7 +42,7 @@ it cannot describe provider changes after disconnection.
 ## From a CRM event to a provider post
 
 The chat event consumer resolves record associations and records eligible events in the durable
-queue. Event tiers control frequency; message detail separately controls summary length. The
+queue. Event tiers control frequency. An email or WhatsApp message always posts as a short summary. The
 [catalog](../../backend/internal/compose/chatsync/sync.go) and
 [renderer](../../backend/internal/compose/chatsync/render.go) own those decisions.
 

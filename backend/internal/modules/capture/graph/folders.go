@@ -21,9 +21,12 @@ import (
 const folderListMaxPages = 20
 
 // folderDepthLimit bounds how far the walk descends. Outlook nests a few
-// levels in practice; past this the names are longer than a picker can show
-// anyway, and the bound keeps a pathological tree from spending the whole
-// page budget on depth.
+// levels in practice. Past this the names are longer than a picker can show.
+// The bound also keeps a pathological tree from spending the page budget on
+// depth. A walk from the mailbox root lists Archive and five levels below it.
+// The preview and import start at Archive's own id, so its direct children sit
+// at depth 0 and the walk reads six levels of subfolders. Anything deeper is
+// not listed, and the walk reports it as truncated.
 const folderDepthLimit = 5
 
 // foldersPage is one /me/mailFolders response.
@@ -56,13 +59,32 @@ type foldersPage struct {
 // rather than an error, because a long list that stops is more useful to a
 // picker than no list at all.
 func (a *httpAPI) ListFolders(ctx context.Context, accessToken string) ([]connector.NamedContainer, bool, error) {
+	return a.walkFolders(ctx, accessToken, a.root()+"/mailFolders?"+folderQuery.Encode())
+}
+
+// ListChildFolders returns the folders below parentID, named by their path
+// under it. It walks from that folder's own id, so a look-alike name elsewhere
+// in the mailbox is never taken for one of its children.
+func (a *httpAPI) ListChildFolders(ctx context.Context, accessToken, parentID string) ([]connector.NamedContainer, bool, error) {
+	return a.walkFolders(ctx, accessToken, a.childFoldersURL(parentID))
+}
+
+// folderQuery is what each page of the folder walk asks for.
+var folderQuery = url.Values{paramSelect: {"id,displayName,childFolderCount"}, "$top": {"100"}}
+
+func (a *httpAPI) childFoldersURL(parentID string) string {
+	return a.root() + "/mailFolders/" + url.PathEscape(parentID) + "/childFolders?" + folderQuery.Encode()
+}
+
+// walkFolders lists the folders from start down, within the walk's two bounds.
+// Its bool says a bound left folders unlisted.
+func (a *httpAPI) walkFolders(ctx context.Context, accessToken, start string) ([]connector.NamedContainer, bool, error) {
 	type pending struct {
 		url    string
 		prefix string
 		depth  int
 	}
-	q := url.Values{paramSelect: {"id,displayName,childFolderCount"}, "$top": {"100"}}
-	queue := []pending{{url: a.root() + "/mailFolders?" + q.Encode()}}
+	queue := []pending{{url: start}}
 
 	var out []connector.NamedContainer
 	// Set where the walk gives up on a branch rather than finishes it: a child
@@ -95,7 +117,7 @@ func (a *httpAPI) ListFolders(ctx context.Context, accessToken string) ([]connec
 			}
 			if f.ChildFolderCount > 0 && cur.depth < folderDepthLimit {
 				queue = append(queue, pending{
-					url:    a.root() + "/mailFolders/" + url.PathEscape(f.ID) + "/childFolders?" + q.Encode(),
+					url:    a.childFoldersURL(f.ID),
 					prefix: qualified + "/",
 					depth:  cur.depth + 1,
 				})

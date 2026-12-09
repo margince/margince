@@ -36,23 +36,23 @@ var tsStopReason = regexp.MustCompile(`["']([a-z_]+)["']`)
 
 func TestTheFrontendCeilingStopsMatchTheGoOnes(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendSiteReadStops)
+	source, err := gatekit.ReadText(frontendSiteReadStops)
 	if err != nil {
 		t.Fatalf("reading the frontend stop list: %v", err)
 	}
 	const marker = "CONFIGURED_STOPS"
-	start := indexAfter(string(source), marker+" = [")
+	start := indexAfter(source, marker+" = [")
 	if start < 0 {
 		t.Fatalf("%s no longer declares %s as an array literal — this gate is reading a shape that is gone", frontendSiteReadStops, marker)
 	}
-	end := indexAfter(string(source)[start:], "]")
+	end := indexAfter(source[start:], "]")
 	if end < 0 {
 		t.Fatalf("%s's %s literal is unterminated", frontendSiteReadStops, marker)
 	}
 
 	// Stripped first: a comment inside the array MENTIONING a reason would keep
 	// this gate green after the real entry is deleted.
-	literal := gatekit.TSWithoutComments(string(source)[start : start+end])
+	literal := gatekit.TSWithoutComments(source[start : start+end])
 	inTS := []string{}
 	for _, m := range tsStopReason.FindAllStringSubmatch(literal, -1) {
 		inTS = append(inTS, m[1])

@@ -48,7 +48,7 @@ func (a *ChatAsker) sendHint(ctx context.Context, t *hintTarget) error {
 	if err != nil || !verified {
 		return err
 	}
-	if err := connector.AllowChannelSend(connector.PurposeClarification, t.provider, t.thread, verified); err != nil {
+	if err := connector.AllowChannelSend(connector.PurposeClarification, t.provider, t.thread, connector.SendStanding{RecipientIsVerifiedMember: verified}); err != nil {
 		return nil //nolint:nilerr // a refused conversation is left unhinted, not retried
 	}
 	var claimed int64

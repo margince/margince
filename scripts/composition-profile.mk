@@ -5,5 +5,7 @@
 # schema. A deployed install migrates with the image's own cmd/migrate.
 # bench-plans runs integration tests on the template test-it builds, so it
 # composes as test-it does.
-COMPOSITION_FLAGS ?= $(if $(filter check% test% repeat-changed-tests gen gen-% drift lint% fe-% e2e-agent-loop seed-dev verify-boot migrate migrate-up migrate-down bench-plans,$(MAKECMDGOALS)),-include-development)
+# backend-clock-drift and compile-integration build for the integration lane,
+# so they compose as test-db-up and that lane do.
+COMPOSITION_FLAGS ?= $(if $(filter check% test% backend-clock-drift compile-integration repeat-changed-tests gen gen-% drift lint% fe-% e2e-agent-loop seed-dev verify-boot migrate migrate-up migrate-down bench-plans,$(MAKECMDGOALS)),-include-development)
 export COMPOSITION_FLAGS

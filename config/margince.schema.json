@@ -475,6 +475,39 @@
               "default": true
             }
           }
+        },
+        "session": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "absolute_lifetime": {
+              "description": "How long a browser session lives at most, used or not; the member then signs in again.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": "720h0m0s"
+            },
+            "admin_idle_lifetime": {
+              "description": "How long a browser session lives without use for a member whose roles may change roles, members, teams or connections; from 5m up to auth.session.idle_lifetime. Zero uses auth.session.idle_lifetime.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": "0s"
+            },
+            "idle_lifetime": {
+              "description": "How long a browser session lives without use; from 5m up to auth.session.absolute_lifetime.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": "336h0m0s"
+            }
+          }
         }
       }
     },
@@ -2073,7 +2106,7 @@
               "default": true
             },
             "unused_limit": {
-              "description": "Most clients that AI tools made themselves (at /oauth/register or by a metadata document) and that no sign-in has used yet; a new one past it removes the oldest such client.",
+              "description": "Most clients that AI tools made themselves (at /oauth/register or by a metadata document) and that no sign-in has used yet; a new one past it removes the oldest such client over an hour old. While none is that old, up to twice this many may wait, and a further one is refused with 429.",
               "type": [
                 "integer",
                 "null"

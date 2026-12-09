@@ -53,6 +53,7 @@ Each kind of record the role sweep hands a call, the function that seeds it, the
 | `contact` | `toolroleseed_integration_test.go toolRoleSeeders` | `/v1/contacts` |  |  |
 | `contact_note` | `toolrolecompliance_integration_test.go complianceSeeders` | `/v1/activities` |  |  |
 | `contract` | `toolroleseed_integration_test.go configSeeders` | `/v1/contracts` | `company` |  |
+| `contract_paper` | `toolroleseedreports_integration_test.go companySeeders` | `/v1/contracts` |  |  |
 | `corpus` | `toolroleseed_integration_test.go configSeeders` | `/v1/knowledge/corpora` |  |  |
 | `corpus_document` | `toolroleseedreports_integration_test.go reportSeeders` | `/v1/knowledge/corpora/` |  |  |
 | `correspondence_review` | `toolrolecompliance_integration_test.go complianceSeeders` |  |  |  |
@@ -81,6 +82,7 @@ Each kind of record the role sweep hands a call, the function that seeds it, the
 | `failed_approval` | `toolroleseedwork_integration_test.go workSeeders` | `/v1/approvals/` |  |  |
 | `failed_automation_run` | `toolroleadmin_integration_test.go adminSeeders` | `/v1/automations` `/v1/automations/` |  |  |
 | `failed_execution` | `toolrolereporting_integration_test.go reportingSeeders` | `/v1/analytics/reports/` |  | yes |
+| `filed_contract_paper` | `toolroleseedreports_integration_test.go companySeeders` | `/v1/attachments/` |  |  |
 | `finished_site_read` | `toolroleseedweekly_integration_test.go weeklySeeders` |  |  |  |
 | `forecast_share` | `toolroleseedreports_integration_test.go reportSeeders` | `/v1/forecast/shares` |  |  |
 | `forecast_share_id` | `toolrolereporting_integration_test.go reportingSeeders` | `/v1/forecast/shares` |  |  |

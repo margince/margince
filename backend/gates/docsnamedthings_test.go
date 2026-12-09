@@ -50,14 +50,14 @@ func makeTargets(t *testing.T) map[string]bool {
 	t.Helper()
 	targets := map[string]bool{}
 	for _, mk := range []string{"Makefile", "backend/Makefile"} {
-		raw, err := gatekit.ReadFile(filepath.Join(docsTreeRoot, mk))
+		raw, err := gatekit.ReadText(filepath.Join(docsTreeRoot, mk))
 		if err != nil {
 			t.Fatalf("read %s: %v", mk, err)
 		}
-		for _, m := range makeRule.FindAllStringSubmatch(string(raw), -1) {
+		for _, m := range makeRule.FindAllStringSubmatch(raw, -1) {
 			targets[m[1]] = true
 		}
-		for _, m := range makePhony.FindAllStringSubmatch(string(raw), -1) {
+		for _, m := range makePhony.FindAllStringSubmatch(raw, -1) {
 			for _, name := range strings.Fields(m[1]) {
 				targets[name] = true
 			}
@@ -75,14 +75,14 @@ func sourceEnvNames(t *testing.T) map[string]bool {
 		if f.symlink || strings.HasSuffix(f.path, ".md") || strings.HasPrefix(f.path, "frontend/node_modules/") {
 			continue
 		}
-		raw, err := gatekit.ReadFile(filepath.Join(docsTreeRoot, f.path))
+		raw, err := gatekit.ReadText(filepath.Join(docsTreeRoot, f.path))
 		if err != nil {
 			if os.IsNotExist(err) {
 				continue
 			}
 			t.Fatalf("read %s: %v", f.path, err)
 		}
-		for _, m := range namedEnv.FindAllString(string(raw), -1) {
+		for _, m := range namedEnv.FindAllString(raw, -1) {
 			names[strings.TrimRight(m, "*_<")] = true
 		}
 	}
@@ -120,12 +120,12 @@ func TestDocsNameOnlyThingsThatExist(t *testing.T) {
 		t.Fatalf("found %d make targets and %d env names; the owners moved, so this gate reads nothing", len(targets), len(envs))
 	}
 	for _, rel := range prosePages(t) {
-		raw, err := gatekit.ReadFile(filepath.Join(docsTreeRoot, rel))
+		raw, err := gatekit.ReadText(filepath.Join(docsTreeRoot, rel))
 		if err != nil {
 			t.Fatalf("read %s: %v", rel, err)
 		}
 		inFence, shellFence, envOwned := false, false, ownedByTheEnvContract(rel)
-		for i, line := range strings.Split(string(raw), "\n") {
+		for i, line := range strings.Split(raw, "\n") {
 			if trimmed := strings.TrimSpace(line); barFence.MatchString(trimmed) {
 				inFence = !inFence
 				shellFence = inFence && shellFenceLang[strings.TrimLeft(trimmed, "`~")]

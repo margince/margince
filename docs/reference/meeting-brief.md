@@ -30,6 +30,12 @@ The brief is built under the caller's own scope, from the same gated reads the
 contact page serves. It can only describe records that caller could open; there
 is no path with more rights.
 
+A lead linked to the meeting is in the room as a contact is, under the caller's
+lead grant and row scope (`backend/internal/compose/meetingbrief/leadattendees.go`).
+The brief names the lead with their title and company, and cites the lead record.
+Conversations filed under the lead count as the room's history. A lead has no
+contact page, so no claims are read for a lead.
+
 Where a grant keeps something out, the brief **says so** in `omitted` and does
 not stay quiet. It names two sources today:
 

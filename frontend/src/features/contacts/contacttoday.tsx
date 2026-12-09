@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { interactionIcon } from "../../components/interactionchrome";
+import { colleagueWorkStep } from "../../components/latestinbound";
 import { TaskTerms } from "../../components/taskassignee";
 import { TaskCallAction } from "../../components/tasknextsteps";
 import { Button } from "../../design-system/atoms";
@@ -17,6 +18,7 @@ import {
   usePlural,
   useT,
 } from "../../i18n";
+import { colleagueWork } from "../../lib/colleaguework";
 import { latePromise } from "../../lib/latepromise";
 import { useSourceOpener } from "../../lib/opensource";
 import { tasksPeek } from "../../lib/standingpeeks";
@@ -32,6 +34,7 @@ import {
 } from "./contactmaybedone";
 import { ActionVerb } from "./contactmomentverb";
 import { owedLateness, recordsTheMoveNames } from "./contactowed";
+import { showOpenWork } from "./contactpromises";
 import "../records/record360/record360.css";
 import { useCompanyZone } from "../../lib/companyzone";
 import {
@@ -67,7 +70,12 @@ function actionableMoment(moment: ContactMoment | undefined): boolean {
 export function nextBarChoice(
   moment: ContactMoment | undefined,
   view: Contact360,
-): Readonly<{ move?: ContactMoment; task?: Activity; rest: Activity[] }> {
+): Readonly<{
+  move?: ContactMoment;
+  task?: Activity;
+  colleagues?: ContactMoment;
+  rest: Activity[];
+}> {
   const move = moment && actionableMoment(moment) ? moment : undefined;
   const named = recordsTheMoveNames(move);
   const open = (view.next_steps?.data ?? []).filter(
@@ -75,6 +83,11 @@ export function nextBarChoice(
   );
   if (move) {
     return { move, rest: open };
+  }
+  // The open work is all colleagues': no task of theirs is the reader's next step.
+  const colleagues = colleagueWork(moment);
+  if (colleagues) {
+    return { colleagues, rest: open };
   }
   const [task, ...rest] = open;
   return { task, rest };
@@ -113,9 +126,9 @@ export function useContactNext({
   const notNow = useMomentSetAside(view.contact.id);
   const setAside = useSetAsideWords(useReadsOnly("contact", view.contact));
   const words: Words = { t, plural, locale, zone, companyZone };
-  const { move, task, rest } = nextBarChoice(view.moment, view);
+  const { move, task, colleagues, rest } = nextBarChoice(view.moment, view);
   const more =
-    onOpenTasks && (move || task)
+    onOpenTasks && (move || task || colleagues)
       ? moreTasks(rest, view, words, onOpenTasks)
       : undefined;
   if (move) {
@@ -129,6 +142,14 @@ export function useContactNext({
         }),
       ],
       about: move.evidence.map((item) => item.id),
+      more,
+    };
+  }
+  if (colleagues) {
+    return {
+      // The Commitments card below lists the work and who holds each row.
+      steps: [colleagueWorkStep(colleagues, () => showOpenWork(view))],
+      about: [],
       more,
     };
   }

@@ -46,26 +46,42 @@ func TestTheFixtureDeclaresAValidDealPanel(t *testing.T) {
 	}
 }
 
-// dealReader answers one scripted Deals().Get and records what it was asked.
+// dealReader answers one scripted Deals().GetAs and records what it was asked,
+// and as whom.
 type dealReader struct {
 	extension.Deals
 	asked  []string
+	as     []extension.UserID
 	answer extension.DealSummary
 	err    error
 }
 
-func (d *dealReader) Get(_ context.Context, id string) (extension.DealSummary, error) {
+func (d *dealReader) GetAs(_ context.Context, actAs extension.UserID, id string) (extension.DealSummary, error) {
 	d.asked = append(d.asked, id)
+	d.as = append(d.as, actAs)
 	return d.answer, d.err
 }
 
-// readerRuntime is a Runtime whose only port is Deals; any other call panics.
+// serviceMember is the member a delivery to the unit names.
+const serviceMember = "0193b8c4-0000-7000-8000-00000000c0de"
+
+// readerRuntime is a Runtime whose only ports are Deals and Caller; any other
+// call panics. member is the service member the delivery names, or empty.
 type readerRuntime struct {
 	extension.Runtime
-	deals *dealReader
+	deals  *dealReader
+	member string
 }
 
 func (r readerRuntime) Deals() extension.Deals { return r.deals }
+
+// Caller answers as production does: the zero Caller when no member is bound.
+func (r readerRuntime) Caller() extension.Caller {
+	if r.member == "" {
+		return extension.Caller{}
+	}
+	return extension.Caller{Type: extension.CallerHuman, UserID: r.member}
+}
 
 func TestTheFixtureDeclaresTheDealReadItsSubscriptionMakes(t *testing.T) {
 	e := New()
@@ -83,11 +99,11 @@ func TestADealChangeIsNotedWithItsStage(t *testing.T) {
 
 	deals := &dealReader{answer: extension.DealSummary{ID: "d-1", StageName: "Qualified"}}
 	delivery := extension.Delivery{Type: "deal.updated", Entity: extension.EntityRef{Type: "deal", ID: "d-1"}}
-	if err := New().Subscriptions[0].Handle(context.Background(), readerRuntime{deals: deals}, delivery); err != nil {
+	if err := New().Subscriptions[0].Handle(context.Background(), readerRuntime{deals: deals, member: serviceMember}, delivery); err != nil {
 		t.Fatal(err)
 	}
-	if len(deals.asked) != 1 || deals.asked[0] != "d-1" {
-		t.Errorf("the handler read %v, want the delivered deal d-1", deals.asked)
+	if len(deals.asked) != 1 || deals.asked[0] != "d-1" || deals.as[0] != serviceMember {
+		t.Errorf("the handler read %v as %v, want the delivered deal d-1 as the service member", deals.asked, deals.as)
 	}
 	if !strings.Contains(logged.String(), "stage=Qualified") {
 		t.Errorf("the log does not name the stage it read:\n%s", logged.String())
@@ -97,11 +113,11 @@ func TestADealChangeIsNotedWithItsStage(t *testing.T) {
 func TestAGoneDealIsHandledAndAFailedReadIsRetried(t *testing.T) {
 	handle := New().Subscriptions[0].Handle
 	delivery := extension.Delivery{Entity: extension.EntityRef{Type: "deal", ID: "d-1"}}
-	gone := readerRuntime{deals: &dealReader{err: extension.ErrNotFound}}
+	gone := readerRuntime{deals: &dealReader{err: extension.ErrNotFound}, member: serviceMember}
 	if err := handle(context.Background(), gone, delivery); err != nil {
 		t.Errorf("a deleted deal: err = %v, want it handled", err)
 	}
-	failed := readerRuntime{deals: &dealReader{err: errors.New("the core could not answer")}}
+	failed := readerRuntime{deals: &dealReader{err: errors.New("the core could not answer")}, member: serviceMember}
 	if err := handle(context.Background(), failed, delivery); err == nil {
 		t.Error("a failed read was marked handled, so the bus never delivers it again")
 	}
@@ -226,5 +242,18 @@ func TestTheFixtureDeclaresAMailHookThatKeepsCoresAnswer(t *testing.T) {
 	in := extension.MailDeal{Outcome: "none"}
 	if out, err := hooks.Deal(context.Background(), extension.MailView{}, in); err != nil || out.Outcome != in.Outcome {
 		t.Fatalf("hook changed core's answer: %v, %v", out, err)
+	}
+}
+
+// With no service member the delivery names nobody to read as, so the
+// handler reads nothing and marks the delivery handled.
+func TestADealChangeWithNoServiceMemberReadsNothing(t *testing.T) {
+	deals := &dealReader{}
+	delivery := extension.Delivery{Entity: extension.EntityRef{Type: "deal", ID: "d-1"}}
+	if err := New().Subscriptions[0].Handle(context.Background(), readerRuntime{deals: deals}, delivery); err != nil {
+		t.Fatalf("err = %v, want the delivery handled", err)
+	}
+	if len(deals.asked) != 0 {
+		t.Errorf("the handler read %v with no seat to read as", deals.asked)
 	}
 }

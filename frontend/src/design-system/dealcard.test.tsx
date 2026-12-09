@@ -173,18 +173,18 @@ describe("DealCard menu", () => {
     );
   }
 
-  it("closes the verb row with a menu named for its deal", () => {
+  // The summary lives in the menu; the head holds the menu alone.
+  it("ends the head with a menu named for its deal", () => {
     const { container } = renderCard(quiet);
-    const verbs = container.querySelector<HTMLElement>(".deal-actions");
-    if (!verbs) throw new Error("the card drew no verb row");
-    const buttons = within(verbs).getAllByRole("button");
+    const head = container.querySelector<HTMLElement>(".deal-head");
+    if (!head) throw new Error("the card drew no head");
+    const buttons = within(head).getAllByRole("button");
     expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Deal summary: ERP connector",
       "More actions for ERP connector",
     ]);
   });
 
-  it("draws its foot for the menu alone", () => {
+  it("draws the menu alone", () => {
     render(
       <LocaleProvider initial="en">
         <DealCard

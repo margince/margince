@@ -112,7 +112,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_backfill
 
-31 columns · primary key `(id)` · referenced by 5 foreign keys
+33 columns · primary key `(id)` · referenced by 5 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -137,13 +137,15 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `inflight_skipped` | `integer`, default `0` | yes |  |
 | `internal_mail_authorization` | `jsonb` |  |  |
 | `last_error_class` | `text` |  |  |
+| `recovers_from` | `timestamp with time zone` |  |  |
+| `recovers_to` | `timestamp with time zone` |  |  |
 | `scanned` | `integer`, default `0` | yes |  |
 | `skipped` | `integer`, default `0` | yes |  |
 | `started_at` | `timestamp with time zone` |  |  |
 | `status` | `text`, default `'queued'::text` | yes | One of `queued`, `running`, `done`, `error`, `cancelled`. |
 | `total_estimate` | `integer` |  |  |
 | `total_estimate_is_floor` | `boolean`, default `false` | yes |  |
-| `window_months` | `integer` | yes |  |
+| `window_months` | `integer` |  |  |
 | `window_restarts` | `integer`, default `0` | yes |  |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 | `updated_at` | `timestamp with time zone`, default `now()` | yes | When the row last changed. Refreshed on every write. |
@@ -160,6 +162,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `capture_backfill_internal_mail_authorization`: `CHECK (((internal_mail_authorization IS NULL) OR ((jsonb_typeof(internal_mail_authorization) = 'object') AND (internal_mail_authorization ?& ARRAY['admission', 'after', 'before', 'authorized_by']))))`
 - `capture_backfill_status_check`: `CHECK ((status = ANY (ARRAY['queued', 'running', 'done', 'error', 'cancelled'])))`
 - `capture_backfill_window_months_check`: `CHECK ((window_months = ANY (ARRAY[3, 6, 12, 24, 36, 60, 84, 120])))`
+- `capture_backfill_window_or_span`: `CHECK ((((window_months IS NOT NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NOT NULL) AND (recovers_to IS NOT NULL) AND (recovers_from < recovers_to))))`
 
 **Indexes**
 
@@ -723,15 +726,20 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_sync_state
 
-11 columns · primary key `(connection_id)` · referenced by 0 foreign keys
+16 columns · primary key `(connection_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `connection_id` | `uuid` | yes | Points at `capture_connection.id`. |
 | `consecutive_failures` | `integer`, default `0` | yes |  |
+| `failed_media_downloads` | `integer`, default `0` | yes |  |
+| `failed_media_since` | `timestamp with time zone` |  |  |
 | `failing_since` | `timestamp with time zone` |  |  |
+| `held_for_approval` | `integer` |  |  |
 | `last_delivery_at` | `timestamp with time zone` |  |  |
+| `last_echo_at` | `timestamp with time zone` |  |  |
 | `last_error_class` | `text` |  | One of `rate_limited`, `unreachable`, `auth`, `history_gone`, `forbidden`, `internal`. |
+| `last_failed_media_activity_id` | `uuid` |  | Points at `activity.id`. |
 | `last_refused_at` | `timestamp with time zone` |  |  |
 | `last_success_at` | `timestamp with time zone` |  |  |
 | `last_synced_at` | `timestamp with time zone` |  |  |
@@ -744,6 +752,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | Columns | Table | When the parent goes |
 |---|---|---|
 | `connection_id` | `capture_connection` | deleting the parent deletes this row |
+| `last_failed_media_activity_id` | `activity` | deleting the parent keeps this row and clears the link |
 
 **Rules**
 
@@ -753,6 +762,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 - `capture_sync_state_pkey`: `unique, btree (connection_id)`
 - `idx_capture_sync_due`: `btree (next_sync_at)`
+- `idx_capture_sync_state_last_failed_media_activity`: `btree (last_failed_media_activity_id) WHERE (last_failed_media_activity_id IS NOT NULL)`
 
 **Triggers**
 
@@ -882,7 +892,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## channel_connection
 
-26 columns · primary key `(id)` · referenced by 4 foreign keys
+27 columns · primary key `(id)` · referenced by 4 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -897,6 +907,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `channel_label` | `text` | yes |  |
 | `connected_by` | `uuid` | yes | Points at `app_user.id`. |
 | `credential_ref` | `text` | yes |  |
+| `credentials_destroyed_at` | `timestamp with time zone` |  |  |
 | `events_credential_ref` | `text` |  |  |
 | `last_polled_at` | `timestamp with time zone` |  |  |
 | `last_update_at` | `timestamp with time zone` |  |  |
@@ -948,7 +959,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `home_read_fence_business_connection`: `AFTER UPDATE FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
-- `trg_channel_connection_updated`: `BEFORE UPDATE FOR EACH ROW WHEN ((((((to_jsonb(old.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') - 'legal_entity_id') IS DISTINCT FROM ((((to_jsonb(new.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') - 'legal_entity_id'))) EXECUTE FUNCTION set_updated_at_bump_version()`
+- `trg_channel_connection_updated`: `BEFORE UPDATE FOR EACH ROW WHEN (((((((to_jsonb(old.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') - 'legal_entity_id') - 'credentials_destroyed_at') IS DISTINCT FROM (((((to_jsonb(new.*) - 'poll_offset') - 'last_polled_at') - 'last_update_at') - 'legal_entity_id') - 'credentials_destroyed_at'))) EXECUTE FUNCTION set_updated_at_bump_version()`
 
 ## raw_capture
 

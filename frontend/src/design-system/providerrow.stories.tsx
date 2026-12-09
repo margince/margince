@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Calendar, Mail, Server } from "lucide-react";
-import { useState } from "react";
+import { cloneElement, useState } from "react";
 import { Button, Card, OverflowMenu } from "./atoms";
 import { ProviderMark } from "./provider-mark";
 import { ProviderList, ProviderListNote, ProviderRow } from "./providerrow";
@@ -272,8 +272,8 @@ export const WithNote: Story = {
   render: () => (
     <Card title="Mail and calendar">
       <ProviderList>
-        {connected}
-        {imap}
+        {cloneElement(connected, { menu: undefined })}
+        {cloneElement(imap, { menu: undefined })}
         <ProviderListNote>
           You may not connect or change these accounts.
         </ProviderListNote>

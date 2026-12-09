@@ -55,6 +55,7 @@ import { ProjectTabs } from "./projecttabs";
 import "./projects.css";
 import { RecordGone } from "../../components/recordgone";
 import { ViewOnly } from "../../components/viewonly";
+import { useOpensOnHistory } from "../../lib/historyentry";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ProjectLatestInbound } from "./project360.chronology";
 import { type ProjectDrawerKind, ProjectDrawers } from "./project360.drawers";
@@ -101,13 +102,18 @@ export function ProjectScreen({
   );
 }
 
+function useLinkedDrawer(): ProjectDrawerKind | null {
+  return useOpensOnHistory() ? "history" : null;
+}
+
 function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
   const t = useT();
   const readerZone = useViewerZone();
   const project = view.project;
   const readOnlyReasonId = useId();
   const [moveTo, setMoveTo] = useState<ProjectPhase | null>(null);
-  const [drawer, setDrawer] = useState<ProjectDrawerKind | null>(null);
+  // A channel post links to one History entry, so the page opens on History.
+  const [drawer, setDrawer] = useState(useLinkedDrawer());
   // Every write affordance on this page answers one question, asked once. A
   // reader who may not change the project is not offered the verbs; an
   // archived project keeps them, refused, pointing at the band's sentence.

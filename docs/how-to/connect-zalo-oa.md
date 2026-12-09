@@ -56,7 +56,7 @@ key. Verify real signed payloads and native OA Admin replies before qualifying t
 
 An admin connects the account on the screen, as
 [Connecting WhatsApp and Zalo](../handbook/connecting-whatsapp-and-zalo.md#how-do-i-connect-a-zalo-oa) shows. The
-screen sends `POST /v1/channel-connections/zalo-oa` on the admin's behalf, so no one calls it by hand. The request
+screen sends `POST /v1/channel-connections/zalo-oa` on the admin's behalf, and an API client may call it too. The request
 carries the values above, a display name and `readerTeamId`, and runs at the dialog's third step, **Connect**.
 The server first answers what it can decide alone: a missing value, an OA that is already connected, a reader team
 it would refuse. Then it checks the tokens with Zalo:
@@ -94,6 +94,14 @@ Zalo account and waits for it to be filed. It reads the account's `lastReceivedA
 receipt shows as received, and as filed once `lastProcessedAt` reaches it. **Done** stays locked until then. Only
 a receipt that `lastProcessedAt` has not reached, while the account has a `lastErrorClass`, shows as not filed; a
 processed receipt shows as filed even when the account has an error class.
+
+Once the test message is filed, the step asks for a reply in OA Admin chat and waits for the account's
+`lastEchoAt` to be later than the test message's `lastReceivedAt`. `lastEchoAt` is the send time of the newest
+`oa_send_*` message that Margince filed through the OA, in any of its conversations. Margince refuses a reply into
+a customer's OA chat, and consumes the echo of its own question to a colleague before filing, so nothing Margince
+sent counts. While a newer receipt waits unfiled, the line says a message arrived, with the filing error if the
+account has one. If nothing newer arrives 3 minutes after the reply line appears, the line names the webhook events
+for messages the OA sends and keeps waiting. **Done** does not wait for the reply.
 
 ## Who reads the messages
 

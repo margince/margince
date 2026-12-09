@@ -468,3 +468,15 @@ export function useRoute(): Route {
     ? { screen: "not-found" }
     : parseHash(hash);
 }
+
+// safeDecode tolerates malformed percent-encoding, such as a stray "%2" from a
+// hand-edited hash route. decodeURIComponent throws a URIError on bad escapes.
+// A route param is untrusted input, so a decode failure falls back to the raw
+// string rather than crashing the render.
+export function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}

@@ -247,7 +247,8 @@ func BindableTo(ctx context.Context, tx pgx.Tx, incumbent ids.ActivityID) (bool,
 	if err != nil {
 		return false, fmt.Errorf("activities: reading who captured a message: %w", err)
 	}
-	return actingHumanOf(capturedBy) == arrivingHuman(ctx), nil
+	seat := arrivingHuman(ctx)
+	return seat != "" && actingHumanOf(capturedBy) == seat, nil
 }
 
 // AddressProver answers whether ONE seat has proven ONE address is theirs — the

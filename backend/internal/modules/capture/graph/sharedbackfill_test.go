@@ -52,7 +52,8 @@ func (m *sharedMailboxWithArchive) serve(t *testing.T) *httptest.Server {
 				t.Errorf("writing the message: %v", err)
 			}
 		case r.URL.Query().Get("$count") == "true":
-			folder := strings.Split(strings.TrimPrefix(path, root), "/")[1]
+			// The count addresses the folder by the id the lookup returned ("f-" + name).
+			folder := strings.TrimPrefix(strings.Split(strings.TrimPrefix(path, root), "/")[1], "f-")
 			m.mu.Lock()
 			if m.counted == nil {
 				m.counted = map[string]string{}

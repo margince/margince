@@ -45,7 +45,8 @@ func MailboxHealth(
 		   WHERE `+capture.AwaitingSenderDecisionClause("p")+`
 		   GROUP BY p.owner_id),
 		unread_periods AS (
-		  SELECT user_id, min(unread_from) AS unread_from, max(unread_to) AS unread_to
+		  SELECT user_id, min(unread_from) AS unread_from, max(unread_to) AS unread_to,
+		         bool_and(`+capture.RecoveringSQL("capture_connection")+`) AS recovering
 		    FROM capture_connection
 		   WHERE unread_from IS NOT NULL AND user_id IS NOT NULL
 		   GROUP BY user_id),
@@ -58,7 +59,7 @@ func MailboxHealth(
 		       u.display_name,
 		       coalesce(c.n, 0), c.oldest,
 		       coalesce(t.n, 0), t.oldest,
-		       g.unread_from, g.unread_to
+		       g.unread_from, g.unread_to, coalesce(g.recovering, false)
 		  FROM waiting_contacts c
 		  FULL JOIN waiting_threads t ON t.user_id = c.user_id
 		  FULL JOIN unread_periods g ON g.user_id = coalesce(c.user_id, t.user_id)
@@ -80,9 +81,10 @@ func MailboxHealth(
 			contacts, threads      int
 			oldestContact, oldestT *time.Time
 			unreadFrom, unreadTo   *time.Time
+			recovering             bool
 		)
 		if err := rows.Scan(&userID, &name, &contacts, &oldestContact, &threads, &oldestT,
-			&unreadFrom, &unreadTo); err != nil {
+			&unreadFrom, &unreadTo, &recovering); err != nil {
 			return nil, err
 		}
 		row := crmcontracts.CaptureMailboxHealth{
@@ -93,7 +95,7 @@ func MailboxHealth(
 			OldestThreadAgeSeconds:   AgeSeconds(now, oldestT),
 		}
 		row.DisplayName = name
-		row.UnreadPeriod = UnreadPeriodOf(unreadFrom, unreadTo)
+		row.UnreadPeriod = UnreadPeriodOf(unreadFrom, unreadTo, recovering)
 		out = append(out, row)
 	}
 	return out, rows.Err()
@@ -132,11 +134,11 @@ func ClassifierHealth(
 // Both ends or neither, which the column CHECK holds. Read for it anyway. A
 // half period on the wire is one a client cannot choose a backfill window
 // from, and this is where that shape would reach it.
-func UnreadPeriodOf(from, to *time.Time) *crmcontracts.CaptureUnreadPeriod {
+func UnreadPeriodOf(from, to *time.Time, recovering bool) *crmcontracts.CaptureUnreadPeriod {
 	if from == nil || to == nil {
 		return nil
 	}
-	return &crmcontracts.CaptureUnreadPeriod{From: from.UTC(), To: to.UTC()}
+	return &crmcontracts.CaptureUnreadPeriod{From: from.UTC(), To: to.UTC(), Recovering: recovering}
 }
 
 // HistoryNarrowingOf is a mailbox's pending history narrowing on the wire, or

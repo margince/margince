@@ -42,6 +42,8 @@ type ServerOptions = {
   children?: ReactNode;
   /** The reader's `channel_connection` grants; every verb when unset. */
   grants?: ("read" | "create" | "update" | "delete")[];
+  /** The message read by its activity id: its links, or refused when unset. */
+  message?: { links: { entity_type: "contact"; entity_id: string }[] };
 };
 
 function json(body: unknown, status = 200) {
@@ -53,6 +55,23 @@ function json(body: unknown, status = 200) {
 
 function problem(status: number, code: string, extra: object = {}) {
   return json({ status, code, title: "Refused", ...extra }, status);
+}
+
+/** The message an account's row links, and the name of its record. */
+function messageAnswer(path: string, options: ServerOptions) {
+  if (path.includes("/activities/"))
+    return options.message
+      ? json({ id: path.split("/").at(-1), ...options.message })
+      : problem(404, "not_found");
+  if (path.endsWith("/records/references"))
+    return json({
+      data: (options.message?.links ?? []).map((link) => ({
+        id: link.entity_id,
+        name: "Linh Tran",
+        archived: false,
+      })),
+    });
+  return undefined;
 }
 
 /** What the server answers before a request reaches the account routes. */
@@ -67,6 +86,7 @@ function fixedAnswer(path: string, options: ServerOptions) {
             "update",
             "delete",
           ],
+          ...(options.message ? { contact: ["read"] } : {}),
         },
       }),
     );
@@ -83,7 +103,11 @@ function fixedAnswer(path: string, options: ServerOptions) {
       ? problem(422, "whatsapp_token_rejected", {
           detail: "Meta rejected the access token.",
         })
-      : json({ subscribedNow: false, number: metaNumber });
+      : json({
+          subscribedNow: false,
+          number: metaNumber,
+          platform: "cloud_api",
+        });
   return undefined;
 }
 
@@ -101,7 +125,7 @@ function listAnswer(path: string, options: ServerOptions) {
 
 function changeReaders(
   path: string,
-  asked: { mail_visibility?: string },
+  asked: { readerTeamId?: string; mail_visibility?: string },
   options: ServerOptions,
 ) {
   const at = (options.accounts ?? []).findIndex((account) =>
@@ -114,7 +138,11 @@ function changeReaders(
     account === null
   )
     return problem(404, "not_found");
-  const changed = { ...account, mailVisibility: asked.mail_visibility };
+  const changed = {
+    ...account,
+    mailVisibility: asked.mail_visibility,
+    ...(asked.readerTeamId ? { readerTeamId: asked.readerTeamId } : {}),
+  };
   options.accounts = options.accounts.with(at, changed);
   return json(changed);
 }
@@ -141,10 +169,15 @@ function writeAnswer(
     provider === "whatsapp"
       ? {
           connection: {
+            id: "demo-number",
             webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
           },
           verifyToken: "demo-verification-once",
-          setup: { subscribedNow: true, number: metaNumber },
+          setup: {
+            subscribedNow: true,
+            number: metaNumber,
+            platform: "cloud_api",
+          },
         }
       : { id: "demo-oa" },
     201,
@@ -168,7 +201,7 @@ export function mount(provider: BusinessProvider, options: ServerOptions = {}) {
     "fetch",
     vi.fn(async (request: Request) => {
       const path = new URL(request.url).pathname;
-      const fixed = fixedAnswer(path, options);
+      const fixed = fixedAnswer(path, options) ?? messageAnswer(path, options);
       if (fixed) return fixed;
       if (request.method === "GET") return listAnswer(path, options);
       const body = request.body ? await request.json() : null;

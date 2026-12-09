@@ -93,7 +93,6 @@ function stubServer(
           pending_updates: 0,
           excluded_updates: 0,
           verbosity: link.verbosity,
-          message_detail: "brief",
         } satisfies components["schemas"]["ChannelDeliveryPreview"]);
       if (path !== LINK_PATH) {
         throw new Error(`unstubbed: ${request.method} ${path}`);
@@ -616,12 +615,12 @@ describe("ChannelPanel", () => {
     );
   });
 
-  it.each(["everything", "milestones", "important", "silent"] as const)(
+  it.each(["everything", "important", "silent"] as const)(
     "keeps the stored %s posting preference when opening Manage",
     async (verbosity) => {
       const writes = stubServer({
         state: "linked",
-        link: { ...link, verbosity, message_detail: "full" },
+        link: { ...link, verbosity },
       });
       const user = userEvent.setup();
       renderPanel();

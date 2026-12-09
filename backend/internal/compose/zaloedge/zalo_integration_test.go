@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestAnAdminConnectsAnOAAndARepCannot(t *testing.T) {
@@ -253,5 +254,30 @@ func TestDisconnectStopsAcceptanceAndDestroysTheSecrets(t *testing.T) {
 		OAID: a.oaID, AppID: appID, DisplayName: "d", AppSecret: "s", OASecretKey: "k", AccessToken: "t", RefreshToken: "r", ReaderTeam: e.team,
 	}); err != nil {
 		t.Errorf("connecting the OA again after a disconnect: %v", err)
+	}
+}
+
+func TestTheSweepDestroysTheSecretsAFailedZaloDisconnectLeft(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	a := e.connect(t, "9990031", "k31")
+	e.hook.deleteErr = errors.New("keyvault: the store is unreachable")
+	if err := e.store.DisconnectZaloOA(e.admin, a.conn.ID); err != nil {
+		t.Fatalf("DisconnectZaloOA: %v — the archive committed, so a failed delete must not fail it", err)
+	}
+	if left := e.secrets(); left != 2 {
+		t.Fatalf("the vault holds %d secrets after a disconnect whose deletes failed, want both", left)
+	}
+	e.hook.deleteErr = nil
+
+	sweep := principal.SystemActing(context.Background(), "system:channel_credential_reap")
+	if reaped, err := e.store.ReapArchivedCredentials(sweep, 10); reaped != 1 || err != nil {
+		t.Fatalf("the sweep finished %d rows (err %v), want the OA the disconnect left", reaped, err)
+	}
+	if left := e.secrets(); left != 0 {
+		t.Errorf("the vault still holds %d secrets after the sweep, want none", left)
+	}
+	if n := e.count(t, `SELECT count(*) FROM channel_connection WHERE id = $1 AND credentials_destroyed_at IS NULL`, a.conn.ID); n != 0 {
+		t.Error("the OA's row still awaits a delete after the sweep")
 	}
 }

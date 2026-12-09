@@ -198,6 +198,49 @@ export function Sparkline({
   );
 }
 
+/**
+ * A few values as bare bars, side by side and scaled to the largest. It shows
+ * the shape of a split (stages, members, kinds) beside the figure that names
+ * it. Like `Sparkline` it has no axis; the chart it previews has one.
+ */
+export function SparkBars({
+  values,
+  label,
+}: Readonly<{ values: readonly number[]; label: string }>) {
+  const high = Math.max(...values, 0);
+  if (values.length < 2 || high <= 0) {
+    return null;
+  }
+  const slot = SPARK_WIDTH / values.length;
+  return (
+    <svg
+      className="sparkbars"
+      viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`}
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={label}
+    >
+      {values.map((value, index) => {
+        const height = Math.max(
+          (Math.max(value, 0) / high) * SPARK_HEIGHT,
+          SPARK_INSET,
+        );
+        return (
+          <rect
+            // biome-ignore lint/suspicious/noArrayIndexKey: a bar's place is its identity
+            key={index}
+            x={(index * slot + slot * 0.25).toFixed(1)}
+            y={(SPARK_HEIGHT - height).toFixed(1)}
+            width={(slot * 0.5).toFixed(1)}
+            height={height.toFixed(1)}
+            rx={2}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
 const SPARK_WIDTH = 120;
 const SPARK_HEIGHT = 32;
 // Keeps the stroke off the top and bottom edges, where a 2px line drawn at

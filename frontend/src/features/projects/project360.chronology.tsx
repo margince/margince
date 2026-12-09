@@ -12,6 +12,11 @@ import { SurfaceState, sectionState } from "../../design-system/surfacestate";
 import { TimelineFilterBar } from "../../design-system/timelinefilterbar";
 import { groupChronology } from "../../design-system/timelinegroups";
 import { useLocale, useT } from "../../i18n";
+import {
+  useHistoryChange,
+  useHistoryEntry,
+  useScrollToHistoryEntry,
+} from "../../lib/historyentry";
 import { useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
@@ -87,6 +92,10 @@ function useProjectChronology(
     filters,
     firstPage: activities,
   });
+  useScrollToHistoryEntry(useHistoryEntry(), !timeline.isPending);
+  // The change feed loads inside the chronology; the hook looks again on
+  // every draw until the change's row is there.
+  useScrollToHistoryEntry(useHistoryChange(), true);
   const [openEmail, setOpenEmail] = useOpenEmail();
   const history = useRecordChronology({
     onOpenEmail: setOpenEmail,

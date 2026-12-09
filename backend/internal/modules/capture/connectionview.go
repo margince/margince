@@ -44,6 +44,8 @@ type ConnectionView struct {
 	narrowingHeld    *bool
 	// UnreadFrom and UnreadTo bound the mail no sync read, both or neither.
 	UnreadFrom, UnreadTo *time.Time
+	// Recovering says a recovery of the unread period is queued or running.
+	Recovering bool
 	// A missing signature choice follows the workspace setting.
 	SignatureEnrichEnabled *bool
 	HistoryBaseline        *HistoryBaseline

@@ -17,13 +17,13 @@ import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import type { Transport } from "../../lib/contacttransports";
+import { installComposeClock, pressSend } from "../../testing/compose.testkit";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import {
   allowedPreview,
   isPreviewDoor,
   previewedAddresses,
 } from "../../testing/sendpermission.testkit";
-import { installComposeClock, pressSend } from "./compose.testkit";
 import { ComposeWindow } from "./composewindow";
 
 // WHICH WAY a message leaves, asked inside the one composer.

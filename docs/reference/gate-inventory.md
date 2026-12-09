@@ -90,6 +90,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `frontendattentionsources_test.go` | H1 | Every source the Worklist can carry has a row in the frontend's kind table, or the client shows a reader the source's own identifier. |
 | `frontendaudiencereasons_test.go` | H3 | A held message says why it was held, or the reader cannot argue with the verdict. |
 | `frontendauditkinds_test.go` | H2 | Every record type an audit row names has words in the audit log, and the log's own map words no type that nothing writes. |
+| `frontendbusinessreplyrefusals_test.go` | H3 | A refused business reply is one word in five places. |
 | `frontendcacheplace_test.go` | H2 | The frontend cache's writer and its readers all run in a container, or all on the runner. |
 | `frontendcatalogwords_test.go` | H2 | The automation library reads in the reader's language. |
 | `frontendcollapsespace_test.go` | H3 | The viewer and the server must fold whitespace by the same set, or a citation opens a document with nothing marked. |
@@ -144,6 +145,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `grouprolemapcap_test.go` | H3 | The ceiling on the group to role map is read in three places, and they have to be one number. |
 | `heldsendtwin_test.go` | H3 | The held-message reuse rule is written twice, and the two copies must agree. |
 | `hiddensection_test.go` | H2 | A list's hidden count is read from the statement the list reads. |
+| `historyentrylink_test.go` | H1 | A channel post links to one History entry by a query parameter. |
 | `homerepairreasons_test.go` | H3 | Home repair labels cover the reasons emitted by its canonical classifiers and reviewed projections. |
 | `humanonlyenforcement_test.go` | H1 | The declaration reaches the thing that enforces it. |
 | `idempotencymap_test.go` | H3 | The contract decides which operations promise Idempotency-Key retry safety, and internal/compose's hand-maintained replayableOperations map must list the same operations. |
@@ -303,6 +305,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `canonicaladdresscolumns_test.go` | H2 | A column that holds an address or a domain and takes part in a unique index is stored lowercased and trimmed. |
 | `capturecontainers_test.go` | H2 | Every mail connector tells the sink where the provider filed a message. |
 | `capturefactwriters_test.go` | H2 | Every writer of a fact capture remembers says so in its own transaction. |
+| `captureoutagesentinel_test.go` | H2 | Every capture connector's "could not reach the provider" error is the shared connector outage. |
 | `captureseatlessrows_test.go` | H2 | A shared mailbox is a capture\_connection with no user, and its import rows name the connection instead of a seat. |
 | `capturesinkseams_test.go` | H3 | Every optional seam the capture Sink offers is wired by the composition root. |
 | `catalogoptionsreaders_test.go` | H2 | Who may read a custom field's options. |
@@ -495,6 +498,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `ratparsebound_test.go` | H2 | A decimal string is shape-checked before math/big parses it. |
 | `readersetaside_test.go` | H1 | Every read that hides a message a reader set aside goes through one predicate, activities.readerSetAsideSQL. |
 | `recencyorigins_test.go` | H2 | Every reading of "when was this record last touched" excludes the origins the system wrote itself. |
+| `recentsigninseals_test.go` | H2 | Every function that seals a secret into the key vault asks for a recent sign-in first, or says here why it does not. |
 | `recordpagefields_test.go` | H2 | Every sidecar field the company and contact pages render is one an agent can read through read\_record and find in record\_fields. |
 | `recordsourcespelling_test.go` | H2 | A record's `source` names where the row came from, and whoever uses this product is one origin with one spelling. |
 | `recordwritekeys_test.go` | H3 | A record write names the fields the record has, or a cf\_ key. |
