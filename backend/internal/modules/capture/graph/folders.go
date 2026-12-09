@@ -90,8 +90,8 @@ func (a *httpAPI) childFoldersURL(parentID string) string {
 
 // walkFolders lists the folders from start down, within the walk's two bounds.
 // Its bool says a bound left folders unlisted. The root listing misses folders
-// made under Inbox, so it descends; a child's name is qualified with its
-// parents ("Inbox/Private") and a stored rule names the provider's id.
+// made under Inbox, so it descends. A child's name is qualified with its
+// parents ("Inbox/Private"). A stored rule names the provider's id.
 func (a *httpAPI) walkFolders(ctx context.Context, accessToken, start string) ([]FolderNode, bool, error) {
 	type pending struct {
 		url    string
