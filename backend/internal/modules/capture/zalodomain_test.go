@@ -324,9 +324,11 @@ func TestARoleWithNoStoredSettingsServesNoCode(t *testing.T) {
 
 func TestABodyWithoutTheValueIsRefusedOnItsField(t *testing.T) {
 	writer := asChannelAdmin(principal.ObjectGrant{Read: true, Update: true})
-	status, _, body := callDomain(writer, t, domainHandlers(t, ""), http.MethodPut, `{}`)
-	if status != http.StatusUnprocessableEntity || !strings.Contains(body, `"required"`) || !strings.Contains(body, `"value"`) {
-		t.Errorf("a body without value answered %d %s, want 422 required on value", status, body)
+	for _, sent := range []string{`{}`, `{"value":null}`} {
+		status, _, body := callDomain(writer, t, domainHandlers(t, ""), http.MethodPut, sent)
+		if status != http.StatusUnprocessableEntity || !strings.Contains(body, `"required"`) || !strings.Contains(body, `"value"`) {
+			t.Errorf("%s answered %d %s, want 422 required on value", sent, status, body)
+		}
 	}
 }
 

@@ -407,6 +407,27 @@ test("a .env.local the tunnel made stays once the engineer has written to it", a
   );
 });
 
+test("a .env.local the engineer makes while cloudflared starts is theirs, not the tunnel's", async (t) => {
+  const root = fakeRoot(t, null);
+  const envFile = join(root, ".env.local");
+  writeFileSync(join(root, ".env.example"), "# MARGINCE_API_BASE_URL=\n");
+  const opening = openTunnel({
+    root,
+    stateFile: join(root, "env"),
+    cloudflared: fakeCloudflared(root, printsAnAddress),
+    restart: async () => {},
+  });
+  writeFileSync(envFile, "GEMINI_API_KEY=k\nMARGINCE_API_BASE_URL=https://mine.example\n");
+  const tunnel = await opening;
+
+  assert.equal(tunnel.before, "https://mine.example");
+  await tunnel.close();
+  assert.equal(
+    readFileSync(envFile, "utf8"),
+    "GEMINI_API_KEY=k\nMARGINCE_API_BASE_URL=https://mine.example\n",
+  );
+});
+
 test("repeated base URL lines come back in their order, so the same one wins", async (t) => {
   const before =
     "MARGINCE_API_BASE_URL=https://first.example\nGEMINI_API_KEY=k\nexport MARGINCE_API_BASE_URL=https://last.example\n";

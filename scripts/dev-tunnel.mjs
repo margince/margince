@@ -187,16 +187,11 @@ export async function openTunnel({
   signal,
 }) {
   const envFile = join(root, ".env.local");
-  const example = join(root, ".env.example");
-  const existed = existsSync(envFile);
-  const seed = existed
-    ? readFileSync(envFile, "utf8")
-    : existsSync(example)
-      ? readFileSync(example, "utf8")
-      : "";
-  const assignments = envAssignments(seed, baseUrlSetting);
-  const before = envValue(seed, baseUrlSetting);
+  // What close() puts back is taken when the address is written, not at start:
+  // the engineer may make .env.local while cloudflared is still starting.
   let written = null;
+  let created = false;
+  let assignments = [];
 
   const proxy = await startProxy(stateFile);
   const tunnel = spawn(
@@ -221,7 +216,7 @@ export async function openTunnel({
     const now = readEnv(envFile);
     if (written !== null && now !== null) {
       const restored = restoredEnv(now, baseUrlSetting, assignments);
-      if (!existed && now === written) rmSync(envFile, { force: true });
+      if (created && now === written) rmSync(envFile, { force: true });
       else writeFileSync(envFile, restored);
     }
     await stopped;
@@ -235,10 +230,14 @@ export async function openTunnel({
   aborted.catch(() => {});
   try {
     const address = await Promise.race([waitForAddress(tunnel, 60), aborted]);
-    written = withEnvLine(readEnv(envFile) ?? seed, baseUrlSetting, address);
+    const current = readEnv(envFile);
+    const seed = current ?? readEnv(join(root, ".env.example")) ?? "";
+    created = current === null;
+    assignments = envAssignments(seed, baseUrlSetting);
+    written = withEnvLine(seed, baseUrlSetting, address);
     writeFileSync(envFile, written);
     await Promise.race([restart(), aborted]);
-    return { address, before, stopped, close };
+    return { address, before: envValue(seed, baseUrlSetting), stopped, close };
   } catch (error) {
     await close();
     throw error;

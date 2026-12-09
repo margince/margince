@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -148,8 +149,13 @@ func (h ChannelHandlers) UpdateZaloDomainVerification(w http.ResponseWriter, r *
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	// Empty text stops serving the file; a body that forgot the field must not.
-	if err := httperr.RequireSent(r, "value", "send value: Zalo's file name or meta tag, or empty text to stop serving the file"); err != nil {
+	// Empty text stops serving the file; a body that forgot the field, or sent null, must not.
+	const valueRequired = "send value: Zalo's file name or meta tag, or empty text to stop serving the file"
+	err := httperr.RequireSent(r, "value", valueRequired)
+	if err == nil && slices.Contains(httperr.ClearedFields(r), "value") {
+		err = httperr.Validation("value", "required", valueRequired)
+	}
+	if err != nil {
 		httperr.Write(w, r, h.domain.Config.LockFirst(ctx, ZaloDomainVerifier.Key(), err))
 		return
 	}
