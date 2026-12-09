@@ -24,9 +24,14 @@ import {
   ZaloFlow,
   ZaloValuesChecked,
 } from "./connectors.addchannel.business";
-import type { CustomerChannel } from "./connectors.addchannel.model";
+import type {
+  Arrival,
+  CustomerChannel,
+  ReplyEcho,
+} from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
+  ReplyEchoStep,
   type StepNav,
   WebhookCheckStep,
 } from "./connectors.addchannel.parts";
@@ -331,6 +336,54 @@ export const FirstMessage: Story = {
   render: stepStory({}, "connectors.telegramTitle", () => (
     <FirstMessageStates />
   )),
+};
+
+/** After the test message is filed, the reply from the WhatsApp Business
+ *  app: listening, past the wait with the reason, filed, and a newer message
+ *  that is still being filed or failed to file. */
+function AppReplyStates() {
+  const t = useT();
+  const send = t("addChannel.whatsapp.send", { number: "+1 555 000 1111" });
+  const ask = t("addChannel.whatsapp.echoAsk");
+  const missing = t("addChannel.whatsapp.echoMissing");
+  const filed: Arrival = { state: "filed", at: RECEIVED_AT };
+  const echoes: readonly ReplyEcho[] = [
+    { state: "listening" },
+    { state: "late" },
+    { state: "filed", at: "2026-03-04T09:31:00Z" },
+    { state: "arrived", at: "2026-03-04T09:31:00Z", failed: false },
+    { state: "arrived", at: "2026-03-04T09:31:00Z", failed: true },
+  ];
+  return (
+    <>
+      {echoes.map((echo) => (
+        <ArrivalSteps
+          key={echo.state === "arrived" ? `arrived-${echo.failed}` : echo.state}
+          arrival={filed}
+          send={send}
+          after={
+            <ReplyEchoStep
+              echo={echo}
+              ask={ask}
+              missing={missing}
+              failure={t("captureActivity.outcome.fault")}
+            />
+          }
+        />
+      ))}
+    </>
+  );
+}
+
+export const ReplyFromTheApp: Story = {
+  render: stepStory({}, "connectors.business.whatsapp", () => (
+    <AppReplyStates />
+  )),
+};
+
+export const ReplyFromTheAppDark: Story = {
+  globals: { theme: "dark" },
+  render: ReplyFromTheApp.render,
 };
 
 /** A number entered by hand, reopened after its connect: the steps resume at

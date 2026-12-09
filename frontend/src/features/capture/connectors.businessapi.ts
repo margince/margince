@@ -22,6 +22,7 @@ export type BusinessAccount = Pick<
   | "lastErrorClass"
   | "refusedDeliveries"
   | "refusedSince"
+  | "lastEchoAt"
 > &
   Pick<
     Partial<components["schemas"]["WhatsAppConnection"]>,

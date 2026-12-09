@@ -191,6 +191,7 @@ func (h ChannelHandlers) wireWhatsAppNumber(c WhatsAppConnection, verifiedAt *ti
 		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
 		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt,
 		WebhookVerifiedAt:  verifiedAt,
+		LastEchoAt:         c.LastEchoAt,
 		WabaId:             c.WABAID,
 		PhoneNumberId:      c.PhoneNumberID,
 		DisplayPhoneNumber: c.DisplayPhone,

@@ -125,6 +125,56 @@ export function accountArrival(
   return { state: "received", at: received };
 }
 
+/** Where the reply from the provider's own app stands, asked for once the
+ *  test message is filed. `arrived` is a newer delivery that is no filed
+ *  reply yet: maybe the reply on its way, maybe another message. `failed` says
+ *  the account could not file its newest delivery. `late` has waited past
+ *  `ECHO_WAIT_MS` with nothing new, and still listens. */
+export type ReplyEcho =
+  | Readonly<{ state: "listening" }>
+  | Readonly<{ state: "late" }>
+  | Readonly<{ state: "filed"; at: string }>
+  | Readonly<{ state: "arrived"; at: string; failed: boolean }>;
+
+/** Typing the reply takes the admin a minute or two, and the provider and
+ *  the filing take seconds. Past this, the step says why none came. */
+export const ECHO_WAIT_MS = 3 * 60_000;
+
+type EchoTimes = AccountTimes & Readonly<{ lastEchoAt?: string | null }>;
+
+const later = (time: string, than: string) =>
+  Date.parse(time) > Date.parse(than);
+
+/**
+ * The account's app reply since `since`, the receipt of the filed test
+ * message. The echo time is the provider's send time. The reply is typed
+ * after the test message shows in the app, so it is later by more than any
+ * gap between the clocks. Only `waitedMs`, measured on the browser's
+ * own clock from when the line showed, ends the wait.
+ */
+export function replyEcho(
+  account: EchoTimes | undefined,
+  since: string,
+  waitedMs: number,
+): ReplyEcho {
+  const echo = account?.lastEchoAt;
+  if (echo && later(echo, since)) return { state: "filed", at: echo };
+  const received = account?.lastReceivedAt;
+  const processed = account?.lastProcessedAt;
+  if (
+    received &&
+    later(received, since) &&
+    !(processed && Date.parse(processed) >= Date.parse(received))
+  ) {
+    return {
+      state: "arrived",
+      at: received,
+      failed: Boolean(account.lastErrorClass),
+    };
+  }
+  return waitedMs >= ECHO_WAIT_MS ? { state: "late" } : { state: "listening" };
+}
+
 /**
  * The newest message the company bot carried that was not in the capture
  * activity when the listening began. `seen` holds the ids read then.
