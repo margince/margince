@@ -48,15 +48,13 @@ func readDeal(ctx context.Context, tx pgx.Tx, id ids.UUID) (deal, error) {
 	return d, nil
 }
 
-// filedOn selects the activities a deal's seats are read from. Each is filed
-// on the deal, not judged unrelated to it, and readable by the whole
-// workspace. A private note or mail names nobody here.
-func filedOn(alias string) string {
-	return alias + `.archived_at IS NULL AND ` + alias + `.restricted_at IS NULL
-		AND EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = ` + alias + `.id
+// filedOn selects the activities, as a, that a deal's seats are read from.
+// Each is filed on the deal, not judged unrelated to it, and readable by the
+// whole workspace. A private note or mail names nobody here.
+var filedOn = `a.archived_at IS NULL AND a.restricted_at IS NULL
+		AND EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = a.id
 		            AND l.entity_type = 'deal' AND l.deal_id = $1
-		            AND l.deal_relevance IS DISTINCT FROM 'unrelated')` + auth.AudienceWorkspaceOnly(alias)
-}
+		            AND l.deal_relevance IS DISTINCT FROM 'unrelated')` + auth.AudienceWorkspaceOnly("a")
 
 // readFound reads who the deal names, before anyone already on it is left out.
 func readFound(ctx context.Context, tx pgx.Tx, d deal) (found, error) {
@@ -93,7 +91,7 @@ func readFound(ctx context.Context, tx pgx.Tx, d deal) (found, error) {
 func filedTexts(ctx context.Context, tx pgx.Tx, d deal) ([]string, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT coalesce(a.subject, '') || E'\n' || coalesce(a.body, '')
-		  FROM activity a WHERE `+filedOn("a")+`
+		  FROM activity a WHERE `+filedOn+`
 		 ORDER BY a.id = $3 DESC, a.occurred_at DESC LIMIT $2`, d.id, filedLimit, d.fired)
 	if err != nil {
 		return nil, fmt.Errorf("dealseats: reading the deal's activities: %w", err)
@@ -133,7 +131,7 @@ func participants(ctx context.Context, tx pgx.Tx, dealID, company ids.UUID) ([]i
 		  JOIN relationship r ON r.contact_id = c.id AND r.kind = 'employment'
 		       AND r.company_id = $2 AND r.archived_at IS NULL
 		       AND `+employment.IsCurrentSQL("r.ended_at")+`
-		 WHERE p.role <> $3 AND `+liveContact("c")+` AND `+filedOn("a"),
+		 WHERE p.role <> $3 AND `+liveContact("c")+` AND `+filedOn,
 		dealID, company, connector.ParticipantRoleBCC)
 }
 
@@ -145,11 +143,11 @@ func colleagueParticipants(ctx context.Context, tx pgx.Tx, dealID ids.UUID) ([]i
 		  JOIN activity a ON a.id = p.activity_id
 		  JOIN app_user u ON u.id = p.user_id
 		 WHERE p.role <> $2 AND `+workforce.LiveHumanSQL("u")+`
-		   AND `+auth.ParticipantStandsSQL("p", "a")+` AND `+filedOn("a")+`
+		   AND `+auth.ParticipantStandsSQL("p", "a")+` AND `+filedOn+`
 		UNION
 		SELECT a.assignee_id FROM activity a
 		  JOIN app_user u ON u.id = a.assignee_id
-		 WHERE `+workforce.LiveHumanSQL("u")+` AND `+filedOn("a"),
+		 WHERE `+workforce.LiveHumanSQL("u")+` AND `+filedOn,
 		dealID, connector.ParticipantRoleBCC)
 }
 

@@ -21,8 +21,8 @@ import {
   EditRelationshipAction,
   useRelationshipRemoval,
 } from "../../../components/relationshipverbs";
-import { ErrorLine } from "../../../design-system/errorline";
 import { Button } from "../../../design-system/atoms";
+import { ErrorLine } from "../../../design-system/errorline";
 import { IconAction } from "../../../design-system/iconaction";
 import { OverviewCard } from "../../../design-system/overviewcard";
 import { activityDay } from "../../../format/activitywhen";
