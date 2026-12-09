@@ -4,7 +4,7 @@
 
 **Home** is where a day starts in Margince. It has two views, **Today** and **Weekly**. The week, its review and its plan are in [Your week](your-week.md). For overdue invoices on Home, see [Customer payments](customer-payments.md).
 
-The Worklist is the ranked to-do list in Margince: one list of everything waiting on you, in the order Margince ranks them. That is buyers to answer, tasks due, promises made, deals at risk and items to check. It lives on **Home**. Press **Show Worklist** to open it as a panel over the page; Esc or its **Close** button closes it. It has no sidebar row of its own.
+The Worklist is the ranked to-do list in Margince: one list of everything waiting on you, in the order Margince ranks them. That is buyers to answer, tasks due, promises made, deals at risk and items to check. It lives on **Home** and has no sidebar row of its own. Press **Show Worklist** to open it as a panel over the page; Esc or its **Close** button closes it. Press a task in the panel to open its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
 
 Under **Needs you**, in the top card of **Home**, the first task is open, its name in large type. The line after the name says which task comes next, such as **then Send the quote.** Press it to open that task. After the last task it goes back to the first. Opening a task changes only which task you see.
 

@@ -119,3 +119,35 @@
     align-self: center;
   }
 }
+
+/* The whole card opens the row's details: the title's own button reaches over
+   it, and the card's other controls stand above that reach. */
+.worklist-embedded
+  .worklist-list
+  > li
+  > .worklist-row
+  .worklist-row-title
+  > .btn[aria-haspopup="dialog"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* A pressed button moves, and a moved box would hold its reach to its own
+   size: the release would land on the card and the press would open nothing. */
+.worklist-embedded
+  .worklist-list
+  > li
+  > .worklist-row
+  .worklist-row-title
+  > .btn[aria-haspopup="dialog"]:active:not(:disabled, [aria-disabled="true"]) {
+  transform: none;
+}
+.worklist-embedded
+  .worklist-list
+  > li
+  > .worklist-row
+  :is(a, .worklist-row-acts) {
+  position: relative;
+  z-index: 1;
+}

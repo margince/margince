@@ -66,6 +66,7 @@ import {
   rowAnswer,
 } from "./worklist.row.answer";
 import { Rank, RowLead, RowText, titleLinks } from "./worklist.row.cells";
+import { RowTaskStep } from "./worklist.rowstep";
 
 // Preserve server order while naming each group member once.
 function namedMembers(item: WorklistItem): string[] {
@@ -381,7 +382,7 @@ export function WorklistRow({
             equals={answer.equals}
             onReview={onReview}
             context={context}
-            verbs={verbs}
+            verbs={rowVerbs(item, verbs, framed)}
             menu={joinedMenu(menu, answer.menu)}
             framed={framed}
             titled={titleLinks(emailOpener, href, source.open)}
@@ -417,6 +418,12 @@ function CompactKind({ item }: Readonly<{ item: WorklistItem }>) {
       <Badge tone={item.band === "now" ? "warning" : undefined}>{kind}</Badge>
     </span>
   );
+}
+
+// A card brings its own step; a queue row offers the one its type asks for.
+function rowVerbs(item: WorklistItem, verbs: ReactNode, framed: boolean) {
+  if (framed || verbs !== undefined) return verbs;
+  return <RowTaskStep item={item} />;
 }
 
 // A held answer keeps its place in the line, in no weight it may then lose.

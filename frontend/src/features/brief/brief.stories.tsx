@@ -478,6 +478,7 @@ export const SixPrioritiesPhone: Story = {
 
 const dealID = "01a00000-0000-7000-8000-000000000011";
 const conversationID = "01a00000-0000-7000-8000-000000000014";
+const inesID = "01a00000-0000-7000-8000-000000000017";
 const workingMorningRows: WorklistItem[] = [
   ...Array.from(
     { length: 6 },
@@ -492,6 +493,8 @@ const workingMorningRows: WorklistItem[] = [
       overdue: true,
       urgent: true,
       subject: { type: "deal", id: dealID, label: "PIM Rollout phase 2" },
+      // The second asks for a mail, so its row offers Email beside Done.
+      ...(index === 1 ? { task_type: "reach_out" as const } : {}),
     }),
   ),
   {
@@ -590,6 +593,23 @@ function workingMorning(meetings: WorklistItem[]) {
           }),
         [`GET /deals/${dealID}`]: () =>
           jsonResponse({ id: dealID, name: "PIM Rollout phase 2" }),
+        "GET /activities/task-1": () =>
+          jsonResponse({
+            id: "task-1",
+            kind: "task",
+            subject: "Follow up on the agreed next step 1",
+            occurred_at: "2026-09-08T09:00:00Z",
+            is_done: false,
+            task_type: "reach_out",
+            links: [{ entity_type: "contact", entity_id: inesID }],
+            email_target: { entity_type: "contact", entity_id: inesID },
+          }),
+        [`GET /contacts/${inesID}`]: () =>
+          jsonResponse({
+            id: inesID,
+            full_name: "Ines Nordwind",
+            primary_email: "ines@nordwind.example",
+          }),
         // The brief Prepare for meeting has Margince write.
         "GET /activities/meet-next/meeting-brief": () =>
           jsonResponse(briefReady),
@@ -614,6 +634,34 @@ function workingMorning(meetings: WorklistItem[]) {
 }
 
 export const WorkingMorning: Story = { render: workingMorning([]) };
+
+// A card in the Worklist drawer opens its task anywhere a pointer lands on it,
+// and a typed task offers its own step beside Done.
+export const WorklistCardOpensDetails: Story = {
+  render: workingMorning([]),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the title's reach covers the card's empty space
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await page.findByRole("button", {
+        name: new RegExp(en["brief.queue.show"]),
+      }),
+    );
+    const name = "Follow up on the agreed next step 1";
+    const title = await page.findByRole("button", { name, exact: true });
+    const card = title.closest(".worklist-row");
+    if (!card) throw new Error("the task's title sits outside its card");
+    await page.findByRole("link", { name: en["record.verb.email"] });
+    const box = card.getBoundingClientRect();
+    const landed = canvasElement.ownerDocument.elementFromPoint(
+      box.left + box.width / 2,
+      box.bottom - 8,
+    );
+    await expect(landed).toBe(title);
+    await userEvent.click(title);
+    await page.findByRole("heading", { name });
+  },
+};
 
 // Four external meetings ahead on the day the page is read. The rail lists them
 // by start, each naming its account and contacts, and none is cut at the bottom.

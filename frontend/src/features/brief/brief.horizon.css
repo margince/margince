@@ -191,7 +191,7 @@
 .hz-main .brief-triage-title,
 .hz-main .brief-triage-title > .heading {
   display: block;
-  font: var(--fontDisplayLarge);
+  font: var(--fontDisplayMedium);
   color: var(--textPrimary);
   text-wrap: balance;
 }
@@ -217,7 +217,7 @@
   block-size: auto;
   margin: 0;
   padding: 0;
-  font: var(--fontDisplayMedium);
+  font: var(--fontHeadingXLarge);
   color: var(--textSecondary);
   white-space: normal;
 }
@@ -407,6 +407,22 @@
   align-items: end;
   translate: -100% 0;
 }
+/* A stem from the dot down to the name, so a name on a lower row still
+   points at its own time on the line. */
+.hz-day-meeting::before {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: 0;
+  inline-size: 1px;
+  block-size: calc(var(--lane) * var(--space-10) + var(--space-4));
+  translate: -50% 0;
+  background: color-mix(in srgb, var(--aiText) 22%, var(--borderSubtle));
+}
+.hz-day-meeting[data-edge="end"]::before {
+  inset-inline: auto 0;
+  translate: 50% 0;
+}
 .hz-day-meeting[data-edge="end"] .hz-day-dot {
   translate: 7px -2px;
 }
@@ -437,6 +453,8 @@
   border: 1px solid var(--borderSubtle);
   border-radius: var(--r-full);
   background: var(--ground);
+  position: relative;
+  z-index: 1;
 }
 .hz-day-event > .t-num {
   color: var(--textSecondary);
@@ -454,7 +472,8 @@
 .hz-day-meeting.is-past .hz-day-dot {
   background: var(--textSecondary);
 }
-.hz-day-meeting.is-past .hz-day-event {
+/* The pill stays solid, so a stem from a later meeting passes behind it. */
+.hz-day-meeting.is-past .hz-day-event > * {
   opacity: 0.55;
 }
 
@@ -598,7 +617,10 @@
   .hz-main .brief-triage-lead p.worklist-row-title,
   .hz-main .brief-triage-title,
   .hz-main .brief-triage-title > .heading {
-    font: var(--fontDisplayMedium);
+    font: var(--fontHeadingXLarge);
+  }
+  .hz-main .brief-triage-lead .btn.btn-link.brief-triage-then {
+    font: var(--fontHeadingLarge);
   }
   /* The line keeps its real scale and scrolls; mask its cut edges. */
   .hz-day-scroll {
