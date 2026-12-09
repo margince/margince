@@ -487,9 +487,9 @@ jobs:
       contents: read
     # The uncached root fitness packages were most of the test leg, so they get
     # a runner, and so does SOLO_TEST_PKGS. Only the gates leg runs the build and
-    # the gates that read the tree the same way on each (CHECK_TREE_GATES): its
-    # tests are the shortest, so the serial tree gates fit there. The other legs
-    # compile what their tests import.
+    # the gates that read the tree the same way on each (CHECK_TREE_GATES). The
+    # other legs compile what their tests import. The two generator gates run
+    # after the tests on the two shortest legs (CHECK_GENERATOR_GATES).
     # TestTheTwoBackendJobsRunEveryCheckLeg reads the legs from these entries.
     # `unit-cover` marks the legs that run test-cached and test-solo, whose
     # coverage pods scripts/merge-go-coverage.sh requires by part name.
@@ -500,16 +500,19 @@ jobs:
           - part: unit
             legs: test-cached test-extensions
             tree-gates: "off"
+            generator-gates: ""
             census-minimum: "100"
             unit-cover: "on"
           - part: gates
             legs: test-uncached
             tree-gates: "on"
+            generator-gates: drift
           # SOLO_TEST_PKGS in backend/Makefile: a package whose time beside the
           # rest was the runner's load, not its own.
           - part: solo
             legs: test-solo
             tree-gates: "off"
+            generator-gates: generators-twice
             census-minimum: "1"
             unit-cover: "on"
     steps:
@@ -546,9 +549,10 @@ jobs:
         if: needs.ci-image.outputs.pinned-image == ''
         uses: ./.github/actions/gate-binaries
       # In the image pnpm is on PATH, so the contract drift gate regenerates
-      # the frontend's types and needs its packages; on the runner it skips.
-      - name: Frontend packages for the contract drift gate
-        if: matrix.tree-gates == 'on' && needs.ci-image.outputs.pinned-image != ''
+      # the frontend's types and generators-twice runs the gen:* scripts. Both
+      # need the packages; on the runner both skip the frontend.
+      - name: Frontend packages for the contract drift and generator gates
+        if: (matrix.tree-gates == 'on' || matrix.generator-gates != '') && needs.ci-image.outputs.pinned-image != ''
         working-directory: frontend
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
@@ -603,7 +607,7 @@ jobs:
             mkdir -p "$TESTLOG_DIR"
             census=(TEST_EXEC="$PWD/scripts/testlog-exec.sh")
           fi
-          make check-backend CHECK_LEGS="${{ matrix.legs }}" CHECK_TREE_GATES="${{ matrix.tree-gates }}" "${census[@]}" 2>&1 | tee "$RUNNER_TEMP/check-backend.log"
+          make check-backend CHECK_LEGS="${{ matrix.legs }}" CHECK_TREE_GATES="${{ matrix.tree-gates }}" CHECK_GENERATOR_GATES="${{ matrix.generator-gates }}" "${census[@]}" 2>&1 | tee "$RUNNER_TEMP/check-backend.log"
       # A test read outside its module that skips the tree digest merges green
       # and breaks cache-warm's save hours later. Here it fails the PR that
       # adds it. Skipped into develop: it guards main's cache-warm, and the
@@ -667,20 +671,29 @@ jobs:
     container: ${{ needs.ci-image.outputs.pinned-image }}
     permissions:
       contents: read
-    # The baseline pass loads the whole tree, so it gets a runner. The strict
-    # pass loads only the packages a change touched, which leaves room for the
-    # modules outside backend/ and the few packages the untagged pass reads.
-    # TestTheTwoBackendJobsRunEveryCheckLeg reads the legs from these entries.
+    # The baseline pass analyses most of the tree again after a change low in
+    # it, so its packages are split over two runners (LINT_BASE_PART). The
+    # strict pass loads only the packages a change touched, which leaves room
+    # for the modules outside backend/ and the few packages the untagged pass
+    # reads. TestTheTwoBackendJobsRunEveryCheckLeg reads the legs and parts
+    # from these entries.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - pass: baseline
-            legs: lint-base vet arch-lint
+          - pass: baseline-1
+            legs: lint-base vet
+            lint-base-part: "1/2"
+            fetch-depth: 1
+            filter: ""
+          - pass: baseline-2
+            legs: lint-base arch-lint
+            lint-base-part: "2/2"
             fetch-depth: 1
             filter: ""
           - pass: strict
             legs: lint-strict lint-untagged lint-modules
+            lint-base-part: ""
             fetch-depth: 0
             filter: blob:none
     # Setup mirrors deterministic-gates, which says why each step is there.
@@ -721,7 +734,7 @@ jobs:
           restore-keys: ${{ steps.golangci-key.outputs.restore-keys }}
       - name: Backend static gate (make check-static)
         working-directory: .
-        run: make check-static STATIC_LEGS="${{ matrix.legs }}"
+        run: make check-static STATIC_LEGS="${{ matrix.legs }}" LINT_BASE_PART="${{ matrix.lint-base-part }}"
 
   # The code-craftsmanship gate (ADR-0045) reads source only, so it starts
   # beside deterministic-gates rather than after it. `ci` fails if either does.
