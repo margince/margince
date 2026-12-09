@@ -231,3 +231,22 @@ func TestADealEditOutsideItsTextSeatsNobody(t *testing.T) {
 	stakeholders, _ = w.seats(t)
 	only(t, "stakeholders after the description changed", stakeholders, w.daniel)
 }
+
+// A task filed on the deal seats the colleague it is assigned to, though its
+// text names nobody.
+func TestATaskSeatsTheColleagueItIsAssignedTo(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "")
+	subject := "Send the audit offer"
+	a, _, err := w.Activities.LogActivity(w.Admin(), activities.LogActivityInput{
+		Kind: string(crmcontracts.ActivityKindTask), Subject: &subject,
+		AssigneeID: new(ids.From[ids.UserKind](w.colleague)),
+		Links:      []activities.ActivityLinkInput{{EntityType: "deal", EntityID: w.deal}},
+	})
+	if err != nil {
+		t.Fatalf("filing the task: %v", err)
+	}
+	w.handle(t, "activity.captured", "activity", ids.UUID(a.Id), crmcontracts.PublicEventActivityCaptured{Kind: "task"})
+	_, colleagues := w.seats(t)
+	only(t, "colleagues after the task", colleagues, w.colleague)
+}

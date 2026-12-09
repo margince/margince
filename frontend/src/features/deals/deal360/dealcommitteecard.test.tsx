@@ -346,6 +346,13 @@ describe("the deal's committee card", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the add row when nobody is named yet", async () => {
+    stubFetch();
+    draw(coverage({ stakeholders: [] }));
+    await screen.findByText(translate("en", "deal.standing.committee.none"));
+    expect(await screen.findAllByTestId("add-relationship")).toHaveLength(1);
+  });
+
   it("says the seats are withheld rather than that nobody is named", async () => {
     stubFetch();
     draw(coverage({ stakeholders: [] }), { withheld: true });

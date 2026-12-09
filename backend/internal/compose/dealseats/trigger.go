@@ -34,6 +34,7 @@ const (
 	eventActivityCaptured = "activity.captured"
 	eventActivityUpdated  = "activity.updated"
 	eventDealCreated      = "deal.created"
+	eventDealStageChanged = "deal.stage_changed"
 	eventDealUpdated      = "deal.updated"
 )
 
@@ -65,15 +66,16 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 		return nil
 	}
 	ctx = principal.WithCorrelationID(principal.WithActor(ctx, actor), env.Trace.CorrelationID)
-	deals := []ids.UUID{env.Entity.ID}
+	deals, fired := []ids.UUID{env.Entity.ID}, ids.Nil
 	if env.Entity.Type == "activity" {
+		fired = env.Entity.ID
 		var err error
 		if deals, err = t.dealsOf(ctx, env.Entity.ID); err != nil {
 			return err
 		}
 	}
 	for _, deal := range deals {
-		if err := database.WithTx(ctx, t.pool, func(tx pgx.Tx) error { return t.seat(ctx, tx, deal) }); err != nil {
+		if err := database.WithTx(ctx, t.pool, func(tx pgx.Tx) error { return t.seat(ctx, tx, deal, fired) }); err != nil {
 			return fmt.Errorf("dealseats: seating deal %s: %w", deal, err)
 		}
 	}
@@ -81,11 +83,12 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 }
 
 // names reports whether the event can change who a deal names. That is a new
-// deal or activity, a deal whose description or company changed, or an
-// activity whose text, audience or deal changed.
+// deal or activity, a deal that moved stage (it may have reopened), a deal
+// whose description or company changed, or an activity whose text, audience,
+// assignee or deal changed, or that came back.
 func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 	switch env.Type {
-	case eventActivityCaptured, eventDealCreated:
+	case eventActivityCaptured, eventDealCreated, eventDealStageChanged:
 		return true
 	case eventDealUpdated:
 		var payload crmcontracts.PublicEventDealUpdated
@@ -101,7 +104,8 @@ func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 			return false
 		}
 		changed := payload.ChangedFields
-		return changed.Body != nil || changed.Audience != nil || changed.Relinked != nil
+		return changed.Body != nil || changed.Subject != nil || changed.Audience != nil ||
+			changed.AssigneeId != nil || changed.Relinked != nil || changed.Restored != nil
 	}
 	return false
 }

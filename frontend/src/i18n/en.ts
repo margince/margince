@@ -6899,7 +6899,7 @@ export const en = {
     "The company on this deal is not shared with you, so a meeting cannot be booked from here.",
   "deal.committee.card": "Committee",
   "deal.committee.added":
-    "Added by Margince: this deal’s description, calls or mails name them",
+    "Added by Margince: they took part in, or are named in, this deal’s records",
   "deal.committee.addColleague": "Add colleague",
   "deal.committee.takeOff": "Take {name} off the deal",
   "deal.committee.editRole": "Edit role: {role}",

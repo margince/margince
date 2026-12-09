@@ -21,6 +21,7 @@ import {
   EditRelationshipAction,
   useRelationshipRemoval,
 } from "../../../components/relationshipverbs";
+import { ErrorLine } from "../../../design-system/errorline";
 import { Button } from "../../../design-system/atoms";
 import { IconAction } from "../../../design-system/iconaction";
 import { OverviewCard } from "../../../design-system/overviewcard";
@@ -170,6 +171,7 @@ export function DealCommitteeCard({
       {drawn && (
         <CommitteeLines lines={drawn.lines} unreached={drawn.unreached} />
       )}
+      <ErrorLine error={archive.error} />
       {seatExtras.dialog}
     </OverviewCard>
   );

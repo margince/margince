@@ -23299,7 +23299,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das Unternehmen dieses Deals ist nicht mit dir geteilt, daher kann hier kein Termin gebucht werden.",
   "deal.committee.card": "Gremium",
   "deal.committee.added":
-    "Von Margince hinzugefügt, weil die Beschreibung, Anrufe oder Mails dieses Deals den Namen nennen",
+    "Von Margince hinzugefügt, weil sie an den Einträgen dieses Deals beteiligt sind oder darin genannt werden",
   "deal.committee.addColleague": "Teammitglied hinzufügen",
   "deal.committee.takeOff": "{name} vom Deal nehmen",
   "deal.committee.editRole": "Rolle bearbeiten: {role}",

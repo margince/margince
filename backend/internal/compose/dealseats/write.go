@@ -29,12 +29,14 @@ const teamRoleKey = "deal_team"
 
 // seat writes everyone the deal names who has never held a seat on it. A seat
 // someone removed is archived, not deleted, so it still counts as held and the
-// contact or colleague is not added back.
-func (t *Trigger) seat(ctx context.Context, tx pgx.Tx, dealID ids.UUID) error {
+// contact or colleague is not added back. The activity that fired, if any, is
+// always read, however old it is.
+func (t *Trigger) seat(ctx context.Context, tx pgx.Tx, dealID, fired ids.UUID) error {
 	if err := storekit.LockWriteIdentity(ctx, tx, Source, dealID.String()); err != nil {
 		return err
 	}
 	d, err := readDeal(ctx, tx, dealID)
+	d.fired = fired
 	if err != nil || !d.open {
 		return err
 	}
@@ -69,7 +71,7 @@ func (t *Trigger) seatContact(ctx context.Context, tx pgx.Tx, dealID, contact id
 func (t *Trigger) seatColleagues(ctx context.Context, tx pgx.Tx, d deal, found []ids.UUID) error {
 	var role ids.UUID
 	err := tx.QueryRow(ctx, `SELECT id FROM record_role
-		WHERE key = $1 AND active AND 'deal' = ANY(record_types)`, teamRoleKey).Scan(&role)
+		WHERE key = $1 AND active AND 'deal' = ANY(record_types) AND 'user' = ANY(assignee_kinds)`, teamRoleKey).Scan(&role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}

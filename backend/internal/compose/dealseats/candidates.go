@@ -28,6 +28,7 @@ type deal struct {
 	ownerID     *ids.UUID
 	description string
 	open        bool
+	fired       ids.UUID
 }
 
 // found is who a deal names: contacts for their side, colleagues for ours.
@@ -40,7 +41,7 @@ func readDeal(ctx context.Context, tx pgx.Tx, id ids.UUID) (deal, error) {
 	d := deal{id: id}
 	err := tx.QueryRow(ctx, `
 		SELECT company_id, owner_id, coalesce(description, ''), status = 'open' AND archived_at IS NULL
-		  FROM deal WHERE id = $1`, id).Scan(&d.companyID, &d.ownerID, &d.description, &d.open)
+		  FROM deal WHERE id = $1 FOR SHARE`, id).Scan(&d.companyID, &d.ownerID, &d.description, &d.open)
 	if err != nil {
 		return deal{}, fmt.Errorf("dealseats: reading deal %s: %w", id, err)
 	}
@@ -88,12 +89,12 @@ func readFound(ctx context.Context, tx pgx.Tx, d deal) (found, error) {
 }
 
 // filedTexts is the deal's description and the subject and body of its newest
-// filed activities.
+// filed activities, the one that fired first.
 func filedTexts(ctx context.Context, tx pgx.Tx, d deal) ([]string, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT coalesce(a.subject, '') || E'\n' || coalesce(a.body, '')
 		  FROM activity a WHERE `+filedOn("a")+`
-		 ORDER BY a.occurred_at DESC LIMIT $2`, d.id, filedLimit)
+		 ORDER BY a.id = $3 DESC, a.occurred_at DESC LIMIT $2`, d.id, filedLimit, d.fired)
 	if err != nil {
 		return nil, fmt.Errorf("dealseats: reading the deal's activities: %w", err)
 	}
@@ -137,14 +138,18 @@ func participants(ctx context.Context, tx pgx.Tx, dealID, company ids.UUID) ([]i
 }
 
 // colleagueParticipants is the working seats who took part in an activity
-// filed on the deal.
+// filed on the deal, or who are assigned a task filed on it.
 func colleagueParticipants(ctx context.Context, tx pgx.Tx, dealID ids.UUID) ([]ids.UUID, error) {
 	return idList(ctx, tx, `
-		SELECT DISTINCT p.user_id FROM activity_participant p
+		SELECT p.user_id FROM activity_participant p
 		  JOIN activity a ON a.id = p.activity_id
 		  JOIN app_user u ON u.id = p.user_id
 		 WHERE p.role <> $2 AND `+workforce.LiveHumanSQL("u")+`
-		   AND `+auth.ParticipantStandsSQL("p", "a")+` AND `+filedOn("a"),
+		   AND `+auth.ParticipantStandsSQL("p", "a")+` AND `+filedOn("a")+`
+		UNION
+		SELECT a.assignee_id FROM activity a
+		  JOIN app_user u ON u.id = a.assignee_id
+		 WHERE `+workforce.LiveHumanSQL("u")+` AND `+filedOn("a"),
 		dealID, connector.ParticipantRoleBCC)
 }
 

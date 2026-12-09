@@ -143,7 +143,11 @@ export function CommitteeReading({
               <span className="dc-seat">
                 <Face name={colleague.name} identity={colleague.key} />
                 <span className="dc-row-text">
-                  <SeatName name={colleague.name} added={colleague.added} />
+                  <SeatName
+                    name={colleague.name}
+                    added={colleague.added}
+                    focusable
+                  />
                   {(colleague.jobs || colleague.carries) && (
                     <span className="dc-row-sub">
                       {colleague.jobs}
@@ -211,6 +215,11 @@ export function CommitteeReading({
             {addSeat && gaps.length === 0 && <AddRow>{addSeat()}</AddRow>}
           </ul>
         </SurfaceState>
+        {state === "empty" && addSeat && (
+          <ul className="dc-rows">
+            <AddRow>{addSeat()}</AddRow>
+          </ul>
+        )}
       </section>
     </div>
   );
@@ -269,12 +278,17 @@ function Face({
 }
 
 // The indigo mark says an agent of ours chose this seat. The tip and the
-// hidden words say so for a reader who cannot see the glyph.
-function SeatName({ name, added }: Readonly<{ name: string; added: boolean }>) {
+// hidden words say so for a reader who cannot see the glyph. Inside a button
+// the mark takes no tab stop of its own, since the button already holds one.
+function SeatName({
+  name,
+  added,
+  focusable = false,
+}: Readonly<{ name: string; added: boolean; focusable?: boolean }>) {
   const t = useT();
   const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(
     t("deal.committee.added"),
-    false,
+    focusable,
   );
   return (
     <span className="dc-row-name">

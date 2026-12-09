@@ -22685,7 +22685,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Công ty của deal này không được chia sẻ với bạn, nên không thể đặt lịch họp từ đây.",
   "deal.committee.card": "Nhóm quyết định mua",
   "deal.committee.added":
-    "Margince đã thêm vì mô tả, cuộc gọi hoặc thư của giao dịch này nêu tên",
+    "Margince đã thêm vì họ tham gia hoặc được nêu tên trong hồ sơ của giao dịch này",
   "deal.committee.addColleague": "Thêm đồng nghiệp",
   "deal.committee.takeOff": "Gỡ {name} khỏi giao dịch",
   "deal.committee.editRole": "Sửa vai trò: {role}",
