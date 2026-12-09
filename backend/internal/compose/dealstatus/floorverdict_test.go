@@ -130,10 +130,14 @@ func TestADriftingCallSaysWhatDrivesIt(t *testing.T) {
 	}{
 		"a reply owed":           {waiting("Pricing"), "A reply is owed on “Pricing”, received 4 days ago.", 0},
 		"an untitled reply owed": {waiting(""), "A reply is owed on a message received 4 days ago.", 0},
-		"one task overdue": {func(f *facts) { f.openTasks = []activities.OpenTask{overdue("Send the offer")} },
-			"An open task on this deal is overdue: Send the offer.", 1},
-		"tasks overdue": {func(f *facts) { f.openTasks = []activities.OpenTask{overdue("Send the offer"), overdue("Call back")} },
-			"2 open tasks on this deal are overdue.", 2},
+		"one task overdue": {
+			func(f *facts) { f.openTasks = []activities.OpenTask{overdue("Send the offer")} },
+			"An open task on this deal is overdue: Send the offer.", 1,
+		},
+		"tasks overdue": {
+			func(f *facts) { f.openTasks = []activities.OpenTask{overdue("Send the offer"), overdue("Call back")} },
+			"2 open tasks on this deal are overdue.", 2,
+		},
 		"health at risk": {func(f *facts) {
 			f.health.AtRisk = true
 			f.health.Factors.Commitments = 0.1
