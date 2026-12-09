@@ -20,10 +20,12 @@ type slowBlobs struct {
 	blobstore.Store
 	gets    atomic.Int32
 	release chan struct{}
+	started chan struct{}
 }
 
 func (s *slowBlobs) Get(ctx context.Context, key string) (io.ReadCloser, blobstore.Object, error) {
 	s.gets.Add(1)
+	s.started <- struct{}{}
 	select {
 	case <-s.release:
 	case <-ctx.Done():
@@ -39,7 +41,7 @@ func testCache() *fileCache {
 }
 
 func TestPagesOfOneFileShareOneDownloadAndAnotherFileIsNotHeldUp(t *testing.T) {
-	blobs := &slowBlobs{Store: blobstore.NewMemory(), release: make(chan struct{})}
+	blobs := &slowBlobs{Store: blobstore.NewMemory(), release: make(chan struct{}), started: make(chan struct{}, 8)}
 	cache := testCache()
 	var wg sync.WaitGroup
 	got := make(chan func(), 3)
@@ -50,7 +52,7 @@ func TestPagesOfOneFileShareOneDownloadAndAnotherFileIsNotHeldUp(t *testing.T) {
 			got <- release
 		})
 	}
-	eventually(t, func() bool { return blobs.gets.Load() == 1 })
+	blobs.awaitGet(t)
 
 	// While "same" downloads, the cache lock is free: a different key reaches its own download.
 	other := make(chan struct{})
@@ -61,7 +63,7 @@ func TestPagesOfOneFileShareOneDownloadAndAnotherFileIsNotHeldUp(t *testing.T) {
 		}
 		close(other)
 	}()
-	eventually(t, func() bool { return blobs.gets.Load() == 2 })
+	blobs.awaitGet(t)
 
 	close(blobs.release)
 	wg.Wait()
@@ -73,12 +75,12 @@ func TestPagesOfOneFileShareOneDownloadAndAnotherFileIsNotHeldUp(t *testing.T) {
 }
 
 func TestAFailedDownloadIsNotCachedAndAWaitingPageStopsWithItsContext(t *testing.T) {
-	blobs := &slowBlobs{Store: blobstore.NewMemory(), release: make(chan struct{})}
+	blobs := &slowBlobs{Store: blobstore.NewMemory(), release: make(chan struct{}), started: make(chan struct{}, 8)}
 	cache := testCache()
 	ctx, cancel := context.WithCancel(t.Context())
 	first := make(chan error, 1)
 	go func() { _, _, err := cache.acquire(ctx, blobs, "k"); first <- err }()
-	eventually(t, func() bool { return blobs.gets.Load() == 1 })
+	blobs.awaitGet(t)
 
 	waiterCtx, stop := context.WithTimeout(t.Context(), 20*time.Millisecond)
 	defer stop()
@@ -96,13 +98,12 @@ func TestAFailedDownloadIsNotCachedAndAWaitingPageStopsWithItsContext(t *testing
 	}
 }
 
-func eventually(t *testing.T, cond func() bool) {
+// awaitGet blocks until one more Get has begun, so a test waits on the event rather than the clock.
+func (s *slowBlobs) awaitGet(t *testing.T) {
 	t.Helper()
-	for range 1000 {
-		if cond() {
-			return
-		}
-		time.Sleep(time.Millisecond)
+	select {
+	case <-s.started:
+	case <-time.After(10 * time.Second):
+		t.Fatal("no download began")
 	}
-	t.Fatal("condition not met in time")
 }
