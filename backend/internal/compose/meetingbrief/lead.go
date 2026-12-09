@@ -68,21 +68,17 @@ func idOrEmpty(id ids.UUID) string {
 	return id.String()
 }
 
-// withCounterpart adds what the lead attendee's own record says: a contact's
-// page, or a lead's company and the room's own history. With nobody in the
-// room this caller may see, there is nothing to add; the header still stands.
-func (s *Service) withCounterpart(ctx context.Context, in *Input, room meeting, scope *ids.ProjectID) (*crmcontracts.ProjectScope, error) {
-	lead, ok := room.lead()
-	switch {
-	case !ok:
-		return nil, nil
-	case lead.ContactID.IsZero():
-		in.Company = lead.Employer
-		leadRecent(in)
-		return nil, nil
-	}
-	// Scoped like the claims. A meeting on one engagement must not take the
-	// account's other engagement as this room's recent history.
+// withLead adds what a lead attendee's own record says: their company, and
+// the room's own history as recent conversations, since a lead has no page.
+func withLead(in *Input, lead attendeeRow) {
+	in.Company = lead.Employer
+	leadRecent(in)
+}
+
+// withContact adds the contact attendee's page, read under the brief's scope.
+// A meeting on one engagement must not take the account's other engagement as
+// this room's recent history.
+func (s *Service) withContact(ctx context.Context, in *Input, lead attendeeRow, scope *ids.ProjectID) (*crmcontracts.ProjectScope, error) {
 	view, err := s.view.AssembleScoped(ctx, ids.From[ids.ContactKind](lead.ContactID),
 		contact360.AssembleOptions{ProjectID: scope})
 	if err != nil {

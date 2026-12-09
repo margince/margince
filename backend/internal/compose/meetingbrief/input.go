@@ -188,8 +188,8 @@ type ProjectIn struct {
 
 // AttendeeIn is one contact or lead in the room; one of the two IDs is set.
 type AttendeeIn struct {
-	ContactID string `json:",omitempty"`
-	LeadID    string `json:",omitempty"`
+	ContactID string `json:",omitempty"` //nolint:tagliatelle // the prompt keys every attendee field by its Go name
+	LeadID    string `json:",omitempty"` //nolint:tagliatelle // the prompt keys every attendee field by its Go name
 	FullName  string
 	Title     string
 	DealRole  string

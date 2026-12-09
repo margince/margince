@@ -360,9 +360,17 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 	in := s.foldRoom(room, claims, earlier, lastSpoke, moves, roomHidden, history, excerpts, seats)
 	in.Language, in.Zone, in.Dates = language, zone, dates
 	in.CompanyHistory, in.CompanyWithheld = companyTopics, companyWithheld
-	viewScope, err := s.withCounterpart(ctx, &in, room, scope)
-	if err != nil {
-		return Input{}, nil, err
+	// With nobody in the room this caller may see, there is nothing to add.
+	// The header still stands.
+	var viewScope *crmcontracts.ProjectScope
+	lead, ok := room.lead()
+	if ok && lead.ContactID.IsZero() {
+		withLead(&in, lead)
+	}
+	if ok && !lead.ContactID.IsZero() {
+		if viewScope, err = s.withContact(ctx, &in, lead, scope); err != nil {
+			return Input{}, nil, err
+		}
 	}
 	fileUnderDeal(&in)
 	return in, viewScope, nil
