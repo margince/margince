@@ -21,7 +21,9 @@ import (
 // it. Each failure has its own, so the screen names the next step.
 type Outcome string
 
+// The outcomes, as the landing address names them.
 const (
+	// Ready is a held grant: the admin picks a number next.
 	Ready Outcome = "ready"
 	// Expired is a return whose signed state ran out or does not verify.
 	Expired Outcome = "expired"
@@ -48,7 +50,7 @@ const (
 	Failed Outcome = "failed"
 )
 
-// Outcomes is every outcome the landing address can name. The browser's
+// Outcomes lists the outcomes for the landing address. The browser's
 // SIGNUP_OUTCOMES mirrors it, and backend/gates holds the two equal.
 func Outcomes() []string {
 	return []string{
@@ -123,18 +125,20 @@ func logOutcome(ctx context.Context, outcome Outcome, cause error) {
 	if !failed {
 		return
 	}
-	attrs := []any{"outcome", string(outcome), "err", cause}
+	var setupCode, metaMessage string
+	var metaCause error
 	if refused, isSetup := errors.AsType[*capture.WhatsAppSetupError](cause); isSetup {
-		attrs = append(attrs, "code", refused.Code, "cause", refused.Unwrap())
+		setupCode, metaCause = refused.Code, refused.Unwrap()
 	}
 	if graph, isGraph := errors.AsType[*whatsapp.GraphError](cause); isGraph {
-		attrs = append(attrs, "meta_message", graph.Message)
+		metaMessage = graph.Message
 	}
 	level := slog.LevelWarn
 	if outcome == Failed {
 		level = slog.LevelError
 	}
-	slog.Log(ctx, level, line, attrs...)
+	slog.Log(ctx, level, line, "outcome", string(outcome), "err", cause,
+		"code", setupCode, "cause", metaCause, "meta_message", metaMessage)
 }
 
 // Admission is how the callback's request fared before any step: the check of

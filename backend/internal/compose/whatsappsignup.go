@@ -124,8 +124,10 @@ func (s Server) WhatsAppSignupCallback(w http.ResponseWriter, r *http.Request, p
 	}
 	state, err := h.signer().verify(params.State, h.now())
 	outcome, cause := whatsappsignup.Finish(grantorContext(r.Context(), state), params.Error, params.Code, whatsappsignup.Steps{
-		Admit: whatsappsignup.Admission{State: err, OtherFlow: err == nil && state.Provider != whatsappSignupProvider,
-			Nonce: func() bool { return consumeNonceCookie(w, r, whatsappSignupCSRF, whatsappsignup.Path, state) }},
+		Admit: whatsappsignup.Admission{
+			State: err, OtherFlow: err == nil && state.Provider != whatsappSignupProvider,
+			Nonce: func() bool { return consumeNonceCookie(w, r, whatsappSignupCSRF, whatsappsignup.Path, state) },
+		},
 		Authorize: func(ctx context.Context) (context.Context, error) {
 			rbac, seat, err := s.liveGrantorAuthority(ctx, state)
 			return principal.WithActor(ctx, authz.HumanPrincipal(state.User, rbac, seat)), err

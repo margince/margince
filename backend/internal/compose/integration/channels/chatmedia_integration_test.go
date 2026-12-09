@@ -324,7 +324,7 @@ func TestAWhatsAppFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testin
 type mediaHealth struct {
 	FailedMediaDownloads      int
 	FailedMediaSince          *time.Time
-	LastFailedMediaActivityID *string `json:"lastFailedMediaActivityId"`
+	LastFailedMediaActivityID *string
 }
 
 func (c *telegramEnv) waMediaHealth(t *testing.T) mediaHealth {

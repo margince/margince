@@ -61,9 +61,9 @@ func TestARequestThatIsNotAdmittedNeverReachesAStep(t *testing.T) {
 	code := "login-code"
 	steps := signupSteps()
 	steps.Admit.State = errors.New("connector state: signature mismatch")
-	steps.Authorize = func(context.Context) (context.Context, error) {
+	steps.Authorize = func(ctx context.Context) (context.Context, error) {
 		t.Fatal("a request with a broken state was authorized")
-		return nil, nil
+		return ctx, errors.New("authorized a request with a broken state")
 	}
 	steps.Admit.Nonce = func() bool {
 		t.Fatal("a request with a broken state consumed the nonce cookie")

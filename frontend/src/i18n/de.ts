@@ -14219,11 +14219,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
   "connectors.whatsapp.signupStateExpired":
-    "Die Anmeldung hat länger als zehn Minuten gedauert, daher konnte Margince der Rückkehr von Meta nicht mehr vertrauen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto anlegen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
+    "Die Anmeldung hat länger als zehn Minuten gedauert, daher konnte Margince der Rückkehr von Meta nicht mehr vertrauen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto erstellen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
   "connectors.whatsapp.signupOtherBrowser":
     "Meta ist zu einem Browser zurückgekehrt, der die Anmeldung nicht gestartet hat, daher konnte Margince der Rückkehr nicht vertrauen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe es im selben Browser ab.",
   "connectors.whatsapp.signupAppRefused":
-    "Meta hat die Meta-App für WhatsApp abgelehnt: Ihr App-Geheimnis oder ihre Weiterleitungsadresse passt nicht zu den Einstellungen bei Meta. Nichts wurde verbunden, und ein neuer Versuch scheitert genauso. Prüfe App-ID und App-Geheimnis unter „Meta-App für WhatsApp“ und die Rückrufadresse unter „Gültige OAuth-Weiterleitungs-URIs“ der App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
+    "Meta hat die Meta-App für WhatsApp abgelehnt: App-Geheimnis oder Weiterleitungsadresse der App passen nicht zu den Einstellungen bei Meta. Nichts wurde verbunden, und ein neuer Versuch scheitert genauso. Prüfe App-ID und App-Geheimnis unter „Meta-App für WhatsApp“ und die Rückrufadresse unter „Gültige OAuth-Weiterleitungs-URIs“ der App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":

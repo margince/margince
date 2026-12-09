@@ -2,16 +2,14 @@
 
 An admin connects one WhatsApp Business phone number, and Meta then posts the number's messages to this
 installation. Each customer message, and each message the business types in the WhatsApp Business app (a
-Coexistence echo), files in the customer's history through a team seat, as a shared mailbox's mail does. The
-handbook page [connecting-whatsapp-and-zalo.md](../handbook/connecting-whatsapp-and-zalo.md) covers the screen. This
-page is for whoever runs the installation. The REST surface is the contract (`backend/api/crm.yaml`, `/channel-connections/whatsapp*`
-and `/channel-events/whatsapp`).
+Coexistence echo), files in the customer's history through a team seat, as a shared mailbox's mail does. This page is
+for whoever runs the installation; [connecting-whatsapp-and-zalo.md](../handbook/connecting-whatsapp-and-zalo.md)
+covers the screen, and `backend/api/crm.yaml` the REST surface (`/channel-connections/whatsapp*`, `/channel-events/whatsapp`).
 
 ## What you need
 
-- A Meta app with the WhatsApp product, and a WhatsApp Business Account that holds the number. Meta's
-  [get-started guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started) sets
-  them up.
+- A Meta app with the WhatsApp product, and a WhatsApp Business Account that holds the number. Meta's [get-started
+  guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started) sets them up.
 - The WhatsApp Business Account id, the phone number id, and the number in display form. In the app, **Use cases**,
   **Customize**, **Step 1. Try it out** shows the account id, as **Messaging account ID**. In the older layout,
   the WhatsApp **API Setup** page shows the account id and the numbers.
@@ -142,10 +140,9 @@ The flow:
    when Meta already lists the number's `platform_type` as `CLOUD_API`. When a step on Meta's side fails, the
    connection is disconnected again and the answer names the step; start the signup again.
 
-A callback that connects nothing logs one line that names its outcome, at warning level, or at error level for
-`failed`. For a refusal from Meta the line also holds the setup code, Meta's error code and subcode, and Meta's
-reason (`meta_message`). It then returns the admin to `#/settings/integrations/telegram?whatsapp_signup=<outcome>`, and the
-connect step says what to do next:
+A callback that connects nothing logs one line that names its outcome, at error level for `failed` and at warning
+level otherwise. For a refusal from Meta the line adds the setup code, Meta's error code, subcode and `meta_message`.
+It returns the admin to `#/settings/integrations/telegram?whatsapp_signup=<outcome>`, where the connect step says what to do next:
 
 | Outcome | Cause |
 |---|---|
@@ -162,9 +159,8 @@ connect step says what to do next:
 | `no_account` | The token manages no WhatsApp Business Account. |
 | `failed` | This installation could not finish, for example with no credential store; the log line holds the cause. |
 
-`whatsappsignup.Outcomes()` in `backend/internal/compose/whatsappsignup/outcome.go` lists them, and
-`backend/gates/frontendvocabularymirrors_test.go` holds the browser's list to it. A browser that meets an outcome it
-does not know shows the `failed` message.
+`whatsappsignup.Outcomes()` lists them, and `backend/gates/frontendvocabularymirrors_test.go` holds the browser's
+list to it. An outcome a browser does not know shows the `failed` message.
 
 Every webhook is signed with the shared app's secret, so the webhook edge checks each item against the number and
 account it was connected under.
@@ -274,8 +270,7 @@ builds a chat record, writes its activity row or calls a provider's send API.
   with a note that the file was not kept, as for mail. A caption stays the message text. Each file that is refused,
   fails its checksum, stays unavailable or arrives empty adds one to the number's `failedMediaDownloads`, which the
   account's row shows with `failedMediaSince` and the latest such message, when the reader may read it. A file over
-  a limit does not count, since a download did not fail. A later message that keeps all its files sets the count back
-  to zero. One that loses a file to a limit leaves the count as it is.
+  a limit does not count, and leaves the count as it is; a later message that keeps all its files sets it to zero.
 - A number disconnected between storing and filing, or a customer erased in that time, leaves nothing behind. The
   stored item is destroyed.
 - Erasing a contact destroys the raw originals of its messages. An erased phone or user id is not stored again, and
