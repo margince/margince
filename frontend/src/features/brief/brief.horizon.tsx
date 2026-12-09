@@ -14,8 +14,9 @@ import "./brief.horizon.css";
 const RING_R = 96;
 const RING_C = 2 * Math.PI * RING_R;
 const MOST_SEGMENTS = 12;
-// The round caps reach past each dash, so the gap holds a stroke width more.
-const SEGMENT_GAP = 15;
+// The round caps reach past each dash, so the gap holds a stroke width more,
+// leaving a hairline between segments as the ring is drawn in the design.
+const SEGMENT_GAP = 10;
 
 type Pressure = "urgent" | "due" | "planned";
 
@@ -49,6 +50,7 @@ function DayOrb({ day }: Readonly<{ day: Worklist | undefined }>) {
   return (
     <div className="hz-orb">
       <svg className="hz-ring" viewBox="0 0 220 220" aria-hidden="true">
+        <circle className="hz-ring-halo" cx="110" cy="110" r={RING_R - 12} />
         {segments.length === 0 && (
           <circle className="hz-ring-track" cx="110" cy="110" r={RING_R} />
         )}

@@ -286,6 +286,11 @@
   stroke-width: 8;
   stroke-linecap: round;
 }
+/* A soft band between the orb and the ring, so the two read as one dial. */
+.hz-ring circle.hz-ring-halo {
+  stroke-width: 22;
+  stroke: color-mix(in srgb, var(--aiText) 7%, transparent);
+}
 .hz-ring-track,
 .hz-ring-seg.is-planned {
   stroke: color-mix(in srgb, var(--aiText) 14%, transparent);
