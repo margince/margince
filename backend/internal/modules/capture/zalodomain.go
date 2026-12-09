@@ -183,8 +183,8 @@ func (h ChannelHandlers) wireZaloDomain(ctx context.Context, code string) crmcon
 const zaloFileCallsPerMinute = 60
 
 // ZaloDomainFile serves Zalo's verification file in front of the api's mux.
-// Any other request, and a caller over the limit, goes on to the mux, so it
-// gets the answer it would get were this not there. Only a failed read differs.
+// Any other request, and a caller over the limit, goes on to the mux. It gets
+// the answer it would get were this not there; only a failed read differs.
 type ZaloDomainFile struct {
 	code    func(context.Context) (string, error)
 	perPeer *ratelimit.Limiter

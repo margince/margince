@@ -217,11 +217,8 @@ func callsTakingTheMux(body *ast.BlockStmt) []string {
 		if !ok {
 			return true
 		}
-		for _, arg := range call.Args {
-			if mentionsMux(arg) {
-				names = append(names, calledName(call))
-				break
-			}
+		if slices.ContainsFunc(call.Args, mentionsMux) {
+			names = append(names, calledName(call))
 		}
 		return true
 	})

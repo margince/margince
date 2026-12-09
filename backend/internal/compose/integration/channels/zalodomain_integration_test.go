@@ -99,7 +99,7 @@ func TestTheMuxStillAnswersThePathsBesideTheFile(t *testing.T) {
 	e := setupZalo(t)
 	client := *e.TS.Client()
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	get := func(path string) *http.Response {
+	get := func(path string) (int, string) {
 		resp, err := client.Get(e.TS.URL + path)
 		if err != nil {
 			t.Fatalf("GET %s: %v", path, err)
@@ -107,12 +107,12 @@ func TestTheMuxStillAnswersThePathsBesideTheFile(t *testing.T) {
 		if err := resp.Body.Close(); err != nil {
 			t.Errorf("closing %s: %v", path, err)
 		}
-		return resp
+		return resp.StatusCode, resp.Header.Get("Location")
 	}
-	if resp := get("/v1"); resp.StatusCode/100 != 3 || resp.Header.Get("Location") != "/v1/" {
-		t.Errorf("GET /v1 answered %d to %q, want the mux's redirect to /v1/", resp.StatusCode, resp.Header.Get("Location"))
+	if status, location := get("/v1"); status/100 != 3 || location != "/v1/" {
+		t.Errorf("GET /v1 answered %d to %q, want the mux's redirect to /v1/", status, location)
 	}
-	if resp := get("/no-such-page"); resp.StatusCode != http.StatusNotFound {
-		t.Errorf("GET /no-such-page answered %d, want the mux's 404", resp.StatusCode)
+	if status, _ := get("/no-such-page"); status != http.StatusNotFound {
+		t.Errorf("GET /no-such-page answered %d, want the mux's 404", status)
 	}
 }
