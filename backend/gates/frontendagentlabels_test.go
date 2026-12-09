@@ -211,11 +211,11 @@ func TestEveryExtensionAgentIsNamedFromItsKind(t *testing.T) {
 			t.Errorf("%s declares dispatcher %q outside the %q namespace, so the provenance tag cannot tell it is an extension's", kinds[kind], kind, extension.NamespacePrefix)
 		}
 	}
-	source, err := gatekit.ReadFile(provenanceSource)
+	source, err := gatekit.ReadText(provenanceSource)
 	if err != nil {
 		t.Fatalf("reading %s: %v", provenanceSource, err)
 	}
-	prefix := tsExtensionJobPrefix.FindStringSubmatch(string(source))
+	prefix := tsExtensionJobPrefix.FindStringSubmatch(source)
 	if prefix == nil || prefix[1] != extension.NamespacePrefix {
 		t.Errorf("%s must declare EXTENSION_JOB_PREFIX = %q, the backend's extension.NamespacePrefix, or an extension agent reads as a bare agent", provenanceSource, extension.NamespacePrefix)
 	}
@@ -260,11 +260,11 @@ func extensionDispatcherKinds(t *testing.T, root string) map[string]string {
 	}
 	kinds := map[string]string{}
 	for _, file := range files {
-		source, err := gatekit.ReadFile(file)
+		source, err := gatekit.ReadText(file)
 		if err != nil {
 			t.Fatalf("reading %s: %v", file, err)
 		}
-		text := string(source)
+		text := source
 		starts := jobsYAMLAction.FindAllStringSubmatchIndex(text, -1)
 		for i, at := range starts {
 			end := len(text)

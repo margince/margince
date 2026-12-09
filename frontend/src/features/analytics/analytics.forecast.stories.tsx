@@ -15,6 +15,7 @@ import {
 } from "../../testing/story-utils";
 import type { AnalyticsSelection } from "./analytics.context";
 import { ForecastView, SharedForecastView } from "./analytics.forecast";
+import { ForecastBoard } from "./analytics.forecast.board";
 import { forecastEvaluation } from "./reporting.scenarios";
 import { reportingStoryRoutes } from "./reporting.story-fixtures";
 
@@ -86,7 +87,13 @@ function readings(over: Partial<Readings> = {}): Readings {
 // The section's own two reads, plus the session probe every screen makes. The
 // assurance read answers 204. "Nothing has looked yet" is that endpoint's
 // answer rather than its failure, and it is the ordinary state of a story.
-function routes(data: Readings): RouteMap {
+function routes(
+  data: Readings,
+  preview: Readonly<Record<string, unknown>> = {
+    readiness: "ready",
+    sources: [],
+  },
+): RouteMap {
   return {
     ...reportingStoryRoutes(forecastEvaluation),
     "GET /me": meRoute({ report_definition: ["read"] }),
@@ -105,8 +112,7 @@ function routes(data: Readings): RouteMap {
         started: false,
         eligible_deals: data.eligible_count,
         findings: [],
-        readiness: "ready",
-        sources: [],
+        ...preview,
       }),
   };
 }
@@ -147,6 +153,24 @@ export const SomeDealsUnpriced: Story = {
   },
 };
 
+// The first check could not read the mail. The scope sentence gives way to
+// what went unread, folded under the check so the panel stays one line tall.
+export const FirstCheckCouldNotRead: Story = {
+  render: () => {
+    installFetchStub(
+      routes(readings(), {
+        readiness: "checks_incomplete",
+        sources: [{ source: "mail", state: "unavailable" }],
+      }),
+    );
+    return (
+      <StoryProviders>
+        <ForecastView selection={SELECTION} canSubmit={false} />
+      </StoryProviders>
+    );
+  },
+};
+
 // Where the quarter lands, beside the sheet: the landing and the modelled
 // range stand in the rail above the receipt.
 export const WithLanding: Story = {
@@ -177,6 +201,51 @@ export const WithLanding: Story = {
 export const WithLandingDark: Story = {
   ...WithLanding,
   globals: { theme: "dark" },
+};
+
+// The landing reads apart from the quarter's charts, so it stands while they
+// load and when they fail. Only the charts' own place waits or says it failed.
+function LandingWithCharts({
+  charts,
+}: Readonly<{ charts: "hangs" | "fails" }>) {
+  const ranged = readings({
+    range_low_minor: 180_000_00,
+    range_high_minor: 310_000_00,
+  });
+  const landed: Readings = {
+    ...ranged,
+    landing: {
+      amount_minor: ranged.won_minor + ranged.evidence_minor,
+      measure: "likely",
+      won_minor: ranged.won_minor,
+      remaining_minor: ranged.evidence_minor,
+    },
+  };
+  installFetchStub({
+    ...routes(landed),
+    "GET /analytics/evaluate": () =>
+      charts === "hangs"
+        ? new Promise(() => undefined)
+        : jsonResponse({ title: "Unavailable", status: 503 }, 503),
+  });
+  return (
+    <StoryProviders>
+      <ForecastBoard
+        readings={landed}
+        scope={SELECTION.scope}
+        period="quarter"
+        locale="en"
+      />
+    </StoryProviders>
+  );
+}
+
+export const LandingWhileChartsLoad: Story = {
+  render: () => <LandingWithCharts charts="hangs" />,
+};
+
+export const LandingWhenChartsFail: Story = {
+  render: () => <LandingWithCharts charts="fails" />,
 };
 
 // Recording what somebody believes will close, opened. The editor is a panel of

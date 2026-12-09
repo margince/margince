@@ -24,6 +24,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { AnalyticsScreen } from "./analytics";
+import { showChart } from "./analytics.overview.testkit";
 import { render as renderScreen } from "./analytics.testkit";
 import type { ReportingEvaluation } from "./reporting.model";
 import { ReportingOverview } from "./reporting.overview";
@@ -90,7 +91,9 @@ function showView(
 const titled = (metric: string) =>
   en["reporting.breakdownTitle"].replace("{metric}", metric);
 
+// Charts share one tray, so a chart's panel shows once its tab is pressed.
 async function panel(title: string) {
+  await showChart(userEvent.setup({ delay: null }), title);
   const heading = await screen.findByRole("heading", { name: title });
   const card = heading.closest("section");
   if (!(card instanceof HTMLElement)) throw new Error(`${title} has no panel`);

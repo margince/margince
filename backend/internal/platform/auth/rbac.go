@@ -61,7 +61,7 @@ func Require(ctx context.Context, object string, action principal.Action) error 
 	}
 	c := Check{Object: object, Actions: []principal.Action{action}}
 	noteCheck(ctx, c)
-	return refusedOn(ctx, c, probeCheck(ctx, c))
+	return recentSignInFor(ctx, c, refusedOn(ctx, c, probeCheck(ctx, c)))
 }
 
 // Allows is Require's boolean form: the same object-level admission decision
@@ -90,7 +90,7 @@ func RequireAny(ctx context.Context, object string, actions ...principal.Action)
 	}
 	c := Check{Object: object, Actions: actions}
 	noteCheck(ctx, c)
-	return refusedOn(ctx, c, probeCheck(ctx, c))
+	return recentSignInFor(ctx, c, refusedOn(ctx, c, probeCheck(ctx, c)))
 }
 
 // RequireAnyObject admits when the actor holds the action on AT LEAST ONE

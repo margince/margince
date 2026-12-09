@@ -149,9 +149,10 @@ func keysOfPlantedWriter(t *testing.T, body string) []string {
 	t.Helper()
 	census := fixtureCensus(t, fixtureSeed, map[string]string{"a.go": fixtureHeader + body})
 	sites, _ := census.doorSites()
+	reader := historyImageReader{evidenceFields: historyEvidenceFields(t), reachEntities: historyReachEntities(t)}
 	var keys []string
 	for _, site := range sites {
-		keys = append(keys, site.imageKeys(t, callsWithin(site.use.pkg))...)
+		keys = append(keys, site.imageKeys(t, reader)...)
 	}
 	return keys
 }

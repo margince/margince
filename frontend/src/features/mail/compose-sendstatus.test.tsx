@@ -3,7 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { allowedPreview } from "../../testing/sendpermission.testkit";
 import {
   fillSendableForm,
   installComposeClock,
@@ -13,7 +12,8 @@ import {
   render,
   stubRoutes,
   WHY_ASK,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { allowedPreview } from "../../testing/sendpermission.testkit";
 import { refusalIsCurrent } from "./composesendrequest";
 import { ComposeWindow } from "./composewindow";
 

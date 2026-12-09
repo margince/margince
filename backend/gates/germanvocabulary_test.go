@@ -371,12 +371,12 @@ func germanFile(path string) bool {
 }
 
 func germanFileLines(path string) ([]germanString, error) {
-	body, err := gatekit.ReadFile(path)
+	body, err := gatekit.ReadText(path)
 	if err != nil {
 		return nil, fmt.Errorf("reading the embedded German file %s: %w", path, err)
 	}
 	var found []germanString
-	for number, line := range strings.Split(string(body), "\n") {
+	for number, line := range strings.Split(body, "\n") {
 		found = append(found, germanString{
 			at: fmt.Sprintf("%s:%d", filepath.ToSlash(path), number+1), shape: shapeFile, text: line,
 		})

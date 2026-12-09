@@ -36,12 +36,12 @@ var tsLocaleCase = regexp.MustCompile(`\[\s*"(\w+)",\s*"locale",\s*"([^"]+)"\s*\
 
 func TestTheFrontendDatePatternsMatchTheGoOnes(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendDatePreferences)
+	source, err := gatekit.ReadText(frontendDatePreferences)
 	if err != nil {
 		t.Fatalf("reading the frontend date patterns: %v", err)
 	}
 	inTS := map[string]datenotation.Pattern{}
-	for _, m := range tsFixedPattern.FindAllStringSubmatch(gatekit.TSWithoutComments(string(source)), -1) {
+	for _, m := range tsFixedPattern.FindAllStringSubmatch(gatekit.TSWithoutComments(source), -1) {
 		inTS[m[1]] = datenotation.Pattern{Order: [3]string{m[2], m[3], m[4]}, Separator: m[5]}
 	}
 	inGo := datenotation.FixedPatterns()
@@ -62,12 +62,12 @@ func TestTheFrontendDatePatternsMatchTheGoOnes(t *testing.T) {
 
 func TestTheFrontendLocaleDatesMatchTheGoOnes(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendDatePatternTest)
+	source, err := gatekit.ReadText(frontendDatePatternTest)
 	if err != nil {
 		t.Fatalf("reading the frontend date pattern test: %v", err)
 	}
 	pinned := map[textlang.Lang]string{}
-	for _, m := range tsLocaleCase.FindAllStringSubmatch(string(source), -1) {
+	for _, m := range tsLocaleCase.FindAllStringSubmatch(source, -1) {
 		pinned[textlang.Lang(m[1])] = m[2]
 	}
 	inGo := datenotation.LocalePatterns()

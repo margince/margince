@@ -72,8 +72,8 @@ func CheckForInput(reply Reply, in Input) error {
 	if err := Check(reply); err != nil {
 		return err
 	}
-	if in.Material && utf8.RuneCountInString(reply.Summary) > MaterialSummaryRunes {
-		return errors.New("the material email outcome exceeds its length limit")
+	if (in.Material || in.Outcome) && utf8.RuneCountInString(reply.Summary) > MaterialSummaryRunes {
+		return errors.New("the message outcome exceeds its length limit")
 	}
 	if (in.Brief || !in.FromCRM && !in.Chosen) && utf8.RuneCountInString(reply.Summary) > BriefSummaryRunes {
 		return errors.New("the brief summary exceeds its length limit")

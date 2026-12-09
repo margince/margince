@@ -41,6 +41,10 @@ export const TEMPLATE_WORDS: Readonly<Record<string, TemplateWords>> = {
     name: "auto.template.website_inquiry.name",
     description: "auto.template.website_inquiry.description",
   },
+  chat_conversation: {
+    name: "auto.template.chat_conversation.name",
+    description: "auto.template.chat_conversation.description",
+  },
   assign_lead_owner: {
     name: "auto.template.assign_lead_owner.name",
     description: "auto.template.assign_lead_owner.description",

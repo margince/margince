@@ -6,6 +6,9 @@ package comms
 import (
 	"context"
 	"log/slog"
+	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // SentEffect is a domain change that waits on a message being handed to the
@@ -31,5 +34,29 @@ func (s *Store) applySentEffect(ctx context.Context, messageID string) {
 	if err := s.sentEffect(ctx, messageID); err != nil {
 		slog.ErrorContext(ctx, "a change waiting on a sent message did not apply; its periodic pass retries it",
 			"message_id", messageID, "cause", err)
+	}
+}
+
+// WithSentReplySettlement adds what a reply sent as a business account settles
+// once the network took it: the conversation's reply task.
+func WithSentReplySettlement(settle func(context.Context, ids.ActivityID, time.Time) error) StoreOption {
+	return func(s *Store) { s.sentReply = settle }
+}
+
+// sentAsAccountSQL is whether a delivery row is a channel reply sent as a
+// business account's seat.
+const sentAsAccountSQL = `channel_user_id IS NOT NULL AND connection_id IS NOT NULL`
+
+// settleSentReply runs after the receipt committed, so a reply that parks or
+// never leaves keeps its task open. A failure leaves the task open too, and
+// the account's copy of the reply settles it when it arrives.
+func (s *Store) settleSentReply(ctx context.Context, sent sentReceipt) {
+	if s.sentReply == nil || !sent.asAccount {
+		return
+	}
+	ctx, cancel := detachedWrite(ctx)
+	defer cancel()
+	if err := s.sentReply(ctx, sent.activity, sent.sentAt); err != nil {
+		slog.ErrorContext(ctx, "a sent business reply left its reply task open", "activity_id", sent.activity, "cause", err)
 	}
 }

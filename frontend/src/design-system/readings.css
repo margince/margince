@@ -71,6 +71,16 @@
   vector-effect: non-scaling-stroke;
 }
 
+.sparkbars {
+  display: block;
+  width: 100%;
+  height: 32px;
+}
+.sparkbars rect {
+  fill: var(--accent);
+  opacity: 0.7;
+}
+
 /* Chip — one attribute of a record with the icon naming its kind. */
 .chip {
   display: inline-flex;

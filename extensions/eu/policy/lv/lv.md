@@ -2,13 +2,13 @@
 jurisdiction: lv
 version: 1
 created: 2026-11-19
-source-checked: 2026-11-25
+source-checked: 2026-12-09
 instruments:
   - name: "Informācijas sabiedrības pakalpojumu likums"
     provision: "9. pants"
     source-url: https://likumi.lv/ta/id/96619
-    text-digest: e2ae40eb25607cbfc352954b22fbf0db1ec64cbe4d78ef429d2e2628ed5dbc07
-    text-fetched: 2026-11-25
+    text-digest: 573eb7ed5da3da8ddde5c9cd70a6e4278c92c9767a3ac729a73d96be2739409e
+    text-fetched: 2026-12-09
 fixtures:
   - finding: objection_route
     triggers: lv/fixtures/advertising-without-objection-route.md

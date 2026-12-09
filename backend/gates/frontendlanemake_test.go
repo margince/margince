@@ -69,11 +69,11 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 			loaded.targets[name].pulls = append(loaded.targets[name].pulls, target.pulls...)
 			loaded.targets[name].recipes = append(loaded.targets[name].recipes, target.recipes...)
 		}
-		body, err := gatekit.ReadFile(filepath.Join(root, file))
+		body, err := gatekit.ReadText(filepath.Join(root, file))
 		if err != nil {
 			return loaded, err
 		}
-		for _, rule := range fallbackRule.FindAllStringSubmatch(string(body), -1) {
+		for _, rule := range fallbackRule.FindAllStringSubmatch(body, -1) {
 			if inline := strings.TrimSpace(rule[1]); inline != "" {
 				loaded.fallback = append(loaded.fallback, inline)
 			}
@@ -110,13 +110,13 @@ func (m *makeReading) read(file string) error {
 	if !slices.Contains(m.files, file) {
 		m.files = append(m.files, file)
 	}
-	body, err := gatekit.ReadFile(filepath.Join(m.root, file))
+	body, err := gatekit.ReadText(filepath.Join(m.root, file))
 	if err != nil {
 		return err
 	}
 	defines := 0
 	var held []string
-	for line := range strings.SplitSeq(string(body), "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		held = append(held, line)
 		if defines == 0 && (len(line)-len(strings.TrimRight(line, `\`)))%2 == 1 {
 			continue

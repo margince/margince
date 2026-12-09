@@ -152,21 +152,25 @@ async function inFirstScreen(what: string, element: Locator) {
   );
 }
 
-test("four quarter readings precede a readable outlook at 1366×768", async ({
+test("sales won and three quarter readings precede a readable outlook at 1366×768", async ({
   page,
 }, testInfo) => {
   await openSalesReview(page);
-  const strip = page.getByRole("region", {
+  const lead = page.getByRole("region", {
     name: de["analytics.overview.readings"],
   });
-  const readings = strip.locator("section.stat-card");
-  await expect(readings).toHaveCount(4);
-  for (let at = 0; at < 4; at++)
+  await inFirstScreen("sales won", lead.locator(".analytics-lead-figure"));
+  const readings = lead.locator("section.stat-card");
+  await expect(readings).toHaveCount(3);
+  for (let at = 0; at < 3; at++)
     await inFirstScreen(`reading ${at + 1}`, readings.nth(at));
   const outlook = page.getByRole("region", {
     name: de["analytics.outlook.sales"],
   });
-  await inFirstScreen("outlook heading", outlook.locator(".panel-title"));
+  await inFirstScreen(
+    "outlook heading",
+    outlook.getByRole("heading", { name: de["analytics.outlook.sales"] }),
+  );
   await expect(outlook.locator(".analytics-outlook-prose p")).toHaveCount(2);
   await expect(
     page.getByRole("region", { name: "Zusammenfassung" }),
@@ -215,7 +219,7 @@ test("the complete outlook stays readable on a phone with keyboard evidence acce
 
 const WIDE = { width: 1440, height: 900 };
 
-test("the chart's foot opens the shown reading's records at 1440×900", async ({
+test("the lead's door opens the records behind sales won at 1440×900", async ({
   page,
 }) => {
   await openSalesReview(page);
@@ -238,7 +242,8 @@ test("the chart's foot opens the shown reading's records at 1440×900", async ({
   );
   await page.setViewportSize(WIDE);
   await page
-    .getByRole("region", { name: de["analytics.hero.chart.won"] })
+    .getByRole("region", { name: de["analytics.overview.readings"] })
+    .locator(".analytics-lead-aside")
     .getByRole("button", { name: de["reporting.viewRecords"], exact: true })
     .click();
   await expect(
@@ -265,6 +270,14 @@ test("every stage bar starts and ends at one x whatever its amount at 1440×900"
   };
   await openSalesReview(page, uneven);
   await page.setViewportSize(WIDE);
+  // The stage chart is a tab of the tray over the review's one chart.
+  await page
+    .getByRole("region", { name: de["analytics.overview.chartTabs"] })
+    .locator("section.stat-card", {
+      hasText: de["reporting.stage_distribution"],
+    })
+    .getByRole("button", { name: de["stat.chart"], exact: true })
+    .click();
   const rows = page.locator(".barlist-row");
   await expect(rows).toHaveCount(3);
   const tracks = await rows.evaluateAll((elements) =>

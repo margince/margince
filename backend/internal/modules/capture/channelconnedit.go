@@ -222,7 +222,7 @@ func (s *ChannelStore) disconnectForSelection(ctx context.Context, id ids.UUID, 
 	if err != nil {
 		return err
 	}
-	s.destroyDetached(ctx, ws, "channel-disconnected", current.refs.token, current.refs.events)
+	s.destroyDisconnected(ctx, ws, archivedCredentials{id: current.ID, refs: current.refs}, "channel-disconnected")
 	return nil
 }
 

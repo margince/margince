@@ -17,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -68,10 +69,9 @@ func TestTheOldestPromiseLeadsEvenPastTheSectionCap(t *testing.T) {
 	}
 }
 
-// The card says whose promise it is, and it can only do that if the assignee
-// survives the section's own projection. It did not: the query selected
-// due_at and is_done but not assignee_id, so every assembled task looked
-// unassigned and every reader was told they owed a colleague's work.
+// The card leaves a colleague's promise to them, and it can only do that if the
+// assignee survives the section's own projection. A task that came back
+// unassigned would fall to the contact's owner and headline their card.
 func TestAnAssignedPromiseKeepsItsHolderThroughTheSection(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -97,8 +97,8 @@ func TestAnAssignedPromiseKeepsItsHolderThroughTheSection(t *testing.T) {
 		t.Fatal("the task came back unassigned — the card then tells every reader they owe a " +
 			"colleague's promise, and the frontend has nothing to tell them apart with")
 	}
-	if page.Moment == nil || page.Moment.Headline != "Your team owes them: Send the signed contract" {
-		t.Errorf("headline = %v, want the promise attributed to the desk that holds it", page.Moment)
+	if page.Moment == nil || page.Moment.Rule != crmcontracts.ContactMomentRuleNothingNeeded {
+		t.Errorf("the owner's card = %v, want the promise left to the colleague who holds it", page.Moment)
 	}
 }
 

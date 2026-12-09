@@ -39,19 +39,23 @@ const CleanupTimeout = 5 * time.Second
 // A nil vault is a wiring fault, not a reason to stay quiet: something holds a
 // ref that no configured custodian can destroy, and only a log line will ever
 // surface it.
-func DeleteDetached(ctx context.Context, v Vault, log *slog.Logger, ws ids.UUID, ref Ref, lifecycle string) {
+//
+// It reports whether ref is gone, so a caller can leave a failure to a retry.
+func DeleteDetached(ctx context.Context, v Vault, log *slog.Logger, ws ids.UUID, ref Ref, lifecycle string) bool {
 	if ref == "" {
-		return
+		return true
 	}
 	if v == nil {
 		log.ErrorContext(ctx, "keyvault: a lifecycle change left a credential unreferenced but no vault is configured to destroy it — the secret survives its connection",
 			"lifecycle", lifecycle, "workspace", ws.String(), "credential_ref", string(ref))
-		return
+		return false
 	}
 	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), CleanupTimeout)
 	defer cancel()
 	if err := v.Delete(cleanupCtx, ids.From[ids.WorkspaceKind](ws), ref); err != nil {
 		log.ErrorContext(ctx, "keyvault: the lifecycle change committed, but deleting the now-unreferenced credential failed — the orphaned (inert) blob needs cleanup",
 			"lifecycle", lifecycle, "workspace", ws.String(), "credential_ref", string(ref), "err", err)
+		return false
 	}
+	return true
 }

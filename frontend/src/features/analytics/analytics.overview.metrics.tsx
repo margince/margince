@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useId } from "react";
-import { AppLink } from "../../design-system/applink";
-import { Button, StatCard } from "../../design-system/atoms";
-import { Heading } from "../../design-system/heading";
-import { Panel } from "../../design-system/panel";
+import { StatCard } from "../../design-system/atoms";
 import { StatStrip } from "../../design-system/statstrip";
 import {
   formatAnalyticsNumber,
@@ -13,7 +9,6 @@ import {
   formatMoneyCompact,
 } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
 import { landingBasisLines } from "./analytics.forecast.landing";
 import { formatMoneyCompactRange } from "./analytics.moneyrange";
 import {
@@ -21,7 +16,6 @@ import {
   useForecastCoverage,
 } from "./analytics.overview.decision";
 import {
-  type ChartTab,
   MetricReading,
   metricOf,
   readingValue,
@@ -32,134 +26,36 @@ import {
   reportingCompactAmount,
 } from "./reporting.model";
 
-/** Which reading the quarter's chart shows. */
-export type HeroChart = "won" | "forecast" | "range";
-
-const HERO_CHARTS: readonly HeroChart[] = ["won", "forecast", "range"];
-// The shown tab is in the address. Back from a door at the chart's foot then
-// returns to the same tab, where that door takes focus again.
-const CHART_DIAL = "chart";
-
-type QuarterProps = Parameters<typeof QuarterOverviewMetrics>[0];
-
 /**
- * The review's head: its figures as one plate over the chart. On a quarter the
- * figures are the chart's tabs, each drawing its own reading of the period.
+ * The figures that qualify Sales won, under it in the review's lead. On a
+ * quarter they are Won + Likely, the modeled finish and the pipeline due, each
+ * with its own door. On another period, the open pipeline and the win rate.
  */
-export function SalesOverviewMetrics({
-  trajectory,
-  ...quarter
-}: Omit<QuarterProps, "tabs"> &
-  Readonly<{ trajectory?: (shown: HeroChart) => ReactNode }>) {
-  const [params] = useUrlParams();
-  const shown =
-    HERO_CHARTS.find((chart) => chart === params.get(CHART_DIAL)) ?? "won";
-  if (quarter.evaluation.selection.period !== "this_quarter")
-    return (
-      <Panel className="analytics-sales-hero">
-        <PeriodOverviewMetrics {...quarter} />
-        {trajectory?.("won")}
-      </Panel>
-    );
-  // With no chart to switch, each figure keeps its own door.
-  if (!trajectory)
-    return (
-      <Panel className="analytics-sales-hero">
-        <QuarterOverviewMetrics {...quarter} />
-      </Panel>
-    );
-  const tab = (chart: HeroChart): ChartTab => ({
-    pressed: shown === chart,
-    onShow: () => replaceDial(CHART_DIAL, chart === "won" ? undefined : chart),
-  });
-  return (
-    <Panel className="analytics-sales-hero analytics-sales-tabs">
-      <QuarterOverviewMetrics {...quarter} tabs={tab} />
-      <HeroPlot shown={shown} {...quarter}>
-        {trajectory?.(shown)}
-      </HeroPlot>
-    </Panel>
-  );
+export function SalesLeadFigures(
+  props: Parameters<typeof QuarterOverviewMetrics>[0],
+) {
+  if (props.evaluation.selection.period !== "this_quarter")
+    return <PeriodOverviewMetrics {...props} />;
+  return <QuarterOverviewMetrics {...props} />;
 }
 
-// The chart under the tabs: what it shows, the chart, and its key. The key
-// leads to the records or the page the reading came from.
-function HeroPlot({
-  shown,
+function PeriodOverviewMetrics({
   evaluation,
-  forecastHref,
   onEvidence,
-  children,
-}: Readonly<{
-  shown: HeroChart;
-  evaluation: ReportingEvaluation;
-  forecastHref: string;
-  onEvidence: (reference: ReportingEvidenceRef) => void;
-  children: ReactNode;
-}>) {
-  const t = useT();
-  const title = useId();
-  const won = metricOf(evaluation, "bookings_won");
-  const forecast = metricOf(evaluation, "forecast_landing");
-  const goal =
-    !forecast?.coverage.withheld && forecast?.target_comparison?.target != null;
-  if (!children) return null;
+}: Parameters<typeof QuarterOverviewMetrics>[0]) {
   return (
-    <section className="analytics-hero-plot" aria-labelledby={title}>
-      <Heading id={title} size="small" className="analytics-hero-plot-title">
-        {t(`analytics.hero.chart.${shown}`)}
-      </Heading>
-      {children}
-      <footer className="analytics-hero-plot-foot">
-        <ul className="analytics-hero-key">
-          <li data-mark="line">{t("analytics.hero.key.won")}</li>
-          {goal && (
-            <>
-              <li data-mark="pace">{t("analytics.trajectory.pace")}</li>
-              <li data-mark="target">{t("analytics.hero.key.goal")}</li>
-            </>
-          )}
-          {shown !== "won" && (
-            <li data-mark="range">{t("analytics.trajectory.range")}</li>
-          )}
-        </ul>
-        {shown === "won" ? (
-          won && (
-            <Button variant="link" onClick={() => onEvidence(won.evidence)}>
-              {t("reporting.viewRecords")}
-            </Button>
-          )
-        ) : (
-          <AppLink href={forecastHref}>
-            {t("analytics.hero.openForecast")}
-          </AppLink>
-        )}
-      </footer>
-    </section>
-  );
-}
-
-function PeriodOverviewMetrics(props: Omit<QuarterProps, "tabs">) {
-  const t = useT();
-  return (
-    <StatStrip label={t("analytics.overview.readings")} density="plate" lead>
+    <StatStrip density="plate">
       <MetricReading
         narrow="stack"
-        evaluation={props.evaluation}
-        id="bookings_won"
-        onEvidence={props.onEvidence}
-      />
-      <MetricReading
-        narrow="stack"
-        evaluation={props.evaluation}
+        evaluation={evaluation}
         id="open_pipeline"
-        onEvidence={props.onEvidence}
+        onEvidence={onEvidence}
       />
       <MetricReading
         narrow="stack"
-        evaluation={props.evaluation}
+        evaluation={evaluation}
         id="closed_win_rate"
-        onEvidence={props.onEvidence}
+        onEvidence={onEvidence}
       />
     </StatStrip>
   );
@@ -167,20 +63,12 @@ function PeriodOverviewMetrics(props: Omit<QuarterProps, "tabs">) {
 
 function QuarterOverviewMetrics({
   evaluation,
-  aside,
-  receipt,
   forecastHref,
   onEvidence,
-  tabs,
 }: Readonly<{
   evaluation: ReportingEvaluation;
-  // The one line under Sales won, and what it rests on behind its receipt.
-  aside: ReactNode;
-  receipt?: ReactNode;
   forecastHref: string;
   onEvidence: (reference: ReportingEvidenceRef) => void;
-  // Each figure as a tab of the chart under the row, when one is drawn.
-  tabs?: (chart: HeroChart) => ChartTab;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -203,24 +91,10 @@ function QuarterOverviewMetrics({
     visibleForecast?.range_low_minor != null &&
     visibleForecast.range_high_minor != null;
   return (
-    <StatStrip
-      label={t("analytics.overview.readings")}
-      density="plate"
-      lead={!tabs}
-    >
-      <MetricReading
-        narrow="stack"
-        evaluation={evaluation}
-        id="bookings_won"
-        detail={aside}
-        basis={receipt}
-        chart={tabs?.("won")}
-        onEvidence={onEvidence}
-      />
+    <StatStrip density="plate">
       <ForecastOverviewReading
         forecast={forecast}
         evaluation={evaluation}
-        chart={tabs?.("forecast")}
         href={forecastHref}
         money={money}
       />
@@ -242,7 +116,9 @@ function QuarterOverviewMetrics({
           hasRange ? t("forecast.model.short") : forecast?.coverage.reason
         }
         basis={hasRange ? t("forecast.model.detail") : undefined}
-        {...(hasRange ? chartDoor(tabs?.("range"), forecastHref) : {})}
+        {...(hasRange
+          ? { href: forecastHref, opens: "forecast" as const }
+          : {})}
       />
       <StatCard
         narrow="stack"
@@ -274,30 +150,14 @@ function QuarterOverviewMetrics({
   );
 }
 
-// A figure on a drawn chart shows itself there; with no chart it keeps its
-// door to the forecast.
-function chartDoor(
-  chart: ChartTab | undefined,
-  href: string,
-): Pick<
-  Parameters<typeof StatCard>[0],
-  "onOpen" | "href" | "opens" | "pressed"
-> {
-  if (chart)
-    return { onOpen: chart.onShow, pressed: chart.pressed, opens: "chart" };
-  return { href, opens: "forecast" };
-}
-
 function ForecastOverviewReading({
   forecast,
   evaluation,
-  chart,
   href,
   money,
 }: Readonly<{
   forecast: ReportingEvaluation["metrics"][number] | undefined;
   evaluation: ReportingEvaluation;
-  chart: ChartTab | undefined;
   href: string;
   money: (value: number | undefined) => string;
 }>) {
@@ -342,7 +202,7 @@ function ForecastOverviewReading({
           : undefined
       }
       value={readingValue(forecast, evaluation, t, locale)}
-      {...(forecast?.value != null ? chartDoor(chart, href) : {})}
+      {...(forecast?.value != null ? { href, opens: "forecast" as const } : {})}
       detail={
         shownGap == null ? (
           shown

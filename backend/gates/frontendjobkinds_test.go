@@ -42,11 +42,11 @@ func TestEveryDeclaredJobKindHasAFrontendName(t *testing.T) {
 			declared[kind] = true
 		}
 	}
-	source, err := gatekit.ReadFile(frontendJobKinds)
+	source, err := gatekit.ReadText(frontendJobKinds)
 	if err != nil {
 		t.Fatalf("reading the frontend job kind names: %v", err)
 	}
-	named, problems := tsJobKindNames(string(source))
+	named, problems := tsJobKindNames(source)
 	for _, problem := range problems {
 		t.Error(problem)
 	}

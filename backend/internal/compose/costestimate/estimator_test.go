@@ -71,8 +71,13 @@ func (f fakeLabels) LabeledCaptureCountSince(context.Context, time.Time) (int64,
 
 type fakeYields capture.BackfillYields
 
-func (f fakeYields) BackfillYields(context.Context, capture.Mailbox, ids.UserID) (capture.BackfillYields, error) {
-	return capture.BackfillYields(f), nil
+// BackfillYields stores what the run captured unless the fixture names Stored.
+func (f fakeYields) BackfillYields(context.Context, capture.Mailbox, ids.UserID, int) (capture.BackfillYields, error) {
+	y := capture.BackfillYields(f)
+	if y.Stored == 0 {
+		y.Stored = y.Captured
+	}
+	return y, nil
 }
 
 // defaultLadders binds each backfill task to its real tier ladder so the fakes
@@ -101,8 +106,8 @@ func estimatorFor(totals *fakeTotals, rates fakeRates, ladder fakeLadder, labels
 // describe: the estimator drops those already-stored messages from the count.
 func mustEstimate(t *testing.T, e *Estimator, fresh int64) BackfillCost {
 	t.Helper()
-	stored := e.yields.(fakeYields).Captured
-	got, err := e.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), fresh+stored)
+	y, _ := e.yields.BackfillYields(context.Background(), capture.Mailbox{}, ids.UserID{}, 6)
+	got, err := e.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), fresh+y.Stored, 6)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
@@ -648,33 +653,6 @@ func TestEstimateSkipsMessagesAlreadyStored(t *testing.T) {
 	}
 }
 
-// The stored count is the last run's total. A window it fully covers may still
-// hold unstored mail, so that $0 must not claim to be observed.
-func TestEstimateWindowEmptiedByTheStoredCountIsHeuristic(t *testing.T) {
-	served := ai.ServedTaskTotal{Tier: ai.TierLocalSmall, Provider: "ollama", ModelID: "gemma3", TokensIn: 300, Calls: 4, CompletedCalls: 4}
-	var rows []ai.ServedTaskTotal
-	for _, task := range backfillTasks {
-		row := served
-		row.Task = task
-		rows = append(rows, row)
-	}
-	ladder := fakeLadder{
-		tiers: map[ai.Tier]ai.ModelRef{ai.TierLocalSmall: {Provider: "ollama", Model: "gemma3"}},
-		ladders: map[ai.Task][]ai.Tier{
-			ai.TaskCaptureClassify: {ai.TierLocalSmall}, ai.TaskEnrich: {ai.TierLocalSmall}, ai.TaskEmbeddings: {ai.TierLocalSmall},
-		},
-	}
-	rates := fakeRates{rateKey("ollama", "gemma3"): pricedRate}
-	e := estimatorFor(&fakeTotals{rows: rows}, rates, ladder, fakeLabels(50), fakeYields{Scanned: 200, Captured: 200, ContactsCreated: 20})
-
-	if wider := mustEstimate(t, e, 100); wider.Quality != QualityObserved {
-		t.Fatalf("fixture: a window beyond the stored count is %s, want observed", wider.Quality)
-	}
-	if covered := mustEstimate(t, e, 0); covered.Quality != QualityHeuristic {
-		t.Fatalf("a window the stored count empties is %s at %d minor, want heuristic", covered.Quality, covered.CostMinor)
-	}
-}
-
 // A completed run that captured nothing says nothing about the next window, so
 // every task falls to its floor rather than an observed zero.
 func TestExpectedUnitsFloorWhenTheRunCapturedNothing(t *testing.T) {
@@ -684,5 +662,28 @@ func TestExpectedUnitsFloorWhenTheRunCapturedNothing(t *testing.T) {
 		if observed || units != unitsFloor(task, 100) {
 			t.Errorf("%s: units=%d observed=%v, want the floor %d", task, units, observed, unitsFloor(task, 100))
 		}
+	}
+}
+
+// A narrow preview after a wide run is priced for its own window.
+// Only what the narrow window stores is deducted, not the wide run's total.
+func TestEstimateDeductsStoredInThePreviewedWindowNotTheRunsCaptured(t *testing.T) {
+	t.Parallel()
+	totals := &fakeTotals{}
+	wide := estimatorFor(totals, fakeRates{}, fakeLadder{}, fakeLabels(0), fakeYields{Scanned: 1000, Captured: 1000, Stored: 10})
+	narrow, err := wide.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), 50, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	allStored := estimatorFor(totals, fakeRates{}, fakeLadder{}, fakeLabels(0), fakeYields{Scanned: 1000, Captured: 1000, Stored: 50})
+	none, err := allStored.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), 50, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if none.InputTokens != 0 {
+		t.Fatalf("every message stored should price no tokens, got %+v", none)
+	}
+	if narrow.InputTokens == 0 {
+		t.Fatalf("40 unstored messages should price tokens, got %+v", narrow)
 	}
 }

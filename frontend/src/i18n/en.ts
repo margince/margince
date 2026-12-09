@@ -1903,6 +1903,7 @@ export const en = {
   "reporting.cohortLinkedRate": "Share linked",
   "reporting.cohortEntry.repeat": "Back in this stage",
   "reporting.cohortEntry.reopened": "Reopened after a close",
+  "reporting.cohortNotes": "How to read this table",
   "reporting.cohortStillOpenNote":
     "Still open means no outcome yet when these figures were read. These are not counted as lost and stay out of the rate.",
   "reporting.cohortPartialNote":
@@ -2606,6 +2607,7 @@ export const en = {
   "systemJob.capture_part_slim_worker": "Mail storage cleanup",
   "systemJob.business_chat_reply": "Business message reply task",
   "systemJob.chat_clarification": "Question about forwarded messages",
+  "systemJob.channel_credential_reap": "Chat credential cleanup",
   "systemJob.capture_trace_sweep": "Mail trace cleanup",
   "systemJob.capture_which_deal": "Deal question from mail",
   "systemJob.close_date": "Close date check",
@@ -3115,6 +3117,8 @@ export const en = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "{company} home, powered by Margince",
   "shell.poweredBy": "Powered by Margince",
+  "shell.newSearch": "New search",
+  "shell.changeSearch": "Change search: {q}",
   "shell.searchEverything": "Search or ask Margince",
   "shell.back": "Back",
   "shell.backToSetup": "Back to setup",
@@ -3230,13 +3234,14 @@ export const en = {
   // the catalogue by gen-composition (see i18n/index.tsx).
 
   "search.bestMatch": "Best match",
-  "search.placeholder":
-    "Search contacts, companies, deals, projects, products, activities, leads…",
-  "search.prompt": "Enter a search term.",
+  "search.prompt": "Type what you are looking for in the search bar above.",
+  "search.summary": "Matches for “{q}”, best match first.",
+  "search.emptyHint":
+    "Check the spelling, or search for part of a name, a company or an email address.",
   "search.empty": "No matches for “{q}”.",
   "search.timedOut":
     "{kind} could not be searched for this word in time. Add another word to search them.",
-  "search.nearMatches": "Did you mean:",
+  "search.nearMatches": "Did you mean",
   "search.group.contact": "Contacts",
   "search.group.company": "Companies",
   "search.group.deal": "Deals",
@@ -8110,6 +8115,7 @@ export const en = {
   "brief.rail.numbers": "Numbers",
   "extensionReports.withheld": "Withheld: too few records to show",
   "extensionReports.unavailable": "This report could not be loaded.",
+  "extensionReports.empty": "Nothing to show yet.",
   "extensionReports.noValue": "No value",
   "extensionReports.excluded_one":
     "{count} record is hidden from you by a field permission.",
@@ -8894,6 +8900,16 @@ export const en = {
   "whoCanSee.emails.company":
     "Emails filed to this company have their own audience. Open an email in the timeline to see who can read it.",
   "compose.reply": "Reply",
+  "compose.businessReply.not_reader":
+    "Only the team that reads this business account can reply as it.",
+  "compose.businessReply.needs_human":
+    "An assistant can draft this reply, but a member of the account’s team sends it.",
+  "compose.businessReply.no_reply_right":
+    "The account owner has not allowed replies from here. Answer in the messaging app.",
+  "compose.businessReply.window_closed":
+    "Replies from here are possible for 24 hours after the customer’s last message. Answer in the messaging app.",
+  "compose.businessReply.account_offline":
+    "This business account is not connected, so no reply can go out as it.",
   "invitation.answer.label": "Answer the invitation",
   "invitation.answer.accepted": "Accept",
   "invitation.answer.tentative": "Maybe",
@@ -9603,7 +9619,6 @@ export const en = {
   "analytics.sectionForecast": "Forecast",
   "analytics.sectionPipeline": "Pipeline",
   "analytics.sectionOverview": "Overview",
-  "analytics.overview.views": "Overview view",
   "analytics.overview.sales": "Sales review",
   "analytics.overview.prospecting": "My prospecting",
   "analytics.overview.readings": "Opening readings",
@@ -9700,6 +9715,7 @@ export const en = {
   "analytics.doNext.open": "Open",
   "analytics.doNext.openNamed": "Open {title}",
   "analytics.overview.team": "Team prospecting",
+  "analytics.overview.views": "Overview view",
   "analytics.team.chooseTeam": "Choose a team",
   "analytics.team.chooseTeamBody":
     "Team prospecting reviews a team or the whole company. Choose one in the scope above; one colleague’s work is in My prospecting.",
@@ -10247,6 +10263,7 @@ export const en = {
     "The check is running. Findings appear here when it lands.",
   "review.recheck.label": "Check again",
   "review.recheck.starting": "Starting the check…",
+  "review.firstCheck.gaps": "What the check could not read",
   "review.firstCheck.cannotLook":
     "A check right now could not read every source it needs, so it cannot say what it would find. Starting is still allowed; the run will report the same gap.",
   "review.check.failed": "The check could not be started",
@@ -14054,6 +14071,11 @@ export const en = {
     "Since {date}, {count} event naming this account was refused: its signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
   "connectors.business.refusedZalo_other":
     "Since {date}, {count} events naming this account were refused: their signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
+  "connectors.business.mediaFailed_one":
+    "Since {date}, {count} file in messages could not be downloaded. Its message was filed without it.",
+  "connectors.business.mediaFailed_other":
+    "Since {date}, {count} files in messages could not be downloaded. Their messages were filed without them.",
+  "connectors.business.mediaFailedLatest": "Latest message on",
   "connectors.business.delayed": "Delayed",
   "connectors.business.delayedHelp":
     "New messages are not being filed. Check in System health that the background worker runs. Received messages wait until it does.",
@@ -14091,15 +14113,44 @@ export const en = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "The number stays in use in the app on the phone. Margince does not register it again.",
   "connectors.whatsapp.signupContinue": "Continue to Meta",
-  "connectors.whatsapp.signupPickTitle": "Pick the WhatsApp number",
   "connectors.whatsapp.signupPickHelp":
     "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
+  "connectors.whatsapp.signupExpired":
+    "Meta’s login for these numbers has run out. Connect with Meta again to pick a number.",
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
+  "connectors.whatsapp.signupStateExpired":
+    "The signup ran out after ten minutes, or Margince could not verify Meta’s return. Nothing was connected. Start Connect with Meta again. If Meta asks you to create a business account or verify a number, have that ready first.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Margince could not match Meta’s return to a signup this browser started: Meta came back to another browser, a second signup started here since, or the browser blocks cookies. Nothing was connected. Allow cookies for Margince, start Connect with Meta once, and finish it in the same browser.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta refused the signup for a reason other than an expired code. Nothing was connected, and a new attempt most likely fails the same way. Common causes are a wrong app secret in Meta app for WhatsApp, a callback address missing from the app’s Valid OAuth Redirect URIs, or a token another Meta app issued. Whoever runs Margince finds Meta’s reason in the server log.",
   "connectors.whatsapp.signupDenied":
     "The Meta login was canceled. Nothing was connected.",
   "connectors.whatsapp.signupFailed":
-    "Meta did not finish the signup, or it expired. Nothing was connected. Start Connect with Meta again.",
+    "Margince could not finish the signup. Nothing was connected. Start Connect with Meta again. If it fails again, whoever runs Margince finds the cause in the server log.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta returned before the signup was finished. Nothing was connected. Start Connect with Meta again and finish every step in Meta’s window.",
+  "connectors.whatsapp.signupNoAccess":
+    "Your role no longer lets you connect channels. Nothing was connected. Ask an admin to connect the number.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Your seat is read-only, so it cannot connect channels. Nothing was connected. Ask an admin for a full seat, or to connect the number.",
+  "connectors.whatsapp.signupNoApp":
+    "The Meta app for WhatsApp is no longer set up. Nothing was connected. Set it up with its configuration ID on the WhatsApp Business card, then start Connect with Meta again.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Meta’s signup code ran out or was already used. Nothing was connected. Start Connect with Meta again and finish it without reloading the page.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Meta could not be reached. Nothing was connected. Start Connect with Meta again in a minute.",
+  "connectors.whatsapp.signupNoAccount":
+    "The Meta login gave Margince no WhatsApp Business Account. Nothing was connected. Start Connect with Meta again, and in Meta’s window pick the business account and allow access to it.",
+  "connectors.whatsapp.platformCloudApi":
+    "Platform: Cloud API. Meta lists this number for the Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Platform: Coexistence. The number stays in use in the WhatsApp Business app, and the Cloud API reaches it too.",
+  "connectors.whatsapp.platformNeither":
+    "Platform: neither the Cloud API nor Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "No message of this number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, then check again. To let Connect with Meta register it instead, disconnect the number first, then connect it with Connect with Meta. For a number that stays in the WhatsApp Business app, choose that kind there.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
@@ -14287,7 +14338,13 @@ export const en = {
   "connectors.tgbiz.botStopped":
     "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs.",
   "connectors.tgbiz.approveAgain":
-    "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
+    "Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve it again.",
+  "connectors.tgbiz.changedOn":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve the account again.",
+  "connectors.tgbiz.changedHeld_one":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new message was not kept. Messages are not kept until you approve the account again.",
+  "connectors.tgbiz.changedHeld_other":
+    "Waiting for approval again since {date}: Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Since then, {count} new messages were not kept. Messages are not kept until you approve the account again.",
   "connectors.tgbiz.offReason":
     "The owner switched this link off in Telegram. Nothing new is captured. If they link the bot again, the account waits for approval again.",
   "connectors.tgbiz.approve": "Approve",
@@ -14356,6 +14413,20 @@ export const en = {
   "addChannel.filedHelp": "Open the sender’s contact and check History.",
   "addChannel.notFiled": "Received {time}, not filed",
   "addChannel.waitMessage": "Done once the test message is filed",
+  "addChannel.echo.title": "Reply from the app",
+  "addChannel.echo.filed": "Reply sent {time} and filed",
+  "addChannel.echo.filedHelp":
+    "Replies staff send from the app reach the customer’s History, in the same conversation.",
+  "addChannel.echo.notFiled": "No reply from the app filed",
+  "addChannel.echo.arrived":
+    "A message arrived {time}, no reply from the app filed yet",
+  "addChannel.whatsapp.echoAsk":
+    "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sends replies from the app only when the Meta app’s webhook subscribes to smb_message_echoes. Subscribe it under WhatsApp, Configuration in the App Dashboard, then reply again.",
+  "addChannel.zalo.echoAsk": "In OA Admin chat, reply to the test message.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sends replies from OA Admin only when the Zalo app’s webhook has the events for messages the OA sends, such as oa_send_text. Turn them on under Webhook in Zalo for Developers, then reply again.",
   "addChannel.bot.choice":
     "Customers write to the company’s Telegram bot. Colleagues who can open the contact read the messages and reply in Margince.",
   "addChannel.bot.tokenHelp":
@@ -14432,6 +14503,16 @@ export const en = {
   "addChannel.whatsapp.connectFirst": "Connect a number first",
   "addChannel.whatsapp.send":
     "From another phone, send a WhatsApp message to {number}.",
+  "addChannel.whatsapp.verified":
+    "A check with this number’s verify token reached Margince on {time}",
+  "addChannel.whatsapp.verifiedHelp":
+    "Margince answered the check. Meta sends one when the Callback URL is saved, and sends messages only once the messages field is subscribed.",
+  "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
+  "addChannel.whatsapp.signupDone": "{number} is connected with Meta",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta verified the Callback URL when it subscribed the number, so there is no webhook to paste.",
   "addChannel.zalo.choice":
     "Customers write to your Zalo Official Account. A team you choose reads the messages and replies in OA Admin.",
   "addChannel.zalo.guideLink": "Zalo’s setup guide",
@@ -14464,6 +14545,12 @@ export const en = {
     "The tokens open this account, so check that it is the one you are connecting.",
   "addChannel.zalo.connectFirst": "Enter the values first",
   "addChannel.zalo.send": "From a personal Zalo account, write to {name}.",
+  "addChannel.zalo.reached": "A check reached the webhook URL on {time}",
+  "addChannel.zalo.reachedHelp":
+    "Margince answered a check of the URL. Zalo sends one when the URL is saved.",
+  "addChannel.zalo.waitReach": "Waiting for a check of the webhook URL",
+  "addChannel.zalo.waitReachHelp":
+    "Save the URL in Zalo. Zalo checks it, and Margince answers.",
 
   // The Dispact bot: the self-hosted team chat a deal or project links a
   // private channel in. Words it shares with the Telegram bot stay on those keys.
@@ -14529,10 +14616,9 @@ export const en = {
   "channelLink.verbosityHint":
     "The card in the channel stays current at every level.",
   "channelLink.verbosityFailed": "Setting not saved",
-  "channelLink.verbosity.everything": "Everything",
+  "channelLink.verbosity.everything": "All updates",
   "channelLink.verbosity.important": "Important changes",
-  "channelLink.verbosity.milestones": "Milestones only",
-  "channelLink.verbosity.silent": "Overview card only",
+  "channelLink.verbosity.silent": "Posts off (overview card only)",
   "channelLink.open": "Open {name} in the team chat",
   "channelLink.copy": "Copy channel link",
   "channelLink.copied": "Channel link copied",
@@ -15450,6 +15536,14 @@ export const en = {
   "mfa.tooManyPasswords":
     "Too many wrong passwords. Wait a minute, then retry.",
   "mfa.passwordHint": "Your Margince password, not a Google or Microsoft one.",
+  "reauth.title": "Confirm it is you",
+  "reauth.body":
+    "This needs a recent sign-in. Confirm it is you, and Margince sends your request again.",
+  "reauth.confirm": "Confirm",
+  "reauth.useCode": "Use a code from the app",
+  "reauth.usePassword": "Use your password",
+  "reauth.providerHint":
+    "Signed in with Google or Microsoft and have no Margince password? Sign out, sign in again, then repeat the change.",
   "mfa.confirmFailedTitle": "Two-step sign-in not turned on",
   "mfa.onTitle": "Two-step sign-in on",
   "mfa.onBody": "All other devices were signed out.",
@@ -16126,6 +16220,10 @@ export const en = {
   "auto.template.post_meeting_recap.name": "Draft a follow-up after a meeting",
   "auto.template.post_meeting_recap.description":
     "Drafts a follow-up once a customer meeting is held and has usable notes. The draft waits for a colleague and is never sent by the rule.",
+  "auto.template.chat_conversation.name": "Hand out new chat conversations",
+  "auto.template.chat_conversation.description":
+    "Gives each new conversation of a business messaging account to a reader of the account who can take it, with a due date. A conversation nobody can take waits unassigned, with no due date. Set it up from the account’s row.",
+  "auto.param.chatAccount": "Messaging account",
   "auto.template.website_inquiry.name": "Handle website inquiries",
   "auto.template.website_inquiry.description":
     "Routes accepted website inquiries and gives a colleague one task to answer each request.",
@@ -20336,6 +20434,17 @@ export const en = {
   "inquiry.pausedConversionWarning":
     "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
   "inquiry.savePaused": "Save paused",
+  "chatplan.menu": "Conversation handling",
+  "chatplan.defaultName": "Conversation handling · {name}",
+  "chatplan.mode": "Who handles new conversations?",
+  "chatplan.keepOwner":
+    "A customer’s owner who reads this account and can take the task keeps their conversations. A customer with no owner gets the chosen colleague as owner when that colleague takes the task.",
+  "chatplan.coordinatorHint":
+    "Gets the reply task when neither the customer’s owner nor a chosen colleague can take it. If the coordinator cannot take it either, it waits unassigned.",
+  "chatplan.dueDays": "Calendar days after the message",
+  "chatplan.readersOnly":
+    "Only members of the reader team {team} can be picked.",
+  "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":
     "Existing inquiries stay as they are. This handles future accepted submissions.",
@@ -24600,7 +24709,7 @@ export const en = {
   "scheduling.alias.help":
     "Optional. A short address such as /book/alex is easy to share and easy to guess. Anyone who guesses it sees your booking page and your free times. Your long address keeps working.",
   "scheduling.alias.preview": "Your link will end in {path}",
-  "scheduling.alias.save": "Save address",
+  "scheduling.alias.confirmChange": "Change short address",
   "scheduling.alias.clear": "Remove short address",
   "scheduling.alias.changeTitle": "Change your short address?",
   "scheduling.alias.clearTitle": "Remove your short address?",
@@ -25517,8 +25626,6 @@ export const en = {
   "review.onlyType": "Showing only: {finding}.",
   "review.showAll": "Show every finding",
   "review.readOnly": "Read only",
-  "analytics.hero.attainment": "Sales won against the quarter’s goal",
-  "analytics.hero.attained": "{percent}% of the {target} goal",
   "analytics.hero.remaining": "{amount} still to win",
   "analytics.hero.shortfall": "Projected shortfall {amount}",
   "analytics.hero.surplus": "Projected surplus {amount}",
@@ -25533,9 +25640,13 @@ export const en = {
   "analytics.trajectory.projection": "{amount} projected",
   "analytics.trajectory.range": "Modeled finish",
   "analytics.trajectory.pace": "Even pace",
+  "analytics.overview.chartTabs": "Charts",
+  "analytics.lead.share": "{percent}% of goal",
+  "analytics.lead.meter":
+    "{won} won and {landing} with {basis}, of the {target} goal",
+  "analytics.lead.meterUnknown":
+    "{won} won and {landing} expected, of the {target} goal",
   "analytics.hero.chart.won": "Sales won through the period",
-  "analytics.hero.chart.forecast": "Where the quarter can finish",
-  "analytics.hero.chart.range": "Modeled quarter finish",
   "analytics.hero.key.won": "Sales won",
   "analytics.hero.key.goal": "Goal",
   "analytics.hero.openForecast": "Open forecast",
@@ -25580,9 +25691,6 @@ export const en = {
   "analytics.overview.chipCountry": "Country: {name}",
   "analytics.overview.chipIndustry": "Industry: {name}",
   "analytics.overview.chipBasis": "Value: {basis}",
-  "analytics.overview.profileCompany": "Company sales",
-  "analytics.overview.profileTeam": "Team sales",
-  "analytics.overview.profileSeller": "Seller sales",
   "analytics.overview.profileProduct": "Product sales",
   "analytics.overview.removeFilter": "Remove {filter}",
   "analytics.intervention.scope":
@@ -26417,8 +26525,6 @@ export const en = {
   "messenger.externalMember": "External account",
   "messenger.inactiveMember": "Inactive account",
   "messenger.accountMenu": "Messaging account",
-  "channelLink.detailBrief": "Brief",
-  "channelLink.detailFull": "Full",
   "channelLink.coverageThrough": "Channel checked through {at}.",
   "channelLink.syncDetails": "Sync details",
   "channelLink.notificationsDelayed": "Channel updates are delayed",
@@ -26482,7 +26588,7 @@ export const en = {
   "channelPreview.channel": "Updates will go into this channel.",
   "channelPreview.audience": "Who can read this now",
   "channelPreview.settings":
-    "Frequency: {frequency}. Message detail: {detail}.",
+    "Posts: {frequency}. An email or WhatsApp message is posted only as a short summary with a link to its History entry.",
   "channelPreview.overview": "Current overview card",
   "channelPreview.updates": "Updates ready to post",
   "channelPreview.noUpdates":

@@ -58,12 +58,12 @@ func dayCaps() []struct {
 // constantValue reads one untyped integer constant out of a Go source file.
 func constantValue(t *testing.T, file, name string) int {
 	t.Helper()
-	raw, err := gatekit.ReadFile(file)
+	raw, err := gatekit.ReadText(file)
 	if err != nil {
 		t.Fatal(err)
 	}
 	found := regexp.MustCompile(`(?m)^const ` + regexp.QuoteMeta(name) + ` = (\d+)$`).
-		FindStringSubmatch(string(raw))
+		FindStringSubmatch(raw)
 	if found == nil {
 		t.Fatalf("%s declares no `const %s = <integer>` — this gate's subject moved",
 			file, name)
@@ -110,11 +110,11 @@ func maximumUnder(t *testing.T, contract, schema string) int {
 func TestPublishedDayCapsMatchTheConstantsThatRefuse(t *testing.T) {
 	t.Parallel()
 
-	raw, err := gatekit.ReadFile("api/crm.yaml")
+	raw, err := gatekit.ReadText("api/crm.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	contract := string(raw)
+	contract := raw
 
 	for _, bound := range dayCaps() {
 		t.Run(bound.constant, func(t *testing.T) {

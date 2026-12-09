@@ -18,12 +18,13 @@ package gates
 
 import (
 	"go/ast"
-	"go/parser"
 	"go/token"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
 // gatekit:fixture the functions that list attachments without being a record's
@@ -38,8 +39,8 @@ var notADocumentList = map[string]string{
 func TestEveryAttachmentListReadUsesTheDocumentMembership(t *testing.T) {
 	t.Parallel()
 	var members []string
-	for path, src := range goSourcesUnder(t, filepath.Join("internal", "modules", "activities")) {
-		file, err := parser.ParseFile(token.NewFileSet(), path, src, parser.SkipObjectResolution)
+	for path := range goSourcesUnder(t, filepath.Join("internal", "modules", "activities")) {
+		file, err := gatekit.ParseFile(path, 0)
 		if err != nil {
 			t.Fatalf("parsing %s: %v", path, err)
 		}

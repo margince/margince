@@ -63,20 +63,20 @@ func serverMomentVerbWrites(t *testing.T) map[string]bool {
 // frontendMomentVerbWrites reads every entry of the MOMENT_VERB_WRITES literal.
 func frontendMomentVerbWrites(t *testing.T) map[string]bool {
 	t.Helper()
-	source, err := gatekit.ReadFile(frontendWriteVerbs)
+	source, err := gatekit.ReadText(frontendWriteVerbs)
 	if err != nil {
 		t.Fatalf("reading the frontend write-verb table: %v", err)
 	}
 	const opening = "MOMENT_VERB_WRITES = {"
-	start := indexAfter(string(source), opening)
+	start := indexAfter(source, opening)
 	if start < 0 {
 		t.Fatalf("%s no longer declares %q; this gate reads the table from that literal", frontendWriteVerbs, opening)
 	}
-	end := strings.Index(string(source)[start:], "} as const")
+	end := strings.Index(source[start:], "} as const")
 	if end < 0 {
 		t.Fatalf("%s: the MOMENT_VERB_WRITES literal is unterminated", frontendWriteVerbs)
 	}
-	body := gatekit.TSWithoutComments(string(source)[start : start+end])
+	body := gatekit.TSWithoutComments(source[start : start+end])
 	entries := map[string]bool{}
 	for entry := range strings.SplitSeq(body, ",") {
 		entry = strings.TrimSpace(entry)

@@ -41,11 +41,11 @@ var (
 // constant the pattern no longer finds fails rather than comparing nothing.
 func readDecisionPreset(t *testing.T) ai.DecisionsConfig {
 	t.Helper()
-	raw, err := gatekit.ReadFile(routingFieldsFile)
+	raw, err := gatekit.ReadText(routingFieldsFile)
 	if err != nil {
 		t.Fatalf("read %s: %v", routingFieldsFile, err)
 	}
-	block := decisionPresetBlock.FindStringSubmatch(string(raw))
+	block := decisionPresetBlock.FindStringSubmatch(raw)
 	if block == nil {
 		t.Fatalf("no `export const OPENROUTER_DECISION_PRESET = {...} as const` in %s — the mirror has gone blind", routingFieldsFile)
 	}
@@ -94,19 +94,19 @@ func TestTheOpenRouterDecisionPresetIsTheCommentedPresetLane(t *testing.T) {
 	preset := readDecisionPreset(t)
 	matched := 0
 	for _, path := range presetFiles(t) {
-		raw, err := gatekit.ReadFile(path)
+		raw, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("%s: %v", path, err)
 		}
 		profile := routingFromPreset(t, path).Profile
-		lanes := commentedDecisionLanes(string(raw))
+		lanes := commentedDecisionLanes(raw)
 		seen := 0
 		for _, lane := range lanes {
 			if lane.Provider != "" {
 				seen++
 			}
 		}
-		if want := len(commentedLaneCensus.FindAllString(string(raw), -1)); seen != want {
+		if want := len(commentedLaneCensus.FindAllString(raw, -1)); seen != want {
 			t.Errorf("%s: %d lines open a commented decisions block but the reader parsed %d — a block it cannot read is one this gate never checks", path, want, seen)
 		}
 		for _, lane := range lanes {

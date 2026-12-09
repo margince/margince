@@ -137,6 +137,16 @@ func TestTheAccountCoverageViewsJudgeEachAccountOnce(t *testing.T) {
 		t.Fatalf("the answer is %+v", single)
 	}
 
+	// Deals list under an account through deal.company_id, so masking it empties the view.
+	p, _ := principal.Actor(ctx)
+	p.Permissions.RowScope = principal.RowScopeOwn
+	for field, want := range map[string]int{"project_id": 2, "company_id": 0} {
+		p.Permissions.FieldMasks = []principal.FieldMask{{Object: "deal", Field: field, Condition: principal.MaskAlways}}
+		if got := coverageOf(t, e, principal.WithActor(ctx, p), now, crmcontracts.GetAccountCoverageParamsViewUntouched).Rows; len(got) != want {
+			t.Errorf("a mask on deal.%s left %d untouched accounts, want %d", field, len(got), want)
+		}
+	}
+
 	untouched := coverageOf(t, e, ctx, now, crmcontracts.GetAccountCoverageParamsViewUntouched)
 	if got := dealNames(untouched.Rows); len(got) != 2 || got[0] != "Tern" || got[1] != "Globex" {
 		t.Fatalf("untouched accounts %v, want the two accounts nobody exchanged a word with, largest first", got)

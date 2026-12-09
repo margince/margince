@@ -74,11 +74,11 @@ func lastStatement(t *testing.T, pattern string) string {
 	}
 	var found []string
 	for _, file := range files {
-		body, err := gatekit.ReadFile(file)
+		body, err := gatekit.ReadText(file)
 		if err != nil {
 			t.Fatalf("reading %s: %v", file, err)
 		}
-		found = append(found, re.FindAllString(withCurrentNames(string(body)), -1)...)
+		found = append(found, re.FindAllString(withCurrentNames(body), -1)...)
 	}
 	if len(found) == 0 {
 		t.Fatalf("no statement in core/ matches %s", pattern)
@@ -147,11 +147,11 @@ func TestTheAddressWritersAreStillTheOnesTheTriggerCovers(t *testing.T) {
 		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		body, err := gatekit.ReadFile(filepath.Join(root, name))
+		body, err := gatekit.ReadText(filepath.Join(root, name))
 		if err != nil {
 			t.Fatalf("reading %s: %v", name, err)
 		}
-		if writes.MatchString(string(body)) {
+		if writes.MatchString(body) {
 			found++
 		}
 	}

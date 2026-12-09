@@ -16,7 +16,7 @@ import type {
   WebsiteInquiryMode,
   WebsiteInquiryPolicy,
 } from "../lib/websiteinquiries";
-import { useRecordOwnerOptions } from "./assigneepicker";
+import { type UserOptions, useRecordOwnerOptions } from "./assigneepicker";
 import { useObjectCustomFields } from "./customfields.form";
 import {
   RosterFailedLine,
@@ -58,25 +58,44 @@ function withSavedOptions(
   ];
 }
 
-export function WebsiteInquiryFields({
+/** What a website form's and a chat account's plan share: who gets the work,
+ *  and when it is due. */
+export type HandlingPlan = Pick<
+  WebsiteInquiryPolicy,
+  "mode" | "routing" | "coordinator_id" | "due_in_days" | "timezone"
+>;
+
+type HandlingWords = Readonly<{
+  mode: MessageKey;
+  keepOwner: MessageKey;
+  coordinatorHint: MessageKey;
+  dueDays: MessageKey;
+}>;
+
+const INQUIRY_WORDS: HandlingWords = {
+  mode: "inquiry.mode",
+  keepOwner: "inquiry.keepOwner",
+  coordinatorHint: "inquiry.coordinatorHint",
+  dueDays: "inquiry.dueDays",
+};
+
+/** Who gets the plan's work. `colleagues` are the ones the plan may name. */
+export function HandlingRecipientFields<P extends HandlingPlan>({
   value,
-  form,
   onChange,
+  colleagues: offered,
+  words,
 }: Readonly<{
-  value: WebsiteInquiryPolicy;
-  form: WebForm;
-  onChange: (next: WebsiteInquiryPolicy) => void;
+  value: P;
+  onChange: (next: P) => void;
+  colleagues: UserOptions;
+  words: HandlingWords;
 }>) {
   const t = useT();
-  const { options, roster } = useRecordOwnerOptions();
   const partial = useRosterPartial("user", true);
-  const customFields = useObjectCustomFields("lead");
-  const requestTypes = customFields.fields.filter(
-    (field) => field.type === "picklist",
-  );
   const owners = value.routing.owners ?? [];
   const colleagues = withSavedOptions(
-    options,
+    offered.options,
     [...owners, value.coordinator_id],
     t("inquiry.colleagueUnavailable"),
   );
@@ -84,18 +103,7 @@ export function WebsiteInquiryFields({
     onChange({ ...value, routing: { ...value.routing, owners: next } });
   return (
     <>
-      <Field label={t("inquiry.form")}>
-        {(control) => (
-          <Select
-            {...control}
-            options={[{ value: form.id, label: form.name }]}
-            value={form.id}
-            onChange={() => {}}
-            disabled
-          />
-        )}
-      </Field>
-      <Field label={t("inquiry.mode")}>
+      <Field label={t(words.mode)}>
         {(control) => (
           <Select
             {...control}
@@ -127,7 +135,7 @@ export function WebsiteInquiryFields({
               ? "inquiry.colleagues"
               : "inquiry.colleague",
           )}
-          hint={t("inquiry.keepOwner")}
+          hint={t(words.keepOwner)}
         >
           {(control) =>
             value.mode === "rotate" ? (
@@ -152,10 +160,7 @@ export function WebsiteInquiryFields({
           }
         </Field>
       )}
-      <Field
-        label={t("inquiry.coordinator")}
-        hint={t("inquiry.coordinatorHint")}
-      >
+      <Field label={t("inquiry.coordinator")} hint={t(words.coordinatorHint)}>
         {(control) => (
           <Select
             {...control}
@@ -169,8 +174,87 @@ export function WebsiteInquiryFields({
           />
         )}
       </Field>
-      <RosterFailedLine kind="user" roster={roster} />
+      <RosterFailedLine kind="user" roster={offered.roster} />
       <RosterPartialNote partial={partial} />
+    </>
+  );
+}
+
+/** When the plan's work is due. */
+export function HandlingDueFields<P extends HandlingPlan>({
+  value,
+  onChange,
+  words,
+}: Readonly<{
+  value: P;
+  onChange: (next: P) => void;
+  words: HandlingWords;
+}>) {
+  const t = useT();
+  return (
+    <>
+      <Field label={t(words.dueDays)} hint={t("inquiry.dueHint")}>
+        {(control) => (
+          <TextInput
+            {...control}
+            required
+            type="number"
+            min={1}
+            max={30}
+            value={String(value.due_in_days)}
+            onChange={(event) =>
+              onChange({ ...value, due_in_days: Number(event.target.value) })
+            }
+          />
+        )}
+      </Field>
+      <Field label={t("auto.deadlineTimezone")}>
+        {(control) => (
+          <TimezoneSelect
+            {...control}
+            value={value.timezone}
+            onChange={(timezone) => onChange({ ...value, timezone })}
+          />
+        )}
+      </Field>
+    </>
+  );
+}
+
+export function WebsiteInquiryFields({
+  value,
+  form,
+  onChange,
+}: Readonly<{
+  value: WebsiteInquiryPolicy;
+  form: WebForm;
+  onChange: (next: WebsiteInquiryPolicy) => void;
+}>) {
+  const t = useT();
+  const colleagues = useRecordOwnerOptions();
+  const customFields = useObjectCustomFields("lead");
+  const requestTypes = customFields.fields.filter(
+    (field) => field.type === "picklist",
+  );
+  return (
+    <>
+      <Field label={t("inquiry.form")}>
+        {(control) => (
+          <Select
+            {...control}
+            options={[{ value: form.id, label: form.name }]}
+            value={form.id}
+            onChange={() => {}}
+            disabled
+          />
+        )}
+      </Field>
+      <HandlingRecipientFields
+        value={value}
+        onChange={onChange}
+        colleagues={colleagues}
+        words={INQUIRY_WORDS}
+      />
       <Field
         label={t("inquiry.requestTypeField")}
         hint={t("inquiry.requestTypeHint")}
@@ -216,30 +300,11 @@ export function WebsiteInquiryFields({
           />
         )}
       </Field>
-      <Field label={t("inquiry.dueDays")} hint={t("inquiry.dueHint")}>
-        {(control) => (
-          <TextInput
-            {...control}
-            required
-            type="number"
-            min={1}
-            max={30}
-            value={String(value.due_in_days)}
-            onChange={(event) =>
-              onChange({ ...value, due_in_days: Number(event.target.value) })
-            }
-          />
-        )}
-      </Field>
-      <Field label={t("auto.deadlineTimezone")}>
-        {(control) => (
-          <TimezoneSelect
-            {...control}
-            value={value.timezone}
-            onChange={(timezone) => onChange({ ...value, timezone })}
-          />
-        )}
-      </Field>
+      <HandlingDueFields
+        value={value}
+        onChange={onChange}
+        words={INQUIRY_WORDS}
+      />
     </>
   );
 }

@@ -10,9 +10,10 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEARCH_DEBOUNCE_MS } from "../design-system/debouncedsearch";
 import { LocaleProvider } from "../i18n";
+import type { Command } from "../lib/palettecommand";
 import { meFixture } from "../testing/mefixture";
 import { steppedClock } from "../testing/steppedclock";
-import { type Command, CommandPalette } from "./palette";
+import { CommandPalette } from "./palette";
 
 afterEach(() => {
   cleanup();

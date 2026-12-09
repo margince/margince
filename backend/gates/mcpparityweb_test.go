@@ -109,11 +109,11 @@ func scanWebApp(routes contractRoutes) (webScan, []string, error) {
 	}
 	sources := map[string]string{}
 	for _, file := range files {
-		body, readErr := gatekit.ReadFile(file)
+		body, readErr := gatekit.ReadText(file)
 		if readErr != nil {
 			return webScan{}, nil, readErr
 		}
-		sources[filepath.ToSlash(file)] = string(body)
+		sources[filepath.ToSlash(file)] = body
 	}
 	scan, strays := scanWebSources(sources, routes)
 	return scan, strays, nil

@@ -214,11 +214,11 @@ func latestSQLDefinitions(t *testing.T) map[string]string {
 	sort.Strings(files)
 	latest := map[string]string{}
 	for _, file := range files {
-		raw, err := gatekit.ReadFile(file)
+		raw, err := gatekit.ReadText(file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		applyDefinitions(string(raw), latest)
+		applyDefinitions(raw, latest)
 	}
 	return latest
 }

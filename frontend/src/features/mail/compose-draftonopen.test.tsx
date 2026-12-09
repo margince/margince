@@ -3,14 +3,14 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { messageText } from "../../design-system/richtext-testing";
-import { draftButton, purposeField } from "../../testing/composedraft.testkit";
 import {
   jsonResponse,
   PROVISIONAL_VOICE_PROFILE,
   render,
   stubRoutes,
   WHY_ASK,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { draftButton, purposeField } from "../../testing/composedraft.testkit";
 import { ComposeWindow } from "./composewindow";
 
 // An indigo verb ("Draft reply") promises that the model writes. The composer

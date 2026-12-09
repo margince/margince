@@ -31,7 +31,6 @@ package gates
 // guards a read has is read as the list of guards a read needs.
 
 import (
-	"bufio"
 	"bytes"
 	"fmt"
 	"go/ast"
@@ -88,13 +87,12 @@ func isIntegrationTagged(path string) bool {
 	if err != nil {
 		return false
 	}
-	scanner := bufio.NewScanner(bytes.NewReader(body))
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "//go:build integration" {
+	for raw := range bytes.Lines(body) {
+		line := bytes.TrimSpace(raw)
+		if string(line) == "//go:build integration" {
 			return true
 		}
-		if line != "" && !strings.HasPrefix(line, "//") {
+		if len(line) > 0 && !bytes.HasPrefix(line, []byte("//")) {
 			return false // past the header — build constraints must precede it
 		}
 	}

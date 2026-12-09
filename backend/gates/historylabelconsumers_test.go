@@ -18,18 +18,18 @@ import (
 func historyAuxiliaryLabels(t *testing.T, source string) map[string]bool {
 	t.Helper()
 	out := tsMapKeys(t, historyLabelSource, source, "const STORED_COLUMN_LABELS = new Map<string, MessageKey>([")
-	address, err := gatekit.ReadFile("../frontend/src/lib/addresscolumns.ts")
+	address, err := gatekit.ReadText("../frontend/src/lib/addresscolumns.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, match := range regexp.MustCompile(`\["([^"]+)",\s*"[^"]+"\]`).FindAllStringSubmatch(string(address), -1) {
+	for _, match := range regexp.MustCompile(`\["([^"]+)",\s*"[^"]+"\]`).FindAllStringSubmatch(address, -1) {
 		out[match[1]] = true
 	}
-	profile, err := gatekit.ReadFile("../frontend/src/format/companyprofilelabels.ts")
+	profile, err := gatekit.ReadText("../frontend/src/format/companyprofilelabels.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, match := range regexp.MustCompile(`(?m)^\s*([a-z_]+):\s*"[^"]+",`).FindAllStringSubmatch(string(profile), -1) {
+	for _, match := range regexp.MustCompile(`(?m)^\s*([a-z_]+):\s*"[^"]+",`).FindAllStringSubmatch(profile, -1) {
 		out[match[1]] = true
 	}
 	if len(out) < 20 {

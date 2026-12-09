@@ -39,11 +39,11 @@ func TestEveryWorkflowUploadsItsArtifactsThroughTheRetryingWrapper(t *testing.T)
 	t.Parallel()
 	wrapped := 0
 	for _, path := range workflowFiles(t) {
-		raw, err := gatekit.ReadFile(path) // #nosec G304 -- a repo-relative workflow path from the glob
+		raw, err := gatekit.ReadText(path) // #nosec G304 -- a repo-relative workflow path from the glob
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		for i, line := range strings.Split(string(raw), "\n") {
+		for i, line := range strings.Split(raw, "\n") {
 			switch {
 			case strings.Contains(line, directUploadAction):
 				t.Errorf("%s:%d calls actions/upload-artifact directly. Use %s, which tries twice: "+

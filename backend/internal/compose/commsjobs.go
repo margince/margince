@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/sendfault"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -238,22 +239,8 @@ var _ comms.ConnectionResolver = commsResolver{}
 //nolint:ireturn // implements comms.ConnectionResolver, whose contract returns the optional connector.EmailSender seam
 func (r commsResolver) Resolve(ctx context.Context, userID ids.UserID, provider string, connection *ids.UUID) (connector.EmailSender, connector.Auth, []string, error) {
 	sender, auth, granted, err := r.registry.SenderFor(ctx, userID, capture.MailboxNamed(provider, connection))
-	switch {
-	case errors.Is(err, capture.ErrNoConnection):
-		return nil, nil, nil, fmt.Errorf("%w: %w", comms.ErrNoMailbox, err)
-	case errors.Is(err, capture.ErrConnectorCannotSend):
-		return nil, nil, nil, fmt.Errorf("%w: %w", comms.ErrCannotSend, err)
-	case errors.Is(err, capture.ErrConnectorNotConfigured):
-		return nil, nil, nil, fmt.Errorf("%w: %w", comms.ErrProviderNotConfigured, err)
-	case errors.Is(err, capture.ErrSharedReplyRefused):
-		return nil, nil, nil, fmt.Errorf("%w: %w", comms.ErrNotMailboxReader, err)
-	case errors.As(err, new(*capture.SharedReplyUnsupportedError)):
-		return nil, nil, nil, fmt.Errorf("%w: %w", comms.ErrCannotSend, err)
-	case err != nil:
-		// Unchanged, and therefore transient: a vault blip, a database
-		// timeout, or a connector this role did not register are all reasons
-		// the question could not be answered, not answers.
-		return nil, nil, nil, err
+	if err != nil {
+		return nil, nil, nil, sendfault.Translate(err)
 	}
 	return sender, auth, granted, nil
 }
@@ -340,11 +327,13 @@ func newSendWorker(pool *pgxpool.Pool, composed *Extensions, registry *capture.R
 // NewMailDeliveryStore is the delivery store the send worker records receipts
 // through. Comms owns the delivery and activities owns the timeline row.
 // Capture owns the echo that can supply an identity the read-back could not.
-// Consent owns the restriction a sent lift notice releases.
+// Consent owns the restriction a sent lift notice releases, and activities the
+// reply task a sent business reply closes.
 func NewMailDeliveryStore(pool *pgxpool.Pool, admitParties func(context.Context, ids.ActivityID) error) *comms.Store {
 	return comms.NewStore(InstallationDB(pool), time.Now, sentIdentity(InstallationDB(pool)),
 		comms.WithPartyAdmission(admitParties), comms.WithEchoIdentity(capture.EchoIdentityTx),
-		comms.WithSentEffect(consent.NewStore(InstallationDB(pool)).LiftNoticedRestriction))
+		comms.WithSentEffect(consent.NewStore(InstallationDB(pool)).LiftNoticedRestriction),
+		comms.WithSentReplySettlement(activities.NewStore(InstallationDB(pool)).SettleSentBusinessReply))
 }
 
 // newSendDispatcher builds the dispatcher for one pace.

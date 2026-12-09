@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"fmt"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -60,6 +61,9 @@ func (s *Store) storeSecret(ctx context.Context, sender string, pasted *string) 
 	mint := MintsSecret(sender, pasted)
 	if !mint && (pasted == nil || *pasted == "") {
 		return nil, "", nil
+	}
+	if err := auth.RequireRecentSignIn(ctx); err != nil {
+		return nil, "", err
 	}
 	secret := ""
 	if mint {

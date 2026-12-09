@@ -37,12 +37,13 @@ type Sink struct {
 	dueAsker DueAsker
 	// contactArrivals tells a contact's owner about a captured lead whose
 	// address is the contact's. Nil tells nobody, and the lead is still not made.
-	contactArrivals  ContactArrivals
-	ensurer          CounterpartyEnsurer
-	partyAuthority   PartyAuthority
-	channelEnsurer   ChannelCounterpartyEnsurer
-	businessChatWork businessChatSettler
-	transactional    *TransactionalList
+	contactArrivals   ContactArrivals
+	ensurer           CounterpartyEnsurer
+	partyAuthority    PartyAuthority
+	channelEnsurer    ChannelCounterpartyEnsurer
+	businessChatWork  businessChatSettler
+	businessReplyEcho BusinessReplyEcho
+	transactional     *TransactionalList
 	// files is the timeline module's attachment writer. Nil is a role that
 	// keeps no files: messages still land, and their attachments do not.
 	files FileKeeper
@@ -91,8 +92,7 @@ type Sink struct {
 	// moveMeeting moves a captured meeting the calendar rescheduled. Nil never
 	// moves one.
 	moveMeeting MeetingMover
-	// foldMeeting retires one of two live rows holding one meeting. Nil keeps
-	// both.
+	// foldMeeting retires one of two live rows holding one meeting. Nil keeps both.
 	foldMeeting MeetingFolder
 	// replacedSeries folds the meetings a split series replaced. Nil keeps them.
 	replacedSeries SeriesSplitFolder

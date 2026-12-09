@@ -34,7 +34,7 @@ const whatsappRow = "provider = '" + whatsapp.Provider + "' AND account_id IS NO
 
 var whatsappColumns = `id, channel_id, account_id, channel_label, status, created_at, seat_id,
 	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns + chatEchoColumn
 
 // verifyTokenBytes is the size of the random verify token before encoding.
 const verifyTokenBytes = 32
@@ -53,6 +53,7 @@ type WhatsAppConnection struct {
 	ReaderTeam *ids.UUID
 	Visibility *string
 	ChatHealth
+	ChatEcho
 }
 
 // ConnectWhatsAppRequest is what the admin pastes from Meta.
@@ -80,7 +81,7 @@ type whatsappSecrets struct {
 
 func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
 	var c WhatsAppConnection
-	err := r.Scan(append([]any{&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, c.scanTargets()...)...)
+	err := r.Scan(append([]any{&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, append(c.scanTargets(), &c.LastEchoAt)...)...)
 	return c, err
 }
 
@@ -123,7 +124,11 @@ func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppR
 }
 
 func readWhatsApp(ctx context.Context, tx pgx.Tx, id ids.UUID) (WhatsAppConnection, error) {
-	return scanWhatsAppConnection(tx.QueryRow(ctx, `SELECT `+whatsappColumns+` FROM channel_connection WHERE id = $1`, id))
+	c, err := scanWhatsAppConnection(tx.QueryRow(ctx, `SELECT `+whatsappColumns+` FROM channel_connection WHERE id = $1`, id))
+	if err != nil {
+		return c, err
+	}
+	return c, hideUnseenFailedMedia(ctx, tx, &c.ChatHealth)
 }
 
 func newVerifyToken() (string, error) {

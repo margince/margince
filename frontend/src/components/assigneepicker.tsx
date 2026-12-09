@@ -89,6 +89,23 @@ export function useRecordOwnerOptions(enabled = true): UserOptions {
 }
 
 /**
+ * The record owners among the colleagues the server named, for a plan that may
+ * only hand work to them. The roster names a member's teams only to a member
+ * administrator, so the plan's own read says who they are.
+ */
+export function useNamedOwnerOptions(
+  named: readonly string[],
+  enabled = true,
+): UserOptions {
+  const { locale } = useLocale();
+  return ownerOptions(
+    useRoster("user", enabled),
+    (entry) => mayOwnRecords(entry) && named.includes(entry.id),
+    locale,
+  );
+}
+
+/**
  * The colleagues an automation may run as. Each is a seat that may own records
  * and lies inside the reader's own write scope, as the server answers it.
  */
