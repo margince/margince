@@ -45082,7 +45082,6 @@ components:
         automation: { $ref: '#/components/schemas/Automation' }
         reader_ids:
           type: array
-          maxItems: 10000
           description: The live members of the account's reader team who can hold work, the only colleagues a plan can name.
           items: { type: string, format: uuid }
     WebsiteInquiryHandlingRequest:
@@ -51630,6 +51629,24 @@ components:
             `--public-base-url` when that is unset. Absent while neither is set. It is
             returned with no account connected, because Zalo shows an Official Account's secret key only
             after this URL is saved in the Zalo app.
+        webhookReachedAt:
+          type: [string, 'null']
+          format: date-time
+          readOnly: true
+          description: >-
+            When an unsigned empty request or Zalo's unsigned registration sample, the checks a URL
+            gets when it is saved, last reached Margince's Zalo webhook route. The route does not check
+            which host the request was sent to, and anyone can send an empty request, so this says a
+            request reached the route, not that `webhookUrl` is reachable or who called it. The route
+            serves every Official Account, so this is one moment for the installation. Kept for 24 hours.
+            Absent when none is on record for that time, which also happens when one arrived while the
+            moment could not be kept or read, so absence does not prove that no check came.
+        webhookReachedUnread:
+          type: boolean
+          readOnly: true
+          description: >-
+            True when the moment could not be read for this answer, so an absent `webhookReachedAt`
+            says nothing about whether a check came. Absent when it was read.
     CreateZaloOAConnectionRequest:
       type: object
       required: [oaId, appId, displayName, appSecret, oaSecretKey, accessToken, refreshToken, readerTeamId]
@@ -51759,6 +51776,7 @@ components:
         refusedDeliveries: { type: integer, minimum: 0, readOnly: true, description: 'Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded.' }
         refusedSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First recorded refusal counted in `refusedDeliveries`. }
         lastRefusedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent recorded refusal naming this number. }
+        webhookVerifiedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When a verification request with this number''s verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.' }
         id: { type: string, format: uuid }
         wabaId: { type: string, description: The WhatsApp Business Account id. }
         phoneNumberId: { type: string, description: 'Meta''s id of the phone number, the key a webhook item is matched to its connection by.' }

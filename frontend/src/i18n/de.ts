@@ -14214,9 +14214,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "Die Nummer bleibt in der App auf dem Telefon in Gebrauch. Margince registriert sie nicht erneut.",
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
-  "connectors.whatsapp.signupPickTitle": "WhatsApp-Nummer wählen",
   "connectors.whatsapp.signupPickHelp":
     "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wähle eine und das Team, das ihre Nachrichten liest.",
+  "connectors.whatsapp.signupExpired":
+    "Die Anmeldung bei Meta für diese Nummern ist abgelaufen. Verbinde dich erneut mit Meta, um eine Nummer zu wählen.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
   "connectors.whatsapp.signupDenied":
@@ -14571,6 +14572,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.connectFirst": "Verbinde zuerst eine Nummer",
   "addChannel.whatsapp.send":
     "Sende von einem anderen Handy eine WhatsApp-Nachricht an {number}.",
+  "addChannel.whatsapp.verified":
+    "Eine Prüfung mit dem Verify token dieser Nummer hat Margince am {time} erreicht",
+  "addChannel.whatsapp.verifiedHelp":
+    "Margince hat die Prüfung beantwortet. Meta sendet eine, wenn die Callback-URL gespeichert wird, und Nachrichten erst, wenn das Feld messages abonniert ist.",
+  "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
+  "addChannel.whatsapp.signupDone": "{number} ist mit Meta verbunden",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta hat die Callback-URL beim Abonnieren der Nummer bestätigt, daher ist kein Webhook einzufügen.",
   "addChannel.zalo.choice":
     "Kunden schreiben an dein Zalo OA. Ein Team deiner Wahl liest die Nachrichten und antwortet in OA Admin.",
   "addChannel.zalo.guideLink": "Einrichtungsanleitung von Zalo",
@@ -14603,6 +14614,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Tokens öffnen dieses Zalo OA, also prüfe, ob es das ist, das du verbindest.",
   "addChannel.zalo.connectFirst": "Gib zuerst die Werte ein",
   "addChannel.zalo.send": "Schreibe von einem privaten Zalo-Konto an {name}.",
+  "addChannel.zalo.reached":
+    "Eine Prüfung hat die Webhook-URL am {time} erreicht",
+  "addChannel.zalo.reachedHelp":
+    "Margince hat eine Prüfung der URL beantwortet. Zalo sendet eine, wenn die URL gespeichert wird.",
+  "addChannel.zalo.waitReach": "Warten auf eine Prüfung der Webhook-URL",
+  "addChannel.zalo.waitReachHelp":
+    "Speichere die URL in Zalo. Zalo prüft sie, und Margince antwortet.",
 
   "connectors.bot.dispactTitle": "Dispact-Bot",
   "connectors.bot.dispactEmptyNote":
@@ -25047,7 +25065,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.alias.help":
     "Optional. Eine Kurzadresse wie /book/alex lässt sich leicht teilen und leicht erraten. Wer sie errät, sieht deine Buchungsseite und deine freien Zeiten. Deine lange Adresse funktioniert weiter.",
   "scheduling.alias.preview": "Dein Link endet dann auf {path}",
-  "scheduling.alias.save": "Adresse speichern",
+  "scheduling.alias.confirmChange": "Kurzadresse ändern",
   "scheduling.alias.clear": "Kurzadresse entfernen",
   "scheduling.alias.changeTitle": "Kurzadresse ändern?",
   "scheduling.alias.clearTitle": "Kurzadresse entfernen?",

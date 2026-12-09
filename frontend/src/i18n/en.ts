@@ -14102,9 +14102,10 @@ export const en = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "The number stays in use in the app on the phone. Margince does not register it again.",
   "connectors.whatsapp.signupContinue": "Continue to Meta",
-  "connectors.whatsapp.signupPickTitle": "Pick the WhatsApp number",
   "connectors.whatsapp.signupPickHelp":
     "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
+  "connectors.whatsapp.signupExpired":
+    "Meta’s login for these numbers has run out. Connect with Meta again to pick a number.",
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
   "connectors.whatsapp.signupDenied":
@@ -14449,6 +14450,16 @@ export const en = {
   "addChannel.whatsapp.connectFirst": "Connect a number first",
   "addChannel.whatsapp.send":
     "From another phone, send a WhatsApp message to {number}.",
+  "addChannel.whatsapp.verified":
+    "A check with this number’s verify token reached Margince on {time}",
+  "addChannel.whatsapp.verifiedHelp":
+    "Margince answered the check. Meta sends one when the Callback URL is saved, and sends messages only once the messages field is subscribed.",
+  "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
+  "addChannel.whatsapp.signupDone": "{number} is connected with Meta",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta verified the Callback URL when it subscribed the number, so there is no webhook to paste.",
   "addChannel.zalo.choice":
     "Customers write to your Zalo Official Account. A team you choose reads the messages and replies in OA Admin.",
   "addChannel.zalo.guideLink": "Zalo’s setup guide",
@@ -14481,6 +14492,12 @@ export const en = {
     "The tokens open this account, so check that it is the one you are connecting.",
   "addChannel.zalo.connectFirst": "Enter the values first",
   "addChannel.zalo.send": "From a personal Zalo account, write to {name}.",
+  "addChannel.zalo.reached": "A check reached the webhook URL on {time}",
+  "addChannel.zalo.reachedHelp":
+    "Margince answered a check of the URL. Zalo sends one when the URL is saved.",
+  "addChannel.zalo.waitReach": "Waiting for a check of the webhook URL",
+  "addChannel.zalo.waitReachHelp":
+    "Save the URL in Zalo. Zalo checks it, and Margince answers.",
 
   // The Dispact bot: the self-hosted team chat a deal or project links a
   // private channel in. Words it shares with the Telegram bot stay on those keys.
@@ -24639,7 +24656,7 @@ export const en = {
   "scheduling.alias.help":
     "Optional. A short address such as /book/alex is easy to share and easy to guess. Anyone who guesses it sees your booking page and your free times. Your long address keeps working.",
   "scheduling.alias.preview": "Your link will end in {path}",
-  "scheduling.alias.save": "Save address",
+  "scheduling.alias.confirmChange": "Change short address",
   "scheduling.alias.clear": "Remove short address",
   "scheduling.alias.changeTitle": "Change your short address?",
   "scheduling.alias.clearTitle": "Remove your short address?",

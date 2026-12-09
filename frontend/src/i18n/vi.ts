@@ -13827,9 +13827,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "Số vẫn được dùng trong ứng dụng trên điện thoại. Margince không đăng ký lại số.",
   "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
-  "connectors.whatsapp.signupPickTitle": "Chọn số WhatsApp",
   "connectors.whatsapp.signupPickHelp":
     "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
+  "connectors.whatsapp.signupExpired":
+    "Phiên đăng nhập Meta cho các số này đã hết hạn. Hãy kết nối lại với Meta để chọn một số.",
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
   "connectors.whatsapp.signupDenied":
@@ -14176,6 +14177,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.connectFirst": "Kết nối một số trước",
   "addChannel.whatsapp.send":
     "Từ một điện thoại khác, gửi tin nhắn WhatsApp đến {number}.",
+  "addChannel.whatsapp.verified":
+    "Một lượt kiểm tra với mã xác minh của số này đã đến Margince lúc {time}",
+  "addChannel.whatsapp.verifiedHelp":
+    "Margince đã trả lời lượt kiểm tra. Meta gửi một lượt khi lưu Callback URL, và chỉ gửi tin nhắn khi trường messages đã được đăng ký.",
+  "addChannel.whatsapp.waitVerify": "Đang chờ lượt kiểm tra Callback URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "Không có lượt kiểm tra gần đây nào để hiển thị. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",
+  "addChannel.whatsapp.signupDone": "Đã kết nối {number} với Meta",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta đã xác minh Callback URL khi đăng ký số này nên không cần dán webhook.",
   "addChannel.zalo.choice":
     "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong OA Admin.",
   "addChannel.zalo.guideLink": "Hướng dẫn thiết lập của Zalo",
@@ -14208,6 +14219,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cặp mã mở tài khoản này, nên hãy kiểm tra đây đúng là tài khoản bạn đang kết nối.",
   "addChannel.zalo.connectFirst": "Nhập giá trị trước",
   "addChannel.zalo.send": "Từ một tài khoản Zalo cá nhân, nhắn đến {name}.",
+  "addChannel.zalo.reached":
+    "Một lượt kiểm tra đã gọi đến URL webhook lúc {time}",
+  "addChannel.zalo.reachedHelp":
+    "Margince đã trả lời một lượt kiểm tra URL. Zalo gửi lượt này khi URL được lưu.",
+  "addChannel.zalo.waitReach": "Đang chờ lượt kiểm tra URL webhook",
+  "addChannel.zalo.waitReachHelp":
+    "Lưu URL trong Zalo. Zalo kiểm tra URL và Margince trả lời.",
 
   "connectors.bot.dispactTitle": "Bot Dispact",
   "connectors.bot.dispactEmptyNote":
@@ -24364,7 +24382,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.alias.help":
     "Không bắt buộc. Địa chỉ ngắn như /book/alex dễ chia sẻ và cũng dễ đoán. Ai đoán được sẽ thấy trang đặt lịch và các giờ trống của bạn. Địa chỉ dài của bạn vẫn hoạt động.",
   "scheduling.alias.preview": "Liên kết của bạn sẽ kết thúc bằng {path}",
-  "scheduling.alias.save": "Lưu địa chỉ",
+  "scheduling.alias.confirmChange": "Đổi địa chỉ ngắn",
   "scheduling.alias.clear": "Gỡ địa chỉ ngắn",
   "scheduling.alias.changeTitle": "Đổi địa chỉ ngắn?",
   "scheduling.alias.clearTitle": "Gỡ địa chỉ ngắn?",

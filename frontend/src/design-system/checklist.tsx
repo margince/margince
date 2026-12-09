@@ -94,11 +94,14 @@ export function ChecklistStep({
   caption,
   action,
   waitingLabel,
+  live,
   children,
 }: Readonly<
   {
     title: string;
     caption?: ReactNode;
+    /** Announces the step's change, for one the product ticks by itself. */
+    live?: boolean;
     /** A body under the title for a step that needs more than a line. */
     children?: ReactNode;
   } & StepState
@@ -112,6 +115,7 @@ export function ChecklistStep({
     <li
       className={`checklist-step checklist-step-${state}`}
       aria-current={state === "current" ? "step" : undefined}
+      aria-live={live ? "polite" : undefined}
     >
       <span className="checklist-mark" aria-hidden="true">
         {state === "done" && <Check size={14} strokeWidth={2.5} />}

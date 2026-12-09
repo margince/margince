@@ -23,13 +23,12 @@ func WithChannelSurface() Option {
 	return func(s *Server, pool *pgxpool.Pool) {
 		db := InstallationDB(pool)
 		s.channelHandlers = capture.NewChannelHandlers(channelstore.New(db, nil, s.log, installedRbacObjects())).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL)).
-			WithConversationHandling(NewChatConversationSettings(db))
+			WithConversationHandling(NewChatConversationSettings(db)).WithSetupChecks(s.setupMarks.Checks(s.log))
 	}
 }
 
-// WithTelegramPollNow queues a Telegram bot's poll as it connects or takes a
-// new token, so its setup does not wait for the sweep. It must follow
-// WithChannelSurface.
+// WithTelegramPollNow queues a Telegram bot's poll as it connects or takes a new
+// token, so its setup does not wait for the sweep. It follows WithChannelSurface.
 func WithTelegramPollNow(inserter *jobs.Runner) Option {
 	return func(s *Server, _ *pgxpool.Pool) {
 		s.channelHandlers = s.WithPollNow(telegramPollNow(inserter))
@@ -47,6 +46,11 @@ func chatEventRetry(inserter *jobs.Runner) capture.ChatRetry {
 	return func(ctx context.Context, tx pgx.Tx, connection ids.UUID, retained func(ids.UUID, string) (bool, error)) (int, error) {
 		return inserter.RetryCaptureJobsTx(ctx, tx, connection, []string{(WhatsAppIngestArgs{}).Kind(), (ZaloOAIngestArgs{}).Kind(), (TelegramIngestArgs{}).Kind()}, retained)
 	}
+}
+
+// WithSetupMarks keeps when the webhook routes' setup checks arrived. Options that read them may come before it.
+func WithSetupMarks(marks capture.SetupMarks) Option {
+	return func(s *Server, _ *pgxpool.Pool) { s.setupMarks.Use(marks) }
 }
 
 // newChatRouting hands out business chat conversations. The workflow engine,

@@ -59,8 +59,10 @@ type planEnv struct {
 func newPlanEnv(t *testing.T) *planEnv {
 	t.Helper()
 	r := newReplyWorkEnv(t)
-	// The engine checks the plan's owner's stored role each time it fires.
+	// The engine checks stored roles each time a plan fires: the owner's
+	// grants, and whether the reader team may read the conversation.
 	r.e.GrantRole(t, r.e.AdminUser, "admin")
+	r.e.GrantRoleToEach(t, "rep", r.e.Rep1, r.e.Rep2, r.e.Rep3)
 	return &planEnv{
 		replyWorkEnv: r,
 		link:         replyWorkConnection(t, r, zalo.Provider),
@@ -208,6 +210,23 @@ func (p *planEnv) expectHeldBy(t *testing.T, c conversation, holder ids.UUID, po
 	due, err := automation.ChatConversationDueAt(policy, c.receivedAt)
 	if err != nil || c.due == nil || !c.due.Equal(due) {
 		t.Fatalf("reply task due %v, want %v (%v)", c.due, due, err)
+	}
+}
+
+func TestAPlanSavedByAnAdminOutsideTheReaderTeamHandsOutThroughTheAudienceGate(t *testing.T) {
+	t.Parallel()
+	p := newPlanEnv(t)
+	if n := p.e.WsCount(t, `SELECT count(*) FROM team_membership WHERE team_id = $1 AND user_id = $2`, p.e.Team1, p.e.AdminUser); n != 0 {
+		t.Fatal("the admin who saves the plan reads the held account, so this proves nothing")
+	}
+	policy := p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1)
+	if err := p.save(t, policy); err != nil {
+		t.Fatalf("save the plan: %v", err)
+	}
+	p.write(t, "940001")
+	p.expectHeldBy(t, p.conversation(t, "940001"), p.e.Rep1, policy)
+	if n := p.e.WsCount(t, `SELECT count(*) FROM workflow_run WHERE handler = $1 AND status = 'applied'`, automation.ChatConversationRecipe); n != 1 {
+		t.Fatalf("%d applied runs of the plan, want the one hand-out", n)
 	}
 }
 
