@@ -8,6 +8,7 @@ import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
+import { createPortalSlot, SlotFill } from "../../design-system/portalslot";
 import { ChartTray, type TrayItem } from "./analytics.charttray";
 import type { AnalyticsScope } from "./analytics.context";
 import { ReportingEvidenceDrawer } from "./analytics.drawers";
@@ -52,6 +53,9 @@ function useForecastGraphs(scope: AnalyticsScope) {
   return { showCharts, selection, query };
 }
 
+/** Where the forecast's share controls stand: the tab's dial row. */
+export const ForecastShareSlot = createPortalSlot();
+
 export function ReportingForecastGraphs({
   scope,
   period = "quarter",
@@ -78,8 +82,11 @@ export function ReportingForecastGraphs({
   return (
     <div className="reporting-results">
       {/* The snapshot and the verbs that share it, as one row: the choice only
-          means something to the share beside it. */}
-      <div className="reporting-toolbar reporting-share-bar">
+          means something to the share beside it. The tab's dial row holds it. */}
+      <SlotFill
+        slot={ForecastShareSlot}
+        className="reporting-toolbar reporting-share-bar"
+      >
         {quarter && evaluated?.charts.some((chart) => chart.snapshot_id) && (
           <SnapshotPicker
             evaluation={evaluated}
@@ -97,7 +104,7 @@ export function ReportingForecastGraphs({
           }
           shareRefusal={quarter ? undefined : t("analytics.share.quarterOnly")}
         />
-      </div>
+      </SlotFill>
       {showCharts && !quarter && (
         <p className="t-caption">{t("forecast.quarterCards")}</p>
       )}

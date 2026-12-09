@@ -212,9 +212,9 @@
 .analytics-outlook-prose > p + p {
   margin-block-start: var(--paragraphSpacing);
 }
-/* The rest opens under the prose, as the panel's last line. */
+/* The rest opens under the prose, as the column's next line. */
 .analytics-outlook-more {
-  margin-block-start: var(--space-4);
+  margin-block-start: var(--space-2);
 }
 .analytics-outlook-more > .disclosure {
   /* ds:ignore the panel body's own padding ends the panel under its last line */
@@ -229,15 +229,39 @@
 .analytics-hero-short {
   color: var(--warningText);
 }
+/* The outlook beside the lead: a quiet column parted by a hairline, no frame,
+   so it stays about as tall as the figure it explains. */
+.analytics-outlook {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-6);
+  border-inline-start: 1px solid var(--groundEdge);
+}
+.analytics-outlook-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--aiText);
+}
+.analytics-outlook-title > svg {
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+}
 /* The outlook's first sentence is its verdict, set a step above the prose. */
 .analytics-outlook-lead {
-  font: var(--fontHeadingSmall);
-  font-weight: var(--fontWeightMedium);
+  font: var(--fontBodyLarge);
   color: var(--textPrimary);
   text-wrap: pretty;
 }
-.analytics-outlook .panel-foot {
-  justify-content: space-between;
+.analytics-outlook-prose > p:not(.analytics-outlook-lead) {
+  color: var(--textSecondary);
+}
+.analytics-outlook-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
 }
 /* As a chip the scope fits its name rather than holding a column's width. */
 .filter-bar[data-labels="inside"] .analytics-scope-control {
@@ -252,6 +276,21 @@
 }
 .analytics-hero-plot-title {
   margin: 0 0 var(--space-2);
+}
+/* The chart inside the tray's panel is a section of it, not a second card. */
+.analytics-tray-surface .panel {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* The pressed tab already names the chart; its title stays for screen readers. */
+.analytics-tray-tabbed :is(.panel-title, .analytics-hero-plot-title) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .analytics-tray-surface .trajectory-chart {
   padding: 0;
@@ -433,6 +472,13 @@
   .analytics-review-work {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Under the lead, the outlook is parted by a rule above instead. */
+  .analytics-outlook {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--groundEdge);
+  }
 }
 .analytics-lead-aside {
   display: flex;
@@ -446,4 +492,14 @@
   gap: var(--space-1) var(--space-4);
   margin: 0;
   color: var(--textSecondary);
+}
+
+/* The input check's name, a step above its sentence. */
+.analytics-check-title {
+  font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
+}
+/* The share controls the Forecast charts fill into the dial row. */
+.analytics-share-slot {
+  display: contents;
 }

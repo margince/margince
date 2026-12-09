@@ -97,7 +97,9 @@ export function ReportingCharts({
             board === "sheet" ? "reporting-results-part" : "reporting-results"
           }
         >
-          {!placesAssessment && <WrittenSummary evaluation={evaluation} />}
+          {!placesAssessment && (
+            <WrittenSummary evaluation={evaluation} readOut />
+          )}
           {board && !evaluation.selection.layout ? (
             <BoardResults
               inSheet={board === "sheet"}

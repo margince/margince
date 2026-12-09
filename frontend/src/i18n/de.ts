@@ -10332,6 +10332,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Prüfung läuft. Die Befunde erscheinen hier, sobald die Prüfung abgeschlossen ist.",
   "review.recheck.label": "Erneut prüfen",
   "review.recheck.starting": "Prüfung wird gestartet…",
+  "review.firstCheck.gaps": "Was die Prüfung nicht lesen konnte",
   "review.firstCheck.cannotLook":
     "Es lässt sich nicht sagen, was eine Prüfung jetzt finden würde, da sie nicht alle nötigen Quellen lesen kann. Das Starten ist trotzdem möglich. Der Lauf meldet dann dieselbe Lücke.",
   "review.check.failed": "Die Prüfung konnte nicht gestartet werden",

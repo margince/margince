@@ -10038,6 +10038,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đang kiểm tra. Phát hiện sẽ hiện ở đây khi kiểm tra xong.",
   "review.recheck.label": "Kiểm tra lại",
   "review.recheck.starting": "Đang bắt đầu kiểm tra…",
+  "review.firstCheck.gaps": "Những gì lần kiểm tra không đọc được",
   "review.firstCheck.cannotLook":
     "Lần kiểm tra lúc này không thể đọc mọi nguồn cần thiết, nên chưa thể biết sẽ tìm thấy gì. Vẫn có thể bắt đầu; lần chạy sẽ báo cùng khoảng trống đó.",
   "review.check.failed": "Không thể bắt đầu kiểm tra",

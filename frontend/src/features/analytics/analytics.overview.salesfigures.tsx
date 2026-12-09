@@ -76,16 +76,16 @@ export function SalesFigures({
               }
               facts={<HeroFacts evaluation={evaluation} charts={chartsRead} />}
               onEvidence={onEvidence}
-              figures={
-                <SalesLeadFigures
-                  evaluation={evaluation}
-                  forecastHref={forecastHref}
-                  onEvidence={onEvidence}
-                />
-              }
             />
             {summary}
           </div>
+          {/* The qualifying figures span the page, so the lead and the outlook
+              beside it stay level. */}
+          <SalesLeadFigures
+            evaluation={evaluation}
+            forecastHref={forecastHref}
+            onEvidence={onEvidence}
+          />
           {!(chartsRead && drawnChart(chartsRead, "stage_distribution")) && (
             <OpenPipelineLine evaluation={evaluation} onEvidence={onEvidence} />
           )}

@@ -10251,6 +10251,7 @@ export const en = {
     "The check is running. Findings appear here when it lands.",
   "review.recheck.label": "Check again",
   "review.recheck.starting": "Starting the check…",
+  "review.firstCheck.gaps": "What the check could not read",
   "review.firstCheck.cannotLook":
     "A check right now could not read every source it needs, so it cannot say what it would find. Starting is still allowed; the run will report the same gap.",
   "review.check.failed": "The check could not be started",

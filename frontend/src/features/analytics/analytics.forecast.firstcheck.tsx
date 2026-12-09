@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Button } from "../../design-system/atoms";
+import { Button, Disclosure } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
@@ -123,12 +123,28 @@ function FirstCheckOffer({ preview }: Readonly<{ preview: Preview }>) {
 
   return (
     <PanelBody>
-      <Callout
-        tone="discovery"
-        kind="standing"
-        title={t("review.firstCheck.title")}
-        actions={
-          running ? null : (
+      {/* Plain words and one button: a tinted box here was a second lead
+          beside the tab's own figure. */}
+      <p className="analytics-check-title">{t("review.firstCheck.title")}</p>
+      {running ? (
+        <p>{t("review.check.running")}</p>
+      ) : (
+        <>
+          <p>{t("review.firstCheck.body")}</p>
+          {couldNotLook ? (
+            <Disclosure summary={t("review.firstCheck.gaps")}>
+              <p>{t("review.firstCheck.cannotLook")}</p>
+              <CoverageLine sources={preview.sources} />
+            </Disclosure>
+          ) : (
+            <p>
+              {t("review.firstCheck.scope", {
+                deals: formatAnalyticsNumber(preview.eligible_deals, locale),
+                findings: formatAnalyticsNumber(total, locale),
+              })}
+            </p>
+          )}
+          <div className="actions">
             <Button
               variant="primary"
               pending={start.isPending}
@@ -137,30 +153,9 @@ function FirstCheckOffer({ preview }: Readonly<{ preview: Preview }>) {
             >
               {t("review.firstCheck.start")}
             </Button>
-          )
-        }
-      >
-        {running ? (
-          <p>{t("review.check.running")}</p>
-        ) : (
-          <>
-            <p>{t("review.firstCheck.body")}</p>
-            {couldNotLook ? (
-              <>
-                <p>{t("review.firstCheck.cannotLook")}</p>
-                <CoverageLine sources={preview.sources} />
-              </>
-            ) : (
-              <p>
-                {t("review.firstCheck.scope", {
-                  deals: formatAnalyticsNumber(preview.eligible_deals, locale),
-                  findings: formatAnalyticsNumber(total, locale),
-                })}
-              </p>
-            )}
-          </>
-        )}
-      </Callout>
+          </div>
+        </>
+      )}
       <StartError error={start.error} />
     </PanelBody>
   );

@@ -33,18 +33,22 @@ export function TargetComparison({
     (metric) => metric.id === "forecast_landing",
   )?.target_comparison;
   if (!comparison) return null;
+  // A comparison that cannot be drawn is one line under the figures, as on
+  // Overview, not a panel of its own.
+  if (
+    comparison.status !== "compared" &&
+    comparison.status !== "target_reached"
+  )
+    return (
+      <ComparisonState comparison={comparison} onApply={onApply} compact />
+    );
   return (
     <Panel title={t("reporting.compare.title")}>
       <PanelBody>
-        {comparison.status === "compared" ||
-        comparison.status === "target_reached" ? (
-          <ComparedFigures
-            comparison={comparison}
-            currency={evaluation.context.currency}
-          />
-        ) : (
-          <ComparisonState comparison={comparison} onApply={onApply} />
-        )}
+        <ComparedFigures
+          comparison={comparison}
+          currency={evaluation.context.currency}
+        />
       </PanelBody>
     </Panel>
   );

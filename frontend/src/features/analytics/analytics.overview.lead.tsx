@@ -16,14 +16,13 @@ import { useMetricNames } from "./reporting.queries";
 
 /**
  * The review's lead: Sales won at display size and its share of the goal. One
- * bar sets won inside Won + Likely against the goal, and the figures that
- * qualify it follow. Every amount and share is the server's.
+ * bar sets won inside Won + Likely against the goal. Every amount and share is
+ * the server's.
  */
 export function SalesLead({
   evaluation,
   aside,
   facts,
-  figures,
   onEvidence,
 }: Readonly<{
   evaluation: ReportingEvaluation;
@@ -31,8 +30,6 @@ export function SalesLead({
   aside: ReactNode;
   // What Sales won rests on, beside the goal line (`HeroFacts`).
   facts: ReactNode;
-  // The figures that qualify Sales won, as a plate.
-  figures: ReactNode;
   onEvidence: (reference: ReportingEvidenceRef) => void;
 }>) {
   const t = useT();
@@ -64,7 +61,6 @@ export function SalesLead({
         )}
       </div>
       {won && !hidden && <LeadCoverage coverage={won.coverage} />}
-      {figures}
     </section>
   );
 }

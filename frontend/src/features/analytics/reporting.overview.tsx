@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
-import { Button, EmptyState } from "../../design-system/atoms";
+import { Button, EmptyState, OverflowMenu } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { FilterBar } from "../../design-system/filterbar";
 import { QueryGate } from "../../design-system/querystates";
@@ -199,15 +199,21 @@ function OverviewBody({
         labels="inside"
         actions={
           <>
-            {query.data && <ReportingExportButton evaluation={query.data} />}
-            {canSave && (
-              <Button
-                variant="ghost"
-                onClick={() => setCustomizing(true)}
-                disabled={!query.isSuccess}
-              >
-                {t("reporting.customize")}
-              </Button>
+            {/* One filled verb; export and customize wait one click away. */}
+            {(query.data || canSave) && (
+              <OverflowMenu label={t("list.headActions")}>
+                {query.data && (
+                  <ReportingExportButton evaluation={query.data} />
+                )}
+                {canSave && (
+                  <Button
+                    onClick={() => setCustomizing(true)}
+                    disabled={!query.isSuccess}
+                  >
+                    {t("reporting.customize")}
+                  </Button>
+                )}
+              </OverflowMenu>
             )}
             {canSave && (
               <Button
