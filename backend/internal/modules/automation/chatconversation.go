@@ -44,6 +44,9 @@ type ChatConversations interface {
 	// A zero holder says nobody could take it, and Reason says why. Without
 	// mayOwnCustomer an unowned customer stays unowned.
 	HandOut(ctx context.Context, task ids.UUID, policy crmcontracts.ChatConversationPolicy, mayOwnCustomer bool) (ChatHandOut, error)
+	// Readers are the live colleagues of the account's reader team who can
+	// hold work. The plan reads as them.
+	Readers(ctx context.Context, account ids.UUID) ([]ids.UUID, error)
 	// Validate refuses a plan for an account the caller may not manage, or one
 	// that names a colleague outside the account's reader team.
 	Validate(ctx context.Context, policy crmcontracts.ChatConversationPolicy) error

@@ -41,6 +41,11 @@ func (r ChatRouting) ReplyAccount(ctx context.Context, task ids.UUID) (ids.UUID,
 	return r.replies.BusinessReplyAccount(ctx, task)
 }
 
+// Readers is capture.ChannelStore.ChatAccountReaders.
+func (r ChatRouting) Readers(ctx context.Context, account ids.UUID) ([]ids.UUID, error) {
+	return r.channels.ChatAccountReaders(ctx, account)
+}
+
 // Validate refuses a plan that names a colleague outside the account's reader
 // team, whether the account is held or shared.
 func (r ChatRouting) Validate(ctx context.Context, policy crmcontracts.ChatConversationPolicy) error {

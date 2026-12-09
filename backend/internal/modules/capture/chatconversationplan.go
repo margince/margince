@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -40,6 +42,32 @@ func (s *ChannelStore) BusinessChatReaders(ctx context.Context, account ids.UUID
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
 		return nil, err
 	}
+	return s.readersOfChatAccount(ctx, account, candidates)
+}
+
+// ChatAccountReaders lists the colleagues BusinessChatReaders names for an
+// account, for the automation engine that acts as the account's reader team.
+// An account that is no longer a connected company account has none.
+func (s *ChannelStore) ChatAccountReaders(ctx context.Context, account ids.UUID) ([]ids.UUID, error) {
+	if err := auth.Require(ctx, "channel_connection", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	readers, err := s.readersOfChatAccount(ctx, account, nil)
+	if errors.Is(err, apperrors.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	every := make([]ids.UUID, 0, len(readers))
+	for id := range readers {
+		every = append(every, id)
+	}
+	slices.SortFunc(every, func(a, b ids.UUID) int { return strings.Compare(a.String(), b.String()) })
+	return every, nil
+}
+
+func (s *ChannelStore) readersOfChatAccount(ctx context.Context, account ids.UUID, candidates []ids.UUID) (map[ids.UUID]bool, error) {
 	readers := map[ids.UUID]bool{}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var seat ids.UUID
