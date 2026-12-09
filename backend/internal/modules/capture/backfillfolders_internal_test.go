@@ -83,3 +83,17 @@ func TestWithPickedBackfillFoldersNeedsNoProviderCallForNoPick(t *testing.T) {
 		t.Errorf("empty pick = %v, want the context untouched", err)
 	}
 }
+
+// Without a resolvable authority the member may not capture, so no folder is
+// listed and no provider is asked; the pick itself is refused with that error.
+func TestBackfillFoldersAndAPickStopWhereTheMemberMayNotCapture(t *testing.T) {
+	t.Parallel()
+	r := &Registry{}
+	ctx := context.Background()
+	if got, err := r.BackfillFolders(ctx, Mailbox{}, ids.UserID{}); err == nil || got != nil {
+		t.Errorf("BackfillFolders = %v, %v; want the refusal", got, err)
+	}
+	if _, err := r.WithPickedBackfillFolders(ctx, Mailbox{}, ids.UserID{}, []string{"a"}); err == nil {
+		t.Error("a pick for a member who may not capture must fail")
+	}
+}
