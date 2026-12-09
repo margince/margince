@@ -43,7 +43,7 @@ func TestConfirmingTheSameDispactChannelPreservesSettingsAndHoldsPosts(t *testin
 		t.Fatal(err)
 	}
 	e.enableOutbound(t)
-	before, err := e.store.SetSyncOptions(ctx, RecordDeal, e.deal, SyncOptions{MessageDetail: new(MessageDetailFull)})
+	before, err := e.store.GetState(ctx, RecordDeal, e.deal)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestConfirmingTheSameDispactChannelPreservesSettingsAndHoldsPosts(t *testin
 	if link.ID != before.Link.ID || link.ChannelSlug != room.Slug || !link.NativeIdentity || link.Status != StatusActive {
 		t.Fatalf("confirmation did not update the identity in place: %+v", link)
 	}
-	if link.PostDisabled || !link.NeedsPostingReview() || link.Verbosity != VerbosityEverything || link.MessageDetail != MessageDetailFull {
+	if link.PostDisabled || !link.NeedsPostingReview() || link.Verbosity != VerbosityEverything {
 		t.Fatalf("confirmation changed preferences or released posting: %+v", link)
 	}
 }

@@ -193,12 +193,12 @@ func TestTheRunnersFloorIsTheLocalAdaptersDeclaredWindow(t *testing.T) {
 	// The restatement above is only true while the expression keeps its shape.
 	// A gate that recomputed a formula the source had since changed would agree
 	// with itself and describe nothing.
-	source, err := gatekit.ReadFile(ollamaSource)
+	source, err := gatekit.ReadText(ollamaSource)
 	if err != nil {
 		t.Fatalf("read %s: %v", ollamaSource, err)
 	}
 	const derivation = "const ollamaPromptWindow = ollamaMaxContext - ollamaContextBucket - ollamaMaxOutputTokens"
-	if !strings.Contains(string(source), derivation) {
+	if !strings.Contains(source, derivation) {
 		t.Errorf("ollamaPromptWindow is no longer spelled %q, so the arithmetic this gate "+
 			"restates may no longer be the adapter's. Update both together.", derivation)
 	}

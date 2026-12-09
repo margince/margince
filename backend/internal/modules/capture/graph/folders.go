@@ -47,40 +47,59 @@ type FolderNode struct {
 
 // ListFolders returns the mailbox's folders, nested ones included (see walkFolders).
 func (a *httpAPI) ListFolders(ctx context.Context, accessToken string) ([]connector.NamedContainer, bool, error) {
-	nodes, partial, err := a.walkFolders(ctx, accessToken)
+	nodes, partial, err := a.walkFolders(ctx, accessToken, a.root()+"/mailFolders?"+folderQuery.Encode())
 	if err != nil {
 		return nil, false, err
 	}
-	out := make([]connector.NamedContainer, len(nodes))
-	for i, n := range nodes {
-		out[i] = connector.NamedContainer{ID: n.ID, Name: n.Path}
+	return namedContainers(nodes), partial, nil
+}
+
+// ListChildFolders returns the folders below parentID, named by their path
+// under it. It walks from that folder's own id, so a look-alike name elsewhere
+// in the mailbox is never taken for one of its children.
+func (a *httpAPI) ListChildFolders(ctx context.Context, accessToken, parentID string) ([]connector.NamedContainer, bool, error) {
+	nodes, partial, err := a.walkFolders(ctx, accessToken, a.childFoldersURL(parentID))
+	if err != nil {
+		return nil, false, err
 	}
-	return out, partial, nil
+	return namedContainers(nodes), partial, nil
 }
 
 // ListHistoryFolders returns the folder tree with each folder's parent and
 // size, which the history picker filters and shows. A walk cut short by its
 // budget is a shorter offer, not a wrong one, so the flag is not passed on.
 func (a *httpAPI) ListHistoryFolders(ctx context.Context, accessToken string) ([]FolderNode, error) {
-	nodes, _, err := a.walkFolders(ctx, accessToken)
+	nodes, _, err := a.walkFolders(ctx, accessToken, a.root()+"/mailFolders?"+folderQuery.Encode())
 	return nodes, err
 }
 
-// walkFolders reads the mailbox's folders, nested ones included.
-//
-// The root listing misses folders made under Inbox, so the walk descends. A
-// child's name is qualified with its parents ("Inbox/Private"); a stored rule
-// names the provider's id. Hitting folderListMaxPages or folderDepthLimit
-// returns what was read, not an error.
-func (a *httpAPI) walkFolders(ctx context.Context, accessToken string) ([]FolderNode, bool, error) {
+func namedContainers(nodes []FolderNode) []connector.NamedContainer {
+	out := make([]connector.NamedContainer, len(nodes))
+	for i, n := range nodes {
+		out[i] = connector.NamedContainer{ID: n.ID, Name: n.Path}
+	}
+	return out
+}
+
+// folderQuery is what each page of the folder walk asks for.
+var folderQuery = url.Values{paramSelect: {"id,displayName,childFolderCount,totalItemCount"}, "$top": {"100"}}
+
+func (a *httpAPI) childFoldersURL(parentID string) string {
+	return a.root() + "/mailFolders/" + url.PathEscape(parentID) + "/childFolders?" + folderQuery.Encode()
+}
+
+// walkFolders lists the folders from start down, within the walk's two bounds.
+// Its bool says a bound left folders unlisted. The root listing misses folders
+// made under Inbox, so it descends; a child's name is qualified with its
+// parents ("Inbox/Private") and a stored rule names the provider's id.
+func (a *httpAPI) walkFolders(ctx context.Context, accessToken, start string) ([]FolderNode, bool, error) {
 	type pending struct {
 		url    string
 		prefix string
 		parent string
 		depth  int
 	}
-	q := url.Values{paramSelect: {"id,displayName,childFolderCount,totalItemCount"}, "$top": {"100"}}
-	queue := []pending{{url: a.root() + "/mailFolders?" + q.Encode()}}
+	queue := []pending{{url: start}}
 
 	var out []FolderNode
 	// Set where the walk gives up on a branch rather than finishes it: a child
@@ -113,7 +132,7 @@ func (a *httpAPI) walkFolders(ctx context.Context, accessToken string) ([]Folder
 			}
 			if f.ChildFolderCount > 0 && cur.depth < folderDepthLimit {
 				queue = append(queue, pending{
-					url:    a.root() + "/mailFolders/" + url.PathEscape(f.ID) + "/childFolders?" + q.Encode(),
+					url:    a.childFoldersURL(f.ID),
 					prefix: qualified + "/",
 					parent: f.ID,
 					depth:  cur.depth + 1,

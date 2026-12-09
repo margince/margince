@@ -17,6 +17,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // The package sentinels. Each names one class of outcome a caller has to tell
@@ -44,8 +46,9 @@ var ErrRecipientUnreachable = errors.New("telegram: the recipient cannot be reac
 // ErrUnreachable marks a transport-level failure or a Telegram 5xx (DNS, TCP,
 // TLS, timeout, outage) — us failing to reach TELEGRAM, which is a different
 // fact from Telegram refusing to reach a recipient. The transport maps it to a
-// 502; connect wrote nothing, so an operator simply retries.
-var ErrUnreachable = errors.New("telegram: could not reach Telegram")
+// 502; connect wrote nothing, so an operator simply retries. It is the shared
+// connector outage, so a job and a sync read it as weather.
+var ErrUnreachable = fmt.Errorf("telegram: could not reach Telegram: %w", connector.ErrUnreachable)
 
 // ErrRequestRejected marks a request that will not be accepted AS STATED —
 // either because Telegram understood it and refused on its own terms (a webhook

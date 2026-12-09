@@ -84,11 +84,11 @@ func TestAConstraintIsValidatedInItsOwnMigration(t *testing.T) {
 
 	seen := map[string]bool{}
 	for _, path := range files {
-		raw, err := gatekit.ReadFile(path) // #nosec G304 -- a repo-relative migration path from the glob above
+		raw, err := gatekit.ReadText(path) // #nosec G304 -- a repo-relative migration path from the glob above
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		sql := withoutSQLComments(string(raw))
+		sql := withoutSQLComments(raw)
 		if !addsNotValid.MatchString(sql) || !validatesInPlace.MatchString(sql) {
 			continue
 		}

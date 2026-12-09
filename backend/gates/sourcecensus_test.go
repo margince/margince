@@ -185,11 +185,11 @@ func assertNames(t *testing.T, planted censusCase, found []gatekit.Finding) {
 // un-gated by the gate that exists to stop exactly that.
 func sqlstateCodes(t *testing.T) []string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(filepath.Join(repoRoot, sqlstateOwner))
+	raw, err := gatekit.ReadText(filepath.Join(repoRoot, sqlstateOwner))
 	if err != nil {
 		t.Fatalf("reading the SQLSTATE owner: %v", err)
 	}
-	codes := regexp.MustCompile(`"[0-9]{2}[0-9A-Z]{3}"`).FindAllString(string(raw), -1)
+	codes := regexp.MustCompile(`"[0-9]{2}[0-9A-Z]{3}"`).FindAllString(raw, -1)
 	if len(codes) == 0 {
 		t.Fatalf("no SQLSTATE constants in %s — this gate is reading the wrong file", sqlstateOwner)
 	}

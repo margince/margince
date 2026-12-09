@@ -14,6 +14,9 @@ type Activity = components["schemas"]["Activity"];
 // A mirror of the backend's native task families
 // (storekit.TaskSourceFamilies); backend/gates/frontendvocabularymirrors_test.go
 // fails when the two stop naming the same sources.
+/** The source of the task a guest's first booking files for its host. */
+export const FIRST_MEETING_PREP = "first_meeting_prep";
+
 export const TASK_ORIGINS: Readonly<Record<string, MessageKey>> = {
   assurance: "tasks.origin.assurance",
   check_in_cadence: "tasks.origin.check_in_cadence",
@@ -22,6 +25,7 @@ export const TASK_ORIGINS: Readonly<Record<string, MessageKey>> = {
   commitment: "tasks.origin.commitment",
   business_chat_reply: "tasks.origin.business_chat_reply",
   email_request: "tasks.origin.email_request",
+  first_meeting_prep: "tasks.origin.first_meeting_prep",
   lead_for_contact: "tasks.origin.lead_for_contact",
   lead_qualify: "tasks.origin.lead_qualify",
   lead_replied: "tasks.origin.lead_replied",

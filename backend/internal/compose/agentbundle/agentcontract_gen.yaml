@@ -13185,9 +13185,9 @@ paths:
       security: [{bearerAuth: []}]
       summary: Choose how much Margince posts into a record's channel.
       description: |-
-        `everything` posts every change, `important` (the default) the changes a team acts on,
-        `milestones` only stage, offer and contract steps, and `silent` posts nothing but keeps the
-        card current.
+        `important` (the default) posts the changes a team acts on, `everything` (All updates) also
+        routine changes, and `silent` posts nothing but keeps the card current. An email or WhatsApp
+        message is posted only as a short summary of what happened, with a link to its History entry.
 
         Needs the passport permission Change records.
 
@@ -13206,8 +13206,6 @@ paths:
                 expected_version:
                   format: int64
                   type: integer
-                message_detail:
-                  $ref: '#/components/schemas/ChannelMessageDetail'
                 save_channel_updates:
                   type: boolean
                 send_crm_updates:
@@ -13222,7 +13220,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ChannelLinkState'}
         '400':
-          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` or `message_detail` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
+          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -27767,7 +27765,7 @@ paths:
                     outcome is `not_covered`. Absent or empty, every document is searched. The value
                     narrows this search only and decides no access, so a reader of the corpus may also ask
                     with no audience. Listing and downloading documents take the separate document read
-                    grant, and a document whose ingest failed keeps no file to download.
+                    grant, and a document whose ingest failed cannot be downloaded.
       responses:
         '200':
           description: The answer, or the refusal; `outcome` says which.
@@ -32206,7 +32204,7 @@ components:
         updatedAt: {type: string, format: date-time}
         lastPolledAt: {type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.'}
         lastUpdateAt: {type: [string, 'null'], format: date-time, readOnly: true, description: Most recent poll that brought an update.}
-        pollingStopped: {type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.'}
+        pollingStopped: {type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider.'}
         legalEntityId:
           type: string
           format: uuid
@@ -32241,13 +32239,10 @@ components:
       type: string
       enum: [company, deal, project]
       description: The kind of record a chat channel is linked to.
-    ChannelMessageDetail:
-      type: string
-      enum: [brief, full]
     ChannelVerbosity:
       type: string
-      enum: [everything, important, milestones, silent]
-      description: How much Margince posts into a linked channel.
+      enum: [everything, important, silent]
+      description: How much Margince posts into a linked channel. `everything` is All updates.
     ChannelLinkState:
       type: object
       additionalProperties: false
@@ -32306,7 +32301,6 @@ components:
         channel_slug: {type: string}
         channel_name: {type: string}
         channel_url: {type: string, description: The channel's address in the chat.}
-        message_detail: {$ref: '#/components/schemas/ChannelMessageDetail'}
         verbosity: {$ref: '#/components/schemas/ChannelVerbosity'}
         status: {type: string, enum: [active, channel_gone, identity_needs_review]}
         company_id: {type: [string, 'null'], format: uuid}
@@ -33065,7 +33059,7 @@ components:
         than the notice kinds: a reader who muted "an automation fired" has not muted "somebody
         is waiting on your approval", so the choice is made per class and every kind the product
         raises is placed in one of them.
-      enum: [automation, lead_sla, approval_pending, website_lead, capture, coach, system, project_health]
+      enum: [automation, lead_sla, approval_pending, website_lead, meeting_booking, capture, coach, system, project_health]
     NotificationDelivery:
       type: string
       description: |-
@@ -40551,6 +40545,17 @@ components:
           enum: [inbound, outbound, null]
           description: >-
             Which way the mail went. Null on a logged email that named no direction, which is a fact about how it was captured rather than about the exchange.
+    DealMainContact:
+      type: object
+      description: The stakeholder `Deal.main_contact` names.
+      required: [contact_id, name, others]
+      properties:
+        contact_id: {type: string, format: uuid}
+        name: {type: string, description: 'The contact''s full name; empty when none is recorded.'}
+        role:
+          type: [string, 'null']
+          description: The seat's buying role, as `Relationship.role` stores it. Null when the seat records none.
+        others: {type: integer, minimum: 0, description: 'Other contacts on the committee the reader may see; a contact holding two roles counts once.'}
     Deal:
       type: object
       description: A deal. Mirrors the `deal` table.
@@ -40703,6 +40708,11 @@ components:
           readOnly: true
           description: >-
             The newest email on this deal that the whole company may see: what a board card states as "last mail, N days ago" beside the deal, so a rep reads the silence without opening every card. Null on a deal nobody has mailed about. Counts what `last_activity_at` counts, narrowed to mail: company-audience rows only, and never the product's own system writing: a message limited to its participants must not move a date every colleague reads, and a mail the installation sent itself is not the buyer engaging. The rows a reader may discover through `GET /activities` can therefore be newer than this instant.
+        main_contact:
+          allOf: [{$ref: '#/components/schemas/DealMainContact'}]
+          readOnly: true
+          description: >-
+            The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader may not read contacts or relationships.
         source: {type: string, description: 'The channel this record arrived by, one of the values `CreateDealRequest.source` lists. A record written before the list was fixed may still carry an older value until the background correction reaches it.'}
         captured_by: {type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.'}
         created_by:
@@ -53432,7 +53442,7 @@ components:
             goes to the operator log instead.
         summary:
           type: [string, 'null']
-          maxLength: 2000
+          maxLength: 500
           description: |-
             The occurrence's own prose when it wrote any, capped on the way to the wire. It is
             optional by construction: nothing validates that a finishing occurrence produced one,

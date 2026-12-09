@@ -132,11 +132,11 @@ func TestTheMeetingEndCensusSeesBothSpellings(t *testing.T) {
 func TestAFutureMeetingTestAdmitsAnUnmarkedStatus(t *testing.T) {
 	t.Parallel()
 
-	body, err := gatekit.ReadFile(meetingOverDealsOwner)
+	body, err := gatekit.ReadText(meetingOverDealsOwner)
 	if err != nil {
 		t.Fatalf("reading the deals spelling: %v", err)
 	}
-	text := string(body)
+	text := body
 
 	const admits = "meeting_status IS NULL OR"
 	if !strings.Contains(text, admits) {

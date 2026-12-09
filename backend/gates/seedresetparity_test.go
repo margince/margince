@@ -193,11 +193,11 @@ func composeConstString(t *testing.T, name string) string {
 // sqlPreservedTables reads the names out of seed-reset.sql's preserved ARRAY.
 func sqlPreservedTables(t *testing.T) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile(seedResetFile)
+	source, err := gatekit.ReadText(seedResetFile)
 	if err != nil {
 		t.Fatalf("reading %s: %v", seedResetFile, err)
 	}
-	_, rest, found := strings.Cut(string(source), "preserved text[] := ARRAY[")
+	_, rest, found := strings.Cut(source, "preserved text[] := ARRAY[")
 	if !found {
 		t.Fatalf("%s no longer declares a `preserved text[] := ARRAY[` literal — "+
 			"this gate reads that shape, so a different one makes it read nothing", seedResetFile)

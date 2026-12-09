@@ -185,6 +185,9 @@ type API interface {
 	ListFolders(ctx context.Context, accessToken string) ([]connector.NamedContainer, bool, error)
 	// ListHistoryFolders returns the tree with parents and sizes, for the history picker.
 	ListHistoryFolders(ctx context.Context, accessToken string) ([]FolderNode, error)
+	// ListChildFolders returns the folders below one folder, named by their
+	// path under it. Its bool says the listing stopped short.
+	ListChildFolders(ctx context.Context, accessToken, parentID string) ([]connector.NamedContainer, bool, error)
 
 	// SendMIME transmits one complete RFC822 message as the signed-in user.
 	// Microsoft acknowledges the submission without naming a message id, so

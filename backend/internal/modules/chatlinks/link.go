@@ -228,10 +228,10 @@ func validateLink(req *LinkRequest) error {
 
 func validVerbosity(v string) error {
 	switch v {
-	case VerbosityEverything, VerbosityImportant, VerbosityMilestones, VerbositySilent:
+	case VerbosityEverything, VerbosityImportant, VerbositySilent:
 		return nil
 	}
-	return fmt.Errorf("verbosity is everything, important, milestones or silent: %w", apperrors.ErrInvalidArgument)
+	return fmt.Errorf("verbosity is everything, important or silent: %w", apperrors.ErrInvalidArgument)
 }
 
 // channelSlugOf takes a slug, a #slug, or a channel link, and returns the slug.

@@ -51,7 +51,7 @@ func TestNativeOutboundReadsTheCompleteBodyAndRechecksItBeforeDelivery(t *testin
 				t.Fatal(err)
 			}
 			e.exec(t, `UPDATE channel_connection SET provider='slack',channel_id='T_NATIVE',address=NULL WHERE id=$1`, connection)
-			e.exec(t, `UPDATE chat_link SET provider='slack',channel_slug='C_NATIVE',message_detail='full' WHERE id=$1`, e.link)
+			e.exec(t, `UPDATE chat_link SET provider='slack',channel_slug='C_NATIVE' WHERE id=$1`, e.link)
 			audienceChanged := false
 			posts := []string{}
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

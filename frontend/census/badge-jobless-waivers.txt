@@ -140,8 +140,6 @@ src/features/brief/brief.weekly.figures.tsx 1
 src/features/brief/brief.weekly.learnings.tsx 1
 src/features/brief/brief.weekly.tsx 1
 src/features/brief/meetingbrief/coaching.tsx 1
-src/features/brief/meetingbrief/plan.tsx 2
-src/features/brief/meetingbrief/sections.tsx 1
 src/features/capture/blocked-domains.tsx 1
 src/features/capture/capture-senders.tsx 3
 src/features/capture/emailaccesseditor.tsx 1

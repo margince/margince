@@ -102,7 +102,7 @@ func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
 	}
 	consume := func(unfiled []Item) int {
 		t.Helper()
-		if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, unfiled, MessageDetailBrief); err != nil {
+		if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, unfiled); err != nil {
 			t.Fatal(err)
 		}
 		pending, err := e.store.PendingFor(e.system(), link.ID)
@@ -205,7 +205,7 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil || len(read.Items) != 1 || read.Items[0].EventID != unnumbered.EventID {
 		t.Fatalf("pending = %+v, %v; want the newer event with no outbox row, by its id", read.Items, err)
 	}
-	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items, MessageDetailBrief); err != nil {
+	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items); err != nil {
 		t.Fatal(err)
 	}
 	audits := e.count(t, `SELECT count(*) FROM audit_log WHERE entity_id=$1`, item)
@@ -262,7 +262,7 @@ func TestALaterEventKeepsTheItemsHoldsAndJudgement(t *testing.T) {
 	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items, MessageDetailBrief); err != nil {
+	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items); err != nil {
 		t.Fatal(err)
 	}
 	later()
@@ -278,7 +278,7 @@ func TestAnEndedSyncCountsOnlyPostsThatLeftAMessage(t *testing.T) {
 	t.Parallel()
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
-	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, nil, MessageDetailBrief); err != nil {
+	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.store.Unlink(e.seat(e.rep), RecordDeal, e.deal); err != nil {
@@ -306,7 +306,7 @@ func TestAnItemARewriteLeftOutUnfiledWaitsAgainOnTheNextEvent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := e.store.MarkPosted(e.system(), link.ID, item, "m1", []ids.UUID{item}, nil, MessageDetailBrief); err != nil {
+	if err := e.store.MarkPosted(e.system(), link.ID, item, "m1", []ids.UUID{item}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.store.MarkRewritten(e.system(), link.ID, "m1", read.Items); err != nil {

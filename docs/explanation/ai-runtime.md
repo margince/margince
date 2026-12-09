@@ -456,7 +456,8 @@ a model call.
     own yield as it pages.
   - **Mail already stored is not priced.** A completed run stores the messages it captured, and a
     re-import or a wider window replays them without AI work. So the preview prices only the messages
-    beyond that captured count. Skipped and failed messages stay priced.
+    beyond that captured count. Skipped and failed messages stay priced. The captured count is a total,
+    not a check of each message, so a window it covers in full is labelled `heuristic`.
   - The counterparty resolver reports whether an `ensure` call *made* a contact or company, or matched rows
     that already existed. Those counts commit in the same statement as `scanned`/`captured`, so a page
     that fails to commit counts nothing.

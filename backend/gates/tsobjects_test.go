@@ -6,7 +6,11 @@ package gates
 // Bracket structure over a TypeScript token stream. A block or a type literal
 // reads as an object too, and matches `key: value` only where it holds one.
 
-import "fmt"
+import (
+	"fmt"
+	"iter"
+	"slices"
+)
 
 type tsTree struct {
 	tokens   []tsToken
@@ -76,25 +80,29 @@ type tsSpan struct{ from, to int }
 
 // split cuts the inside of the bracket at open into its depth-0 parts, at
 // commas and, for a brace, semicolons.
-func (tr *tsTree) split(open int) []tsSpan {
-	var parts []tsSpan
-	start := open + 1
-	for i := open + 1; i < tr.match[open]; i++ {
-		if tr.match[i] > i {
-			i = tr.match[i]
-			continue
-		}
-		if tr.is(i, ",") || tr.is(open, "{") && tr.is(i, ";") {
-			if i > start {
-				parts = append(parts, tsSpan{start, i})
+func (tr *tsTree) split(open int) []tsSpan { return slices.Collect(tr.parts(open)) }
+
+// parts yields what split answers without building the list, for a caller
+// that asks of every brace in a file.
+func (tr *tsTree) parts(open int) iter.Seq[tsSpan] {
+	return func(yield func(tsSpan) bool) {
+		start := open + 1
+		for i := open + 1; i < tr.match[open]; i++ {
+			if tr.match[i] > i {
+				i = tr.match[i]
+				continue
 			}
-			start = i + 1
+			if tr.is(i, ",") || tr.is(open, "{") && tr.is(i, ";") {
+				if i > start && !yield(tsSpan{start, i}) {
+					return
+				}
+				start = i + 1
+			}
+		}
+		if tr.match[open] > start {
+			yield(tsSpan{start, tr.match[open]})
 		}
 	}
-	if tr.match[open] > start {
-		parts = append(parts, tsSpan{start, tr.match[open]})
-	}
-	return parts
 }
 
 // tsEntry is one part of a brace read as an object literal.
@@ -106,23 +114,33 @@ type tsEntry struct {
 	shorthand bool
 }
 
-func (tr *tsTree) entries(open int) []tsEntry {
-	var out []tsEntry
-	for _, part := range tr.split(open) {
-		first := tr.tokens[part.from]
-		switch {
-		case tr.is(part.from, "..."):
-			out = append(out, tsEntry{keyAt: part.from, value: tsSpan{part.from + 1, part.to}, spread: true})
-		case first.kind != tkIdent && first.kind != tkString && first.kind != tkNumber:
-		case part.to == part.from+1 && first.kind == tkIdent:
-			out = append(out, tsEntry{key: first.text, keyAt: part.from, value: tsSpan{part.from, part.to}, shorthand: true})
-		case tr.is(part.from+1, ":"):
-			out = append(out, tsEntry{key: first.text, keyAt: part.from, value: tsSpan{part.from + 2, part.to}})
-		case tr.is(part.from+1, "?") && tr.is(part.from+2, ":"):
-			out = append(out, tsEntry{key: first.text, keyAt: part.from, value: tsSpan{part.from + 3, part.to}})
+func (tr *tsTree) entries(open int) []tsEntry { return slices.Collect(tr.eachEntry(open)) }
+
+// eachEntry yields what entries answers without building the list.
+func (tr *tsTree) eachEntry(open int) iter.Seq[tsEntry] {
+	return func(yield func(tsEntry) bool) {
+		for part := range tr.parts(open) {
+			if entry, ok := tr.entryOf(part); ok && !yield(entry) {
+				return
+			}
 		}
 	}
-	return out
+}
+
+func (tr *tsTree) entryOf(part tsSpan) (tsEntry, bool) {
+	first := tr.tokens[part.from]
+	switch {
+	case tr.is(part.from, "..."):
+		return tsEntry{keyAt: part.from, value: tsSpan{part.from + 1, part.to}, spread: true}, true
+	case first.kind != tkIdent && first.kind != tkString && first.kind != tkNumber:
+	case part.to == part.from+1 && first.kind == tkIdent:
+		return tsEntry{key: first.text, keyAt: part.from, value: tsSpan{part.from, part.to}, shorthand: true}, true
+	case tr.is(part.from+1, ":"):
+		return tsEntry{key: first.text, keyAt: part.from, value: tsSpan{part.from + 2, part.to}}, true
+	case tr.is(part.from+1, "?") && tr.is(part.from+2, ":"):
+		return tsEntry{key: first.text, keyAt: part.from, value: tsSpan{part.from + 3, part.to}}, true
+	}
+	return tsEntry{}, false
 }
 
 // literals answers the literal tokens a value can be: one, cast with `as` or

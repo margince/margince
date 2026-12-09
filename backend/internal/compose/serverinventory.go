@@ -25,12 +25,14 @@ import (
 	"github.com/margince/margince/backend/internal/compose/meetingbrief"
 	"github.com/margince/margince/backend/internal/compose/network"
 	"github.com/margince/margince/backend/internal/compose/roombrief"
+	"github.com/margince/margince/backend/internal/compose/sendmetrics"
 	"github.com/margince/margince/backend/internal/compose/unroutedmail"
 	"github.com/margince/margince/backend/internal/compose/vacuumhealth"
 	"github.com/margince/margince/backend/internal/compose/weekly"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/agents/apps"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -255,12 +257,14 @@ type Server struct {
 	// dispactCalls checks the Dispact app's call tokens on /mcp; nil serves none.
 	dispactCalls *dispactapp.Edge
 	// chatPulls queues a chat_pull for a Dispact notice; WithChatLinks sets it.
-	chatPulls *jobs.Runner
+	chatPulls  *jobs.Runner
+	setupMarks capture.SetupMarkSlot // the webhook routes' setup checks; WithSetupMarks fills it
 	// metricsToken gates /metrics, from --metrics-token. Empty refuses every
 	// scrape unless metricsOpen is set, because the exposition names routes and
 	// per-workspace job telemetry. It is checked over plain HTTP, so it holds
 	// only across a trusted hop (gateMetrics in routes.go).
-	metricsToken string
+	metricsToken  string
+	ownSendCounts *sendmetrics.Collector // from WithOwnSendCounts; nil counts into the process families
 	// trustedProxies are the direct peers whose X-Forwarded-* headers this process
 	// believes, from WithTrustedProxies. The zero value trusts nobody.
 	trustedProxies httpserver.TrustedProxies
@@ -277,11 +281,8 @@ type Server struct {
 	// into one, a scrape reading the other, and both looking correct.
 	httpMetrics *httpserver.HTTPMetrics
 
-	// bootstrapSeeds are the deployment file's `seeds`, carried here so a
-	// CLAIM lays down the same module defaults a configured bootstrap would.
-	// Injected by WithBootstrapSeeds; the zero value seeds the built-in
-	// defaults, which is what an installation with no `seeds` section gets on
-	// either path.
+	// bootstrapSeeds are the deployment file's `seeds` (WithBootstrapSeeds), so a CLAIM
+	// lays down what a configured bootstrap would; the zero value seeds the built-ins.
 	bootstrapSeeds deployconfig.Seeds
 
 	// busReady is the /readyz bus probe, injected only by the process

@@ -164,12 +164,12 @@ func isGeneratedDoc(t *testing.T, path string) bool {
 
 func readDocsWaivers(t *testing.T) map[string]bool {
 	t.Helper()
-	raw, err := gatekit.ReadFile(docsWaiverFile)
+	raw, err := gatekit.ReadText(docsWaiverFile)
 	if err != nil {
 		t.Fatalf("read %s: %v", docsWaiverFile, err)
 	}
 	waived := map[string]bool{}
-	for _, line := range strings.Split(string(raw), "\n") {
+	for _, line := range strings.Split(raw, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -281,11 +281,11 @@ func handWrittenPagesRootedAt(t *testing.T, treeRoot string, tracked map[string]
 
 func docsPageLineCount(t *testing.T, rel string) int {
 	t.Helper()
-	raw, err := gatekit.ReadFile(filepath.Join(docsTreeRoot, rel))
+	raw, err := gatekit.ReadText(filepath.Join(docsTreeRoot, rel))
 	if err != nil {
 		t.Fatalf("read %s: %v", rel, err)
 	}
-	return len(strings.Split(strings.TrimRight(string(raw), "\n"), "\n"))
+	return len(strings.Split(strings.TrimRight(raw, "\n"), "\n"))
 }
 
 func TestEveryHandWrittenDocsPageFitsItsBudget(t *testing.T) {

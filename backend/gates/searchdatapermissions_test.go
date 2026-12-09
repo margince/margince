@@ -18,11 +18,11 @@ import (
 func TestSearchDataAffordanceMirrorsTheServerReadGate(t *testing.T) {
 	t.Parallel()
 	read := func(path string) string {
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return string(body)
+		return body
 	}
 	server := regexp.MustCompile(`(?s)func requireSearchDataRead.*?\[\]string\{([^}]+)\}`).FindStringSubmatch(read("internal/compose/searchdata.go"))
 	client := regexp.MustCompile(`(?s)const readData\s*=([^;]+);`).FindStringSubmatch(read("../frontend/src/app/paletteanswer.tsx"))

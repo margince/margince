@@ -206,11 +206,11 @@ func TestTheConstantResolverFindsTheNamesItRulesFrom(t *testing.T) {
 // added there without being added here would carry date columns nothing checks.
 func TestThisGateRulesOverEveryTypeTheUndoPathCompares(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile("internal/compose/undoability.go")
+	raw, err := gatekit.ReadText("internal/compose/undoability.go")
 	if err != nil {
 		t.Fatalf("reading the undo path's record types: %v", err)
 	}
-	block := regexp.MustCompile(`(?s)undoableRecordTypes = \[\]string\{(.*?)\}`).FindStringSubmatch(string(raw))
+	block := regexp.MustCompile(`(?s)undoableRecordTypes = \[\]string\{(.*?)\}`).FindStringSubmatch(raw)
 	if block == nil {
 		t.Fatal("undoability.go declares no undoableRecordTypes list, which this gate rules from")
 	}
@@ -243,11 +243,11 @@ func goSourcesUnder(t *testing.T, root string) map[string]string {
 		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		body, readErr := gatekit.ReadFile(path)
+		body, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}
-		sources[path] = string(body)
+		sources[path] = body
 		return nil
 	}); err != nil {
 		t.Fatalf("reading the module sources: %v", err)

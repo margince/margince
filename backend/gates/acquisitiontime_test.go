@@ -104,12 +104,12 @@ func TestBothCaptureDoorsDateTheAcquisitionFromTheMessage(t *testing.T) {
 	t.Parallel()
 	dir := filepath.Join(repoRoot, "backend", "internal", "modules", "contacts")
 	for _, name := range []string{"ensure.go", "ensurechannel.go"} {
-		src, err := gatekit.ReadFile(filepath.Join(dir, name))
+		src, err := gatekit.ReadText(filepath.Join(dir, name))
 		if err != nil {
 			t.Fatalf("%s no longer exists — this gate names a door that is gone, point it "+
 				"at what replaced the file: %v", name, err)
 		}
-		if !strings.Contains(string(src), "acquisitionFromCapture(") {
+		if !strings.Contains(src, "acquisitionFromCapture(") {
 			t.Errorf("%s creates a contact from a captured message without calling "+
 				"acquisitionFromCapture. The acquisition then has no occurred_at, and the "+
 				"Art. 14 deadline runs from the row's own write rather than from the "+

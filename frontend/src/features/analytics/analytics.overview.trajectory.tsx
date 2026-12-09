@@ -105,8 +105,6 @@ function outlookMarks(
   const visible = forecast?.coverage.withheld ? undefined : forecast;
   const target = visible?.target_comparison?.target;
   const gap = visible?.target_comparison?.gap;
-  const low = visible?.range_low_minor;
-  const high = visible?.range_high_minor;
   const marks: Pick<TrajectoryChartProps, "target"> =
     target != null
       ? {
@@ -117,6 +115,7 @@ function outlookMarks(
         }
       : {};
   if (!running || visible?.value == null) return marks;
+  const range = drawnRange(evaluation);
   return {
     ...marks,
     projection: {
@@ -125,15 +124,33 @@ function outlookMarks(
         amount: short(visible.value),
       }),
     },
-    range:
-      low != null && high != null
-        ? { low, high, label: t("analytics.trajectory.range") }
-        : undefined,
+    range: range && { ...range, label: t("analytics.trajectory.range") },
     shortfall:
       gap != null && gap > 0
         ? t("analytics.hero.short", { amount: short(gap) })
         : undefined,
   };
+}
+
+/** The modelled range, when the chart draws one: a running period whose
+ * forecast is shown and carries both bounds. Its key follows the same rule. */
+export function drawnRange(
+  evaluation: ReportingEvaluation,
+): { low: number; high: number } | undefined {
+  const { interval, horizon, evaluated_at } = evaluation.context;
+  const forecast = metricOf(evaluation, "forecast_landing");
+  const low = forecast?.range_low_minor;
+  const high = forecast?.range_high_minor;
+  if (
+    interval.end_at !== evaluated_at ||
+    horizon == null ||
+    forecast?.coverage.withheld ||
+    forecast?.value == null ||
+    low == null ||
+    high == null
+  )
+    return undefined;
+  return { low, high };
 }
 
 type Placed = Readonly<{

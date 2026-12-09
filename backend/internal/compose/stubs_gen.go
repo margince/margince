@@ -883,6 +883,10 @@ func (stubs) StartOidcSignIn(w nethttp.ResponseWriter, r *nethttp.Request, provi
 	httperr.NotImplemented(w, r, "StartOidcSignIn")
 }
 
+func (stubs) Reauthenticate(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "Reauthenticate")
+}
+
 func (stubs) ResetPassword(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "ResetPassword")
 }
@@ -1253,6 +1257,14 @@ func (stubs) ReplaceChannelToken(w nethttp.ResponseWriter, r *nethttp.Request, i
 
 func (stubs) UpdateBusinessChatCapture(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateBusinessChatCapture")
+}
+
+func (stubs) GetChatConversationHandling(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "GetChatConversationHandling")
+}
+
+func (stubs) SaveChatConversationHandling(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "SaveChatConversationHandling")
 }
 
 func (stubs) SetChannelConnectionLegalEntity(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {

@@ -60,10 +60,10 @@ func assertNativeOutboundPreview(t *testing.T, e *flushEnv, lane *outboundModelB
 	if _, err := e.store.SetSyncOptions(human, "deal", e.deal, chatlinks.SyncOptions{Post: &yes, ExpectedLink: &stale, ExpectedVersion: &preview.Version}); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("preview enabled a replacement link: %v", err)
 	}
-	lane.beforeReply = func() { e.exec(t, `UPDATE chat_link SET message_detail='brief' WHERE id=$1`, e.link) }
+	lane.beforeReply = func() { e.exec(t, `UPDATE chat_link SET include_history = NOT include_history WHERE id=$1`, e.link) }
 	if _, err := filer.PreviewDelivery(human, "deal", e.deal); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("preview returned stale settings after model: %v", err)
 	}
 	lane.beforeReply = nil
-	e.exec(t, `UPDATE chat_link SET message_detail='full' WHERE id=$1`, e.link)
+	e.exec(t, `UPDATE chat_link SET include_history = NOT include_history WHERE id=$1`, e.link)
 }

@@ -6,6 +6,7 @@
 package chatlinks
 
 import (
+	"context"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -74,7 +75,9 @@ func TestSyncDirectionsAreIndependentAndEnablingReadsStartsProspectively(t *test
 	}
 }
 
-func TestMessageDetailAndFrequencyChangeIndependentlyAndPostedItemsKeepTheirFormat(t *testing.T) {
+// The milestones level is gone: the schema refuses it, and Important is the
+// level a link saved as milestones now holds.
+func TestTheMilestonesLevelIsGone(t *testing.T) {
 	t.Parallel()
 	e := setupLinks(t)
 	ctx := e.seat(e.rep)
@@ -82,47 +85,11 @@ func TestMessageDetailAndFrequencyChangeIndependentlyAndPostedItemsKeepTheirForm
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.enableOutbound(t)
-	event := Event{EventID: ids.NewV7(), EventType: "deal.updated", Tier: TierImportant, Deals: []ids.UUID{e.deal}}
-	if err := e.store.RecordEvent(e.system(), event); err != nil {
-		t.Fatal(err)
-	}
-	full := MessageDetailFull
-	state, err = e.store.SetSyncOptions(ctx, RecordDeal, e.deal, SyncOptions{MessageDetail: &full})
-	if err != nil || state.Link.MessageDetail != MessageDetailFull || state.Link.Verbosity != VerbosityEverything {
-		t.Fatalf("detail changed frequency: %+v %v", state, err)
-	}
-	pending, err := e.store.PendingFor(e.system(), state.Link.ID)
-	if err != nil || len(pending.Items) != 1 || pending.Items[0].MessageDetail != MessageDetailFull {
-		t.Fatalf("queued item kept obsolete detail: %+v %v", pending, err)
-	}
-	if err := e.store.MarkPosted(e.system(), state.Link.ID, pending.Items[0].ID, "M1", []ids.UUID{pending.Items[0].ID}, nil, MessageDetailFull); err != nil {
-		t.Fatal(err)
-	}
-	brief := MessageDetailBrief
-	if _, err := e.store.SetSyncOptions(ctx, RecordDeal, e.deal, SyncOptions{MessageDetail: &brief}); err != nil {
-		t.Fatal(err)
-	}
-	if n := e.count(t, "SELECT count(*) FROM chat_post_item WHERE message_detail='full'"); n != 1 {
-		t.Fatal("changing detail expanded or rewrote an already delivered post")
-	}
-}
-
-func TestAnOldFrequencyDefaultSurvivesTheFirstIndependentSettingsChange(t *testing.T) {
-	t.Parallel()
-	e := setupLinks(t)
-	ctx := e.seat(e.rep)
-	state, err := e.store.Link(ctx, RecordDeal, e.deal, LinkRequest{Mode: ModeCreate, Verbosity: VerbosityEverything})
-	if err != nil {
-		t.Fatal(err)
-	}
-	e.exec(t, "UPDATE chat_link SET message_detail=NULL WHERE id=$1", state.Link.ID)
-	state, err = e.store.GetState(ctx, RecordDeal, e.deal)
-	if err != nil || state.Link.MessageDetail != MessageDetailFull {
-		t.Fatalf("old Everything choice lost Full detail: %+v %v", state, err)
+	if _, err := e.owner.Exec(context.Background(), "UPDATE chat_link SET verbosity='milestones' WHERE id=$1", state.Link.ID); err == nil {
+		t.Fatal("the schema still takes the milestones level")
 	}
 	state, err = e.store.SetVerbosity(ctx, RecordDeal, e.deal, VerbosityImportant)
-	if err != nil || state.Link.MessageDetail != MessageDetailFull || state.Link.Verbosity != VerbosityImportant {
-		t.Fatalf("frequency changed effective message detail: %+v %v", state, err)
+	if err != nil || state.Link.Verbosity != VerbosityImportant {
+		t.Fatalf("setting Important = %+v, %v", state.Link, err)
 	}
 }

@@ -82,13 +82,13 @@ func TestTheLinkCeilingHasOneValue(t *testing.T) {
 		if rel == ceilingOwner {
 			return nil
 		}
-		raw, readErr := gatekit.ReadFile(path)
+		raw, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}
 		// A file that names the owner is a file claiming to mirror it. That is
 		// the claim this gate checks, and it is the one every mirror makes.
-		if !strings.Contains(string(raw), ceilingOwnerName) {
+		if !strings.Contains(raw, ceilingOwnerName) {
 			return nil
 		}
 		for name, value := range intConstsIn(t, path) {
@@ -194,18 +194,18 @@ func migrationDeclaring(t *testing.T, function string) (string, string) {
 		if !strings.HasSuffix(entry.Name(), ".up.sql") {
 			continue
 		}
-		raw, readErr := gatekit.ReadFile(filepath.Join(dir, entry.Name()))
+		raw, readErr := gatekit.ReadText(filepath.Join(dir, entry.Name()))
 		if readErr != nil {
 			t.Fatalf("reading %s: %v", entry.Name(), readErr)
 		}
-		if !strings.Contains(string(raw), declaration) {
+		if !strings.Contains(raw, declaration) {
 			continue
 		}
 		if found != "" {
 			t.Fatalf("both %s and %s declare %s — two migrations creating one function is a "+
 				"schema whose shape depends on which ran last", found, entry.Name(), function)
 		}
-		found, text = entry.Name(), string(raw)
+		found, text = entry.Name(), raw
 	}
 	if found == "" {
 		t.Fatalf("no core migration declares %s — the ceiling is no longer enforced in SQL, or it "+

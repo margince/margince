@@ -889,10 +889,26 @@ jobs:
   #
   # The lane runs after the backend unit gates and lint pass. Its scope comes
   # from `integration_runs`, which implies `backend_db`.
+  #
+  # The compile starts with the run: it needs no database and no gate, and it
+  # was a third of the path to `ci`. The runner time it spends on a run whose
+  # gates fail is the price of that. A red or cancelled build skips the shards,
+  # and `ci` needs the build, so its result is never lost in the skip.
+  integration-build:
+    needs: [changes]
+    if: >-
+      needs.changes.outputs.backend_db == 'true'
+      && needs.changes.outputs.integration_runs == 'true'
+      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_lane-integration-build.yml
+
   integration:
-    needs: [changes, deterministic-gates, backend-lint]
+    needs: [changes, integration-build, deterministic-gates, backend-lint]
     if: >-
       !cancelled()
+      && needs.integration-build.result == 'success'
       && needs.deterministic-gates.result == 'success'
       && needs.backend-lint.result == 'success'
       && needs.changes.outputs.backend_db == 'true'
@@ -901,6 +917,9 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/_lane-integration.yml
+    with:
+      binaries: ${{ needs.integration-build.outputs.artifact }}
+      build-result: ${{ needs.integration-build.result }}
 
   vuln:
     name: govulncheck
@@ -1697,7 +1716,6 @@ jobs:
   #
   # WHAT THE needs: LIST DELIBERATELY OMITS:
   #   fe-quality/-unit/-bundle   — absorbed by the `frontend` fan-in.
-  #   integration-build,
   #   integration-shards         — absorbed by the `integration` fan-in, which
   #                                already asserts on their results.
   #   sonarcloud                 — advisory, for merge speed during heavy
@@ -1821,6 +1839,9 @@ jobs:
       - craftsmanship
       - craft-residue
       - secret-scan
+      # A red build skips the lane, and a skip passes on a pull request; this
+      # entry is what turns that failure red.
+      - integration-build
       - integration
       - frontend
       # The screen-acceptance lane gates the merge. It was advisory on the
@@ -1859,7 +1880,7 @@ jobs:
         env:
           CI_VERDICT_NEEDS: ${{ toJSON(needs) }}
           CI_VERDICT_EVENT: ${{ github.event_name }}
-          CI_VERDICT_PROVEN: ${{ needs.changes.outputs.integration_proven == 'true' && 'integration' || '' }}
+          CI_VERDICT_PROVEN: ${{ needs.changes.outputs.integration_proven == 'true' && 'integration-build integration' || '' }}
         run: ./scripts/ci-verdict.sh
       # Only a CI runner's timings are steady enough to hold a package to a
       # budget, so `make check` leaves this out. A failed leg still left a log.

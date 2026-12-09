@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
+	"github.com/margince/margince/backend/internal/compose/bookingnotice"
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/draftcontent"
 	"github.com/margince/margince/backend/internal/compose/employerchange"
@@ -99,7 +100,7 @@ func newActivitiesHandlers(pool *pgxpool.Pool) activitiesHandlers {
 		WithTaskRecommendation(taskRecommendationReader(pool)).
 		WithInquiryAssignment(newInquiryAssignment(InstallationDB(pool))).
 		WithLeadQualifyTasks(newLeadWorkTasks(InstallationDB(pool), slog.Default())).
-		WithTeamRequestNotice(teamRequestNotice{}).WithTaskTaken(tasktaken.Hook(installedRbacObjects())).WithTaskWork(tasktaken.WorkHook()).
+		WithTeamRequestNotice(teamRequestNotice{}).WithGuestBookingNotice(bookingnotice.Notice{StageMail: stageNoticeMailTx}).WithTaskTaken(tasktaken.Hook(installedRbacObjects())).WithTaskWork(tasktaken.WorkHook()).
 		WithFieldCatalog(customfields.NewService(pool, nil)).
 		WithRecordZone(installationZoneTx).
 		WithSettings(StoredConfig(pool)).

@@ -71,6 +71,9 @@ func (s *Sync) HandleEvent(ctx context.Context, env events.Envelope) error {
 	if !posts {
 		return nil
 	}
+	if err := s.withRecordChange(ctx, env, detail); err != nil {
+		return err
+	}
 	ev := chatlinks.Event{EventID: env.EventID, EventType: env.Type, Tier: tier, Detail: detail}
 	if env.Entity.Type == "activity" {
 		shared, err := s.sharedActivityText(ctx, env.Entity.ID)
@@ -80,6 +83,9 @@ func (s *Sync) HandleEvent(ctx context.Context, env events.Envelope) error {
 		ev.ActivityID = &env.Entity.ID
 		if chatChangedField(env.Payload, "relinked") {
 			ev.Tier = activityTier(shared.kind)
+		}
+		if summarizedOnly(shared) {
+			ev.Tier = chatlinks.TierImportant
 		}
 	}
 	if ev.Deals, ev.Projects, err = s.recordsOf(ctx, env.Entity.Type, env.Entity.ID); err != nil {
@@ -163,6 +169,8 @@ type sharedText struct {
 	subject      string
 	body         string
 	sourceSystem string
+	// channel is the transport a message travelled on, such as whatsapp.
+	channel string
 	// filed is set only by outboundSource and linkSource: the activity is
 	// filed on the record of the link it is being posted to.
 	filed bool
@@ -179,10 +187,10 @@ func sharedActivity(ctx context.Context, tx pgx.Tx, id ids.UUID) (sharedText, er
 // Held by: TestTheChatEngineReadsActivityTextOnlyThroughSharedRow (backend/internal/compose/chatsync/sync_test.go)
 func sharedRow(ctx context.Context, tx pgx.Tx, where, order string, args ...any) (sharedText, error) {
 	var out sharedText
-	err := tx.QueryRow(ctx, `SELECT a.kind, coalesce(a.subject, ''), coalesce(a.body, ''), coalesce(a.source_system, ''), `+provenance.MailBodyCompleteSQL("a")+`
+	err := tx.QueryRow(ctx, `SELECT a.kind, coalesce(a.subject, ''), coalesce(a.body, ''), coalesce(a.source_system, ''), coalesce(a.channel_provider, ''), `+provenance.MailBodyCompleteSQL("a")+`
 		FROM activity a WHERE a.archived_at IS NULL AND a.restricted_at IS NULL AND `+where+
 		auth.AudienceWorkspaceOnly("a")+` ORDER BY `+order+` LIMIT 1`, args...).
-		Scan(&out.kind, &out.subject, &out.body, &out.sourceSystem, &out.complete)
+		Scan(&out.kind, &out.subject, &out.body, &out.sourceSystem, &out.channel, &out.complete)
 	if err == pgx.ErrNoRows {
 		return sharedText{}, nil
 	}
@@ -333,9 +341,13 @@ var chatImportantFields = map[string][]string{
 // chatImportantKinds are the activity kinds the important level posts.
 var chatImportantKinds = map[string]bool{"note": true, "meeting": true, emailKind: true}
 
-// emailKind is the activity kind whose updates Important changes judges by
-// what the sender newly wrote, in materialemail.go.
-const emailKind = "email"
+// emailKind and messageKind with whatsappChannel are the activities a channel
+// gets only as a short summary, judged by what the sender newly wrote
+// (materialemail.go).
+const (
+	emailKind       = "email"
+	whatsappChannel = "whatsapp"
+)
 
 // chatDetail keeps the one fact a milestone line names.
 func chatDetail(env events.Envelope) map[string]any {

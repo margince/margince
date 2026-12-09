@@ -81,12 +81,12 @@ func checkRelativeLinksUnder(t *testing.T, root string) int {
 		if d.IsDir() || !strings.HasSuffix(d.Name(), ".md") {
 			return nil
 		}
-		raw, readErr := gatekit.ReadFile(path)
+		raw, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}
 		scanned++
-		for _, link := range relativeLinkTargets(string(raw)) {
+		for _, link := range relativeLinkTargets(raw) {
 			resolved := filepath.Join(filepath.Dir(path), link.target)
 			if _, statErr := os.Stat(resolved); statErr != nil {
 				t.Errorf("%s:%d links to %q, which does not exist (resolved to %s)\n"+

@@ -344,11 +344,11 @@ func everyUpsertInTheTree(t *testing.T) ([]upsertStatement, int) {
 	var found []upsertStatement
 	goFiles := goSourceFiles(t, filepath.Join(root, ".."))
 	for _, path := range goFiles {
-		src, err := gatekit.ReadFile(path)
+		src, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		if !mayHoldWordsOf(string(src), conflictWords) {
+		if !mayHoldWordsOf(src, conflictWords) {
 			continue
 		}
 		// statementsIn rather than a per-literal reader. A statement written
@@ -389,14 +389,14 @@ func sqlScriptsBelow(t *testing.T, tree, root string) []upsertStatement {
 		if !strings.HasSuffix(path, ".sql") {
 			return nil
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
 		rel := relativeToTree(t, tree, path)
 		// Each INSERT begins a statement; the slice runs to the next one, so an ON
 		// CONFLICT is read against the insert it belongs to rather than a later one.
-		text := string(body)
+		text := body
 		starts := insertTarget.FindAllStringIndex(text, -1)
 		for i, start := range starts {
 			end := len(text)

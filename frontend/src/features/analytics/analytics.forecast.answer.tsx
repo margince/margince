@@ -238,6 +238,20 @@ export function ForecastAnswer({
   );
 }
 
+// Whether the landing readings have anything to draw. A managed-teams reading
+// has neither landing nor sufficiency, and an old snapshot may hold a range.
+export function landsAnything(
+  readings: Readings,
+  landingUnrecorded = false,
+): boolean {
+  return Boolean(
+    readings.landing ||
+      readings.sufficiency ||
+      rangeOf(readings.range_low_minor, readings.range_high_minor) ||
+      landingUnrecorded,
+  );
+}
+
 /**
  * Where the period lands: the landing, the modelled range, what the records
  * say and the deal value still needed.
@@ -271,12 +285,11 @@ export function ForecastLanding({
       formatAnalyticsMoney,
     );
   const range = rangeOf(readings.range_low_minor, readings.range_high_minor);
+  if (!landsAnything(readings, landingUnrecorded)) return null;
   // Every card declares the narrow shape, since the fold is the strip's. A
   // managed-teams reading has neither landing nor sufficiency: summed over
   // separate books, neither would describe any of them. A share's snapshot may
   // predate the landing, so a range alone keeps the strip.
-  if (!(readings.landing || readings.sufficiency || range || landingUnrecorded))
-    return null;
   const strip = (
     <StatStrip density={density}>
       {readings.landing ? (

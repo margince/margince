@@ -313,6 +313,9 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | Key | Env | Flag | Type | Default | Programs | Doc |
 |---|---|---|---|---|---|---|
 | `auth.password.enabled` | `MARGINCE_AUTH_PASSWORD_ENABLED` | — | `bool` | `true` | api | Email and password sign-in; an installation behind its own identity provider turns it off. |
+| `auth.session.absolute_lifetime` | `MARGINCE_AUTH_SESSION_ABSOLUTE_LIFETIME` | — | `duration` | `720h0m0s` | api | How long a browser session lives at most, used or not; the member then signs in again. |
+| `auth.session.admin_idle_lifetime` | `MARGINCE_AUTH_SESSION_ADMIN_IDLE_LIFETIME` | — | `duration` | `0s` | api | How long a browser session lives without use for a member whose roles may change roles, members, teams or connections; from 5m up to `auth.session.idle_lifetime`. Zero uses `auth.session.idle_lifetime`. |
+| `auth.session.idle_lifetime` | `MARGINCE_AUTH_SESSION_IDLE_LIFETIME` | — | `duration` | `336h0m0s` | api | How long a browser session lives without use; from 5m up to `auth.session.absolute_lifetime`. |
 
 ### `capture`
 
@@ -507,7 +510,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `mcp.call_log` | `MARGINCE_MCP_CALL_LOG` | — | `string` | — | api | Dev and debugging only, refused in production: a file the api adds one JSON line to for each `/mcp` call, with caller, tool, arguments, outcome and answer, secrets stripped. It holds personal data, and nothing caps or ages it; unset writes none. |
 | `mcp.client_registration.dynamic` | `MARGINCE_MCP_CLIENT_REGISTRATION_DYNAMIC` | — | `bool` | `true` | api | Let AI tools register their own OAuth client at `/oauth/register` (DCR); false keeps it off whatever the admin's switch in Settings > AI tool access says. |
 | `mcp.client_registration.metadata_document` | `MARGINCE_MCP_CLIENT_REGISTRATION_METADATA_DOCUMENT` | — | `bool` | `true` | api | Accept a client ID that is the URL of the tool's published metadata document (CIMD); false keeps it off whatever the admin's switch in Settings > AI tool access says. |
-| `mcp.client_registration.unused_limit` | `MARGINCE_MCP_CLIENT_REGISTRATION_UNUSED_LIMIT` | — | `int` | `1000` | api | Most clients that AI tools made themselves (at `/oauth/register` or by a metadata document) and that no sign-in has used yet; a new one past it removes the oldest such client. |
+| `mcp.client_registration.unused_limit` | `MARGINCE_MCP_CLIENT_REGISTRATION_UNUSED_LIMIT` | — | `int` | `1000` | api | Most clients that AI tools made themselves (at `/oauth/register` or by a metadata document) and that no sign-in has used yet; a new one past it removes the oldest such client over an hour old. While none is that old, up to twice this many may wait, and a further one is refused with 429. |
 | `mcp.client_registration.unused_retention` | `MARGINCE_MCP_CLIENT_REGISTRATION_UNUSED_RETENTION` | — | `duration` | `24h0m0s` | worker | How long a client an AI tool made itself, and that no sign-in has used, is kept before the hourly sweep deletes it. |
 | `mcp.connector_enabled` | `MARGINCE_MCP_CONNECTOR_ENABLED` | — | `bool` | `false` | api | Serve `/mcp` and the OAuth authorization server to outside agent clients; needs `--public-base-url`. |
 

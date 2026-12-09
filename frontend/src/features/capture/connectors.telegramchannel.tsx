@@ -3,7 +3,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Briefcase } from "lucide-react";
-import { useState } from "react";
 import {
   Panel,
   PanelBody,
@@ -18,7 +17,11 @@ import {
   BUSINESS_LINKS_KEY,
   CHANNEL_CONNECTIONS_KEY,
 } from "./channelconfiguration";
-import { AddChannelDialog, useSetUpFocus } from "./connectors.addchannel";
+import {
+  AddChannelDialog,
+  useFlowHeldBy,
+  useSetUpFocus,
+} from "./connectors.addchannel";
 import type { CustomerChannel } from "./connectors.addchannel.model";
 import { ChannelSetUpRow, WithheldAccounts } from "./connectors.channelrows";
 import { useChannelConnections, WorkspaceBotRows } from "./connectors.telegram";
@@ -47,7 +50,7 @@ function TelegramChannelBody() {
   const canChange = useCanWrite("channel_connection", "update");
   const query = useChannelConnections();
   const focus = useSetUpFocus();
-  const [settingUp, setSettingUp] = useState<CustomerChannel | null>(null);
+  const flow = useFlowHeldBy("telegram");
   const title = t("connectors.channel.telegram");
   const listed = query.data?.notConfigured ? undefined : query.data;
   const bot = listed?.data.find(
@@ -59,7 +62,7 @@ function TelegramChannelBody() {
     canCreate && canChange
       ? () => {
           focus.opened();
-          setSettingUp(channel);
+          flow.open(channel);
         }
       : undefined;
   return (
@@ -92,14 +95,12 @@ function TelegramChannelBody() {
         <TelegramBusinessRows bot={bot} onSetUp={setUp("account")} />
       )}
       {bot && !canChange && <WithheldBusinessGroup />}
-      {settingUp && (
+      {flow.held && canCreate && canChange && (
         <AddChannelDialog
-          startWith={settingUp}
           returnFocusTo={focus.target}
           onDone={focus.done}
           onClose={() => {
             focus.closed();
-            setSettingUp(null);
             void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
             void qc.invalidateQueries({ queryKey: BUSINESS_LINKS_KEY });
           }}

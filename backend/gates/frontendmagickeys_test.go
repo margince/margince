@@ -151,12 +151,12 @@ func magicKeysWithin(file *ast.File) []string {
 // remove a key that was never real, so it cannot make this side read short.
 func magicKeysIn(t *testing.T, path string) map[string]bool {
 	t.Helper()
-	source, err := gatekit.ReadFile(path)
+	source, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
 	keys := map[string]bool{}
-	for _, match := range magicKeyLiteral.FindAllStringSubmatch(gatekit.TSWithoutComments(string(source)), -1) {
+	for _, match := range magicKeyLiteral.FindAllStringSubmatch(gatekit.TSWithoutComments(source), -1) {
 		keys[match[1]] = true
 	}
 	return keys

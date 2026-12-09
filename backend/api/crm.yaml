@@ -690,6 +690,48 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/reauthenticate:
+    post:
+      tags: [Identity]
+      operationId: reauthenticate
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Prove who you are again on this session.
+      description: >
+        An admin act on a session whose member last proved who they are more than 15 minutes ago
+        is refused with 403 and `code: recent_sign_in_required`. The admin acts are changes to
+        roles, members and teams, saving or replacing a stored credential or secret, changing
+        who may sign in and how, and minting a passport by hand. This call takes the current password or a current authenticator or recovery code,
+        and renews the time of the proof on this session only. The session keeps its lifetime.
+        Wrong answers count toward the same limits as a password change and a second-factor
+        sign-in. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReauthenticateRequest' }
+      responses:
+        '204': { description: 'Proved; an admin act on this session is allowed for the next 15 minutes.' }
+        '401':
+          description: >
+            No session, or a refused proof. The machine `code` separates them:
+            `current_password_invalid` (the password is wrong), `account_locked` (the lockout is in
+            force, and waiting is the remedy) and `mfa_code_invalid` (the code is wrong or used).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '403':
+          description: 'The caller has no user behind it.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429':
+          description: 'Too many wrong answers for this account.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /admin/reset-data:
     post:
       tags: [Identity]
@@ -18324,6 +18366,71 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /channel-connections/{id}/conversation-handling:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Connectors]
+      operationId: getChatConversationHandling
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Read how a business messaging account hands out new conversations.
+      description: |
+        Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA accounts with a reader
+        team. `automation` is absent while the account has no plan; its `params` hold a
+        `ChatConversationPolicy`. `reader_ids` lists the colleagues a plan can name.
+      responses:
+        '200':
+          description: The account's plan, if it has one.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatConversationHandling' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: Messaging accounts are not configured.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    put:
+      tags: [Connectors]
+      operationId: saveChatConversationHandling
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Save who handles new conversations of a business messaging account.
+      description: |
+        Admin only, audited. Saves the account's one plan as an automation. A new conversation's
+        reply task then goes to the contact's owner when that owner reads the account, else to the
+        plan's colleague, else to its coordinator. A contact with no owner gets the colleague as owner
+        while the plan's owner may change contacts.
+        Only live members of the account's reader team can be named; anyone else answers `422`.
+        Send `automation_id` and `automation_version` to edit the saved plan; a second plan answers `409`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChatConversationHandlingRequest' }
+      responses:
+        '200':
+          description: The saved plan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatConversationHandling' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: Messaging accounts are not configured.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /channel-connections/{id}/legal-entity:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -18875,7 +18982,9 @@ paths:
         token. When another address already receives the account's events, for example another
         installation that shares the Meta app, the signup is refused before anything is written
         with `409` and `code: whatsapp_account_received_elsewhere`, because Meta keeps one such
-        address per account. A number that is neither a coexistence signup nor already on the Cloud API
+        address per account. An account the app is subscribed to with no override sends its events to
+        the app's own callback, read from `GET /{app-id}/subscriptions` with the app's token, and is
+        refused the same way when that callback is not this installation's. A number that is neither a coexistence signup nor already on the Cloud API
         (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes for that
         call only and does not keep. A number whose two-step PIN was set elsewhere answers
         `code: whatsapp_two_step_pin_set`. When a step on Meta's side fails, the connection is
@@ -18930,7 +19039,9 @@ paths:
         connection is not changed, whatever Meta answers, so a failed check never takes a working
         number offline; run it again after fixing the cause. Admin only, in a signed-in session.
         A refusal answers `422` or `502` with a `code`: those of the number lookup,
-        `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`.
+        `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
+        `override_callback_uri` names another address, another installation's later signup took the
+        account over, and the check answers `409` with `code: whatsapp_account_taken_over`.
       responses:
         '200':
           description: What Meta confirmed.
@@ -18940,6 +19051,11 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: 'Another installation now receives the account''s events (`code: whatsapp_account_taken_over`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '502':
           description: 'Meta could not be reached, or did not list a subscription it accepted; retry. Meta may keep a subscription it accepted.'
@@ -20310,9 +20426,9 @@ paths:
       x-mcp-tool: { verb: set_channel_verbosity, router: change_capture, action: set_channel_verbosity, tier: auto_execute, scope: write, served_by: route }
       summary: Choose how much Margince posts into a record's channel.
       description: |
-        `everything` posts every change, `important` (the default) the changes a team acts on,
-        `milestones` only stage, offer and contract steps, and `silent` posts nothing but keeps the
-        card current.
+        `important` (the default) posts the changes a team acts on, `everything` (All updates) also
+        routine changes, and `silent` posts nothing but keeps the card current. An email or WhatsApp
+        message is posted only as a short summary of what happened, with a link to its History entry.
       requestBody:
         required: true
         content:
@@ -20325,7 +20441,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ChannelLinkState' }
         '400':
-          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` or `message_detail` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
+          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -40370,8 +40486,8 @@ paths:
         housekeeping: dropping them silently would leave the lead who wrote them believing they
         had been read.
 
-        `email` is accepted for `approval_pending` and `website_lead`. Other classes
-        answer `422` and can reach a mailbox through `digest`.
+        `email` is accepted for `approval_pending`, `website_lead` and `meeting_booking`. Other
+        classes answer `422` and can reach a mailbox through `digest`.
       requestBody:
         required: true
         content:
@@ -43149,7 +43265,7 @@ paths:
                     outcome is `not_covered`. Absent or empty, every document is searched. The value
                     narrows this search only and decides no access, so a reader of the corpus may also ask
                     with no audience. Listing and downloading documents take the separate document read
-                    grant, and a document whose ingest failed keeps no file to download.
+                    grant, and a document whose ingest failed cannot be downloaded.
       responses:
         '200':
           description: The answer, or the refusal; `outcome` says which.
@@ -44962,6 +45078,37 @@ components:
         reason: { type: string }
         target_type: { type: string, enum: [lead, contact], x-extensible-enum: true }
         target_id: { type: string, format: uuid }
+    ChatConversationPolicy:
+      type: object
+      additionalProperties: false
+      required: [chat_account_id, mode, routing, coordinator_id, due_in_days, timezone]
+      properties:
+        chat_account_id: { type: string, format: uuid, description: 'The Telegram Business, WhatsApp or Zalo OA account the plan belongs to.' }
+        mode: { $ref: '#/components/schemas/WebsiteInquiryMode' }
+        routing: { $ref: '#/components/schemas/LeadRoutingConfig' }
+        coordinator_id: { type: string, format: uuid, description: 'Reader-team member who gets the reply task when no colleague of the plan can take it.' }
+        due_in_days: { type: integer, minimum: 1, maximum: 30, default: 1, description: 'Calendar days after the message; due at the end of that day in timezone.' }
+        timezone: { type: string, description: 'Saved IANA timezone for calendar-day deadlines.' }
+    ChatConversationHandlingRequest:
+      type: object
+      required: [name, policy, enabled]
+      additionalProperties: false
+      properties:
+        name: { x-single-line: true, type: string, minLength: 1, maxLength: 200 }
+        policy: { $ref: '#/components/schemas/ChatConversationPolicy' }
+        enabled: { type: boolean }
+        automation_id: { type: string, format: uuid }
+        automation_version: { $ref: '#/components/schemas/RowVersion' }
+    ChatConversationHandling:
+      type: object
+      additionalProperties: false
+      required: [reader_ids]
+      properties:
+        automation: { $ref: '#/components/schemas/Automation' }
+        reader_ids:
+          type: array
+          description: The live members of the account's reader team who can hold work, the only colleagues a plan can name.
+          items: { type: string, format: uuid }
     WebsiteInquiryHandlingRequest:
       type: object
       required: [name, policy, enabled]
@@ -46718,6 +46865,13 @@ components:
         otpauth_uri:
           type: string
           description: The otpauth:// URI the same app scans as a QR code.
+    ReauthenticateRequest:
+      type: object
+      additionalProperties: false
+      description: Exactly one of the current password or an authenticator or recovery code.
+      properties:
+        password: { type: string, minLength: 1, maxLength: 256 }
+        code: { type: string, minLength: 1, maxLength: 64 }
     TotpConfirmRequest:
       type: object
       additionalProperties: false
@@ -51446,7 +51600,7 @@ components:
         updatedAt: { type: string, format: date-time }
         lastPolledAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.' }
         lastUpdateAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent poll that brought an update. }
-        pollingStopped: { type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.' }
+        pollingStopped: { type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider.' }
         legalEntityId:
           type: string
           format: uuid
@@ -51524,6 +51678,24 @@ components:
             `--public-base-url` when that is unset. Absent while neither is set. It is
             returned with no account connected, because Zalo shows an Official Account's secret key only
             after this URL is saved in the Zalo app.
+        webhookReachedAt:
+          type: [string, 'null']
+          format: date-time
+          readOnly: true
+          description: >-
+            When an unsigned empty request or Zalo's unsigned registration sample, the checks a URL
+            gets when it is saved, last reached Margince's Zalo webhook route. The route does not check
+            which host the request was sent to, and anyone can send an empty request, so this says a
+            request reached the route, not that `webhookUrl` is reachable or who called it. The route
+            serves every Official Account, so this is one moment for the installation. Kept for 24 hours.
+            Absent when none is on record for that time, which also happens when one arrived while the
+            moment could not be kept or read, so absence does not prove that no check came.
+        webhookReachedUnread:
+          type: boolean
+          readOnly: true
+          description: >-
+            True when the moment could not be read for this answer, so an absent `webhookReachedAt`
+            says nothing about whether a check came. Absent when it was read.
     CreateZaloOAConnectionRequest:
       type: object
       required: [oaId, appId, displayName, appSecret, oaSecretKey, accessToken, refreshToken, readerTeamId]
@@ -51603,6 +51775,8 @@ components:
           enum: [held, shared, classified, null]
           x-extensible-enum: true
           description: What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.
+        linkChangedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.' }
+        heldForApproval: { type: [integer, 'null'], minimum: 0, readOnly: true, description: 'New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved.' }
     ApproveTelegramBusinessConnectionRequest:
       type: object
       properties:
@@ -51651,6 +51825,7 @@ components:
         refusedDeliveries: { type: integer, minimum: 0, readOnly: true, description: 'Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded.' }
         refusedSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First recorded refusal counted in `refusedDeliveries`. }
         lastRefusedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent recorded refusal naming this number. }
+        webhookVerifiedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When a verification request with this number''s verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.' }
         id: { type: string, format: uuid }
         wabaId: { type: string, description: The WhatsApp Business Account id. }
         phoneNumberId: { type: string, description: 'Meta''s id of the phone number, the key a webhook item is matched to its connection by.' }
@@ -52239,15 +52414,11 @@ components:
       type: string
       enum: [company, deal, project]
       description: The kind of record a chat channel is linked to.
-    ChannelMessageDetail:
-      type: string
-      enum: [brief, full]
-      x-extensible-enum: true
     ChannelVerbosity:
       type: string
-      enum: [everything, important, milestones, silent]
+      enum: [everything, important, silent]
       x-extensible-enum: true
-      description: How much Margince posts into a linked channel.
+      description: How much Margince posts into a linked channel. `everything` is All updates.
     ChannelLinkState:
       type: object
       additionalProperties: false
@@ -52297,7 +52468,7 @@ components:
     ChannelDeliveryPreview:
       type: object
       additionalProperties: false
-      required: [link_id, version, provider, workspace, channel_name, audience, overview_text, update_text, pending_updates, excluded_updates, verbosity, message_detail]
+      required: [link_id, version, provider, workspace, channel_name, audience, overview_text, update_text, pending_updates, excluded_updates, verbosity]
       properties:
         link_id: { type: string, format: uuid }
         version: { type: integer, format: int64 }
@@ -52311,7 +52482,6 @@ components:
         pending_updates: { type: integer, minimum: 0 }
         excluded_updates: { type: integer, minimum: 0 }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
-        message_detail: { $ref: '#/components/schemas/ChannelMessageDetail' }
     ChannelProviderCopies:
       type: object
       additionalProperties: false
@@ -52369,7 +52539,6 @@ components:
         channel_slug: { type: string }
         channel_name: { type: string }
         channel_url: { type: string, description: The channel's address in the chat. }
-        message_detail: { $ref: '#/components/schemas/ChannelMessageDetail' }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
         status: { type: string, enum: [active, channel_gone, identity_needs_review], x-extensible-enum: true }
         company_id: { type: [string, 'null'], format: uuid }
@@ -52505,7 +52674,6 @@ components:
       properties:
         expected_link_id: { type: string, format: uuid }
         expected_version: { type: integer, format: int64 }
-        message_detail: { $ref: '#/components/schemas/ChannelMessageDetail' }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
         save_channel_updates: { type: boolean }
         send_crm_updates: { type: boolean }
@@ -53423,7 +53591,7 @@ components:
         than the notice kinds: a reader who muted "an automation fired" has not muted "somebody
         is waiting on your approval", so the choice is made per class and every kind the product
         raises is placed in one of them.
-      enum: [automation, lead_sla, approval_pending, website_lead, capture, coach, system, project_health]
+      enum: [automation, lead_sla, approval_pending, website_lead, meeting_booking, capture, coach, system, project_health]
       x-extensible-enum: true
     NotificationDelivery:
       type: string
@@ -53431,7 +53599,11 @@ components:
         Where a class of notification reaches its reader.
 
         `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-        sends a message as each one lands for `approval_pending` and `website_lead`.
+        sends a message as each one lands for `approval_pending`, `website_lead` and
+        `meeting_booking`.
+        A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+        checked when it is written and again when it is sent; one written for a reader who may
+        not is kept in the app without the guest and is never mailed on its own.
         Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
         following morning, and is accepted for every class.
 
@@ -63146,6 +63318,18 @@ components:
             Which way the mail went. Null on a logged email that named no direction,
             which is a fact about how it was captured rather than about the exchange.
 
+    DealMainContact:
+      type: object
+      description: The stakeholder `Deal.main_contact` names.
+      required: [contact_id, name, others]
+      properties:
+        contact_id: { type: string, format: uuid }
+        name: { type: string, description: 'The contact''s full name; empty when none is recorded.' }
+        role:
+          type: [string, 'null']
+          description: The seat's buying role, as `Relationship.role` stores it. Null when the seat records none.
+        others: { type: integer, minimum: 0, description: 'Other contacts on the committee the reader may see; a contact holding two roles counts once.' }
+
     Deal:
       type: object
       description: A deal. Mirrors the `deal` table.
@@ -63379,6 +63563,15 @@ components:
             participants must not move a date every colleague reads, and a mail the
             installation sent itself is not the buyer engaging. The rows a reader may
             discover through `GET /activities` can therefore be newer than this instant.
+        main_contact:
+          allOf: [{ $ref: '#/components/schemas/DealMainContact' }]
+          readOnly: true
+          description: >-
+            The one stakeholder a board card names: the best-ranked buying role on the
+            deal's current committee (champion first, then economic buyer), and how many
+            other contacts on it the reader may see. A hidden seat is neither named nor
+            counted. Absent when the deal has no visible stakeholder or the reader may
+            not read contacts or relationships.
         source: { type: string, description: 'The channel this record arrived by, one of the values `CreateDealRequest.source` lists. A record written before the list was fixed may still carry an older value until the background correction reaches it.' }
         captured_by: { type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.' }
         created_by:
@@ -80266,7 +80459,7 @@ components:
             goes to the operator log instead.
         summary:
           type: [string, 'null']
-          maxLength: 2000
+          maxLength: 500
           description: |
             The occurrence's own prose when it wrote any, capped on the way to the wire. It is
             optional by construction: nothing validates that a finishing occurrence produced one,

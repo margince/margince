@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/loopfault"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -65,6 +66,14 @@ func WithChatProviderAPIsForTest(graph *whatsapp.Client, zaloAPI *zalo.Client) O
 		if zaloAPI != nil {
 			s.channelHandlers = s.WithZaloClient(zaloAPI)
 		}
+	}
+}
+
+// WithTelegramAPIForTest confirms Telegram bots through api in place of
+// Telegram's own host. It must follow WithChannelSurface.
+func WithTelegramAPIForTest(api telegram.API) Option {
+	return func(s *Server, _ *pgxpool.Pool) {
+		s.channelHandlers = s.WithBotCheck(capture.ProviderTelegram, capture.TelegramBotCheck{API: api})
 	}
 }
 

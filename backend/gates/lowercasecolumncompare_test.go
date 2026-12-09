@@ -77,11 +77,11 @@ func TestNoLowerCaseColumnIsComparedThroughLower(t *testing.T) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, site := range wrappedLowerCaseCompares(path, string(body), columns) {
+		for _, site := range wrappedLowerCaseCompares(path, body, columns) {
 			if unboundLowerCaseNames.Waived(t, site.path+" "+site.operand) {
 				continue
 			}

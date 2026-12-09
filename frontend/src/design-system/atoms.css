@@ -2178,6 +2178,20 @@ span.error-line {
 [data-density="compact"] .stat-card-foot {
   padding-top: var(--space-1);
 }
+/* A tray cell is a tab: the name small, the figure one heading step, and the
+   unshown cells' figures in secondary ink so the shown one leads. */
+[data-density="tray"] .stat-card-label {
+  flex-wrap: nowrap;
+  font: var(--fontBodySmall);
+}
+[data-density="tray"] .stat-card-value {
+  font: var(--fontHeadingSmall);
+  font-variant-numeric: tabular-nums;
+  color: var(--textSecondary);
+}
+[data-density="tray"] .stat-card:has([aria-pressed="true"]) .stat-card-value {
+  color: var(--textPrimary);
+}
 /* A plate's name and its badge share one row; the name wraps inside it, never
    under the badge. */
 [data-density="plate"] .stat-card-label {

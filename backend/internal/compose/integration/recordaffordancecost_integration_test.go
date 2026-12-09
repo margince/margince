@@ -151,13 +151,14 @@ func TestRecordAffordancesShareAuthorityOnStoreReads(t *testing.T) {
 // adding the update grant costs nothing. A lead or project reader without the
 // update grant skips its two authority statements. The contact read's count
 // includes the two statements that switch it to generic plans and back. The
-// company read adds one statement that names who holds its hidden contacts.
+// company read adds one statement that names who holds its hidden contacts. A
+// deal read adds one for its committee, which names the card's main contact.
 var recordReadCost = struct {
 	contact, company, deal, contactPage, companyPage, dealPage [2]int64
 	lead, project, leadPage, projectPage                       [2]int64
 }{
-	contact: [2]int64{17, 17}, company: [2]int64{13, 13}, deal: [2]int64{9, 9},
-	contactPage: [2]int64{12, 12}, companyPage: [2]int64{12, 12}, dealPage: [2]int64{7, 7},
+	contact: [2]int64{17, 17}, company: [2]int64{13, 13}, deal: [2]int64{10, 10},
+	contactPage: [2]int64{12, 12}, companyPage: [2]int64{12, 12}, dealPage: [2]int64{8, 8},
 	lead: [2]int64{6, 8}, project: [2]int64{5, 7}, leadPage: [2]int64{7, 9}, projectPage: [2]int64{4, 6},
 }
 

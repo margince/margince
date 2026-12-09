@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type Locale, useT } from "../../i18n";
-import { AnalyticsBoard, AnalyticsSheet } from "./analytics.board";
+import type { Locale } from "../../i18n";
 import type { Stage } from "./analytics.cells";
 import { type AnalyticsScope, scopeKey } from "./analytics.context";
 import { type CardKey, ReportCard } from "./analytics.reports";
+import "./analytics.css";
 
-// A section's report cards as one sheet, with the one that reads as a short
-// list in the rail beside the tables.
+// A section's report cards in the Analytics grammar: the tables lead beside
+// the short list that reads against them, and the widest closes the page.
 export function ReportBoard({
   reports,
   stages,
@@ -20,7 +20,6 @@ export function ReportBoard({
   locale: Locale;
   scope?: AnalyticsScope;
 }>) {
-  const t = useT();
   if (reports.length === 0) return null;
   // Keyed by scope too, so an open explanation never outlives the records it
   // explains.
@@ -31,25 +30,27 @@ export function ReportBoard({
       stages={stages}
       locale={locale}
       scope={scope}
-      section
     />
   );
-  const railed = reports.filter((report) => RAIL_REPORTS.has(report));
+  const side = reports.filter((report) => SIDE_REPORTS.has(report));
+  const main = reports.filter((report) => !SIDE_REPORTS.has(report));
+  // Beside a short list, the tables before the widest stack to its height.
+  const lead = side.length > 0 ? main.slice(0, -1) : main;
+  const rest = side.length > 0 ? main.slice(-1) : [];
   return (
-    <AnalyticsBoard
-      railLabel={t("analytics.board.rail")}
-      main={
-        <AnalyticsSheet>
-          {reports
-            .filter((report) => !RAIL_REPORTS.has(report))
-            .map((report) => card(report))}
-        </AnalyticsSheet>
-      }
-      rail={railed.length > 0 ? railed.map((report) => card(report)) : null}
-    />
+    <div className="analytics-review">
+      <div className="analytics-lead-row-top">
+        <div className="analytics-review-stack">{lead.map(card)}</div>
+        {side.map(card)}
+      </div>
+      {rest.map(card)}
+    </div>
   );
 }
 
-// The probability bands read as a short list beside the pipeline's tables.
-// Wider tables stay on the sheet, where every column fits.
-const RAIL_REPORTS: ReadonlySet<CardKey> = new Set(["forecast"]);
+// Short lists that read beside the tables: the probability bands, and the
+// projects to chase. Wider tables take the page's width, where columns fit.
+const SIDE_REPORTS: ReadonlySet<CardKey> = new Set([
+  "forecast",
+  "projects-gone-quiet",
+]);

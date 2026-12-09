@@ -35,11 +35,11 @@ func TestEveryReaderOfTheFetchedUnitsIndexNamesTheComposersPath(t *testing.T) {
 	}
 	path := unitset.FetchedDir + string(suffix[1])
 	for _, reader := range []string{"../frontend/scripts/vite-licenses.ts", "../scripts/backend-notices.sh"} {
-		body, err := gatekit.ReadFile(reader)
+		body, err := gatekit.ReadText(reader)
 		if err != nil {
 			t.Fatalf("reading %s: %v", reader, err)
 		}
-		if !strings.Contains(string(body), path) {
+		if !strings.Contains(body, path) {
 			t.Errorf("%s does not name the composer's index path %q", reader, path)
 		}
 	}

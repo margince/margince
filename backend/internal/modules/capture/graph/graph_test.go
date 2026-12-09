@@ -83,11 +83,14 @@ type fakeAPI struct {
 	folders    []connector.NamedContainer
 	foldersErr error
 	foldersCut bool
-	deltaIDs   []string
-	deltaLink  string
-	deltaErr   error
-	deltaCalls int
-	seenDelta  string
+	// archiveKids is what ListChildFolders answers for Archive, cut or not.
+	archiveKids    []connector.NamedContainer
+	archiveKidsCut bool
+	deltaIDs       []string
+	deltaLink      string
+	deltaErr       error
+	deltaCalls     int
+	seenDelta      string
 
 	getErr  error
 	fetched []string // every id GetMIME was asked for, in order
@@ -381,6 +384,13 @@ func (f *fakeAPI) ListFolders(context.Context, string) ([]connector.NamedContain
 
 func (f *fakeAPI) ListHistoryFolders(context.Context, string) ([]FolderNode, error) {
 	return f.historyTree, nil
+}
+
+func (f *fakeAPI) ListChildFolders(_ context.Context, _, parentID string) ([]connector.NamedContainer, bool, error) {
+	if parentID != archiveFolderID {
+		return nil, false, nil
+	}
+	return f.archiveKids, f.archiveKidsCut, nil
 }
 
 func (f *fakeAPI) FolderID(_ context.Context, _, wellKnown string) (string, error) {

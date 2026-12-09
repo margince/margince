@@ -99,12 +99,12 @@ var authorSideKey = regexp.MustCompile(`"([a-z][a-zA-Z0-9.]*\.(?:theyWrote|youWr
 // shared helper.
 func TestAScreenThatNamesAnAuthorReadsTheProjection(t *testing.T) {
 	t.Parallel()
-	catalog, err := gatekit.ReadFile(voiceKeyCatalog)
+	catalog, err := gatekit.ReadText(voiceKeyCatalog)
 	if err != nil {
 		t.Fatalf("reading %s: %v", voiceKeyCatalog, err)
 	}
 	var keys []string
-	for _, m := range authorSideKey.FindAllStringSubmatch(string(catalog), -1) {
+	for _, m := range authorSideKey.FindAllStringSubmatch(catalog, -1) {
 		keys = append(keys, m[1])
 	}
 	if len(keys) == 0 {
@@ -121,11 +121,11 @@ func TestAScreenThatNamesAnAuthorReadsTheProjection(t *testing.T) {
 			strings.Contains(filepath.ToSlash(path), "/i18n/") || strings.HasSuffix(path, "schema.d.ts") {
 			return nil
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
-		code := string(body)
+		code := body
 		if !usesAnyKey(code, keys) || !readsDirection.MatchString(code) {
 			return nil
 		}
