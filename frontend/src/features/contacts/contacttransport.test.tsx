@@ -270,7 +270,9 @@ describe("consent and channels", () => {
     expect(
       rail.queryByText(englishCopy["contact.consent.fact.saidWeMayWrite"]),
     ).toBeNull();
-    expect(rail.queryByText(englishCopy["consent.reason.no_consent"])).toBeNull();
+    expect(
+      rail.queryByText(englishCopy["consent.reason.no_consent"]),
+    ).toBeNull();
   });
 
   // Consent the reader can act on is said beside the address; one that is in
@@ -282,7 +284,9 @@ describe("consent and channels", () => {
     expect(
       rail.queryByText(englishCopy["contact.consent.fact.saidWeMayWrite"]),
     ).toBeNull();
-    expect(rail.queryByText(englishCopy["consent.reason.no_consent"])).toBeNull();
+    expect(
+      rail.queryByText(englishCopy["consent.reason.no_consent"]),
+    ).toBeNull();
   });
 
   it("marks the address when no correspondence consent is recorded", () => {

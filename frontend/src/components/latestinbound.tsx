@@ -254,10 +254,10 @@ function exchangeKind(kind: Activity["kind"]): ExchangeKind | undefined {
 }
 
 /**
- * The record's last call, meeting, mail or message as evidence: what it was,
- * when, whose move it leaves where the server can tell, its subject, and a
- * verb that names what opens. Undefined while the read is out or when there
- * is no exchange.
+ * The record's last call, meeting, mail or message as evidence. It says what
+ * it was, when, whose move it leaves where the server can tell, its subject,
+ * and a verb that names what opens. Undefined while the read is out or when
+ * there is no exchange.
  */
 export function useLastExchange(
   entityType: EntityKind,

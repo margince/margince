@@ -306,10 +306,10 @@ export function EditAction<Updated extends { id: string }>({
 }: Readonly<{
   label: string;
   /**
-   * Draw the verb as a row with its words, as a menu row is, rather than as a
-   * bare square: in a list of named actions the square would be the one row a
-   * reader has to hover to identify. Same `label`, so the two forms cannot come
-   * to say different things about the same verb.
+   * Draw the verb as a row with its words, as a menu row is, not as a bare
+   * square. In a list of named actions, a square is the one row a reader must
+   * hover to identify. Same `label`, so the two forms cannot name the verb
+   * differently.
    */
   labelled?: boolean;
   /** The verb's glyph, where this edit is a narrower one than the record's. */

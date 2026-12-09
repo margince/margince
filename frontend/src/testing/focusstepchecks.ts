@@ -4,8 +4,8 @@
 import { expect, waitFor, within } from "storybook/test";
 import { expectTextFits } from "./unbrokentext";
 
-// Where a Focus card's step slot keeps its text lines, the row they sit in,
-// the body they must fit and the verbs they must stay clear of.
+// Where a Focus card's step slot keeps its text lines and the row they sit in.
+// Also the body they must fit, and the verbs they must stay clear of.
 const TEXT =
   ".focus-card-move, .focus-card-row-title, .focus-card-sub, .focus-card-none, .focus-card-detail";
 const ROW = ".focus-card-move-body, .focus-card-row, .focus-card-none-row";

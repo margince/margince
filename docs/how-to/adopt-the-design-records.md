@@ -174,7 +174,7 @@ Files: `leads.tsx` (over the limit: the record moves to `features/leads/`), `lea
 
 ## 7. Project
 
-Files: `project360.tsx`, `projectsections.tsx`, `projectreadings.tsx`, `projectphase.tsx`,
+Files: `project360.tsx`, `projectsections.tsx`, `projectreadings.ts`, `projectphase.tsx`,
 `projectcompanies.tsx`.
 
 - **Head.** Verbs: **Edit project · more**. The `more` menu holds Archive (with the built id and `If-Match`),

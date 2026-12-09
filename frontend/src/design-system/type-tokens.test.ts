@@ -101,7 +101,7 @@ describe("the type scale and the control geometry", () => {
     expect(tokensCss).not.toMatch(/pointer:\s*coarse/);
   });
 
-  // The input's parts fit inside the height it declares with room to spare: a
+  // The input's parts fit inside the height it declares with room to spare. A
   // padding that fills it to the pixel clips a line drawn a pixel taller.
   it("fits the input's parts inside its height", () => {
     // var() is resolved, because the height names the control height rather

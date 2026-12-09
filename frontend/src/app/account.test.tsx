@@ -102,9 +102,9 @@ const head = () =>
 const choice = (name: string) => screen.getByRole("radio", { name });
 
 describe("AccountMenu", () => {
-  // The rail's chip and the settings page's chip are the SAME contact, so they
-  // wear the same tone — and keep it when the display name changes, because
-  // the tone is keyed on the address rather than on the name.
+  // The rail's chip and the settings page's chip are one contact, so they wear
+  // one tone. They keep it when the display name changes, because the tone is
+  // keyed on the address rather than on the name.
   it("keys the chip's tone on the address, not the display name", async () => {
     const user = userEvent.setup();
     const toneOf = async (root: HTMLElement) => {

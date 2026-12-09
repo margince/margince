@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// What a chip draws when no picture stands for the record: a solid tone picked
-// by the record's key and its initials, in the outline of the record's kind.
+// What a chip draws when no picture stands for the record. It draws a solid tone
+// picked by the record's key, and its initials, in the outline of its kind.
 
 /**
  * The tones, in the order a key picks from. Each is a ground, a figure and an
@@ -92,13 +92,12 @@ export function toneOf(key: string): AvatarTone {
 /**
  * The initials a chip falls back to.
  *
- * Split on whitespace AND on the punctuation an address uses — `+` included,
- * for a plus-addressed inbox — because the
- * signed-in reader is frequently known to the product only by their address:
- * `jane.doe@example.com` reads as "JD" here, where a whitespace-only split
- * gives the single letter "J" and every colleague whose address starts with a
- * J gets the same chip. Two letters at most — a third stops being a monogram
- * and starts being text set too small to read.
+ * Split on whitespace and on the punctuation an address uses, `+` included for
+ * a plus-addressed inbox. The product often knows the signed-in reader only by
+ * their address. Here `jane.doe@example.com` reads as "JD". A whitespace-only
+ * split gives "J", and every colleague whose address starts with a J gets the
+ * same chip. Two letters at most: a third is no monogram but text set too small
+ * to read.
  */
 export function monogramOf(name: string): string {
   return name

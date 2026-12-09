@@ -13,8 +13,8 @@ import { useViewerId } from "../lib/session";
 
 /**
  * A record's "Added by" value: who or what put it in Margince, and how. The
- * value opens an aside only when there is more to say than it does, such as
- * the import it came from or the system it was read out of.
+ * value opens an aside only when there is more to say. That is the import it
+ * came from, or the system it was read out of.
  */
 export function AddedBy({ record }: Readonly<{ record: AddedByRecord }>) {
   const t = useT();

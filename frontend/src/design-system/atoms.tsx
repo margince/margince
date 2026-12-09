@@ -340,8 +340,8 @@ export function EmptyState({
   // it, so a reader who has just pressed one finds the next where the last
   // one was. Needs `title`.
   plate?: boolean;
-  // An empty ZONE as one quiet line: the subject's glyph in a soft round chip,
-  // the sentence, and `action` after it when the zone has a verb.
+  // An empty zone as one quiet line: the subject's glyph in a soft round chip,
+  // then the sentence. `action` follows when the zone has a verb.
   glyph?: LucideIcon;
   children: ReactNode;
 }>) {

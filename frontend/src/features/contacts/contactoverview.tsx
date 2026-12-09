@@ -8,9 +8,9 @@ import {
   ContactUnderstandingCard,
 } from "./contactcards";
 import { contactFirstName } from "./contactfirstname";
+import { ContactFocusCard } from "./contactfocus";
 import { ContactMemory } from "./contactmemory";
 import { ContactOpenTasks } from "./contactopentasks";
-import { ContactFocusCard } from "./contactfocus";
 
 type Contact360 = components["schemas"]["Contact360"];
 

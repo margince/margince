@@ -38,10 +38,9 @@ export function routedVerbs(
 
 // Where one verb goes, or nowhere.
 //
-// ONE entry point, so every verb passes the dedupe above and `decide` is not an
-// exception to it: that verb's route depends on the SOURCE rather than only on
-// the verb, and a route answered beside the dedupe rather than through it puts a
-// second link on an address the row already offers.
+// One entry point, so every verb passes the dedupe above, `decide` included.
+// That verb's route depends on the source as well as the verb. A route answered
+// beside the dedupe puts a second link on an address the row already offers.
 function verbDestination(
   item: WorklistItem,
   action: WorklistItem["actions"][number],
@@ -52,36 +51,26 @@ function verbDestination(
     : VERB_DESTINATION[action]?.(href);
 }
 
-// Where each verb lives. A total map over the ones this page can route, so a
-// verb the contract adds either gets a destination here or is not drawn —
-// never a button that does nothing.
+// Where each verb lives, over the ones this page can route. A verb the contract
+// adds gets a destination here or is not drawn: never a button that does nothing.
 const VERB_DESTINATION: Partial<
   Record<
     WorklistItem["actions"][number],
     (href: string | undefined) => string | undefined
   >
 > = {
-  // `decide` and `merge` are deliberately absent: the surface that answers
-  // them IS this page, so a link would send the reader where they already are.
-  // They come back when the decision card is drawn inline, which is its own
-  // piece of work.
-  //
-  // `acknowledge` is absent too — see NoticeAcknowledge, which draws it
-  // inline instead of through this table.
-  //
-  // Everything routable is the record the row is about.
+  // `decide` and `merge` are absent: this page answers them, so a link would
+  // send the reader where they already are. `acknowledge` is absent too, because
+  // NoticeAcknowledge draws it inline. Everything routable is the row's record.
   open: (href) => href,
   complete: (href) => href,
   snooze: (href) => href,
 };
 
-// The one verb whose routing depends on the SOURCE rather than only the verb.
-//
-// `decide` is answered inline for an approval — the card is right there, so a
-// link would send the reader where they already are. An introduction ask has no
-// inline card: its four answers are the colleague's own, given on the contact's
-// Network tab. Without this the ask row names somebody waiting and offers
-// nothing at all, which is the worst of both.
+// The one verb whose route depends on the source as well as the verb.
+// An approval answers `decide` inline, so a link would send the reader where
+// they already are. An introduction ask has no inline card. Its four answers
+// are the colleague's own, given on the contact's Network tab.
 function decideDestination(
   item: WorklistItem,
   href: string | undefined,

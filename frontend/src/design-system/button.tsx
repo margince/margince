@@ -342,8 +342,8 @@ export function MenuRows({
 }
 
 /**
- * Ends a menu's rows for what an item opened: a dialog's buttons are buttons
- * again, with their lock and their own glyphs, though React's context runs on
+ * Ends a menu's rows for what an item opened. A dialog's buttons are buttons
+ * again, with their lock and their own glyphs. React's context still runs on
  * through the portal.
  */
 export function OutsideMenu({ children }: Readonly<{ children: ReactNode }>) {
@@ -353,9 +353,8 @@ export function OutsideMenu({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 /**
- * The glyph a row leads with when it is no `Button action` (a link, a
- * component's own face), by the same rule: only inside a menu that draws
- * glyphs.
+ * The glyph a row leads with when it is no `Button action`, such as a link or
+ * a component's own face. Same rule: only inside a menu that draws glyphs.
  */
 export function useActionGlyph(action: ActionKey): ReactNode {
   return useContext(MenuRowsGlyphs) === "action" ? (

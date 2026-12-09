@@ -74,8 +74,8 @@ export function WaitingDraftNotice({
   );
 }
 
-// A cached draft is not shown while the composer holds it or after a read
-// failed: the notice would offer to open words that may no longer be there.
+// A cached draft is not shown while the composer holds it, or after a read
+// failed. The notice would offer to open words that may no longer be there.
 function useShownDraft(
   anchor: SavedDraftAnchor,
   composerOpen: boolean,
@@ -88,7 +88,7 @@ function useShownDraft(
  * A record page's band: why the record takes no changes, then the draft
  * waiting there. On a live record whose Overview shows its Focus card, the
  * draft is that card's step (`draft`) and leaves the band. The band is
- * absent when there is nothing to say: a line always reserved would read as a
+ * absent when there is nothing to say. A line always reserved would read as a
  * record with something to say about itself and nothing said.
  */
 export function useWaitingDraftBand(input: {

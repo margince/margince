@@ -103,9 +103,9 @@ function latestOf(
 }
 
 /**
- * One row the card names as its evidence, in the shape of the newest word: who,
- * what and when as the byline, and its own words, else its subject, as the
- * quote. A row this reader may not open is no evidence to them.
+ * One row the card names as its evidence, in the shape of the newest word. Who,
+ * what and when make the byline; its own words, else its subject, the quote.
+ * A row this reader may not open is no evidence to them.
  */
 export function rowEvidence(
   row: Activity,
@@ -138,7 +138,7 @@ function evidenceOf(latest: StandingLatest): FocusEvidence {
 
 /**
  * The rows a record's evidence may quote. A message from them the server did
- * not count as theirs (no sender on file) is left out, so the quote never
+ * not count as theirs (no sender on file) is left out. So the quote never
  * dates a reply later than the served `last_inbound_at` beside it.
  */
 export function heardRows(

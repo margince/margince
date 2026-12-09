@@ -7,7 +7,7 @@ import { StoryProviders } from "../../testing/story-utils";
 import { WaitingDraftNotice } from "./composewaitingdraft";
 
 // The draft waiting on a record, as the band says it on the record's other
-// tabs; the Overview's Focus card holds it as a step instead.
+// tabs. The Overview's Focus card holds it as a step instead.
 
 type MailDraft = components["schemas"]["MailDraft"];
 

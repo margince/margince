@@ -158,7 +158,7 @@ function EntryButton({
     : null;
   return (
     // The span lets a record's verb bar keep the label for a screen reader
-    // alone, with the glyph as the face; the title shows it on hover.
+    // alone, with the glyph as the face. The title shows it on hover.
     <Button
       data-testid={`ext-entry-${entry.unit}`}
       title={label}

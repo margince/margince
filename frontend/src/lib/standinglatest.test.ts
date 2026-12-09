@@ -196,6 +196,7 @@ describe("latestEvidence", () => {
       head: "Email · From Dana Reyes · 5 Aug",
       quote: "We would like to start with parts 1 and 2a.",
       byMargince: false,
+      activityId: "mail",
       onOpen: undefined,
     });
   });

@@ -59,13 +59,13 @@ export type RecordViewProps = Readonly<{
   avatarBadge?: string | null;
   // What the record is, drawn as the mark's silhouette when it has no image.
   avatarKind?: AvatarKind;
-  // Who the record is, one fact per element (a contact's role and employer, a
-  // deal's account and value); the head joins them on one line under the name.
+  // Who the record is, one fact per element: a contact's role and employer, a
+  // deal's account and value. The head joins them on one line under the name.
   nameBadge?: ReactNode;
   // More facts for the same line, after `nameBadge`.
   subtitle?: ReactNode;
-  // One quiet line under the pills for what is not identity: the best way in,
-  // an offer to link a match, the project a deal delivers into.
+  // One quiet line under the pills for what is not identity. It holds the best
+  // way in, an offer to link a match, or the project a deal delivers into.
   meta?: ReactNode;
   // A closing strip in the head (the contact's facts).
   badges?: ReactNode;
@@ -110,13 +110,13 @@ export type RecordViewProps = Readonly<{
 }>;
 
 /**
- * The record as two cards. On the left, who the record is (a profile panel of
- * its mark, name, lines, pills and verbs) over its details. On the right, the tabs over the
- * open tab's feed. The DOM runs in the order the cards are drawn, so the
- * page's one `h1` is read before the feed.
+ * The record as two cards. On the left, who the record is, over its details:
+ * a profile panel of its mark, name, lines, pills and verbs. On the right, the
+ * tabs over the open tab's feed. The DOM runs in the order the cards are
+ * drawn, so the page's one `h1` is read before the feed.
  *
- * The details sit beside the feed and hold still while a long tab scrolls, and
- * fold above it once the row has no room for both cards.
+ * The details sit beside the feed and hold still while a long tab scrolls.
+ * They fold above it once the row has no room for both cards.
  */
 export function RecordView({
   aside,

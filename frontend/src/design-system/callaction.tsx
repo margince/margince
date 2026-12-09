@@ -153,7 +153,7 @@ function withChats(number: string, dial: ReactNode) {
 // Its own component so only a number with a country code reads the settings.
 // A fragment, so the number is the first child a host's layout measures. Each
 // messenger is its own mark, so the reader sees where the chat opens before
-// pressing, and the marks take less room than the app names would.
+// pressing. The marks also take less room than the app names would.
 function WithMessengers({
   dial,
   chats,

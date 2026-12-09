@@ -89,8 +89,8 @@ function walkItems(event: ReactKeyboardEvent<HTMLDivElement>) {
   items[items.indexOf(here) + step]?.focus();
 }
 
-// A row's lead: its verb's glyph, the turning mark standing in for it, or an
-// AI verb's ✦, which that variant draws in place of a glyph.
+// A row's lead: its verb's glyph, or the turning mark in its place. An AI
+// verb's variant draws ✦ in place of a glyph.
 const LEAD =
   ":scope > .action-glyph, :scope > .busy-mark, :scope > .lucide-sparkles";
 
@@ -451,9 +451,9 @@ export function OverflowMenu({
 
 /**
  * One group of a menu's rows, in the order Act, Organise, Inspect, Admin,
- * Remove. Its separator shows only when a group above it holds a row, and a
- * group whose rows all hid draws nothing (atoms.css), so a row may still hide
- * itself by grant.
+ * Remove. Its separator shows only when a group above it holds a row. A group
+ * whose rows all hid draws nothing (atoms.css), so a row may still hide itself
+ * by grant.
  */
 export function MenuGroup({ children }: Readonly<{ children: ReactNode }>) {
   return (

@@ -154,8 +154,8 @@ function only(selector: string): Element {
 }
 
 // The tone Avatar derives from the name, read off the element rather than
-// recomputed here: a test that re-implements the hash passes even when the two
-// surfaces disagree, which is the only thing worth asserting.
+// recomputed here. A test that re-implements the hash passes even when the two
+// surfaces disagree, and that disagreement is the one thing worth asserting.
 function toneOf(node: Element): string {
   const tone = node.getAttribute("data-tone");
   if (!tone) {

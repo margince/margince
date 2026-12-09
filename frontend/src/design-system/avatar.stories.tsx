@@ -213,7 +213,7 @@ export const Gallery: Story = {
   ),
 };
 
-// The kind is the outline and the tone stays the record's: one name drawn as
+// The kind is the outline and the tone stays the record's. One name drawn as
 // every kind keeps its colour, so only the outline tells them apart.
 const KIND_NAMES = [
   "Mia Wolf",

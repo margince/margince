@@ -53,10 +53,10 @@ type RecordCardMark = Readonly<{
 
 type RecordCardFacts = Readonly<{
   /**
-   * The record's own id. It keys the mark's tone through `Avatar`, which
-   * explains why a name is the poor key: renaming a record moves it to another
-   * colour on every screen at once. It is also what a message to the card's
-   * address is filed under, which is why it is not optional.
+   * The record's own id. It keys the mark's tone through `Avatar`, which says
+   * why a name is the poor key. Renaming a record would move it to another
+   * colour on every screen at once. A message to the card's address is also
+   * filed under it, which is why it is not optional.
    */
   identity: string;
   // A company's resolved logo, drawn on the mark. `Avatar` keeps the monogram

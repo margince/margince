@@ -34,7 +34,9 @@ function renderInApp(ui: ReactNode) {
 describe("CompanyHeadLines", () => {
   it("draws nothing for an account nobody has a way into", () => {
     const { container } = renderInApp(
-      <CompanyHeadLines view={{ ...COMPANY_LEADS_VIEW, strength: NO_WAY_IN }} />,
+      <CompanyHeadLines
+        view={{ ...COMPANY_LEADS_VIEW, strength: NO_WAY_IN }}
+      />,
     );
     expect(container.textContent).toBe("");
   });

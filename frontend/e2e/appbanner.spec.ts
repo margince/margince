@@ -118,7 +118,7 @@ test.describe("the licence advisory", () => {
     });
   }
 
-  // Chrome over the content card, and exactly as wide: neither edge steps in
+  // Chrome over the content card, and as wide as it: neither edge steps in
   // from the card's, whatever the scrollbars reserve.
   test("spans the content card under it at desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

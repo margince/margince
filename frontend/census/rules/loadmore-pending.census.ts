@@ -2,14 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // A button that reads the next page of a list refuses a second press with
-// `pending`, never `disabled`. Native `disabled` drops focus to <body> in the
-// middle of the press and draws no turning mark; Button's `pending` keeps
-// focus, refuses the press and shows the wait.
+// `pending`, never `disabled`. Native `disabled` drops focus to <body> mid-press
+// and draws no turning mark. Button's `pending` keeps focus, refuses the press
+// and shows the wait.
 //
 // The rule follows a next-page flag (`isFetchingNextPage`) from the read that
-// exposes it: through a local `const`, and through each JSX prop that carries
-// it bare into a component this tree declares, to every `disabled` that reads
-// it. A flag packed into an object prop is read where it is unpacked, as
+// exposes it to every `disabled` that reads it. It follows a local `const`, and
+// each JSX prop that carries the flag bare into a component this tree declares.
+// A flag packed into an object prop is read where it is unpacked, as
 // LoadMoreButton's `query.isFetchingNextPage` is. A flag renamed by a hook
 // before it reaches JSX is not followed.
 
@@ -102,8 +102,8 @@ const attributeValue = (attribute: ts.JsxAttribute) =>
     : undefined;
 
 /**
- * Walks one body with the names that carry the flag in it, and returns the
- * `disabled` attributes that read it and the props that hand it on.
+ * Walks one body with the names that carry the flag in it. Returns the
+ * `disabled` attributes that read the flag and the props that hand it on.
  */
 function walkBody(
   file: CensusFile,

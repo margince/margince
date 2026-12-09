@@ -284,7 +284,7 @@ export const WithAPickInANestedList: Story = {
   ),
 };
 
-// The rows a role is granted: a row hides itself by its own grant, as an
+// The rows a role is granted. A row hides itself by its own grant, as an
 // item's component does, and the menu never learns it was there.
 function Granted({
   yes,
@@ -374,8 +374,8 @@ export const ARoleThatHidesWholeGroups: Story = {
   },
 };
 
-// One key, two faces: a worded verb beside the menu keeps its face, and the
-// same key as a row of the menu leads with its glyph.
+// One key, two faces. A worded verb beside the menu keeps its face. The same
+// key as a row of the menu leads with its glyph.
 export const AGlyphOnlyInAMenuOfGlyphs: Story = {
   render: () => (
     <div style={{ display: "flex", gap: "var(--gapActions)" }}>

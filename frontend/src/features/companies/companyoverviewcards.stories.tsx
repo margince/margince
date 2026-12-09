@@ -29,7 +29,11 @@ export default meta;
 type Story = StoryObj<typeof CompanyOverviewCards>;
 
 export const NoContacts: Story = {
-  args: { view: company360, onOpenTab: () => undefined, onOpenTask: () => undefined },
+  args: {
+    view: company360,
+    onOpenTab: () => undefined,
+    onOpenTask: () => undefined,
+  },
 };
 
 export const Withheld: Story = {

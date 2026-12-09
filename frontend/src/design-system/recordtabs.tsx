@@ -262,8 +262,8 @@ export function RecordTabs<Option extends string>({
   );
 }
 
-// A strip held at the pane's top by a sticky ancestor is drawn where the pane
-// starts, not where its body does, so the new tab's offset is taken unstuck.
+// A sticky ancestor draws the strip where the pane starts, not where its body
+// does. So the new tab's offset is taken unstuck.
 function measuredUnstuck<T>(
   strip: HTMLElement,
   pane: HTMLElement,

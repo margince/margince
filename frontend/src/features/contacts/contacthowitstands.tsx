@@ -81,7 +81,9 @@ function strengthDim(
   if (!strength) {
     return undefined;
   }
-  const change = verdict?.change ? changeSentence(verdict.change, t) : undefined;
+  const change = verdict?.change
+    ? changeSentence(verdict.change, t)
+    : undefined;
   return {
     key: "strength",
     label: t("contact.standing.dim.strength"),

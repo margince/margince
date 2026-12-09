@@ -38,8 +38,8 @@ const LABELS: Record<Body, string> = {
   brief: "Brief",
 };
 
-// Live, so the underline can be judged moving to the tab the reader picked,
-// and the neutral rule a pointer draws under the tab it is over.
+// Live, so the underline can be judged moving to the tab the reader picked.
+// So can the neutral rule a pointer draws under the tab it is over.
 function Live(props: Readonly<{ initial: Body; keepPlace?: boolean }>) {
   const [value, setValue] = useState<Body>(props.initial);
   return (

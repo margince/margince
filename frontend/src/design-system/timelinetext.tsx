@@ -161,8 +161,8 @@ function RenderedSubject({
 
 /**
  * The words under the clamp, with the press after the last one. A clamp cuts
- * inline content, so a folded text carries its press on the Show more line;
- * this one stays, inert, so the clamp measures the same folded or not.
+ * inline content, so a folded text carries its press on the Show more line.
+ * This one stays, inert, so the clamp measures the same folded or not.
  */
 function ClampedWords({
   markdown,

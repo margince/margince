@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // A record this reader may view but not change says so once, on every record
-// type: the "View only" chip in the head, whose panel names the owner and holds
-// the ask for edit access. The refusal sentence also sits hidden under the id
-// every refused control points at.
+// type, with the "View only" chip in the head. Its panel names the owner and
+// holds the ask for edit access. The refusal sentence also sits hidden under
+// the id every refused control points at.
 
 import type { ReactNode } from "react";
 import { Avatar } from "../design-system/avatar";

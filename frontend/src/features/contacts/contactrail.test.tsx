@@ -962,7 +962,9 @@ describe("the consent mark on the email address", () => {
   it("marks the address when no correspondence purpose is defined", async () => {
     mount(reachable, marketingOnly);
 
-    expect(await screen.findByText(en["consent.reason.no_consent"])).toBeTruthy();
+    expect(
+      await screen.findByText(en["consent.reason.no_consent"]),
+    ).toBeTruthy();
     expect(
       screen.queryByText(en["contact.consent.fact.businessContact"]),
     ).toBeNull();

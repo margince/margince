@@ -55,9 +55,9 @@ const reachesRow = (alternative: string) => {
   );
 };
 
-// One count per comma-separated selector that reaches a `.timeline` `li`, as
-// a row or as a leak, as the plain-text count below matches: an `:is()` after
-// the `li` is one selector to that count, however many it expands to.
+// One count per comma-separated selector that reaches a `.timeline` `li`, as a
+// row or as a leak, to match the plain-text count below. An `:is()` after the
+// `li` is one selector to that count, however many it expands to.
 export function parsedReach(selectors: readonly string[]): number {
   return selectors
     .flatMap(selectorList)

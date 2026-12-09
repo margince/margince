@@ -96,15 +96,7 @@ export function DealProductsCard({
   const lines = useDealLines(dealId);
   const title = t("deal.products.title");
   if (query.isError) {
-    return (
-      <OverviewCard title={title}>
-        {problemStatus(query.error) === 403 ? (
-          <OverviewText>{t("deal.products.denied")}</OverviewText>
-        ) : (
-          <ErrorLine error={query.error} standing />
-        )}
-      </OverviewCard>
-    );
+    return <ProductsReadFailed title={title} error={query.error} />;
   }
   if (!query.data || lines.isPending) {
     return <OverviewCard title={title} />;
@@ -167,6 +159,22 @@ export function DealProductsCard({
         />
       )}
     </>
+  );
+}
+
+function ProductsReadFailed({
+  title,
+  error,
+}: Readonly<{ title: string; error: Error }>) {
+  const t = useT();
+  return (
+    <OverviewCard title={title}>
+      {problemStatus(error) === 403 ? (
+        <OverviewText>{t("deal.products.denied")}</OverviewText>
+      ) : (
+        <ErrorLine error={error} standing />
+      )}
+    </OverviewCard>
   );
 }
 

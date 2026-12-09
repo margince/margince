@@ -33,8 +33,8 @@ export type DetailRow = Readonly<{
 
 /**
  * Where a section stands, top to bottom: the key facts, the ways to reach the
- * record, the people of ours on it, then the system and reference data folded
- * behind More details.
+ * record, then the people of ours on it. The system and reference data come
+ * last, folded behind More details.
  */
 export type DetailTier = "facts" | "reach" | "people" | "more";
 

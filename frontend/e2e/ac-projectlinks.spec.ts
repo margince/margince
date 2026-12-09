@@ -15,8 +15,8 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page);
 });
 
-// Removing a link has one look on the project page and the company page: a
-// Remove glyph in view at rest on each row, named for the record it unlinks.
+// Removing a link looks the same on the project page and the company page.
+// Each row shows a Remove glyph at rest, named for the record it unlinks.
 test.describe("AC-project-links: each link row's Remove", () => {
   const empty = { data: [], page: { next_cursor: null, has_more: false } };
   const removeFor = (name: string) =>

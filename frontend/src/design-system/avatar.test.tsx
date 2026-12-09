@@ -114,8 +114,8 @@ describe("Avatar", () => {
       expect(toneOf(second)).not.toBe(firstTone);
     });
 
-    // The key is what makes the tone a property of the RECORD rather than of
-    // the string displayed for it: a rename keeps the record's ground.
+    // The key makes the tone a property of the record, not of the string shown
+    // for it. A rename keeps the record's ground.
     it("follows the identity key across a rename", () => {
       const { container: before } = render(
         <Avatar identity={ID} name="Voltaq Systems" />,
@@ -141,8 +141,8 @@ describe("Avatar", () => {
       expect(toneOf(empty)).toBe(byName);
     });
 
-    // A logo's chip draws no tone at any moment — the initials wait on a
-    // neutral ground — and only a logo that fails falls back to the tone.
+    // A logo's chip draws no tone at any moment: the initials wait on a neutral
+    // ground. Only a logo that fails falls back to the tone.
     it("is never drawn under a logo, and returns when the logo fails", () => {
       const { container } = render(
         <Avatar name="Voltaq Systems" identity={ID} src={LOGO} />,

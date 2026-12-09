@@ -13,9 +13,9 @@ import { useEmployerSummary } from "./contactemployersummary";
 import { EntityRef } from "./entityref";
 
 /**
- * The company a record belongs to, as the link in the record's head. A pointer
- * resting on it or keyboard focus opens a card with its logo, its lifecycle and
- * what it does, so the details under the head need no company card.
+ * The company a record belongs to, as the link in the record's head. A resting
+ * pointer or keyboard focus opens a card with its logo, lifecycle and work. So
+ * the details under the head need no company card.
  */
 export function CompanyPeekLink({
   companyId,

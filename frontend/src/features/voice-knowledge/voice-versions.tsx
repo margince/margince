@@ -378,8 +378,8 @@ export function VoiceChangeLog({ profileId }: Readonly<{ profileId: string }>) {
       setAllDeltas((prev) => mergeById(prev, data.data));
       return { items: data.data, next: data.page.next_cursor ?? null };
     },
-    // The page on screen stays while the next one reads, so its Load more
-    // can show the wait instead of the whole log falling back to a skeleton.
+    // The page on screen stays while the next one reads. Its Load more then
+    // shows the wait, and the whole log does not fall back to a skeleton.
     placeholderData: keepPreviousData,
   });
   return (

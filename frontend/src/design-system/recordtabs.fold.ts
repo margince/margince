@@ -103,10 +103,7 @@ function foldKey<Option extends string>(
     more,
     gap,
   });
-  const least =
-    options.length > 0
-      ? widthOf(open) + gap + more + padding
-      : 0;
+  const least = options.length > 0 ? widthOf(open) + gap + more + padding : 0;
   return [least, ...folded].join(SEPARATOR);
 }
 

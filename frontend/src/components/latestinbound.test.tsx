@@ -3,7 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -116,7 +116,7 @@ const PILOT: FocusStep = {
 };
 
 // The item as a record's Focus card takes it: one candidate beside the page's
-// own steps, left out where the step in hand already cites it.
+// own steps. It is left out where the step in hand already cites it.
 function Card({
   steps = [],
   about,
@@ -464,7 +464,12 @@ describe("the last exchange as evidence", () => {
       await screen.findByText(/^Last email ·.*· Waiting on them$/),
     ).toBeTruthy();
     expect(screen.getByText("The order form")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "View email" }));
+    const open = screen.getByRole("button", { name: /^Last email ·/ });
+    act(() => open.focus());
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      englishCopy["standing.exchange.view.email"],
+    );
+    await user.click(open);
     expect(openSource).toHaveBeenCalledWith("sent");
   });
 
@@ -489,11 +494,10 @@ describe("the last exchange as evidence", () => {
     const line = await screen.findByText(/^Last meeting ·/);
     expect(line.textContent).not.toMatch(/Waiting|turn/);
     expect(screen.getByText("Introductory lunch")).toBeTruthy();
-    expect(
-      screen.getByRole("button", {
-        name: englishCopy["standing.exchange.view.meeting"],
-      }),
-    ).toBeTruthy();
+    act(() => screen.getByRole("button", { name: /^Last meeting ·/ }).focus());
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      englishCopy["standing.exchange.view.meeting"],
+    );
   });
 
   it("draws no evidence for a record with no exchange", async () => {

@@ -50,16 +50,6 @@ function dayOf(atIso: string): string {
 }
 
 /**
- * groupChronology folds a newest-first entry list into groups, preserving that
- * order. A group takes the position of its newest member, so the reader's
- * sense of "what happened last" survives the grouping. A thread is one row
- * whatever falls between its messages: a conversation split around a call
- * read as two conversations.
- *
- * `hasMore` says the underlying page was cut. It marks only the OLDEST group,
- * because that is the only one whose members could continue past the edge.
- */
-/**
  * bulkMembership decides, before anything is grouped, which same-subject runs
  * are one send. Deciding it afterwards would leave a demoted candidate holding
  * both its messages in one row — hiding one, which is the failure this grouping
@@ -127,6 +117,16 @@ function joinNewsletterRun(
   return started;
 }
 
+/**
+ * groupChronology folds a newest-first entry list into groups, preserving that
+ * order. A group takes the position of its newest member, so the reader's
+ * sense of "what happened last" survives the grouping. A thread is one row
+ * whatever falls between its messages: a conversation split around a call
+ * read as two conversations.
+ *
+ * `hasMore` says the underlying page was cut. It marks only the OLDEST group,
+ * because that is the only one whose members could continue past the edge.
+ */
 export function groupChronology(
   entries: readonly TimelineEntry[],
   hasMore = false,

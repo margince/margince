@@ -68,11 +68,10 @@ export function panelBody(): HTMLElement {
 }
 
 /**
- * avatar mirrors `Avatar`: the initials in the kind's outline, on the tone
- * keyed by the record's own id, so a colleague is one chip in the app and in a
- * host's panel — `sm` in a
- * list row, `md` in a record's head. Hidden from assistive technology, because
- * the name beside it already says who it is.
+ * avatar mirrors `Avatar`: the initials in the kind's outline, on the tone keyed
+ * by the record's own id. So a colleague is one chip in the app and in a host's
+ * panel: `sm` in a list row, `md` in a record's head. Hidden from assistive
+ * technology, because the name beside it already says who it is.
  */
 export function avatar(
   name: string,

@@ -45,9 +45,7 @@ const withValue = { ...lead, cf_budget_note: "around 20k", version: 3 };
 
 function Details({ record }: Readonly<{ record: typeof withValue }>) {
   const writer = useLeadPatch(record, record.id, () => undefined);
-  return (
-    <LeadDetails lead={record} writer={writer} />
-  );
+  return <LeadDetails lead={record} writer={writer} />;
 }
 
 function show(record: typeof withValue) {

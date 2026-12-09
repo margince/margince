@@ -39,13 +39,7 @@ export function TimelineDay({
   return (
     <li className="tl-day" aria-hidden="true">
       <span className="tl-day-label t-num">
-        {activityDayNearYear(
-          entry.atIso,
-          entry.atPrecision,
-          locale,
-          zone,
-          now,
-        )}
+        {activityDayNearYear(entry.atIso, entry.atPrecision, locale, zone, now)}
       </span>
     </li>
   );

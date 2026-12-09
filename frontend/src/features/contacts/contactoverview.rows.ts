@@ -361,6 +361,8 @@ export function understandingCaptured(view: Contact360): boolean {
 function liveMatter(claims: NonNullable<Contact360["claims"]>, kind: string) {
   return claims.find(
     (claim) =>
-      claim.kind === kind && claim.status !== "dismissed" && !claim.needs_review,
+      claim.kind === kind &&
+      claim.status !== "dismissed" &&
+      !claim.needs_review,
   );
 }

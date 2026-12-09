@@ -86,10 +86,10 @@ type IconActionPress = {
 };
 
 // A verb in `ACTION_ICONS` names its key, so it draws the glyph its menu row
-// draws; `icon` is for a glyph that is no verb of the table.
+// draws. `icon` is for a glyph that is no verb of the table.
 type IconActionGlyph =
   | {
-      /** The glyph, `aria-hidden` — the label is what names this control. */
+      /** The glyph, `aria-hidden`: the label is what names this control. */
       icon: ReactNode;
       action?: undefined;
     }

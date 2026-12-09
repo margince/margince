@@ -73,9 +73,7 @@ describe("useHealthReason", () => {
         reason_params: { count },
       });
     expect(say(1)).toBe(englishCopy["co.health.reason.singleThreaded_one"]);
-    expect(say(2)).toBe(
-      "In touch, but through only 2 contacts.",
-    );
+    expect(say(2)).toBe("In touch, but through only 2 contacts.");
   });
 
   // The day is the record zone's, not UTC's: 17:30Z is already the next

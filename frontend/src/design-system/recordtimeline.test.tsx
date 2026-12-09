@@ -467,6 +467,10 @@ describe("a record timeline you can work in", () => {
     // One card for three mails, titled once by the newest: its members carry
     // their words, not the subject over again.
     expect(screen.getAllByText(/Cutover plan/)).toHaveLength(1);
+    expect(document.querySelectorAll(".tl-msg")).toHaveLength(1);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show 2 earlier messages" }),
+    );
     expect(document.querySelectorAll(".tl-msg")).toHaveLength(3);
     // Relink is reachable from the card's head.
     expect(screen.getByRole("button", { name: "relink a-1" })).toBeTruthy();
@@ -571,6 +575,7 @@ describe("a record timeline you can work in", () => {
 
     expect(await screen.findByText("2 messages")).toBeTruthy();
     // The server's preview on each message.
+    await userEvent.click(screen.getByRole("button", { name: /earlier/ }));
     expect(
       screen.getAllByText("Are we still moving on the 14th?"),
     ).toHaveLength(2);

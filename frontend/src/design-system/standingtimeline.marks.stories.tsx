@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import { StandingTimeline, type TimelineMark } from "./standingtimeline";
 
 const meta = {
@@ -206,7 +207,9 @@ export const EmptyRange: Story = {
     const month = within(canvasElement).getByRole("button", { name: "Month" });
     await userEvent.click(month);
     await expect(
-      await within(canvasElement).findByText("Nothing dated in this range."),
+      await within(canvasElement).findByText(
+        englishCopy["standing.timeline.emptyRange"],
+      ),
     ).toBeVisible();
   },
 };
@@ -247,7 +250,7 @@ export const CloseWithDeals: Story = {
         key: "close",
         at: "2026-09-30",
         precision: "day",
-        title: "Expected close",
+        title: englishCopy["deals.close"],
         sub: "30 Sept",
         kind: "end",
         rows: [
@@ -266,7 +269,7 @@ export const CloseWithDeals: Story = {
   play: async ({ canvasElement }) => {
     // state: the close's card open, which only a press opens
     const marker = within(canvasElement).getByRole("button", {
-      name: /Expected close/,
+      name: new RegExp(englishCopy["deals.close"]),
     });
     await userEvent.click(marker);
     await expect(

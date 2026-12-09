@@ -154,10 +154,10 @@ export function ProjectLinks({
     detachConfirm: t("projectLinks.detachConfirm"),
     search: t("projectLinks.searchLabel"),
   };
-  // Focus returns to the SECTION rather than to the row's own verb: a
-  // successful detach removes that button, and focus restored to a node that
-  // is about to unmount leaves a keyboard reader nowhere.
+  // Focus returns to the row's own verb while it is still on the page. Once a
+  // detach has removed it, focus goes to the section: a gone node leaves a reader nowhere.
   const section = useRef<HTMLDivElement>(null);
+  const detachOpener = useRef<HTMLElement | null>(null);
 
   const canAdd =
     !adapter.readOnly && (adapter.allowsMany || adapter.linked.length === 0);
@@ -172,6 +172,8 @@ export function ProjectLinks({
     setPicking(true);
   }
   function startDetach(project: LinkedProject) {
+    const opener = document.activeElement;
+    detachOpener.current = opener instanceof HTMLElement ? opener : null;
     setRefusal(null);
     setDetaching(project);
   }
@@ -246,13 +248,20 @@ export function ProjectLinks({
         detach={adapter.detach}
         busy={busy}
         refusal={refusal}
-        returnFocusTo={() => section.current}
+        returnFocusTo={() =>
+          detachOpener.current?.isConnected
+            ? detachOpener.current
+            : section.current
+        }
         words={said}
         onClose={() => setDetaching(null)}
         onConfirm={(id) =>
           run(
             () => adapter.detach?.(id) ?? Promise.resolve(),
-            () => setDetaching(null),
+            () => {
+              detachOpener.current = null;
+              setDetaching(null);
+            },
           )
         }
       />

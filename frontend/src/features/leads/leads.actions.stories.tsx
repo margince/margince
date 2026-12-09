@@ -108,7 +108,9 @@ export const LogRefused: Story = {
     // state: the Log verb leaves once the grants arrive
     const canvas = within(canvasElement);
     await waitFor(() =>
-      expect(canvas.queryByRole("button", { name: en["log.title"] })).toBeNull(),
+      expect(
+        canvas.queryByRole("button", { name: en["log.title"] }),
+      ).toBeNull(),
     );
     await expect(
       canvas.queryByRole("button", { name: en["contact.action.email"] }),

@@ -51,8 +51,6 @@ describe("foldToFit", () => {
 
   it("fits every tab when the room covers widths plus gaps", () => {
     expect(foldToFit(tabs, "overview", width, space(580, 20))).toEqual([]);
-    expect(foldToFit(tabs, "overview", width, space(579, 20))).not.toEqual(
-      [],
-    );
+    expect(foldToFit(tabs, "overview", width, space(579, 20))).not.toEqual([]);
   });
 });

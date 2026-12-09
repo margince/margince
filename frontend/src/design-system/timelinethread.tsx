@@ -30,9 +30,9 @@ import { entryDay, entryTimeOfDay, TimelineWhen } from "./timelinewhen";
 import "./timeline.css";
 import "./timelinebody.css";
 
-// A thread shows its newest message and folds the rest behind a count: the
-// row is one event on the chronology, and the reader opens the conversation
-// when it is the one they came for.
+// A thread shows its newest message and folds the rest behind a count. The
+// row is one event on the chronology; the reader opens the conversation when
+// it is the one they came for.
 const THREAD_OPEN_MEMBERS = 1;
 
 // Who was on the other side of a message, for the row's lead line and the
@@ -145,7 +145,7 @@ function messageVisibilityState(entry: TimelineEntry): Visibility | null {
 }
 
 // Only a message drawn from the server's summary opens, because its words are
-// one span; a folded body carries controls that cannot sit inside a button.
+// one span. A folded body carries controls that cannot sit inside a button.
 function threadMessageOpener(entry: TimelineEntry): (() => void) | undefined {
   return entry.emailSummary ? entry.onOpenEmail : undefined;
 }
@@ -198,8 +198,8 @@ function MessageWords({
 /**
  * ThreadMessage is one message inside a thread's row: who wrote it, what it
  * said, and when. The row has already placed the conversation on the axis, so
- * a member carries no gutter, rail or kind, and a chip only where it differs
- * from the conversation (another channel, a sealed audience, files).
+ * a member carries no gutter, rail or kind. It carries a chip only where it
+ * differs from the conversation (another channel, a sealed audience, files).
  */
 function ThreadMessage({
   entry,
@@ -278,7 +278,7 @@ function ThreadMessage({
   );
 }
 
-// How many messages each side wrote, in the meta line's words: four from them
+// How many messages each side wrote, in the meta line's words. Four from them
 // and five from the team never read as nine from one contact.
 function ThreadSides({
   entries,
@@ -350,7 +350,7 @@ export function ThreadRow({
   // member of which is withheld says so where its subject would go.
   const titled = group.entries.find((entry) => !entry.withheld);
   const subject = titled?.title;
-  // A conversation with no subject is titled by its words; the message under
+  // A conversation with no subject is titled by its words. The message under
   // the title then says only who and when, not the same words again.
   const wordsAreTitle = titled !== undefined && !titled.subject?.trim();
   const rowDay = entryDay(newest, locale, zone);

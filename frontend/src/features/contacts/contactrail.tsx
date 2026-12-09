@@ -15,7 +15,7 @@ import { labelFor } from "../../lib/labelfor";
 import { useListsAvailable, useRecordLists } from "../../lib/lists.queries";
 import { navigate } from "../../lib/router";
 import { useWriteRefusal } from "./contactactions";
-import { type ConsentRead, ConsentMark } from "./contactconsentpanel";
+import { ConsentMark, type ConsentRead } from "./contactconsentpanel";
 import { ENTERED_BY, useContactAboutSections } from "./contactdetails";
 import { ContactSourceReview } from "./contactsourcereview";
 

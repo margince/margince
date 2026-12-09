@@ -432,8 +432,8 @@ const surfaces = (file: CensusFile) =>
 const shown = (file: CensusFile) => !file.path.endsWith(".test.tsx");
 
 // Today's tree holds more than 80 menus outside its tests. A walk that reads
-// far fewer has lost part of the tree, and would pass every ACCEPTED line it
-// no longer reaches as a file that has lost its menus.
+// far fewer has lost part of the tree. It would then pass every `ACCEPTED`
+// line it no longer reaches, as a file that has lost its menus.
 const MENU_FLOOR = 60;
 
 export const rule: CensusRule = {

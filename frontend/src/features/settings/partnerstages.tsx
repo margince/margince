@@ -4,10 +4,10 @@
 import { useId, useState } from "react";
 import { rowsOf } from "../../api/rows";
 import { Button, EmptyState, OverflowMenu } from "../../design-system/atoms";
-import { MenuGroup } from "../../design-system/overflowmenu";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { NameDialog, nameRefusal } from "../../design-system/namedialog";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { QueryStates } from "../../design-system/querystates";

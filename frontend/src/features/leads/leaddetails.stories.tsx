@@ -216,9 +216,7 @@ export const ReachEdit: Story = {
   play: async () => {
     // state: the dialog opens on a press and its fields fade in
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Edit Reach" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Edit Reach" }));
     const reach = within(
       await screen.findByRole("dialog", {
         name: englishCopy["record.reach.label"],

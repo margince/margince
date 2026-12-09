@@ -8,7 +8,7 @@ import { LocaleProvider } from "../i18n";
 import { StageChip } from "./stagechip";
 
 // The stage in a record's head: a pill that reads as the status pills beside
-// it and opens the ladder in a panel, so moving the record is one press away.
+// it. It opens the ladder in a panel, so moving the record is one press away.
 
 const meta: Meta = {
   title: "Records/Stage chip",
