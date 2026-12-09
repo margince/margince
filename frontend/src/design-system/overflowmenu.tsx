@@ -206,23 +206,19 @@ export function OverflowMenu({
   const [everOpened, setEverOpened] = useState(false);
   const wrap = useRef<HTMLDivElement | null>(null);
   const panel = useRef<HTMLDivElement | null>(null);
-  const trigger = useRef<HTMLButtonElement | null>(null);
   const panelId = useId();
-  const tooltip = useTooltip<HTMLButtonElement>(label);
-  const holdTrigger = useCallback(
-    (node: HTMLButtonElement | null) => {
-      trigger.current = node;
-      tooltip.ref.current = node;
-    },
-    [tooltip.ref],
-  );
-  const at = useAnchoredToTrigger(open, trigger, panel, align, within);
+  const {
+    ref: triggerRef,
+    trigger: tipTrigger,
+    tip,
+  } = useTooltip<HTMLButtonElement>(label);
+  const at = useAnchoredToTrigger(open, triggerRef, panel, align, within);
   const { layer, joinLayer, join } = useDialogLayer(wrap, keepMounted);
   const [reasons, setReasons] = useState<readonly string[]>([]);
   const close = useCallback(() => {
     setOpen(false);
-    trigger.current?.focus();
-  }, []);
+    triggerRef.current?.focus();
+  }, [triggerRef]);
   const told = useRef(new Set<string>());
 
   // Read while open, and again when an item's refusal changes under it. A
@@ -269,7 +265,7 @@ export function OverflowMenu({
     open,
     onClose: () => setOpen(false),
     container: panel,
-    returnFocusTo: () => trigger.current,
+    returnFocusTo: () => triggerRef.current,
   });
 
   useEffect(() => {
@@ -285,7 +281,7 @@ export function OverflowMenu({
       // the menu they were choosing from. They would then have to reopen it to
       // pick something else.
       if (
-        coveredByDialog(trigger.current) ||
+        coveredByDialog(triggerRef.current) ||
         panelsOpenedFrom(panel.current).length > 0
       ) {
         return;
@@ -317,7 +313,7 @@ export function OverflowMenu({
       globalThis.removeEventListener("keydown", onKey);
       globalThis.removeEventListener("mousedown", onPointer);
     };
-  }, [open, layer, close]);
+  }, [open, layer, close, triggerRef]);
 
   const openFromKeys = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "ArrowDown" && !open && !pending) {
@@ -328,7 +324,7 @@ export function OverflowMenu({
     }
   };
   const triggerProps = {
-    ref: trigger,
+    ref: triggerRef,
     "aria-expanded": open,
     "aria-controls": panelId,
     "aria-label": verbName(word, label),
@@ -368,13 +364,7 @@ export function OverflowMenu({
         // The glyph is the whole face, so its name shows as IconAction's
         // does; the tip portals out, so the button stays the wrapper's child.
         <>
-          <Button
-            iconOnly
-            {...triggerProps}
-            {...tooltip.trigger}
-            ref={holdTrigger}
-            title={undefined}
-          >
+          <Button iconOnly {...triggerProps} {...tipTrigger} title={undefined}>
             {icon}
             {word && (
               <span className="verb-word" aria-hidden="true">
@@ -382,7 +372,7 @@ export function OverflowMenu({
               </span>
             )}
           </Button>
-          {tooltip.tip}
+          {tip}
         </>
       ) : (
         <Button

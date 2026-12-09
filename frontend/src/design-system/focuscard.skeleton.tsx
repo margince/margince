@@ -42,12 +42,12 @@ function Bone({
  */
 export function useBonesSheen(
   root: RefObject<HTMLElement | null>,
-  sheen: RefObject<HTMLElement | null>,
+  sheenRef: RefObject<HTMLElement | null>,
   active = true,
 ): void {
   useLayoutEffect(() => {
     const host = root.current;
-    const layer = sheen.current;
+    const layer = sheenRef.current;
     if (
       !active ||
       !host ||
@@ -78,7 +78,7 @@ export function useBonesSheen(
     const observer = new ResizeObserver(draw);
     observer.observe(host);
     return () => observer.disconnect();
-  }, [root, sheen, active]);
+  }, [root, sheenRef, active]);
 }
 
 /** The timeline's key and zoom while its rows are read, in their own places. */

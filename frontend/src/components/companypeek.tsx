@@ -65,16 +65,16 @@ export function CompanyPeekLink({
         ],
       }
     : undefined;
-  const peek = usePeek<HTMLSpanElement>({ content });
+  const { ref, props, panel } = usePeek<HTMLSpanElement>({ content });
   if (!name) {
     return <EntityRef kind="company" id={companyId} />;
   }
   return (
-    <span ref={peek.ref} {...peek.props}>
+    <span ref={ref} {...props}>
       <AppLink className="entity-link" href={href}>
         {name}
       </AppLink>
-      {peek.panel}
+      {panel}
     </span>
   );
 }

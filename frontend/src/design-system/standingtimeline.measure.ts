@@ -31,16 +31,18 @@ export function useMeasureCaption(
     // A web font that arrives later sets the words wider or narrower.
     document.fonts?.ready.then(read, read);
   }, [canvas]);
-  return useMemo(() => {
-    const context = font
-      ? document.createElement("canvas").getContext("2d")
-      : null;
-    if (!context || !font) {
-      return (text: string) => stopWidthPx(text.length);
-    }
-    return (text: string, strong = false) => {
-      context.font = `${strong ? STRONG_WEIGHT : 400} ${font}`;
-      return Math.ceil(context.measureText(text).width);
-    };
-  }, [font]);
+  return useMemo(() => (font ? measureIn(font) : estimate), [font]);
+}
+
+const estimate: MeasureCaption = (text) => stopWidthPx(text.length);
+
+function measureIn(font: string): MeasureCaption {
+  const context = document.createElement("canvas").getContext("2d");
+  if (!context) {
+    return estimate;
+  }
+  return (text, strong = false) => {
+    context.font = `${strong ? STRONG_WEIGHT : 400} ${font}`;
+    return Math.ceil(context.measureText(text).width);
+  };
 }
