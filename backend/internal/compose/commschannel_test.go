@@ -32,7 +32,7 @@ func (s stubChannelSenders) ChannelSenderFor(context.Context, string) (connector
 	return s.sender, connector.Auth("bot-token"), s.err
 }
 
-func (s stubChannelSenders) BusinessReplySenderFor(context.Context, ids.UserID, string, ids.UUID) (connector.MessageSender, connector.Auth, error) {
+func (s stubChannelSenders) BusinessReplySenderFor(context.Context, ids.UserID, string, ids.UUID, ids.ActivityID) (connector.MessageSender, connector.Auth, error) {
 	return s.sender, connector.Auth("account-link"), s.err
 }
 
@@ -65,7 +65,7 @@ func TestChannelResolverTranslatesOnlyTheDeploymentFacts(t *testing.T) {
 
 			_, _, err := r.ResolveChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram)
 			// A reply sent as a business account reads the same answers the same way.
-			_, _, viaAccount := comms.BusinessChannelResolver(r).ResolveBusinessChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram, ids.NewV7())
+			_, _, viaAccount := comms.BusinessChannelResolver(r).ResolveBusinessChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram, ids.NewV7(), ids.New[ids.ActivityKind]())
 			if !errors.Is(viaAccount, tc.want) || !errors.Is(viaAccount, tc.from) {
 				t.Fatalf("ResolveBusinessChannel on %v → %v, want it to match %v", tc.from, viaAccount, tc.want)
 			}

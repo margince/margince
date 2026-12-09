@@ -59,17 +59,8 @@ func TestAnAgentsStandingIsNeverAHumans(t *testing.T) {
 	}
 }
 
-func TestAReplyIntoAHeldAccountsChatIsReadByItsReaderTeamAlone(t *testing.T) {
-	team := ids.NewV7()
-	held := &businessReply{held: true, readerTeam: team}
-	if got := held.audience(); len(got) != 1 || got[0] != (AudienceMember{SubjectType: "team", SubjectID: team}) {
-		t.Errorf("held account audience = %+v, want its reader team", got)
-	}
-	shared := &businessReply{readerTeam: team}
+func TestABotReplyNamesNoBusinessAccount(t *testing.T) {
 	var none *businessReply
-	if shared.audience() != nil || none.audience() != nil {
-		t.Error("a shared account's or a bot's reply named an audience of its own")
-	}
 	if none.linkID() != nil || none.keys() != nil || !none.seatID().IsZero() {
 		t.Error("a bot reply named a business link")
 	}

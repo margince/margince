@@ -34,7 +34,7 @@ import (
 // *capture.Registry is the only implementation the product ships.
 type channelSenders interface {
 	ChannelSenderFor(ctx context.Context, provider string) (connector.MessageSender, connector.Auth, error)
-	BusinessReplySenderFor(ctx context.Context, user ids.UserID, network string, seat ids.UUID) (connector.MessageSender, connector.Auth, error)
+	BusinessReplySenderFor(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) (connector.MessageSender, connector.Auth, error)
 }
 
 var _ channelSenders = (*capture.Registry)(nil)
@@ -70,8 +70,8 @@ func (r commsResolver) ResolveChannel(ctx context.Context, userID ids.UserID, pr
 // ResolveBusinessChannel resolves the business account a reply goes out as.
 //
 //nolint:ireturn // implements comms.BusinessChannelResolver, whose contract returns the optional connector.MessageSender seam
-func (r commsResolver) ResolveBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID) (connector.MessageSender, connector.Auth, error) {
-	sender, auth, err := r.channels.BusinessReplySenderFor(ctx, userID, provider, seat)
+func (r commsResolver) ResolveBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID, reply ids.ActivityID) (connector.MessageSender, connector.Auth, error) {
+	sender, auth, err := r.channels.BusinessReplySenderFor(ctx, userID, provider, seat, reply)
 	if err != nil {
 		return nil, nil, sendfault.Translate(err)
 	}

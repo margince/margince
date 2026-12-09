@@ -97,7 +97,8 @@ type ChannelDeliveryRequest struct {
 	// spend the decision a human recorded on its review.
 	ResumingIntentID ids.UUID
 	// Account is the business account's seat a reply goes out as, zero for
-	// the workspace's own bot.
+	// the workspace's own bot. Staging records the reply as that seat's
+	// import, so the account's reader team reads it as it reads the chat.
 	Account ids.UUID
 }
 
@@ -346,7 +347,6 @@ func (m outboundChannelMessage) activity() LogActivityInput {
 		correspondenceEntity:     m.entity,
 		businessChatLink:         m.conversation.business.linkID(),
 		businessChatCustomerKeys: m.conversation.business.keys(),
-		audienceMembers:          m.conversation.business.audience(),
 	})
 }
 

@@ -250,11 +250,11 @@ type ReplyRechecker interface {
 }
 
 // BusinessChannelResolver is the optional half of a ConnectionResolver that
-// sends as a linked business account. It answers only while userID is in the
-// account's reader team and the account's link may still reply. A user who
-// left the team since staging gets ErrNotMailboxReader.
+// sends reply as a linked business account. It answers only while userID is
+// in the account's reader team and the link the reply names may still reply.
+// A user who left the team since staging gets ErrNotMailboxReader.
 type BusinessChannelResolver interface {
-	ResolveBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID) (connector.MessageSender, connector.Auth, error)
+	ResolveBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID, reply ids.ActivityID) (connector.MessageSender, connector.Auth, error)
 }
 
 // consentRecipients is every subject this delivery reaches, in the vocabulary

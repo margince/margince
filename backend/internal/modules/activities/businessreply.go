@@ -26,15 +26,13 @@ const businessReplyWindow = 24 * time.Hour
 // beyond an ordinary channel reply. It names the link the reply goes out
 // through, the seat whose team may use it, and the customer.
 type businessReply struct {
-	provider, threadKey            string
-	link, seat, readerTeam, entity ids.UUID
-	customerKeys                   []string
-	// held is a seat whose messages only its reader team reads.
-	held        bool
-	live        bool
-	mayReply    bool
-	reader      bool
-	lastInbound *time.Time
+	provider, threadKey string
+	link, seat, entity  ids.UUID
+	customerKeys        []string
+	live                bool
+	mayReply            bool
+	reader              bool
+	lastInbound         *time.Time
 }
 
 // windowClosesAt is when the network stops taking a reply, nil when the
@@ -70,17 +68,16 @@ var businessReplyFactsSQL = `
 	  SELECT coalesce(m.business_chat_link_id, (SELECT t.business_chat_link_id FROM activity t
 	           WHERE t.thread_key = m.thread_key AND t.business_chat_link_id IS NOT NULL AND t.kind = 'message'
 	           ORDER BY t.occurred_at DESC, t.id DESC LIMIT 1)) AS link_id, m.thread_key, m.channel_provider
-	    FROM activity m WHERE m.id = @anchor_id)
+	    FROM activity m WHERE m.id = @anchor_id AND m.restricted_at IS NULL)
 	SELECT coalesce(anchor.channel_provider, ''), coalesce(anchor.thread_key, ''),
-	       coalesce(account.id, ` + noID + `), coalesce(seat.id, ` + noID + `), coalesce(seat.reader_team_id, ` + noID + `),
+	       coalesce(account.id, ` + noID + `), coalesce(seat.id, ` + noID + `),
 	       coalesce(` + storekit.ChannelEntitySQL("account") + `, ` + noID + `),
 	       coalesce((SELECT k.business_chat_customer_keys FROM activity k
 	          WHERE k.thread_key = anchor.thread_key AND k.business_chat_link_id = account.id
 	            AND k.business_chat_customer_keys IS NOT NULL AND k.kind = 'message'
 	          ORDER BY (k.direction = 'inbound') DESC, k.occurred_at DESC, k.id DESC LIMIT 1), '{}'),
-	       seat.mail_posture IS DISTINCT FROM 'shared',
-	       coalesce(account.status = 'connected' AND account.archived_at IS NULL, false),
-	       coalesce(account.business_can_reply IS DISTINCT FROM false, false),
+	       coalesce(` + storekit.BusinessLinkLiveSQL("account") + `, false),
+	       coalesce(` + storekit.BusinessLinkMayReplySQL("account") + `, false),
 	       %s,
 	       (SELECT max(i.occurred_at) FROM activity i
 	         WHERE i.thread_key = anchor.thread_key AND i.kind = 'message' AND i.direction = 'inbound')
@@ -93,8 +90,8 @@ func readBusinessReplyTx(ctx context.Context, tx pgx.Tx, anchor ids.UUID, sender
 	var b businessReply
 	query := fmt.Sprintf(businessReplyFactsSQL, auth.SeatReadsSharedMailboxSQL("seat", "@sender::uuid"))
 	err := tx.QueryRow(ctx, query, pgx.StrictNamedArgs{"anchor_id": anchor, "sender": sender}).Scan(
-		&b.provider, &b.threadKey, &b.link, &b.seat, &b.readerTeam, &b.entity, &b.customerKeys,
-		&b.held, &b.live, &b.mayReply, &b.reader, &b.lastInbound)
+		&b.provider, &b.threadKey, &b.link, &b.seat, &b.entity, &b.customerKeys,
+		&b.live, &b.mayReply, &b.reader, &b.lastInbound)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return businessReply{}, nil
 	}
@@ -146,15 +143,6 @@ func (b *businessReply) seatID() ids.UUID {
 	return b.seat
 }
 
-// audience keeps a reply as private as the conversation it answers: a held
-// seat's messages are read by its reader team alone.
-func (b *businessReply) audience() []AudienceMember {
-	if b == nil || !b.held || b.readerTeam.IsZero() {
-		return nil
-	}
-	return []AudienceMember{{SubjectType: "team", SubjectID: b.readerTeam}}
-}
-
 // lockLinkTx holds the account's link connected while the reply is written:
 // a disconnect closes the account's work and waits for this transaction.
 func (b *businessReply) lockLinkTx(ctx context.Context, tx pgx.Tx) error {
@@ -162,8 +150,8 @@ func (b *businessReply) lockLinkTx(ctx context.Context, tx pgx.Tx) error {
 		return nil
 	}
 	var live bool
-	err := tx.QueryRow(ctx, `SELECT status = 'connected' AND archived_at IS NULL FROM channel_connection
-		WHERE id = @chat_link FOR SHARE`, pgx.StrictNamedArgs{businessChatLinkArg: b.link}).Scan(&live)
+	err := tx.QueryRow(ctx, `SELECT `+storekit.BusinessLinkLiveSQL("account")+` FROM channel_connection account
+		WHERE account.id = @chat_link FOR SHARE`, pgx.StrictNamedArgs{businessChatLinkArg: b.link}).Scan(&live)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("activities: locking the business account a reply goes out as: %w", err)
 	}
@@ -173,21 +161,23 @@ func (b *businessReply) lockLinkTx(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }
 
-// settleBusinessReplyTx closes the conversation's reply task in the
-// transaction that records the reply. SettleBusinessChat does the same for a
-// reply the account's owner sent from the provider's app.
-func (s *Store) settleBusinessReplyTx(ctx context.Context, tx pgx.Tx, b *businessReply, sent ids.UUID, at time.Time) error {
-	if b == nil || len(b.customerKeys) == 0 {
+// SettleSentBusinessReply closes the reply task a business reply answered,
+// once the network took the reply. A reply that parks leaves the task open.
+// The account's copy of the reply settles through SettleBusinessChat too.
+func (s *Store) SettleSentBusinessReply(ctx context.Context, reply ids.ActivityID) error {
+	var link *ids.UUID
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT business_chat_link_id FROM activity
+			WHERE id = @reply_id AND kind = 'message' AND direction = 'outbound'`,
+			pgx.StrictNamedArgs{"reply_id": reply}).Scan(&link)
+	})
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && link == nil {
 		return nil
 	}
-	if err := storekit.WaitThreadKeysTx(ctx, tx, []string{businessReplyLockKey(b.link)}); err != nil {
-		return err
+	if err != nil {
+		return fmt.Errorf("activities: reading the business account a sent reply answered: %w", err)
 	}
-	msg := businessChatMessage{link: b.link, id: sent, keys: b.customerKeys, direction: connector.DirectionOutbound, at: at}
-	if err := readBusinessCustomerAliases(ctx, tx, &msg); err != nil {
-		return err
-	}
-	return s.settleBusinessChatTx(principal.SystemActing(ctx, businessReplyActor), tx, msg)
+	return s.SettleBusinessChat(ctx, *link, reply.UUID)
 }
 
 // AdoptBusinessReplyEchoTx files a sent business reply under the natural key
@@ -209,23 +199,67 @@ func AdoptBusinessReplyEchoTx(ctx context.Context, tx pgx.Tx, reply ids.Activity
 	if held != "" {
 		return held == key.SourceSystem+":"+key.SourceID, nil
 	}
+	filed, err := fileReplyAbsorbingItsCopyTx(ctx, tx, reply, key)
+	if err != nil || !filed {
+		return false, err
+	}
+	return true, auditIdentityReKey(ctx, tx, reply, "", key.SourceID)
+}
+
+// fileReplyAbsorbingItsCopyTx puts the copy's key on the reply. A copy filed
+// on its own first holds the key. It is folded into the reply, as a mail send
+// absorbs its captured echo, and the reply takes the key. A holder shaped like
+// no copy of the reply keeps the key, and the reply stays as sent.
+func fileReplyAbsorbingItsCopyTx(ctx context.Context, tx pgx.Tx, reply ids.ActivityID, key connector.NaturalKey) (bool, error) {
 	sp, err := tx.Begin(ctx)
 	if err != nil {
 		return false, err
 	}
-	if _, err := sp.Exec(ctx, `UPDATE activity SET source_system = @echo_system, source_id = @echo_id WHERE id = @reply_id AND archived_at IS NULL`,
-		pgx.StrictNamedArgs{"reply_id": reply, "echo_system": key.SourceSystem, "echo_id": key.SourceID}); err != nil {
-		if rbErr := sp.Rollback(ctx); rbErr != nil {
-			return false, errors.Join(err, rbErr)
-		}
-		// The copy was filed first: it keeps the key, and the reply stays as sent.
-		if storekit.IsUniqueViolation(err) {
-			return false, nil
-		}
-		return false, fmt.Errorf("activities: filing a business reply under its copy's key: %w", err)
+	keyErr := fileReplyUnderKeyTx(ctx, sp, reply, key)
+	if keyErr == nil {
+		return true, sp.Commit(ctx)
 	}
-	if err := sp.Commit(ctx); err != nil {
+	if rbErr := sp.Rollback(ctx); rbErr != nil {
+		return false, errors.Join(keyErr, rbErr)
+	}
+	if constraint, collided := storekit.UniqueViolation(keyErr); !collided || constraint != uqActivitySource {
+		return false, keyErr
+	}
+	copied, found, err := businessReplyCopyOfTx(ctx, tx, reply, key)
+	if err != nil || !found {
 		return false, err
 	}
-	return true, auditIdentityReKey(ctx, tx, reply, "", key.SourceID)
+	if err := foldEchoTx(ctx, tx, reply, copied, key.SourceID); err != nil {
+		return false, err
+	}
+	return true, fileReplyUnderKeyTx(ctx, tx, reply, key)
+}
+
+func fileReplyUnderKeyTx(ctx context.Context, tx pgx.Tx, reply ids.ActivityID, key connector.NaturalKey) error {
+	if _, err := tx.Exec(ctx, `UPDATE activity SET source_system = @echo_system, source_id = @echo_id WHERE id = @reply_id AND archived_at IS NULL`,
+		pgx.StrictNamedArgs{"reply_id": reply, "echo_system": key.SourceSystem, "echo_id": key.SourceID}); err != nil {
+		return fmt.Errorf("activities: filing a business reply under its copy's key: %w", err)
+	}
+	return nil
+}
+
+// businessReplyCopyOfTx is the captured message holding key, if it is shaped
+// like the account's copy of reply. Such a copy is outbound, on the same
+// conversation, and filed after the reply was written.
+func businessReplyCopyOfTx(ctx context.Context, tx pgx.Tx, reply ids.ActivityID, key connector.NaturalKey) (ids.ActivityID, bool, error) {
+	var copied ids.ActivityID
+	err := tx.QueryRow(ctx, `SELECT copy.id FROM activity reply JOIN activity copy
+		    ON copy.id <> reply.id AND copy.source_system = @echo_system AND copy.source_id = @echo_id
+		   AND copy.kind = 'message' AND copy.direction = 'outbound' AND copy.thread_key = reply.thread_key
+		   AND copy.business_chat_link_id IS NOT NULL AND copy.captured_by LIKE 'connector:%'
+		   AND copy.created_at >= reply.created_at AND copy.restricted_at IS NULL
+		WHERE reply.id = @reply_id AND reply.restricted_at IS NULL`,
+		pgx.StrictNamedArgs{"reply_id": reply, "echo_system": key.SourceSystem, "echo_id": key.SourceID}).Scan(&copied)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ids.ActivityID{}, false, nil
+	}
+	if err != nil {
+		return ids.ActivityID{}, false, fmt.Errorf("activities: finding the account's copy of a business reply: %w", err)
+	}
+	return copied, true, nil
 }

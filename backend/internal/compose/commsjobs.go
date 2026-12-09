@@ -327,11 +327,13 @@ func newSendWorker(pool *pgxpool.Pool, composed *Extensions, registry *capture.R
 // NewMailDeliveryStore is the delivery store the send worker records receipts
 // through. Comms owns the delivery and activities owns the timeline row.
 // Capture owns the echo that can supply an identity the read-back could not.
-// Consent owns the restriction a sent lift notice releases.
+// Consent owns the restriction a sent lift notice releases, and activities the
+// reply task a sent business reply closes.
 func NewMailDeliveryStore(pool *pgxpool.Pool, admitParties func(context.Context, ids.ActivityID) error) *comms.Store {
 	return comms.NewStore(InstallationDB(pool), time.Now, sentIdentity(InstallationDB(pool)),
 		comms.WithPartyAdmission(admitParties), comms.WithEchoIdentity(capture.EchoIdentityTx),
-		comms.WithSentEffect(consent.NewStore(InstallationDB(pool)).LiftNoticedRestriction))
+		comms.WithSentEffect(consent.NewStore(InstallationDB(pool)).LiftNoticedRestriction),
+		comms.WithSentReplySettlement(activities.NewStore(InstallationDB(pool)).SettleSentBusinessReply))
 }
 
 // newSendDispatcher builds the dispatcher for one pace.

@@ -24,10 +24,11 @@ func (c *credentialSender) SendMessage(_ context.Context, auth connector.Auth, _
 type businessResolver struct {
 	fakeResolver
 	asked ids.UUID
+	reply ids.ActivityID
 }
 
-func (b *businessResolver) ResolveBusinessChannel(_ context.Context, _ ids.UserID, _ string, seat ids.UUID) (connector.MessageSender, connector.Auth, error) {
-	b.asked = seat
+func (b *businessResolver) ResolveBusinessChannel(_ context.Context, _ ids.UserID, _ string, seat ids.UUID, reply ids.ActivityID) (connector.MessageSender, connector.Auth, error) {
+	b.asked, b.reply = seat, reply
 	return b.channel, connector.Auth("account-link"), nil
 }
 
@@ -46,14 +47,14 @@ func sendThrough(t *testing.T, d *Dispatcher, del Delivery) {
 }
 
 func TestAReplyNamingAnAccountGoesOutAsThatAccount(t *testing.T) {
-	seat := ids.NewV7()
+	seat, reply := ids.NewV7(), ids.New[ids.ActivityKind]()
 	wire := &credentialSender{}
 	res := &businessResolver{channel: wire}
 	d := &Dispatcher{resolver: res}
-	sendThrough(t, d, Delivery{Provider: "telegram", ConnectionID: &seat})
+	sendThrough(t, d, Delivery{Provider: "telegram", ConnectionID: &seat, ActivityID: reply})
 	sendThrough(t, d, Delivery{Provider: "telegram"})
-	if res.asked != seat || len(wire.sentWith) != 2 || wire.sentWith[0] != "account-link" || wire.sentWith[1] != "bot-token" {
-		t.Fatalf("sent with %q for account %s, want the account's link for %s and then the bot", wire.sentWith, res.asked, seat)
+	if res.asked != seat || res.reply != reply || len(wire.sentWith) != 2 || wire.sentWith[0] != "account-link" || wire.sentWith[1] != "bot-token" {
+		t.Fatalf("sent with %q for account %s reply %s, want the account's link for %s and then the bot", wire.sentWith, res.asked, res.reply, seat)
 	}
 }
 

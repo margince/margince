@@ -298,6 +298,12 @@ func (s commsStager) StageChannelTx(ctx context.Context, tx pgx.Tx, in activitie
 	if err != nil {
 		return err
 	}
+	// A reply sent as an account is that account's import, which capture records.
+	if !in.Account.IsZero() {
+		if err := capture.RecordAccountReplyTx(ctx, tx, in.ActivityID, in.Account); err != nil {
+			return err
+		}
+	}
 	// The channel path is a second implementation of staging, and this is the
 	// half a fix to the mail path does not reach. It records the same decision
 	// and fails closed the same way.

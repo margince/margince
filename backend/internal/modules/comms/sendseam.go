@@ -87,7 +87,7 @@ func (d *Dispatcher) channelSeam(ctx context.Context, del Delivery) (sendSeam, e
 	case !ok:
 		err = fmt.Errorf("%w: this installation sends as no business account", ErrCannotSend)
 	default:
-		sender, auth, err = business.ResolveBusinessChannel(ctx, del.UserID, del.Provider, *del.ConnectionID)
+		sender, auth, err = business.ResolveBusinessChannel(ctx, del.UserID, del.Provider, *del.ConnectionID, del.ActivityID)
 	}
 	if err != nil {
 		return sendSeam{}, err

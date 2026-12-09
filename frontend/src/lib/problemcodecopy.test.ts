@@ -258,3 +258,36 @@ it.each([en, de, vi])(
     ).toBe(catalog["common.attachAuthority"]);
   },
 );
+
+describe("a refused business reply reads as the composer's own sentence", () => {
+  const refusals = [
+    "not_reader",
+    "needs_human",
+    "no_reply_right",
+    "window_closed",
+    "account_offline",
+  ] as const;
+  it.each(
+    refusals.flatMap((reason) =>
+      Object.entries({ en, de, vi }).map(
+        ([locale, catalog]) => [reason, locale, catalog] as const,
+      ),
+    ),
+  )("words %s in %s", (reason, _locale, catalog) => {
+    const refused = {
+      code: "validation_error",
+      details: {
+        errors: [
+          {
+            field: "id",
+            code: `business_reply_${reason}`,
+            message: "English server detail",
+          },
+        ],
+      },
+    };
+    expect(problemMessage(refused, (key) => catalog[key])).toBe(
+      catalog[`compose.businessReply.${reason}`],
+    );
+  });
+});

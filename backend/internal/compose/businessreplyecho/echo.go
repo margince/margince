@@ -21,8 +21,8 @@ import (
 // New finds in comms' deliveries the reply that a business account's copy of
 // a message was sent for. Activities then files that reply under the copy's key.
 func New(now func() time.Time) capture.BusinessReplyEcho {
-	return func(ctx context.Context, tx pgx.Tx, seat ids.UUID, network, conversation, providerMessageID string, key connector.NaturalKey) (ids.ActivityID, bool, error) {
-		send, err := comms.BusinessReplySentTx(ctx, tx, seat, network, conversation, providerMessageID, now())
+	return func(ctx context.Context, tx pgx.Tx, seat ids.UUID, network, conversation, providerMessageID, body string, key connector.NaturalKey) (ids.ActivityID, bool, error) {
+		send, err := comms.BusinessReplySentTx(ctx, tx, seat, network, conversation, providerMessageID, body, now())
 		if err != nil || send.Activity.IsZero() {
 			return ids.ActivityID{}, send.InFlight, err
 		}

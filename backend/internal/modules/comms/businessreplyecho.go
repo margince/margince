@@ -5,7 +5,6 @@ package comms
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -30,28 +29,45 @@ type BusinessReplySend struct {
 	InFlight bool
 }
 
+// businessReplySentSQL reads three facts of one seat and conversation. Which
+// delivery the provider numbered @message. Whether a send is still in flight.
+// And the oldest send whose outcome nobody learned, with the same words.
+const businessReplySentSQL = `SELECT
+	(SELECT activity_id FROM comms_outbound
+	  WHERE connection_id = @seat AND provider = @provider AND channel_user_id = @conversation
+	    AND provider_message_id = @message AND status IN ('sent', 'parked')
+	  ORDER BY sent_at DESC NULLS LAST, id LIMIT 1),
+	EXISTS (SELECT 1 FROM comms_outbound
+	  WHERE connection_id = @seat AND provider = @provider AND channel_user_id = @conversation
+	    AND status = 'pending' AND inflight_at > @since),
+	(SELECT activity_id FROM comms_outbound
+	  WHERE connection_id = @seat AND provider = @provider AND channel_user_id = @conversation
+	    AND inflight_at IS NOT NULL AND provider_message_id IS NULL
+	    AND (status = 'parked' OR status = 'pending' AND inflight_at <= @since)
+	    AND btrim(body, E' \t\r\n') = btrim(@body, E' \t\r\n')
+	  ORDER BY inflight_at, id LIMIT 1)`
+
 // BusinessReplySentTx answers which reply, sent as the account seat to
-// conversation, the provider numbered providerMessageID.
-func BusinessReplySentTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, provider, conversation, providerMessageID string, now time.Time) (BusinessReplySend, error) {
-	var send BusinessReplySend
-	var activity *ids.ActivityID
-	err := tx.QueryRow(ctx, `SELECT
-		(SELECT activity_id FROM comms_outbound
-		  WHERE connection_id = @seat AND provider = @provider AND channel_user_id = @conversation
-		    AND provider_message_id = @message AND status IN ('sent', 'parked')
-		  ORDER BY sent_at DESC NULLS LAST, id LIMIT 1),
-		EXISTS (SELECT 1 FROM comms_outbound
-		  WHERE connection_id = @seat AND provider = @provider AND channel_user_id = @conversation
-		    AND status = 'pending' AND inflight_at > @since)`,
-		pgx.StrictNamedArgs{
-			"seat": seat, "provider": provider, "conversation": conversation,
-			"message": providerMessageID, "since": now.Add(-businessReplyInFlightFor),
-		}).Scan(&activity, &send.InFlight)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+// conversation, the provider numbered providerMessageID. A send whose worker
+// died after the provider took it recorded no number. Once it is no longer in
+// flight, a copy with its words is taken as its copy, so the reply is kept once.
+func BusinessReplySentTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, provider, conversation, providerMessageID, body string, now time.Time) (BusinessReplySend, error) {
+	var numbered, unknown *ids.ActivityID
+	var inFlight bool
+	err := tx.QueryRow(ctx, businessReplySentSQL, pgx.StrictNamedArgs{
+		"seat": seat, "provider": provider, "conversation": conversation,
+		"message": providerMessageID, "body": body, "since": now.Add(-businessReplyInFlightFor),
+	}).Scan(&numbered, &inFlight, &unknown)
+	if err != nil {
 		return BusinessReplySend{}, fmt.Errorf("comms: finding the reply a business account's message copies: %w", err)
 	}
-	if activity != nil {
-		send.Activity = *activity
+	switch {
+	case numbered != nil:
+		return BusinessReplySend{Activity: *numbered}, nil
+	case inFlight:
+		return BusinessReplySend{InFlight: true}, nil
+	case unknown != nil:
+		return BusinessReplySend{Activity: *unknown}, nil
 	}
-	return send, nil
+	return BusinessReplySend{}, nil
 }

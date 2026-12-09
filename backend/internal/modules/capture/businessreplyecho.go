@@ -19,11 +19,11 @@ import (
 var ErrBusinessReplyInFlight = errors.New("capture: a reply to this business conversation is still being sent")
 
 // BusinessReplyEcho files the reply that the account's copy of a sent message
-// copies under the copy's natural key, in the capture transaction. It answers
-// the reply, or whether a send to the conversation is still in flight.
-// compose joins comms' deliveries to activities' filing.
+// copies under the copy's natural key, in the capture transaction. body is the
+// copy's text. It answers the reply, or whether a send to the conversation is
+// still in flight. compose joins comms' deliveries to activities' filing.
 type BusinessReplyEcho func(
-	ctx context.Context, tx pgx.Tx, seat ids.UUID, network, conversation, providerMessageID string, key connector.NaturalKey,
+	ctx context.Context, tx pgx.Tx, seat ids.UUID, network, conversation, providerMessageID, body string, key connector.NaturalKey,
 ) (reply ids.ActivityID, inFlight bool, err error)
 
 // WithBusinessReplyEcho returns a copy that folds a business account's copy
@@ -37,8 +37,8 @@ func (s *Sink) WithBusinessReplyEcho(echo BusinessReplyEcho) *Sink {
 // businessEcho is an outbound message a business account's link reported.
 // adopted is the reply it was found to copy, set during the capture.
 type businessEcho struct {
-	network, conversation, messageID string
-	adopted                          ids.ActivityID
+	network, conversation, messageID, body string
+	adopted                                ids.ActivityID
 }
 
 type businessEchoKey struct{}
@@ -51,7 +51,7 @@ func withBusinessEcho(ctx context.Context, binding connector.ChatBinding, msg co
 		return ctx
 	}
 	return context.WithValue(ctx, businessEchoKey{}, &businessEcho{
-		network: binding.Provider, conversation: conversation, messageID: msg.IdempotencyKey,
+		network: binding.Provider, conversation: conversation, messageID: msg.IdempotencyKey, body: msg.Body,
 	})
 }
 
@@ -71,7 +71,7 @@ func (s *Sink) adoptBusinessReplyEchoTx(ctx context.Context, tx pgx.Tx, rec conn
 	if !ok || !onSeat || s.businessReplyEcho == nil {
 		return nil
 	}
-	reply, inFlight, err := s.businessReplyEcho(ctx, tx, seat, echo.network, echo.conversation, echo.messageID, rec.NaturalKey)
+	reply, inFlight, err := s.businessReplyEcho(ctx, tx, seat, echo.network, echo.conversation, echo.messageID, echo.body, rec.NaturalKey)
 	if err != nil {
 		return err
 	}

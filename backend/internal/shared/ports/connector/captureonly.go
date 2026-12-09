@@ -3,7 +3,11 @@
 
 package connector
 
-import "strings"
+import (
+	"maps"
+	"slices"
+	"strings"
+)
 
 // CaptureOnlyConversationError refuses a reply into a conversation that is only
 // read here, such as a WhatsApp Business or Zalo OA chat. Staff answer it in
@@ -23,8 +27,8 @@ func (e *CaptureOnlyConversationError) FieldFault() (field, code, message string
 // BusinessReplyRefusal is why a reply into a business conversation is refused.
 type BusinessReplyRefusal string
 
-// The refusals a business reply can meet. The API contract's
-// BusinessChatReply.refusal lists the same words.
+// The refusals a business reply can meet. The contract's
+// ActivityBusinessReply.refusal and the composer's copy list the same words.
 const (
 	BusinessReplyNotReader      BusinessReplyRefusal = "not_reader"
 	BusinessReplyNeedsHuman     BusinessReplyRefusal = "needs_human"
@@ -39,6 +43,11 @@ var businessReplyRefusalText = map[BusinessReplyRefusal]string{
 	BusinessReplyNoReplyRight:   "the account owner did not give the bot the right to reply, so answer in the provider's app",
 	BusinessReplyWindowClosed:   "the provider's reply window for this chat has closed, so answer in the provider's app",
 	BusinessReplyAccountOffline: "this business account is not connected, so nothing can be sent as it",
+}
+
+// BusinessReplyRefusals lists the refusals a business reply can meet, sorted.
+func BusinessReplyRefusals() []BusinessReplyRefusal {
+	return slices.Sorted(maps.Keys(businessReplyRefusalText))
 }
 
 // BusinessReplyRefusedError refuses a reply into a business conversation the

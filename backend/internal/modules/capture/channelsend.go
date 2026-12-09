@@ -284,13 +284,14 @@ func (r *Registry) liveChannelBindings(ctx context.Context, provider string) ([]
 // conversation goes out through.
 var businessReplyLinks = map[string]string{"telegram": telegram.BusinessProvider}
 
-// BusinessReplySenderFor resolves the sender of a reply into a business
-// conversation of network, as the account seat holds. It asks again whether
-// user reads the account, because a team change may have committed since the
-// reply was staged.
+// BusinessReplySenderFor resolves the sender of reply, sent into a business
+// conversation of network as the account seat holds. It goes out through the
+// link staging chose and recorded on the reply. It asks again whether user
+// reads the account, because a team change may have committed since staging.
+// ChatSenders asks again whether the link is live and may reply.
 //
 //nolint:ireturn // half of comms.BusinessChannelResolver, whose contract returns the optional connector.MessageSender seam
-func (r *Registry) BusinessReplySenderFor(ctx context.Context, user ids.UserID, network string, seat ids.UUID) (connector.MessageSender, connector.Auth, error) {
+func (r *Registry) BusinessReplySenderFor(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) (connector.MessageSender, connector.Auth, error) {
 	linkProvider, ok := businessReplyLinks[network]
 	if !ok {
 		return nil, nil, fmt.Errorf("capture: %s business conversations take no reply: %w", network, ErrConnectorCannotSend)
@@ -299,13 +300,13 @@ func (r *Registry) BusinessReplySenderFor(ctx context.Context, user ids.UserID, 
 	var reader bool
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT link.id, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`
-			FROM channel_connection link JOIN capture_connection seat ON seat.id = link.seat_id
-			WHERE link.seat_id = @link_seat AND link.provider = @link_provider AND link.archived_at IS NULL
-			ORDER BY link.created_at DESC, link.id DESC LIMIT 1`,
-			pgx.StrictNamedArgs{"user": user.UUID, "link_seat": seat, "link_provider": linkProvider}).Scan(&link, &reader)
+			FROM activity reply JOIN channel_connection link ON link.id = reply.business_chat_link_id
+			JOIN capture_connection seat ON seat.id = link.seat_id
+			WHERE reply.id = @reply AND reply.restricted_at IS NULL AND link.seat_id = @link_seat AND link.provider = @link_provider`,
+			pgx.StrictNamedArgs{"user": user.UUID, "reply": reply, "link_seat": seat, "link_provider": linkProvider}).Scan(&link, &reader)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil, fmt.Errorf("capture: the business account has no link: %w", ErrNoConnection)
+		return nil, nil, fmt.Errorf("capture: the reply names no link of the business account: %w", ErrNoConnection)
 	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("capture: reading the business account a reply goes out as: %w", err)

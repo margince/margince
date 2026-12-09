@@ -25,8 +25,8 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 )
 
-// A reader's reply goes out as the account and closes the conversation's reply
-// task. The account's own copy of it lands on the reply, not beside it.
+// A reader's reply goes out as the account and, once sent, closes the
+// conversation's reply task. The account's own copy of it lands on the reply, not beside it.
 func TestAReadersReplyGoesOutAsTheAccountAndItsCopyIsStoredOnce(t *testing.T) {
 	t.Parallel()
 	c := setupTelegramConnected(t)
@@ -52,8 +52,8 @@ func TestAReadersReplyGoesOutAsTheAccountAndItsCopyIsStoredOnce(t *testing.T) {
 	}, nil, &sent); status != http.StatusAccepted {
 		t.Fatalf("a reader's reply into the business chat → %d, want 202", status)
 	}
-	c.assertNativeReplyWork(t, true)
 	awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind())
+	c.assertNativeReplyWork(t, true)
 
 	wire := c.api.sentMessages()
 	if len(wire) != 1 || wire[0].BusinessConnectionID != "bc-reply" || wire[0].ChatID != 990051 || wire[0].Text != "Yes, until noon." {
@@ -63,8 +63,8 @@ func TestAReadersReplyGoesOutAsTheAccountAndItsCopyIsStoredOnce(t *testing.T) {
 		WHERE o.activity_id = $1 AND link.channel_id = 'bc-reply' AND o.status = 'sent'`, sent.Id); n != 1 {
 		t.Fatalf("%d sent deliveries name the account's seat, want 1", n)
 	}
-	if sent.Audience == nil || *sent.Audience != crmcontracts.ActivityAudienceSelected {
-		t.Errorf("the reply into a held account's chat has audience %v, want its reader team", sent.Audience)
+	if sent.Audience == nil || *sent.Audience != crmcontracts.ActivityAudienceParticipants {
+		t.Errorf("the reply into a held account's chat has audience %v, want the account's readers", sent.Audience)
 	}
 
 	copied := businessMessage{
@@ -100,16 +100,18 @@ func TestABusinessReplyThatCannotGoIsRefusedWithItsReason(t *testing.T) {
 		account int64
 		at      int64
 		setup   string
+		ended   bool
 	}{
-		{crmcontracts.ActivityBusinessReplyRefusalWindowClosed, 880061, telegramProviderDate, ""},
+		{reason: crmcontracts.ActivityBusinessReplyRefusalWindowClosed, account: 880061, at: telegramProviderDate},
 		{
-			crmcontracts.ActivityBusinessReplyRefusalNoReplyRight, 880062, recent,
-			`UPDATE channel_connection SET business_can_reply = false WHERE account_id = $1`,
+			reason: crmcontracts.ActivityBusinessReplyRefusalNoReplyRight, account: 880062, at: recent,
+			setup: `UPDATE channel_connection SET business_can_reply = false WHERE account_id = $1`,
 		},
 		{
-			crmcontracts.ActivityBusinessReplyRefusalNotReader, 880063, recent,
-			`DELETE FROM team_membership WHERE team_id = (SELECT reader_team_id FROM capture_connection WHERE account_label = $1)`,
+			reason: crmcontracts.ActivityBusinessReplyRefusalNotReader, account: 880063, at: recent,
+			setup: `DELETE FROM team_membership WHERE team_id = (SELECT reader_team_id FROM capture_connection WHERE account_label = $1)`,
 		},
+		{reason: crmcontracts.ActivityBusinessReplyRefusalAccountOffline, account: 880064, at: recent, ended: true},
 	}
 	for i, tc := range cases {
 		connection := fmt.Sprintf("bc-refused-%d", tc.account)
@@ -125,6 +127,9 @@ func TestABusinessReplyThatCannotGoIsRefusedWithItsReason(t *testing.T) {
 		awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
 		filed, _ := c.filed(t, m.sourceID(tc.account))
 		c.grantConsent(t, filed.contact, "transactional")
+		if tc.ended {
+			c.deliver(t, sub, businessUpdate{updateID: 7851, connectionID: connection, ownerID: tc.account, firstName: "Mia"})
+		}
 
 		if offer := c.businessReplyOffer(t, filed.id); offer == nil || offer.Refusal == nil || *offer.Refusal != tc.reason {
 			t.Errorf("%s: the row offers %+v, want Reply disabled for that reason", tc.reason, offer)

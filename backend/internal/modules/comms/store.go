@@ -97,6 +97,8 @@ type Store struct {
 	echoIdentity EchoIdentity
 	// sentEffect is the domain change a receipt releases (sendeffect.go).
 	sentEffect SentEffect
+	// sentReply settles the work a reply sent as a business account answered.
+	sentReply func(context.Context, ids.ActivityID) error
 }
 
 // StoreOption adjusts a store after construction.
@@ -346,6 +348,7 @@ func (s *Store) RecordSent(ctx context.Context, id ids.UUID, receipt connector.S
 	s.reconcileIdentity(ctx, id, sent.activity, sent.staged, s.identityAfterReceipt(ctx, id, sent, receipt))
 	s.admitSentParties(ctx, sent.activity)
 	s.applySentEffect(ctx, sent.staged)
+	s.settleSentReply(ctx, sent)
 	return nil
 }
 
@@ -378,8 +381,9 @@ func (s *Store) commitReceipt(ctx context.Context, id ids.UUID, receipt connecto
 			   SET status = 'sent', party_admission_pending = true, provider_message_id = ` + arg(receipt.ProviderMessageID) + `, sent_at = ` + arg(sent.sentAt) + `,
 			       reason = NULL, inflight_at = NULL, from_address = coalesce(nullif(` + arg(receipt.FromAddress) + `, ''), from_address)
 			 WHERE id = ` + arg(id) + ` AND status = 'pending'
-			RETURNING activity_id, coalesce(message_id, ''), coalesce(user_id, '00000000-0000-0000-0000-000000000000'), provider, connection_id`
-		return tx.QueryRow(ctx, query, args...).Scan(&sent.activity, &sent.staged, &sent.seat, &sent.provider, &sent.connection)
+			RETURNING activity_id, coalesce(message_id, ''), coalesce(user_id, '00000000-0000-0000-0000-000000000000'), provider, connection_id,
+			          channel_user_id IS NOT NULL AND connection_id IS NOT NULL`
+		return tx.QueryRow(ctx, query, args...).Scan(&sent.activity, &sent.staged, &sent.seat, &sent.provider, &sent.connection, &sent.asAccount)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sentReceipt{}, ErrTerminal

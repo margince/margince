@@ -89,7 +89,7 @@ To change a business account's reader team, open **Settings → Integrations →
 Also called: transfer WhatsApp to another team, change Zalo readers.
 
 ### Can I reply from Margince?
-A member of a Telegram Business account's reader team can. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat, and closes the reply task. It shows once in **History**, also after Telegram reports it back. The send checks consent as a bot reply does.
+A member of a Telegram Business account's reader team can. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat. Once it is sent, it closes the reply task. It shows once in **History**, also after Telegram reports it back, and the team that reads the account reads it, as it reads the chat. The send checks consent as a bot reply does.
 
 **Reply** stays visible but is off when the reply cannot go, and it says why:
 
@@ -98,7 +98,7 @@ A member of a Telegram Business account's reader team can. Press **Reply** on a 
 - the customer last wrote more than 24 hours ago, which Telegram no longer allows a reply to;
 - the account is not connected.
 
-Then reply in the Telegram app. An assistant can draft the reply, and a member of the reader team sends it.
+Then reply in the Telegram app. An assistant cannot send the reply; a member of the reader team sends it.
 
 WhatsApp Business and Zalo company conversations are read-only in Margince. Reply in the WhatsApp Business app or OA Admin chat. Margince captures the reply when the provider delivers it. A bot conversation that can be answered from Margince is a separate kind of connection.
 Also called: reply to Telegram Business, Reply is off, reply to WhatsApp, reply to Zalo, read-only chat.
