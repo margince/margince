@@ -572,3 +572,26 @@ it("leaves an untouched short address alone when the saved one changed under the
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(calls).toEqual([]);
 });
+
+it("saves the other changes even when the drawer closes while the short address is saving", async () => {
+  const user = userEvent.setup();
+  let answer: (response: Response) => void = () => {};
+  const reply = new Promise<Response>((resolve) => {
+    answer = resolve;
+  });
+  const asked = vi.fn(() => reply);
+  const { calls, profiles } = mountWithAlias(settled, asked);
+  await user.type(aliasField(), "demo-sales");
+  await user.type(
+    screen.getByRole("textbox", {
+      name: englishCopy["scheduling.meetingName"],
+    }),
+    " 2",
+  );
+  await user.click(screen.getByRole("button", { name: "Save link" }));
+  await waitFor(() => expect(asked).toHaveBeenCalled());
+  cleanup();
+  answer(jsonResponse({ ...settled, alias: "demo-sales" }));
+  await waitFor(() => expect(calls).toEqual(["profile"]));
+  expect(profiles[0]).toMatchObject({ title: `${settled.title} 2` });
+});

@@ -171,14 +171,17 @@ export function useShortAddress(profile: Profile) {
       then();
       return;
     }
-    save.mutate(alias, {
-      onSuccess: () => {
+    // Not `mutate` callbacks: those are dropped when the drawer closes mid-save,
+    // and `then` writes the rest of what the host saved.
+    save.mutateAsync(alias).then(
+      () => {
         setTyped(undefined);
         setConfirming(null);
         then();
       },
-      onError: () => setConfirming(null),
-    });
+      // `save.error` carries the refusal to the field.
+      () => setConfirming(null),
+    );
   };
   return {
     profile,
