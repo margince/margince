@@ -650,6 +650,7 @@
   .rail-count-go,
   .record-details-toggle,
   .brief-done-band > .btn,
+  .hz-head .btn,
   .magic-approval-decide > .btn {
     min-height: max(var(--controlHeight), 44px);
   }

@@ -440,21 +440,14 @@ test.describe("§3.8: 390px mobile", () => {
       expect(narrow).toEqual([]);
 
       // Every control this screen is FOR is a real target: the queue's rows and
-      // the readings strip above them, whose "Open →" is the way into a lane.
-      // The strip used to be left out of this sweep on the argument that its
-      // door belongs to the design system's StatCard rather than to this screen
-      // — true of where the fix goes, and no reason for the screen to stop
-      // measuring a control a rep presses on it.
+      // Home's top card with the head row above it, whose controls open the
+      // Worklist and add a task.
       //
       // TWO censuses, not one list, and each reports what it FOUND before it
       // reports what was too small. A selector that matches nothing returns an
-      // empty list of offenders — the same value a clean screen returns — so a
+      // empty list of offenders, the same value a clean screen returns. So a
       // renamed class would leave this sweep measuring half the page and still
       // green. Counting first is what makes a region going missing a red.
-      //
-      // Both spellings of the strip are named: this route draws the Brief's
-      // readings today and the worklist's own strip is the same component in
-      // the same place, so whichever is present is the one a rep presses.
       //
       // Visible controls only: the page carries collapsed panels whose buttons
       // lay out at zero height, and those are not targets a thumb can miss.
@@ -490,14 +483,14 @@ test.describe("§3.8: 390px mobile", () => {
           };
         };
         return {
-          readings: census([".brief-readings", ".worklist-readings"]),
+          top: census([".hz-head", ".hz-card"]),
           queue: census([".worklist-list"]),
           main: census([".main"]),
         };
       });
 
-      expect(targets.readings.counted).toBeGreaterThan(0);
-      expect(targets.readings.small).toEqual([]);
+      expect(targets.top.counted).toBeGreaterThan(0);
+      expect(targets.top.small).toEqual([]);
       expect(targets.queue.counted).toBeGreaterThan(0);
       expect(targets.queue.small).toEqual([]);
       expect(targets.main.counted).toBeGreaterThan(0);
