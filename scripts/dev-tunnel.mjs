@@ -78,7 +78,8 @@ export function restoredEnv(text, name, assignments) {
     : `${kept}${assignments.join("\n")}\n`;
 }
 
-// The last assignment, because a sourced env file ends on it.
+// The last assignment, because a sourced env file ends on it, read as bash reads a
+// plain value: inside one pair of quotes, or up to a comment.
 export function envValue(text, name) {
   const assignment = new RegExp(`^\\s*(?:export\\s+)?${name}=(.*)$`);
   let value = null;
@@ -86,7 +87,9 @@ export function envValue(text, name) {
     const match = assignment.exec(line);
     if (match) value = match[1];
   }
-  return value;
+  if (value === null) return null;
+  const quoted = /^(["'])(.*?)\1\s*(?:#.*)?$/.exec(value);
+  return quoted ? quoted[2] : value.replace(/\s+#.*$/, "").trim();
 }
 
 // The API port is read on every request, because `make dev` may claim the

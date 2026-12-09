@@ -239,6 +239,14 @@ test("the base URL replaces its own line in .env.local and leaves the rest", () 
   );
 });
 
+test("a base URL is read as bash reads it: without its quotes or a comment after it", () => {
+  const read = (line) => envValue(`${line}\n`, "MARGINCE_API_BASE_URL");
+  assert.equal(read('MARGINCE_API_BASE_URL="https://old.example" # local'), "https://old.example");
+  assert.equal(read("MARGINCE_API_BASE_URL='https://old.example'"), "https://old.example");
+  assert.equal(read("MARGINCE_API_BASE_URL=https://old.example # local"), "https://old.example");
+  assert.equal(read("MARGINCE_API_BASE_URL=https://old.example/#frag"), "https://old.example/#frag");
+});
+
 function fakeCloudflared(dir, script) {
   const path = join(dir, "cloudflared");
   writeFileSync(path, `#!${process.execPath}\n${script}\n`, { mode: 0o755 });
