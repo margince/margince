@@ -16,7 +16,11 @@ import (
 )
 
 // deliveredAs records our send of the mail with the given status, sent
-// instant and bounce kind, and answers the delivery's id.
+// instant and bounce kind, and answers the delivery's id. The rows are written
+// here because the comms writers are a sibling module this package may not
+// import. compose/integration and compose/bounceresend drive the same cases
+// through the real send, bounce and Send again; this file adds the follow-up
+// lane, which needs mail days old.
 func (e *loadEnv) deliveredAs(t *testing.T, activity ids.UUID, status string, sent bool, bounce string, resentFrom *ids.UUID) ids.UUID {
 	t.Helper()
 	delivery := ids.NewV7()
@@ -49,25 +53,6 @@ func moveOf(t *testing.T, e *loadEnv, activity ids.UUID) (crmcontracts.EmailSumm
 	return state.Move, contractDelivery(state.Delivery, state.Delivery.Status != "")
 }
 
-// awaitsNothing is the contact page's answer for one mail to the contact.
-func awaitsNothing(t *testing.T, e *loadEnv, mail, contact ids.UUID) bool {
-	t.Helper()
-	tx, err := e.owner.Begin(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := tx.Rollback(context.Background()); err != nil {
-			t.Fatal(err)
-		}
-	}()
-	nothing, err := MailsAwaitingNothing(e.followUpReader(), tx, []ids.UUID{mail}, ids.From[ids.ContactKind](contact))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return nothing[mail]
-}
-
 // A mail whose send was refused or came back hard never reached them, so it
 // waits for no reply, on the badge or on the follow-up lane. A soft bounce
 // and a confirmed send still wait.
@@ -87,8 +72,7 @@ func TestAMailThatWasNotDeliveredWaitsForNoReply(t *testing.T) {
 			t.Parallel()
 			e := setupLoad(t)
 			s := storeAddressing(e, readerAddress)
-			customer := e.customerAt(t, "customer")
-			mail, _ := e.sentTo(t, customer, "", 3*24*time.Hour)
+			mail, _ := e.sentTo(t, e.customerAt(t, "customer"), "", 3*24*time.Hour)
 			e.deliveredAs(t, mail, c.status, c.sent, c.bounce, nil)
 
 			move, _ := moveOf(t, e, mail)
@@ -98,9 +82,6 @@ func TestAMailThatWasNotDeliveredWaitsForNoReply(t *testing.T) {
 			}
 			if move != want || awaited(t, s, e, mail) != c.waits {
 				t.Errorf("badge %q, on the lane %v; want %q and %v", move, awaited(t, s, e, mail), want, c.waits)
-			}
-			if nothing := awaitsNothing(t, e, mail, customer); nothing == c.waits {
-				t.Errorf("the contact page reads the mail as awaiting nothing: %v; want %v", nothing, !c.waits)
 			}
 		})
 	}
