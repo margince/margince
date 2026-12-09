@@ -70,7 +70,7 @@ const chatEchoColumn = `,
  (SELECT last_echo_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
 
 // recordChatEchoTx keeps the send time of a reply the capture just filed into
-// a company account's customer chat. Only the capture sink files there:
+// a company account's customer chat. Only the capture sink files there.
 // Margince refuses a reply into such a chat, and consumes the echo of its own
 // question to a colleague before filing. A reply filed late never moves it back.
 func recordChatEchoTx(ctx context.Context, tx pgx.Tx, fields ActivityFields) error {

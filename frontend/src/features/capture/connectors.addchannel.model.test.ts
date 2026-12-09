@@ -102,7 +102,7 @@ describe("an account's first message", () => {
 });
 
 describe("the reply from the provider's app", () => {
-  // The test message was received at BEFORE; the step opened with no echo.
+  // The test message was received at `BEFORE`; the step opened with no echo.
   const since = { echo: null, received: BEFORE };
   const LATER = "2026-03-04T10:00:00Z";
 
