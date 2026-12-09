@@ -12,9 +12,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { findThreadChoice } from "../../testing/compose.testkit";
 import { draftButton } from "../../testing/composedraft.testkit";
 import { allowedPreview } from "../../testing/sendpermission.testkit";
-import { findThreadChoice } from "./compose.testkit";
 import { ComposeWindow } from "./composewindow";
 
 // Whose conversation the composer is answering.

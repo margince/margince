@@ -9,7 +9,7 @@ import {
 import { pickOption } from "../../design-system/select-testing";
 import { UTC_ZONE } from "../../format/timezone";
 import { en as englishCopy } from "../../i18n/en";
-import { installComposeClock, pressSend } from "./compose.testkit";
+import { installComposeClock, pressSend } from "../../testing/compose.testkit";
 import {
   calls,
   composer,

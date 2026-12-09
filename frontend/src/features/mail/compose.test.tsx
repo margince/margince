@@ -5,8 +5,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messageText } from "../../design-system/richtext-testing";
 import { en as englishCopy } from "../../i18n/en";
-import { pressDraft } from "../../testing/composedraft.testkit";
-import { contactDocuments } from "../../testing/contactdocuments";
 import {
   activity202,
   DISCLOSURE,
@@ -20,7 +18,9 @@ import {
   render,
   stubRoutes,
   WHY_ASK,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { pressDraft } from "../../testing/composedraft.testkit";
+import { contactDocuments } from "../../testing/contactdocuments";
 import { RelinkModal } from "./composerelink";
 import { ComposeWindow } from "./composewindow";
 
