@@ -35546,7 +35546,7 @@ export interface components {
              * @description Most recent recorded refusal naming this Official Account.
              */
             readonly lastRefusedAt?: string | null;
-            /** @description Files in customers' messages to this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted. */
+            /** @description Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted. */
             readonly failedMediaDownloads?: number;
             /**
              * Format: date-time
@@ -35775,7 +35775,7 @@ export interface components {
              * @description Most recent recorded refusal naming this number.
              */
             readonly lastRefusedAt?: string | null;
-            /** @description Files in customers' messages to this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted. */
+            /** @description Files in messages filed through this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted. */
             readonly failedMediaDownloads?: number;
             /**
              * Format: date-time

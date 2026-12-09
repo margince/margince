@@ -48,10 +48,10 @@ When **Connect with Meta** stops before you pick a number, the step says why and
 
 - You canceled the Meta login, or left before the end: start **Connect with Meta** again and finish every step in the Meta window.
 - The login did not give Margince a WhatsApp Business Account: in the Meta window, pick the business account and allow access to it.
-- Connecting took longer than 10 minutes: start again. If Meta asks you to create a business account or confirm a number, have that ready first.
-- Meta came back to a browser that did not start **Connect with Meta**: start again and finish in the same browser.
+- Connecting took longer than 10 minutes, or Margince could not check the return from Meta: start again. If Meta asks you to create a business account or confirm a number, have that ready first.
+- Margince could not match the return from Meta to this browser. Meta came back to another browser, you started again since, or the browser does not keep site data. Let it keep data for Margince, start once, and finish in the same browser.
 - The Meta login code ran out or was used once already: start again and finish without loading the page again.
-- Meta refused the **Meta app for WhatsApp**: its app secret or its return address does not match the app in Meta. Starting again fails the same way until whoever runs Margince fixes the app. The server log holds the reason from Meta.
+- Meta refused for another reason, often a wrong app secret or return address in the **Meta app for WhatsApp**. Starting again most likely fails the same way. Whoever runs Margince finds the reason from Meta in the server log and fixes the cause.
 - Meta could not be reached: start again in a minute.
 - The **Meta app for WhatsApp** row is no longer set up: enter its configuration ID there, then start again.
 - Your role or your read-only seat may not connect channels: ask an admin.
@@ -76,7 +76,7 @@ On the next step, paste the **Callback URL** and **Verify token** into Meta. Cho
 
 If you load the page again during this step, choose **Show verification token** to see the token again. An admin can choose **Check setup** in the account's **…** menu. It asks Meta again and never disconnects the number. If the account is set to send its messages to another address, such as another Margince installation, the check says so.
 
-**Check setup** also says how Meta serves the number. **Cloud API** is a number registered for Margince. **Coexistence** is a number that stays in use in the WhatsApp Business app. If it shows **neither the Cloud API nor Coexistence**, no message of the number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, or connect it with **Connect with Meta**, then check again.
+**Check setup** also says how Meta serves the number. **Cloud API** is a number registered for Margince. **Coexistence** is a number that stays in use in the WhatsApp Business app. If it shows **neither the Cloud API nor Coexistence**, no message of the number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, then check again. To have **Connect with Meta** register it, disconnect the number first, then connect it with **Connect with Meta**.
 
 Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps. To return to it, choose **Setup guide** in the account's **…** menu and select **Show verification token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.
@@ -103,7 +103,7 @@ Repeat with a customer already in Margince. **Waiting for first message** means 
 
 **Deliveries refused** means events naming the account arrive, but Margince cannot check them with its saved secret. If the WhatsApp app secret or the Zalo OA secret key changed at the provider, choose **Replace credentials** on that account's row. Anyone can send such an event, so a count alone does not prove the setup is wrong.
 
-When a photo or file in a customer's message could not be downloaded, the account's row counts those files and says since when. The message was filed without the file. If you may read that message, the row also links the record of the last one, so you can open its **History**. The count goes back to zero when a later message keeps all its files. A message that loses a file because it is too large, or one too many, leaves the count as it is.
+When a photo or file in a message could not be downloaded, the account's row counts those files and says since when. The message was filed without the file. If you may read that message, the row also links the record of the last one, so you can open its **History**. The count goes back to zero when a later message keeps all its files. A file left out because it is too large, or one too many, is not counted and does not set the count back to zero.
 Also called: test WhatsApp capture, check Zalo setup, failed downloads.
 
 ### Who can read the messages?

@@ -14059,9 +14059,9 @@ export const en = {
   "connectors.business.refusedZalo_other":
     "Since {date}, {count} events naming this account were refused: their signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
   "connectors.business.mediaFailed_one":
-    "Since {date}, {count} file in customers’ messages could not be downloaded. Its message was filed without it.",
+    "Since {date}, {count} file in messages could not be downloaded. Its message was filed without it.",
   "connectors.business.mediaFailed_other":
-    "Since {date}, {count} files in customers’ messages could not be downloaded. Their messages were filed without them.",
+    "Since {date}, {count} files in messages could not be downloaded. Their messages were filed without them.",
   "connectors.business.mediaFailedLatest": "Latest message on",
   "connectors.business.delayed": "Delayed",
   "connectors.business.delayedHelp":
@@ -14107,11 +14107,11 @@ export const en = {
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
   "connectors.whatsapp.signupStateExpired":
-    "The signup took longer than ten minutes, so Margince could no longer trust Meta’s return. Nothing was connected. Start Connect with Meta again. If Meta asks you to create a business account or verify a number, have that ready first.",
+    "The signup ran out after ten minutes, or Margince could not verify Meta’s return. Nothing was connected. Start Connect with Meta again. If Meta asks you to create a business account or verify a number, have that ready first.",
   "connectors.whatsapp.signupOtherBrowser":
-    "Meta returned to a browser that did not start the signup, so Margince could not trust the return. Nothing was connected. Start Connect with Meta again and finish it in the same browser.",
+    "Margince could not match Meta’s return to a signup this browser started: Meta came back to another browser, a second signup started here since, or the browser blocks cookies. Nothing was connected. Allow cookies for Margince, start Connect with Meta once, and finish it in the same browser.",
   "connectors.whatsapp.signupAppRefused":
-    "Meta refused the Meta app for WhatsApp: its app secret or its redirect address does not match Meta’s settings. Nothing was connected, and a new attempt fails the same way. Check the app ID and app secret in Meta app for WhatsApp, and the callback address in the app’s Valid OAuth Redirect URIs. Whoever runs Margince finds Meta’s reason in the server log.",
+    "Meta refused the signup for a reason other than an expired code. Nothing was connected, and a new attempt most likely fails the same way. Common causes are a wrong app secret in Meta app for WhatsApp, a callback address missing from the app’s Valid OAuth Redirect URIs, or a token another Meta app issued. Whoever runs Margince finds Meta’s reason in the server log.",
   "connectors.whatsapp.signupDenied":
     "The Meta login was canceled. Nothing was connected.",
   "connectors.whatsapp.signupFailed":
@@ -14137,7 +14137,7 @@ export const en = {
   "connectors.whatsapp.platformNeither":
     "Platform: neither the Cloud API nor Coexistence",
   "connectors.whatsapp.platformNeitherHelp":
-    "No message of this number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, or connect it with Connect with Meta, which registers it. For a number that stays in the WhatsApp Business app, choose that kind in Connect with Meta. Then check again.",
+    "No message of this number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, then check again. To let Connect with Meta register it instead, disconnect the number first, then connect it with Connect with Meta. For a number that stays in the WhatsApp Business app, choose that kind there.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",

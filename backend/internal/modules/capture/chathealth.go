@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -81,7 +82,9 @@ func (h *ChatHealth) chatHealth() *ChatHealth { return h }
 
 // hideUnseenFailedMedia keeps an account's last message that lost a file only
 // for a caller who may read that message, as the link opens it. Discovery is
-// too weak: a held message with no links is discoverable by every admin.
+// too weak: a held message with no links is discoverable by every admin. The
+// content clause checks scope and audience, not the activity read grant, so
+// that grant is checked first. The counts stay either way.
 func hideUnseenFailedMedia(ctx context.Context, tx pgx.Tx, healths ...*ChatHealth) error {
 	var named []ids.UUID
 	for _, h := range healths {
@@ -90,6 +93,12 @@ func hideUnseenFailedMedia(ctx context.Context, tx pgx.Tx, healths ...*ChatHealt
 		}
 	}
 	if len(named) == 0 {
+		return nil
+	}
+	if !auth.Allows(ctx, "activity", principal.ActionRead) {
+		for _, h := range healths {
+			h.LastFailedMedia = nil
+		}
 		return nil
 	}
 	var args []any

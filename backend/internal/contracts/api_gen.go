@@ -77461,7 +77461,7 @@ type WhatsAppConnection struct {
 	// DisplayPhoneNumber The number in the form WhatsApp shows it. Display only.
 	DisplayPhoneNumber string `json:"displayPhoneNumber"`
 
-	// FailedMediaDownloads Files in customers' messages to this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
+	// FailedMediaDownloads Files in messages filed through this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
 	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
 
 	// FailedMediaSince First failed download counted in `failedMediaDownloads`.
@@ -79608,7 +79608,7 @@ type ZaloOAConnection struct {
 	ConnectedAt    time.Time `json:"connectedAt"`
 	DisplayName    string    `json:"displayName"`
 
-	// FailedMediaDownloads Files in customers' messages to this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
+	// FailedMediaDownloads Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
 	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
 
 	// FailedMediaSince First failed download counted in `failedMediaDownloads`.

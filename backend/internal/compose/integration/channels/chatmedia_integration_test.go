@@ -405,6 +405,10 @@ func TestANumberNamesItsLastLostFileOnlyToACallerWhoMaySeeTheMessage(t *testing.
 	if count, named := lastLost(c.strangerRepCtx(t, admin)); count != 2 || named == nil || named.String() != shared.id {
 		t.Errorf("once the number is shared the outsider reads %d lost files naming %v, want 2 naming %s", count, named, shared.id)
 	}
+	noActivityRead := map[string]principal.ObjectGrant{"channel_connection": {Read: true, Update: true}}
+	if count, named := lastLost(c.memberCtx(t, noActivityRead)); count != 2 || named != nil {
+		t.Errorf("a reader-team admin without the activity read grant reads %d lost files naming %v, want 2 and no message", count, named)
+	}
 }
 
 func TestAWhatsAppFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testing.T) {

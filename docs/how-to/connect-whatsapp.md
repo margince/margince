@@ -141,20 +141,20 @@ The flow:
    connection is disconnected again and the answer names the step; start the signup again.
 
 A callback that connects nothing logs one line that names its outcome, at error level for `failed` and at warning
-level otherwise. For a refusal from Meta the line adds the setup code, Meta's error code, subcode and `meta_message`.
-It returns the admin to `#/settings/integrations/telegram?whatsapp_signup=<outcome>`, where the connect step says what to do next:
+level otherwise. When Meta refuses the code exchange, the line adds the setup code, Meta's error code, subcode and
+`meta_message`; a `denied` return holds none. It returns the admin to `#/settings/integrations/telegram?whatsapp_signup=<outcome>`, where the connect step says what to do next:
 
 | Outcome | Cause |
 |---|---|
-| `expired` | The signed state ran out (after ten minutes) or does not verify. |
-| `other_browser` | This browser holds no nonce cookie that matches the state: the signup started in another browser. |
+| `expired` | The signed state ran out (after ten minutes), does not verify, or another connect flow signed it. |
+| `other_browser` | No nonce cookie in this browser matches the state: the signup started in another browser, a second signup here replaced the cookie, or the browser blocks it. |
 | `denied` | Meta returned an error, most often for a canceled login. |
 | `no_code` | Meta returned with neither a code nor an error. |
 | `no_access` | The admin the state names may no longer connect channels. |
 | `read_only_seat` | The admin's seat cannot write. |
 | `no_app` | The Meta app or its configuration id is gone. |
 | `code_refused` | Meta refused to trade the code because it ran out or was used (OAuth subcode 36007 or 36009). |
-| `app_refused` | Meta refused the Meta app: its secret, the callback address in **Valid OAuth Redirect URIs**, or a token it did not issue. Retrying fails until the app's settings are fixed. |
+| `app_refused` | Meta refused the code exchange for any other reason. Common causes are a wrong app secret, the callback address missing from **Valid OAuth Redirect URIs**, or a token another app issued; the log line holds Meta's reason. Retrying fails until the cause is fixed. |
 | `meta_unreachable` | Meta could not be reached. |
 | `no_account` | The token manages no WhatsApp Business Account. |
 | `failed` | This installation could not finish, for example with no credential store; the log line holds the cause. |

@@ -14171,9 +14171,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refusedZalo_other":
     "Seit {date} wurden {count} Ereignisse für dieses Konto abgelehnt, weil sich ihre Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
   "connectors.business.mediaFailed_one":
-    "Seit {date} konnte {count} Datei aus Nachrichten von Kunden nicht heruntergeladen werden. Die Nachricht wurde ohne sie abgelegt.",
+    "Seit {date} konnte {count} Datei aus Nachrichten nicht heruntergeladen werden. Die Nachricht wurde ohne sie abgelegt.",
   "connectors.business.mediaFailed_other":
-    "Seit {date} konnten {count} Dateien aus Nachrichten von Kunden nicht heruntergeladen werden. Die Nachrichten wurden ohne sie abgelegt.",
+    "Seit {date} konnten {count} Dateien aus Nachrichten nicht heruntergeladen werden. Die Nachrichten wurden ohne sie abgelegt.",
   "connectors.business.mediaFailedLatest": "Letzte Nachricht bei",
   "connectors.business.delayed": "Verzögert",
   "connectors.business.delayedHelp":
@@ -14219,11 +14219,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
   "connectors.whatsapp.signupStateExpired":
-    "Die Anmeldung hat länger als zehn Minuten gedauert, daher konnte Margince der Rückkehr von Meta nicht mehr vertrauen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto erstellen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
+    "Die Anmeldung ist nach zehn Minuten abgelaufen, oder Margince konnte die Rückkehr von Meta nicht prüfen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto erstellen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
   "connectors.whatsapp.signupOtherBrowser":
-    "Meta ist zu einem Browser zurückgekehrt, der die Anmeldung nicht gestartet hat, daher konnte Margince der Rückkehr nicht vertrauen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe es im selben Browser ab.",
+    "Margince konnte die Rückkehr von Meta keiner Anmeldung zuordnen, die dieser Browser gestartet hat: Meta kam in einem anderen Browser zurück, hier wurde seitdem eine zweite Anmeldung gestartet, oder der Browser blockiert Cookies. Nichts wurde verbunden. Erlaube Cookies für Margince, starte „Mit Meta verbinden“ nur einmal und schließe es im selben Browser ab.",
   "connectors.whatsapp.signupAppRefused":
-    "Meta hat die Meta-App für WhatsApp abgelehnt: App-Geheimnis oder Weiterleitungsadresse der App passen nicht zu den Einstellungen bei Meta. Nichts wurde verbunden, und ein neuer Versuch scheitert genauso. Prüfe App-ID und App-Geheimnis unter „Meta-App für WhatsApp“ und die Rückrufadresse unter „Gültige OAuth-Weiterleitungs-URIs“ der App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
+    "Meta hat die Anmeldung aus einem anderen Grund als einem abgelaufenen Code abgelehnt. Nichts wurde verbunden, und ein neuer Versuch scheitert sehr wahrscheinlich genauso. Häufige Ursachen sind ein falsches App-Geheimnis unter „Meta-App für WhatsApp“, eine Rückrufadresse, die unter „Gültige OAuth-Weiterleitungs-URIs“ der App fehlt, oder ein Token einer anderen Meta-App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
@@ -14249,7 +14249,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.platformNeither":
     "Plattform: weder Cloud API noch Coexistence",
   "connectors.whatsapp.platformNeitherHelp":
-    "Noch erreicht keine Nachricht dieser Nummer Margince. Registriere die Nummer im WhatsApp Manager für die Cloud API, oder verbinde sie mit „Mit Meta verbinden“, das sie registriert. Für eine Nummer, die in der WhatsApp-Business-App bleibt, wähle diese Art in „Mit Meta verbinden“. Prüfe dann erneut.",
+    "Noch erreicht keine Nachricht dieser Nummer Margince. Registriere die Nummer im WhatsApp Manager für die Cloud API und prüfe dann erneut. Soll „Mit Meta verbinden“ sie registrieren, trenne die Nummer zuerst und verbinde sie dann mit „Mit Meta verbinden“. Für eine Nummer, die in der WhatsApp-Business-App bleibt, wähle dort diese Art.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",

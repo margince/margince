@@ -24,7 +24,7 @@ If it does not arrive, a higher count still does not prove the secret wrong, bec
 Also called: signature did not match, wrong app secret, webhook refused.
 
 ### Why does an account say files could not be downloaded?
-The row says how many photos and files in customers' messages Margince could not download, and since when. The provider refused the file, sent a broken one or an empty one, or no longer had it. Each message was filed without its file, with a note beside it.
+The row says how many photos and files in messages Margince could not download, and since when. The provider refused the file, sent a broken one or an empty one, or no longer had it. Margince may also have failed to reach it through every try. Each message was filed without its file, with a note beside it.
 
 If you may read the last such message, the row links its record; open its **History** to see the message. Ask the customer to send the file again. The count goes back to zero once a later message keeps all its files.
 Also called: missing photo, file not downloaded, failed downloads.

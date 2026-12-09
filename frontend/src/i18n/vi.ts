@@ -13784,9 +13784,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refusedZalo_other":
     "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
   "connectors.business.mediaFailed_one":
-    "Từ {date}, {count} tệp trong tin nhắn của khách hàng không tải xuống được. Các tin nhắn đã được lưu mà không có các tệp đó.",
+    "Từ {date}, {count} tệp trong tin nhắn không tải xuống được. Các tin nhắn đã được lưu mà không có các tệp đó.",
   "connectors.business.mediaFailed_other":
-    "Từ {date}, {count} tệp trong tin nhắn của khách hàng không tải xuống được. Các tin nhắn đã được lưu mà không có các tệp đó.",
+    "Từ {date}, {count} tệp trong tin nhắn không tải xuống được. Các tin nhắn đã được lưu mà không có các tệp đó.",
   "connectors.business.mediaFailedLatest": "Tin nhắn gần nhất trên",
   "connectors.business.delayed": "Bị chậm",
   "connectors.business.delayedHelp":
@@ -13832,11 +13832,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
   "connectors.whatsapp.signupStateExpired":
-    "Quá trình đăng ký kéo dài hơn mười phút nên Margince không thể tin cậy lần quay lại từ Meta nữa. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu Meta yêu cầu tạo tài khoản doanh nghiệp hoặc xác minh số, hãy chuẩn bị sẵn trước.",
+    "Quá trình đăng ký đã hết hạn sau mười phút, hoặc Margince không thể xác minh lần quay lại từ Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu Meta yêu cầu tạo tài khoản doanh nghiệp hoặc xác minh số, hãy chuẩn bị sẵn trước.",
   "connectors.whatsapp.signupOtherBrowser":
-    "Meta đã quay lại một trình duyệt không bắt đầu đăng ký nên Margince không thể tin cậy lần quay lại này. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại và hoàn tất trên cùng một trình duyệt.",
+    "Margince không thể khớp lần quay lại từ Meta với một lần đăng ký mà trình duyệt này đã bắt đầu: Meta quay lại một trình duyệt khác, một lần đăng ký thứ hai đã bắt đầu tại đây, hoặc trình duyệt chặn cookie. Không có gì được kết nối. Hãy cho phép cookie cho Margince, chỉ bắt đầu Kết nối với Meta một lần và hoàn tất trên cùng một trình duyệt.",
   "connectors.whatsapp.signupAppRefused":
-    "Meta đã từ chối ứng dụng Meta cho WhatsApp: mã bí mật ứng dụng hoặc địa chỉ chuyển hướng không khớp với cài đặt của Meta. Không có gì được kết nối, và lần thử mới cũng sẽ thất bại như vậy. Hãy kiểm tra ID ứng dụng và mã bí mật ứng dụng trong Ứng dụng Meta cho WhatsApp, và địa chỉ gọi lại trong Valid OAuth Redirect URIs của ứng dụng. Bên vận hành Margince tìm lý do của Meta trong nhật ký máy chủ.",
+    "Meta đã từ chối đăng ký vì một lý do khác ngoài mã đã hết hạn. Không có gì được kết nối, và lần thử mới nhiều khả năng cũng thất bại như vậy. Nguyên nhân thường gặp là mã bí mật ứng dụng sai trong Ứng dụng Meta cho WhatsApp, địa chỉ gọi lại thiếu trong Valid OAuth Redirect URIs của ứng dụng, hoặc token do một ứng dụng Meta khác cấp. Bên vận hành Margince tìm lý do của Meta trong nhật ký máy chủ.",
   "connectors.whatsapp.signupDenied":
     "Đăng nhập Meta đã bị hủy. Không có gì được kết nối.",
   "connectors.whatsapp.signupFailed":
@@ -13862,7 +13862,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.platformNeither":
     "Nền tảng: không phải Cloud API cũng không phải Coexistence",
   "connectors.whatsapp.platformNeitherHelp":
-    "Chưa có tin nhắn nào của số này tới Margince. Hãy đăng ký số cho Cloud API trong WhatsApp Manager, hoặc kết nối bằng Kết nối với Meta để Margince đăng ký số. Với số vẫn dùng trong ứng dụng WhatsApp Business, hãy chọn loại đó trong Kết nối với Meta. Sau đó kiểm tra lại.",
+    "Chưa có tin nhắn nào của số này tới Margince. Hãy đăng ký số cho Cloud API trong WhatsApp Manager, sau đó kiểm tra lại. Để Kết nối với Meta đăng ký số, hãy ngắt kết nối số này trước, rồi kết nối lại bằng Kết nối với Meta. Với số vẫn dùng trong ứng dụng WhatsApp Business, hãy chọn loại đó ở đó.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",
