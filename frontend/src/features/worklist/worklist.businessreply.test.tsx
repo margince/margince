@@ -61,10 +61,18 @@ describe("the reply task of a linked business chat", () => {
     ).toBeTruthy();
   });
 
-  it("offers no Reply on an account the server offers none for", () => {
+  it("offers no Reply on an account the server offers none for", async () => {
     stubRoutes();
-    render(<BusinessReplyLine item={replyTask()} />);
+    // The offered row beside it settles the lazy Reply, so its absence on the
+    // other row is a fact and not a load still in flight.
+    render(
+      <>
+        <BusinessReplyLine item={replyTask({ anchor_id: "a-chat" })} />
+        <BusinessReplyLine item={{ ...replyTask(), id: "no-offer" }} />
+      </>,
+    );
 
-    expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+    await screen.findByRole("button", { name: "Reply" });
+    expect(screen.getAllByRole("button", { name: "Reply" })).toHaveLength(1);
   });
 });

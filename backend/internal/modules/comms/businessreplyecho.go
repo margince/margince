@@ -93,7 +93,7 @@ func NumberBusinessReplyTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID, pr
 		return fmt.Errorf("comms: numbering a business reply from its copy: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("another copy of the account's message already took this reply, so this copy is filed again on the next try: %w", apperrors.ErrConflict)
+		return fmt.Errorf("another copy of the account's message already took business reply delivery %s, so this copy is filed again on the next try: %w", delivery, apperrors.ErrConflict)
 	}
 	return nil
 }
