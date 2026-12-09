@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"golang.org/x/sync/semaphore"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/margince/margince/backend/internal/modules/capture/graphconn"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
@@ -274,10 +275,12 @@ func folderLabel(name string) string {
 // outlasts an import's pages and still picks up a folder made since.
 const subtreeTTL = 15 * time.Minute
 
-// subtreeCache holds the resolved history folders of each mailbox.
+// subtreeCache holds the resolved history folders of each mailbox. The lock
+// guards only the map; a listing runs outside it, one at a time per mailbox.
 type subtreeCache struct {
-	mu sync.Mutex
-	by map[string]cachedSubtree
+	mu     sync.Mutex
+	by     map[string]cachedSubtree
+	flight singleflight.Group
 }
 
 type cachedSubtree struct {
@@ -297,27 +300,50 @@ func (c *Connector) historyFolderIDs(ctx context.Context, access, owner string) 
 	if cache == nil {
 		cache = &subtreeCache{}
 	}
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-	if hit, ok := cache.by[owner]; ok && c.now().Sub(hit.at) < subtreeTTL {
-		return hit.ids, nil
+	if ids, ok := cache.fresh(owner, c.now()); ok {
+		return ids, nil
 	}
-	list, partial, err := c.historyFolderRefs(ctx, access)
+	v, err, _ := cache.flight.Do(owner, func() (any, error) {
+		list, partial, err := c.historyFolderRefs(ctx, access)
+		if err != nil {
+			return nil, err
+		}
+		if partial {
+			return nil, errFoldersIncomplete
+		}
+		out := make(map[string]string, len(list))
+		for _, folder := range list {
+			out[folder.ID] = folder.Name
+		}
+		cache.store(owner, out, c.now())
+		return out, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	if partial {
-		return nil, errFoldersIncomplete
+	return v.(map[string]string), nil //nolint:forcetypeassert // Do returns what the func above returned
+}
+
+func (s *subtreeCache) fresh(owner string, now time.Time) (map[string]string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	hit, ok := s.by[owner]
+	return hit.ids, ok && now.Sub(hit.at) < subtreeTTL
+}
+
+// store keeps the result and drops every expired entry, so the map stays bounded.
+func (s *subtreeCache) store(owner string, ids map[string]string, now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.by == nil {
+		s.by = map[string]cachedSubtree{}
 	}
-	out := make(map[string]string, len(list))
-	for _, folder := range list {
-		out[folder.ID] = folder.Name
+	for k, v := range s.by {
+		if now.Sub(v.at) >= subtreeTTL {
+			delete(s.by, k)
+		}
 	}
-	if cache.by == nil {
-		cache.by = map[string]cachedSubtree{}
-	}
-	cache.by[owner] = cachedSubtree{ids: out, at: c.now()}
-	return out, nil
+	s.by[owner] = cachedSubtree{ids: ids, at: now}
 }
 
 // backfillOne settles one listed message from its fetched MIME. Its bool is the
