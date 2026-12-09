@@ -40876,6 +40876,9 @@ type BackfillStatus struct {
 	// EstimatedMessages The previewed count the user consented to: the progress fraction's denominator.
 	EstimatedMessages *int `json:"estimated_messages,omitempty"`
 
+	// FileName Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.
+	FileName *string `json:"file_name,omitempty"`
+
 	// LastErrorClass Error class only; detail lives in system_log (0078 rationale).
 	LastErrorClass *string `json:"last_error_class,omitempty"`
 
@@ -56313,6 +56316,36 @@ type HistoryEdge struct {
 
 // HistoryEdgeOtherEntityType defines model for HistoryEdge.OtherEntityType.
 type HistoryEdgeOtherEntityType string
+
+// HistoryFileFolder defines model for HistoryFileFolder.
+type HistoryFileFolder struct {
+	// Id The folder id as a decimal string, to send back in `folder_ids`.
+	Id       string `json:"id"`
+	Messages int    `json:"messages"`
+
+	// Path The folder path inside the file, with `/` between levels.
+	Path string `json:"path"`
+
+	// Selected Read by default. Deleted Items, Junk Email and empty folders are not.
+	Selected bool `json:"selected"`
+}
+
+// HistoryFilePreview What an uploaded Outlook data file holds, and what a default import would read.
+type HistoryFilePreview struct {
+	// FileName The uploaded name, for display.
+	FileName string `json:"file_name"`
+
+	// FileRef Names the stored file in `startConnectorHistoryFile`.
+	FileRef string              `json:"file_ref"`
+	Folders []HistoryFileFolder `json:"folders"`
+
+	// SelectedMessages Messages in the folders selected by default: the progress denominator of a default import.
+	SelectedMessages int   `json:"selected_messages"`
+	SizeBytes        int64 `json:"size_bytes"`
+
+	// TotalMessages Messages in every folder.
+	TotalMessages int `json:"total_messages"`
+}
 
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
@@ -72744,6 +72777,15 @@ type StartCompanySiteReadRequest struct {
 	Url string `json:"url"`
 }
 
+// StartHistoryFileRequest defines model for StartHistoryFileRequest.
+type StartHistoryFileRequest struct {
+	// FileRef From `uploadConnectorHistoryFile`.
+	FileRef string `json:"file_ref"`
+
+	// FolderIds The folders to read, as the preview lists them. Absent or empty reads the default selection.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
+}
+
 // StartWhatsAppSignupRequest defines model for StartWhatsAppSignupRequest.
 type StartWhatsAppSignupRequest struct {
 	// Coexistence The number stays in use in the WhatsApp Business app. Meta onboards it without registering it again.
@@ -83217,6 +83259,30 @@ type StartConnectorBackfillParams struct {
 	ConnectionId *CaptureConnectionId `form:"connection_id,omitempty" json:"connection_id,omitempty"`
 }
 
+// UploadConnectorHistoryFileMultipartBody defines parameters for UploadConnectorHistoryFile.
+type UploadConnectorHistoryFileMultipartBody struct {
+	// File The .pst file.
+	File openapi_types.File `json:"file"`
+}
+
+// UploadConnectorHistoryFileParams defines parameters for UploadConnectorHistoryFile.
+type UploadConnectorHistoryFileParams struct {
+	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
+	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+	// the caller holds one mailbox of the provider; with several, a call without it answers 422
+	// and names this parameter.
+	ConnectionId *CaptureConnectionId `form:"connection_id,omitempty" json:"connection_id,omitempty"`
+}
+
+// StartConnectorHistoryFileParams defines parameters for StartConnectorHistoryFile.
+type StartConnectorHistoryFileParams struct {
+	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
+	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+	// the caller holds one mailbox of the provider; with several, a call without it answers 422
+	// and names this parameter.
+	ConnectionId *CaptureConnectionId `form:"connection_id,omitempty" json:"connection_id,omitempty"`
+}
+
 // PreviewConnectorBackfillParams defines parameters for PreviewConnectorBackfill.
 type PreviewConnectorBackfillParams struct {
 	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
@@ -90502,6 +90568,12 @@ type ResolveConfirmSubmissionJSONRequestBody ResolveConfirmSubmissionJSONBody
 
 // StartConnectorBackfillJSONRequestBody defines body for StartConnectorBackfill for application/json ContentType.
 type StartConnectorBackfillJSONRequestBody = StartBackfillRequest
+
+// UploadConnectorHistoryFileMultipartRequestBody defines body for UploadConnectorHistoryFile for multipart/form-data ContentType.
+type UploadConnectorHistoryFileMultipartRequestBody UploadConnectorHistoryFileMultipartBody
+
+// StartConnectorHistoryFileJSONRequestBody defines body for StartConnectorHistoryFile for application/json ContentType.
+type StartConnectorHistoryFileJSONRequestBody = StartHistoryFileRequest
 
 // PreviewConnectorBackfillJSONRequestBody defines body for PreviewConnectorBackfill for application/json ContentType.
 type PreviewConnectorBackfillJSONRequestBody = BackfillPreviewRequest
@@ -106798,6 +106870,12 @@ type ServerInterface interface {
 	// Start the bounded connect-time backfill.
 	// (POST /connectors/{provider}/backfill)
 	StartConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorBackfillParams)
+	// Upload an Outlook data file (.pst) and preview the mail it holds.
+	// (POST /connectors/{provider}/backfill/file)
+	UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params UploadConnectorHistoryFileParams)
+	// Start importing an uploaded .pst file as the mailbox's past email.
+	// (POST /connectors/{provider}/backfill/file/start)
+	StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorHistoryFileParams)
 	// Preview a backfill window: the scope before the spend.
 	// (POST /connectors/{provider}/backfill/preview)
 	PreviewConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params PreviewConnectorBackfillParams)
@@ -111793,6 +111871,18 @@ func (_ Unimplemented) GetConnectorBackfillStatus(w http.ResponseWriter, r *http
 // Start the bounded connect-time backfill.
 // (POST /connectors/{provider}/backfill)
 func (_ Unimplemented) StartConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorBackfillParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Upload an Outlook data file (.pst) and preview the mail it holds.
+// (POST /connectors/{provider}/backfill/file)
+func (_ Unimplemented) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params UploadConnectorHistoryFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start importing an uploaded .pst file as the mailbox's past email.
+// (POST /connectors/{provider}/backfill/file/start)
+func (_ Unimplemented) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorHistoryFileParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -135975,6 +136065,102 @@ func (siw *ServerInterfaceWrapper) StartConnectorBackfill(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartConnectorBackfill(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadConnectorHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider CaptureProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadConnectorHistoryFileParams
+
+	// ------------- Optional query parameter "connection_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "connection_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connection_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadConnectorHistoryFile(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartConnectorHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider CaptureProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartConnectorHistoryFileParams
+
+	// ------------- Optional query parameter "connection_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "connection_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connection_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartConnectorHistoryFile(w, r, provider, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -171881,6 +172067,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/connectors/{provider}/backfill", wrapper.StartConnectorBackfill)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/connectors/{provider}/backfill/file", wrapper.UploadConnectorHistoryFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/connectors/{provider}/backfill/file/start", wrapper.StartConnectorHistoryFile)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/connectors/{provider}/backfill/preview", wrapper.PreviewConnectorBackfill)
