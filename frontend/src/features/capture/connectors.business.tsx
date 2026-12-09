@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type LucideIcon, MessageCircle, MessagesSquare } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
@@ -18,8 +17,8 @@ import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
+import { formatRelativeTime } from "../../format/relativetime";
 import { useLocale, usePlural, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -28,7 +27,6 @@ import {
   useFlowHeldBy,
   useSetUpFocus,
 } from "./connectors.addchannel";
-import type { CustomerChannel } from "./connectors.addchannel.model";
 import {
   type BusinessAccount,
   type BusinessProvider,
@@ -44,13 +42,22 @@ import {
   DisconnectAccountDialog,
 } from "./connectors.businessdialogs";
 import {
-  businessAccountProgress,
+  businessAccountProgressLines,
   businessAccountState,
+  colleagueBatchReasons,
   deliveriesRefused,
   mediaFailureReason,
   refusalReason,
+  renewalRefusalReason,
+  tokenRenewalTimes,
 } from "./connectors.businesshealth";
 import { FailedMediaNote } from "./connectors.businessmedia";
+import {
+  type CheckDialog,
+  PROVIDER_CARD,
+  PROVIDER_CHANNEL,
+  PROVIDER_CHECK,
+} from "./connectors.businessproviders";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import {
   CaptureButton,
@@ -69,39 +76,6 @@ import {
   planOpener,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
-import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
-
-// The card's Set up opens the same guided steps as Add customer channel, so a
-// provider's setup has one order and one set of instructions.
-const PROVIDER_CHANNEL: Readonly<Record<BusinessProvider, CustomerChannel>> = {
-  whatsapp: "whatsapp",
-  "zalo-oa": "zalo",
-};
-
-const PROVIDER_CARD: Readonly<
-  Record<
-    BusinessProvider,
-    Readonly<{
-      mark: LucideIcon;
-      intro: MessageKey;
-      empty: MessageKey;
-      emptyFact: MessageKey;
-    }>
-  >
-> = {
-  whatsapp: {
-    mark: MessageCircle,
-    intro: "connectors.channel.whatsappIntro",
-    empty: "connectors.channel.whatsappNumber",
-    emptyFact: "connectors.channel.whatsappFact",
-  },
-  "zalo-oa": {
-    mark: MessagesSquare,
-    intro: "connectors.channel.zaloIntro",
-    empty: "connectors.channel.zaloName",
-    emptyFact: "connectors.channel.zaloFact",
-  },
-};
 
 /** One provider's customer channel as a card: its accounts as rows, or the row
  *  that sets the first one up. `children` are rows after them, for the company app
@@ -174,7 +148,7 @@ function BusinessAccountsBody({
       await dropCachedConnection(qc, queryKey, account.id);
     },
   });
-  const checkable = provider === "whatsapp";
+  const check = PROVIDER_CHECK[provider];
   const refresh = () => {
     void qc.invalidateQueries({ queryKey });
   };
@@ -223,7 +197,7 @@ function BusinessAccountsBody({
                   now={now}
                   capture={canManage ? capture : undefined}
                   onSetup={() => setSettingUp(account)}
-                  checkable={checkable}
+                  Check={check(account)}
                   refusalCopy={businessRefusalCopy[provider]}
                   canManage={canManage}
                   // No field says whether work is retained: an error class
@@ -330,7 +304,7 @@ function BusinessAccountRow({
   onPlan,
   onDisconnect,
   onSetup,
-  checkable,
+  Check,
   refusalCopy,
   canManage,
   onRetry,
@@ -349,8 +323,9 @@ function BusinessAccountRow({
   onPlan?: () => void;
   onDisconnect?: () => void;
   onSetup: () => void;
-  /** The provider offers Check setup, which asks Meta about the number again. */
-  checkable: boolean;
+  /** Check setup, which asks the provider about the account again, when the
+   *  provider offers it for this account. */
+  Check?: CheckDialog;
   refusalCopy: (typeof businessRefusalCopy)[BusinessProvider];
   canManage: boolean;
   onRetry?: () => void;
@@ -366,6 +341,15 @@ function BusinessAccountRow({
   const health = {
     now,
     refusal: refusalReason(account, refusalCopy, plural, count, date),
+    renewal: renewalRefusalReason(account, t),
+    after: colleagueBatchReasons(account, plural, count),
+    times: tokenRenewalTimes(
+      account,
+      t,
+      date,
+      (instant) => formatRelativeTime(instant, locale, new Date(now)),
+      now,
+    ),
   };
   const mediaFailure = mediaFailureReason(account, plural, count, date);
   const status = businessAccountState(account, health);
@@ -409,7 +393,9 @@ function BusinessAccountRow({
             labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
           ),
         })}
-        reason={businessAccountProgress(account, t, date, health)}
+        reason={progressReason(
+          businessAccountProgressLines(account, t, date, health),
+        )}
         action={action}
         menu={
           <OverflowMenu label={menuLabel} pending={writing}>
@@ -437,7 +423,7 @@ function BusinessAccountRow({
                 focus={captureFocus}
               />
             )}
-            {checkable && canManage && (
+            {Check && canManage && (
               <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
                 {t("connectors.whatsapp.checkSetup")}
               </Button>
@@ -462,11 +448,8 @@ function BusinessAccountRow({
           </OverflowMenu>
         }
       >
-        {checking && (
-          <WhatsAppCheckDialog
-            account={account}
-            onClose={() => setChecking(false)}
-          />
+        {checking && Check && (
+          <Check account={account} onClose={() => setChecking(false)} />
         )}
         <FailedMediaNote
           sentence={mediaFailure}
@@ -476,4 +459,14 @@ function BusinessAccountRow({
       </ProviderRow>
     </div>
   );
+}
+
+/** The row's reason, with its times on a line of their own under it. */
+function progressReason(lines: readonly string[]): ReactNode {
+  return lines.map((line, index) => (
+    <Fragment key={line}>
+      {index > 0 && <br />}
+      {line}
+    </Fragment>
+  ));
 }

@@ -60,6 +60,23 @@ Margince checks them with Meta or Zalo first; for Zalo that covers the app and t
 For Zalo, get a new access and refresh token pair together in **API Explorer**. A check that reached Zalo may have used up the refresh token. For WhatsApp, Meta keeps a subscription it accepted during the check. Then send a test message and check History again.
 Also called: renew Zalo token, new WhatsApp credentials.
 
+### How do I see whether Zalo renews the tokens?
+<!-- opens: settings/integrations -->
+Margince renews a Zalo account's token pair by itself once the access token expires within 6 hours. A connected Zalo row in **Settings → Integrations → Messaging accounts** says when the token renews next and when it was last renewed.
+
+When the last renewal failed, the row says why and what to do next:
+- Zalo refused to renew the access token. The row shows **Needs attention**; choose **Replace credentials** and enter a new token pair.
+- Zalo renewed the tokens, but Margince could not keep the new pair. Choose **Replace credentials** and enter a new token pair.
+- Zalo did not answer, or asked Margince to wait. Margince tries again every half hour; nothing is needed from you.
+- The renewal failed before Zalo renewed the tokens, so they still work. Margince tries again every half hour. If the message stays, ask whoever runs Margince to check the server log.
+
+To check now, an admin chooses **Check setup** in the **…** menu on a connected Zalo row. Margince renews the token pair at once and asks Zalo which account it opens. A pair renewed in the last 10 minutes is not renewed again; Margince checks it as it is. If Zalo refuses the tokens, the row then shows **Needs attention**, and the check says to choose **Replace credentials**. If a renewal is already running, check again in a minute.
+
+The row also counts the sets of colleague forwards on this account. One count is the sets that wait for the colleague to name the customer. The other is the sets Margince can no longer ask about.
+
+Zalo allows a question for 48 hours only, and it may refuse the question. The colleague can still file those by hand until they are deleted after 7 days. See [Your chat accounts](chat-accounts.md).
+Also called: Zalo token renewal, Zalo check setup, colleague forwards waiting.
+
 ### How do I retry failed events?
 <!-- opens: settings/integrations -->
 To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the **…** menu on the account's row. The menu offers it only to a role that may change messaging accounts, and only on these rows:

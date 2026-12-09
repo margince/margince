@@ -14207,11 +14207,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.pairMatched":
     "Token und Geheimnis passen: Zugriffstoken und App-Geheimnis gehören zur selben Meta-App.",
   "connectors.whatsapp.checkSetup": "Einrichtung prüfen",
-  "connectors.whatsapp.checkTitle": "Einrichtung von {name} prüfen",
+  "connectors.check.title": "Einrichtung von {name} prüfen",
   "connectors.whatsapp.checking": "Prüfung bei Meta…",
   "connectors.whatsapp.checkWebhook":
     "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Eine fehlgeschlagene Prüfung ändert nichts an der Verbindung.",
-  "connectors.whatsapp.checkAgain": "Erneut prüfen",
+  "connectors.check.again": "Erneut prüfen",
   "connectors.whatsapp.signup": "Mit Meta verbinden",
   "connectors.whatsapp.signupTitle": "WhatsApp mit Meta verbinden",
   "connectors.whatsapp.signupHelp":
@@ -14333,6 +14333,49 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zalo ist nicht erreichbar, und es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
   "connectors.business.refused.zaloRefused":
     "Zalo hat die Prüfung abgelehnt, und es wurde nichts gespeichert. Prüfe deine Eingaben und versuche es dann erneut.",
+  "connectors.business.refused.zaloCheckNeedsCredentials":
+    "Zalo erneuert die Tokens dieses Kontos nicht mehr, daher braucht es neue Zugangsdaten. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar aus der Zalo-Entwicklerkonsole ein.",
+  "connectors.business.refused.zaloCheckOAMismatch":
+    "Zalo hat die Tokens dieses Kontos erneuert, aber sie öffnen ein anderes Zalo OA. Wähle „Zugangsdaten ersetzen“ und füge ein Tokenpaar für dieses Zalo OA ein.",
+  "connectors.business.refused.zaloCheckRenewalRunning":
+    "Margince erneuert die Tokens dieses Kontos gerade. Prüfe in einer Minute erneut.",
+  "connectors.business.refused.zaloCheckNotRenewed":
+    "Zalo hat nicht geantwortet oder Margince gebeten zu warten, daher wurden die Tokens nicht erneuert. Das Konto behält seine Tokens. Prüfe in ein paar Minuten erneut.",
+  "connectors.business.refused.zaloCheckOAUnread":
+    "Margince behält die Tokens dieses Kontos, aber Zalo hat nicht gesagt, welches Zalo OA sie öffnen. Prüfe in einer Minute erneut.",
+  "connectors.business.refused.zaloCheckUnsettled":
+    "Zalo hat die Tokens dieses Kontos erneuert, und Margince konnte nicht bestätigen, dass es sie behalten hat. Lade die Seite neu: Braucht das Konto Aufmerksamkeit, wähle „Zugangsdaten ersetzen“.",
+  "connectors.zalo.renewsIn": "Token wird {when} erneuert",
+  "connectors.zalo.renewalDue": "Token-Erneuerung ist fällig",
+  "connectors.zalo.lastRenewed": "Token zuletzt erneuert: {date}",
+  "connectors.zalo.renewal.grantRefused":
+    "Zalo hat die Erneuerung des Zugriffstokens abgelehnt. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar aus der Zalo-Entwicklerkonsole ein.",
+  "connectors.zalo.renewal.renewalLost":
+    "Zalo hat die Tokens erneuert, aber Margince konnte das neue Paar nicht speichern, und das alte gilt nicht mehr. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar ein.",
+  "connectors.zalo.renewal.unreachable":
+    "Zalo hat auf die letzte Token-Erneuerung nicht geantwortet. Margince versucht es jede halbe Stunde erneut.",
+  "connectors.zalo.renewal.rateLimited":
+    "Zalo hat Margince gebeten, mit der nächsten Token-Erneuerung zu warten. Margince versucht es jede halbe Stunde erneut.",
+  "connectors.zalo.renewal.renewalFailed":
+    "Die letzte Token-Erneuerung ist gescheitert, bevor Zalo die Tokens erneuert hat, daher gelten die Tokens weiter. Margince versucht es jede halbe Stunde erneut. Bitte wende dich an die Systemadministration, wenn der Hinweis bleibt.",
+  "connectors.zalo.heldBatches_one":
+    "{count} Gruppe weitergeleiteter Nachrichten eines Teammitglieds wartet darauf, dass das Teammitglied sagt, wer sie geschrieben hat.",
+  "connectors.zalo.heldBatches_other":
+    "{count} Gruppen weitergeleiteter Nachrichten von Teammitgliedern warten darauf, dass die Teammitglieder sagen, wer sie geschrieben hat.",
+  "connectors.zalo.expiredBatches_one":
+    "Zu {count} Gruppe weitergeleiteter Nachrichten eines Teammitglieds kann Margince nicht mehr nachfragen: Das Antwortfenster von Zalo hat sich geschlossen, oder Zalo hat die Rückfrage abgelehnt. Das Teammitglied kann sie bis 7 Tage nach Eingang selbst zuordnen.",
+  "connectors.zalo.expiredBatches_other":
+    "Zu {count} Gruppen weitergeleiteter Nachrichten von Teammitgliedern kann Margince nicht mehr nachfragen: Das Antwortfenster von Zalo hat sich geschlossen, oder Zalo hat die Rückfrage abgelehnt. Die Teammitglieder können sie bis 7 Tage nach Eingang selbst zuordnen.",
+  "connectors.zalo.checking": "Prüfung bei Zalo…",
+  "connectors.zalo.check.renewed": "Zalo hat die Tokens erneuert",
+  "connectors.zalo.check.renewedHelp":
+    "Margince behält das neue Paar und erneuert es wieder, bevor es abläuft.",
+  "connectors.zalo.check.fresh": "Zalo hat die Tokens angenommen",
+  "connectors.zalo.check.freshHelp":
+    "Die Tokens wurden vor wenigen Minuten erneuert, daher hat Margince sie geprüft, ohne sie noch einmal zu erneuern.",
+  "connectors.zalo.check.account": "Zalo OA: {name}",
+  "connectors.zalo.check.accountHelp":
+    "Die Tokens, die Margince hält, öffnen dieses Konto.",
   "connectors.business.disconnectTitle": "{name} trennen?",
   "connectors.business.disconnectHelp":
     "Beim Trennen werden keine neuen Nachrichten empfangen und die gespeicherten Zugangsdaten entfernt. Der Verlauf bleibt. Eine neue Verbindung beginnt mit Zurückgehalten.",
