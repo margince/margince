@@ -7144,6 +7144,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "recordRoles.builtin.project_manager": "Quản lý dự án",
   "recordRoles.builtin.technical_contact": "Liên hệ kỹ thuật",
   "recordRoles.builtin.executive_sponsor": "Lãnh đạo bảo trợ",
+  "recordRoles.builtin.deal_team": "Tham gia thương vụ",
   "recordRoles.builtin.support_team": "Nhóm hỗ trợ",
   "recordRoles.loading": "Đang tải vai trò…",
   "recordRoles.addOpen": "Th\u00eam vai tr\u00f2",

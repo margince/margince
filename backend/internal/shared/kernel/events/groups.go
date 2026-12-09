@@ -103,6 +103,10 @@ func Groups() []Group {
 		// must never hold up the evidence ledger beside it.
 		{Name: "cg:standing-line", Streams: forEntities(activityStreamEntity), Types: StandingLineTypes},
 		{Name: "cg:stage-evidence", Streams: forEntities(dealStreamEntity, activityStreamEntity), Types: StageEvidenceTypes},
+		// Seating on a deal the people its records name. Its own group because
+		// it writes stakeholders and assignments, and a backlog elsewhere must
+		// not leave a deal looking single-threaded.
+		{Name: "cg:deal-people", Streams: forEntities(dealStreamEntity, activityStreamEntity), Types: DealPeopleTypes},
 		// How each proposed stage move was received, counted on the ledger the
 		// launch gate reads. The APPROVAL stream, because a verdict rides
 		// there — including `expired`, the window closing on a card nobody

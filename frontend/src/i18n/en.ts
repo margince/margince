@@ -7287,6 +7287,7 @@ export const en = {
   "recordRoles.builtin.project_manager": "Project manager",
   "recordRoles.builtin.technical_contact": "Technical contact",
   "recordRoles.builtin.executive_sponsor": "Executive sponsor",
+  "recordRoles.builtin.deal_team": "On the deal",
   "recordRoles.builtin.support_team": "Support team",
   "recordRoles.loading": "Loading roles…",
   "recordRoles.addOpen": "Add role",

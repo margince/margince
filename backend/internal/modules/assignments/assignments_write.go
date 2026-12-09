@@ -36,6 +36,9 @@ type CreateAssignmentInput struct {
 	SubjectKind crmcontracts.AssignmentSubjectKind
 	SubjectID   ids.UUID
 	RoleID      ids.UUID
+	// Source names what wrote the assignment; empty is a human in the UI. The
+	// HTTP handler never sets it, so a request cannot claim to be Margince.
+	Source string
 }
 
 // UpdateAssignmentInput is the reassign call's arguments; a nil field is one
@@ -52,6 +55,19 @@ type UpdateAssignmentInput struct {
 func (s *Store) CreateAssignment(
 	ctx context.Context, in CreateAssignmentInput,
 ) (crmcontracts.RecordAssignment, error) {
+	var out crmcontracts.RecordAssignment
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		out, err = CreateAssignmentTx(ctx, tx, in)
+		return err
+	})
+	return out, err
+}
+
+// CreateAssignmentTx is CreateAssignment inside a transaction the caller holds.
+func CreateAssignmentTx(
+	ctx context.Context, tx pgx.Tx, in CreateAssignmentInput,
+) (crmcontracts.RecordAssignment, error) {
 	// captured_by comes from the authenticated principal, never from the request
 	// body: who staffed a record is a fact about the session, and a caller who
 	// could name someone else as the actor could forge that history.
@@ -59,53 +75,53 @@ func (s *Store) CreateAssignment(
 	if err != nil {
 		return crmcontracts.RecordAssignment{}, err
 	}
-	var out crmcontracts.RecordAssignment
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		// Authority first, and on the parent: a caller who cannot write the
-		// record learns nothing about it, not even whether it exists.
-		if err := ensureParentWritable(ctx, tx, in.RecordType, in.RecordID); err != nil {
-			return err
-		}
-		if err := ensureAssignableRole(ctx, tx, in.RoleID, in.RecordType, in.SubjectKind); err != nil {
-			return err
-		}
-		if err := ensureSubjectAssignable(ctx, tx, in.SubjectKind, in.SubjectID); err != nil {
-			return err
-		}
-		id := ids.NewV7()
-		company, deal, project := parentArms(in.RecordType, in.RecordID)
-		user, team := subjectArms(in.SubjectKind, in.SubjectID)
-		_, err = tx.Exec(ctx,
-			`INSERT INTO record_assignment
-			   (id, company_id, deal_id, project_id, user_id, team_id, role_id, source, captured_by)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-			id, company, deal, project, user, team, in.RoleID, sourceHuman, by)
-		if storekit.IsUniqueViolation(err) {
-			// The live-uniqueness index fired: this subject already holds this
-			// role on this record. Saying "already there" is the honest answer.
-			return apperrors.ErrConflict
-		}
-		if err != nil {
-			return fmt.Errorf("insert record assignment: %w", err)
-		}
-		auditID, err := storekit.Audit(ctx, tx, "create", "record_assignment", id, nil,
-			map[string]any{
-				"record_type":    string(in.RecordType),
-				"record_id":      in.RecordID.String(),
-				fieldSubjectKind: string(in.SubjectKind),
-				"subject_id":     in.SubjectID.String(),
-				"role_id":        in.RoleID.String(),
-			})
-		if err != nil {
-			return err
-		}
-		out, err = readAssignment(ctx, tx, id)
-		if err != nil {
-			return err
-		}
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventRecordAssignmentCreated{})
-	})
-	return out, err
+	source := in.Source
+	if source == "" {
+		source = sourceHuman
+	}
+	// Authority first, and on the parent: a caller who cannot write the
+	// record learns nothing about it, not even whether it exists.
+	if err := ensureParentWritable(ctx, tx, in.RecordType, in.RecordID); err != nil {
+		return crmcontracts.RecordAssignment{}, err
+	}
+	if err := ensureAssignableRole(ctx, tx, in.RoleID, in.RecordType, in.SubjectKind); err != nil {
+		return crmcontracts.RecordAssignment{}, err
+	}
+	if err := ensureSubjectAssignable(ctx, tx, in.SubjectKind, in.SubjectID); err != nil {
+		return crmcontracts.RecordAssignment{}, err
+	}
+	id := ids.NewV7()
+	company, deal, project := parentArms(in.RecordType, in.RecordID)
+	user, team := subjectArms(in.SubjectKind, in.SubjectID)
+	_, err = tx.Exec(ctx,
+		`INSERT INTO record_assignment
+		   (id, company_id, deal_id, project_id, user_id, team_id, role_id, source, captured_by)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		id, company, deal, project, user, team, in.RoleID, source, by)
+	if storekit.IsUniqueViolation(err) {
+		// The live-uniqueness index fired: this subject already holds this
+		// role on this record. Saying "already there" is the honest answer.
+		return crmcontracts.RecordAssignment{}, apperrors.ErrConflict
+	}
+	if err != nil {
+		return crmcontracts.RecordAssignment{}, fmt.Errorf("insert record assignment: %w", err)
+	}
+	auditID, err := storekit.Audit(ctx, tx, "create", "record_assignment", id, nil,
+		map[string]any{
+			"record_type":    string(in.RecordType),
+			"record_id":      in.RecordID.String(),
+			fieldSubjectKind: string(in.SubjectKind),
+			"subject_id":     in.SubjectID.String(),
+			"role_id":        in.RoleID.String(),
+		})
+	if err != nil {
+		return crmcontracts.RecordAssignment{}, err
+	}
+	out, err := readAssignment(ctx, tx, id)
+	if err != nil {
+		return crmcontracts.RecordAssignment{}, err
+	}
+	return out, storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventRecordAssignmentCreated{})
 }
 
 // UpdateAssignment hands a responsibility to someone else, or changes its role.
