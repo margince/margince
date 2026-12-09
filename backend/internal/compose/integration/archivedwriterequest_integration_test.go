@@ -36,6 +36,9 @@ type censusRequest struct {
 	multipart bool
 	// versionOf is the record path whose version If-Match carries, or "".
 	versionOf string
+	// subject is the record a fix put in place of the census record, whose
+	// traces and reads the census then checks, or "".
+	subject string
 }
 
 // requestBuilder builds the requests of one census place.

@@ -180,6 +180,7 @@ func openTaskOfCensusState(b *requestBuilder, req *censusRequest) {
 			item["id"], item["version"] = task.ID, version
 		}
 	}
+	req.subject = task.ID
 }
 
 // toColleague names the own-records member in field: the write needs a

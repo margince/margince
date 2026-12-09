@@ -100,9 +100,9 @@ var recordLanes = map[crmcontracts.WorklistItemSource]string{
 }
 
 // ensurePinnedRowVisible asks of a pin the gate its row's record has. An
-// activity lane asks what Done asks of the same row; a deal or contact lane
-// asks the record's row scope. A row the reader cannot see, or one that is
-// gone, answers as one that does not exist.
+// activity lane asks what Done asks of the same row. A deal or contact lane
+// asks the record's read grant and then its row scope. A row the reader
+// cannot see, or one that is gone, answers as one that does not exist.
 func ensurePinnedRowVisible(ctx context.Context, tx pgx.Tx, row WorklistRowRef) error {
 	source := crmcontracts.WorklistItemSource(row.Source)
 	if _, onActivity := doneOnActivity[source]; onActivity {
@@ -115,6 +115,9 @@ func ensurePinnedRowVisible(ctx context.Context, tx pgx.Tx, row WorklistRowRef) 
 	table, onRecord := recordLanes[source]
 	if !onRecord {
 		return nil
+	}
+	if err := auth.Require(ctx, table, principal.ActionRead); err != nil {
+		return err
 	}
 	id, err := ids.Parse(row.RowID)
 	if err != nil {

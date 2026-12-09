@@ -156,9 +156,10 @@ func TestEveryWriteOnAnArchivedRecordAnswersArchived(t *testing.T) {
 			}
 			answer := run.answer(t, place)
 			if !answer.archived() && (answer.liveStatus < 200 || answer.liveStatus > 299) {
-				if !requestsTheCensusCannotBuild.Waived(t, place.op) {
-					t.Errorf("on a live record → %d %q %v: the request does not reach the record, so the archived answer %d proves nothing; fix it in censusRequestFixes",
-						answer.liveStatus, answer.liveProblem.Code, answer.liveProblem.Details, answer.status)
+				unreached := place.String() + " answers " + answerText(answer.liveStatus, answer.liveProblem, false) + " when live"
+				if !requestsTheCensusCannotBuild.Waived(t, unreached) {
+					t.Errorf("on a live record → %d %q %v: the request does not reach the record, so the archived answer %d proves nothing; fix it in censusRequestFixes (waiver key %q)",
+						answer.liveStatus, answer.liveProblem.Code, answer.liveProblem.Details, answer.status, unreached)
 				}
 				return
 			}
@@ -306,6 +307,9 @@ func (run *censusRun) prepare(t *testing.T, place recordPlace, archive bool) (ce
 	if declaresIfMatch(w.operation) && leaf != "" {
 		req.versionOf = "/v1" + fillPath(run.doors[leaf].record, params)
 		req.readVersion(t, run.e)
+	}
+	if req.subject != "" {
+		recordID = req.subject
 	}
 	return req, recordID
 }
