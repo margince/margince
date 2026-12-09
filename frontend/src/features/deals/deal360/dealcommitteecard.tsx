@@ -1,21 +1,44 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import type { components } from "../../../api/schema";
-import { useRecordAssignments } from "../../../components/recordassignments.queries";
-import { RelationshipRows } from "../../../components/relationshiprows";
-import { AddRelationshipAction } from "../../../components/relationships";
-import { Disclosure } from "../../../design-system/disclosure";
+import {
+  useArchiveRecordAssignment,
+  useRecordAssignments,
+} from "../../../components/recordassignments.queries";
+import {
+  AddRelationshipAction,
+  fetchRelationships,
+  type Relationship,
+  roleShown,
+  scopeQueryKey,
+} from "../../../components/relationships";
+import {
+  EditRelationshipAction,
+  useRelationshipRemoval,
+} from "../../../components/relationshipverbs";
+import { IconAction } from "../../../design-system/iconaction";
 import { OverviewCard } from "../../../design-system/overviewcard";
 import { activityDay } from "../../../format/activitywhen";
 import { useLocale, useT } from "../../../i18n";
 import { useCanWrite } from "../../../lib/capability";
 import { useMemberName } from "../../../lib/membernames";
 import { useViewerZone } from "../../../lib/viewerzone";
-import { type AddSeat, CommitteeReading, committeeFoot } from "./dealcommittee";
+import {
+  type AddSeat,
+  CommitteeReading,
+  committeeFoot,
+  type SeatExtras,
+} from "./dealcommittee";
 import { CommitteeLines } from "./dealcommitteelinelist";
 import { committeeLines } from "./dealcommitteelines";
-import { committeeTeam } from "./dealcommitteeteam";
+import {
+  type CommitteeColleague,
+  committeeTeam,
+  DEAL_PEOPLE_SOURCE,
+} from "./dealcommitteeteam";
 
 type DealCoverage = components["schemas"]["DealCoverage"];
 
@@ -25,9 +48,9 @@ type DealCoverage = components["schemas"]["DealCoverage"];
  * engaged. Each seat the coverage rules find missing carries the verb that
  * fills it, and each buyer seat opens its contact.
  *
- * A reader who may change or remove a stakeholder finds each edge under a
- * fold below the committee, with the same Edit and Remove the relationship
- * panel offers everywhere else. A seat stays a link to its contact.
+ * A reader who may change the deal finds a seat's Edit and Remove on its row,
+ * the same verbs the relationship panel offers. A seat Margince added carries
+ * its mark, and a colleague it added can be taken off here.
  */
 export function DealCommitteeCard({
   dealId,
@@ -70,6 +93,26 @@ export function DealCommitteeCard({
     t,
     locale,
   });
+  const seatExtras = useSeatExtras(
+    dealId,
+    canChange && !withheld,
+    refusedReasonId,
+  );
+  const archive = useArchiveRecordAssignment("deal", dealId);
+  const colleagueVerbs = (colleague: CommitteeColleague) =>
+    canChange && colleague.addedIds.length > 0 ? (
+      <IconAction
+        label={t("deal.committee.takeOff", { name: colleague.name })}
+        icon={<X aria-hidden="true" />}
+        reasonId={refusedReasonId}
+        pending={archive.isPending}
+        onClick={() => {
+          for (const id of colleague.addedIds) {
+            archive.mutate(id);
+          }
+        }}
+      />
+    ) : undefined;
   const drawn = committeeLines(coverage, t, (at, precision) =>
     activityDay(at, precision, locale, zone),
   );
@@ -110,19 +153,80 @@ export function DealCommitteeCard({
         roleLabel={roleLabel}
         wroteOn={(at, precision) => activityDay(at, precision, locale, zone)}
         addSeat={addSeat}
+        seatExtras={seatExtras.of}
+        colleagueVerbs={colleagueVerbs}
       />
       {drawn && (
         <CommitteeLines lines={drawn.lines} unreached={drawn.unreached} />
       )}
-      {canChange && !withheld && (
-        <Disclosure summary={t("deal.committee.change")}>
-          <RelationshipRows
-            scope={{ deal_id: dealId }}
-            refusedReasonId={refusedReasonId}
-            stacked
-          />
-        </Disclosure>
-      )}
+      {seatExtras.dialog}
     </OverviewCard>
   );
+}
+
+// The deal's stakeholder edges, keyed by contact: whether Margince seated the
+// contact, and the Edit and Remove of each edge for a reader who may change it.
+function useSeatExtras(
+  dealId: string,
+  mayChange: boolean,
+  refusedReasonId: string | undefined,
+) {
+  const t = useT();
+  const canUpdate = useCanWrite("relationship", "update");
+  const scope = { deal_id: dealId };
+  const removal = useRelationshipRemoval(scope);
+  const edges = useQuery({
+    queryKey: scopeQueryKey(scope),
+    queryFn: () => fetchRelationships(scope),
+  });
+  const byContact = new Map<string, Relationship[]>();
+  for (const edge of edges.data ?? []) {
+    if (edge.kind === "deal_stakeholder" && edge.contact_id) {
+      byContact.set(edge.contact_id, [
+        ...(byContact.get(edge.contact_id) ?? []),
+        edge,
+      ]);
+    }
+  }
+  const of = (contactId: string, name: string): SeatExtras => {
+    const held = byContact.get(contactId) ?? [];
+    const several = held.length > 1;
+    const verbs = mayChange
+      ? held.flatMap((edge) => {
+          const role = several ? roleShown(edge, t) : "";
+          return [
+            canUpdate && (
+              <EditRelationshipAction
+                key={`edit-${edge.id}`}
+                rel={edge}
+                scope={scope}
+                refusedReasonId={refusedReasonId}
+                label={
+                  several ? t("deal.committee.editRole", { role }) : undefined
+                }
+              />
+            ),
+            edge.can_archive === true && (
+              <IconAction
+                key={`remove-${edge.id}`}
+                label={
+                  several
+                    ? t("deal.committee.removeRole", { name, role })
+                    : t("deal.committee.takeOff", { name })
+                }
+                icon={<X aria-hidden="true" />}
+                reasonId={refusedReasonId}
+                onClick={() => removal.ask(edge)}
+                testId="remove-relationship"
+              />
+            ),
+          ].filter(Boolean);
+        })
+      : [];
+    return {
+      added: held.some((edge) => edge.source === DEAL_PEOPLE_SOURCE),
+      verbs: verbs.length > 0 ? verbs : undefined,
+    };
+  };
+  return { of, dialog: removal.dialog };
 }

@@ -9,6 +9,9 @@ import { shippedLabel } from "../../../lib/shippedlabels";
 type DealCoverage = components["schemas"]["DealCoverage"];
 type RecordAssignment = components["schemas"]["RecordAssignment"];
 
+/** The source Margince stamps on a seat it adds from the deal's own records. */
+export const DEAL_PEOPLE_SOURCE = "deal_people";
+
 export type CommitteeColleague = Readonly<{
   key: string;
   name: string;
@@ -16,6 +19,11 @@ export type CommitteeColleague = Readonly<{
   jobs: string;
   // The colleague the coverage read finds holding most of the contact.
   carries: boolean;
+  // Margince seated this colleague itself, from what the deal's records name.
+  added: boolean;
+  // The responsibilities Margince wrote for this colleague, which the card may
+  // take back; a job a person gave stays for the deal's team panel.
+  addedIds: string[];
 }>;
 
 /**
@@ -37,11 +45,17 @@ export function committeeTeam({
   t: Translator;
   locale: Locale;
 }>): CommitteeColleague[] {
-  const rows = new Map<string, { name: string; jobs: string[] }>();
-  const add = (key: string, name: string, job?: string) => {
-    const row = rows.get(key) ?? { name, jobs: [] };
+  const rows = new Map<
+    string,
+    { name: string; jobs: string[]; addedIds: string[] }
+  >();
+  const add = (key: string, name: string, job?: string, addedId?: string) => {
+    const row = rows.get(key) ?? { name, jobs: [], addedIds: [] };
     if (job) {
       row.jobs.push(job);
+    }
+    if (addedId) {
+      row.addedIds.push(addedId);
     }
     rows.set(key, row);
   };
@@ -56,7 +70,11 @@ export function committeeTeam({
       },
       t,
     );
-    add(...assignee(held, t), role);
+    add(
+      ...assignee(held, t),
+      role,
+      held.source === DEAL_PEOPLE_SOURCE ? held.id : undefined,
+    );
   }
   const carrier = (coverage?.risks ?? []).find(
     (risk) => risk.kind === "single_threaded_ours",
@@ -76,6 +94,8 @@ export function committeeTeam({
     name: row.name,
     jobs: jobs.format(row.jobs),
     carries: key === carrier,
+    added: row.addedIds.length > 0,
+    addedIds: row.addedIds,
   }));
 }
 

@@ -359,15 +359,12 @@ describe("the deal's committee card", () => {
   });
 
   // The committee is where a stakeholder is added, so it is where one is
-  // changed or taken off: each edge sits under a fold with Edit and Remove.
+  // changed or taken off: each seat's row carries its Edit and Remove.
   it("takes a stakeholder off the deal from the committee card", async () => {
     const deleted: string[] = [];
     stubFetch(["read", "create", "update", "delete"], [], deleted);
     const user = userEvent.setup();
     draw(coverage());
-    await user.click(
-      await screen.findByText(translate("en", "deal.committee.change")),
-    );
     expect(
       await screen.findByRole("button", {
         name: translate("en", "rel.editStakeholder"),
@@ -392,9 +389,6 @@ describe("the deal's committee card", () => {
     stubFetch(["read", "create", "update"], [], deleted);
     const user = userEvent.setup();
     draw(coverage());
-    await user.click(
-      await screen.findByText(translate("en", "deal.committee.change")),
-    );
     await user.click(await screen.findByTestId("remove-relationship"));
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
@@ -413,25 +407,69 @@ describe("the deal's committee card", () => {
       ...EDGE,
       can_archive: false,
     });
-    const user = userEvent.setup();
     draw(coverage());
-    await user.click(
-      await screen.findByText(translate("en", "deal.committee.change")),
-    );
     await screen.findByRole("button", {
       name: translate("en", "rel.editStakeholder"),
     });
     expect(screen.queryByTestId("remove-relationship")).toBeNull();
   });
 
-  // A reader who may not write the deal is offered no fold.
+  // A reader who may not write the deal is offered no verb on a seat.
   it("offers no change for a reader who cannot write the deal", async () => {
     stubFetch(["read", "create", "update", "delete"]);
     draw(coverage(), { canWrite: false });
     await screen.findByText("Mai Trần");
+    expect(screen.queryByTestId("remove-relationship")).toBeNull();
     expect(
-      screen.queryByText(translate("en", "deal.committee.change")),
+      screen.queryByRole("button", {
+        name: translate("en", "rel.editStakeholder"),
+      }),
     ).toBeNull();
+  });
+
+  it("marks a contact Margince seated, and only that one", async () => {
+    stubFetch(["read"], [], [], { ...EDGE, source: "deal_people" });
+    draw(coverage());
+    const mark = await screen.findByText(
+      translate("en", "deal.committee.added"),
+    );
+    expect(mark.closest("li")).toHaveTextContent("Mai Trần");
+    expect(
+      screen.getAllByText(translate("en", "deal.committee.added")),
+    ).toHaveLength(1);
+  });
+
+  // A colleague Margince seated can be taken off here; the jobs a person gave
+  // stay for the deal's team panel.
+  it("takes a colleague Margince added off the deal", async () => {
+    const deleted: string[] = [];
+    stubFetch(
+      ["read"],
+      [
+        {
+          ...held("u-2", "Josh Ziethen", "On the deal"),
+          source: "deal_people",
+        },
+        held("u-3", "Ana Lima", "Legal"),
+      ],
+      deleted,
+    );
+    const user = userEvent.setup();
+    draw(coverage());
+    await screen.findByText("Josh Ziethen");
+    expect(
+      screen.queryByRole("button", {
+        name: translate("en", "deal.committee.takeOff", { name: "Ana Lima" }),
+      }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("en", "deal.committee.takeOff", {
+          name: "Josh Ziethen",
+        }),
+      }),
+    );
+    await vi.waitFor(() => expect(deleted).toEqual(["/v1/assignments/a-u-2"]));
   });
 
   it("names who talks to which seat, and the seat nobody has reached", async () => {

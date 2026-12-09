@@ -1,38 +1,31 @@
-/* The buying committee: our team beside their team, each a list of rows led
-   by a mark, and the legend under both. The sides stack once the card is too
-   narrow to hold two readable columns. */
+/* The buying committee as one list: our team, then their team. A row is a
+   face, a name and one line of facts, with its verbs at the end while the row
+   is hovered or holds focus. */
 
-/* The container the sides measure, so they stack by the card's width rather
-   than the window's. */
 .dc-committee {
-  container-type: inline-size;
-}
-
-.dc-sides {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   padding-block: var(--space-3) var(--space-2);
   border-block-start: 1px solid var(--borderSubtle);
-}
-
-@container (max-width: 30rem) {
-  .dc-sides {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .dc-side {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-inline-size: 0;
+}
+
+.dc-side-title {
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
 }
 
 .dc-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -40,7 +33,23 @@
 
 .dc-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: var(--space-1) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border-radius: var(--r-sm);
+}
+
+.dc-row:hover,
+.dc-row:focus-within {
+  background: var(--bgInset);
+}
+
+.dc-seat {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
   gap: var(--space-2);
   min-inline-size: 0;
 }
@@ -48,7 +57,8 @@
 .dc-seat-open {
   all: unset;
   display: flex;
-  align-items: flex-start;
+  flex: 1 1 auto;
+  align-items: center;
   gap: var(--space-2);
   min-inline-size: 0;
   cursor: pointer;
@@ -64,8 +74,6 @@
 .dc-row-text {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -76,8 +84,7 @@
   color: var(--textPrimary);
 }
 
-.dc-seat-open:hover:where(:not(:disabled, [aria-disabled="true"]))
-  .dc-row-name {
+.dc-seat-open:hover .dc-row-name {
   color: var(--accentText);
 }
 
@@ -86,59 +93,71 @@
   color: var(--textSecondary);
 }
 
+.dc-row-warn {
+  color: var(--warningText);
+}
+
 .dc-row-gap .dc-row-name {
   color: var(--warningText);
 }
 
-/* The mark sits on the name's line. */
-.dc-dot {
+.dc-face {
+  position: relative;
   flex: 0 0 auto;
-  inline-size: 12px;
-  block-size: 12px;
-  margin-block-start: var(--space-1);
+  display: inline-flex;
+}
+
+.dc-face-engaged {
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-end: -1px;
+  inline-size: 8px;
+  block-size: 8px;
   border-radius: var(--r-full);
-  box-sizing: border-box;
-}
-
-/* Our side is a square, so it never reads as one more state of a buyer seat. */
-.dc-dot-ours {
-  border-radius: calc(var(--r-xs) / 2);
-  background: var(--textPrimary);
-}
-
-.dc-dot-engaged {
   background: var(--success);
+  box-shadow: 0 0 0 2px var(--bgElevated);
 }
 
-.dc-dot-quiet {
-  background: var(--bgInset);
-  border: 2px solid var(--borderStrong);
-}
-
-.dc-dot-gap {
+/* A missing seat is the shape of a face with nobody in it, as wide as the
+   `sm` avatar beside it. */
+.dc-face-gap {
+  inline-size: 28px;
+  block-size: 28px;
+  box-sizing: border-box;
   border: 1.5px dashed var(--warning);
+  border-radius: var(--r-full);
   background: var(--warningBg);
 }
 
-.dc-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin: var(--space-3) 0 0;
-  padding: 0 0 var(--space-2);
-  list-style: none;
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
+.dc-added {
+  display: inline-flex;
+  vertical-align: -2px;
+  color: var(--aiText);
 }
 
-.dc-legend li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.dc-added svg {
+  inline-size: 14px;
+  block-size: 14px;
 }
 
-.dc-legend .dc-dot {
-  margin-block-start: 0;
+/* The verbs wait off to the side until the row is in use, so a list of six
+   names does not read as twelve buttons. A touch screen always shows them. */
+.dc-row-verbs {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: var(--space-1);
+  opacity: 0;
+}
+
+.dc-row:hover .dc-row-verbs,
+.dc-row:focus-within .dc-row-verbs {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .dc-row-verbs {
+    opacity: 1;
+  }
 }
 
 /* The pairs list sits under both sides and wraps at the card's width, so a

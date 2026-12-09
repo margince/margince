@@ -23253,7 +23253,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.committee.owner": "Verantwortlich",
   "deal.committee.ourTeam": "Dein Team",
   "deal.committee.theirTeam": "Kundenseite",
-  "deal.committee.legend": "Was die Zeichen bedeuten",
   "deal.committee.noRole": "Keine Rolle gesetzt",
   "deal.committee.seatWrote":
     "{role} · {engagement} · zuletzt geschrieben am {date}",
@@ -23299,7 +23298,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.meetCompanyWithheld":
     "Das Unternehmen dieses Deals ist nicht mit dir geteilt, daher kann hier kein Termin gebucht werden.",
   "deal.committee.card": "Gremium",
-  "deal.committee.change": "Stakeholder ändern oder entfernen",
+  "deal.committee.added": "Von Margince hinzugefügt: die Beschreibung, Anrufe oder Mails dieses Deals nennen die Person",
+  "deal.committee.takeOff": "{name} vom Deal nehmen",
+  "deal.committee.editRole": "Rolle bearbeiten: {role}",
+  "deal.committee.removeRole": "{name} als {role} vom Deal nehmen",
   "deal.links.card": "Verknüpfungen",
   "deal.links.add": "Verknüpfung hinzufügen",
   "deal.links.none": "Dieser Deal ist mit keinem anderen Datensatz verknüpft.",

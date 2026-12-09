@@ -22640,7 +22640,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.committee.owner": "Người phụ trách",
   "deal.committee.ourTeam": "Nhóm của bạn",
   "deal.committee.theirTeam": "Phía khách hàng",
-  "deal.committee.legend": "Ý nghĩa các ký hiệu",
   "deal.committee.noRole": "Chưa có vai trò",
   "deal.committee.seatWrote":
     "{role} · {engagement} · phản hồi lần cuối {date}",
@@ -22685,7 +22684,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.meetCompanyWithheld":
     "Công ty của deal này không được chia sẻ với bạn, nên không thể đặt lịch họp từ đây.",
   "deal.committee.card": "Nhóm quyết định mua",
-  "deal.committee.change": "Sửa hoặc gỡ bên liên quan",
+  "deal.committee.added": "Margince đã thêm: mô tả, cuộc gọi hoặc thư của thương vụ này nêu tên người này",
+  "deal.committee.takeOff": "Gỡ {name} khỏi thương vụ",
+  "deal.committee.editRole": "Sửa vai trò: {role}",
+  "deal.committee.removeRole": "Gỡ {name} khỏi thương vụ với vai trò {role}",
   "deal.links.card": "Liên kết",
   "deal.links.add": "Thêm liên kết",
   "deal.links.none": "Deal này chưa liên kết với hồ sơ nào khác.",
