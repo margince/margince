@@ -68,7 +68,7 @@ describe("strengthSentence", () => {
 
   it("calls an exchange one way only when one side far outweighs the other", () => {
     expect(sentence(weak({ all: 4, inbound: 1, outbound: 3 }))).toContain(
-      "few shared interactions",
+      "little of it in the last 90 days",
     );
     expect(sentence(weak({ all: 18, inbound: 1, outbound: 17 }))).toBe(
       "Recent contact, but mostly one way.",
@@ -77,13 +77,13 @@ describe("strengthSentence", () => {
 
   it("says no shared interaction counted as a message either way", () => {
     expect(sentence(weak({ all: 2, inbound: 0, outbound: 0 }))).toContain(
-      "no shared interaction counted as a message either way",
+      "no shared messages either way",
     );
   });
 
   it("says nothing of ours was counted when only they wrote", () => {
     expect(sentence(weak({ all: 2, inbound: 2, outbound: 0 }))).toContain(
-      "no message from your team counted",
+      "nothing from your team in shared messages",
     );
   });
 

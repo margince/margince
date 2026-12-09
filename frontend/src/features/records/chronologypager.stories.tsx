@@ -6,6 +6,8 @@ import { Card } from "../../design-system/atoms";
 import { GroupedTimelineList } from "../../design-system/timeline";
 import type { TimelineEntry } from "../../design-system/timelineentry";
 import { groupChronology } from "../../design-system/timelinegroups";
+import { stable } from "../../format/collate";
+import { UTC_ZONE } from "../../format/timezone";
 import { StoryProviders } from "../../testing/story-utils";
 import {
   ChronologyPager,
@@ -13,7 +15,7 @@ import {
   type PagedRead,
 } from "./chronologypager";
 
-const ZONE = "Europe/Berlin";
+const ZONE = UTC_ZONE;
 
 function entry(
   id: string,
@@ -88,7 +90,7 @@ const rows: TimelineEntry[] = [
     provenance: { kind: "human", self: true },
   }),
   ...thread.slice(3),
-].sort((newer, older) => older.atIso.localeCompare(newer.atIso));
+].sort((newer, older) => stable(older.atIso, newer.atIso));
 
 const oldest = rows[rows.length - 1];
 
@@ -107,7 +109,7 @@ function History({ end }: Readonly<{ end: boolean }>) {
         {end && oldest ? (
           <HistoryStart oldest={oldest} />
         ) : (
-          <ChronologyPager cut="all" loaded={rows.length} query={loading} />
+          <ChronologyPager cut="all" last={oldest?.id ?? ""} query={loading} />
         )}
       </Card>
     </StoryProviders>

@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -284,8 +284,20 @@ describe("the company's tags under More details", () => {
   it("draws no Tags row for an untagged company", async () => {
     stub();
     renderRail();
-    await screen.findByText(en["record.details.more"]);
-    expect(screen.queryByText(en["tags.panelTitle"])).toBeNull();
+    const label = await screen.findByText(en["record.details.more"]);
+    const fold = label.closest("details");
+    if (!fold) {
+      throw new Error("More details is no fold");
+    }
+    // The fold remembers being opened, so it is opened only when shut.
+    if (!fold.open) {
+      await userEvent.setup().click(label);
+    }
+    expect(await screen.findByText("Added by")).toBeInTheDocument();
+    // A row stands while the tags are read; an empty answer takes it away.
+    await waitFor(() =>
+      expect(screen.queryByText(en["tags.panelTitle"])).toBeNull(),
+    );
   });
 
   it("shows the tags it carries and changes them through the section's Edit", async () => {

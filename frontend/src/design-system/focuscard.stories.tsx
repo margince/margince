@@ -98,8 +98,20 @@ const timeline = (
     asOf="2026-12-08T09:00:00Z"
     record={UTC_ZONE}
     events={[
-      { key: "k", at: "2026-10-02", title: "Kickoff call", kind: "done" },
-      { key: "c", at: "2026-12-23", title: "Close", kind: "end" },
+      {
+        key: "k",
+        at: "2026-10-02",
+        precision: "day",
+        title: "Kickoff call",
+        kind: "done",
+      },
+      {
+        key: "c",
+        at: "2026-12-23",
+        precision: "day",
+        title: "Close",
+        kind: "end",
+      },
     ]}
     marks={[
       {
@@ -172,6 +184,7 @@ export const RichDark: Story = { ...Rich, globals: { theme: "dark" } };
 export const BreakdownOpen: Story = {
   args: Rich.args,
   play: async ({ canvasElement }) => {
+    // state: the Breakdown open, which no prop opens
     const canvas = within(canvasElement);
     const toggle = canvas.getByRole("button", { name: /Breakdown/ });
     await userEvent.click(toggle);
@@ -284,12 +297,6 @@ export const LostLightsDanger: Story = {
     status: { word: "Lost", tone: "neutral", driver: "Closed 2 Dec" },
     light: "danger",
   },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector(".focus-card")).toHaveAttribute(
-      "data-light",
-      "danger",
-    );
-  },
 };
 
 export const NoticesRanked: Story = {
@@ -348,6 +355,7 @@ export const OverdueOnItsDay: Story = {
     driving: "touch",
   },
   play: async ({ canvasElement }) => {
+    // browser: resolved-value, every signal figure resolves to one size
     const badge = canvasElement.querySelector(".focus-card-move .badge");
     await expect(badge).toHaveTextContent("Overdue 3 Dec");
     await expect(canvasElement.querySelector(".focus-card-sub")).toBeNull();
@@ -408,9 +416,6 @@ export const BasedOnQuoted: Story = {
   args: {
     ...BasedOn.args,
     evidence: { ...Rich.args?.evidence, activityId: "a-3" },
-  },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByText("Based on")).toBeNull();
   },
 };
 

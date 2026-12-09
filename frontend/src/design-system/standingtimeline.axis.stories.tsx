@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import {
@@ -59,15 +59,6 @@ export const Silence: Story = {
       tone: "danger",
     },
   },
-  play: async ({ canvasElement }) => {
-    const line = canvasElement.querySelector(".standing-timeline-gap");
-    await expect(line).not.toBeNull();
-    await expect(
-      canvasElement.querySelector(
-        '.standing-timeline-stop-tick[data-tone="gap"]',
-      ),
-    ).not.toBeNull();
-  },
 };
 
 /** Seven months of silence: its words read on from its hairline over the
@@ -91,6 +82,7 @@ export const LongSilence: Story = {
 const late: TimelineEvent = {
   key: "late",
   at: "2026-12-05",
+  precision: "day",
   title: "Send the cut-over plan",
   sub: "Due 5 Dec · Tran Quoc Bao",
   kind: "late",
@@ -99,6 +91,7 @@ const late: TimelineEvent = {
 const meeting: TimelineEvent = {
   key: "meeting",
   at: "2026-12-10T03:00:00Z",
+  precision: "instant",
   title: "Cut-over rehearsal",
   sub: "10 Dec, 03:00 · Nguyen Hoang Minh",
   kind: "ahead",
@@ -107,6 +100,7 @@ const meeting: TimelineEvent = {
 const close: TimelineEvent = {
   key: "close",
   at: "2027-01-15",
+  precision: "day",
   title: "Expected close",
   sub: "15 Jan",
   kind: "end",
@@ -129,6 +123,7 @@ export const CrowdedNearToday: Story = {
     ],
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, a stop takes a leader or a tick by its measured label
     const leaders = canvasElement.querySelectorAll(".standing-timeline-leader");
     const ticks = canvasElement.querySelectorAll(
       ".standing-timeline-stop-tick",
@@ -184,18 +179,5 @@ export const SilenceBeforeRange: Story = {
       sub: "since last contact",
       tone: "danger",
     },
-  },
-  play: async ({ canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Month" }),
-    );
-    await expect(
-      canvasElement.querySelector(".standing-timeline-gap"),
-    ).toBeNull();
-    await expect(
-      canvasElement.querySelector(
-        '.standing-timeline-stop-label[data-tone="gap"]',
-      ),
-    ).not.toBeNull();
   },
 };

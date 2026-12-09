@@ -23,8 +23,8 @@ import {
   stageHistory,
 } from "./dealstanding.fixtures";
 
-// The deal's Focus card as its Overview draws it: the call and its driver,
-// the move with its verbs, what the move rests on, four signals and Details.
+// The deal's Focus card as its Overview draws it. It holds the call and its
+// driver, the move with its verbs, what the move rests on, and four signals.
 
 const meta: Meta = {
   title: "Records/Deal 360/Focus card",

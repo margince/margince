@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// One deal read as drifting, for the stories of its Focus card and Details:
-// a reply owed, one seat on the deal, and a stage history the ladder dates.
+// One deal read as drifting, for the stories of its Focus card and Details.
+// It owes a reply, has one seat on it, and a stage history the ladder dates.
 
 import type { components } from "../../../api/schema";
 import { jsonResponse } from "../../../testing/story-utils";
@@ -64,6 +64,7 @@ export const DEAL: Deal = {
   pipeline_id: "pl",
   stage_id: "s3",
   status: "open",
+  writable: true,
   stalled: false,
   last_activity_at: "2026-08-01T10:00:00Z",
   expected_close_date: "2026-09-30",
@@ -85,8 +86,8 @@ export function activity(
     is_done: false,
     source: "manual",
     captured_by: "human:u1",
-    created_at: row.occurred_at,
-    updated_at: row.occurred_at,
+    created_at: AS_OF,
+    updated_at: AS_OF,
     ...row,
   };
 }

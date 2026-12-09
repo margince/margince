@@ -340,7 +340,7 @@ describe("CompanyScreen — Ask Margince", () => {
 // then its cards. Every other reading lives on the tab the design
 // gives it, so a layout change is never an availability change.
 describe("CompanyScreen — the Overview and the details beside it", () => {
-  it("puts the account's details beside the work, as flat groups", async () => {
+  it("puts the account's details beside the work: About, Reach, People, then More details folded", async () => {
     stubFetch(companyBackstop, { company360 });
     const { container } = render(<CompanyScreen id="o-1" />);
     await screen.findByRole("heading", { name: company.display_name });
@@ -349,10 +349,20 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
     await waitFor(() =>
       expect(pane?.querySelector(".recorddetails")).toBeTruthy(),
     );
-    // No titled cards in the details: groups, not a "Details" panel.
-    expect(pane?.querySelector(".panel-title")).toBeNull();
-    expect(pane?.textContent).toContain("Ownership");
-    expect(pane?.textContent).toContain(en["record.registration"]);
+    expect(
+      [...(pane?.querySelectorAll(".panel-title") ?? [])].map(
+        (title) => title.textContent,
+      ),
+    ).toEqual([
+      en["record.details.about"],
+      en["record.reach.label"],
+      en["record.details.people"],
+    ]);
+    const fold = pane?.querySelector(
+      "details.recorddetails-fold, .recorddetails-fold details",
+    );
+    expect(fold?.textContent).toContain(en["record.details.more"]);
+    expect(fold).toHaveProperty("open", false);
   });
 
   it("draws the cards under the Focus card, with no tasks card while none is open", async () => {

@@ -52,8 +52,8 @@ function render(
   };
 }
 
-// They wrote back after a long silence, on a weak relationship: the word is
-// good news, so it never reads green, and the reply shows as owed.
+// They wrote back after a long silence, on a weak relationship. The word is
+// good news but never reads green, and the reply shows as owed.
 const reEngaged: Contact360 = {
   ...populated,
   strength: {
@@ -82,6 +82,7 @@ const reEngaged: Contact360 = {
 export const ReEngagedOnAWeakRelationship: Story = {
   render: render(reEngaged),
   play: async ({ canvasElement }) => {
+    // state: the step and its verbs wait on the stubbed reads behind the card
     const canvas = within(canvasElement);
     const status = await canvas.findByRole("heading", { level: 2 });
     await expect(status.textContent).toContain(
@@ -131,6 +132,7 @@ export const ReadOnlySeat: Story = {
     statement: "You cannot edit this contact. Ask the owner to hand it over.",
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal waits on the stubbed reads behind the card
     const canvas = within(canvasElement);
     await canvas.findByText(/You cannot edit this contact/);
     await expect(
@@ -144,6 +146,8 @@ export const ReEngagedPhone: Story = {
   render: render(reEngaged),
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  play: ({ canvasElement }) =>
-    expectFocusStepHoldsItsText(canvasElement, "They wrote back"),
+  play: ({ canvasElement }) => {
+    // browser: layout, the step's words and verbs stay inside the card on a phone
+    return expectFocusStepHoldsItsText(canvasElement, "They wrote back");
+  },
 };

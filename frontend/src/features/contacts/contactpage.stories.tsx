@@ -7,11 +7,11 @@ import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import type { ContactTab } from "../../lib/contacttab";
 import { ContactDealsTab } from "./contactdeals";
+import { ContactFocusCard } from "./contactfocus";
 import { ContactMeetingsTab } from "./contactmeetings";
 import { ContactPageV2 } from "./contactpage";
 import { providerCompletedProfile } from "./contactprovider.fixtures";
 import { ContactTimelineTab } from "./contacttabs";
-import { ContactFocusCard } from "./contactfocus";
 import "./contact360.css";
 import {
   callMessengersRoute,
@@ -94,11 +94,11 @@ const goneQuietMoment: components["schemas"]["ContactMoment"] = {
 };
 
 // The seven rungs of the ladder LeadMoment/LeadMomentWarning above never
-// reach: ContactFocusCard renders one ContactMomentRule per fixture, and a gallery
-// with only meeting_prep and gone_quiet on screen hides the other seven the
-// component can render. Spread across them: two evidence items (the
-// "sources" plural), a `will_confirm` action, a `blocked` one with its
-// reason, and a freshness older than the moment's own headline date.
+// reach. ContactFocusCard renders one ContactMomentRule per fixture. A gallery
+// with only meeting_prep and gone_quiet hides the other seven it can render.
+// Spread across them are two evidence items (the "sources" plural) and a
+// `will_confirm` action. A `blocked` one carries its reason, and one
+// freshness is older than the moment's own headline date.
 
 const reEngagedMoment: components["schemas"]["ContactMoment"] = {
   claim_key: "re_engaged:p-1",
@@ -833,8 +833,8 @@ const longAddress: View = {
   },
 };
 
-// The Reach row's address on a wide window: one line, read whole, with its
-// copy glyph at the end of that line in a box it keeps whether shown or not.
+// The Reach row's address on a wide window: one line, read whole. Its copy
+// glyph ends that line, in a box it keeps whether shown or not.
 export const PageLongAddress: Story = {
   name: "Page · long address",
   tags: ["uat-wide"],

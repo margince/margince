@@ -281,13 +281,11 @@ function LeadDetailsBody({
   });
   const addReach = edits.reach?.onEdit;
   const quickAdd = addReach
-    ? (["email", "phone"] as const)
-        .filter((key) => isBlank(lead[key]))
-        .map((key) => ({
-          key,
-          label: t(key === "email" ? "field.addEmail" : "field.addPhone"),
-          onAdd: addReach,
-        }))
+    ? ADDABLE_REACH.filter((key) => isBlank(lead[key])).map((key) => ({
+        key,
+        label: t(key === "email" ? "field.addEmail" : "field.addPhone"),
+        onAdd: addReach,
+      }))
     : [];
   const sections: DetailSection[] = [
     {
@@ -349,6 +347,9 @@ function LeadDetailsBody({
   );
 }
 
+// The reach a lead without it can add from the head of its details.
+const ADDABLE_REACH = ["email", "phone"] as const;
+
 const MORE_KEYS = [
   "salutation",
   "origin",
@@ -387,7 +388,7 @@ function useSectionEdits(
   const reach = useSectionEdit(edit, {
     ...shared,
     label: t("record.reach.label"),
-    keys: ["email", "phone", "linkedin_url"],
+    keys: [...ADDABLE_REACH, "linkedin_url"],
   });
   const people = useSectionEdit(edit, {
     label: t("record.details.people"),

@@ -6,10 +6,10 @@ import { screen, userEvent, within } from "storybook/test";
 import {
   holdClipboard,
   stubClipboard,
-} from "../../design-system/clipboard-testing";
-import { ToastProvider, ToastRegion } from "../../design-system/toast";
-import { en as englishCopy } from "../../i18n/en";
-import { StoryProviders } from "../../testing/story-utils";
+} from "../design-system/clipboard-testing";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
+import { en as englishCopy } from "../i18n/en";
+import { StoryProviders } from "../testing/story-utils";
 import { CopyRecordLink } from "./copyrecordlink";
 
 // The menu row every record page's More menu carries. Its answer is a toast,

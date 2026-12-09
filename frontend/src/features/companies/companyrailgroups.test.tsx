@@ -145,10 +145,14 @@ describe("a record imported from somewhere else", () => {
       source: "mirror:csv:pipedrive-export:company:co-12",
     });
 
-    await waitFor(() => expect(sourceText()).toBe("You, by import"));
+    await waitFor(() =>
+      expect(sourceText()).toBe(en["trust.addedByYouImported"]),
+    );
     await userEvent
       .setup()
-      .click(screen.getByRole("button", { name: "You, by import" }));
+      .click(
+        screen.getByRole("button", { name: en["trust.addedByYouImported"] }),
+      );
     expect(
       await screen.findByText("From the import “pipedrive-export”"),
     ).toBeTruthy();

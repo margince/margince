@@ -33,15 +33,25 @@ afterEach(() => {
 type StateStrip360 = NonNullable<Company360["state_strip"]>;
 
 // The About reading of the stage, the one place it is edited from: the header
-// draws no lifecycle control. An unassessed stage folds behind "Show N empty
-// fields".
-async function lifecycleReading(): Promise<HTMLElement> {
-  const unfold = screen.queryByRole("button", {
-    name: /^Show \d+ empty fields$/,
-  });
-  if (unfold) {
-    await userEvent.click(unfold);
+// draws no lifecycle control. An unassessed stage draws no row.
+async function lifecycleRowAbsent() {
+  const about = await screen.findByRole("region", { name: "About" });
+  expect(within(about).queryByText("Lifecycle", { selector: "dt" })).toBeNull();
+}
+
+// The measures the Focus card's status is read from, behind its Breakdown.
+async function breakdown(): Promise<HTMLElement> {
+  await userEvent.click(
+    await screen.findByRole("button", { name: englishCopy["focus.measures"] }),
+  );
+  const panel = document.querySelector(".focus-card-measures");
+  if (!(panel instanceof HTMLElement)) {
+    throw new Error("the Focus card opened no Breakdown");
   }
+  return panel;
+}
+
+async function lifecycleReading(): Promise<HTMLElement> {
   const about = await screen.findByRole("region", { name: "About" });
   const row = within(about).getByText("Lifecycle", { selector: "dt" });
   expect(screen.queryByRole("combobox", { name: "Lifecycle" })).toBeNull();
@@ -83,7 +93,7 @@ describe("company view — where the account stands, and what it is to us", () =
     expect(screen.queryByText("Supplier")).toBeNull();
   });
 
-  it("reads an account nobody has assessed yet as Unknown, in the details only", async () => {
+  it("draws no row for an account nobody has assessed, and offers Unknown in its edit", async () => {
     stub(view(), 200, {
       ...company,
       status: "unknown",
@@ -92,11 +102,16 @@ describe("company view — where the account stands, and what it is to us", () =
     renderCompany();
     await screen.findByRole("complementary", { name: "Context" });
 
-    // At 'unknown' a badge would be noise, but a control must still show.
-    // Hiding it takes the field away from the account that needs it set, and
-    // there is no other way in from here. It reads "Unknown", the stage's own
-    // word, never a verdict. Both mount points (header, grid) show it.
-    expect((await lifecycleReading()).textContent).toContain("Unknown");
+    // At 'unknown' a row would be noise, but the control must still be there:
+    // About's edit offers it, reading "Unknown", the stage's own word.
+    await lifecycleRowAbsent();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit About" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "About" });
+    expect(
+      within(dialog).getByRole("combobox", { name: "Lifecycle" }).textContent,
+    ).toContain("Unknown");
   });
 
   it("writes lifecycle once, from the details dialog, and shows the new value", async () => {
@@ -151,7 +166,7 @@ describe("company view — where the account stands, and what it is to us", () =
     renderCompany();
     await screen.findByRole("complementary", { name: "Context" });
 
-    await lifecycleReading();
+    await lifecycleRowAbsent();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Edit About" }));
     const dialog = await screen.findByRole("dialog", { name: "About" });
@@ -336,10 +351,13 @@ describe("company view — the KPI row never invents a figure", () => {
     // The strip never carries an overdue cell: what is owed past due is the
     // Payment row's reading and the Finance tab's.
     expect(within(strip).queryByText("Overdue")).toBeNull();
-    // A prospect still learns how the relationship stands, on its Focus card.
+    // A prospect still learns how the relationship stands, in the Focus card's
+    // Breakdown.
     expect(
-      screen.getAllByText(englishCopy["co.health.dim.relationship"]).length,
-    ).toBeGreaterThan(0);
+      within(await breakdown()).getByText(
+        englishCopy["co.health.dim.relationship"],
+      ),
+    ).toBeTruthy();
 
     cleanup();
     stub(
@@ -363,8 +381,10 @@ describe("company view — the KPI row never invents a figure", () => {
       name: englishCopy["focus.signals"],
     });
     expect(
-      screen.getAllByText(englishCopy["co.health.dim.relationship"]).length,
-    ).toBeGreaterThan(0);
+      within(await breakdown()).getByText(
+        englishCopy["co.health.dim.relationship"],
+      ),
+    ).toBeTruthy();
     expect(within(strip).queryByText("Overdue")).toBeNull();
     expect(
       within(strip).queryByText(englishCopy["co.strip.fin.neverInvoiced"]),
@@ -592,6 +612,7 @@ describe("a customer's KPI row reports what the account is worth", () => {
         net_invoiced_lifetime: { amount_minor: 42800000, currency: "EUR" },
         open_balance: { amount_minor: 3418000, currency: "EUR" },
         overdue: { amount_minor: 1243000, currency: "EUR" },
+        last_synced_at: "2026-06-01T08:00:00Z",
       }),
     );
     renderCompany();
@@ -684,7 +705,7 @@ describe("the money slot says WHY it has no figure", () => {
   });
 
   // The account was read, so a not-found on its money is this reader's row
-  // scope, which the server answers as a 404 so nobody learns what is past it.
+  // scope. The server answers it as a 404 so nobody learns what is past it.
   it("reads a row-scope refusal as not shown, never as a failed load", async () => {
     stub(
       view({ state_strip: customer }),
@@ -891,8 +912,10 @@ describe("the money slot says its reason once and borrows no figure", () => {
     // The relationship reads on the Focus card above the figures, whatever the
     // money cells could or could not read.
     expect(
-      screen.getAllByText(englishCopy["co.health.dim.relationship"]).length,
-    ).toBeGreaterThan(0);
+      within(await breakdown()).getByText(
+        englishCopy["co.health.dim.relationship"],
+      ),
+    ).toBeTruthy();
     expect(
       within(region).getByText(englishCopy["co.spine.lastSpoke"]),
     ).toBeTruthy();
@@ -919,8 +942,10 @@ describe("the money slot says its reason once and borrows no figure", () => {
 
     expect(within(region).getByText("Open deals")).toBeTruthy();
     expect(
-      screen.getAllByText(englishCopy["co.health.dim.relationship"]).length,
-    ).toBeGreaterThan(0);
+      within(await breakdown()).getByText(
+        englishCopy["co.health.dim.relationship"],
+      ),
+    ).toBeTruthy();
     expect(
       within(region).getByText(englishCopy["co.spine.lastSpoke"]),
     ).toBeTruthy();

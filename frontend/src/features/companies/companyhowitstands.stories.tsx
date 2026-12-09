@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import { company, company360 } from "../../testing/company.fixtures";
 import {
   installFetchStub,
@@ -11,7 +12,6 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { en } from "../../i18n/en";
 import { CompanyFocusCard } from "./companyfocus";
 
 // The account's Focus card with its Breakdown open: the three ratings as rows
@@ -20,6 +20,7 @@ const meta = {
   title: "Records/Company 360/Focus details",
   parameters: { layout: "padded" },
   play: async ({ canvasElement }) => {
+    // state: the measures open only on a press of their toggle
     await userEvent.click(
       await within(canvasElement).findByText(en["focus.measures"]),
     );
@@ -130,7 +131,7 @@ export const DayOnlyVisit: Story = {
   ),
 };
 
-// A new company with one open deal: one rating is that dimension's word, so
+// A new company with one open deal. One rating is that dimension's word, so
 // the status reads the account's activity and the row still shows the rating.
 export const OneRated: Story = {
   render: render(

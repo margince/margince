@@ -25,7 +25,8 @@
     color-mix(in oklab, var(--focus-hue) 12%, transparent) 24%,
     transparent 33%
   );
-  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-image:
+    linear-gradient(currentColor 0 0), linear-gradient(currentColor 0 0);
   mask-clip: content-box, border-box;
   mask-composite: exclude;
   pointer-events: none;
@@ -197,7 +198,8 @@
       ),
       transparent
     );
-    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    mask-image:
+      linear-gradient(currentColor 0 0), linear-gradient(currentColor 0 0);
     mask-clip: content-box, border-box;
     mask-composite: exclude;
   }

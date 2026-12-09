@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type LucideIcon, MessageCircle, MessagesSquare } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
@@ -19,7 +18,6 @@ import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -28,7 +26,6 @@ import {
   useFlowHeldBy,
   useSetUpFocus,
 } from "./connectors.addchannel";
-import type { CustomerChannel } from "./connectors.addchannel.model";
 import {
   type BusinessAccount,
   type BusinessProvider,
@@ -38,6 +35,7 @@ import {
   disconnectBusinessAccount,
   useBusinessAccounts,
 } from "./connectors.businessapi";
+import { PROVIDER_CARD, PROVIDER_CHANNEL } from "./connectors.businesscards";
 import {
   BusinessCredentialsDialog,
   BusinessReadersDialog,
@@ -70,38 +68,6 @@ import {
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
-
-// The card's Set up opens the same guided steps as Add customer channel, so a
-// provider's setup has one order and one set of instructions.
-const PROVIDER_CHANNEL: Readonly<Record<BusinessProvider, CustomerChannel>> = {
-  whatsapp: "whatsapp",
-  "zalo-oa": "zalo",
-};
-
-const PROVIDER_CARD: Readonly<
-  Record<
-    BusinessProvider,
-    Readonly<{
-      mark: LucideIcon;
-      intro: MessageKey;
-      empty: MessageKey;
-      emptyFact: MessageKey;
-    }>
-  >
-> = {
-  whatsapp: {
-    mark: MessageCircle,
-    intro: "connectors.channel.whatsappIntro",
-    empty: "connectors.channel.whatsappNumber",
-    emptyFact: "connectors.channel.whatsappFact",
-  },
-  "zalo-oa": {
-    mark: MessagesSquare,
-    intro: "connectors.channel.zaloIntro",
-    empty: "connectors.channel.zaloName",
-    emptyFact: "connectors.channel.zaloFact",
-  },
-};
 
 /** One provider's customer channel as a card: its accounts as rows, or the row
  *  that sets the first one up. `children` are rows after them, for the company app

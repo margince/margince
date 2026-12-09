@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useEffect, useEffectEvent } from "react";
-import { Button } from "../../design-system/button";
-import { useClipboardCopy } from "../../design-system/clipboardcopy";
-import { useOwnToast, useToast } from "../../design-system/toast";
-import { useT } from "../../i18n";
-import { appHref } from "../../lib/recordaddress";
-import { type Route, routeHash } from "../../lib/router";
+import { Button } from "../design-system/button";
+import { useClipboardCopy } from "../design-system/clipboardcopy";
+import { useOwnToast, useToast } from "../design-system/toast";
+import { useT } from "../i18n";
+import { appHref } from "../lib/recordaddress";
+import { type Route, routeHash } from "../lib/router";
 
 type RefusalSlot = ReturnType<typeof useOwnToast>;
 

@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation } from "@tanstack/react-query";
-import { useT } from "../../../i18n";
-import { useUndoableRemoval } from "../../../lib/undoableremoval";
+import { useT } from "../i18n";
+import { useUndoableRemoval } from "./undoableremoval";
 
 /**
  * The "Not now" every record page's move carries, and the Undo after it.

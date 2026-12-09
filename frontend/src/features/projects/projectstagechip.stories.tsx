@@ -27,7 +27,7 @@ export const Opened: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
-    // browser: the chip opens the ladder with each phase's days
+    // browser: portal-focus, the chip opens the ladder with each phase's days
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: /Delivering/ }),
     );

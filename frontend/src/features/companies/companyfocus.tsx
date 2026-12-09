@@ -60,9 +60,9 @@ type FocusProps = Readonly<{
 }>;
 
 /**
- * The top of the account's Overview while its 360 is read: the card holds its
- * place and no word, since a neutral status before the read lands would be a
- * call nobody made.
+ * The top of the account's Overview while its 360 is read. The card holds its
+ * place and no word: a neutral status before the read lands would be a call
+ * nobody made.
  */
 export function CompanyFocus({
   view,
@@ -89,8 +89,8 @@ export function CompanyFocus({
 
 /**
  * The account's Focus card. The status is the worst rated dimension with its
- * reason, else the dormancy rung; the step is the moment's promise, else the
- * first open task, else what just came in or the overdue invoice; the evidence
+ * reason, else the dormancy rung. The step is the moment's promise, else the
+ * first open task, else what just came in or the overdue invoice. The evidence
  * is the newest thing said. The ratings open from the status line, and the
  * account's time runs across the card's foot.
  */
@@ -197,9 +197,9 @@ export function CompanyFocusCard({
   );
 }
 
-// The account's call, as the status line and its Breakdown read it:
-// the worst rated dimension with its reason, else the dormancy rung, with a
-// model's line in place of the reason where one was written.
+// The account's call, as the status line and its Breakdown read it. It is the
+// worst rated dimension with its reason, else the dormancy rung. A model's line
+// takes the reason's place where one was written.
 function useCompanyStanding(
   view: Company360,
   rows: Parameters<typeof saidEvidence>[0],
@@ -238,7 +238,7 @@ function useCompanyStanding(
   };
 }
 
-// Money overdue is a step of its own: the band that says it on every other
+// Money overdue is a step of its own. The band that says it on every other
 // tab gives its place on the Overview to this one.
 function invoiceStep(
   invoice: ReturnType<typeof overdueWords> & Readonly<{ onOpen: () => void }>,

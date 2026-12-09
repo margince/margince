@@ -146,8 +146,8 @@ export function moneySignal(
     };
   }
   // A refusal is not a failure. The account itself was read, so a not-found
-  // on its money is this reader's row scope, which the server answers as a
-  // 404 so that nobody learns what lies beyond it.
+  // on its money is this reader's row scope. The server answers it as a 404
+  // so that nobody learns what lies beyond it.
   const code = isError ? problemCodeOf(error) : undefined;
   const withheld = code === "permission_denied" || code === "not_found";
   const owed = overduePhrase(overdue, { t, locale });
@@ -194,8 +194,8 @@ function overduePhrase(
     : undefined;
 }
 
-// The line under a real figure, in the order a reader needs it: the caveat on
-// a figure that is not current, then the lifetime total, then the provider.
+// The line under a real figure, in the order a reader needs it. First the
+// caveat on a figure that is not current, then the lifetime total, then the provider.
 function figureDetail(
   data: FinanceSummary | undefined,
   { t, locale }: Readonly<{ t: Translator; locale: Locale }>,

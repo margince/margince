@@ -144,7 +144,7 @@ it("tells a reader who may not change the deal that the set-aside is theirs alon
   );
   const user = userEvent.setup();
 
-  await screen.findByText(REASON);
+  await screen.findByText(MOVE);
   expect(
     screen.queryByRole("button", { name: en["record.setAside.verb"] }),
   ).toBeNull();
@@ -197,7 +197,7 @@ it("offers a read seat no set-aside, since the server refuses its POST", async (
     </QueryClientProvider>,
   );
 
-  await screen.findByText(REASON);
+  await screen.findByText(MOVE);
   await waitFor(() => {
     expect(client.getQueryData(["me"])).toBeDefined();
     expect(

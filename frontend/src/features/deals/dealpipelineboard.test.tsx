@@ -215,7 +215,7 @@ describe("DealPipelineBoard", () => {
       stubGrants({ activity: ["create"], deal: ["read", "update", "delete"] });
     });
 
-    // The panel, once the row `ready` names has drawn: the moves wait on the
+    // The panel, once the row `ready` names has drawn. The moves wait on the
     // grants, and a seat that may not write the deal sees Copy link alone.
     async function openMenu(
       name: string,
@@ -381,6 +381,8 @@ describe("DealPipelineBoard", () => {
   // own `writable` decides whether it hides the move for the reader alone.
   describe("summary set-aside", () => {
     const REASON = "Nobody has been contacted yet. Open with the champion.";
+    // The step's title is the reason's last sentence: what to do.
+    const MOVE = "Open with the champion.";
     beforeEach(() => {
       vi.stubGlobal(
         "fetch",
@@ -419,7 +421,7 @@ describe("DealPipelineBoard", () => {
       const drawer = await screen.findByRole("dialog", {
         name: "Fleet retrofit",
       });
-      await within(drawer).findByText(REASON);
+      await within(drawer).findByText(MOVE);
       return within(drawer);
     }
 

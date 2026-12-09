@@ -314,7 +314,7 @@ const outlineSheet = [
     (px) =>
       `[data-px="${px}"] > .avatar { inline-size: ${px}px; block-size: ${px}px; }`,
   ),
-  '[data-px="96"] > .avatar { font: var(--fontHeadingLarge); }',
+  '[data-px="96"] > .avatar { font: var(--fontHeadingLarge) }',
 ].join("\n");
 
 const outlineRow: CSSProperties = {

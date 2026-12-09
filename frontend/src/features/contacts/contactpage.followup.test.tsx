@@ -13,7 +13,7 @@ afterEach(() => {
   cleanup();
 });
 
-// The quiet rung with no open task: the Focus card says no follow-up task is
+// The quiet rung with no open task. The Focus card says no follow-up task is
 // recorded, and offers one only to a reader whose grant to log is known.
 const quiet: Contact360 = {
   ...view,

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import { bookingProfile } from "../../testing/book.testkit";
 import { bookingFrame } from "./book.storykit";
 import { BookingLinksCard } from "./meeting-links";
@@ -27,7 +28,7 @@ export const LinkMenu: Story = {
       }),
     );
     await within(canvasElement.ownerDocument.body).findByRole("button", {
-      name: "Replace address",
+      name: en["scheduling.replaceAddress"],
     });
   },
 };

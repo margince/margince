@@ -248,7 +248,7 @@ export function DealOverviewPane({
           move={{ about: [] }}
           inputs={inputs}
           more={more}
-          statement={readOnlyReason}
+          readOnly
           onOpenEmail={onOpenEmail}
           onOpenHistory={() => onOpenTab("history")}
         />

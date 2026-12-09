@@ -5,11 +5,11 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
-import { stubClipboard } from "../../design-system/clipboard-testing";
-import { ToastProvider, ToastRegion } from "../../design-system/toast";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import type { Route } from "../../lib/router";
+import { stubClipboard } from "../design-system/clipboard-testing";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import type { Route } from "../lib/router";
 import { CopyRecordLink } from "./copyrecordlink";
 
 const ID = "01a00000-0000-7000-8000-000000000004";

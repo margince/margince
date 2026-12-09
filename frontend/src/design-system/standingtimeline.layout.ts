@@ -315,11 +315,10 @@ export type StopPlace = Readonly<{ left: number; wording: number }> | null;
 
 /**
  * Sets stop labels given most telling first, at most `limit` of them. Each is
- * centred on its point, or else reads on from it, or else hangs before it, and
- * stays on the canvas, in its fullest wording that touches no other label; a
- * stop with no room is left off rather than cut. A more telling stop never
- * gives up its name or its fullest wording for a less telling one, but it
- * moves off its first place when that lets a later stop be named too.
+ * centred on its point, else reads on from it, else hangs before it. It stays
+ * on the canvas in its fullest wording that touches no other label. A stop
+ * with no room is left off rather than cut. A more telling stop keeps its
+ * name and wording, and moves off its first place only to let another in.
  */
 export function placeStops(
   stops: readonly StopBox[],
@@ -378,8 +377,8 @@ export function placeStops(
   return best;
 }
 
-// A label beside a line reads on from it while it ends before `until`, else
-// hangs before it, else reads on past `until`; it never leaves its line.
+// A label beside a line reads on from it while it ends before `until`. Else
+// it hangs before it, else reads on past `until`. It never leaves its line.
 function besideLefts(
   px: number,
   width: number,

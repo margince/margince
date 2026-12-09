@@ -15,7 +15,13 @@ type Project360 = components["schemas"]["Project360"];
 type PhaseMover = components["schemas"]["PrincipalAttribution"];
 
 type Moment<What extends string, Extra> = Readonly<
-  { key: string; at: string; kind: TimelineEventKind; what: What } & Extra
+  {
+    key: string;
+    at: string;
+    precision: OccurredPrecision;
+    kind: TimelineEventKind;
+    what: What;
+  } & Extra
 >;
 
 export type ProjectMoment =
@@ -25,7 +31,11 @@ export type ProjectMoment =
   | Moment<"due", { subject: string; zone: string }>
   | Moment<
       "update",
-      { subject?: string; occurredAt: string; precision: OccurredPrecision }
+      {
+        subject?: string;
+        occurredAt: string;
+        occurredPrecision: OccurredPrecision;
+      }
     >
   | Moment<"end", Record<never, never>>;
 
@@ -41,6 +51,7 @@ function openedMoment(view: Project360): ProjectMoment[] {
     {
       key: "opened",
       at,
+      precision: view.project.started_at ? "day" : "instant",
       kind: Date.parse(at) > Date.parse(view.as_of) ? "ahead" : "done",
       what: "opened",
       phase: first?.to_phase ?? "initiative",
@@ -65,6 +76,7 @@ function paperMoments(view: Project360): ProjectMoment[] {
             {
               key: `contract-${contract.id}`,
               at: contract.signed_on,
+              precision: "day",
               kind: "done",
               what: "signed",
               title: contract.title,
@@ -78,6 +90,7 @@ function paperMoments(view: Project360): ProjectMoment[] {
           {
             key: `deal-${deal.id}`,
             at: deal.closed_at,
+            precision: "instant",
             kind: "done",
             what: "won",
             name: deal.name,
@@ -110,6 +123,7 @@ function taskMoments(
       {
         key: `task-${row.activity_id}`,
         at: due.at,
+        precision: "instant",
         kind: row.overdue ? "late" : "ahead",
         what: "due",
         subject: row.subject,
@@ -134,8 +148,9 @@ export function projectMoments(
     moments.push({
       key: "update",
       at: last.at,
+      precision: "instant",
       occurredAt: last.occurredAt,
-      precision: last.precision,
+      occurredPrecision: last.precision,
       kind: "last",
       what: "update",
       subject: newestSubject(view),
@@ -143,7 +158,13 @@ export function projectMoments(
   }
   const end = view.project.target_end_date;
   if (end && view.project.phase !== "closed") {
-    moments.push({ key: "end", at: end, kind: "end", what: "end" });
+    moments.push({
+      key: "end",
+      at: end,
+      precision: "day",
+      kind: "end",
+      what: "end",
+    });
   }
   return moments;
 }

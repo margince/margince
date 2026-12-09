@@ -42,7 +42,7 @@ type Story = StoryObj<typeof OverflowMenu>;
 const openPanel: Story["play"] = async ({ canvasElement }) => {
   // state: the items mount on the first press of the trigger, no arg opens it
   const trigger = await within(canvasElement).findByRole("button", {
-    name: "More actions",
+    name: englishCopy["record.moreActions"],
   });
   await userEvent.click(trigger);
   await screen.findByRole("button", { name: "Merge with…" });
@@ -50,7 +50,7 @@ const openPanel: Story["play"] = async ({ canvasElement }) => {
 
 export const Closed: Story = {
   render: () => (
-    <OverflowMenu label="More actions" glyphs="action">
+    <OverflowMenu label={englishCopy["record.moreActions"]} glyphs="action">
       <Button action="merge">Merge with…</Button>
       <Button action="archive" variant="danger">
         Archive
@@ -64,7 +64,7 @@ export const Closed: Story = {
 // the menu open.
 export const Open: Story = {
   render: () => (
-    <OverflowMenu label="More actions" glyphs="action">
+    <OverflowMenu label={englishCopy["record.moreActions"]} glyphs="action">
       <Button action="writeEmail">Email everyone on this account</Button>
       <Button action="merge">Merge with…</Button>
       <Button action="visibility" aria-pressed="true">
@@ -142,7 +142,7 @@ export const ChipFace: Story = {
 // same left edge beside it.
 export const WithAnItemInFlight: Story = {
   render: () => (
-    <OverflowMenu label="More actions" glyphs="action">
+    <OverflowMenu label={englishCopy["record.moreActions"]} glyphs="action">
       <Button action="pause" pending>
         Pause the room
       </Button>
@@ -159,7 +159,7 @@ export const WithAnItemInFlight: Story = {
 // puts its button in a wrapper, and every row still keeps the 24px WCAG target.
 export const CappedByAShortWindow: Story = {
   render: () => (
-    <OverflowMenu label="More actions" glyphs="action">
+    <OverflowMenu label={englishCopy["record.moreActions"]} glyphs="action">
       <Button action="edit">Edit</Button>
       <Button action="merge">Merge with…</Button>
       <Button action="share">Share</Button>
@@ -274,7 +274,7 @@ function MoveToStage() {
 
 export const WithAPickInANestedList: Story = {
   render: () => (
-    <OverflowMenu label="More actions" glyphs="action">
+    <OverflowMenu label={englishCopy["record.moreActions"]} glyphs="action">
       <MoveToStage />
       <Button action="merge">Merge with…</Button>
       <Button action="archive" variant="danger">
@@ -296,7 +296,7 @@ function Granted({
 // A record's menu in its five groups, Act, Organise, Inspect, Admin, Remove.
 function RecordMenu({ writer }: Readonly<{ writer: boolean }>) {
   return (
-    <OverflowMenu label="More actions" glyphs="action">
+    <OverflowMenu label={englishCopy["record.moreActions"]} glyphs="action">
       <MenuGroup>
         <Granted yes={writer}>
           <Button action="addTask">Add task</Button>
@@ -333,7 +333,7 @@ function RecordMenu({ writer }: Readonly<{ writer: boolean }>) {
 // What the open panel draws, top to bottom: "row" per row, "|" per separator.
 async function drawnLines(canvasElement: HTMLElement): Promise<string[]> {
   const trigger = await within(canvasElement).findByRole("button", {
-    name: "More actions",
+    name: englishCopy["record.moreActions"],
   });
   await userEvent.click(trigger);
   await screen.findByRole("button", { name: "Copy link" });

@@ -49,9 +49,10 @@ type Contact360 = components["schemas"]["Contact360"];
 type Employment = components["schemas"]["Contact360Employment"];
 
 /**
- * The left column's tiers for a contact: an employer proposal to settle, the
- * ways to reach them, their owner, then the reference data under More details.
- * `emailMark` follows the primary address. Render `element` beside.
+ * The left column's tiers for a contact. An employer proposal to settle comes
+ * first, then the ways to reach them and their owner. The reference data sits
+ * under More details. `emailMark` follows the primary address. Render
+ * `element` beside.
  */
 export function useContactAboutSections(
   view: Contact360,
@@ -268,7 +269,7 @@ function readingRow(
         {beside}
       </>
     ),
-    empty: !reading,
+    empty: !reading && !beside,
   };
 }
 

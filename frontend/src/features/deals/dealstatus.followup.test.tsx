@@ -161,7 +161,11 @@ it("states why the server refused the follow-up draft in place of its verb", asy
 
   expect(await screen.findByText("Follow up on the meeting")).toBeVisible();
   expect(await screen.findByText(reason)).toBeVisible();
-  expect(screen.queryByRole("button", { name: /draft follow-up/i })).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: new RegExp(englishCopy["worklist.verb.draft_follow_up_now"], "i"),
+    }),
+  ).toBeNull();
 });
 
 it("offers the follow-up the server did not refuse, whatever the session says", async () => {

@@ -86,8 +86,8 @@ describe("ProjectScreen", () => {
       await screen.findByRole("heading", { name: "CRM rollout" }),
     ).toBeTruthy();
     expect(screen.getByText("ACME-CRM")).toBeTruthy();
-    // The account, once in the head's lines and once under About.
-    expect(await screen.findAllByText("Brandt Automotive")).toHaveLength(2);
+    // The account, once, in the head's lines.
+    expect(await screen.findAllByText("Brandt Automotive")).toHaveLength(1);
 
     // Nobody has judged the project: the Focus card never heads with "Not
     // assessed", and asks for the rating as its step.
@@ -311,7 +311,9 @@ describe("ProjectScreen", () => {
     const drawer = await screen.findByRole("dialog", {
       name: en["record.fullHistory"],
     });
-    await within(drawer).findByText("Kickoff agenda");
+    await within(drawer).findByText("Kickoff agenda", {
+      selector: ".tl-title",
+    });
 
     expect(within(drawer).getByRole("button", { name: "Reply" })).toBeTruthy();
     await user.click(
@@ -320,7 +322,7 @@ describe("ProjectScreen", () => {
       }),
     );
     await user.click(
-      screen.getByRole("button", { name: "File under another record…" }),
+      screen.getByRole("button", { name: en["email.fileUnder"] }),
     );
     await waitFor(() =>
       expect(screen.getAllByRole("dialog").length).toBeGreaterThan(1),
@@ -346,15 +348,19 @@ describe("ProjectScreen", () => {
     });
     render(<ProjectScreen id="pr-1" />);
     await screen.findByRole("heading", { name: "CRM rollout" });
-    const withheld = screen.getAllByText(en["state.withheld"]);
-    // The contracts, company references and both financial readings stay hidden.
-    expect(withheld).toHaveLength(5);
+    // The contracts and the head's company reference stay hidden, and the Focus
+    // card's won value reads as not shown rather than as none.
+    expect(screen.getAllByText(en["state.withheld"])).toHaveLength(2);
+    const won = screen
+      .getByText(en["project.wonDealValue"])
+      .closest(".stat-card");
+    expect(won?.textContent).toContain(en["record.notShown"]);
     expect(
       screen.queryByText(/No contract is filed under this project/),
     ).toBeNull();
     expect(screen.queryByTestId("project-coverage")).toBeNull();
     expect(screen.queryByTestId("project-coverage-withheld")).toBeNull();
-    expect(screen.getAllByTestId("project-company-withheld")).toHaveLength(2);
+    expect(screen.getAllByTestId("project-company-withheld")).toHaveLength(1);
     expect(screen.queryByText("Brandt Automotive")).toBeNull();
   });
 
@@ -403,9 +409,8 @@ describe("ProjectScreen", () => {
     expect(screen.queryByRole("button", { name: "New deal" })).toBeNull();
   });
 
-  // `writable` is what the server's write gate would answer on a mutation. A
-  // reader who may open a project but not change it is offered none of the
-  // write controls, so no form ends in a 403 after it was filled in.
+  // `writable` is the server write gate's answer. A reader who may open a
+  // project but not change it gets no write control. No form ends in a 403.
   it("withholds the write controls on a project this caller may not change", async () => {
     const user = userEvent.setup();
     projectsBackend({

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { within } from "storybook/test";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
+import { en } from "../../i18n/en";
 import { bookingConnection, bookingProfile } from "../../testing/book.testkit";
 import { jsonResponse } from "../../testing/story-utils";
 import { bookingFrame } from "./book.storykit";
@@ -40,7 +41,7 @@ export const NeedsReconnect: Story = {
   play: async ({ canvasElement }) => {
     // state: the connection read has landed
     await within(canvasElement).findByRole("button", {
-      name: "Open Connections",
+      name: en["scheduling.openConnections"],
     });
   },
 };

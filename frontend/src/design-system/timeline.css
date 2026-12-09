@@ -389,7 +389,7 @@
 .tl-expanders {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--gapActions);
 }
 .timeline .tl-body > :is(.tl-expanders, .tl-expander) {
   align-self: flex-start;

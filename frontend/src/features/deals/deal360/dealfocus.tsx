@@ -26,6 +26,7 @@ import {
 } from "../../../lib/standinglatest";
 import { useViewerZone } from "../../../lib/viewerzone";
 import type { DealMoveFocus } from "../dealstatus";
+import { DealTimeline } from "./dealfigures";
 import {
   closedDealSignals,
   type DealFocusStatus,
@@ -33,7 +34,6 @@ import {
   openDealSignals,
   openDealStatus,
 } from "./dealfocusmap";
-import { DealTimeline } from "./dealfigures";
 import {
   closedVerdict,
   DealMeasures,
@@ -45,8 +45,8 @@ import { openDealVerdict } from "./dealverdict";
 
 /**
  * The deal's Focus card on its Overview. The status is the card's call, or a
- * fact on the record that outranks it; the step is the card's move, or what
- * just came in; the evidence is what the step rests on, else the last
+ * fact on the record that outranks it. The step is the card's move, or what
+ * just came in. The evidence is what the step rests on, else the last
  * exchange, else the newest word on the record. A closed deal heads with its
  * outcome and has no step slot unless the card names one. The deal's time
  * runs across the card's foot.
@@ -57,6 +57,7 @@ export function DealFocusCard({
   inputs,
   more,
   statement,
+  readOnly,
   onOpenEmail,
   onOpenHistory,
 }: Readonly<{
@@ -66,6 +67,9 @@ export function DealFocusCard({
   more?: FocusMore;
   // Why this reader takes no verb on the deal, where the page knows one.
   statement?: string;
+  // The deal takes no changes and the page already says why, so the card
+  // offers no write and restates nothing.
+  readOnly?: boolean;
   onOpenEmail?: (activityId: string) => void;
   onOpenHistory?: () => void;
 }>) {
@@ -81,7 +85,8 @@ export function DealFocusCard({
   const project = useEntityName("project", deal.project_id ?? undefined);
   const inbound = useJustInStep(move.about);
   const exchange = useLastExchange("deal", deal.id, onOpenEmail);
-  const canAddTask = useCanWrite("activity", "create") && !statement;
+  const canAddTask =
+    useCanWrite("activity", "create") && !statement && !readOnly;
   const focus = closed
     ? closedStatus(inputs, words, reasons)
     : openStatus(head, inputs, words);
@@ -131,22 +136,7 @@ export function DealFocusCard({
       add={canAddTask && !closed ? <AddTask dealId={deal.id} /> : undefined}
       more={more}
       evidence={evidence}
-      signals={
-        closed
-          ? closedDealSignals(
-              inputs,
-              {
-                name: project.name ?? undefined,
-                withheld: Boolean(deal.masked_fields?.includes("project_id")),
-              },
-              words,
-            )
-          : openDealSignals(
-              inputs,
-              deal.stage_id ? stageTimes?.get(deal.stage_id) : undefined,
-              words,
-            )
-      }
+      signals={dealSignals(inputs, { project, stageTimes }, words)}
       driving={focus.driving}
       measures={<DealMeasures inputs={inputs} />}
       light={deal.status === "lost" ? "danger" : undefined}
@@ -158,6 +148,32 @@ export function DealFocusCard({
 }
 
 type Status = DealFocusStatus & Readonly<{ note?: FocusEvidence }>;
+
+function dealSignals(
+  inputs: DealStandingInputs,
+  reads: Readonly<{
+    project: ReturnType<typeof useEntityName>;
+    stageTimes: ReturnType<typeof useStageTimes>;
+  }>,
+  words: DealFocusWords,
+) {
+  const { deal } = inputs;
+  if (deal.status !== "open") {
+    return closedDealSignals(
+      inputs,
+      {
+        name: reads.project.name ?? undefined,
+        withheld: Boolean(deal.masked_fields?.includes("project_id")),
+      },
+      words,
+    );
+  }
+  return openDealSignals(
+    inputs,
+    deal.stage_id ? reads.stageTimes?.get(deal.stage_id) : undefined,
+    words,
+  );
+}
 
 function openStatus(
   head: DealStandingHead,

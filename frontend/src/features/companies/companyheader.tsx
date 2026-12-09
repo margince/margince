@@ -12,6 +12,7 @@ import {
   patchCompanyField,
   searchCompanyTargets,
 } from "../../components/companyform";
+import { CopyRecordLink } from "../../components/copyrecordlink";
 import {
   rosterOwnerName,
   useRosterHint,
@@ -36,12 +37,10 @@ import { unwrap } from "../../lib/problem";
 import { useMe, useViewerId } from "../../lib/session";
 import { useShortcut } from "../../lib/shortcuts";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
-import { CopyRecordLink } from "../records/copyrecordlink";
 import { ShareAction } from "../records/share";
 import type { Company360View } from "./companies";
 import { companyArchiveConfirm } from "./companyarchiveconfirm";
 import { CompanyRejectAction } from "./companyreject";
-import { displayDomain } from "./domaindisplay";
 
 // The header's pieces that write: the owner, the lifecycle's shared PATCH and
 // the record menu. The facts and other verbs live in companyheader*.tsx.
@@ -240,18 +239,31 @@ function useOwnerSave(
   };
 }
 
-// useCompanyVerbRefusal answers why the record's own verbs — edit, merge,
-// archive, share — are refused, or undefined when they are pressable.
-//
-// It is the shared record answer: the record is archived, or this caller may
-// not write it — no grant, a read seat, or a row that is somebody else's. An
-// archived record keeps its verbs, refused (STATE-4a); a verb this reader may
-// not use is left out, and the head's View only chip says why once.
-//
-// An unowned record is refused too: its way in is the claim door, which
-// useCompanyOwnerFlow keeps on its own predicate.
+// useCompanyVerbRefusal answers why the record's own verbs (edit, merge,
+// archive, share) are refused, or undefined when they are pressable. The record
+// is archived, or this caller may not write it: no grant, a read seat, or a
+// row that is somebody else's. An archived record keeps its verbs, refused. A
+// verb this reader may not use is left out, and the head's View only chip says
+// why. An unowned record is refused too: its way in is the claim door.
 export function useCompanyVerbRefusal(company: Company): string | undefined {
   return useKindWriteRefusal("company", company);
+}
+
+// Set up partner program, for an account not yet a partner. The program opens
+// on the Partner tab, which reads the partner register.
+function usePartnerSetUpOffered(company: Company): boolean {
+  const readsPartners = useCan("partner", "read");
+  const settled = useMe().data?.authorization !== undefined;
+  const isPartner = (company.relationship_types ?? []).includes("partner");
+  return !isPartner && (readsPartners || !settled);
+}
+
+// An archived account keeps Archive, refused; a live one shows it only where
+// the server says this reader may archive it.
+function archiveOffered(company: Company, offered: boolean): boolean {
+  return (
+    offered && (Boolean(company.archived_at) || company.archivable === true)
+  );
 }
 
 export function CompanyActionBadges({
@@ -293,11 +305,7 @@ export function CompanyActionBadges({
   const offered = archived || !refusedReason;
   const refusedByState = archived ? menuReasonId : undefined;
   const taskOffered = archived || !activity.refusalKey;
-  // The program opens on the Partner tab, which reads the partner register.
-  const readsPartners = useCan("partner", "read");
-  const partnerUnreadable =
-    useMe().data?.authorization !== undefined && !readsPartners;
-  const isPartner = (company.relationship_types ?? []).includes("partner");
+  const partnerSetUp = usePartnerSetUpOffered(company);
   const taskKeys = useShortcut(
     "record.addTask",
     onAddTask,
@@ -329,9 +337,9 @@ export function CompanyActionBadges({
               {t("log.addTask")}
             </Button>
           )}
-          {/* The Partner tab shows only once there IS a programme, so this is
+          {/* The Partner tab shows only once there is a programme, so this is
               the one way in to the first one. */}
-          {!isPartner && offered && !partnerUnreadable && (
+          {partnerSetUp && offered && (
             <Button
               action="partnerSetup"
               reasonId={refusedByState}
@@ -378,7 +386,7 @@ export function CompanyActionBadges({
           )}
         </MenuGroup>
         <MenuGroup>
-          {/* Beside Archive because it IS an archive that also refuses the
+          {/* Beside Archive because it is an archive that also refuses the
               domain, so mail does not mint the record again next week. */}
           {offered && (
             <CompanyRejectAction
@@ -386,7 +394,7 @@ export function CompanyActionBadges({
               disabledReasonId={refusedByState}
             />
           )}
-          {offered && company.archivable && (
+          {archiveOffered(company, offered) && (
             <ArchiveAction
               requires={{ object: "company", action: "delete" }}
               archivable={company.archivable}
@@ -466,32 +474,5 @@ function CompanyMergeAction({
         id: targetId,
       })}
     />
-  );
-}
-
-// The scheme is noise in a chip: every one of these is https, and "https://"
-// costs eight characters of a row that has little space to fit it in. A URL
-// we cannot parse is shown whole rather than silently dropped.
-export function displayHost(url: string): string {
-  try {
-    return displayDomain(new URL(url).host.replace(/^www\./, ""));
-  } catch {
-    return url;
-  }
-}
-
-// `website_url` is derived server-side from the primary domain row, and a
-// company can carry the domain without it. Falling back to the row keeps the
-// domain on those records rather than silently dropping the one identifying
-// fact the reader had before. Shared by every reader of the company's web
-// presence, so the fallback lives in one place rather than being re-derived
-// per caller.
-export function companyWebsite(company: Company): string | undefined {
-  const primaryDomain = (company.domains ?? []).find(
-    (d) => d.is_primary,
-  )?.domain;
-  return (
-    company.website_url ??
-    (primaryDomain ? `https://${primaryDomain}` : undefined)
   );
 }

@@ -9,7 +9,7 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { LeadCompany } from "./leadcompany";
+import { LeadCompanyOffer } from "./leadcompany";
 import "./leads.css";
 
 // The offer to link the company the server matched, with the rule that matched it.
@@ -51,7 +51,7 @@ function offer(over: Partial<Lead>) {
     });
     return (
       <StoryProviders>
-        <LeadCompany lead={{ ...lead, ...over }} />
+        <LeadCompanyOffer lead={{ ...lead, ...over }} />
       </StoryProviders>
     );
   };
@@ -91,23 +91,4 @@ export const MatchedTheTypedName: Story = {
       matched_by: "name",
     },
   }),
-};
-
-export const NoRecordYet: Story = {
-  render: () => {
-    installFetchStub({
-      "GET /me": () =>
-        jsonResponse(
-          meFixture({
-            roles: ["rep"],
-            allow: { lead: ["read", "update"], company: ["read"] },
-          }),
-        ),
-    });
-    return (
-      <StoryProviders>
-        <LeadCompany lead={{ ...lead, company_match: undefined }} nameShown />
-      </StoryProviders>
-    );
-  },
 };

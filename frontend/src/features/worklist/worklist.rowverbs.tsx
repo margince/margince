@@ -6,8 +6,8 @@
 
 import { Sparkles } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { AppLink } from "../../design-system/applink";
 import { ActionGlyph } from "../../design-system/actionicons";
+import { AppLink } from "../../design-system/applink";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { faceClass } from "../../design-system/button";
 import { ErrorLine } from "../../design-system/errorline";
@@ -30,6 +30,7 @@ import {
   moveOpensComposer,
   subjectHref,
 } from "../../lib/worklistcopy";
+import { type RoutedVerb, routedVerbs } from "./worklist.destinations";
 import {
   DoneVerb,
   HandBackLines,
@@ -175,10 +176,10 @@ export function RowActs({
           </MenuGroup>
           <MenuGroup>
             {folds && <TakeVerb item={item} />}
+            {pins && <PinLine item={item} />}
             {handsOff && (
               <HandOffLine item={item} onHandOff={() => setHandingOff(true)} />
             )}
-            {pins && <PinLine item={item} />}
           </MenuGroup>
           <MenuGroup>
             <HandBackLines write={write} />
@@ -285,32 +286,6 @@ function BatchVerb({ onReview }: Readonly<{ onReview: () => void }>) {
   return <Button onClick={onReview}>{t("worklist.verb.review_batch")}</Button>;
 }
 
-type RoutedVerb = {
-  action: WorklistItem["actions"][number];
-  destination: string;
-};
-
-// What this row offers to reach, as the item itself declares it. Each verb is a
-// link to the surface that owns it, since this queue adds no authority of its
-// own. A verb whose destination this page cannot name draws nothing.
-//
-// One control per destination, keyed on the address: `open`, `complete` and
-// `snooze` all reach the row's record, and the first the server ranked stays.
-function routedVerbs(
-  item: WorklistItem,
-  href: string | undefined,
-): RoutedVerb[] {
-  const drawn = new Set<string>();
-  return item.actions.flatMap<RoutedVerb>((action) => {
-    const destination = verbDestination(item, action, href);
-    if (!destination || drawn.has(destination)) {
-      return [];
-    }
-    drawn.add(destination);
-    return [{ action, destination }];
-  });
-}
-
 // The step the product already worked out, offered where the reader stands.
 //
 // Indigo only where the press makes the model write. That is the composer,
@@ -394,22 +369,6 @@ function PreparedMove({
   );
 }
 
-// Where one verb goes, or nowhere.
-//
-// ONE entry point, so every verb passes the dedupe above and `decide` is not an
-// exception to it: that verb's route depends on the SOURCE rather than only on
-// the verb, and a route answered beside the dedupe rather than through it puts a
-// second link on an address the row already offers.
-function verbDestination(
-  item: WorklistItem,
-  action: WorklistItem["actions"][number],
-  href: string | undefined,
-): string | undefined {
-  return action === "decide"
-    ? decideDestination(item, href)
-    : VERB_DESTINATION[action]?.(href);
-}
-
 // A verb that NAVIGATES, wearing the same face as the verbs that act.
 //
 // It stays an anchor, because that is what it is: middle-click, copy-link and
@@ -434,43 +393,6 @@ function preparedVerb(quiet: boolean): string {
 // verb and outlined down the queue.
 function reviewVerb(quiet: boolean): string {
   return `btn ${faceClass(atRegionVolume("primary", quiet))}`;
-}
-
-// Where each verb lives. A total map over the ones this page can route, so a
-// verb the contract adds either gets a destination here or is not drawn —
-// never a button that does nothing.
-const VERB_DESTINATION: Partial<
-  Record<
-    WorklistItem["actions"][number],
-    (href: string | undefined) => string | undefined
-  >
-> = {
-  // `decide` and `merge` are deliberately absent: the surface that answers
-  // them IS this page, so a link would send the reader where they already are.
-  // They come back when the decision card is drawn inline, which is its own
-  // piece of work.
-  //
-  // `acknowledge` is absent too — see NoticeAcknowledge, which draws it
-  // inline instead of through this table.
-  //
-  // Everything routable is the record the row is about.
-  open: (href) => href,
-  complete: (href) => href,
-  snooze: (href) => href,
-};
-
-// The one verb whose routing depends on the SOURCE rather than only the verb.
-//
-// `decide` is answered inline for an approval — the card is right there, so a
-// link would send the reader where they already are. An introduction ask has no
-// inline card: its four answers are the colleague's own, given on the contact's
-// Network tab. Without this the ask row names somebody waiting and offers
-// nothing at all, which is the worst of both.
-function decideDestination(
-  item: WorklistItem,
-  href: string | undefined,
-): string | undefined {
-  return item.source === "introduction_request" ? href : undefined;
 }
 
 // What each routable verb is called. Spelled as a map of functions rather than

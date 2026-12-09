@@ -9,25 +9,19 @@ import {
   type TimelineGap,
   type TimelineStretch,
 } from "../../../design-system/standingtimeline";
-import { StatCard } from "../../../design-system/statcard";
-import { StatStrip } from "../../../design-system/statstrip";
 import { ACTIVITY_KIND_LABEL } from "../../../design-system/timelineentry";
 import {
   activityDay,
   activityHasHappened,
   activityIsAhead,
+  activityPlacedAt,
 } from "../../../format/activitywhen";
 import { taskDueOnDay } from "../../../format/calendarday";
 import {
-  calendarDaysBetween,
   formatDayMonth,
   formatDueCompact,
-  formatMoneyCompact,
   formatNumber,
-  formatPercent,
-  identifierNumber,
 } from "../../../format/format";
-import { offerStatusLabel } from "../../../format/offerstatus";
 import {
   type Locale,
   type PluralTranslator,
@@ -39,19 +33,15 @@ import {
 import { taskDueClocks, useCompanyZone } from "../../../lib/companyzone";
 import { labelFor } from "../../../lib/labelfor";
 import { recordsAnotherMeeting } from "../../../lib/meetingrecord";
-import { useViewerId } from "../../../lib/session";
 import { activityMarks, readerOpens } from "../../../lib/standingmarks";
 import { useViewerZone } from "../../../lib/viewerzone";
-import { probabilityWords } from "../dealprobability";
-import { useDealStageHistory, useStageTimes } from "./dealstagehistory";
-import type { DealStandingInputs } from "./dealstanding";
-import { nextStepOf, stageEntries, standingOffer } from "./dealstanding";
 import { closeEvent } from "./dealcloseevent";
+import { useDealStageHistory } from "./dealstagehistory";
+import type { DealStandingInputs } from "./dealstanding";
+import { stageEntries } from "./dealstanding";
 import { daysWaiting, waitingSince } from "./dealwaiting";
 
 type Activity = components["schemas"]["Activity"];
-type Deal = components["schemas"]["Deal"];
-type Offer = components["schemas"]["Offer"];
 
 type Words = Readonly<{
   t: Translator;
@@ -75,183 +65,6 @@ function useWords(): Words {
 // The calls and meetings that already happened, newest kept: the axis has room
 // for a handful of labels, and the history tab holds every one.
 const DONE_EVENTS = 5;
-export function DealFigures({
-  inputs,
-}: Readonly<{ inputs: DealStandingInputs }>) {
-  const words = useWords();
-  return (
-    <StatStrip density="plate">
-      <ValueFigure inputs={inputs} words={words} />
-      <ProbabilityFigure inputs={inputs} words={words} />
-      {inputs.deal.status === "open" ? (
-        <DaysInStageFigure inputs={inputs} words={words} />
-      ) : (
-        <DaysToCloseFigure inputs={inputs} words={words} />
-      )}
-      <NextStepFigure inputs={inputs} words={words} />
-    </StatStrip>
-  );
-}
-
-type FigureProps = Readonly<{ inputs: DealStandingInputs; words: Words }>;
-
-function ValueFigure({ inputs, words }: FigureProps) {
-  const { deal, offers } = inputs;
-  const { t, locale } = words;
-  const offer = standingOffer(offers);
-  let value = t("field.unset");
-  if (deal.masked_fields?.includes("amount_minor")) {
-    value = t("record.notShown");
-  } else if (deal.amount_minor != null && deal.currency) {
-    value = formatMoneyCompact(deal.amount_minor, deal.currency, locale);
-  }
-  return (
-    <StatCard
-      label={t("deals.amount")}
-      value={value}
-      detail={offer ? offerLine(offer, t) : modelWrittenAmount(deal, t)}
-    />
-  );
-}
-
-// An amount Margince read from the customer's mail says so until a rep edits
-// it. A currency the mail did not name is a guess, and says that instead.
-function modelWrittenAmount(
-  deal: Pick<Deal, "ai_written_fields" | "amount_minor">,
-  t: Words["t"],
-): string | undefined {
-  if (deal.amount_minor == null) {
-    return undefined;
-  }
-  if (deal.ai_written_fields?.includes("currency")) {
-    return t("deal.standing.figure.currencyGuessed");
-  }
-  if (deal.ai_written_fields?.includes("amount_minor")) {
-    return t("deal.standing.figure.amountByModel");
-  }
-  return undefined;
-}
-
-// An offer still in progress says so, so it does not read as the source of the value.
-function offerLine(offer: Offer, t: Translator): string {
-  const named = {
-    number: offer.offer_number,
-    revision: identifierNumber(offer.revision),
-  };
-  return offer.status === "accepted"
-    ? t("deal.standing.figure.offer", named)
-    : t("deal.standing.figure.offerInProgress", {
-        ...named,
-        status: offerStatusLabel(offer.status, t),
-      });
-}
-
-// The deal's own probability where somebody set one, else its stage's. A closed
-// deal's outcome is settled, so it is certain either way.
-function ProbabilityFigure({ inputs, words }: FigureProps) {
-  const { t, locale } = words;
-  const viewerId = useViewerId();
-  const { status } = inputs.deal;
-  const label = t("deal.standing.figure.probability");
-  if (status !== "open") {
-    return (
-      <StatCard
-        label={label}
-        value={formatPercent(status === "won" ? 1 : 0, locale)}
-        detail={t("deal.standing.figure.final")}
-      />
-    );
-  }
-  const probability = probabilityWords(inputs.deal, t, locale, viewerId);
-  if (!probability) {
-    return <StatCard label={label} value={t("field.unset")} />;
-  }
-  const detail = [probability.source, probability.stage].filter(Boolean);
-  return (
-    <StatCard
-      label={label}
-      value={probability.value}
-      detail={detail.join(" · ") || undefined}
-    />
-  );
-}
-
-// Whole days since the deal arrived in its current stage, from the stage
-// history. A reader the history is refused to has no entry, which reads as not
-// shown rather than as zero.
-function DaysInStageFigure({ inputs, words }: FigureProps) {
-  const { t, plural, locale } = words;
-  const times = useStageTimes(inputs);
-  const label = t("deal.standing.figure.daysInStage");
-  const days = inputs.deal.stage_id
-    ? times?.get(inputs.deal.stage_id)?.days
-    : undefined;
-  if (days === undefined) {
-    return <StatCard label={label} value={t("record.notShown")} />;
-  }
-  const stage = inputs.stages.find((each) => each.id === inputs.deal.stage_id);
-  return (
-    <StatCard
-      label={label}
-      value={plural("standing.days", days, {
-        count: formatNumber(days, locale),
-      })}
-      detail={stage?.name}
-    />
-  );
-}
-
-// How long the deal took, from the day it was opened to the day it closed. An
-// imported close with no day has no span to count. Nor does a corrected close
-// day that falls before the deal was opened.
-function DaysToCloseFigure({ inputs, words }: FigureProps) {
-  const { t, plural, locale, zone } = words;
-  const { created_at: opened, closed_at: closed } = inputs.deal;
-  const label = t("deal.standing.figure.daysToClose");
-  if (!closed) {
-    return <StatCard label={label} value={t("field.unset")} />;
-  }
-  const days = calendarDaysBetween(new Date(opened), new Date(closed), zone);
-  if (days < 0) {
-    return <StatCard label={label} value={t("field.unset")} />;
-  }
-  return (
-    <StatCard
-      label={label}
-      value={plural("standing.days", days, {
-        count: formatNumber(days, locale),
-      })}
-      detail={t("deal.standing.figure.openedOn", {
-        date: formatDayMonth(opened, locale, zone),
-      })}
-    />
-  );
-}
-
-function NextStepFigure({ inputs, words }: FigureProps) {
-  const { t, locale, zone } = words;
-  const step = nextStepOf(inputs.activities, inputs.asOf, zone);
-  const label = t("deal.standing.figure.next");
-  if (!step) {
-    return <StatCard label={label} value={t("standing.noneYet")} />;
-  }
-  const late = Date.parse(step.at) < Date.parse(inputs.asOf);
-  let tone: "success" | "danger" | undefined;
-  if (step.kind === "meeting") {
-    tone = "success";
-  } else if (late) {
-    tone = "danger";
-  }
-  return (
-    <StatCard
-      label={label}
-      value={activityDay(step.at, step.precision, locale, zone, formatDayMonth)}
-      detail={step.subject ?? t(labelFor(ACTIVITY_KIND_LABEL, step.kind))}
-      tone={tone}
-    />
-  );
-}
-
 /** The deal's dated line: its own pane at the head of History, or `bare`
  *  across the foot of the Focus card. */
 export function DealTimeline({
@@ -300,7 +113,7 @@ export function DealTimeline({
 }
 
 // The stages the deal stood in, from the day it entered each. A stage it
-// entered twice is drawn from its latest entry; one no longer configured has
+// entered twice is drawn from its latest entry. One no longer configured has
 // no name to show and is left to the run before it.
 function stageStretches(
   { stages }: DealStandingInputs,
@@ -354,6 +167,11 @@ export function timelineEvents(
     );
   const titleOf = (row: Activity) =>
     row.subject || t(labelFor(ACTIVITY_KIND_LABEL, row.kind));
+  const placedAt = (row: Activity) =>
+    activityPlacedAt(
+      { at: row.occurred_at, precision: row.occurred_precision },
+      zone,
+    );
   const opened = activities.filter(readerOpens);
   const held = opened
     .filter((row) => isConversation(row) && activityHasHappened(row, now, zone))
@@ -362,7 +180,8 @@ export function timelineEvents(
     .map(
       (row): TimelineEvent => ({
         key: row.id,
-        at: row.occurred_at,
+        at: placedAt(row),
+        precision: "instant",
         title: titleOf(row),
         sub: `${dayOf(row)} · ${t(labelFor(ACTIVITY_KIND_LABEL, row.kind))}`,
         kind: "done",
@@ -380,7 +199,8 @@ export function timelineEvents(
     .map(
       (row): TimelineEvent => ({
         key: row.id,
-        at: row.occurred_at,
+        at: placedAt(row),
+        precision: "instant",
         title: titleOf(row),
         sub: `${dayOf(row)} · ${t("deal.standing.timeline.booked")}`,
         kind: "ahead",
@@ -405,6 +225,7 @@ export function timelineEvents(
       {
         key: row.id,
         at: row.due_at,
+        precision: "instant",
         title: titleOf(row),
         sub: formatDueCompact(
           row.due_at,
@@ -420,7 +241,7 @@ export function timelineEvents(
   });
   return [
     ...held,
-    ...lastWord(lastInbound, dayOf, t),
+    ...lastWord(lastInbound, dayOf, placedAt, t),
     ...ahead,
     ...tasks,
     ...closeEvent(deal, stages, day, { t, locale }),
@@ -443,6 +264,7 @@ function isConversation(row: Activity): boolean {
 function lastWord(
   row: Activity | undefined,
   dayOf: (row: Activity) => string,
+  placedAt: (row: Activity) => string,
   t: Translator,
 ): TimelineEvent[] {
   if (!row) {
@@ -451,7 +273,8 @@ function lastWord(
   return [
     {
       key: `last-${row.id}`,
-      at: row.occurred_at,
+      at: placedAt(row),
+      precision: "instant",
       title: t("deal.standing.timeline.theyWrote"),
       sub: `${dayOf(row)} · ${t("deal.standing.timeline.lastContact")}`,
       kind: "last",

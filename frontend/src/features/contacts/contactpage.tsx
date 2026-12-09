@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useId, useState } from "react";
 import type { components } from "../../api/schema";
-import { contactOnSight, useActivityGate } from "../../components/activitygate";
+import {
+  type ActivityGate,
+  contactOnSight,
+  useActivityGate,
+} from "../../components/activitygate";
 import { useEmployerSummary } from "../../components/contactemployersummary";
 import { MergedIntoSentence } from "../../components/historymergedref";
 import {
@@ -77,6 +81,15 @@ type Contact = components["schemas"]["Contact"];
 type Employment = components["schemas"]["Contact360Employment"];
 
 export type ContactMomentAction = components["schemas"]["ContactMomentAction"];
+
+// A message in the rail opens its reply only for a reader who may log one.
+function replyVerb(
+  activity: ActivityGate,
+  openComposer: (intent: string, drafts: boolean, activityId: string) => void,
+): ((activityId: string) => void) | undefined {
+  if (activity.refusalKey) return undefined;
+  return (activityId) => openComposer("", false, activityId);
+}
 
 // An archived contact that was merged says where it went, after its reason.
 function mergedInto(row: Contact | undefined): ReactNode {
@@ -222,13 +235,10 @@ export function ContactPageV2({
         guard: guard.data,
         loading: guard.isPending,
         failed: guard.isError,
+        onRetry: () => void guard.refetch(),
       }}
       writeRefusalId={writeRefusalId}
-      onMessage={
-        activity.refusalKey
-          ? undefined
-          : (activityId) => openComposer("", false, activityId)
-      }
+      onMessage={replyVerb(activity, openComposer)}
     />
   );
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { de } from "../src/i18n/de";
 import { MOCK_MINTED_KEY } from "./projectmock";
 import { mockApi } from "./seed";
 
@@ -81,11 +82,8 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
       .getByRole("region", { name: "Phasenverlauf" })
       .getByText(/Lars Brandt hat das Projekt erstellt/),
   ).toBeVisible();
-  // A new project has filed no documents, and its Focus card's Details say so.
-  await page.locator(".focus-card-details summary").click();
-  await expect(
-    page.locator(".focus-card").getByText("Keine angehängt"),
-  ).toBeVisible();
+  // A new project has signed no contracts, and its Contracts card says so.
+  await expect(page.getByText(de["project.contracts.empty"])).toBeVisible();
 
   // 2. Attach through the company/project group in the deal's Details drawer,
   // which the head's overflow menu opens.
@@ -230,7 +228,7 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
     .getByRole("button", { name: "Weitere Aktionen" });
   await onDealHistory(() => expect(noteVerbs).toBeVisible({ timeout: 2000 }));
   await noteVerbs.click();
-  await page.getByRole("button", { name: "Neu verknüpfen" }).click();
+  await page.getByRole("button", { name: de["email.fileUnder"] }).click();
   await dialog
     .getByRole("searchbox", {
       name: "Kontakte, Unternehmen, Deals, Leads oder Projekte suchen",
@@ -253,9 +251,10 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   await page.getByRole("button", { name: "Weitere Aktionen" }).click();
   await page.getByRole("button", { name: "Vollständiger Verlauf" }).click();
   await expect(
-    page.locator(".standing-timeline-title", {
-      hasText: "Kickoff mit Brandt IT",
-    }),
+    page
+      .getByRole("dialog", { name: "Vollständiger Verlauf" })
+      .locator("li", { hasText: "Kickoff mit Brandt IT" })
+      .first(),
   ).toBeVisible();
   await page.keyboard.press("Escape");
 

@@ -30,7 +30,7 @@
 @container (min-width: 901px) {
   .record-split-details {
     --detailsRoom: calc(
-      var(--scrollerH) -
+      var(--scrollerH, 100dvh) -
       var(--scrollPadTop) -
       var(--space-5)
     );
@@ -158,6 +158,12 @@
 .record-split-lines > * {
   display: inline;
 }
+/* A link alone on the line is no run of prose, so it owes a 24px target. The
+   padding grows its box down, clear of the name's press above, and leaves the
+   line box as it was. */
+.record-split-lines :any-link {
+  padding-block: 0 var(--space-2);
+}
 .record-split-lines > :not(:empty) ~ :not(:empty)::before {
   content: "·" / "";
   margin-inline: var(--space-1);
@@ -275,6 +281,21 @@
 .record-split-verbs > p {
   flex-basis: 100%;
   order: 2;
+}
+/* A refusal's tip spans the verb row under it, so a verb at the row's end
+   cannot carry it past the page and let the record pan sideways. */
+.record-split-verbs {
+  position: relative;
+}
+.record-split-verbs .btn-with-reason:not(.modal .btn-with-reason) {
+  position: static;
+}
+.record-split-verbs
+  .btn-with-reason:not(.modal .btn-with-reason)
+  > .btn-reason {
+  inset-inline: 0;
+  inline-size: auto;
+  max-inline-size: none;
 }
 /* A full-width column (a row under 900px) is too wide for a centred stack, so
    the profile lies as a row: the mark, the lines beside it, the verbs at the end. */

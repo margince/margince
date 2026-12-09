@@ -169,8 +169,15 @@ describe("company view — withheld sections", () => {
     stub(
       view({
         health: {},
+        // Deals the reader may read, so nothing on the card is withheld.
         state_strip: {
           account: { status: "prospect", relationship_types: [] },
+          commercial: {
+            open_count: 0,
+            stalled_count: 0,
+            priced_count: 0,
+            converted_count: 0,
+          },
         },
       }),
     );
@@ -350,11 +357,11 @@ describe("company view — a section still loading is not one that failed", () =
     renderCompany();
 
     await screen.findByText("Brandt Automotive GmbH");
-    // The feed holds a skeleton while the read is out, and says nothing
-    // about a failure it has not had.
+    // The feed holds the Focus card's skeleton, busy, while the read is out,
+    // and says nothing about a failure it has not had.
     const feed = await waitFor(() => {
       const found = document.querySelector(".record-split-feed");
-      if (!found?.querySelector(".skeleton")) {
+      if (!found?.querySelector('[role="status"][aria-busy="true"]')) {
         throw new Error("the feed draws no skeleton yet");
       }
       return found;

@@ -7,6 +7,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../i18n/en";
 import { Button } from "./atoms";
 import { type MenuGlyphs, MenuRows } from "./button";
 import { Modal } from "./modal";
@@ -23,11 +24,13 @@ const glyphOf = (name: string) =>
 async function opened(glyphs: MenuGlyphs | undefined, rows: ReactNode) {
   const user = userEvent.setup();
   render(
-    <OverflowMenu label="More actions" glyphs={glyphs}>
+    <OverflowMenu label={en["record.moreActions"]} glyphs={glyphs}>
       {rows}
     </OverflowMenu>,
   );
-  await user.click(screen.getByRole("button", { name: "More actions" }));
+  await user.click(
+    screen.getByRole("button", { name: en["record.moreActions"] }),
+  );
   return user;
 }
 

@@ -19,6 +19,7 @@
 import ts from "typescript";
 import { mayHoldLiteral } from "../../scripts/lib/literal-text";
 import { parseSource } from "../../scripts/lib/source-tree";
+import { stable } from "../../src/format/collate";
 import type { CensusFile, CensusRule } from "../tree";
 
 // The menu this gate is about, named once. overflowmenu-icons.test.ts checks
@@ -400,7 +401,9 @@ export function unstatedAgainst(
   found: ReadonlyMap<string, number>,
   accepted: ReadonlyMap<string, number>,
 ): string[] {
-  const files = [...new Set([...found.keys(), ...accepted.keys()])].sort();
+  const files = [...new Set([...found.keys(), ...accepted.keys()])].sort(
+    stable,
+  );
   return files.flatMap((rel) => {
     const now = found.get(rel) ?? 0;
     const allowed = accepted.get(rel) ?? 0;

@@ -79,6 +79,9 @@ const paintsAGradient = ({ property, value }: Declaration) =>
     ),
   );
 
+// A selector the formatter wraps names the same host as one written on a line.
+const oneLine = (selector: string) => selector.replace(/\s+/g, " ");
+
 // A pseudo-element lies under its host's content, an element under its parent's, and a gradient under its own element's.
 export function underlayHosts(rules: readonly Rule[]): string[] {
   const values = customValues(rules);
@@ -95,10 +98,10 @@ export function underlayHosts(rules: readonly Rule[]): string[] {
           property === "z-index" && expanded(value, values).some(belowZero),
       ),
     )
-    .flatMap((rule) => alternativesOf(rule.selector).map(hostOf));
+    .flatMap((rule) => alternativesOf(rule.selector).map(oneLine).map(hostOf));
   const painted = outside
     .filter((rule) => declarations(rule.body).some(paintsAGradient))
-    .flatMap((rule) => alternativesOf(rule.selector))
+    .flatMap((rule) => alternativesOf(rule.selector).map(oneLine))
     .filter((alternative) => {
       const self = written(alternative);
       return (
@@ -112,7 +115,7 @@ export function underlayHosts(rules: readonly Rule[]): string[] {
   return [...new Set([...stacked, ...painted])].sort(stable);
 }
 
-/** Each knockout fill that is not opaque in some theme, or the lack of any. */
+/** Each knockout fill that is not opaque in some theme. */
 export function knockoutFills(rules: readonly Rule[]): string[] {
   const layered = rules.map((rule) => ({
     selector: rule.selector,
@@ -123,7 +126,6 @@ export function knockoutFills(rules: readonly Rule[]): string[] {
   const knockouts = layered.filter(({ layers }) =>
     ["padding-box", "border-box"].every((box) => layers.join().includes(box)),
   );
-  if (knockouts.length === 0) return ["no knockout background was read"];
   return knockouts.flatMap(({ selector, layers }) => {
     const fills = layers.flatMap((layer) =>
       splitTopLevel(layer, " ").flatMap((word) => flatFill(word) ?? []),

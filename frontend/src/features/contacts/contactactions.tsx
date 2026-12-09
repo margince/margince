@@ -7,6 +7,7 @@ import {
   useActivityGate,
 } from "../../components/activitygate";
 import { AddToShortlistAction } from "../../components/addtoshortlist";
+import { CopyRecordLink } from "../../components/copyrecordlink";
 import { ExtensionEntries } from "../../components/extensionentries";
 import { Button } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
@@ -20,7 +21,6 @@ import {
 } from "../../lib/contacttransports";
 import { navigate } from "../../lib/router";
 import { useShortcut } from "../../lib/shortcuts";
-import { CopyRecordLink } from "../records/copyrecordlink";
 import { EmailVerb } from "../records/recordemail";
 import { ShareAction } from "../records/share";
 import { openContactTab } from "../worklist/worklist.return";
@@ -43,6 +43,22 @@ function writeRefusal(
     return t("contact.action.noTransport");
   }
   return undefined;
+}
+
+// The archive's sentence outranks a refusal to write. A refusal the page
+// states elsewhere is pointed at; otherwise the verb states it under itself.
+function emailReasons(
+  state: Readonly<{
+    archived?: string;
+    refusal?: string;
+    writeRefusalId?: string;
+  }>,
+) {
+  const { archived, refusal, writeRefusalId } = state;
+  if (archived) return { reasonId: archived };
+  if (!refusal) return {};
+  if (writeRefusalId) return { reasonId: writeRefusalId, reasonTip: refusal };
+  return { reason: refusal, reasonTip: refusal };
 }
 
 /** Why the Email verb may not be pressed, for the page's footnote. */
@@ -112,9 +128,7 @@ export function ContactActions({
           label={write.label}
           action={write.action}
           disabled={logPending}
-          reason={archived || writeRefusalId ? undefined : refusal}
-          reasonId={archived ?? (refusal ? writeRefusalId : undefined)}
-          reasonTip={archived ? undefined : refusal}
+          {...emailReasons({ archived, refusal, writeRefusalId })}
           onClick={onWrite}
           word={write.word}
           keyShortcuts={writeKeys}

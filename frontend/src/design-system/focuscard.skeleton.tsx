@@ -3,6 +3,7 @@
 
 import { type RefObject, useLayoutEffect, useRef } from "react";
 import { useT } from "../i18n";
+import { PendingBody } from "./atoms";
 import { motionAllowed, useBonesShown, useRecordKey } from "./focuscard.motion";
 import { Panel } from "./panel";
 import { StatStrip } from "./statstrip";
@@ -124,7 +125,6 @@ export function TimelineStageBones() {
   );
 }
 
-
 // The four signal tiles, keyed for React.
 const SIGNAL_BONES = ["first", "second", "third", "fourth"];
 
@@ -200,12 +200,11 @@ function FocusCardBones() {
   );
 }
 
-
 /**
  * The Focus card while its record is read: the card's own pane and blocks,
  * a bone in every line, under one slow sheen. It has no light, since the state
- * is not known yet, and its bones wait a moment before they show, so a fast
- * read never flashes them.
+ * is not known yet. Its bones wait a moment before they show, so a fast read
+ * never flashes them.
  */
 export function FocusCardSkeleton() {
   const t = useT();
@@ -218,10 +217,8 @@ export function FocusCardSkeleton() {
       ref={root}
       className="focus-card focus-card-skeleton"
       data-light="neutral"
-      role="status"
-      aria-busy="true"
     >
-      <span className="sr-only">{t("common.loading")}</span>
+      <PendingBody label={t("common.loading")} lines={0} />
       <Panel className="focus-card-pane">
         <FocusCardBones />
       </Panel>

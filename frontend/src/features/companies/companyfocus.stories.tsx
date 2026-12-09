@@ -112,13 +112,14 @@ export const OverdueInvoice: Story = {
     },
   }),
   play: async ({ canvasElement }) => {
+    // state: the overdue invoice arrives from the stubbed finance read
     const canvas = within(canvasElement);
     await canvas.findByRole("button", { name: en["co.focus.openFinance"] });
   },
 };
 
 // A reader whose row scope stops short of the account's money reads "Not
-// shown", never a failed load, and reads why in place of every verb.
+// shown", never a failed load. The reason stands in place of every verb.
 export const FinanceWithheldReadOnly: Story = {
   render: render(
     customer,
@@ -129,6 +130,7 @@ export const FinanceWithheldReadOnly: Story = {
     "You cannot edit this company. Ask its owner to hand it over.",
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal arrives from the stubbed finance read
     const canvas = within(canvasElement);
     await canvas.findByText(en["record.notShown"]);
     await expect(canvas.queryByText(en["co.strip.fin.error"])).toBeNull();
@@ -152,6 +154,7 @@ export const NewAccount: Story = {
     },
   }),
   play: async ({ canvasElement }) => {
+    // state: the status heading waits on the stubbed reads behind the card
     const status = await within(canvasElement).findByRole("heading", {
       level: 2,
     });

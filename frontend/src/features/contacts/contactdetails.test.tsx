@@ -243,7 +243,7 @@ it("adds the first phone from Details without changing email", async () => {
   );
 });
 
-describe("the address in the About group", () => {
+describe("the addresses in Reach", () => {
   function About({ page }: Readonly<{ page: typeof view }>) {
     return <RecordDetails sections={useContactAboutSections(page).sections} />;
   }
@@ -293,14 +293,14 @@ describe("the address in the About group", () => {
     expect(lines[1]).toHaveAccessibleName("dana@brandt.example");
   });
 
-  it("is empty when the server names none", async () => {
-    const user = userEvent.setup();
+  it("keeps the stored order when the server names none", async () => {
     show(null);
-    await user.click(
-      await screen.findByRole("button", { name: /^Show \d+ empty field/ }),
-    );
-    expect(screen.getByText(en["create.email"])).toBeInTheDocument();
-    expect(screen.queryByText(/@brandt\.example/)).toBeNull();
+    await screen.findByRole("heading", { name: en["record.reach.label"] });
+    const lines = screen.getAllByRole("link", { name: /@brandt\.example$/ });
+    expect(lines.map((line) => line.textContent)).toEqual([
+      "dana@brandt.example",
+      "dana.private@brandt.example",
+    ]);
   });
 });
 
@@ -339,9 +339,6 @@ describe("a postal address whose country does not fit", () => {
       address: {},
       address_country_mismatch: { resolved_country: "DE" },
     });
-    await userEvent.click(
-      await screen.findByRole("button", { name: /^Show \d+ empty field/ }),
-    );
     expect(
       await screen.findByText("Postal code and city are in Germany"),
     ).toBeInTheDocument();
@@ -430,11 +427,7 @@ describe("the left column's sections", () => {
 
   it("offers one Edit per section, and rests every value as a reading", async () => {
     showColumn({ contact: ["read", "update"] });
-    for (const name of [
-      "Edit Reach",
-      "Edit People",
-      "Edit More details",
-    ]) {
+    for (const name of ["Edit Reach", "Edit People", "Edit More details"]) {
       expect(await screen.findByRole("button", { name })).toHaveTextContent(
         en["record.edit"],
       );
@@ -464,7 +457,7 @@ describe("the left column's sections", () => {
       await screen.findByRole("button", { name: "Edit More details" }),
     );
     const dialog = within(
-      await screen.findByRole("dialog", { name: "More details" }),
+      await screen.findByRole("dialog", { name: en["record.details.more"] }),
     );
     expect(
       dialog.getByRole("button", { name: "Change Employer" }),
@@ -487,7 +480,7 @@ describe("the left column's sections", () => {
       await screen.findByRole("button", { name: "Edit More details" }),
     );
     const dialog = within(
-      await screen.findByRole("dialog", { name: "More details" }),
+      await screen.findByRole("dialog", { name: en["record.details.more"] }),
     );
     const city = dialog.getByRole("textbox", { name: "City" });
     expect(city).toHaveValue("Berlin");
@@ -533,7 +526,7 @@ describe("the name parts in More details", () => {
       await screen.findByRole("button", { name: "Edit More details" }),
     );
     const dialog = within(
-      await screen.findByRole("dialog", { name: "More details" }),
+      await screen.findByRole("dialog", { name: en["record.details.more"] }),
     );
     const input = dialog.getByRole("textbox", { name: en["create.firstName"] });
     await user.clear(input);
@@ -550,7 +543,7 @@ describe("the name parts in More details", () => {
 // The column's More details, which holds one section and so names no group.
 function moreDetails(): Promise<HTMLElement> {
   return waitFor(() => {
-    const more = document.querySelector<HTMLElement>(".recorddetails-more");
+    const more = document.querySelector<HTMLElement>(".recorddetails-fold");
     if (!more) throw new Error("the column drew no More details");
     return more;
   });

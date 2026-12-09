@@ -10,6 +10,7 @@ import { Button } from "../../design-system/atoms";
 import { useTooltip } from "../../design-system/tooltip";
 import type { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { valueFor } from "../../lib/labelfor";
 import type { SnoozeEvent, SnoozeSpan } from "./worklist.dispositions";
 import type { WorklistDisposition } from "./worklist.queries";
 
@@ -79,7 +80,7 @@ const DISPOSITION_ACTIONS = {
 type VerbCopy = Readonly<{
   label: MessageKey;
   hint?: MessageKey;
-  action: ActionKey;
+  action?: ActionKey;
 }>;
 
 export function verbCopy(
@@ -90,7 +91,7 @@ export function verbCopy(
     SOURCE_VERBS[source]?.[disposition] ?? {
       label: `worklist.disposition.verb.${disposition}`,
       hint: VERB_HINTS[disposition],
-      action: DISPOSITION_ACTIONS[disposition],
+      action: valueFor(DISPOSITION_ACTIONS, disposition, undefined),
     }
   );
 }

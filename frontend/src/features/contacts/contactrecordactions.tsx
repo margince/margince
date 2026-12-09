@@ -96,9 +96,9 @@ export function ContactRecordActions({
               }),
               t,
             );
-            // Both ends of the merge: the source is gone and the survivor
-            // may now carry fields the source contributed — a reader landing
-            // on either via survivorRoute must not see pre-merge state.
+            // Both ends of the merge: the source is gone, and the survivor
+            // may now carry fields the source gave it. A reader landing on
+            // either via survivorRoute must not see the state before.
             await invalidateRetiredRecord(queryClient, "contact", contact.id);
             await invalidateRecord(queryClient, "contact", targetId);
             // The source's files and message links move to the survivor.

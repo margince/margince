@@ -12,7 +12,7 @@ import { WaitingDraftNotice } from "./composewaitingdraft";
 type MailDraft = components["schemas"]["MailDraft"];
 
 const meta = {
-  title: "Mail/Draft waiting",
+  title: "Patterns/Compose mail/Draft waiting",
   parameters: { layout: "padded" },
 } satisfies Meta;
 export default meta;

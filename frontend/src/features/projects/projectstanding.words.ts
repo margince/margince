@@ -318,7 +318,7 @@ function momentSub(moment: ProjectMoment, view: Project360, ctx: Ctx): string {
       return ctx.t("project.standing.event.lastUpdate", {
         date: activityDayNearYear(
           moment.occurredAt,
-          moment.precision,
+          moment.occurredPrecision,
           ctx.locale,
           ctx.zone,
           new Date(view.as_of),
@@ -341,6 +341,7 @@ export function projectEvents(view: Project360, ctx: Ctx): TimelineEvent[] {
   return projectMoments(view, ctx).map((moment) => ({
     key: moment.key,
     at: moment.at,
+    precision: moment.precision,
     kind: moment.kind,
     title: momentTitle(moment, ctx),
     sub: momentSub(moment, view, ctx),

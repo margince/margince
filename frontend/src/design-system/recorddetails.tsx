@@ -15,8 +15,7 @@ import "./recorddetails.css";
 
 /**
  * One label/value pair. An `empty` row is not drawn. `block` puts the term
- * over a value that is a card, and `termHidden` keeps the term for a screen
- * reader alone. `icon` leads a Reach row in place of its term, which stays its
+ * over a value that is a card. `icon` leads a Reach row in place of its term, which stays its
  * name and its tip. `meta` is a Reach row's quiet second line under the value:
  * its kind ("Work") and its marks. `note` is the same quiet line on any other
  * row, for what qualifies its value.
@@ -27,7 +26,6 @@ export type DetailRow = Readonly<{
   value: ReactNode;
   empty?: boolean;
   block?: boolean;
-  termHidden?: boolean;
   icon?: ReactNode;
   meta?: ReactNode;
   note?: ReactNode;
@@ -106,11 +104,7 @@ export function RecordDetails({
         <DetailPanel key={section.key} section={section} />
       ))}
       {phone ? (
-        <FoldPanel
-          className="recorddetails-phone"
-          label={t("record.details.title")}
-          sections={rest}
-        />
+        <FoldPanel label={t("record.details.title")} sections={rest} />
       ) : (
         <>
           {people.map((section) => (
@@ -168,7 +162,7 @@ function DetailPanel({ section }: Readonly<{ section: DetailSection }>) {
   return (
     <Panel
       flatHead
-      className={`recorddetails-panel recorddetails-${section.tier ?? "facts"}`}
+      className="recorddetails-panel"
       title={section.label}
       help={section.help}
       titleAction={
@@ -192,7 +186,6 @@ function MoreDetails({
   );
   return (
     <FoldPanel
-      className="recorddetails-more"
       label={t("record.details.more")}
       sections={sections}
       open={open}
@@ -207,13 +200,11 @@ function MoreDetails({
 // A panel whose head is its toggle. A lone section's Edit rides on that head;
 // several sections each keep their own label and Edit inside.
 function FoldPanel({
-  className,
   label,
   sections,
   open,
   onToggle,
 }: Readonly<{
-  className: string;
   label: string;
   sections: readonly DetailSection[];
   open?: boolean;
@@ -223,16 +214,15 @@ function FoldPanel({
     return null;
   }
   const [only] = sections;
-  const lone = sections.length === 1 && only;
+  const lone = sections.length === 1 ? only : undefined;
   return (
-    <Panel className={`recorddetails-panel recorddetails-fold ${className}`}>
+    <Panel className="recorddetails-panel recorddetails-fold">
       <Disclosure
+        className="recorddetails-disclosure"
         summary={label}
         open={open}
         onToggle={onToggle}
-        action={
-          lone && lone.edit && <EditLink label={label} edit={lone.edit} />
-        }
+        action={lone?.edit && <EditLink label={label} edit={lone.edit} />}
       >
         {lone ? (
           <SectionBody section={lone} />

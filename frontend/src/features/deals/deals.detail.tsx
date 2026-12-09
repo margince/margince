@@ -71,7 +71,7 @@ import type { Deal, Offer, Stage } from "./deals";
 import { DealDetailsDrawer } from "./deals.details";
 import { DealOverviewPane } from "./deals.overview";
 import { DealPulsePills } from "./deals.pulsepills";
-import { useDealStatusCard } from "./dealstatus";
+import { useDealStatusCard } from "./dealstatus.queries";
 import { offerWriteRefusal, settleUnsureOfferWrite } from "./offers.actions";
 
 const DEAL_TABS = [

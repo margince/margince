@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
@@ -77,6 +78,6 @@ export const AnswersPerAddress: Story = {
     await expect(lines.filter((line) => line === "|")).toHaveLength(2);
     await expect(lines.indexOf("|")).toBe(2);
     await expect(lines.at(-2)).toBe("|");
-    await expect(lines.at(-1)).toBe("Remove from contacts");
+    await expect(lines.at(-1)).toBe(en["senders.waiting.remove"]);
   },
 };

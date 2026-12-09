@@ -57,7 +57,7 @@ describe("a project's status line", () => {
 });
 
 describe("a project's signals", () => {
-  it("leaves out the end, the tasks and the value a new project has none of", () => {
+  it("reads the end, the tasks and the value a new project has none of as absent", () => {
     const empty = project360({
       rollups: {
         open_deal_value: { amount_minor: 0, currency: "EUR" },
@@ -67,7 +67,15 @@ describe("a project's signals", () => {
         last_activity_at: null,
       },
     });
-    expect(projectFocusSignals(empty, undefined, ctx)).toEqual([]);
+    const signals = projectFocusSignals(empty, undefined, ctx);
+    expect(signals.map((signal) => signal.key)).toEqual([
+      "end",
+      "tasks",
+      "won",
+    ]);
+    for (const signal of signals) {
+      expect(signal).toMatchObject({ absent: true, tone: undefined });
+    }
   });
 
   it("shows the value won", () => {

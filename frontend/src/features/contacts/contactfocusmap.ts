@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // The contact's Focus card, worked out from the contact's 360. Each function
-// maps served fields to the card's words in one place, so a field the server
-// adds for the status or a signal replaces one branch here and nothing in the
+// maps served fields to the card's words in one place. So a field the server
+// adds for the status or a signal changes one branch here and nothing in the
 // card. Every date is the server's `last_inbound_at` or `last_contact_at`, so
 // the contact and company cards count one clock.
 

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -86,7 +87,7 @@ export const Default: Story = {
     // state: the Focus card heads the pane
     await expect(
       await within(canvasElement).findByRole("heading", {
-        name: /No first touch/,
+        name: new RegExp(en["lead.focus.noTouch"]),
       }),
     ).toBeVisible();
   },

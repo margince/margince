@@ -45,8 +45,8 @@ const HEIGHT =
 const THE_HEIGHT = "var(--controlHeight)";
 
 /**
- * The height, and every token tokens.css declares as the height in every place
- * it declares it: one redeclared under a media query is a second height.
+ * The height, and every token tokens.css declares as the height wherever it
+ * declares it. One redeclared under a media query is a second height.
  */
 export function heightsIn(tokensCss: string): Set<string> {
   const values = new Map<string, string[]>();
@@ -129,6 +129,11 @@ export const ACCEPTED = new Map<string, string>([
     ".standing-timeline-mark",
     "a glyph chip on the How it stands line: it marks one logged item among " +
       "others a few pixels apart, so it is a mark on an axis and not a verb in a row",
+  ],
+  [
+    "standing-timeline-marker",
+    "a dated event's dot on the How it stands axis, and a won or lost deal's " +
+      "pole and pennant drawn from it: a mark on an axis, not a verb in a row",
   ],
   // Text, not boxes. The link variant and the affordances that sit inside a
   // running line: a 32px box there sets the height of the line around it.
@@ -267,6 +272,22 @@ export const ACCEPTED = new Map<string, string>([
     "chip-dense",
     "a fact chip at the badge's geometry, sharing a line with badges; as a " +
       "button it opens a panel from that line and keeps the line's height",
+  ],
+  [
+    ".record-split-pills .chip",
+    "a stage chip among the record head's pills stands at the badge's 20px " +
+      "box, so it reads as one more status beside them",
+  ],
+  [
+    ".recordtabs-more .overflow-menu-labelled",
+    "the tab strip's More menu reads as one more tab, so it takes the tab's " +
+      "height rather than a button's",
+  ],
+  [
+    ".record-split-verbs .btn:not(.btn-primary):has(svg)",
+    "the record head's round glyph verbs stand a step above a control " +
+      "(--headVerb), a row of their own under the name; a coarse pointer " +
+      "floors them at 44px",
   ],
   // The filter row's own segments, which fill the row they stand in.
   ["lt-frow-seg", "fills the filter row's height, whatever that row stands at"],

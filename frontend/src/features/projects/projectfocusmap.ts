@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // The project's Focus card, worked out from one Project360. Each function maps
-// served fields to the card's words in one place, so a field the server adds
+// served fields to the card's words in one place. So a field the server adds
 // for delivery replaces one branch here and nothing in the card.
 
 import type { components } from "../../api/schema";
@@ -49,10 +49,9 @@ export type ProjectFocusStatus = Readonly<{
 
 /**
  * The status line of a project. A rating heads it, a colleague's or the
- * health job's; else the schedule the dates and tasks support; else a closed
+ * health job's. Else the schedule the dates and tasks support. Else a closed
  * project's close, or where the project is and for how long. An unrated
- * project never heads with "Not assessed": the card asks for the rating as
- * its step instead.
+ * project never heads with "Not assessed": the card asks for the rating.
  */
 export function projectFocusStatus(
   view: Project360,
@@ -148,8 +147,7 @@ function phaseStatus(view: Project360, ctx: Ctx): FocusStatus {
  * The signals: the planned end against today, the overdue tasks, the last
  * word from the customer and the value won. Where the end, the tasks or the
  * value have nothing to say, the delivery reading on that subject takes the
- * tile ("No dates set", "None open", "No deals yet"), so a new project's card
- * still says what it lacks.
+ * tile. So a new project's card still says what it lacks.
  */
 export function projectFocusSignals(
   view: Project360,

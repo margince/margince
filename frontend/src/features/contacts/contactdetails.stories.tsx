@@ -3,6 +3,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { RecordDetails } from "../../design-system/recorddetails";
 import { isLocale, type Locale, translate } from "../../i18n";
+import { en } from "../../i18n/en";
 import {
   callMessengersRoute,
   installFetchStub,
@@ -492,7 +493,9 @@ export const AddressSection: Story = {
         name: "Edit More details",
       }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "More details" });
+    const dialog = await screen.findByRole("dialog", {
+      name: en["record.details.more"],
+    });
     await waitFor(() => expect(dialog).toBeVisible());
     await expect(
       within(dialog).getByRole("textbox", { name: "City" }),

@@ -104,12 +104,8 @@ it("holds only About's fields and saves the changed description alone, under the
 it("holds only the owner in the People dialog", async () => {
   const user = userEvent.setup();
   mount(["read", "update"]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit People" }),
-  );
-  const dialog = within(
-    await screen.findByRole("dialog", { name: "People" }),
-  );
+  await user.click(await screen.findByRole("button", { name: "Edit People" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "People" }));
   expect(dialog.getByLabelText(/^Owner/)).toBeTruthy();
   expect(dialog.queryByRole("textbox", { name: "Description" })).toBeNull();
   expect(dialog.queryByLabelText(en["project.targetEnd"])).toBeNull();

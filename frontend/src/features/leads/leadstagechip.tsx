@@ -12,8 +12,8 @@ import { ladderDates } from "./leadstandingparts";
 
 /**
  * The lead's status in its header, opening its ladder: the day it entered
- * each rung, the move to another by hand, and Qualify or Disqualify, which
- * open their own dialogs once the panel is put away.
+ * each rung and the move to another by hand. Qualify and Disqualify open
+ * their own dialogs once the panel is put away.
  */
 export function LeadStageChip({
   lead,

@@ -35,6 +35,7 @@ export const Cited: Story = {
     ],
   },
   play: async ({ canvasElement }) => {
+    // state: the mail opens only on a press of its citation
     const canvas = within(canvasElement);
     await userEvent.click(
       canvas.getByRole("button", { name: "Email · 25 Nov" }),

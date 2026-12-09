@@ -85,8 +85,11 @@
 }
 .recorddetails-fold .disclosure-summary {
   padding: var(--padCard);
-  font: var(--fontHeadingSmall);
   color: var(--textPrimary);
+}
+/* On the label: sizing the summary here would overrule every screen that sizes its own. */
+.recorddetails-fold .disclosure-label {
+  font: var(--fontHeadingSmall);
 }
 .recorddetails-fold .disclosure-summary:focus-visible {
   outline-offset: -2px;
@@ -110,7 +113,7 @@
 .recorddetails-fold .disclosure-action {
   padding: var(--padCard) var(--padCard) 0 0;
 }
-.recorddetails-fold .disclosure-body {
+.recorddetails-disclosure > .disclosure-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

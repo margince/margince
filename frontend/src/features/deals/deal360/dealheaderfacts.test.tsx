@@ -510,9 +510,11 @@ describe("a deal an import wrote", () => {
   it("reads as imported, with the import it came from behind the value", async () => {
     imported("crm");
 
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "A colleague, by import" }));
+    await userEvent.setup().click(
+      screen.getByRole("button", {
+        name: en["trust.addedByColleagueImported"],
+      }),
+    );
     expect(
       await screen.findByText("From the import “crm”"),
     ).toBeInTheDocument();
@@ -522,7 +524,9 @@ describe("a deal an import wrote", () => {
   it("a deal no import wrote carries no imported label", () => {
     imported(null);
 
-    expect(screen.getByText("A colleague, typed in")).toBeInTheDocument();
+    expect(
+      screen.getByText(en["trust.addedByColleagueTyped"]),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/import/i)).toBeNull();
   });
 });

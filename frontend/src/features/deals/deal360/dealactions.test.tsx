@@ -58,63 +58,29 @@ function mount(
   );
 }
 
+// A verb the reader cannot use is left out of the head: the View only chip
+// says why once, for the whole record.
+const ACTIVITY_VERBS = ["Email", en["log.title"], en["log.kindCall"]];
+
+async function expectNoActivityVerbs() {
+  await waitFor(() => {
+    for (const name of ACTIVITY_VERBS) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+  });
+}
+
 // Filing an activity onto a deal adds to it, so a deal the reader may only
-// read refuses Log over its own sentence.
-it("refuses Log on a deal the reader may not write", async () => {
+// read offers no Log.
+it("offers no Log on a deal the reader may not write", async () => {
   mount({ activity: ["read", "create"], deal: ["read"] }, { writable: false });
-  const reason = await screen.findByText(en["record.attachRefused"]);
-  const log = screen.getByRole("button", { name: en["log.title"] });
-  expect(log).toHaveProperty("disabled", true);
-  expect(log.getAttribute("aria-describedby")).toBe(reason.id);
+  await expectNoActivityVerbs();
 });
 
 describe("the deal header's Email verb", () => {
-  it("is refused without the activity grant, over the same sentence as Log", async () => {
+  it("is left out with Log and Call without the activity grant", async () => {
     mount({ deal: ["read"] });
-
-    const log = await screen.findByRole("button", { name: en["log.title"] });
-    const email = screen.getByRole("button", { name: "Email" });
-    await expect
-      .poll(() => email.getAttribute("aria-describedby"))
-      .toBeTruthy();
-    expect(email.hasAttribute("disabled")).toBe(true);
-    expect(email.getAttribute("aria-describedby")).toBe(
-      log.getAttribute("aria-describedby"),
-    );
-    expect(
-      document.getElementById(email.getAttribute("aria-describedby") ?? "")
-        ?.textContent,
-    ).toBe(en["record.roleReadsOnly"]);
-  });
-
-  it("names the refusal in its tooltip, described once by the header's sentence", async () => {
-    const user = userEvent.setup();
-    armHoverIntent();
-    mount({ deal: ["read"] });
-    const why = en["record.roleReadsOnly"];
-
-    const email = screen.getByRole("button", { name: "Email" });
-    const sentence = await screen.findByText(why);
-    await expect.poll(() => email.hasAttribute("disabled")).toBe(true);
-    expect(email.getAttribute("aria-describedby")).toBe(sentence.id);
-    expect(screen.getAllByText(why)).toHaveLength(1);
-
-    const host = email.closest(".icon-action");
-    if (!(host instanceof HTMLElement)) {
-      throw new Error("the Email verb lost its tooltip host");
-    }
-    await user.hover(host);
-    expect((await screen.findByRole("tooltip")).textContent).toBe(
-      `Email. ${why}`,
-    );
-    for (const [name, label] of [
-      ["Log activity", en["log.title"]],
-      [en["log.kindCall"], en["log.kindCall"]],
-    ]) {
-      expect(screen.getByRole("button", { name }).getAttribute("title")).toBe(
-        `${label}. ${why}`,
-      );
-    }
+    await expectNoActivityVerbs();
   });
 
   it("is live with the activity grant", async () => {
@@ -143,8 +109,13 @@ describe("the deal header's Meet verb", () => {
       expect(meet()).toHaveAccessibleDescription(en["deal.meetNeedsCompany"]),
     );
     expect(meet()).toBeDisabled();
-    expect(meet()).toHaveAttribute(
-      "title",
+    const host = meet().closest(".icon-action");
+    if (!(host instanceof HTMLElement)) {
+      throw new Error("the Meet verb lost its tooltip host");
+    }
+    armHoverIntent();
+    await userEvent.setup().hover(host);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
       `${en["scheduling.bookContact"]}. ${en["deal.meetNeedsCompany"]}`,
     );
   });
@@ -214,7 +185,7 @@ describe("the deal's record keys", () => {
     const user = userEvent.setup();
     renderHook(() => useShortcutDispatcher());
     mount({ deal: ["read"] });
-    await screen.findByText(en["record.roleReadsOnly"]);
+    await expectNoActivityVerbs();
 
     await user.keyboard("ntm");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -229,7 +200,7 @@ describe("an archived deal's menu", () => {
     await user.click(
       await screen.findByRole("button", { name: en["record.moreActions"] }),
     );
-    await screen.findByRole("button", { name: en["log.addTask"] });
+    await screen.findByRole("button", { name: en["record.copyLink"] });
   }
 
   it("offers neither Archive deal nor Restore deal on an archived deal", async () => {
@@ -248,7 +219,10 @@ describe("an archived deal's menu", () => {
   });
 
   it("offers Archive deal, not Restore deal, on a live deal", async () => {
-    mount({ deal: ["read", "update", "delete"] }, { writable: true });
+    mount(
+      { deal: ["read", "update", "delete"] },
+      { writable: true, archivable: true },
+    );
     await openMore();
 
     expect(
@@ -303,18 +277,18 @@ describe("the deal header's overflow menu", () => {
     await user.click(
       await screen.findByRole("button", { name: en["record.moreActions"] }),
     );
-    await screen.findByRole("button", { name: en["log.addTask"] });
+    await screen.findByRole("button", { name: en["record.copyLink"] });
     return user;
   }
 
-  it("says only the owner or a manager can archive a deal the reader does not own", async () => {
+  it("offers no Archive on a deal the server will not let the reader archive", async () => {
     mount(grants, { archivable: false });
     await openOverflow();
 
-    const archive = await screen.findByTestId("archive-record");
-    await waitFor(() =>
-      expect(archive).toHaveAccessibleDescription(en["record.archiveRefused"]),
-    );
+    expect(
+      await screen.findByRole("button", { name: en["log.addTask"] }),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("archive-record")).toBeNull();
   });
 
   it("points Reopen at the page's sentence on an archived deal", async () => {
@@ -344,7 +318,7 @@ describe("the deal header's overflow menu", () => {
     ).toBeEnabled();
   });
 
-  it("leaves a read-only deal only Add task, shut with the reason, and its link", async () => {
+  it("leaves a read-only deal only its link", async () => {
     mount(grants, { status: "lost", writable: false });
     await openOverflow();
 
@@ -352,13 +326,8 @@ describe("the deal header's overflow menu", () => {
     expect(
       screen.getByRole("button", { name: en["record.copyLink"] }),
     ).toBeEnabled();
-
-    const addTask = screen.getByRole("button", { name: en["log.addTask"] });
-    await waitFor(() =>
-      expect(addTask).toHaveAccessibleDescription(en["record.attachRefused"]),
-    );
-    expect(addTask).toBeDisabled();
     for (const name of [
+      en["log.addTask"],
       en["deal.reopen"],
       en["deal.archive"],
       en["deal.editDetails"],

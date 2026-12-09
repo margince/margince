@@ -28,9 +28,6 @@ export type Fact = Readonly<{
    *  a card rather than a line. Only `flat` and `grid` lists take it; in a
    *  `grid` the row takes the whole line. */
   block?: boolean;
-  /** The value names itself (a card of glyph-led lines), so the term is
-   *  read out but not drawn. */
-  termHidden?: boolean;
 }>;
 
 /**
@@ -76,13 +73,7 @@ export function FactList({
           }
           key={fact.key}
         >
-          <dt
-            className={
-              fact.termHidden ? "factlist-term sr-only" : "factlist-term"
-            }
-          >
-            {fact.term}
-          </dt>
+          <dt className="factlist-term">{fact.term}</dt>
           <dd className="factlist-value">
             {fact.value}
             {fact.note !== undefined && (

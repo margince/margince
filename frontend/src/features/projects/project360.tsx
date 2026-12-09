@@ -10,6 +10,7 @@ import {
   writableTarget,
 } from "../../components/activitygate";
 import { ArchiveAction } from "../../components/archive";
+import { CopyRecordLink } from "../../components/copyrecordlink";
 import { RecordMessenger } from "../../components/messenger/recordmessenger";
 import { useRailRename } from "../../components/railfield";
 import { useFieldsDialog } from "../../components/sectionedit";
@@ -25,7 +26,6 @@ import { archivedContactRow } from "../../lib/contact.queries";
 import { catalogOfRecord } from "../../lib/customfields.logic";
 import { unwrap } from "../../lib/problem";
 import { useShortcut } from "../../lib/shortcuts";
-import { CopyRecordLink } from "../records/copyrecordlink";
 import { ShareAction } from "../records/share";
 import { TaskDetailModal } from "../worklist/taskdetailmodal";
 import { useProjectScreenReads } from "./project360.reads";
@@ -309,7 +309,7 @@ function CommitmentTick({
 
 // The record's rare verbs, behind the overflow. A verb this reader may not use
 // is left out. On an archived project the verbs stay, pointing at the band's
-// sentence, which lives outside the menu because the menu mounts its rows only
+// sentence. That sentence lives outside the menu, which mounts its rows only
 // once opened. An unowned project takes no change: `ClaimRecord` refuses the
 // type and `writeAuthorityPredicate` reads an ownerless row as nobody's.
 function ProjectActions({

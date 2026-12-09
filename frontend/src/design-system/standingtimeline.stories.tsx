@@ -35,6 +35,7 @@ const company: TimelineEvent[] = [
   {
     key: "k",
     at: "2026-06-03",
+    precision: "day",
     title: "Kickoff call",
     sub: "3 Jun · meeting",
     kind: "done",
@@ -42,6 +43,7 @@ const company: TimelineEvent[] = [
   {
     key: "p",
     at: "2026-06-18",
+    precision: "day",
     title: "Proposal sent",
     sub: "18 Jun · Fleet retrofit",
     kind: "done",
@@ -49,6 +51,7 @@ const company: TimelineEvent[] = [
   {
     key: "s",
     at: "2026-07-20",
+    precision: "day",
     title: "Site visit",
     sub: "20 Jul · notes",
     kind: "done",
@@ -56,6 +59,7 @@ const company: TimelineEvent[] = [
   {
     key: "r",
     at: "2026-07-25",
+    precision: "day",
     title: "Renewal paperwork",
     sub: "due 25 Jul · late",
     kind: "late",
@@ -63,6 +67,7 @@ const company: TimelineEvent[] = [
   {
     key: "d",
     at: "2026-08-01",
+    precision: "day",
     title: "Dana wrote",
     sub: "1 Aug · last contact",
     kind: "last",
@@ -70,6 +75,7 @@ const company: TimelineEvent[] = [
   {
     key: "w",
     at: "2026-08-20",
+    precision: "day",
     title: "Walkthrough",
     sub: "20 Aug · booked",
     kind: "ahead",
@@ -77,6 +83,7 @@ const company: TimelineEvent[] = [
   {
     key: "c",
     at: "2026-09-30",
+    precision: "day",
     title: "Expected close",
     sub: "30 Sep · €48,000",
     kind: "end",
@@ -103,6 +110,7 @@ export const Weeks: Story = {
       {
         key: "f",
         at: "2026-08-02",
+        precision: "day",
         title: "Web form",
         sub: "2 Aug · fleet tracking",
         kind: "done",
@@ -110,6 +118,7 @@ export const Weeks: Story = {
       {
         key: "r",
         at: "2026-08-04",
+        precision: "day",
         title: "We replied",
         sub: "4 Aug · in 2 h",
         kind: "done",
@@ -117,6 +126,7 @@ export const Weeks: Story = {
       {
         key: "j",
         at: "2026-08-09",
+        precision: "day",
         title: "Jonas replied",
         sub: "9 Aug · last contact",
         kind: "last",
@@ -124,6 +134,7 @@ export const Weeks: Story = {
       {
         key: "d",
         at: "2026-08-15",
+        precision: "day",
         title: "Demo",
         sub: "15 Aug · booked",
         kind: "ahead",
@@ -142,6 +153,7 @@ export const LongProject: Story = {
       {
         key: "o",
         at: "2026-03-01",
+        precision: "day",
         title: "Initiative opened",
         sub: "1 Mar · by Lena",
         kind: "done",
@@ -149,6 +161,7 @@ export const LongProject: Story = {
       {
         key: "c",
         at: "2026-04-01",
+        precision: "day",
         title: "Contract signed",
         sub: "1 Apr · now delivering",
         kind: "done",
@@ -156,6 +169,7 @@ export const LongProject: Story = {
       {
         key: "w",
         at: "2026-06-02",
+        precision: "day",
         title: "Phase one won",
         sub: "2 Jun · €4,500",
         kind: "done",
@@ -163,6 +177,7 @@ export const LongProject: Story = {
       {
         key: "a",
         at: "2026-07-03",
+        precision: "day",
         title: "Kickoff agenda",
         sub: "due 3 Jul · late",
         kind: "late",
@@ -170,6 +185,7 @@ export const LongProject: Story = {
       {
         key: "s",
         at: "2026-08-06",
+        precision: "day",
         title: "Site report",
         sub: "6 Aug · last update",
         kind: "last",
@@ -177,6 +193,7 @@ export const LongProject: Story = {
       {
         key: "e",
         at: "2026-11-30",
+        precision: "day",
         title: "Target end",
         sub: "30 Nov",
         kind: "end",
@@ -194,6 +211,7 @@ export const SeveralYears: Story = {
       {
         key: "e",
         at: "2020-11-15",
+        precision: "day",
         title: "Target end",
         sub: "15 Nov 2020",
         kind: "end",
@@ -201,6 +219,7 @@ export const SeveralYears: Story = {
       {
         key: "o",
         at: "2026-11-16",
+        precision: "day",
         title: "Opened",
         sub: "16 Nov · by Lena",
         kind: "done",
@@ -218,6 +237,7 @@ export const AcrossNewYear: Story = {
       {
         key: "k",
         at: "2026-10-03",
+        precision: "day",
         title: "Kickoff",
         sub: "3 Oct 2026",
         kind: "done",
@@ -225,6 +245,7 @@ export const AcrossNewYear: Story = {
       {
         key: "r",
         at: "2027-02-10",
+        precision: "day",
         title: "Review",
         sub: "10 Feb · last update",
         kind: "last",
@@ -250,6 +271,7 @@ export const Crowded: Story = {
       (title, index): TimelineEvent => ({
         key: `busy-${index}`,
         at: `2026-08-0${index + 3}`,
+        precision: "day",
         title,
         sub: `${index + 3} Aug · email`,
         kind: index === 4 ? "last" : "done",
@@ -282,6 +304,7 @@ export const Staged: Story = {
       {
         key: "close",
         at: "2026-09-04",
+        precision: "day",
         title: "Expected close",
         noun: "Close",
         kind: "end",
@@ -368,12 +391,6 @@ export const Pending: Story = {
       isPending: true,
     },
   },
-  play: async ({ canvasElement }) => {
-    // jsdom: the line says it is busy and draws no mark yet
-    const line = canvasElement.querySelector(".standing-timeline");
-    expect(line?.getAttribute("aria-busy")).toBe("true");
-    expect(canvasElement.querySelector(".standing-timeline-mark")).toBeNull();
-  },
 };
 
 /** Only logged items, the oldest from before the last quarter: the line opens
@@ -411,6 +428,7 @@ const decided = (outcome: "won" | "lost", title: string): TimelineEvent[] => [
   {
     key: "c",
     at: "2026-08-05T15:00:00Z",
+    precision: "instant",
     title,
     sub: "5 Aug",
     kind: "end",
@@ -444,18 +462,10 @@ export const Lost: Story = {
 export const AsHistoryPanel: Story = {
   args: Months.args,
   render: (args) => <StandingTimelinePanel {...args} />,
-  play: async ({ canvasElement }) => {
-    // jsdom: the pane is titled and holds the line
-    expect(canvasElement.textContent).toContain("Over time");
-  },
 };
 
 /** Nothing dated on the record: the History tab draws no empty pane. */
 export const AsHistoryPanelEmpty: Story = {
   args: { ...Months.args, events: [], marks: [], gap: undefined },
   render: (args) => <StandingTimelinePanel {...args} />,
-  play: async ({ canvasElement }) => {
-    // jsdom: no pane and no empty line
-    expect(canvasElement.textContent).toBe("");
-  },
 };

@@ -42,7 +42,7 @@ export const InTheEntryMenu: Story = {
     installFetchStub({ "GET /me": meRoute({ activity: ["read", "update"] }) });
     return (
       <StoryProviders>
-        <OverflowMenu label="More actions" glyphs="action">
+        <OverflowMenu label={en["record.moreActions"]} glyphs="action">
           <DealRelevanceAction activity={ENTRY} dealId="d-1" />
         </OverflowMenu>
       </StoryProviders>
@@ -52,7 +52,7 @@ export const InTheEntryMenu: Story = {
     // state: the menu opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: en["record.moreActions"],
       }),
     );
     const row = await screen.findByRole("button", {

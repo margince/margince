@@ -23,13 +23,13 @@ export type PagedRead = Readonly<{
  */
 export function ChronologyPager({
   cut,
-  loaded,
+  last,
   query,
 }: Readonly<{
   // The filter the rows answer; another cut is another list.
   cut: string;
-  // How many rows are on hand, which moves with each page that lands.
-  loaded: number;
+  // The id of the last row on hand, which moves with each page that lands.
+  last: string;
   query: PagedRead;
 }>) {
   return (
@@ -37,7 +37,7 @@ export function ChronologyPager({
       {query.isFetchingNextPage && <PendingRows />}
       <ScrollSentinel
         list={cut}
-        cursor={query.hasNextPage ? String(loaded) : undefined}
+        cursor={query.hasNextPage ? last : undefined}
         loading={query.isFetchingNextPage}
         failed={query.isError}
         onLoadMore={() => query.fetchNextPage()}

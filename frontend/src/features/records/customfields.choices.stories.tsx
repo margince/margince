@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { OverflowMenu } from "../../design-system/overflowmenu";
+import { en } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { CustomFieldChoices } from "./customfields.choices";
 
@@ -59,7 +60,7 @@ export const InTheFieldMenu: Story = {
       }),
     );
     await within(canvasElement.ownerDocument.body).findByRole("button", {
-      name: "Edit choices",
+      name: en["cf.choices.edit"],
     });
   },
 };

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { activityDay, activityDaysAgo } from "../format/activitywhen";
 import { formatNumber } from "../format/format";
 import { formatDayMonth } from "../format/format.dates";
-import { UTC_ZONE } from "../format/timezone";
 import type { Locale, PluralTranslator, Translator } from "../i18n";
 import type {
   TimelineEvent,
@@ -33,12 +33,11 @@ export type Stop = Readonly<{
 }>;
 
 /**
- * The stops a reader most needs named, most first: a deal's outcome, the
- * overdue promise, the silence, the horizon, the next date ahead and the last
- * contact. A line with fewer than two of those names what happened too, newest
- * first, so a young record's lone stop is not left bare. A stop whose title is
- * too long to read at a glance is named by its `noun`; one with neither is
- * left unnamed.
+ * The stops a reader most needs named, most first. That is a deal's outcome,
+ * the overdue promise, the silence, the horizon, the next date ahead and the
+ * last contact. A line with fewer than two of those names what happened too, newest
+ * first. A stop whose title is too long to read at a glance is named by its
+ * `noun`; one with neither is left unnamed.
  */
 export function stopsOf(
   shown: readonly TimelineEvent[],
@@ -46,11 +45,7 @@ export function stopsOf(
   { t, locale, record }: StopWords,
 ): Stop[] {
   const dayOf = (event: TimelineEvent) =>
-    formatDayMonth(
-      event.at,
-      locale,
-      event.at.length === 10 ? UTC_ZONE : record,
-    );
+    activityDay(event.at, event.precision, locale, record, formatDayMonth);
   const named = (event: TimelineEvent, kindWord?: string): Stop => {
     const day = dayOf(event);
     const own: [string, string][] =
@@ -92,8 +87,8 @@ export function stopsOf(
     : [];
   const telling = [
     ...shown.filter((event) => event.outcome).map((event) => named(event)),
-    // Overdue is named by its state, as the step's badge is, in every locale
-    // and whatever the task's title; the title is in its marker's card.
+    // Overdue is named by its state, as the step's badge is, whatever the
+    // task's title. The title is in its marker's card.
     ...(late
       ? [
           {
@@ -147,23 +142,30 @@ export function quietGap(
     t,
     plural,
     locale,
+    record,
   }: Readonly<{
     t: Translator;
     plural: PluralTranslator;
     locale: Locale;
+    record: string;
   }>,
 ): TimelineGap | undefined {
-  const newest = Math.max(
-    ...marks
-      .filter((mark) => mark.side === "theirs")
-      .map((mark) => instant(mark.at)),
-  );
-  const days = Math.floor((today - newest) / DAY_MS);
-  if (!Number.isFinite(days) || days < QUIET_DAYS) {
+  const newest = marks
+    .filter((mark) => mark.side === "theirs")
+    .reduce<TimelineMark | undefined>(
+      (latest, mark) =>
+        latest && instant(latest.at) >= instant(mark.at) ? latest : mark,
+      undefined,
+    );
+  if (!newest) {
+    return undefined;
+  }
+  const days = activityDaysAgo(newest, today, record);
+  if (days < QUIET_DAYS) {
     return undefined;
   }
   return {
-    from: new Date(newest).toISOString(),
+    from: newest.at,
     title: plural("standing.days", days, { count: formatNumber(days, locale) }),
     sub: t("standing.timeline.quiet"),
   };

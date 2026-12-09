@@ -40,7 +40,7 @@ function chip(inputs: DealStandingInputs) {
 export const Open: Story = {
   render: chip(drifting),
   play: async ({ canvasElement }) => {
-    // browser: the chip opens the ladder in its panel
+    // browser: portal-focus, the chip opens the ladder in its panel
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: /Stage:/ }),
     );

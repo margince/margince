@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useActivityGate, writableTarget } from "../../components/activitygate";
 import { AddToShortlistAction } from "../../components/addtoshortlist";
+import { CopyRecordLink } from "../../components/copyrecordlink";
 import { EntityRef } from "../../components/entityref";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { Button } from "../../design-system/atoms";
@@ -12,7 +13,6 @@ import { leadIdentityName } from "../../lib/leadname";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
 import { useShortcut } from "../../lib/shortcuts";
 import { useUrlParams } from "../../lib/urlstate";
-import { CopyRecordLink } from "../records/copyrecordlink";
 import { RecordEmailVerb } from "../records/recordemail";
 import { ShareAction } from "../records/share";
 import { ReopenAction, terminalSentence } from "./leadband";
@@ -39,6 +39,25 @@ function ClosedReason({
       {sentence}
     </p>
   ) : null;
+}
+
+function PromoteVerb({
+  lead,
+  onQualify,
+}: Readonly<{ lead: Lead; onQualify: () => void }>) {
+  const t = useT();
+  return (
+    <Button
+      variant="primary"
+      data-testid="lead-qualify"
+      reason={promoteEligible(lead) ? undefined : t("lead.promoteIneligible")}
+      onClick={onQualify}
+    >
+      {/* No `size`: the button owns its icon's geometry, and a call site
+          that names one is a second author of it. */}
+      <Check aria-hidden="true" /> {t("lead.promote")}
+    </Button>
+  );
 }
 
 // The kind each header verb opens the drawer on; Log starts on a note.
@@ -138,18 +157,7 @@ export function LeadActions({
           on the control itself: a disabled button whose reason is elsewhere is
           a dead button. */}
       {!lead.archived_at && recordOffered && (
-        <Button
-          variant="primary"
-          data-testid="lead-qualify"
-          reason={
-            promoteEligible(lead) ? undefined : t("lead.promoteIneligible")
-          }
-          onClick={onQualify}
-        >
-          {/* No `size`: the button owns its icon's geometry, and a call site
-              that names one is a second author of it. */}
-          <Check aria-hidden="true" /> {t("lead.promote")}
-        </Button>
+        <PromoteVerb lead={lead} onQualify={onQualify} />
       )}
       {/* The shared Email verb every record header carries. Its open state is
           lifted so the overview's "Answer" row can open this same composer. */}

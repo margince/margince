@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
 import { StageChip } from "./stagechip";
 
 afterEach(cleanup);
@@ -36,7 +37,9 @@ it("names what the chip is before its word, and opens a dialog", () => {
 it("puts the panel away when a move asks it to", () => {
   const trigger = chip();
   fireEvent.click(trigger);
-  fireEvent.click(screen.getByRole("button", { name: "Close project" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: en["project.advance.close"] }),
+  );
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(trigger).toHaveAttribute("aria-expanded", "false");
 });

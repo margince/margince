@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { OverflowMenu } from "../../design-system/atoms";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   meRoute,
@@ -34,7 +35,7 @@ const meta = {
       installFetchStub({ "GET /me": meRoute({}, { roles: ["rep"] }) });
       return (
         <StoryProviders>
-          <OverflowMenu label="More actions" glyphs="action">
+          <OverflowMenu label={en["record.moreActions"]} glyphs="action">
             <Story />
           </OverflowMenu>
         </StoryProviders>
@@ -53,7 +54,7 @@ export const Unpinned: Story = {
     // state: the line mounts on the first press of the menu's trigger
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: en["record.moreActions"],
       }),
     );
     await waitFor(() =>
@@ -71,7 +72,7 @@ export const Pinned: Story = {
     // state: the line mounts on the first press of the menu's trigger
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: en["record.moreActions"],
       }),
     );
     await waitFor(() =>

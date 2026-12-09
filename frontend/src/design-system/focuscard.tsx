@@ -45,14 +45,12 @@ export { FocusCardSkeleton } from "./focuscard.skeleton";
 export * from "./focuscard.steps";
 
 /**
- * The top of a record's Overview: the status line as the card's heading with
- * the Breakdown of its measures at its end, the next step as its largest words
- * with the verbs that settle it, the evidence it rests on, up to four signals
- * and the record's timeline across its foot. The step is the best ranked of
- * `steps`; the others wait behind "+N more". A `statement` replaces every
- * verb, for a reader who may not take them. With no step the card says so
- * (`empty`) and offers `add`; `empty={null}` draws no step slot, for a
- * record that has no next step by nature, such as a closed deal.
+ * The top of a record's Overview. The status line heads it, with the Breakdown
+ * at its end. The next step is its largest words, beside the verbs that settle
+ * it. The evidence, up to four signals and the timeline follow. The step is the
+ * best ranked of `steps`; the others wait behind "+N more". A `statement`
+ * replaces every verb for a reader who may not take them. With no step the
+ * card says so (`empty`) and offers `add`; `empty={null}` draws no slot.
  */
 export function FocusCard({
   status,
@@ -284,7 +282,7 @@ function OtherSteps({
     return null;
   }
   return (
-    <>
+    <div className="focus-card-others">
       <button
         type="button"
         className="link-button focus-card-more-toggle"
@@ -306,7 +304,7 @@ function OtherSteps({
           </ul>
         )}
       </div>
-    </>
+    </div>
   );
 }
 

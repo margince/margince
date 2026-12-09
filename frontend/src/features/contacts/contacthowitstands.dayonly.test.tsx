@@ -9,7 +9,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { ContactFocusCard } from "./contactfocus";
 import { meetingPrepMoment, populated } from "./contactpage.fixtures";
 
@@ -21,6 +25,7 @@ afterEach(() => {
 });
 
 function show(view: Contact360) {
+  installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
   render(
     <StoryProviders>
       <ContactFocusCard

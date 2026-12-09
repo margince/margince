@@ -7,7 +7,6 @@ import {
   useLatestInbound,
 } from "../../components/latestinbound";
 import { useTaskUpdate } from "../../components/taskactions";
-import { ViewOnly } from "../../components/viewonly";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
@@ -20,7 +19,6 @@ import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { RecordHistoryTab } from "../records/history";
-import { RecordAudience } from "../records/recordaccess";
 import type { Company, Company360View } from "./companies";
 import {
   CompanyRecordBody,
@@ -34,7 +32,7 @@ import {
   CompanyHeaderActions,
 } from "./companyheaderactions";
 import { CompanyHeadFacts, CompanyHeadLines } from "./companyheaderfacts";
-import { CompanyMarks } from "./companymarks";
+import { CompanyPulse } from "./companymarks";
 import { OverdueWarning, useOverdueWarning } from "./companyoverdue";
 import { CompanyRail, useCompanyRename } from "./companyrail";
 
@@ -190,18 +188,7 @@ export function CompanyPage({
       // The best way in is how to reach the account, not what it is.
       meta={<CompanyHeadLines view={view} loading={loading} />}
       // Where it stands, what it is to us and who may read it.
-      pulse={
-        <>
-          <CompanyMarks company={company} />
-          <ViewOnly
-            kind="company"
-            record={company}
-            name={company.display_name}
-            reasonId={archivedParagraphId}
-            visibility={<RecordAudience kind="company" record={company} />}
-          />
-        </>
-      }
+      pulse={<CompanyPulse company={company} reasonId={archivedParagraphId} />}
       latest={
         tab !== "overview" && (
           <LatestInboundLine latest={latest} onOpen={() => onTab("overview")} />

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { FieldGrid, FieldRow } from "../design-system/fieldgrid";
+import { en } from "../i18n/en";
 import type { AddedByRecord } from "../lib/addedby";
 import { meFixture } from "../testing/mefixture";
 import {
@@ -93,8 +94,11 @@ type Story = StoryObj<typeof AddedBy>;
 export const Channels: Story = {
   render: () => <EveryChannel />,
   play: async ({ canvasElement }) => {
+    // browser: portal-focus, the import's aside opens over the page from its value
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText("You, typed in")).toBeVisible();
+    await expect(
+      await canvas.findByText(en["trust.addedByYouTyped"]),
+    ).toBeVisible();
     await expect(
       await canvas.findByText("Lena Fischer, typed in"),
     ).toBeVisible();

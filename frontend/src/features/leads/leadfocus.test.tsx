@@ -77,7 +77,9 @@ it("heads an untouched lead with its wait and offers the call that touches it", 
   ).toHaveTextContent("Added 5 days ago");
   expect(screen.getByText(englishCopy["lead.focus.firstTouch"])).toBeVisible();
   expect(
-    screen.getByRole("button", { name: englishCopy["lead.focus.logCall"] }),
+    await screen.findByRole("button", {
+      name: englishCopy["lead.focus.logCall"],
+    }),
   ).toBeVisible();
 });
 

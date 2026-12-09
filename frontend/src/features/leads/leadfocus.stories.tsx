@@ -18,9 +18,9 @@ import { LeadFocusCard } from "./leadfocus";
 import type { Lead } from "./leads";
 import { useLeadPatch } from "./leads.patch";
 
-// The lead's Focus card: how long the lead has waited or what engaged it, the
-// move with Log call, Email and Qualify, and speed, fit, source and an
-// unlinked company as its signals.
+// The lead's Focus card: how long the lead has waited or what engaged it, and
+// the move with Log call. Its signals are speed, fit, source and an unlinked
+// company.
 
 type Activity = components["schemas"]["Activity"];
 

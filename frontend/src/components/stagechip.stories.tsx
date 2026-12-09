@@ -39,7 +39,7 @@ export const Closed: Story = { render: chip };
 export const Opened: Story = {
   render: chip,
   play: async ({ canvasElement }) => {
-    // browser: the panel opens over the page and closes on a move
+    // browser: portal-focus, the panel opens over the page and closes on a move
     const page = within(canvasElement.ownerDocument.body);
     const trigger = within(canvasElement).getByRole("button", {
       name: /Stage: Negotiation/,

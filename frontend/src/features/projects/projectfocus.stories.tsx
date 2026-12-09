@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { useTaskUpdate } from "../../components/taskactions";
+import { en } from "../../i18n/en";
 import { taskWriteKeys } from "../../lib/activitykeys";
 import { project, project360 } from "../../testing/projects.fixtures";
 import {
@@ -18,9 +19,9 @@ import {
   deliveringProject360,
 } from "./projectstanding.fixtures";
 
-// The project's Focus card: a rating, the schedule or the phase as its status,
-// the soonest task or "Rate delivery" as its step, and the planned end,
-// overdue tasks, last word from the customer and value won as its signals.
+// The project's Focus card. Its status is a rating, the schedule or the phase.
+// Its step is the soonest task or "Rate delivery". Its signals are the planned
+// end, overdue tasks, the customer's last word and the value won.
 
 const meta: Meta = {
   title: "Records/Project 360/Focus card",
@@ -80,8 +81,8 @@ export const Unrated: Story = {
     // state: the heading is the phase, and the step asks for the rating
     const canvas = within(canvasElement);
     const heading = await canvas.findByRole("heading");
-    await expect(heading).not.toHaveTextContent("Not assessed");
-    await expect(canvas.getByText("Rate delivery")).toBeVisible();
+    await expect(heading).not.toHaveTextContent(en["standing.notAssessed"]);
+    await expect(canvas.getByText(en["project.focus.rate"])).toBeVisible();
   },
 };
 export const UnratedPhone: Story = { ...Unrated, ...PHONE };

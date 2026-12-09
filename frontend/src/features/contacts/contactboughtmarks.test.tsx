@@ -205,13 +205,13 @@ describe("bought values on the contact page", () => {
     expect(
       screen.getByRole("button", { name: beside("+4915112345678") }),
     ).toBeTruthy();
-    // The title twice: underlined in the header, marked beside the details field.
+    // The title is the header's alone: underlined there, with no details row.
     expect(
       screen.getByRole("button", { name: mark("Head of Revenue") }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: beside("Head of Revenue") }),
-    ).toBeTruthy();
+      screen.queryByRole("button", { name: beside("Head of Revenue") }),
+    ).toBeNull();
     // Once in the header, once on the Employers row.
     expect(
       screen.getAllByRole("button", { name: beside("Bought Employer") }),

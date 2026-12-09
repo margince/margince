@@ -3,13 +3,13 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { within } from "storybook/test";
-import { TagsPanel } from "../../components/tagspanel";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
+import { TagsPanel } from "./tagspanel";
 
 // The tags panel draws four states, and three of them look alike from the
 // code: ready, empty and withheld all answer 200 with a list. What separates

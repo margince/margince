@@ -28,6 +28,7 @@ import {
   rankFocusSteps,
   withDoors,
 } from "./focuscard";
+import { FocusCardSkeleton } from "./focuscard.skeleton";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -392,5 +393,26 @@ describe("text held to two lines", () => {
     expect(rule?.[1]).toMatch(/display:\s*-webkit-box;/);
     expect(rule?.[1]).toMatch(/-webkit-box-orient:\s*vertical;/);
     expect(rule?.[1]).toMatch(/overflow:\s*hidden;/);
+  });
+});
+
+describe("the card's light", () => {
+  it("takes the light the caller names over the word's own tone", () => {
+    const { container } = render(
+      <FocusCard status={{ ...status, tone: "neutral" }} light="danger" />,
+    );
+    expect(container.querySelector(".focus-card")).toHaveAttribute(
+      "data-light",
+      "danger",
+    );
+  });
+});
+
+describe("the Focus card skeleton", () => {
+  it("is one pending region that says the record is loading", () => {
+    render(<FocusCardSkeleton />);
+    const region = screen.getByRole("status");
+    expect(region).toHaveAttribute("aria-busy", "true");
+    expect(region).toHaveTextContent(en["common.loading"]);
   });
 });

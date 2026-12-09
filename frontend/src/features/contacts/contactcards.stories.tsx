@@ -20,7 +20,7 @@ const meta: Meta = {
   decorators: [
     (Story) => (
       <StoryProviders>
-        <div style={{ maxWidth: 420, display: "grid", gap: 16 }}>
+        <div style={{ maxWidth: 420, display: "grid", gap: "var(--gapCards)" }}>
           <Story />
         </div>
       </StoryProviders>

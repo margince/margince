@@ -91,7 +91,9 @@ describe("logging an activity", () => {
     const header = await recordHeader();
     await waitFor(() =>
       expect(
-        within(header).queryByRole("button", { name: /Log activity/ }),
+        within(header).queryByRole("button", {
+          name: new RegExp(en["shell.shortcuts.logActivity"]),
+        }),
       ).toBeNull(),
     );
     expect(
@@ -109,7 +111,9 @@ describe("logging an activity", () => {
     const header = await recordHeader();
     await waitFor(() =>
       expect(
-        within(header).queryByRole("button", { name: /Log activity/ }),
+        within(header).queryByRole("button", {
+          name: new RegExp(en["shell.shortcuts.logActivity"]),
+        }),
       ).toBeNull(),
     );
     await user.click(
@@ -130,7 +134,7 @@ describe("logging an activity", () => {
     const header = await recordHeader();
     const addTask = await addTaskRow(header);
     const logActivity = within(header).getByRole("button", {
-      name: /Log activity/,
+      name: new RegExp(en["shell.shortcuts.logActivity"]),
     });
     expect(addTask).toHaveProperty("disabled", true);
     expect(logActivity).toHaveProperty("disabled", true);
@@ -212,7 +216,7 @@ describe("logging an activity", () => {
 
     await user.click(
       within(await recordHeader()).getByRole("button", {
-        name: /Log activity/,
+        name: new RegExp(en["shell.shortcuts.logActivity"]),
       }),
     );
     const dialog = await screen.findByRole("dialog", { name: en["log.title"] });
@@ -281,6 +285,20 @@ describe("logging an activity", () => {
   });
 });
 
+// Whether the page let a press on a tel: link dial. The dial is then stopped,
+// so the test window keeps an address the next mount can read.
+function pressDial(link: HTMLElement): boolean {
+  let dialed = false;
+  const stop = (event: Event) => {
+    dialed = !event.defaultPrevented;
+    event.preventDefault();
+  };
+  window.addEventListener("click", stop);
+  fireEvent.click(link);
+  window.removeEventListener("click", stop);
+  return dialed;
+}
+
 // Every number on the page dials and opens the page's own Log activity drawer
 // on Call. The shell's host is mounted too, so a second form would show.
 describe("logging a call started on the page", () => {
@@ -328,7 +346,7 @@ describe("logging a call started on the page", () => {
     await waitFor(async () =>
       expect(
         within(await recordHeader()).getByRole("button", {
-          name: /Log activity/,
+          name: new RegExp(en["shell.shortcuts.logActivity"]),
         }),
       ).toHaveProperty("disabled", false),
     );
@@ -340,7 +358,7 @@ describe("logging a call started on the page", () => {
     await readyToLog();
 
     const [number] = await screen.findAllByRole("link", { name: NUMBER });
-    expect(fireEvent.click(number)).toBe(true);
+    expect(pressDial(number)).toBe(true);
     const dialog = screen.getByRole("dialog", { name: en["log.title"] });
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(
@@ -371,12 +389,14 @@ describe("logging a call started on the page", () => {
     const header = await recordHeader();
     await waitFor(() =>
       expect(
-        within(header).queryByRole("button", { name: /Log activity/ }),
+        within(header).queryByRole("button", {
+          name: new RegExp(en["shell.shortcuts.logActivity"]),
+        }),
       ).toBeNull(),
     );
 
     const [number] = await screen.findAllByRole("link", { name: NUMBER });
-    expect(fireEvent.click(number)).toBe(true);
+    expect(pressDial(number)).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -144,10 +144,12 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-block-size: var(--space-6);
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
   white-space: nowrap;
+}
+.link-button:is(.focus-card-measures-toggle, .focus-card-more-toggle) {
+  min-block-size: var(--space-6);
 }
 .focus-card-measures-toggle {
   margin-inline-start: auto;
@@ -254,10 +256,11 @@
   padding: var(--focus-step-gap) 0 0;
   list-style: none;
 }
-/* The step's gap above the rows travels inside the fold, so a shut box takes
-   no room and nothing snaps when it leaves the page. */
-.focus-card-more {
-  margin-block-start: calc(-1 * var(--focus-step-gap));
+/* One child of the step's stack, so the gap above the rows travels inside the
+   fold: a shut box takes no room and nothing snaps when it leaves the page. */
+.focus-card-others {
+  display: flex;
+  flex-direction: column;
 }
 .focus-card-more-list > li {
   padding-block: var(--space-2);
@@ -406,14 +409,13 @@
   .stat-strip[data-density="plate"]
   > .focus-card-signal
   > .stat-card:has(.stat-card-open):hover {
-  background: var(--bgHover);
+  background-color: var(--groundHover);
 }
 /* The signal the status rests on is the one tile in the state's hue: the
    cause, read before its figure. */
 .focus-card
   .stat-strip[data-density="plate"]
-  > .focus-card-signal[data-driving]
-  > .stat-card {
+  > .focus-card-signal[data-driving] {
   background: color-mix(
     in oklab,
     var(--focus-hue, transparent) var(--focusCauseTint),
@@ -427,34 +429,12 @@
   font-variant-numeric: tabular-nums;
   hyphens: manual;
 }
-/* A value is one line; the tile's title holds what the dots cut. Every value
-   untoned is in the primary ink, a word too, save one that says nothing. */
+/* Every value untoned is in the primary ink, a word too, save one that says
+   nothing: that one keeps the stat card's stepped-back word ink. */
 .focus-card
   .stat-strip[data-density="plate"]
-  .focus-card-signal
-  .stat-card-value {
-  white-space: nowrap;
-}
-.focus-card
-  .stat-strip[data-density="plate"]
-  .focus-card-signal
-  .stat-card-value:not(
-    .stat-card-success,
-    .stat-card-info,
-    .stat-card-warning,
-    .stat-card-danger
-  ) {
-  color: var(--focus-value-ink, var(--textPrimary));
-}
-/* A value that says nothing is there keeps the figures' face, its ink a step
-   back; its words are the whole reading, so they wrap rather than end cut. */
-.focus-card
-  .stat-strip[data-density="plate"]
-  .focus-card-signal[data-absent]
-  .stat-card-value {
-  --focus-value-ink: var(--textSecondary);
-  white-space: normal;
-  text-wrap: balance;
+  .focus-card-signal:not([data-absent]) {
+  --stat-card-word-ink: var(--textPrimary);
 }
 @container (max-width: 520px) {
   .focus-card .focus-card-pane .stat-strip[data-density="plate"] {

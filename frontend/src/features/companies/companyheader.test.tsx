@@ -341,14 +341,16 @@ describe("claiming an unowned account", () => {
     ).toBeTruthy();
   });
 
-  it("offers no claim, and no owner row, to a reader without the grant to take accounts", async () => {
+  it("offers no claim to a reader without the grant to take accounts, and says the account has no owner", async () => {
     stubClaim({
       authorization: meFixture({ allow: { company: ["read"] } }).authorization,
     });
     renderOwnership(UNOWNED);
 
     await screen.findByRole("region", { name: en["record.details.about"] });
-    expect(screen.queryByRole("region", { name: "People" })).toBeNull();
+    expect(screen.getByRole("region", { name: "People" })).toHaveTextContent(
+      en["record.people.empty"],
+    );
     expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
   });
 });
@@ -557,7 +559,11 @@ describe("the marks under an account's name", () => {
     );
 
     expect(await screen.findByText(en["company.relType.partner"])).toBeTruthy();
-    expect(screen.queryByText(/Contract signed/)).toBeNull();
+    expect(
+      screen.queryByText(
+        new RegExp(en["partnerStages.builtin.contract_signed"]),
+      ),
+    ).toBeNull();
   });
 
   it("names a customer by relationship now that no lifecycle chip says so", async () => {
@@ -628,13 +634,27 @@ describe("setting up a partner program", () => {
 });
 
 describe("the shape of the header's verbs", () => {
+  // A verb this reader may not use is left out, so this reader may use them
+  // all. Archive comes where the server says so, Add task and the partner
+  // programme by their grants.
+  const ARCHIVABLE: Company = { ...COMPANY, archivable: true };
+  const EVERY_VERB = {
+    authorization: meFixture({
+      allow: {
+        company: ["read", "update", "delete"],
+        activity: ["read", "create"],
+        partner: ["read"],
+      },
+    }).authorization,
+  };
+
   // Every record type carries one order of groups: Act, Organise, Inspect,
   // Admin, and last the verbs a reader cannot walk back from the header. Rows
   // that move between record types get read, not aimed at.
   it("lists the menu's verbs in the order every record carries them", async () => {
-    stub([{ id: "u-owner", display_name: "Mira Voss" }]);
+    stub([{ id: "u-owner", display_name: "Mira Voss" }], EVERY_VERB);
     const user = userEvent.setup();
-    renderInApp(<MenuHost company={COMPANY} />);
+    renderInApp(<MenuHost company={ARCHIVABLE} />);
 
     await user.click(
       await screen.findByRole("button", { name: en["record.moreActions"] }),
@@ -664,9 +684,9 @@ describe("the shape of the header's verbs", () => {
   // All or none: every row leads with its verb's glyph, so no row's words sit
   // past the others'.
   it("leads every row of the menu with its glyph", async () => {
-    stub([{ id: "u-owner", display_name: "Mira Voss" }]);
+    stub([{ id: "u-owner", display_name: "Mira Voss" }], EVERY_VERB);
     const user = userEvent.setup();
-    renderInApp(<MenuHost company={COMPANY} />);
+    renderInApp(<MenuHost company={ARCHIVABLE} />);
 
     await user.click(
       await screen.findByRole("button", { name: en["record.moreActions"] }),

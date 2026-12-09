@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useLatestInboundRead } from "../../components/latestinbound";
-import type { RecordTimeline } from "../../design-system/recordtimeline";
 import type { ReadingTone } from "../../design-system/readingtone";
+import type { RecordTimeline } from "../../design-system/recordtimeline";
+import type { TimelineEvent } from "../../design-system/standingtimeline";
 import {
   StandingTimeline,
   StandingTimelinePanel,
 } from "../../design-system/standingtimeline";
-import type { TimelineEvent } from "../../design-system/standingtimeline";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatDayMonth } from "../../format/format.dates";
 import { daysPast } from "../../format/lateness";
@@ -93,6 +93,7 @@ function nextTaskEvent(lead: Lead, ctx: ReadingContext): TimelineEvent[] {
     {
       key: "next-task",
       at: due,
+      precision: "instant",
       title: subject,
       sub: ctx.t("co.next.due", {
         when: formatDayMonth(due, ctx.locale, zone),

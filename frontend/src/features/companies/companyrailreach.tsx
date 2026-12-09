@@ -15,7 +15,7 @@ import type {
   DetailSection,
 } from "../../design-system/recorddetails";
 import { useT } from "../../i18n";
-import { companyWebsite, displayHost } from "./companyheader";
+import { companyWebsite, displayHost } from "./companywebsite";
 
 type Company = components["schemas"]["Company"];
 

@@ -558,7 +558,7 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
   // `writable` is what the server's write gate would answer on a mutation.
   // Holding lead.update on the object must not offer Edit, Promote or field
   // edits on a colleague's lead.
-  it("refuses every write on a live lead this caller may not change, from the one sentence it prints", async () => {
+  it("offers no write on a live lead this caller may not change, and says why once", async () => {
     stubFetch(async () =>
       jsonResponse({ ...lead, owner_id: "u-other", writable: false }),
     );
@@ -566,20 +566,13 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
 
     const sentence =
       "You cannot change this lead. Ask its owner to share it, or an administrator for edit access.";
-    // The band says it once for the page.
     expect((await screen.findAllByText(sentence)).length).toBeGreaterThan(0);
-    // Each verb is refused in place, and the id it describes itself by
-    // resolves to that one sentence — a disabled button whose reason is
-    // nowhere on the page is a dead button.
+    // A verb this reader cannot use is left out, so no dead button stands
+    // where the sentence already says why.
     await openLeadActions();
-    for (const testId of ["lead-qualify", "lead-disqualify"]) {
-      const control = await screen.findByTestId(testId);
-      expect(control.hasAttribute("disabled")).toBe(true);
-      expect(
-        document.getElementById(control.getAttribute("aria-describedby") ?? "")
-          ?.textContent,
-      ).toBe(sentence);
-    }
+    await screen.findByRole("button", { name: en["record.copyLink"] });
+    expect(screen.queryByTestId("lead-qualify")).toBeNull();
+    expect(screen.queryByTestId("lead-disqualify")).toBeNull();
     // The rows read as text with no Edit, the same shape a closed lead takes.
     expect(screen.queryByRole("button", { name: "Edit About" })).toBeNull();
   });

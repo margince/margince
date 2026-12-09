@@ -1,11 +1,17 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render as rtlRender, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { toneOf } from "../../design-system/avatarfallback";
 import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
 import {
   company,
   company360,
@@ -17,10 +23,10 @@ import { RecordShell } from "../../testing/recordshell.testkit";
 import { CompaniesScreen, CompanyScreen } from "../companies/companies";
 import { WriteToHost } from "../settings/writetohost";
 
-// One record, one mark: the list a reader found it in, the card another record
-// lists it on, its own page and a message it sent all key the chip on the
-// record's id. Each surface is held against the tone of that id, and one side
-// carries a different name, so a chip keyed on its name fails here.
+// One record, one mark. Its list row, a card on another record, its own page
+// and a message it sent all key the chip on its id.
+// Each surface is held against that id's tone, and one side carries a different
+// name, so a chip keyed on its name fails here.
 
 afterEach(() => {
   cleanup();
@@ -215,6 +221,12 @@ async function facesOnThread(
     name: view.contact.full_name,
   });
   await screen.findAllByText("Can you hold the price?");
+  // A thread draws its newest message; the earlier one opens from its row.
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: en["timeline.group.earlier_one"].replace("{count}", "1"),
+    }),
+  );
   return [...document.querySelectorAll(".tl-msg .avatar-fallback")].map(
     (face) => face.getAttribute("data-tone") ?? "",
   );

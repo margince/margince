@@ -68,15 +68,11 @@ export function TimelineList({
 /**
  * GroupedTimelineList renders conversations rather than messages.
  *
- * A thread is one row at its newest message: its subject, then a line of what
- * it is ("3 messages", who with, whose move), then that message, with the
- * earlier ones behind an expander. A bulk send is folded the same way.
- * The reader scans for an event there, not for a sentence. Expanding it shows
- * the rows the flat list would show, from the same component, so the two
- * cannot drift.
- *
- * A group that may continue past the page says so. A summary that implied it
- * was whole would be a worse answer than the repetition this replaced.
+ * A thread is one row at its newest message. It shows the subject, a line of
+ * what it is ("3 messages", who with, whose move), then that message, with the
+ * earlier ones behind an expander. A bulk send folds the same way. Expanding it
+ * shows the flat list's rows from the same component, so the two cannot drift.
+ * A group that may continue past the page says so.
  */
 export function GroupedTimelineList({
   groups,
@@ -154,7 +150,7 @@ function BulkGroupRow({
         </span>
       </span>
       <div className="tl-body">
-        {/* The newest copy stands for the send, drawn by the SAME component a
+        {/* The newest copy stands for the send, drawn by the same component a
             lone one is. Opened, the members draw themselves below, and a
             summary above them would say the newest one twice. */}
         {open ? (
@@ -227,8 +223,8 @@ function directionPhrase(
   return t("timeline.withWhom", { who });
 }
 
-// A row whose title IS its text: nothing had a subject, so the title was cut
-// from the body, and drawing both printed the same words twice.
+// A row whose title is its text: nothing had a subject, so the title was cut
+// from the body. Drawing both would print the same words twice.
 function titledByBody(entry: TimelineEntry): boolean {
   return (
     !entry.withheld && Boolean(entry.body?.trim()) && !entry.subject?.trim()
@@ -273,9 +269,9 @@ function TimelineRowText({ entry }: Readonly<{ entry: TimelineEntry }>) {
 }
 
 /**
- * The meta line under a row's title: what kind of thing it was, which way it
- * went and with whom, where it came from, then the one state worth a chip.
- * Plain words for the facts and chips only for what differs from the default.
+ * The meta line under a row's title. It says what kind of thing it was, which
+ * way it went and with whom, and where it came from. Then comes the one state
+ * worth a chip: plain words for the facts, chips only for what differs.
  */
 function RowMeta({
   entry,

@@ -56,8 +56,8 @@ type AsideProps = Readonly<{
 type ListRef = Readonly<{ id: string; name: string }>;
 
 /**
- * The deal's details under its head: its key facts, the people of ours on it,
- * the lists it is on, and how it reached Margince folded behind More details.
+ * The deal's details under its head: its key facts, our people on it and the
+ * lists it is on. How it reached Margince is folded behind More details.
  */
 export function DealAside(props: AsideProps) {
   // The server answers no lists for an archived record, so the read is not
@@ -167,11 +167,7 @@ function useSectionEdits(
   });
   const more = useSectionEdit(edit, {
     label: t("record.details.more"),
-    keys: [
-      "acquisition_source",
-      "expected_arr",
-      ...(tagged ? ["tags"] : []),
-    ],
+    keys: ["acquisition_source", "expected_arr", ...(tagged ? ["tags"] : [])],
     readOnly: locks,
     flows: tags.flow && { tags: tags.flow },
   });

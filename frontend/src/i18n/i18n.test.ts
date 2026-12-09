@@ -207,7 +207,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // Pure punctuation layouts: every word in them is a placeholder, so there is
   // nothing to translate and a "translation" could only reorder the slots.
   "dealSuggestion.name",
-  "lead.sla.answeredAt",
   "projectFiling.decision",
   // A filter clause's slots, a group's brackets, a value not given yet.
   "filters.sentence.clause",

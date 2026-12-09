@@ -63,7 +63,7 @@ function LinkCompanyOffer({
     setOpen(false);
     link.reset();
   };
-  // The typed name is drawn just above, so a match that IS that name is not
+  // The typed name is drawn just above, so a match that is that name is not
   // named a second time.
   const sameName =
     foldForMatch(match.name) === foldForMatch(lead.company_name?.trim() ?? "");
@@ -172,49 +172,6 @@ export function LeadCompanyOffer({
 }: Readonly<{ lead: Lead }>): ReactNode {
   const match = linkableMatch(lead, useCanWrite("lead", "update"));
   return match ? <LinkCompanyOffer lead={lead} match={match} /> : null;
-}
-
-// The company a lead names. `nameShown` is for a place that draws the typed
-// name itself, such as an editable field. It then adds only the offer.
-export function LeadCompany({
-  lead,
-  nameShown = false,
-}: Readonly<{ lead: Lead; nameShown?: boolean }>): ReactNode {
-  const mayLink = useCanWrite("lead", "update");
-  if (lead.company_id) {
-    return nameShown ? null : <LeadCompanyName lead={lead} />;
-  }
-  const match = linkableMatch(lead, mayLink);
-  const typed = Boolean(lead.company_name?.trim());
-  const qualifiable =
-    lead.writable &&
-    !lead.archived_at &&
-    mayLink &&
-    lead.status !== "promoted" &&
-    lead.status !== "disqualified";
-  // A typed company with no record yet is by design: the qualify dialog can add
-  // it. The details say so beside the typed name while the lead can still be
-  // qualified; the compact header does not.
-  const pending =
-    typed && !lead.company_match && qualifiable ? <NoCompanyRecordYet /> : null;
-  if (nameShown || !typed) {
-    return match ? <LinkCompanyOffer lead={lead} match={match} /> : pending;
-  }
-  return (
-    <>
-      <LeadCompanyName lead={lead} />
-      {match && <LinkCompanyOffer lead={lead} match={match} />}
-    </>
-  );
-}
-
-function NoCompanyRecordYet(): ReactNode {
-  const t = useT();
-  return (
-    <span className="lead-company-guidance t-caption">
-      {t("lead.company.addedOnQualify")}
-    </span>
-  );
 }
 
 // The facts are the company record's and never written through the lead, so

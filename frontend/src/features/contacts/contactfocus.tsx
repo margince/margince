@@ -31,10 +31,10 @@ type ContactMomentAction = components["schemas"]["ContactMomentAction"];
 
 /**
  * The contact's Focus card on its Overview. The status is the moment the
- * server's ladder picked, else the strength band; the step is that moment's
- * move, else the most urgent task, else what just came in; the evidence is the
- * newest thing said on the record. The band and readings open from the
- * status line, and the contact's time runs across the card's foot.
+ * server's ladder picked, else the strength band. The step is that moment's
+ * move, else the most urgent task, else what just came in. The evidence is the
+ * newest thing said on the record. The band and readings open from the status
+ * line, and the contact's time runs across the card's foot.
  */
 export function ContactFocusCard({
   view,
@@ -129,9 +129,9 @@ function dealDoor(view: Contact360, onOpenTab: (tab: ContactTab) => void) {
     : { onOpen: () => onOpenTab("deals") };
 }
 
-// The contact's call, as the status line and its Breakdown read it:
-// the moment's word, else the band, with a model's line in place of the
-// reason where one was written.
+// The contact's call, as the status line and its Breakdown read it. It is the
+// moment's word, else the band. A model's line, where one was written, takes
+// the reason's place.
 function useContactStanding(
   view: Contact360,
   rows: Parameters<typeof saidEvidence>[0],

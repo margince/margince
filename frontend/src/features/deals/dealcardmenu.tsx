@@ -4,6 +4,7 @@
 import { useId } from "react";
 import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { ArchiveAction } from "../../components/archive";
+import { CopyRecordLink } from "../../components/copyrecordlink";
 import { OwnerPick } from "../../components/ownerpick";
 import { useRailText } from "../../components/railfield";
 import { Button, useActionGlyph } from "../../design-system/button";
@@ -22,7 +23,6 @@ import type { useOwnToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
 import { useArchiveRefusal } from "../../lib/writerefusal";
-import { CopyRecordLink } from "../records/copyrecordlink";
 import type { Deal, Stage } from "./deals";
 import { dealCloseDate, dealCloseDateField } from "./deals.fields";
 import { archiveDeal, openDealEdit, saveDealEdit } from "./deals.write";

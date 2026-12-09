@@ -41,10 +41,10 @@ type Activity = components["schemas"]["Activity"];
 
 /**
  * The lead's Focus card on its Overview. The status says how long the lead
- * has waited or what engaged it; the step is the move, with Log call for the
- * touch; the signals are speed to the first
- * touch, fit, source and an unlinked company. The score's rows open from the
- * status line, and the lead's time runs across the card's foot.
+ * has waited or what engaged it. The step is the move, with Log call for the
+ * touch. The signals are speed to the first touch, fit, source and an
+ * unlinked company. The score's rows open from the status line, and the
+ * lead's time runs across the card's foot.
  */
 export function LeadFocusCard({
   lead,

@@ -120,8 +120,8 @@ export function useContactReachRows(
 
 type ChatHandle = Readonly<{ key: string; provider: string; handle?: string }>;
 
-// A channel identity names its handle; a reachable channel the read does not
-// name an identity for still says the contact can be reached on it.
+// A channel identity names its handle. A reachable channel with no identity in
+// the read still says the contact can be reached on it.
 function chatHandles(contact: Contact): ChatHandle[] {
   const identities = (contact.channel_identities ?? []).map((identity) => ({
     key: JSON.stringify([

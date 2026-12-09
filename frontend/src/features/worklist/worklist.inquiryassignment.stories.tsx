@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { OverflowMenu } from "../../design-system/atoms";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   meRoute,
@@ -54,7 +55,7 @@ export const OnTheLine: Story = {
 export const InTheMenu: Story = {
   args: { item: inquiry },
   render: (args) => (
-    <OverflowMenu label="More actions" glyphs="action">
+    <OverflowMenu label={en["record.moreActions"]} glyphs="action">
       <InquiryTakeButton {...args} />
     </OverflowMenu>
   ),
@@ -62,7 +63,7 @@ export const InTheMenu: Story = {
     // state: the line mounts on the first press of the menu's trigger
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: en["record.moreActions"],
       }),
     );
     await waitFor(() =>

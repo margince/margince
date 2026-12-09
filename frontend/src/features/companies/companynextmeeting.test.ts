@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
+import { UTC_ZONE } from "../../format/timezone";
 import { upcomingMeeting } from "./companynextmeeting";
 
 type Company360 = components["schemas"]["Company360"];
@@ -37,7 +38,7 @@ describe("upcomingMeeting", () => {
         view({
           next_meeting: { ...meeting, starts_at: "2026-08-20T09:00:00Z" },
         }),
-        "UTC",
+        UTC_ZONE,
       )?.subject,
     ).toBe("Walkthrough");
   });
@@ -54,7 +55,7 @@ describe("upcomingMeeting", () => {
             occurred_precision: "day",
           },
         }),
-        "UTC",
+        UTC_ZONE,
       ),
     ).toBeDefined();
   });
@@ -66,7 +67,7 @@ describe("upcomingMeeting", () => {
         view({
           next_meeting: { ...meeting, starts_at: "2026-08-10T09:00:00Z" },
         }),
-        "UTC",
+        UTC_ZONE,
       ),
     ).toBeUndefined();
   });

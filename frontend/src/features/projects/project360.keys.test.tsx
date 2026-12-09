@@ -85,7 +85,9 @@ describe("the project's record keys", () => {
     );
     await screen.findByText(/You cannot edit this project/);
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: en["log.title"] })).toBeNull(),
+      expect(
+        screen.queryByRole("button", { name: en["log.title"] }),
+      ).toBeNull(),
     );
 
     await user.keyboard("n");

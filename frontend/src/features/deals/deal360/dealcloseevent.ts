@@ -5,7 +5,7 @@ import type { TimelineEvent } from "../../../design-system/standingtimeline";
 import { formatMoneyCompact, formatPercent } from "../../../format/format";
 import type { Locale, Translator } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
-import { closeDayOf } from "../../../lib/closeday";
+import { closeDayOf, closePrecisionOf } from "../../../lib/closeday";
 import { labelFor } from "../../../lib/labelfor";
 import type { DealStandingInputs } from "./dealstanding";
 
@@ -34,13 +34,15 @@ export function closeEvent(
     {
       key: "close",
       at: closeDay,
+      precision: closePrecisionOf(deal),
       title: t(labelFor(CLOSE_TITLE, deal.status)),
       sub: [
         day(closeDay),
         open && stages.find((stage) => stage.id === deal.stage_id)?.name,
-        odds && t("standing.timeline.winChance", {
-          percent: formatPercent((deal.win_probability ?? 0) / 100, locale),
-        }),
+        odds &&
+          t("standing.timeline.winChance", {
+            percent: formatPercent((deal.win_probability ?? 0) / 100, locale),
+          }),
         deal.amount_minor != null && deal.currency
           ? formatMoneyCompact(deal.amount_minor, deal.currency, locale)
           : undefined,

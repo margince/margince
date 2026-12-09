@@ -14,9 +14,9 @@ import { TIMELINE_ZOOMS, type TimelineZoom } from "./standingtimeline.zoom";
 
 /**
  * Whether the line around it builds. Outside a Focus card it never does
- * (undefined). Inside one it is the delay in ms when the card is arriving,
- * and null when the card is already there: then the line builds only once
- * its own rows land late.
+ * (undefined). Inside one it is the delay in ms while the card arrives. It is
+ * null once the card is there, and the line then builds only when its own
+ * rows land late.
  */
 export const TimelineBuild = createContext<number | null | undefined>(
   undefined,
@@ -25,9 +25,9 @@ export const TimelineBuild = createContext<number | null | undefined>(
 /**
  * Builds the stage once inside a Focus card: when the card arrives, or when
  * the line's rows land after it (`pending` at first). The axis draws left to
- * right and each thing on it, Today too, arrives as the line reaches its
- * place; Today then gives one soft ring. A zoom after that moves the line's
- * contents a short way from where the old span put them, and fades.
+ * right, and each thing on it arrives as the line reaches its place. Today
+ * then gives one soft ring. A later zoom moves the contents a short way from
+ * where the old span put them, and fades.
  */
 export function useTimelineBuild(
   stage: RefObject<HTMLElement | null>,
@@ -72,8 +72,8 @@ export function useTimelineBuild(
 }
 
 // Where the drawing line has reached, as a share of the stage, at a share of
-// the draw: an ease-out, fast from the left and slowing toward the right.
-// Its inverse says when the line reaches a place.
+// the draw. It eases out: fast from the left, slowing toward the right. Its
+// inverse says when the line reaches a place.
 function reachedAt(share: number): number {
   return 1 - Math.cbrt(1 - Math.min(Math.max(share, 0), 1));
 }
@@ -186,8 +186,8 @@ function drawStage(stage: HTMLElement, at: number): void {
 }
 
 // A new zoom starts each thing a share of the way back toward where the old
-// span drew it, so the change reads as a zoom about Today. One layout read,
-// then transforms only: the wave stretches, the words and chips slide.
+// span drew it. The change then reads as a zoom about Today. One layout read,
+// then transforms only.
 function rezoomStage(stage: HTMLElement, wider: boolean): void {
   const box = stage.getBoundingClientRect();
   const now = stage.querySelector(".standing-timeline-now");
@@ -225,7 +225,7 @@ function rezoomStage(stage: HTMLElement, wider: boolean): void {
 }
 
 // How far past its new place a zoom starts a thing, as a share of its
-// distance from Today: enough to say which way time moved, never a jump.
+// distance from Today. It says which way time moved, and never jumps.
 const REZOOM = 0.15;
 
 // The chips and stretch lines that slide with a zoom; the spine and Today hold still.

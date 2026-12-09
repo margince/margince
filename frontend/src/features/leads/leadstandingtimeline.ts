@@ -12,6 +12,7 @@ import {
   type ActivityMoment,
   activityDay,
   activityDaysAway,
+  activityPlacedAt,
 } from "../../format/activitywhen";
 import {
   formatDayMonth,
@@ -53,12 +54,18 @@ export function leadTimeline(
       zone,
       formatDayMonth,
     );
+  const placedAt = (row: Activity) =>
+    activityPlacedAt(
+      { at: row.occurred_at, precision: row.occurred_precision },
+      zone,
+    );
   const theirs = last.inbound;
   const ours = last.outbound;
   const events: TimelineEvent[] = [
     {
       key: "received",
       at: lead.created_at,
+      precision: "instant",
       title: source,
       sub: t("lead.timeline.received", { at: day(lead.created_at) }),
       kind: "done",
@@ -74,7 +81,8 @@ export function leadTimeline(
   if (theirs) {
     events.push({
       key: `inbound-${theirs.id}`,
-      at: theirs.occurred_at,
+      at: placedAt(theirs),
+      precision: "instant",
       title: t("standing.wrote", { name }),
       sub: theirsIsLast
         ? t("lead.timeline.lastContact", { at: dayOf(theirs) })
@@ -87,7 +95,8 @@ export function leadTimeline(
   if (meeting) {
     events.push({
       key: `meeting-${meeting.id}`,
-      at: meeting.occurred_at,
+      at: placedAt(meeting),
+      precision: "instant",
       title: meeting.subject?.trim() || t("lead.figure.nextMeeting"),
       sub: t("lead.timeline.booked", { at: dayOf(meeting) }),
       kind: "ahead",
@@ -131,6 +140,7 @@ function firstResponseEvent(
   return {
     key: "first-response",
     at,
+    precision: "instant",
     title: firstResponseTitle(lead, ctx),
     sub:
       span >= 0

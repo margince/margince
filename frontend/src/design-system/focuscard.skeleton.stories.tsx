@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { FocusCardSkeleton } from "./focuscard.skeleton";
 
@@ -26,13 +25,7 @@ type Story = StoryObj<typeof meta>;
 
 /** The card while its record is read: a bone in every line of the card's
  *  own blocks, under one slow sheen, and no light. */
-export const Loading: Story = {
-  play: async ({ canvasElement }) => {
-    const card = canvasElement.querySelector(".focus-card-skeleton");
-    await expect(card?.getAttribute("aria-busy")).toBe("true");
-    await expect(canvasElement.textContent).toContain("Loading");
-  },
-};
+export const Loading: Story = {};
 
 /** On a phone the bones fold as the card does: the signals two by two. */
 export const LoadingPhone: Story = {

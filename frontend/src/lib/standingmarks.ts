@@ -23,10 +23,9 @@ export function readerOpens(row: Pick<Activity, "content_state">): boolean {
 
 /**
  * The logged items and messages a record's page already loaded, as the marks
- * the record's timeline draws. They cover mail sent and received, calls,
- * meetings held and notes. A task is a promise rather than a thing that happened, so it
- * stays a dot with a label. Only what the rows say is shown, a row this reader
- * may not open is left out, and a name is shown only where the row names one.
+ * its timeline draws: mail, calls, meetings held and notes. A task is a promise
+ * rather than a thing that happened, so it stays a dot with a label. A row this
+ * reader may not open is left out, and a name shows only where the row has one.
  */
 export function activityMarks(
   rows: readonly Activity[],

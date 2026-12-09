@@ -4,18 +4,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { StoryProviders } from "../../testing/story-utils";
 import { en } from "../../i18n/en";
+import { StoryProviders } from "../../testing/story-utils";
 import { ContactFocusCard } from "./contactfocus";
 import { meetingPrepMoment, populated } from "./contactpage.fixtures";
 import "./contact360.css";
 
 // The contact's Focus card with its Breakdown open: the strength band and the
-// three readings as rows over the dated timeline, which the card always shows.
+// three readings as rows. The dated timeline under them is always shown.
 const meta = {
   title: "Records/Contact 360/Focus details",
   parameters: { layout: "padded" },
   play: async ({ canvasElement }) => {
+    // state: the measures open only on a press of their toggle
     await userEvent.click(
       await within(canvasElement).findByText(en["focus.measures"]),
     );

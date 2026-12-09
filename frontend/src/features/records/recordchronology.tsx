@@ -4,13 +4,13 @@ import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
 import { TaskTerms } from "../../components/taskassignee";
 import { activityTimeline } from "../../design-system/activitytimeline";
-import { taskDueOnDay } from "../../format/calendarday";
-import { daysPast } from "../../format/lateness";
 import { EmptyState, PendingBody } from "../../design-system/atoms";
 import { FilterPills } from "../../design-system/filterpills";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
 import { SurfaceState } from "../../design-system/surfacestate";
 import type { TimelineEntry } from "../../design-system/timelineentry";
+import { taskDueOnDay } from "../../format/calendarday";
+import { daysPast } from "../../format/lateness";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useProviderLabel } from "../../lib/channelproviders";
@@ -366,20 +366,16 @@ export function ChronologyFooter({
     : activitiesCanGrow(filter, chronology)
       ? chronology.activities
       : undefined;
+  const oldest = chronology.entries.at(-1);
   if (paged?.hasNextPage) {
     return (
-      <ChronologyPager
-        cut={filter}
-        loaded={chronology.entries.length}
-        query={paged}
-      />
+      <ChronologyPager cut={filter} last={oldest?.id ?? ""} query={paged} />
     );
   }
   // A surface that shows one page and cannot fetch the next says so.
   if (chronology.truncated) {
     return <p className="t-caption">{t("chronology.truncatedActivities")}</p>;
   }
-  const oldest = chronology.entries.at(-1);
   return oldest ? <HistoryStart oldest={oldest} /> : null;
 }
 

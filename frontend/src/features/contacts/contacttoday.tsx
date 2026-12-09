@@ -214,6 +214,17 @@ const URGENT_RULES: ReadonlySet<ContactMoment["rule"]> = new Set([
   "overdue_promise",
 ]);
 
+// The status line names the moment's rule, so a headline that only repeats
+// that name gives way to the reason under it.
+function freshHeadline(
+  moment: ContactMoment,
+  t: Words["t"],
+): string | undefined {
+  return moment.headline === t(`contact.moment.rule.${moment.rule}`)
+    ? undefined
+    : moment.headline;
+}
+
 // The server's `why_now` is the only reason: one moment gives one reason, and
 // the facts in it are the part a rep judges.
 function momentStep(
@@ -234,17 +245,17 @@ function momentStep(
 ): FocusStep {
   const late = owedLateness(moment, view, words.zone, words);
   const defer = notNow.deferOf(moment);
+  // A late promise's sentence counts the same calendar days as its badge;
+  // the server's counts elapsed days.
+  const reason =
+    moment.rule === "overdue_promise" && late ? late.sentence : moment.why_now;
+  const headline = freshHeadline(moment, words.t);
   return {
     key: `moment-${moment.rule}`,
     kind: URGENT_RULES.has(moment.rule) || late ? "urgent" : "task",
-    title: moment.headline,
+    title: headline ?? reason,
     late: late ? { label: late.badge, tone: "danger" } : undefined,
-    // A late promise's sentence counts the same calendar days as its badge;
-    // the server's counts elapsed days.
-    sub:
-      moment.rule === "overdue_promise" && late
-        ? late.sentence
-        : moment.why_now,
+    sub: headline && reason,
     insight: basisAddsARecord(moment) ? (
       <MomentSource moment={moment} view={view} onOpenEmail={onOpenEmail} />
     ) : undefined,
@@ -442,7 +453,7 @@ function answer(
         {
           key: "moment-thin_relationship",
           kind: "task",
-          title: moment.headline,
+          title: freshHeadline(moment, t) ?? moment.why_now,
           sub: t("contact.overview.coverage"),
           open: writes ? undefined : verb,
           action: writes ? verb : undefined,

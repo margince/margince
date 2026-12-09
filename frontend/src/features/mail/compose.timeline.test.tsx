@@ -210,7 +210,7 @@ async function relinkSettled() {
   await waitFor(() =>
     expect(
       screen
-        .getByRole("button", { name: "File under another record…" })
+        .getByRole("button", { name: englishCopy["email.fileUnder"] })
         .hasAttribute("disabled"),
     ).toBe(false),
   );
@@ -245,7 +245,7 @@ describe("TimelineActions", () => {
     await waitFor(() =>
       expect(
         screen
-          .getByRole("button", { name: "File under another record…" })
+          .getByRole("button", { name: englishCopy["email.fileUnder"] })
           .hasAttribute("disabled"),
       ).toBe(true),
     );
@@ -263,7 +263,7 @@ describe("TimelineActions", () => {
     await openRowMenu(user);
     expect(screen.getByRole("button", { name: "Reply" })).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "File under another record…" }),
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
     ).toBeTruthy();
   });
 
@@ -282,7 +282,7 @@ describe("TimelineActions", () => {
     expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
     // File under is always available: the row is already linked to this timeline's entity.
     expect(
-      screen.getByRole("button", { name: "File under another record…" }),
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
     ).toBeTruthy();
   });
 
@@ -383,7 +383,9 @@ describe("TimelineActions", () => {
     // proves the component mounted, and that the missing Reply button is the
     // gate, not an unrendered tree.
     expect(
-      await screen.findByRole("button", { name: "File under another record…" }),
+      await screen.findByRole("button", {
+        name: englishCopy["email.fileUnder"],
+      }),
     ).toBeTruthy();
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Reply" })).toBeNull(),
@@ -472,7 +474,7 @@ describe("TimelineActions", () => {
     // File under still draws, so the two absences above are the gate rather than a
     // component that never mounted at all.
     expect(
-      screen.getByRole("button", { name: "File under another record…" }),
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
     ).toBeTruthy();
     unmount();
 
@@ -490,7 +492,7 @@ describe("TimelineActions", () => {
       screen.queryByRole("button", { name: englishCopy["compose.audience"] }),
     ).toBeNull();
     expect(
-      screen.getByRole("button", { name: "File under another record…" }),
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
     ).toBeTruthy();
   });
 
@@ -523,7 +525,7 @@ describe("TimelineActions", () => {
     ).toBeNull();
     // The row is still actionable: this withholds one control, not the row.
     expect(
-      screen.getByRole("button", { name: "File under another record…" }),
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
     ).toBeTruthy();
   });
 
@@ -553,10 +555,12 @@ describe("TimelineActions", () => {
     );
     await openRowMenu(user);
     expect(
-      screen.queryByRole("button", { name: "Change conversation visibility" }),
+      screen.queryByRole("button", {
+        name: englishCopy["compose.threadAudience"],
+      }),
     ).toBeNull();
     expect(
-      screen.getByRole("button", { name: "File under another record…" }),
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
     ).toBeTruthy();
   });
 
@@ -799,7 +803,7 @@ describe("TimelineActions", () => {
       screen.queryByRole("button", { name: englishCopy["compose.audience"] }),
     ).toBeNull();
     expect(
-      screen.getByRole("button", { name: "File under another record…" }),
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
     ).toBeTruthy();
   });
 });

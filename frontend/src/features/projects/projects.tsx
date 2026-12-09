@@ -119,8 +119,8 @@ export function PhaseBadge({ phase }: Readonly<{ phase: ProjectPhase }>) {
 }
 
 /**
- * The key as a tag. A key is the handle a human writes in a subject line: a
- * fact beside the name, not a status and not a control, so it takes no edge.
+ * The key as a tag. A key is the handle a human writes in a subject line. It
+ * is a fact beside the name, not a status and not a control, so it takes no edge.
  */
 export function ProjectKeyTag({
   projectKey,

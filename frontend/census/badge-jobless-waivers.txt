@@ -118,9 +118,8 @@ src/features/automations/agent-client-methods.tsx 1
 src/features/automations/agent-clients.tsx 3
 src/features/automations/agentallowances.roles.tsx 1
 src/features/automations/agentusage.tsx 1
-src/features/automations/automations.instances.tsx 2
+src/features/automations/automations.instances.tsx 1
 src/features/automations/automations.lists.tsx 1
-src/features/automations/automations.runrow.tsx 1
 src/features/automations/automations.setup.tsx 1
 src/features/automations/automations.status.tsx 1
 src/features/automations/connected-agents.tsx 2

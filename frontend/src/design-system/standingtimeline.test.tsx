@@ -19,8 +19,20 @@ import type { TimelineHistory } from "./standingtimeline.zoombar";
 afterEach(cleanup);
 
 const events: TimelineEvent[] = [
-  { key: "a", at: "2026-06-03", title: "Kickoff", kind: "done" },
-  { key: "z", at: "2026-09-30", title: "Expected close", kind: "end" },
+  {
+    key: "a",
+    at: "2026-06-03",
+    precision: "day",
+    title: "Kickoff",
+    kind: "done",
+  },
+  {
+    key: "z",
+    at: "2026-09-30",
+    precision: "day",
+    title: "Expected close",
+    kind: "end",
+  },
 ];
 
 const mark = (
@@ -51,6 +63,7 @@ const draw = (
         ...extra.map((e, i) => ({
           key: `x${i}`,
           at: "2026-07-01",
+          precision: "day" as const,
           title: "x",
           kind: "done" as const,
           ...e,
@@ -271,10 +284,17 @@ describe("a deal's outcome", () => {
         asOf="2026-08-13T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2026-06-03", title: "Kickoff", kind: "done" },
+          {
+            key: "a",
+            at: "2026-06-03",
+            precision: "day",
+            title: "Kickoff",
+            kind: "done",
+          },
           {
             key: "c",
             at: "2026-07-20T10:00:00Z",
+            precision: "instant",
             title: "Lost",
             kind: "end",
             outcome: "lost",
@@ -302,10 +322,17 @@ describe("a deal's outcome", () => {
         asOf="2026-08-13T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2026-06-03", title: "Kickoff", kind: "done" },
+          {
+            key: "a",
+            at: "2026-06-03",
+            precision: "day",
+            title: "Kickoff",
+            kind: "done",
+          },
           {
             key: "c",
             at: "2026-08-05T15:00:00Z",
+            precision: "instant",
             title: "Won",
             kind: "end",
             outcome: "won",
@@ -328,8 +355,20 @@ describe("a date far ahead", () => {
         asOf="2026-08-13T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2026-07-20", title: "Kickoff", kind: "done" },
-          { key: "z", at: "2029-08-29", title: "Expected close", kind: "end" },
+          {
+            key: "a",
+            at: "2026-07-20",
+            precision: "day",
+            title: "Kickoff",
+            kind: "done",
+          },
+          {
+            key: "z",
+            at: "2029-08-29",
+            precision: "day",
+            title: "Expected close",
+            kind: "end",
+          },
         ]}
       />,
     );
@@ -347,8 +386,20 @@ describe("an axis over several years", () => {
         asOf="2026-11-16T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2020-11-15", title: "Target end", kind: "end" },
-          { key: "z", at: "2026-11-16", title: "Opened", kind: "done" },
+          {
+            key: "a",
+            at: "2020-11-15",
+            precision: "day",
+            title: "Target end",
+            kind: "end",
+          },
+          {
+            key: "z",
+            at: "2026-11-16",
+            precision: "day",
+            title: "Opened",
+            kind: "done",
+          },
         ]}
       />,
     );
@@ -364,8 +415,20 @@ describe("an axis over several years", () => {
         asOf="2027-02-10T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2026-10-03", title: "Kickoff", kind: "done" },
-          { key: "z", at: "2027-02-10", title: "Review", kind: "last" },
+          {
+            key: "a",
+            at: "2026-10-03",
+            precision: "day",
+            title: "Kickoff",
+            kind: "done",
+          },
+          {
+            key: "z",
+            at: "2027-02-10",
+            precision: "day",
+            title: "Review",
+            kind: "last",
+          },
         ]}
       />,
     );
@@ -404,8 +467,20 @@ describe("an axis across New Year", () => {
           asOf="2027-01-10T09:00:00Z"
           record={UTC_ZONE}
           events={[
-            { key: "a", at: "2026-02-01", title: "Kickoff", kind: "done" },
-            { key: "z", at: "2027-12-01", title: "Go-live", kind: "end" },
+            {
+              key: "a",
+              at: "2026-02-01",
+              precision: "day",
+              title: "Kickoff",
+              kind: "done",
+            },
+            {
+              key: "z",
+              at: "2027-12-01",
+              precision: "day",
+              title: "Go-live",
+              kind: "end",
+            },
           ]}
         />,
       );
@@ -425,8 +500,20 @@ describe("an axis across New Year", () => {
         asOf="2027-01-03T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2026-12-20", title: "Kickoff", kind: "done" },
-          { key: "z", at: "2027-01-03", title: "Review", kind: "last" },
+          {
+            key: "a",
+            at: "2026-12-20",
+            precision: "day",
+            title: "Kickoff",
+            kind: "done",
+          },
+          {
+            key: "z",
+            at: "2027-01-03",
+            precision: "day",
+            title: "Review",
+            kind: "last",
+          },
         ]}
       />,
     );
@@ -450,8 +537,20 @@ describe("the zoom", () => {
   // An event's label on the canvas, not its line in the screen reader's list.
   const TITLE = ".standing-timeline-stop-lead";
   const sameMonth: TimelineEvent[] = [
-    { key: "a", at: "2026-08-03", title: "Kickoff", kind: "done" },
-    { key: "b", at: "2026-08-10", title: "Last call", kind: "last" },
+    {
+      key: "a",
+      at: "2026-08-03",
+      precision: "day",
+      title: "Kickoff",
+      kind: "done",
+    },
+    {
+      key: "b",
+      at: "2026-08-10",
+      precision: "day",
+      title: "Last call",
+      kind: "last",
+    },
   ];
   const zoomed = (over: Partial<Parameters<typeof StandingTimeline>[0]> = {}) =>
     render(
@@ -482,7 +581,13 @@ describe("the zoom", () => {
   it("opens wide enough for every event it names", () => {
     zoomed({
       events: [
-        { key: "a", at: "2025-06-01", title: "Kickoff", kind: "done" },
+        {
+          key: "a",
+          at: "2025-06-01",
+          precision: "day",
+          title: "Kickoff",
+          kind: "done",
+        },
         ...sameMonth,
       ],
     });
@@ -498,8 +603,20 @@ describe("the zoom", () => {
     const user = userEvent.setup();
     zoomed({
       events: [
-        { key: "a", at: "2026-05-04", title: "Kickoff", kind: "done" },
-        { key: "b", at: "2026-08-10", title: "Last call", kind: "last" },
+        {
+          key: "a",
+          at: "2026-05-04",
+          precision: "day",
+          title: "Kickoff",
+          kind: "done",
+        },
+        {
+          key: "b",
+          at: "2026-08-10",
+          precision: "day",
+          title: "Last call",
+          kind: "last",
+        },
       ],
     });
     expect(screen.getByText("Kickoff", { selector: TITLE })).toBeVisible();
@@ -592,7 +709,13 @@ describe("the events on the line", () => {
         record={UTC_ZONE}
         events={[
           ...events,
-          { key: "w", at: "2026-08-20", title: "Walkthrough", kind: "ahead" },
+          {
+            key: "w",
+            at: "2026-08-20",
+            precision: "day",
+            title: "Walkthrough",
+            kind: "ahead",
+          },
         ]}
         gap={{ from: "2026-08-01", title: "12 days", sub: "no reply" }}
       />,

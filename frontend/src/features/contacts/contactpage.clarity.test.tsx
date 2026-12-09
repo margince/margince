@@ -156,6 +156,9 @@ describe("a contact with little context", () => {
       name: en["consent.manage"],
     });
     expect(ledgerReads).toBe(0);
+    expect(
+      (await screen.findAllByText(en["consent.reason.no_consent"])).length,
+    ).toBeGreaterThan(0);
     expect(screen.getAllByTestId("confirm-details-ask")).toHaveLength(1);
     expect(screen.getByText("Send to dana@brandt.example")).toBeTruthy();
     await user.click(manage);
@@ -169,11 +172,14 @@ describe("a contact with little context", () => {
     expect(await within(dialog).findByText("granted")).toBeTruthy();
     expect(within(dialog).queryByTestId("confirm-details-ask")).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
-    // The left column and the Research tab's panel read the one guard.
+    // The left column and the Research tab's panel read the one guard: the
+    // column's warning beside the address goes once the verdict allows.
     expect(
-      (await screen.findAllByText(en["contact.consent.fact.saidWeMayWrite"]))
-        .length,
-    ).toBe(2);
+      await screen.findByText(en["contact.consent.fact.saidWeMayWrite"]),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByText(en["consent.reason.no_consent"])).toBeNull(),
+    );
   });
 
   it("does not offer a confirmation send on a read-only record", async () => {

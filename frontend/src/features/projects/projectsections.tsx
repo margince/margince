@@ -24,7 +24,6 @@ import {
 import {
   type SectionState,
   SurfaceState,
-  sectionState,
 } from "../../design-system/surfacestate";
 import { DEAL_STATUS_LABEL } from "../../format/dealstatus";
 import { formatMoneyWhole, formatNumber } from "../../format/format";
@@ -40,6 +39,7 @@ import { navigate } from "../../lib/router";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { projectRoleLabel } from "../records/record360";
+import { stateOf } from "./projectsectionstate";
 import {
   AddProjectStakeholder,
   RemoveProjectStakeholder,
@@ -52,33 +52,10 @@ import {
 // as "there is none".
 
 export type Project360 = components["schemas"]["Project360"];
-type Project360Section = components["schemas"]["Project360Section"];
 type Deal = components["schemas"]["Deal"];
 type Contract = components["schemas"]["Contract"];
 type Stakeholder = components["schemas"]["Project360Stakeholder"];
 export type Commitment = components["schemas"]["Project360Commitment"];
-
-// Every section of the page the reader may lack a grant for. `documents`
-// rides the project grant itself and is never in `sections_omitted`, so it is
-// not in this union either.
-type SectionKey = Project360Section | "documents";
-
-export function stateOf(
-  view: Project360 | undefined,
-  section: SectionKey,
-  present: boolean,
-  count: number,
-): SectionState {
-  if (section === "documents") {
-    // Documents ride the project grant: the page carries them whenever it
-    // carries the project, so absent means the read failed, never withheld.
-    if (!view) {
-      return "unavailable";
-    }
-    return present ? (count === 0 ? "empty" : "ready") : "unavailable";
-  }
-  return sectionState(view, section, present, count);
-}
 
 /**
  * The card shape of the Overview. It shows the rows when the section is

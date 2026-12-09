@@ -12,7 +12,8 @@ import { daysPast } from "../../format/lateness";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import { phaseMoverSentence } from "./projectphasemover";
-import { OverviewSection, type Project360, stateOf } from "./projectsections";
+import { OverviewSection, type Project360 } from "./projectsections";
+import { stateOf } from "./projectsectionstate";
 import { phaseName } from "./projectstanding.words";
 
 type PhaseTransition = components["schemas"]["Project360PhaseTransition"];

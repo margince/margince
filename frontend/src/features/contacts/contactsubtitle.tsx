@@ -7,8 +7,8 @@ import {
 import { BoughtMark, BoughtText, boughtFields } from "./boughtmarks";
 import type { Contact360 } from "./contact360";
 
-// The parts of the line under the name, as the lead's head draws them: the
-// title, then the employer as a link that previews the company on hover or focus.
+// The parts of the line under the name, as the lead's head draws them. The
+// title comes first, then the employer as a link that previews the company.
 // A title a purchase filled is underlined as bought; its mark sits beside it.
 export function ContactSubtitle({
   view,

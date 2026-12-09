@@ -48,6 +48,7 @@ function Page() {
 export const Archived: Story = {
   render: () => <Page />,
   play: async ({ canvasElement }) => {
+    // state: the pills draw once the stubbed /me read answers
     const pills = await within(canvasElement).findByText("PAL-4");
     const row = pills.closest(".record-split-pills");
     await expect(row?.querySelector("button")).toBeNull();

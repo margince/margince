@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Globe, Mail, Phone } from "lucide-react";
 import { expect, fn, userEvent, within } from "storybook/test";
+import { en } from "../i18n/en";
 import { Badge } from "./atoms";
 import { RecordDetails } from "./recorddetails";
 
@@ -66,9 +67,13 @@ export const Company: Story = {
       {
         key: "more",
         tier: "more",
-        label: "More details",
+        label: en["record.details.more"],
         rows: [
-          { key: "source", term: "Added by", value: "You, by import" },
+          {
+            key: "source",
+            term: "Added by",
+            value: en["trust.addedByYouImported"],
+          },
           { key: "created", term: "Created", value: "1 Jun 2026" },
         ],
       },
@@ -117,7 +122,7 @@ export const Editable: Story = {
       {
         key: "more",
         tier: "more",
-        label: "More details",
+        label: en["record.details.more"],
         edit: { onEdit: fn() },
         rows: [{ key: "created", term: "Created", value: "1 Jun 2026" }],
       },
@@ -187,12 +192,12 @@ export const EmptySections: Story = {
         tier: "people",
         label: "People",
         rows: [{ key: "owner", term: "Owner", value: "", empty: true }],
-        empty: "No owner yet.",
+        empty: en["record.people.empty"],
       },
       {
         key: "registration",
         tier: "more",
-        label: "More details",
+        label: en["record.details.more"],
         rows: [{ key: "vat", term: "VAT ID", value: "", empty: true }],
       },
     ],
@@ -200,8 +205,8 @@ export const EmptySections: Story = {
   play: async ({ canvasElement }) => {
     // state: an empty section with a line keeps its panel; one without draws nothing
     const canvas = within(canvasElement);
-    await canvas.findByText("No owner yet.");
-    await expect(canvas.queryByText("More details")).toBeNull();
+    await canvas.findByText(en["record.people.empty"]);
+    await expect(canvas.queryByText(en["record.details.more"])).toBeNull();
   },
 };
 export const EmptySectionsPhone: Story = {
@@ -216,7 +221,7 @@ export const MoreDetailsOpen: Story = {
   play: async ({ canvasElement }) => {
     // state: the press on the head opens the fold
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByText("More details"));
+    await userEvent.click(await canvas.findByText(en["record.details.more"]));
     await expect(await canvas.findByText("1 Jun 2026")).toBeVisible();
   },
 };

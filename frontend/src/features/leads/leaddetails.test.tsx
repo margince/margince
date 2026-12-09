@@ -63,6 +63,22 @@ function serve(served: Record<string, unknown>) {
   return patches;
 }
 
+// More details is folded until opened; its body holds the rows it folds.
+async function openMoreDetails(user: UserEvent) {
+  const summary = () =>
+    screen.findByText(en["record.details.more"], {
+      selector: ".disclosure-label",
+    });
+  await user.click(await summary());
+  const body = (await summary())
+    .closest(".recorddetails-fold")
+    ?.querySelector(".disclosure-body");
+  if (!(body instanceof HTMLElement)) {
+    throw new Error("More details has no body");
+  }
+  return within(body);
+}
+
 function labels(dialog: HTMLElement): string[] {
   return (
     [...dialog.querySelectorAll("label, legend")]
@@ -122,9 +138,11 @@ describe("a lead's edit dialogs", () => {
 });
 
 describe("a lead's company facts", () => {
+  // Beside the lead's own filing rows, More details names whose facts these are.
   it("shows the linked company's industry, country and size, named for that company", async () => {
-    serve(linked);
+    serve({ ...linked, origin: "referral" });
     render(<LeadScreen id="l-1" />);
+    await openMoreDetails(userEvent.setup());
     const group = await screen.findByRole("region", {
       name: "From Nordwind Holding SE",
     });
@@ -146,12 +164,10 @@ describe("a lead's company facts", () => {
       company_facts: { industry: null, country: null, size_band: "1-10" },
     });
     render(<LeadScreen id="l-1" />);
-    const group = await screen.findByRole("region", {
-      name: "From Nordwind Holding SE",
-    });
-    expect(within(group).getByText("1–10 employees")).toBeTruthy();
-    expect(within(group).queryByText("Country")).toBeNull();
-    expect(within(group).queryByText("Industry")).toBeNull();
+    const group = await openMoreDetails(userEvent.setup());
+    expect(group.getByText("1–10 employees")).toBeTruthy();
+    expect(group.queryByText("Country")).toBeNull();
+    expect(group.queryByText("Industry")).toBeNull();
 
     await chooseIndustry(userEvent.setup(), "Manufacturing");
     await waitFor(() =>
@@ -307,8 +323,11 @@ describe("the About company row", () => {
     });
     render(<LeadScreen id="l-1" />);
     await screen.findByRole("heading", { name: en["record.reach.label"] });
-    expect(screen.queryByText("Nordwind Logistik")).toBeNull();
-    expect(screen.queryByText(en["field.unset"])).toBeNull();
+    const details = within(
+      document.querySelector<HTMLElement>(".record-aside") ?? document.body,
+    );
+    expect(details.queryByText("Nordwind Logistik")).toBeNull();
+    expect(details.queryByText(en["field.unset"])).toBeNull();
   });
 
   it("edits the typed name while the lead is not linked", async () => {
@@ -456,18 +475,20 @@ describe("the details' Edit", () => {
 describe("a lead's Lists group", () => {
   function Details() {
     const writer = useLeadPatch(lead, lead.id, () => undefined);
-    return (
-      <LeadDetails lead={lead} writer={writer} />
-    );
+    return <LeadDetails lead={lead} writer={writer} />;
   }
 
+  let listsRead = false;
   function show(onLists: unknown[] = []) {
+    listsRead = false;
     installFetchStub({
       "GET /me": listsMe(true, [], {
         allow: { lead: ["read", "update"], list: ["read", "update"] },
       }),
-      [`GET /records/lead/${lead.id}/lists`]: () =>
-        jsonResponse({ data: onLists }),
+      [`GET /records/lead/${lead.id}/lists`]: () => {
+        listsRead = true;
+        return jsonResponse({ data: onLists });
+      },
     });
     render(<Details />);
   }
@@ -477,25 +498,21 @@ describe("a lead's Lists group", () => {
       await screen.findByRole("region", { name: en["lists.record.title"] }),
     );
 
-  it("offers Add to Shortlist and every list while the lead is on none", async () => {
+  // Adding to a list is a verb of the lead's More menu, so a lead on no list
+  // draws no group at all.
+  it("draws no Lists group while the lead is on none", async () => {
     show();
-    const lists = await group();
+    await waitFor(() => expect(listsRead).toBe(true));
+    await screen.findByRole("heading", { name: en["record.reach.label"] });
     expect(
-      await lists.findByRole("button", { name: en["lists.addToShortlist"] }),
-    ).toBeTruthy();
-    expect(
-      lists
-        .getByRole("link", { name: en["lists.record.allLists"] })
-        .getAttribute("href"),
-    ).toBe("/#/filters/lists");
+      screen.queryByRole("region", { name: en["lists.record.title"] }),
+    ).toBeNull();
   });
 
-  it("keeps the lists it is on beside the verbs", async () => {
+  it("names each list it is on, with no verb beside them", async () => {
     show([{ id: "s-1", name: "Launch references", entity_type: "lead" }]);
     const lists = await group();
     expect(await lists.findByText("Launch references")).toBeTruthy();
-    expect(
-      lists.getByRole("button", { name: en["lists.addToShortlist"] }),
-    ).toBeTruthy();
+    expect(lists.queryByRole("button")).toBeNull();
   });
 });

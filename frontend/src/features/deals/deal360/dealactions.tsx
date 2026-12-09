@@ -2,14 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { RecordMessenger } from "../../../components/messenger/recordmessenger";
-// This deal's VERBS — split out of deals.tsx, which is at its own line
-// ceiling and may not grow, for the same readability reason DealOverviewPane
-// and the deal's committee card were split out before it: the record-view render
-// callback stays under the complexity ceiling.
-//
-// An archived deal's verbs stay, refused, and point at the page's sentence
-// about the archive (STATE-4a). A verb this reader may not use is refused by
-// permission, not state, so it is left out.
+// The deal's verbs. An archived deal's verbs stay, refused, and point at the
+// page's sentence about the archive. A verb this reader may not use is
+// refused by permission, not state, so it is left out.
 
 import { useCallback, useState } from "react";
 import { api } from "../../../api/client";
@@ -20,6 +15,7 @@ import {
   writableTarget,
 } from "../../../components/activitygate";
 import { ArchiveAction } from "../../../components/archive";
+import { CopyRecordLink } from "../../../components/copyrecordlink";
 import { ExtensionEntries } from "../../../components/extensionentries";
 import { LogActivityAction } from "../../../components/logactivity.action";
 import { searchCompanyContacts } from "../../../components/meetingattendees";
@@ -38,7 +34,6 @@ import { navigate } from "../../../lib/router";
 import { useShortcut } from "../../../lib/shortcuts";
 import { useDealCoverage } from "../../../lib/usedealcoverage";
 import { useArchiveRefusal } from "../../../lib/writerefusal";
-import { CopyRecordLink } from "../../records/copyrecordlink";
 import { RecordEmailVerb } from "../../records/recordemail";
 import { ShareAction } from "../../records/share";
 import { archiveDeal } from "../deals.write";
@@ -257,10 +252,10 @@ export function DealActions({
           <DealBookMeeting
             dealId={deal.id}
             companyId={deal.company_id ?? undefined}
-            companyWithheld={
-              deal.masked_fields?.includes("company_id") ?? false
-            }
-            allowed={!logPending && !refusedByArchive}
+            companyWithheld={Boolean(
+              deal.masked_fields?.includes("company_id"),
+            )}
+            allowed={logOpen}
             pending={logPending}
             reasonId={refusedByArchive}
           />
@@ -321,24 +316,13 @@ export function DealActions({
         </MenuGroup>
         <MenuGroup>
           <MovePipelineAction deal={deal} />
-          {/* Reopen answers a CLOSED deal, so an open one has no reason to be
-              told about it — absent, not refused. An archived closed deal
-              keeps it, refused: the reader came asking whether this can come
-              back. */}
-          {canWrite && (deal.status === "won" || deal.status === "lost") && (
-            <>
-              <CorrectCloseDayAction
-                deal={deal}
-                disabledReasonId={refusedReasonId}
-              />
-              <ReopenAction
-                dealId={deal.id}
-                dealVersion={deal.version}
-                openStages={openStages}
-                pipelineRetired={pipelineRetired}
-                disabledReasonId={refusedReasonId}
-              />
-            </>
+          {canWrite && (
+            <ClosedDealActions
+              deal={deal}
+              openStages={openStages}
+              pipelineRetired={pipelineRetired}
+              refusedReasonId={refusedReasonId}
+            />
           )}
         </MenuGroup>
         <MenuGroup>
@@ -353,21 +337,56 @@ export function DealActions({
           <AddToShortlistAction entityType="deal" entityId={deal.id} />
         </MenuGroup>
         {canWrite && !deal.archived_at && (
-          <>
-            <MenuGroup>
-              <DealMergeAction deal={deal} disabledReasonId={refusedReasonId} />
-            </MenuGroup>
-            <MenuGroup>
-              {deal.archivable && (
-                <DealArchiveAction
-                  deal={deal}
-                  refusedReasonId={refusedReasonId}
-                />
-              )}
-            </MenuGroup>
-          </>
+          <LiveDealAdminActions deal={deal} refusedReasonId={refusedReasonId} />
         )}
       </OverflowMenu>
+    </>
+  );
+}
+
+// Reopen answers a closed deal, so an open one has no reason to be told about
+// it. An archived closed deal keeps it, refused: the reader came asking
+// whether this can come back.
+function ClosedDealActions({
+  deal,
+  openStages,
+  pipelineRetired,
+  refusedReasonId,
+}: Readonly<{
+  deal: Deal;
+  openStages: Stage[];
+  pipelineRetired?: boolean;
+  refusedReasonId?: string;
+}>) {
+  if (deal.status !== "won" && deal.status !== "lost") return null;
+  return (
+    <>
+      <CorrectCloseDayAction deal={deal} disabledReasonId={refusedReasonId} />
+      <ReopenAction
+        dealId={deal.id}
+        dealVersion={deal.version}
+        openStages={openStages}
+        pipelineRetired={pipelineRetired}
+        disabledReasonId={refusedReasonId}
+      />
+    </>
+  );
+}
+
+function LiveDealAdminActions({
+  deal,
+  refusedReasonId,
+}: Readonly<{ deal: Deal; refusedReasonId?: string }>) {
+  return (
+    <>
+      <MenuGroup>
+        <DealMergeAction deal={deal} disabledReasonId={refusedReasonId} />
+      </MenuGroup>
+      <MenuGroup>
+        {deal.archivable && (
+          <DealArchiveAction deal={deal} refusedReasonId={refusedReasonId} />
+        )}
+      </MenuGroup>
     </>
   );
 }

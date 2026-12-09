@@ -24,8 +24,8 @@ import { TIMELINE_ICON } from "./timelineentry";
 import "./standingtimeline.marks.css";
 
 // The marks' and markers' own layers, beside the canvas rather than inside
-// it. The canvas is drawn for the eye and hidden from assistive technology;
-// a chip or a marker is a control a reader must be able to reach.
+// it. The canvas is drawn for the eye and hidden from assistive technology.
+// A chip or a marker is a control a reader must be able to reach.
 
 /** Where a mark's chip stands: above the axis when it came in, below when it
  *  went out, on the axis when it went neither way (a meeting, a note). */
@@ -72,10 +72,10 @@ export function markerSpots(
 }
 
 /**
- * The line's controls in time order, so Tab walks the line as it reads: the
- * logged items as chips, each lane grouped on its own so a busy side never
- * swallows the other, and the dated events no chip stands for, as markers on
- * the axis. A chip on the axis steps aside for a marker, which keeps its day.
+ * The line's controls in time order, so Tab walks the line as it reads. Logged
+ * items are chips, each lane grouped on its own so a busy side never swallows
+ * the other. A dated event no chip stands for is a marker on the axis. A chip
+ * on the axis steps aside for a marker, which keeps its day.
  */
 export function TimelineControls({
   marks,
@@ -211,34 +211,7 @@ function MarkChip({
   const t = useT();
   const { locale } = useLocale();
   const newest = members.at(-1);
-  const oldest = members[0];
-  const content: PeekContent | undefined =
-    newest && oldest
-      ? {
-          // A lone mark with no subject would name its kind twice.
-          headHidden: members.length === 1 && newest.title === newest.what,
-          head:
-            members.length === 1
-              ? newest.what
-              : plural("standing.mark.group", members.length, {
-                  count: formatNumber(members.length, locale),
-                  range:
-                    oldest.when === newest.when
-                      ? newest.when
-                      : t("standing.mark.range", {
-                          from: oldest.when,
-                          to: newest.when,
-                        }),
-                }),
-          items: [...members].reverse().slice(0, CARD_ROWS).map(markRow),
-          foot:
-            members.length > CARD_ROWS
-              ? plural("standing.mark.more", members.length - CARD_ROWS, {
-                  count: formatNumber(members.length - CARD_ROWS, locale),
-                })
-              : undefined,
-        }
-      : undefined;
+  const content = markCard(members, { t, plural, locale });
   const {
     ref: peekRef,
     props: peekProps,
@@ -278,6 +251,51 @@ function MarkChip({
       {peekPanel}
     </>
   );
+}
+
+// The card a chip opens: the mark itself, or a group named by its count and
+// span with its newest rows first.
+function markCard(
+  members: readonly TimelineMark[],
+  {
+    t,
+    plural,
+    locale,
+  }: Readonly<{
+    t: ReturnType<typeof useT>;
+    plural: ReturnType<typeof usePlural>;
+    locale: ReturnType<typeof useLocale>["locale"];
+  }>,
+): PeekContent | undefined {
+  const newest = members.at(-1);
+  const oldest = members[0];
+  if (!newest || !oldest) {
+    return undefined;
+  }
+  return {
+    // A lone mark with no subject would name its kind twice.
+    headHidden: members.length === 1 && newest.title === newest.what,
+    head:
+      members.length === 1
+        ? newest.what
+        : plural("standing.mark.group", members.length, {
+            count: formatNumber(members.length, locale),
+            range:
+              oldest.when === newest.when
+                ? newest.when
+                : t("standing.mark.range", {
+                    from: oldest.when,
+                    to: newest.when,
+                  }),
+          }),
+    items: [...members].reverse().slice(0, CARD_ROWS).map(markRow),
+    foot:
+      members.length > CARD_ROWS
+        ? plural("standing.mark.more", members.length - CARD_ROWS, {
+            count: formatNumber(members.length - CARD_ROWS, locale),
+          })
+        : undefined,
+  };
 }
 
 function markRow(mark: TimelineMark): PeekItem {
@@ -369,7 +387,7 @@ function daysAway(
 ): string {
   const days = activityDaysAway(
     event.at,
-    event.at.length === 10 ? "day" : "instant",
+    event.precision,
     today,
     record,
     record,

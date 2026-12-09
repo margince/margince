@@ -47,6 +47,7 @@ export type ConsentRead = Readonly<{
   guard: ContactConsentGuard | undefined;
   loading: boolean;
   failed: boolean;
+  onRetry?: () => void;
 }>;
 
 // Correspondence is the one purpose the mail row speaks for. A reply rides
@@ -60,11 +61,28 @@ function correspondenceOf(entries: readonly GuardEntry[]) {
 /**
  * The mark the left column puts on the primary address when the correspondence
  * verdict is a problem: nothing recorded, or a stop. A permission draws none,
- * and so does a guard still loading or one that failed.
+ * and so does a guard still loading.
  */
 export function ConsentMark({ consent }: Readonly<{ consent: ConsentRead }>) {
   const t = useT();
-  if (consent.loading || consent.failed || !consent.guard) {
+  // A failed read must not look like the silence an allowed verdict leaves.
+  if (consent.failed) {
+    return (
+      <ErrorLine
+        inline
+        actions={
+          consent.onRetry && (
+            <Button variant="link" onClick={consent.onRetry}>
+              {t("common.retry")}
+            </Button>
+          )
+        }
+      >
+        {t("consent.guardFailed")}
+      </ErrorLine>
+    );
+  }
+  if (consent.loading || !consent.guard) {
     return null;
   }
   const entry = correspondenceOf(consent.guard.entries ?? []);

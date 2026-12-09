@@ -182,10 +182,6 @@
     calc((var(--recordtabs-face) - 1lh) / 2 + var(--recordtabs-band));
   padding-inline: var(--recordtabs-pad);
   border: 0;
-  background:
-    linear-gradient(var(--recordtabs-ink), var(--recordtabs-ink)) no-repeat
-    center bottom / calc(100% - 2 * var(--recordtabs-pad))
-    var(--recordtabs-rule);
   color: var(--textSecondary);
   font-family: var(--fontFamilyBody);
   /* Regular, so the tab a reader is on is the one word in the row set heavier:
@@ -199,6 +195,20 @@
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-2);
+  background:
+    linear-gradient(var(--recordtabs-ink), var(--recordtabs-ink)) no-repeat
+    center bottom / calc(100% - 2 * var(--recordtabs-pad))
+    var(--recordtabs-rule);
+}
+/* The menu's button is the overflow atom's, so its rule is drawn on a layer of
+   its own rather than on the button's fill. */
+.recordtabs-more .overflow-menu-labelled::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--recordtabs-pad);
+  inset-block-end: 0;
+  border-block-end: var(--recordtabs-rule) solid var(--recordtabs-ink);
+  pointer-events: none;
 }
 /* A count is a quiet figure after its name, not a chip: chips in a row of
    places read as buttons, and the current tab's count stays as quiet. */
@@ -358,6 +368,7 @@
   gap: var(--space-1);
   min-block-size: 0;
   border-radius: 0;
+  background-color: transparent;
   box-shadow: none;
   font: inherit;
 }

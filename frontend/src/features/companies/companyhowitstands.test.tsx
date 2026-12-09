@@ -4,6 +4,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { en as englishCopy } from "../../i18n/en";
@@ -108,10 +109,14 @@ it("names a visit logged by its day without a clock", async () => {
     ]),
   );
 
-  const stops = await screen.findByRole("list", { name: company.display_name });
-  const stop = within(stops).getByText(/^Site visit/);
-  expect(stop.textContent).toMatch(/13 Aug/);
-  expect(stop.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  const line = await screen.findByRole("group", { name: company.display_name });
+  const stop = (
+    await within(line).findByText("Site visit", {
+      selector: ".standing-timeline-stop-lead",
+    })
+  ).parentElement;
+  expect(stop?.textContent).toMatch(/13 Aug/);
+  expect(stop?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
 });
 
 it("shows a lone rating as its word and leaves the headline unassessed", async () => {
@@ -130,8 +135,14 @@ it("shows a lone rating as its word and leaves the headline unassessed", async (
     { ...paying, median_days_after_due: null, payment_behaviour: [] },
   );
 
-  expect(await screen.findByText("Strong")).toBeInTheDocument();
+  const headline = await screen.findByRole("heading", { level: 2 });
+  expect(headline).toHaveTextContent(englishCopy["standing.notAssessed"]);
+  await userEvent.click(
+    screen.getByRole("button", { name: englishCopy["focus.measures"] }),
+  );
+  const measures = await screen.findByRole("dialog");
+  expect(within(measures).getByText("Strong")).toBeInTheDocument();
   expect(
-    screen.getAllByText(englishCopy["standing.notAssessed"]).length,
-  ).toBeGreaterThan(2);
+    within(measures).getAllByText(englishCopy["standing.notAssessed"]),
+  ).toHaveLength(2);
 });

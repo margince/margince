@@ -7,6 +7,7 @@ import {
   type ActivityMoment,
   activityDay,
   activityDaysAway,
+  activityPlacedAt,
 } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
@@ -96,7 +97,11 @@ function heldMeetings(view: Contact360, words: StandingWords): TimelineEvent[] {
     .slice(0, MEETINGS_DRAWN)
     .map((row) => ({
       key: `meeting-${row.id}`,
-      at: row.occurred_at,
+      at: activityPlacedAt(
+        { at: row.occurred_at, precision: row.occurred_precision },
+        zone,
+      ),
+      precision: "instant",
       title: row.subject ?? t("contact.standing.event.meeting"),
       sub: `${activityDay(row.occurred_at, row.occurred_precision, locale, zone, formatDayMonth)} · ${t("contact.standing.event.meetingKind")}`,
       kind: "done",
@@ -121,6 +126,7 @@ function datedPromises(
         {
           key: `promise-${key}`,
           at: due,
+          precision: "instant",
           // The card names what was promised; the line names it by its kind.
           title,
           noun: t("contact.standing.event.promiseDue"),
@@ -145,7 +151,8 @@ function lastWrote(view: Contact360, words: StandingWords): TimelineEvent[] {
   return [
     {
       key: "last-inbound",
-      at,
+      at: activityPlacedAt(inbound, zone),
+      precision: "instant",
       title: t("standing.wrote", {
         name: contactFirstName(view.contact),
       }),
@@ -165,7 +172,11 @@ function meetingAhead(view: Contact360, words: StandingWords): TimelineEvent[] {
   return [
     {
       key: `ahead-${meeting.activity_id}`,
-      at: meeting.starts_at,
+      at: activityPlacedAt(
+        { at: meeting.starts_at, precision: meeting.occurred_precision },
+        zone,
+      ),
+      precision: "instant",
       title: meeting.subject ?? t("contact.standing.event.meeting"),
       sub: activityDay(
         meeting.starts_at,

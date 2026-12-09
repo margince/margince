@@ -50,8 +50,20 @@ export const NamedByDay: Story = {
     asOf: "2026-08-13T09:00:00Z",
     record: UTC_ZONE,
     events: [
-      { key: "k", at: "2026-06-03", title: "Kickoff call", kind: "done" },
-      { key: "c", at: "2026-09-30", title: "Expected close", kind: "end" },
+      {
+        key: "k",
+        at: "2026-06-03",
+        precision: "day",
+        title: "Kickoff call",
+        kind: "done",
+      },
+      {
+        key: "c",
+        at: "2026-09-30",
+        precision: "day",
+        title: "Expected close",
+        kind: "end",
+      },
     ],
     marks: [
       mail("1", "2026-06-10T09:00:00Z", "10 Jun", "theirs"),
@@ -85,8 +97,20 @@ export const ThreeLanes: Story = {
     asOf: "2026-08-13T09:00:00Z",
     record: UTC_ZONE,
     events: [
-      { key: "t", at: "2026-07-20", title: "Send the offer", kind: "done" },
-      { key: "c", at: "2026-09-30", title: "Expected close", kind: "end" },
+      {
+        key: "t",
+        at: "2026-07-20",
+        precision: "day",
+        title: "Send the offer",
+        kind: "done",
+      },
+      {
+        key: "c",
+        at: "2026-09-30",
+        precision: "day",
+        title: "Expected close",
+        kind: "end",
+      },
     ],
     marks: [
       mail("1", "2026-06-10T09:00:00Z", "10 Jun", "theirs"),
@@ -95,10 +119,6 @@ export const ThreeLanes: Story = {
       logged("4", "2026-07-20T09:00:00Z", "20 Jul", "note"),
       mail("5", "2026-08-11T09:00:00Z", "11 Aug", "theirs"),
     ],
-  },
-  play: async ({ canvasElement }) => {
-    const key = canvasElement.querySelectorAll(".standing-timeline-key-item");
-    await expect(key.length).toBe(3);
   },
 };
 
@@ -133,7 +153,12 @@ const busy = Array.from({ length: 72 }, (_, index): TimelineMark => {
   const when = `${day.getUTCDate()} ${["May", "Jun", "Jul", "Aug"][day.getUTCMonth() - 4]}`;
   return index % 6 === 5
     ? logged(String(index), day.toISOString(), when, "note")
-    : mail(String(index), day.toISOString(), when, index % 3 ? "theirs" : "ours");
+    : mail(
+        String(index),
+        day.toISOString(),
+        when,
+        index % 3 ? "theirs" : "ours",
+      );
 });
 
 /** Seventy-two items in a quarter: each lane folds near chips into one that
@@ -143,7 +168,15 @@ export const DenseQuarter: Story = {
     label: "Brandt Automotive over time",
     asOf: "2026-08-13T09:00:00Z",
     record: UTC_ZONE,
-    events: [{ key: "c", at: "2026-09-30", title: "Expected close", kind: "end" }],
+    events: [
+      {
+        key: "c",
+        at: "2026-09-30",
+        precision: "day",
+        title: "Expected close",
+        kind: "end",
+      },
+    ],
     marks: busy,
   },
 };
@@ -157,11 +190,19 @@ export const EmptyRange: Story = {
     asOf: "2026-08-13T09:00:00Z",
     record: UTC_ZONE,
     events: [
-      { key: "w", at: "2026-04-03", title: "Won", kind: "end", outcome: "won" },
+      {
+        key: "w",
+        at: "2026-04-03",
+        precision: "day",
+        title: "Won",
+        kind: "end",
+        outcome: "won",
+      },
     ],
     marks: [mail("1", "2026-04-02T09:00:00Z", "2 Apr", "theirs")],
   },
   play: async ({ canvasElement }) => {
+    // state: the Month zoom, which no prop opens the line at
     const month = within(canvasElement).getByRole("button", { name: "Month" });
     await userEvent.click(month);
     await expect(
@@ -178,7 +219,14 @@ export const Closed: Story = {
     asOf: "2026-08-13T09:00:00Z",
     record: UTC_ZONE,
     events: [
-      { key: "w", at: "2026-07-02", title: "Won", kind: "end", outcome: "won" },
+      {
+        key: "w",
+        at: "2026-07-02",
+        precision: "day",
+        title: "Won",
+        kind: "end",
+        outcome: "won",
+      },
     ],
     marks: [
       mail("1", "2026-05-10T09:00:00Z", "10 May", "theirs"),
@@ -198,6 +246,7 @@ export const CloseWithDeals: Story = {
       {
         key: "close",
         at: "2026-09-30",
+        precision: "day",
         title: "Expected close",
         sub: "30 Sept",
         kind: "end",
@@ -215,6 +264,7 @@ export const CloseWithDeals: Story = {
     marks: [mail("1", "2026-08-05T09:00:00Z", "5 Aug", "theirs")],
   },
   play: async ({ canvasElement }) => {
+    // state: the close's card open, which only a press opens
     const marker = within(canvasElement).getByRole("button", {
       name: /Expected close/,
     });

@@ -17,7 +17,7 @@ import type { ReadingContext } from "./leadstandingparts";
 type Lead = components["schemas"]["Lead"];
 
 // The lead's Focus card says what the record shows: how long a lead has
-// waited, what engaged it, and never the rule behind a status as a fact.
+// waited and what engaged it. It never states the rule behind a status.
 
 const AS_OF = "2026-06-06T15:00:00Z";
 const t = (

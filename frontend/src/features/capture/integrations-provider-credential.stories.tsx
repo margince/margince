@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { CredentialRow } from "./integrations-provider-credential";
 
@@ -49,11 +50,11 @@ export const DestructiveMenu: Story = {
     // state: the menu opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: en["record.moreActions"],
       }),
     );
     await within(canvasElement.ownerDocument.body).findByRole("button", {
-      name: "Delete provider data",
+      name: en["provider.deleteData"],
     });
   },
 };

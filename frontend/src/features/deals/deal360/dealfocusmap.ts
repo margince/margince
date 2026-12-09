@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // The deal's Focus card, worked out from what the deal page already reads.
-// Each function maps served fields to the card's words in one place, so a
-// field the server adds for the status or its driver replaces one branch here
-// and nothing in the card.
+// Each function maps served fields to the card's words in one place. So a
+// field the server adds for the status or its driver changes one branch here.
 
 import type { ReactNode } from "react";
 import type { components } from "../../../api/schema";
@@ -53,9 +52,9 @@ export type DealFocusWords = Readonly<{
 const SENTENCE_END = /[.!?]\s+(?=\p{Lu})/gu;
 
 /**
- * The card's move as a step: its last sentence, which names what to do, as
- * the title, and the sentences before it, which say why, under it. A reason
- * of one sentence is the title alone.
+ * The card's move as a step. Its last sentence names what to do and is the
+ * title. The sentences before it say why and sit under it. A reason of one
+ * sentence is the title alone.
  */
 export function moveWords(reason: string): { title: string; why?: string } {
   let cut = -1;
@@ -206,9 +205,9 @@ export function driverWords(
   }
 }
 
-// Where the driver shows among the signals: what is or is not booked on the
-// meeting tile, a passed close on the value tile, a silence on the stage tile,
-// anything about who sits on the deal on the people tile. A reply owed or an
+// Where the driver shows among the signals. A booking or its absence lights
+// the meeting tile, and a passed close the value tile. A silence lights the
+// stage tile, and who sits on the deal the people tile. A reply owed or an
 // overdue task has no tile; the step says it.
 export function driverSignal(kind: string): DealSignalKey | undefined {
   switch (kind) {

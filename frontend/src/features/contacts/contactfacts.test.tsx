@@ -8,6 +8,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
 import { archivedContact } from "./contactarchived.fixtures";
 import { ContactFacts } from "./contactfacts";
 
@@ -46,14 +47,18 @@ describe("a contact an import wrote", () => {
   it("an imported contact is labelled imported, not typed in", () => {
     show("mirror:csv:pipedrive-export:contact:p-9");
 
-    expect(screen.getByText("A colleague, by import")).toBeInTheDocument();
+    expect(
+      screen.getByText(en["trust.addedByColleagueImported"]),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/typed in|mirror:/)).toBeNull();
   });
 
   it("a typed contact still reads as typed", () => {
     show("manual");
 
-    expect(screen.getByText("A colleague, typed in")).toBeInTheDocument();
+    expect(
+      screen.getByText(en["trust.addedByColleagueTyped"]),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/import/)).toBeNull();
   });
 });

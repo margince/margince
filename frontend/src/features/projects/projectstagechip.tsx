@@ -17,9 +17,9 @@ import type { Project360 } from "./projectsections";
 import { phaseTimes } from "./projectstanding";
 
 /**
- * The project's phase in its head, opening the phase ladder: the days spent
- * in each phase and the move to another, whose dialog opens once the panel
- * is put away. A reader who may not move the project reads the phases only.
+ * The project's phase in its head, opening the phase ladder. The ladder shows
+ * the days spent in each phase and the move to another, whose dialog opens
+ * once the panel is put away. A reader who may not move it reads the phases.
  */
 export function ProjectStageChip({
   view,

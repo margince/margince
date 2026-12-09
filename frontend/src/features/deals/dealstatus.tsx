@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
@@ -13,12 +13,7 @@ import {
   type FocusStep,
 } from "../../design-system/focuscard";
 import { Panel, PanelBody } from "../../design-system/panel";
-import { activityDay } from "../../format/activitywhen";
-import { formatDayMonth } from "../../format/format";
-import { ACTIVITY_KIND_LABEL } from "../../design-system/timelineentry";
-import { type Locale, type Translator, useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
-import { labelFor } from "../../lib/labelfor";
+import { type Translator, useLocale, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { setAsideSnooze, useSetAsideWords } from "../../lib/setasidewords";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -32,7 +27,6 @@ import {
   openCitation,
   SentenceList,
   SignalStrip,
-  useSetAside,
   WrittenBy,
 } from "../records/record360";
 import { moveWords } from "./deal360/dealfocusmap";
@@ -40,55 +34,19 @@ import type { DealStandingHead } from "./deal360/dealhowitstands";
 import { dealVerdictTone, verdictSourceCount } from "./deal360/dealstanding";
 import { ReminderDone, reminderToComplete } from "./dealmoveverb";
 import { useDealSignals } from "./dealsignals";
+import { useDealMoveSetAside, useDealStatusCard } from "./dealstatus.queries";
+import { basisWords, verdictLabel } from "./dealstatus.words";
 import "./dealstatus.css";
 
 // The deal page's reading, read before a call. The Focus card heads with the
-// call the server reached and its first line of reasoning, with its receipts,
-// then the one move the status card names, with the verb that performs it.
-// The brief is drawn in the board's drawer only. It says what has happened and
-// what the buyer wants, in prose with its sources, the rest behind a fold.
-//
-// The read writes nothing a user can see: the server caches the card per
-// reader, and a changed deal is rewritten before the read answers. The click
-// performs the move through the verb the card names, so nothing here
-// re-implements a write or skips its gates.
+// server's call and its first line of reasoning. Then comes the one move the
+// card names, with the verb that performs it. The brief is drawn in the
+// board's drawer only. The move runs through that verb, so nothing here
+// writes on its own or skips a gate.
 
 type DealStatusCard = components["schemas"]["DealStatusCard"];
 type DealStatusCardSection = components["schemas"]["DealStatusCardSection"];
-type MoveBasis = components["schemas"]["DealNextBestActionEvidence"];
 type DealRef = Readonly<{ id: string; name: string; stalled?: boolean }>;
-
-// The verdict words the server may send. A word this build does not know
-// renders as itself: a fifth arriving from a newer server is still a call the
-// card must show.
-const VERDICT_LABELS: Record<string, MessageKey> = {
-  live: "deal360.verdict.live",
-  drifting: "deal360.verdict.drifting",
-  blocked: "deal360.verdict.blocked",
-  cold: "deal360.verdict.cold",
-};
-
-// The card's read, shared. Deal360 draws the briefing from it and the email
-// box takes `reply_to` out of the same entry, so the two cannot end up
-// disagreeing about whether there is a message waiting for an answer — and the
-// box costs no second request.
-//
-// `live` is false for an archived deal, whose status the server refuses.
-export function useDealStatusCard(dealId: string, live: boolean) {
-  const t = useT();
-  return useQuery({
-    queryKey: ["deal-status", dealId],
-    enabled: live,
-    queryFn: async () => {
-      return unwrap(
-        await api.GET("/deals/{id}/status", {
-          params: { path: { id: dealId }, query: { facts_only: true } },
-        }),
-        t,
-      );
-    },
-  });
-}
 
 /** The deal card's move as the Focus card takes it: the step with its verbs,
  *  a statement in place of a verb this reader may not take, the records the
@@ -102,8 +60,8 @@ export type DealMoveFocus = Readonly<{
 
 /**
  * The deal's reading as a Focus card: its call and the move the card names.
- * The record page holds the card's place with its skeleton while the read is
- * pending, so no call shows before the real one; an unreadable read says so
+ * The page holds the card's place with its skeleton while the read is
+ * pending, so no call shows before the real one. An unreadable read says so
  * in the card's own words.
  */
 export function DealStatusCardPanel({
@@ -397,19 +355,6 @@ function Section({
   );
 }
 
-// verdictLabel names a standing for a reader. A word this build does not know
-// renders as itself rather than vanishing: the reader has learned four, and a
-// fifth arriving from a newer server is still a call the card must show.
-function verdictLabel(
-  standing: string,
-  t: (key: MessageKey) => string,
-): string {
-  const key = Object.hasOwn(VERDICT_LABELS, standing)
-    ? VERDICT_LABELS[standing]
-    : undefined;
-  return key ? t(key) : standing;
-}
-
 // The move the briefing names, as the Focus card's step. The reason is the
 // ask, the first line of evidence is what it rests on, and the verb performs
 // it. A move with no verb of its own can still be set aside. A move this
@@ -468,42 +413,6 @@ function useDealMoveFocus(
   };
 }
 
-// The cited row in its own words: a message's channel, its far side, its date
-// and its text. The rule's `text` is the server's sentence about the row, not
-// the row's words, so it is never the quote.
-function basisWords(
-  basis: MoveBasis,
-  {
-    t,
-    locale,
-    zone,
-  }: Readonly<{ t: Translator; locale: Locale; zone: string }>,
-): Pick<FocusEvidence, "head" | "quote"> {
-  const mail = basis.email_summary;
-  const day = basis.occurred_at
-    ? activityDay(
-        basis.occurred_at,
-        basis.occurred_precision,
-        locale,
-        zone,
-        formatDayMonth,
-      )
-    : undefined;
-  const who = mail?.counterparty?.trim();
-  const side =
-    who && mail?.direction === "outbound"
-      ? t("timeline.sentTo", { who })
-      : who && mail?.direction === "inbound"
-        ? t("timeline.receivedFrom", { who })
-        : who;
-  return {
-    head: [mail && t(labelFor(ACTIVITY_KIND_LABEL, "email")), side, day]
-      .filter(Boolean)
-      .join(" · "),
-    quote: mail?.preview?.trim() || mail?.subject?.trim() || undefined,
-  };
-}
-
 /** The verb the deal's step draws, none when the move has no control. One
  *  that only opens something is kept for a reader who may change nothing. */
 function dealMoveVerbs(
@@ -528,33 +437,4 @@ function dealMoveVerbs(
   }
   const verb = <MoveButton dealId={dealId} move={move} />;
   return moveOnlyOpens(move) ? { open: verb } : { action: verb };
-}
-
-// The deal card's "Not now": set aside for this reader until the card names a
-// different move, with the Undo every record page's move carries.
-function useDealMoveSetAside(dealId: string) {
-  const t = useT();
-  const client = useQueryClient();
-  return useSetAside<string>({
-    setAside: async (fingerprint) => {
-      unwrap(
-        await api.POST("/deals/{id}/move/dismiss", {
-          params: { path: { id: dealId } },
-          body: { fingerprint },
-        }),
-        t,
-      );
-    },
-    restore: async (fingerprint) => {
-      unwrap(
-        await api.DELETE("/deals/{id}/move/dismiss", {
-          params: { path: { id: dealId }, query: { fingerprint } },
-        }),
-        t,
-      );
-    },
-    refresh: () =>
-      client.invalidateQueries({ queryKey: ["deal-status", dealId] }),
-    idOf: (fingerprint) => fingerprint,
-  });
 }

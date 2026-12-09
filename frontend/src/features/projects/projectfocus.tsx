@@ -68,12 +68,9 @@ type TaskUpdate = ReturnType<typeof useTaskUpdate>;
 
 /**
  * The project's Focus card on its Overview. The status is a rating, the
- * schedule, or the phase; the step is the soonest open task with its own
- * verbs, what the customer just sent, or a rating nobody has given yet; the
- * signals are the planned end, overdue tasks, the last word from the customer
- * and the value won, or the delivery reading where one has nothing to say.
- * The readings open from the status line, and the project's time runs across
- * the card's foot.
+ * schedule, or the phase. The step is the soonest open task, what the customer
+ * just sent, or a rating nobody has given yet. The signals are the planned end,
+ * overdue tasks, the customer's last word and the value won.
  */
 export function ProjectFocusCard({
   view,
@@ -296,8 +293,8 @@ function taskLateness(
 }
 
 /**
- * The soonest open task as the card's step: its subject opens it, its verbs
- * are the task's own (Done, Snooze), and the tasks behind it wait as "+N".
+ * The soonest open task as the card's step. Its subject opens it, and its
+ * verbs are the task's own (Done, Snooze). The tasks behind it wait as "+N".
  * The verbs write the task at the version its row carries.
  */
 function useNextTaskStep(

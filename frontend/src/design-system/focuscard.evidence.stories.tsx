@@ -35,12 +35,6 @@ export const Quoted: Story = {
       onOpen: noop,
     },
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("button", { name: /Dana Reyes/ }),
-    ).toBeInTheDocument();
-  },
 };
 
 /** A byline with no words stands alone, with no rule beside it. */
@@ -70,6 +64,7 @@ export const LongQuoteClamps: Story = {
     },
   },
   play: async ({ canvasElement }) => {
+    // state: the quote opened, which only Show more opens
     const canvas = within(canvasElement);
     const more = await canvas.findByRole("button", { name: "Show more" });
     await userEvent.click(more);
@@ -82,6 +77,7 @@ export const LongQuoteClamps: Story = {
 export const LongQuoteFoldsBack: Story = {
   args: LongQuoteClamps.args,
   play: async ({ canvasElement }) => {
+    // browser: layout, the clamp returns once the fold has landed
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Show more" }),

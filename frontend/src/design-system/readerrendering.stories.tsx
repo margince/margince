@@ -100,6 +100,7 @@ export const Translating: StoryObj = {
     return <Note />;
   },
   play: async ({ canvasElement }) => {
+    // state: the rendering on its way, which only a press on Translate starts
     await pressTranslate(canvasElement);
     await within(canvasElement).findByRole("button", {
       name: en["readerRendering.pending"],
@@ -114,6 +115,7 @@ export const Translated: StoryObj = {
     return <Note />;
   },
   play: async ({ canvasElement }) => {
+    // state: the rendering in place, which only a press on Translate brings
     await pressTranslate(canvasElement);
     await seeOriginalShows(canvasElement);
   },
@@ -144,6 +146,7 @@ export const FoldedTranslated: StoryObj = {
     return <FoldedNote />;
   },
   play: async ({ canvasElement }) => {
+    // state: the folded rendering, which only a press on Translate brings
     await pressTranslate(canvasElement);
     await seeOriginalShows(canvasElement);
   },
@@ -170,6 +173,7 @@ export const AlreadyInYourLanguage: StoryObj = {
     return <Note />;
   },
   play: async ({ canvasElement }) => {
+    // state: the answer to a press on Translate, which no prop gives
     await pressTranslate(canvasElement);
     await within(canvasElement).findByText(en["readerRendering.alreadyYours"]);
   },
@@ -188,6 +192,7 @@ export const NoModel: StoryObj = {
     return <Note />;
   },
   play: async ({ canvasElement }) => {
+    // state: the answer to a press on Translate, which no prop gives
     await pressTranslate(canvasElement);
     await within(canvasElement).findByText(en["readerRendering.noModel"]);
   },

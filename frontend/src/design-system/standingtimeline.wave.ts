@@ -15,9 +15,9 @@ const STEP_PX = 2;
  * The conversation's shape along the line, theirs rising above the axis and
  * ours falling below it. Each mark adds one smooth hill (a Gaussian kernel) at
  * its place, so a busy week stands tall and a silence lies flat. Height is the
- * square root of that sum, so one lone message still shows beside a busy week;
- * both sides share the scale, so the taller side really said more. Nothing is drawn past
- * `endPx`, today: no mark stands there.
+ * square root of that sum, so one lone message still shows beside a busy week.
+ * Both sides share the scale, so the taller side said more. Nothing is drawn
+ * past `endPx`, today: no mark stands there.
  */
 export function wavePaths(
   points: readonly WavePoint[],

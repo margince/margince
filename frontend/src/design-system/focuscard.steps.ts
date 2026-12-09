@@ -7,9 +7,9 @@ import type { ReadingTone } from "./readingtone";
 
 /**
  * What may take the next-step slot, most pressing first. A move the record's
- * own rules already weighed as due outranks what just came in; what just came
- * in outranks a draft waiting for approval, an overdue invoice and an ordinary
- * task, so the reader never meets "nothing to do" under a mail that asks.
+ * own rules already weighed as due outranks what just came in. What just came
+ * in outranks a draft waiting for approval, an overdue invoice and a task. So
+ * the reader never meets "nothing to do" under a mail that asks.
  */
 export const FOCUS_STEP_KINDS = [
   "urgent",
@@ -47,8 +47,8 @@ export type FocusStep = Readonly<{
   key: string;
   kind: FocusStepKind;
   title: ReactNode;
-  // How late, or what makes it due ("19 days late", "New email"); `on` is the
-  // day a bare "Overdue" fell due, read in the badge as the timeline reads it.
+  // How late, or what makes it due ("19 days late", "New email"). `on` is the
+  // day a bare "Overdue" fell due, which the badge reads as the timeline does.
   late?: Readonly<{ label: string; tone: ReadingTone; on?: string }>;
   // The task's own words, one line cut at the edge.
   detail?: string;

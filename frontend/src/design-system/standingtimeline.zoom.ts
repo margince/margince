@@ -45,11 +45,10 @@ const WIDENING: readonly TimelineZoom[] = ["quarter", "year"];
 
 /**
  * The zoom a line opens at: the narrowest from a quarter up that holds every
- * event the record names, or a month for a young record whose events and
- * logged `marks` all fall inside the last month. With its `whole` history on
- * hand, a record younger than that zoom opens on All time, its own span, so
- * the line is not mostly empty before it began. The default never cuts a
- * named event.
+ * event the record names. A young record whose events and `marks` all fall in
+ * the last month opens at a month. With its `whole` history on hand, a record
+ * younger than that zoom opens on All time, so the line is not mostly empty
+ * before it began. The default never cuts a named event.
  */
 export function defaultZoom(
   today: number,
@@ -71,8 +70,8 @@ export function defaultZoom(
 
 /**
  * For each zoom whose window (`reach`, any key that tells two windows apart)
- * is one a narrower zoom already shows, that narrower zoom: pressing it would
- * change nothing, so it is offered as the same.
+ * a narrower zoom already shows, that narrower zoom. Pressing it would change
+ * nothing, so it is offered as the same.
  */
 export function sameWindows(
   reach: (zoom: TimelineZoom) => string,

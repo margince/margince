@@ -8,7 +8,7 @@
   --standing-timeline-axis-chip: color-mix(
     in srgb,
     var(--textSecondary) 14%,
-    var(--pane)
+    var(--ground)
   );
   display: flex;
   flex-direction: column;
@@ -48,7 +48,7 @@
   box-sizing: border-box;
   border: 1px solid var(--borderStrong);
   border-radius: var(--r-full);
-  background: var(--pane);
+  background: var(--ground);
   color: var(--textSecondary);
 }
 .standing-timeline-key-chip > svg {
@@ -309,7 +309,7 @@
   border-radius: var(--r-full);
   background: var(--textPrimary);
   box-shadow:
-    0 0 0 2px var(--pane),
+    0 0 0 2px var(--ground),
     0 0 0 5px color-mix(in oklab, var(--textPrimary) 14%, transparent);
 }
 .standing-timeline-now[data-crowded]::after {
@@ -380,7 +380,7 @@
   inline-size: 12px;
   block-size: 16px;
   transform: translate(-50%, -50%);
-  background: var(--pane);
+  background: var(--ground);
 }
 .standing-timeline-break::before,
 .standing-timeline-break::after {

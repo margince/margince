@@ -285,9 +285,9 @@ function nameStops(
   });
 }
 
-// The past spine in runs, one per stage: the stage the record stands in in the
-// accent, the earlier ones quieter, each dashed where it runs through the
-// silence. A line without stages is one run.
+// The past spine in runs, one per stage. The current stage is in the accent
+// and the earlier ones quieter, each dashed where it runs through the silence.
+// A line without stages is one run.
 function Spine({
   runs,
   staged,

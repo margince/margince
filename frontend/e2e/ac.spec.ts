@@ -477,7 +477,14 @@ test.describe("§3.8: 390px mobile", () => {
             counted: visible.length,
             small: visible
               .map((element) => ({
-                height: element.getBoundingClientRect().height,
+                // A control drawn short under a thumb takes the press on a
+                // ::before layer that reaches the floor; that layer is its target.
+                height: Math.max(
+                  element.getBoundingClientRect().height,
+                  Number.parseFloat(
+                    getComputedStyle(element, "::before").height,
+                  ) || 0,
+                ),
                 // A glyph button has no text, so its name is its aria-label.
                 label: (
                   element.getAttribute("aria-label") ||

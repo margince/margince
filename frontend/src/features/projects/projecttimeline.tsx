@@ -11,18 +11,13 @@ import { useCompanyZone } from "../../lib/companyzone";
 import { activityMarks } from "../../lib/standingmarks";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Project360 } from "./projectsections";
-import {
-  phaseName,
-  projectEvents,
-  projectGap,
-} from "./projectstanding.words";
+import { phaseName, projectEvents, projectGap } from "./projectstanding.words";
 
 /**
- * The project's dated line at the head of its history: opened, signed, won,
- * the tasks due, the last update and the target end on one axis cut into its
- * phases, with the logged items on it. It heads the history in a pane of its own, or runs
- * `bare` across the Focus card's foot. The 360's page seeds it; a wider zoom
- * pages older rows.
+ * The project's dated line at the head of its history. Opened, signed, won,
+ * the tasks due, the last update and the target end share one axis. The axis
+ * is cut into phases and carries the logged items. It heads the history in its own
+ * pane, or runs `bare` across the Focus card's foot.
  */
 export function ProjectHistoryTimeline({
   view,

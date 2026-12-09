@@ -21,6 +21,7 @@ import { replaceDial } from "../../lib/urlstate";
 import { meFixture } from "../../testing/mefixture";
 import { LeadScreen, promoteEligible, scoreTone } from "./leads";
 import {
+  detailValue,
   editSection,
   jsonResponse,
   LEAD_GRANTS,
@@ -699,12 +700,12 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     );
     render(<LeadScreen id="l-1" />);
 
-    const owner = await screen.findByText("Unassigned");
+    expect(await screen.findByText("Unassigned")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
-    // The plain value says why, in the seat's words: a role change would not lift it.
+    // The page's view-only sentence says why, in the seat's words: a role
+    // change would not lift it.
     const reason = translate("en", "settings.seatRefused");
-    await waitFor(() => expect(owner).toHaveAccessibleDescription(reason));
-    expect(owner).toHaveAttribute("tabindex", "0");
+    expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
   });
 
   it("names the missing grant when a full seat may not assign leads", async () => {
@@ -734,10 +735,10 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     );
     render(<LeadScreen id="l-1" />);
 
-    const owner = await screen.findByText("Unassigned");
+    expect(await screen.findByText("Unassigned")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
     const reason = translate("en", "record.roleReadsOnly");
-    await waitFor(() => expect(owner).toHaveAccessibleDescription(reason));
-    expect(owner).toHaveAttribute("tabindex", "0");
+    expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
   });
 
   it("writes nothing when the viewer picks themselves on a lead they own", async () => {
@@ -757,7 +758,8 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />);
     const user = userEvent.setup();
 
-    await waitFor(() => expect(screen.getByText("You")).toBeTruthy());
+    const owner = await detailValue(englishCopy["lead.ownerLabel"]);
+    await waitFor(() => expect(owner).toHaveTextContent("Me"));
     await user.click(
       await screen.findByRole("button", { name: "Edit People" }),
     );

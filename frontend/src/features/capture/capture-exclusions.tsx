@@ -1,6 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
-import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import {
   Button,
@@ -19,16 +17,16 @@ import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
-import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
-import { throwProblem, unwrap } from "../../lib/problem";
-import {
-  type MutationOutcome,
-  useRowHandoff,
-  useUndoableRemoval,
-} from "../../lib/undoableremoval";
+import { useRowHandoff, useUndoableRemoval } from "../../lib/undoableremoval";
 import { folderRule, useFolderOptions } from "./capture-exclusions.queries";
+import {
+  type ExclusionBody,
+  useAddExclusion,
+  useExclusions,
+  useRemoveExclusion,
+} from "./capture-exclusions.store";
 import { PurgeDialog } from "./capture-purge-dialog";
 import { captureValueMessage } from "./capturevalue";
 import "./capture-exclusions.css";
@@ -51,72 +49,6 @@ const KINDS: readonly Kind[] = ["address", "domain", "container"];
 /** The company-wide rules, which are the ones a plain seat may not touch. */
 function bindsEveryone(rule: CaptureExclusion): boolean {
   return rule.scope === "workspace";
-}
-
-function useExclusions() {
-  return useQuery({
-    queryKey: ["capture-exclusions"],
-    queryFn: async () => {
-      const { data, error, response } = await api.GET("/capture/exclusions");
-      if (error || !response.ok) {
-        throwProblem(error);
-      }
-      return data;
-    },
-  });
-}
-
-type ExclusionBody = {
-  scope: Scope;
-  kind: Kind;
-  value: string;
-  connection_id?: string;
-};
-
-// Without an outcome it is the dialog's add. With one it is an Undo putting a
-// removed rule back, which says so in its own words.
-function useAddExclusion(outcome?: MutationOutcome<ExclusionBody>) {
-  const toast = useToast();
-  const t = useT();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: ExclusionBody) => {
-      return unwrap(await api.POST("/capture/exclusions", { body }));
-    },
-    onError: outcome?.onError,
-    onSuccess: (_written, added) => {
-      queryClient.invalidateQueries({ queryKey: ["capture-exclusions"] });
-      if (outcome) {
-        outcome.onSuccess(added);
-        return;
-      }
-      toast.show(t("settings.addedItem", { name: added.value }));
-    },
-  });
-}
-
-function useRemoveExclusion(outcome: MutationOutcome<ExclusionBody | null>) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (rule: CaptureExclusion): Promise<ExclusionBody> => {
-      unwrap(
-        await api.DELETE("/capture/exclusions/{id}", {
-          params: { path: { id: rule.id } },
-        }),
-      );
-      return {
-        scope: rule.scope,
-        kind: rule.kind,
-        value: rule.value,
-        connection_id: rule.connection_id ?? undefined,
-      };
-    },
-    onError: outcome.onError,
-    onSuccess: (removed) => {
-      queryClient.invalidateQueries({ queryKey: ["capture-exclusions"] });
-      outcome.onSuccess(removed);
-    },
-  });
 }
 
 /** What each scope and kind is called, in the reader's language. */

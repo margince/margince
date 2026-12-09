@@ -50,8 +50,8 @@ type RailProps = Readonly<{
   view?: Company360;
   // The composite read is still in flight, so Linked leads waits for it.
   loading: boolean;
-  // Why an archived account takes no change, spoken for the verbs in the head
-  // that point at it by `id`; the head's Archived mark says it on screen.
+  // Why an archived account takes no change, for the head's verbs that point
+  // at it by `id`. The head's Archived mark says it on screen.
   refusal?: Readonly<{ id: string; text: string }>;
 }>;
 

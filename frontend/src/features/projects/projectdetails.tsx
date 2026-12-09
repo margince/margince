@@ -35,8 +35,8 @@ import { useProjectEdit } from "./projectedit";
 import type { Project } from "./projects.form";
 import { timeUsed } from "./projectstanding";
 
-// What a project is, under its name: the head's lines name the account and how
-// far the work has run, and the details column holds the dates and the owner.
+// What a project is, under its name. The head's lines name the account and how
+// far the work has run; the details column holds the dates and the owner.
 
 type Project360 = components["schemas"]["Project360"];
 

@@ -2317,7 +2317,8 @@ span.error-line {
   font: var(--fontBodyLarge);
   font-weight: var(--fontWeightMedium);
 }
-/* A neutral word steps back; a toned one keeps the colour of its state. */
+/* A neutral word steps back; a toned one keeps the colour of its state. A
+   strip that reads its words as the figure itself sets --stat-card-word-ink. */
 .stat-strip:is([data-density="plate"], [data-density="tray"])
   .stat-card-value[data-word]:not(
     .stat-card-success,
@@ -2325,7 +2326,7 @@ span.error-line {
     .stat-card-warning,
     .stat-card-danger
   ) {
-  color: var(--textSecondary);
+  color: var(--stat-card-word-ink, var(--textSecondary));
 }
 /* The same words in a strip folded to rows (statstrip.css, 40rem): a word set
    at the figure's size outweighed every number beside it. */

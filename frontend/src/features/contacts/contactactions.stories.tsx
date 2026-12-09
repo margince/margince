@@ -134,7 +134,7 @@ export const Closed: Story = {
   },
 };
 
-// Every secondary verb, in its group, each led by its glyph — Archive last
+// Every secondary verb, in its group, each led by its glyph. Archive is last
 // because it is the destructive one.
 export const MenuOpen: Story = {
   render: () => {

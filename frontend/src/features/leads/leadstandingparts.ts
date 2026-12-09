@@ -1,38 +1,21 @@
-// The readings of a lead's Focus card and status ladder, as plain data: the
-// date under each rung, the score and its two rows, the figures and the move.
-// Every reading takes the page's one `asOf`, so a card read at one instant
-// says one thing, and a test can fix that instant.
+// The readings of a lead's Focus card and status ladder, as plain data. They
+// hold the date under each rung, the score's rows and the move. Every reading takes the page's one `asOf`, so a test can fix it.
 
 import type { components } from "../../api/schema";
 import type { FocusStep } from "../../design-system/focuscard";
-import type { PeekContent } from "../../design-system/peek";
-import type { ReadingTone } from "../../design-system/readingtone";
 import type { StandingDim } from "../../design-system/standingdims";
 import {
-  type ActivityMoment,
   activityDay,
-  activityDaysAway,
-  activityHasBegun,
   activityIsAhead,
   type OccurredPrecision,
 } from "../../format/activitywhen";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
-import {
-  daysAgoText,
-  formatDayMonth,
-  formatDuration,
-  formatNumber,
-  formatSignedNumber,
-} from "../../format/format";
+import { formatDayMonth, formatSignedNumber } from "../../format/format";
 import { daysPast } from "../../format/lateness";
 import type { Locale, Translator } from "../../i18n";
-import { routeHash } from "../../lib/router";
 import { readerOpens } from "../../lib/standingmarks";
-import { movesLastActivity } from "./lastactivity";
 import { promoteEligible, scoreFactorLabel } from "./leadpresentation";
-import { scoreTone } from "./leadpresentation.board";
 import type { LadderOpenStep } from "./leads.stepper";
-import { firstResponseClock } from "./leadstanding";
 
 type Lead = components["schemas"]["Lead"];
 type Activity = components["schemas"]["Activity"];
@@ -136,41 +119,6 @@ function enteredAt(
 }
 
 /**
- * The score the ring draws, and the card its word opens. Every signal is
- * listed with the points it put on the score, and who set it when a user did.
- */
-export function leadScoreReading(
-  lead: Lead,
-  factors: readonly ScoreFactor[] | undefined,
-  ctx: ReadingContext,
-): Readonly<{
-  score: number;
-  label: string;
-  tone: ReadingTone;
-  peek: PeekContent;
-}> {
-  const { t, locale } = ctx;
-  const label = t("standing.ring.score", {
-    score: formatNumber(lead.score, locale),
-  });
-  const reason = lead.score_override_reason;
-  return {
-    score: lead.score,
-    label,
-    tone: scoreTone(lead.score) ?? "neutral",
-    peek: {
-      head: label,
-      items: (factors ?? []).map((factor) => ({
-        key: factor.factor,
-        title: scoreFactorLabel(factor.factor, t),
-        right: formatSignedNumber(Math.round(factor.points), locale),
-      })),
-      foot: reason ? t("lead.score.setByHand", { reason }) : undefined,
-    },
-  };
-}
-
-/**
  * Fit and Engagement beside the score ring: the score's own factors summed by
  * kind, so the rows explain the number rather than add to it. `factors` is
  * undefined while the breakdown is not in hand.
@@ -238,179 +186,6 @@ function factorDim(
   };
 }
 
-export type LeadFigure = Readonly<{
-  key: string;
-  label: string;
-  // Never empty: a figure the lead does not have says so in words.
-  value: string;
-  detail?: string;
-  tone?: ReadingTone;
-  // The record the figure names, when it names one.
-  href?: string;
-}>;
-
-// The company figure opens the company once a human linked it, and says it is
-// not linked while the name is only typed.
-function companyFigureLink(
-  lead: Lead,
-  t: Translator,
-): Pick<LeadFigure, "detail" | "href"> {
-  if (lead.company_id) {
-    return {
-      detail: t("lead.figure.linked"),
-      href: routeHash({ screen: "companies", id: lead.company_id }),
-    };
-  }
-  return lead.company_name?.trim()
-    ? { detail: t("lead.figure.notLinked") }
-    : {};
-}
-
-/** The four cells under the timeline: first response, last touch, the next
- *  booked meeting, and the company the lead named. */
-export function leadFigures(
-  lead: Lead,
-  activities: readonly Activity[],
-  ctx: ReadingContext,
-  // True once the page holds the lead's whole history.
-  wholeHistory = false,
-  // The linked company's own name, which a rename may have moved from the typed one.
-  companyName: string | null | undefined = lead.company_name,
-): LeadFigure[] {
-  const { t } = ctx;
-  return [
-    firstResponseFigure(lead, ctx),
-    lastTouchFigure(
-      lastTouchAt(lead, activities, ctx.asOf, ctx.record, wholeHistory),
-      ctx,
-    ),
-    meetingFigure(nextBookedMeeting(activities, ctx.asOf, ctx.record), ctx),
-    {
-      key: "company",
-      label: t("lead.readings.company"),
-      value: companyName?.trim() || t("lead.readings.noCompany"),
-      ...companyFigureLink(lead, t),
-    },
-  ];
-}
-
-/**
- * When the lead was last touched, as of `asOf`: the newest row that moves last
- * activity by then. The stored field stands in only for a cut page with no
- * such row. It names no kind, so it stands once it has begun in `record`.
- */
-function lastTouchAt(
-  lead: Lead,
-  activities: readonly Activity[],
-  asOf: string,
-  record: string,
-  wholeHistory: boolean,
-): ActivityMoment | undefined {
-  const now = Date.parse(asOf);
-  const happened = activities
-    .filter((row) => readerOpens(row) && movesLastActivity(row, now, record))
-    .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))[0];
-  if (happened) {
-    return { at: happened.occurred_at, precision: happened.occurred_precision };
-  }
-  const stored = lead.last_activity_at;
-  const precision = lead.last_activity_precision ?? "instant";
-  return !wholeHistory &&
-    stored &&
-    activityHasBegun(stored, precision, now, record)
-    ? { at: stored, precision }
-    : undefined;
-}
-
-function lastTouchFigure(
-  touch: ActivityMoment | undefined,
-  ctx: ReadingContext,
-): LeadFigure {
-  const { t, locale, zone, record } = ctx;
-  if (touch === undefined) {
-    return {
-      key: "last-touch",
-      label: t("lead.figure.lastTouch"),
-      value: t("standing.noneYet"),
-    };
-  }
-  const { at, precision } = touch;
-  const now = Date.parse(ctx.asOf);
-  return {
-    key: "last-touch",
-    label: t("lead.figure.lastTouch"),
-    value: activityDay(at, precision, locale, zone, formatDayMonth),
-    detail: daysAgoText(
-      -activityDaysAway(at, precision, now, zone, record),
-      t,
-      locale,
-    ),
-  };
-}
-
-function firstResponseFigure(lead: Lead, ctx: ReadingContext): LeadFigure {
-  const { t, locale, zone } = ctx;
-  const label = t("lead.readings.firstResponse");
-  if (lead.first_response_at) {
-    const from = Date.parse(lead.routed_at ?? lead.created_at);
-    const span = Date.parse(lead.first_response_at) - from;
-    return {
-      key: "first-response",
-      label,
-      value:
-        span >= 0
-          ? t("lead.figure.respondedIn", { span: formatDuration(span, locale) })
-          : t("lead.readings.answered"),
-      detail: t("lead.sla.answeredAt", {
-        at: formatDayMonth(lead.first_response_at, locale, zone),
-      }),
-    };
-  }
-  const clock = firstResponseClock(lead);
-  if (!clock) {
-    return { key: "first-response", label, value: t("standing.noneYet") };
-  }
-  const breached = clock.state === "breached";
-  const atRisk = clock.state === "at_risk";
-  return {
-    key: "first-response",
-    label,
-    value: breached
-      ? t("lead.sla.breached")
-      : atRisk
-        ? t("lead.sla.atRisk")
-        : t("lead.readings.owed"),
-    detail: t(breached ? "lead.sla.overdueSince" : "lead.sla.dueBy", {
-      at: formatDayMonth(clock.deadline, locale, zone),
-    }),
-    tone: breached ? "danger" : atRisk ? "warning" : undefined,
-  };
-}
-
-function meetingFigure(
-  meeting: Activity | undefined,
-  ctx: ReadingContext,
-): LeadFigure {
-  const { t, locale, zone } = ctx;
-  const label = t("lead.figure.nextMeeting");
-  if (!meeting) {
-    return { key: "meeting", label, value: t("lead.figure.noneBooked") };
-  }
-  return {
-    key: "meeting",
-    label,
-    value: activityDay(
-      meeting.occurred_at,
-      meeting.occurred_precision,
-      locale,
-      zone,
-      formatDayMonth,
-    ),
-    detail: meeting.subject?.trim() || t("lead.figure.booked"),
-    tone: "success",
-  };
-}
-
 /** The soonest meeting booked ahead of `asOf`, if the page holds one. */
 export function nextBookedMeeting(
   activities: readonly Activity[],
@@ -429,7 +204,7 @@ export function nextBookedMeeting(
     .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];
 }
 
-export type LeadNext = Readonly<{
+type LeadNext = Readonly<{
   title?: string;
   late?: FocusStep["late"];
   sub?: string;

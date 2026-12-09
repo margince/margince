@@ -111,9 +111,9 @@ export function useFirstReveal(card: RefObject<HTMLElement | null>): Reveal {
 }
 
 /**
- * The card's light follows a fine pointer: two custom properties on `light`,
- * written once a frame and eased toward the pointer unless the reader asked
- * for less motion. Nothing re-renders and nothing is laid out.
+ * The card's light follows a fine pointer through two custom properties on
+ * `light`, written once a frame. They ease toward the pointer unless the
+ * reader asked for less motion. Nothing re-renders and nothing is laid out.
  */
 export function usePointerLight(
   card: RefObject<HTMLElement | null>,
@@ -168,6 +168,6 @@ export function usePointerLight(
   }, [card, light]);
 }
 
-// The share of the way to the pointer the light covers each frame: it trails
+// The share of the way to the pointer the light covers each frame. It trails
 // by a few frames, which reads as weight, never as lag.
 const FOLLOW = 0.35;

@@ -91,6 +91,19 @@ export const NOT_DEPTH: readonly string[] = [
   // behind them. A shadow rather than a border so a stacked face stays the
   // size of the lone chip beside it (avatarstack.css says why).
   "src/design-system/avatarstack.css: box-shadow: 0 0 0 2px var(--ground)",
+  // The company logo laid over a person's or deal's chip, ringed the same way.
+  // The ring makes it read as on top of the chip, not part of the monogram.
+  "src/design-system/avatar.css: box-shadow: 0 0 0 2px var(--ground)",
+  // How it stands draws its marks over the spine and its neighbours. A ring
+  // in the host's ground parts a mark from the line it crosses. One entry is
+  // an axis chip's, the other a dated marker's face.
+  "src/design-system/standingtimeline.marks.css: box-shadow: 0 0 0 2px var(--ground)",
+  "src/design-system/standingtimeline.marks.css: box-shadow: 0 0 0 2px var(--ground)",
+  // Today's dot. The ground ring parts it from the spine. The halo past it is
+  // the dot being lit, not a box at a height.
+  "src/design-system/standingtimeline.css: box-shadow: 0 0 0 2px var(--ground), 0 0 0 5px color-mix(in oklab, var(--textPrimary) 14%, transparent)",
+  // Today's one pulse when the line builds: a ring that grows and fades.
+  "src/design-system/standingtimeline.motion.css: box-shadow: 0 0 0 2px color-mix(in oklab, var(--textPrimary) 45%, transparent)",
   // The verdict a reader gave a drafted card, held as a coloured ring
   // until the card springs back. A ring rather than a tint because the card
   // underneath carries prose somebody is still reading.

@@ -8,10 +8,12 @@ import {
   activityDay,
   activityDaysAway,
   activityHasHappened,
+  activityPlacedAt,
+  activityTimeOfDay,
   type OccurredPrecision,
 } from "../../format/activitywhen";
 import { formatMoneyCompact, formatNumber } from "../../format/format";
-import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
+import { formatDayMonth } from "../../format/format.dates";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { companyTabRoute } from "../../lib/companytab";
@@ -129,7 +131,11 @@ function pastStop(
   return [
     {
       key: `activity-${newest.id}`,
-      at: newest.occurred_at,
+      at: activityPlacedAt(
+        { at: newest.occurred_at, precision: newest.occurred_precision },
+        words.zone,
+      ),
+      precision: "instant",
       title: alone
         ? activityHeadline(newest, words.t)
         : words.t("co.spine.exchangeCount", {
@@ -166,7 +172,11 @@ function lastContact(
   return [
     {
       key: "last-contact",
-      at: last.at,
+      at: activityPlacedAt(
+        { at: last.at, precision: last.occurred_precision },
+        words.zone,
+      ),
+      precision: "instant",
       title: row
         ? activityHeadline(row, words.t)
         : words.t("co.spine.lastSpoke"),
@@ -195,12 +205,10 @@ function owedAhead(view: Company360, words: TimelineWords): TimelineEvent[] {
       events.push({
         key: `step-${step.activity_id}`,
         at,
+        precision: "instant",
         title: step.subject,
         // The card says how late it is beside this, so it names who owes it.
-        sub: [
-          words.t("co.next.due", { when: dueDay(at) }),
-          step.assignee_name,
-        ]
+        sub: [words.t("co.next.due", { when: dueDay(at) }), step.assignee_name]
           .filter(Boolean)
           .join(" · "),
         kind: step.overdue ? "late" : "ahead",
@@ -212,7 +220,11 @@ function owedAhead(view: Company360, words: TimelineWords): TimelineEvent[] {
   if (meeting) {
     events.push({
       key: `meeting-${meeting.activity_id}`,
-      at: meeting.starts_at,
+      at: activityPlacedAt(
+        { at: meeting.starts_at, precision: meeting.occurred_precision },
+        words.zone,
+      ),
+      precision: "instant",
       title: meeting.subject,
       sub: meetingWhenWho(meeting, words),
       kind: "ahead",
@@ -225,6 +237,7 @@ function owedAhead(view: Company360, words: TimelineWords): TimelineEvent[] {
     events.push({
       key: "close",
       at: close,
+      precision: "day",
       title: words.t("co.spine.expectedClose"),
       sub: day(close),
       kind: "end",
@@ -245,18 +258,21 @@ function meetingWhenWho(
     words,
   );
   const names = meeting.participants.map((who) => who.display_name);
-  const more =
-    (meeting.participants_more ?? 0) + Math.max(names.length - 2, 0);
+  const more = (meeting.participants_more ?? 0) + Math.max(names.length - 2, 0);
   const others =
     more > 0
       ? words.plural("standing.timeline.more", more, {
           count: formatNumber(more, words.locale),
         })
       : undefined;
+  const time = activityTimeOfDay(
+    meeting.starts_at,
+    meeting.occurred_precision,
+    words.locale,
+    words.zone,
+  );
   return [
-    meeting.occurred_precision === "day"
-      ? when
-      : `${when}, ${formatTimeOfDay(meeting.starts_at, words.locale, words.zone)}`,
+    time === null ? when : `${when}, ${time}`,
     [names.slice(0, 2).join(", "), others].filter(Boolean).join(" "),
   ]
     .filter(Boolean)
@@ -264,11 +280,7 @@ function meetingWhenWho(
 }
 
 // The open deals that close on the strip's date, each a door to the deal.
-function closingDeals(
-  view: Company360,
-  close: string,
-  words: TimelineWords,
-) {
+function closingDeals(view: Company360, close: string, words: TimelineWords) {
   return (view.deals?.data ?? [])
     .filter(
       (deal) => deal.status === "open" && deal.expected_close_date === close,

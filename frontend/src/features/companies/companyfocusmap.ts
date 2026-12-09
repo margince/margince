@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // The account's Focus card, worked out from the company's 360 and its finance
-// summary. Each function maps served fields to the card's words in one place,
-// so a field the server adds for the status or a signal replaces one branch
-// here and nothing in the card.
+// summary. Each function maps served fields to the card's words in one place.
+// So a field the server adds replaces one branch here and nothing in the card.
 
 import type { components } from "../../api/schema";
 import type { OverdueReading } from "../../components/financesummary";

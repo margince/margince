@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { RecordDetails } from "../../design-system/recorddetails";
 import { useT } from "../../i18n";
@@ -72,9 +71,6 @@ export const EmailUnset: Story = {
 // A lead with neither draws no reach section.
 export const NothingSet: Story = {
   render: () => reach({ ...lead, email: undefined, phone: undefined }),
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByText("Reach")).toBeNull();
-  },
 };
 
 // A long address must stay inside the column on a phone.

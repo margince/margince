@@ -78,9 +78,9 @@ export type StretchName = Readonly<{
 const NAME_INSET_PX = 6;
 
 /**
- * The current stretch's name with the day it began, under its run; a run too
- * short for it carries it hung back from Today, the "since" saying where it
- * begins. The stretch before it is named too when its run has room.
+ * The current stretch's name with the day it began, under its run. A run too
+ * short for it hangs it back from Today, its "since" saying where it begins.
+ * The stretch before it is named too when its run has room.
  */
 export function stretchNames(
   stretches: readonly TimelineStretch[],

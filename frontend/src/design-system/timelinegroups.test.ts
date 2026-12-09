@@ -253,10 +253,9 @@ describe("grouping the account's chronology", () => {
     expect(groups[1].partial).toBe(true);
   });
 
-  it("marks the group holding the oldest entry, not the newest part of its thread", () => {
-    // The thread splits around the single row, and its older part holds the
-    // page's oldest message. That part is the one the page edge cuts; its
-    // newer part and the single row are complete.
+  it("marks the group holding the oldest entry, a thread folded whole at its newest message", () => {
+    // The thread stays one row around the single one and holds the page's
+    // oldest message. So the page edge cuts it, and the single row is complete.
     const groups = groupChronology(
       [
         mail("t-new", "Re: Pricing", "2026-07-05T10:00:00Z", {
@@ -267,8 +266,12 @@ describe("grouping the account's chronology", () => {
       ],
       true,
     );
-    expect(groups.map((group) => group.partial)).toEqual([false, false, true]);
-    expect(groups[2]?.kind).toBe("thread");
+    expect(groups.map((group) => group.partial)).toEqual([true, false]);
+    expect(groups[0]?.kind).toBe("thread");
+    expect(groups[0]?.entries.map((entry) => entry.id)).toEqual([
+      "t-new",
+      "t-old",
+    ]);
   });
 
   it("folds a conversation whole around intervening activities", () => {

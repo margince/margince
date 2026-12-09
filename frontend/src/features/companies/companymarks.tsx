@@ -2,14 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import { useViewOnlyShown } from "../../components/viewonly";
+import { useViewOnlyShown, ViewOnly } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
 import { type Translator, useT } from "../../i18n";
 import {
   partnerKindsLabel,
   partnerStageLabel,
 } from "../../lib/partnerstages.queries";
-import { RecordAccess } from "../records/recordaccess";
+import { RecordAccess, RecordAudience } from "../records/recordaccess";
 import { CompanyDuplicatesEntry } from "./companyduplicates";
 
 type Company = components["schemas"]["Company"];
@@ -35,6 +35,26 @@ export function CompanyMarks({ company }: Readonly<{ company: Company }>) {
       <CompanyDuplicatesEntry
         key={`pairs-${company.id}`}
         companyId={company.id}
+      />
+    </>
+  );
+}
+
+// The head's pills, then View only with the sentence its refused verbs
+// point at.
+export function CompanyPulse({
+  company,
+  reasonId,
+}: Readonly<{ company: Company; reasonId: string }>) {
+  return (
+    <>
+      <CompanyMarks company={company} />
+      <ViewOnly
+        kind="company"
+        record={company}
+        name={company.display_name}
+        reasonId={reasonId}
+        visibility={<RecordAudience kind="company" record={company} />}
       />
     </>
   );
@@ -76,9 +96,7 @@ export function CompanyRoleMarks({ company }: Readonly<{ company: Company }>) {
       {types.includes("customer") && !formerCustomer && (
         <Badge tone="success">{t("company.relType.customer")}</Badge>
       )}
-      {isPartner && (
-        <Badge tone="accent">{t("company.relType.partner")}</Badge>
-      )}
+      {isPartner && <Badge tone="accent">{t("company.relType.partner")}</Badge>}
     </>
   );
 }

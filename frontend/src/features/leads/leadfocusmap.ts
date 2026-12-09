@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // The lead's Focus card, worked out from the served lead. Each function maps
-// served fields to the card's words in one place, so a field the server adds
-// for speed-to-lead or intent replaces one branch here and nothing in the card.
+// served fields to the card's words in one place. So a field the server adds
+// for speed-to-lead or intent changes one branch here.
 
 import type { components } from "../../api/schema";
 import type {
@@ -42,9 +42,9 @@ export type LeadFocusStatus = Readonly<{
 
 /**
  * The status line of a lead. It never repeats the status the header chip
- * shows, and never states the rule behind a status as if it happened: an
- * open lead with no first touch leads with how long it has waited, an engaged
- * one with the reply or meeting that engaged it, or says none is recorded.
+ * shows, and never states the rule behind a status as if it happened. An open
+ * lead with no first touch leads with how long it has waited. An engaged one
+ * leads with the reply or meeting that engaged it, or says none is recorded.
  */
 export function leadFocusStatus(
   lead: Lead,

@@ -17,11 +17,9 @@ import { ContactRecordActions } from "./contactrecordactions";
 
 type Contact = components["schemas"]["Contact"];
 
-// The record's core write verbs as the contact header draws them: the Admin
-// and Remove groups that close its OverflowMenu, each row led by its glyph. The
-// menu is what the story is FOR — these verbs have no standalone face, so a
-// story showing them in a bare row would document a shape the product does not
-// have.
+// The record's core write verbs as the contact header draws them. They are the
+// Admin and Remove groups that close its OverflowMenu, each led by a glyph.
+// These verbs have no face outside the menu, so the story draws the menu.
 const meta: Meta = {
   title: "Records/Contact 360/Write verbs",
   parameters: { layout: "padded" },
