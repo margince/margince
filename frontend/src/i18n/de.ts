@@ -5814,17 +5814,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nicht gespeichert, da niemand aus deinem Team die E-Mail gesendet hat oder im An-Feld stand.",
   "email.detail.showQuoted": "Zitierten Verlauf anzeigen",
   "aiTask.name.reader_rendering": "Nachricht in deiner Sprache zeigen",
-  "readerRendering.show": "In meiner Sprache zeigen",
-  "readerRendering.pending": "Wird in deiner Sprache geschrieben",
-  "readerRendering.showOriginal": "Original zeigen",
-  "readerRendering.label": "In deiner Sprache",
+  "readerRendering.show": "Übersetzen",
+  "readerRendering.pending": "Wird übersetzt …",
+  "readerRendering.showOriginal": "Original anzeigen",
   "readerRendering.disclaimer":
-    "Von KI aus dem Original geschrieben, nur für dich. Nichts wird gespeichert.",
+    "Von KI aus dem Original übersetzt, nur für dich. Nichts wird gespeichert.",
   "readerRendering.alreadyYours": "Das ist schon in deiner Sprache.",
   "readerRendering.noModel":
-    "Dafür braucht es ein KI-Modell. Ein Admin kann es unter Einstellungen → KI verbinden.",
+    "Zum Übersetzen braucht es ein KI-Modell. Ein Admin kann es unter Einstellungen → KI verbinden.",
   "readerRendering.tooLong":
-    "Der Text ist zu lang, um ihn auf einmal in deiner Sprache zu zeigen. Lies das Original.",
+    "Der Text ist zu lang, um ihn auf einmal zu übersetzen. Lies das Original.",
   "email.detail.withheldReason": "Diese Nachricht ist nicht mit dir geteilt",
   "email.detail.from": "Von",
   "email.detail.to": "An",

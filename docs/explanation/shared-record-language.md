@@ -101,7 +101,7 @@ language, else English when the setting cannot be read. `ReaderLanguageForRecord
 question inside a transaction. A system caller and an agent have no display language, so they get
 the base language.
 
-**Show in my language** on a task, note, mail, meeting or call is the same rule
+**Translate** on a task, note, mail, meeting or call is the same rule
 ([readerrendering](../../backend/internal/compose/readerrendering)). The press renders one text for
 the reader who pressed it, and stores no copy, no audit row, no event and no AI payload. The button
 also shows when the text's language is not known. When the text is already in the reader's

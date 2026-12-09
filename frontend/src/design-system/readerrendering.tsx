@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { QueryClientContext } from "@tanstack/react-query";
+import { Sparkles } from "lucide-react";
 import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -9,10 +10,8 @@ import { type Locale, useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { useCachedHealthScope } from "../lib/healthscope";
 import { problemCodeOf, unwrap } from "../lib/problem";
-import { Button } from "./button";
 import { ErrorLine } from "./errorline";
-import { NoteMarkdown } from "./markdown";
-import { ProvenanceTag } from "./provenance";
+import { useTooltip } from "./tooltip";
 import "./readerrendering.css";
 
 export type ActivityReaderRendering =
@@ -117,116 +116,145 @@ export function readerRenderingRefusal(error: unknown): MessageKey | null {
   return (code && REFUSAL_COPY[code]) || null;
 }
 
+/** Where a text's Translate press stands, for the surface that places it. */
+export type TranslatePress = Readonly<{
+  state: "offered" | "pending" | "shown";
+  onPress: () => void;
+}>;
+
 /**
- * The press and its result around the original text. `children` is the
- * original as the surface draws it; the rendering takes its place while shown.
+ * What the surface draws: the rendering's words while they are shown, else the
+ * original, and the press it places after the last word it draws.
+ */
+export type ReaderView = Readonly<{
+  body?: string;
+  subject?: string;
+  press: TranslatePress | null;
+}>;
+
+const ORIGINAL_ONLY: ReaderView = { press: null };
+
+/** The answer to draw, when it is for this text, its version and this reader. */
+function renderingFor(
+  press: Press,
+  activityId: string,
+  locale: Locale,
+  sourceVersion: number | undefined,
+): ActivityReaderRendering | undefined {
+  if (press.state !== "answered") return undefined;
+  const answer = press.rendering;
+  const sameVersion =
+    sourceVersion === undefined ||
+    (press.version === sourceVersion &&
+      (answer.source_version === undefined ||
+        answer.source_version === sourceVersion));
+  return answer.activity_id === activityId &&
+    sameVersion &&
+    !answer.unchanged &&
+    answer.target_language === locale
+    ? answer
+    : undefined;
+}
+
+/**
+ * The press and its result for one message. The surface draws the words, the
+ * original or the rendering, so both read in the surface's own type.
  */
 export function ReaderRendering({
   activityId,
   language,
   sourceVersion,
-  note = false,
   children,
 }: Readonly<{
   activityId: string;
   language: MessageLanguage | null | undefined;
   sourceVersion?: number;
-  /** The original is a note's markdown, so the rendering reads as one too:
-   *  through NoteMarkdown, the way the original is drawn. A mail stays text. */
-  note?: boolean;
-  children: ReactNode;
+  children: (view: ReaderView) => ReactNode;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const { press, ask } = useReaderRendering();
   const [shown, setShown] = useState(false);
   if (!offersReaderRendering(language, locale)) {
-    return <>{children}</>;
+    return <>{children(ORIGINAL_ONLY)}</>;
   }
   const answer = press.state === "answered" ? press.rendering : undefined;
-  const showing =
-    shown &&
-    answer &&
-    answer.activity_id === activityId &&
-    (sourceVersion === undefined ||
-      (press.state === "answered" &&
-        press.version === sourceVersion &&
-        (answer.source_version === undefined ||
-          answer.source_version === sourceVersion))) &&
-    !answer.unchanged &&
-    answer.target_language === locale;
+  const showing = shown
+    ? renderingFor(press, activityId, locale, sourceVersion)
+    : undefined;
+  const view: ReaderView = showing
+    ? {
+        body: showing.body ?? undefined,
+        subject: showing.subject ?? undefined,
+        press: { state: "shown", onPress: () => setShown(false) },
+      }
+    : {
+        // Text already in the reader's language has nothing more to offer.
+        press: answer?.unchanged
+          ? null
+          : {
+              state: press.state === "pending" ? "pending" : "offered",
+              onPress: () => {
+                setShown(true);
+                void ask(activityId, locale, sourceVersion);
+              },
+            },
+      };
   return (
     <div className="readerrendering">
-      {showing ? (
-        <RenderedText
-          rendering={answer}
-          note={note}
-          onOriginal={() => setShown(false)}
-        />
-      ) : (
-        children
-      )}
-      {!showing && (
-        <div className="readerrendering__ask">
-          <Button
-            variant="ghost"
-            pending={press.state === "pending"}
-            busyLabel={t("readerRendering.pending")}
-            onClick={() => {
-              setShown(true);
-              void ask(activityId, locale, sourceVersion);
-            }}
-          >
-            {t("readerRendering.show")}
-          </Button>
-          {answer?.unchanged && (
-            <span className="readerrendering__note">
-              {t("readerRendering.alreadyYours")}
-            </span>
-          )}
-        </div>
+      {children(view)}
+      {!showing && answer?.unchanged && (
+        <p className="readerrendering__note t-caption">
+          {t("readerRendering.alreadyYours")}
+        </p>
       )}
       <RenderingFailure error={press.state === "failed" ? press.error : null} />
     </div>
   );
 }
 
-function RenderedText({
-  rendering,
-  note,
-  onOriginal,
-}: Readonly<{
-  rendering: ActivityReaderRendering;
-  note: boolean;
-  onOriginal: () => void;
-}>) {
+/**
+ * Translate, then See original, set after a text's last word like one more word
+ * of it. A no-break space ties it to that word, so it never starts a line alone.
+ * `placement="line"` drops the tie for a press that joins a line of controls.
+ */
+export function TranslateToggle({
+  state,
+  onPress,
+  placement = "inline",
+  className,
+}: TranslatePress &
+  Readonly<{ placement?: "inline" | "line"; className?: string }>) {
   const t = useT();
+  const disclaimer = useTooltip<HTMLButtonElement>(
+    t("readerRendering.disclaimer"),
+  );
+  const shown = state === "shown";
+  const pending = state === "pending";
   return (
-    <section
-      className="readerrendering__text"
-      aria-label={t("readerRendering.label")}
-    >
-      <div className="readerrendering__head">
-        <ProvenanceTag provenance={{ kind: "agent" }} />
-        <span className="readerrendering__note">
-          {t("readerRendering.disclaimer")}
-        </span>
-      </div>
-      {rendering.subject && (
-        <p className="readerrendering__subject">{rendering.subject}</p>
+    <span className="readerrendering__toggle">
+      {placement === "inline" && "\u00a0"}
+      {shown && (
+        <Sparkles className="readerrendering__mark" aria-hidden="true" />
       )}
-      {rendering.body &&
-        (note ? (
-          <div className="readerrendering__body">
-            <NoteMarkdown source={rendering.body} />
-          </div>
-        ) : (
-          <p className="readerrendering__body">{rendering.body}</p>
-        ))}
-      <Button variant="ghost" onClick={onOriginal}>
-        {t("readerRendering.showOriginal")}
-      </Button>
-    </section>
+      <button
+        type="button"
+        className={className}
+        ref={shown ? disclaimer.ref : undefined}
+        {...(shown ? disclaimer.trigger : {})}
+        aria-disabled={pending || undefined}
+        onClick={pending ? undefined : onPress}
+      >
+        {t(
+          shown
+            ? "readerRendering.showOriginal"
+            : pending
+              ? "readerRendering.pending"
+              : "readerRendering.show",
+        )}
+      </button>
+      {shown && disclaimer.tip}
+    </span>
   );
 }
 

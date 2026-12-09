@@ -168,4 +168,11 @@ export const LoadingTheNextPageOnAPhone: Story = {
   globals: { viewport: { value: "phone" } },
 };
 
+// The day heading stands in the time gutter; the year shows only off this year.
 export const DaysAcrossTheYear: Story = { render: () => <AcrossTheYear /> };
+
+// A phone's gutter holds the time alone, so the day stacks over its rows.
+export const DaysAcrossTheYearOnAPhone: Story = {
+  ...DaysAcrossTheYear,
+  globals: { viewport: { value: "phone" } },
+};

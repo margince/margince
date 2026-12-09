@@ -17,22 +17,18 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   white-space: pre-wrap;
-  color: var(--textSecondary);
 }
 
 .tl-text-full {
   display: block;
   white-space: pre-wrap;
-  color: var(--textPrimary);
 }
 
-/* A row with no subject opens on its own words, so they carry the title's
-   ink while folded. Its boxes give way so the words come first, the meta line
-   second and the presses under the words (more, the reader's language) last,
-   the order of every other row. */
+/* A row with no subject is titled by its own words (the title role). Its
+   boxes give way so the words come first, the meta line second and the
+   presses under the words last, the order of every other row. */
 .timeline .tl-body-titled :is(.tl-text-clamp, .tl-text-full) {
   order: -2;
-  color: var(--textPrimary);
 }
 .timeline .tl-body-titled > .tl-head {
   order: -1;
@@ -59,7 +55,6 @@
   padding: 0;
   margin-top: var(--space-1);
   font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
   color: var(--accentText);
   cursor: pointer;
 }
@@ -92,17 +87,20 @@
   overflow-wrap: anywhere;
 }
 
-/* The press that shows a row in the reader's language is a quiet link in a
-   chronology: it is offered on many rows and chosen on few. */
-.timeline .readerrendering__ask .btn {
-  min-height: 0;
-  height: auto;
-  padding: 0;
-  border-color: transparent;
-  background: none;
+/* A folded text's Translate joins its Show more line, since the clamp would
+   cut a press set after the last word. */
+.tl-text-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-self: flex-start;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
   font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
-  color: var(--accentText);
+  color: var(--textSecondary);
+}
+.tl-text-toggle-row .tl-text-toggle {
+  margin-top: 0;
 }
 
 /* The reader's-language press and its rendering keep the row's tight rhythm. */
@@ -148,11 +146,6 @@
 }
 .timeline .tl-body > .emailentry .emailentry__subject {
   order: -1;
-  font-weight: var(--fontWeightMedium);
-}
-.timeline .tl-body > .emailentry .emailentry__lead {
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
 }
 .timeline .tl-body > .emailentry .emailentry__lead > svg {
   width: 12px;
@@ -164,7 +157,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   white-space: normal;
-  color: var(--textSecondary);
 }
 .timeline
   .emailentry__marks
@@ -206,26 +198,22 @@
   gap: 2px;
   min-inline-size: 0;
 }
+/* The sender line is as tall as the face beside it, so the face and the name
+   share a centre whether or not words follow. */
 .tl-msg-lead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
+  min-block-size: 24px;
 }
-.tl-msg-who {
-  font-weight: var(--fontWeightMedium);
-  color: var(--textPrimary);
-}
-.tl-msg .emailentry__words {
-  color: var(--textSecondary);
-}
-/* The moment holds its width: it is what tells two replies apart. */
+/* The moment holds its width: it is what tells two replies apart. It sits on
+   the sender line's centre too. */
 .tl-msg-when {
   white-space: nowrap;
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
+}
+.timeline .tl-msg .tl-msg-when {
+  line-height: 24px;
 }
 /* The face and the mark for a message that is not their word share one size,
    so the column of marks stays one column. */
@@ -247,37 +235,28 @@
   height: 11px;
 }
 /* A message that opens its drawer is the same grid as one that does not; the
-   button chrome goes and the ground answers the pointer. */
+   button chrome goes, and the row's tint is the only answer to the pointer. */
 .tl-msg-open {
   width: calc(100% + 2 * var(--space-2));
   border: 0;
   background: none;
+  font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background var(--dur-state) var(--ease-out);
-}
-.tl-msg-open:hover:where(:not(:disabled, [aria-disabled="true"])) {
-  background: var(--bgInset);
 }
 .tl-msg-open:focus-visible {
   outline: var(--focus-ring);
   outline-offset: -2px;
 }
 
-/* How many messages each side wrote: arrows in and out, each with its count. */
-.tl-sides {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+/* A mail drawn in a row keeps no ground of its own: hovered or pressed, the
+   row's tint is the one surface. The words say how many files, so no clip. */
+.timeline .emailentry:is(.emailentry--open, [aria-pressed="true"]) {
+  background: none;
+  box-shadow: none;
 }
-.tl-sides > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.tl-sides svg {
-  width: 12px;
-  height: 12px;
+.timeline :is(.tl-head, .tl-msg-lead) .emailentry__files > svg {
+  display: none;
 }
 
 /* On a phone a message's moment drops under its name, and the words take
@@ -302,6 +281,9 @@
   .tl-msg-when {
     order: 1;
     white-space: normal;
+  }
+  .timeline .tl-msg .tl-msg-when {
+    line-height: inherit;
   }
   .tl-msg-body > :not(.tl-msg-lead) {
     order: 2;

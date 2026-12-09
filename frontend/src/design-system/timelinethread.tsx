@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Lock, Send } from "lucide-react";
+import { Lock, Send } from "lucide-react";
 import { useId, useState } from "react";
 import { formatNumber } from "../format/format";
 import { type Locale, translatePlural, useLocale, useT } from "../i18n";
@@ -277,8 +277,8 @@ function ThreadMessage({
   );
 }
 
-// How many messages each side wrote, as a figure rather than a sentence:
-// four from them and five from the team never read as nine from one contact.
+// How many messages each side wrote, in the meta line's words: four from them
+// and five from the team never read as nine from one contact.
 function ThreadSides({
   entries,
 }: Readonly<{ entries: readonly TimelineEntry[] }>) {
@@ -289,21 +289,12 @@ function ThreadSides({
   if (entries.length < 2 || theirs + ours === 0) {
     return null;
   }
-  const words = t("timeline.group.sides", {
-    theirs: formatNumber(theirs, locale),
-    ours: formatNumber(ours, locale),
-  });
   return (
-    <span className="tl-sides t-num" title={words}>
-      <span className="sr-only">{words}</span>
-      <span aria-hidden="true">
-        <ArrowDownLeft />
-        {formatNumber(theirs, locale)}
-      </span>
-      <span aria-hidden="true">
-        <ArrowUpRight />
-        {formatNumber(ours, locale)}
-      </span>
+    <span className="tl-head-part t-num">
+      {t("timeline.group.sides", {
+        theirs: formatNumber(theirs, locale),
+        ours: formatNumber(ours, locale),
+      })}
     </span>
   );
 }

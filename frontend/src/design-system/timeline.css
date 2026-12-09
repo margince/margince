@@ -2,13 +2,13 @@
    per event, with quiet day headings, verbs shown on hover, and the pager
    under the last row. The words inside a row are in timelinebody.css. */
 
-/* The gutter holds one line, the time, so it is as wide as "23:59" and no
-   wider; the rail is as wide as its largest mark. The pager under the list
-   reads the same two, so its press and its end mark line up with the rows. */
+/* The gutter holds the times and the day headings, so it is as wide as
+   "16 Oct 2025" and no wider; the rail is as wide as its largest mark. The
+   pager under the list reads the same two, so it lines up with the rows. */
 .timeline,
 .tl-pager,
 .tl-end {
-  --tl-gutter: 3.5rem;
+  --tl-gutter: 4.75rem;
   --tl-rail: 1.5rem;
 }
 .timeline {
@@ -29,6 +29,61 @@
   container-name: chronology;
 }
 
+/* Five type roles, and nothing in a row takes a sixth: two sizes, two inks
+   and the accent for links, one weight step for a title and a person's name. */
+/* Title: what happened. */
+.timeline
+  :is(
+    .tl-title,
+    .emailentry__subject,
+    .tl-body-titled .tl-text-clamp,
+    .tl-body-titled .tl-text-full
+  ) {
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
+}
+/* Body: what was said. */
+.timeline
+  :is(
+    .tl-text-clamp,
+    .tl-text-full,
+    .tl-text-tail,
+    .emailentry__preview,
+    .emailentry__starts,
+    .emailentry__words
+  ) {
+  font: var(--fontBody);
+  color: var(--textSecondary);
+}
+/* Caption: who, how, when, how many. */
+.timeline
+  :is(
+    .tl-when,
+    .tl-head,
+    .tl-meta,
+    .tl-msg-lead,
+    .tl-msg-when,
+    .tl-line > .t-caption,
+    .emailentry__lead,
+    .emailentry__marks
+  ),
+.tl-end {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+/* Name: the person who wrote a message, and the day over its rows. */
+.timeline :is(.tl-msg-who, .tl-day-label) {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
+}
+/* Link: every press that opens more of the row, one style wherever it is. */
+.timeline .tl-body :is(.tl-text-toggle, .tl-expander, .tl-line .btn) {
+  font: var(--fontBodySmall);
+  color: var(--accentText);
+}
+
 /* Time, axis, and what happened. A grid, so the times line up in a column the
    eye runs down and the rail holds one line through every row. */
 .timeline > li {
@@ -40,16 +95,21 @@
   padding: 0;
   border-radius: var(--r-sm);
   transition: background var(--dur-state) var(--ease-out);
+  /* The row's ground as it is drawn now, which the verbs' fade ends in. */
+  --tl-row: var(--ground);
 }
 /* The row answers the pointer with a faint neutral tint and nothing else: no
    lift, no shadow and no accent, so the hundredth pass over a list costs the
-   eye nothing. A press leaves no fill; a keyboard's focus does. */
+   eye nothing. A press leaves no fill; a keyboard's focus does. It is the one
+   hover ground in a row: nothing inside it paints its own. */
 .timeline > li:not(.tl-day):is(:hover, :has(:focus-visible)) {
-  background: var(--tl-hover);
+  --tl-row: var(--tl-hover);
+  background: var(--tl-row);
 }
 
-/* The quiet heading a day's rows sit under. Space above it parts the days;
-   the rail runs on through it, because the chronology does not stop. */
+/* The day heading: its own line in the gutter, above the day's first row, the
+   time column's strong label. Space above it parts the days; the rail runs on
+   past it unmarked, because the chronology does not stop. */
 .timeline > .tl-day {
   padding-block: var(--space-5) var(--space-1);
 }
@@ -73,10 +133,9 @@
   content: none;
 }
 .tl-day-label {
-  grid-column: 3;
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
-  color: var(--textSecondary);
+  grid-column: 1;
+  text-align: right;
+  text-wrap: balance;
 }
 
 /* Level with the title beside it, and right against the rail: the time and
@@ -85,8 +144,6 @@
   padding-top: calc(var(--space-3) + var(--space-1) / 2);
   white-space: nowrap;
   text-align: right;
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
 }
 
 /* The rail: one hairline down the whole chronology, with this row's mark on
@@ -181,11 +238,7 @@
   margin-top: var(--space-1);
 }
 
-/* The headline carries the row; everything else qualifies it. */
 .timeline .tl-title {
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
-  color: var(--textPrimary);
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
@@ -195,7 +248,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--textSecondary);
 }
 .timeline .tl-withheld svg {
   width: 14px;
@@ -209,8 +261,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
 }
 .tl-head:empty {
   display: none;
@@ -224,16 +274,19 @@
 .tl-head:dir(rtl) {
   clip-path: inset(-0.5rem -2px -0.5rem -0.5rem);
 }
-.tl-head-part + .tl-head-part {
+.tl-head-part + .tl-head-part,
+.tl-head > .tl-head-part ~ .emailentry__files {
   position: relative;
 }
-.tl-head-part + .tl-head-part::before {
+.tl-head-part + .tl-head-part::before,
+.tl-head > .tl-head-part ~ .emailentry__files::before {
   content: "·";
   position: absolute;
   inset-inline-end: calc(100% + var(--space-2) / 2);
   translate: 50% 0;
 }
-.tl-head-part + .tl-head-part:dir(rtl)::before {
+.tl-head-part + .tl-head-part:dir(rtl)::before,
+.tl-head > .tl-head-part ~ .emailentry__files:dir(rtl)::before {
   translate: -50% 0;
 }
 
@@ -252,7 +305,7 @@
   background: linear-gradient(
     to right,
     transparent,
-    var(--tl-hover) var(--space-6)
+    var(--tl-row) var(--space-6)
   );
   opacity: 0;
   transition: opacity var(--dur-state) var(--ease-out);
@@ -321,7 +374,6 @@
   border-color: transparent;
   background: transparent;
   box-shadow: none;
-  color: var(--accentText);
   padding-inline: var(--space-2);
 }
 .timeline .tl-line .btn:hover:where(:not(:disabled, [aria-disabled="true"])) {
@@ -358,6 +410,7 @@
   border-top: 1px solid var(--borderSubtle);
 }
 .timeline.timeline-plain > li:is(:hover, :focus-within) {
+  --tl-row: var(--ground);
   background: none;
 }
 .timeline.timeline-plain .tl-body {
@@ -421,8 +474,6 @@
     2 -
     5px
   );
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
 }
 .tl-end::before {
   content: "";
@@ -432,13 +483,17 @@
   border: 1px solid var(--borderStrong);
 }
 
-/* On a phone the gutter narrows to the time alone and the verbs stay under
-   the words; the row keeps its three columns. */
+/* On a phone the gutter narrows to the time alone, so the day heading
+   stacks above its first row in the words' column instead. */
 @media (max-width: 600px) {
   .timeline,
   .tl-pager,
   .tl-end {
     --tl-gutter: 2.5rem;
     --tl-rail: 1.25rem;
+  }
+  .tl-day-label {
+    grid-column: 3;
+    text-align: start;
   }
 }

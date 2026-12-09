@@ -1,53 +1,80 @@
-/* A message shown in the reader's language. The rendering sits on the agent's
- * ground because a model wrote it; the original carries no tint because its
- * author did. */
+/* A message shown in the reader's language. The surface draws the words; the
+ * press follows the last of them as one more word, in the link ink. */
 .readerrendering {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.readerrendering__ask {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.readerrendering__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--r-md);
-  background: var(--aiLight);
-  color: var(--aiText);
-}
-
-.readerrendering__text .readerrendering__note {
-  color: inherit;
-}
-
-.readerrendering__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .readerrendering__note {
-  color: var(--textSecondary);
+  margin: 0;
 }
 
+/* A rendered subject leads the rendered words, since the surface's own title
+   still reads in the original language. */
 .readerrendering__subject {
+  display: block;
   margin: 0;
   font-weight: var(--fontWeightMedium);
   overflow-wrap: anywhere;
 }
 
-/* The rendering keeps the author's paragraphs, the way EmailText does. */
-.readerrendering__body {
+/* Why a text stays in its original language: its own quiet line under it. */
+.readerrendering__caption {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+.readerrendering__toggle {
+  white-space: nowrap;
+}
+
+/* The text's own size and line, so the press sits in the sentence; the inline
+   target exception covers its height. Regular weight even after a title. */
+.readerrendering__toggle > button:not([class]) {
+  padding: 0;
   margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--fontWeightRegular);
+  color: var(--accentText);
+  vertical-align: baseline;
+  cursor: pointer;
+}
+
+.readerrendering__toggle > button:hover:where(:not([aria-disabled="true"])) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Working, not a link: the secondary ink until the words arrive. */
+.readerrendering__toggle > button[aria-disabled="true"] {
+  color: var(--textSecondary);
+  cursor: progress;
+}
+
+.readerrendering__toggle > button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* The AI glyph says a model wrote the words before it; the press's tooltip
+   says so in words. */
+.readerrendering__mark {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-inline-end: 0.25em;
+  vertical-align: -0.08em;
+  color: var(--aiText);
+}
+
+/* A note's markdown gives way so its last paragraph and the press share a line. */
+.readerrendering__flow > .md {
+  display: contents;
+}
+.readerrendering__flow > .md > p:last-child {
+  display: inline;
 }

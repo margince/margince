@@ -51,9 +51,9 @@ Margince shows each field it found with the text it read it from. Choose **Accep
 Also called: extract from contract, read a PDF, parse an offer.
 
 ### Can I read a note or an email in my own language?
-Yes. Under a task, note, email, meeting or call written in another language, choose **Show in my language**. Margince shows what the text says in the language you set for yourself. Names, amounts, dates, links, promises and open questions stay as they were. It is marked as written by AI, and **Show original** brings the original back.
+Yes. After the last word of a task, note, email, meeting or call written in another language, choose **Translate**. Margince shows what the text says in the language you set for yourself, in the same place. Names, amounts, dates, links, promises and open questions stay as they were. An AI mark stands before **See original**, which brings the original back.
 
-The button also shows when Margince cannot tell which language a text is in. If the text is already in your language, it says so. Nothing is saved: the version in your language is for you, and nobody else sees it. A text that is too long is refused with that reason; read the original instead.
+**Translate** also shows when Margince cannot tell which language a text is in. If the text is already in your language, it says so. Nothing is saved: the version in your language is for you, and nobody else sees it. A text that is too long is refused with that reason; read the original instead.
 
 A task the AI generated can show in your language automatically when it becomes visible. This
 uses the same tool and keeps the original task as it was.

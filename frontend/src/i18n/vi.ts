@@ -5655,17 +5655,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không lưu, vì không đồng nghiệp nào ở đây gửi email này hoặc có tên trong ô Đến.",
   "email.detail.showQuoted": "Hiển thị nội dung trích dẫn",
   "aiTask.name.reader_rendering": "Hiển thị tin nhắn bằng ngôn ngữ của bạn",
-  "readerRendering.show": "Xem bản dịch",
-  "readerRendering.pending": "Đang viết bằng ngôn ngữ của bạn",
+  "readerRendering.show": "Dịch",
+  "readerRendering.pending": "Đang dịch…",
   "readerRendering.showOriginal": "Xem bản gốc",
-  "readerRendering.label": "Bằng ngôn ngữ của bạn",
   "readerRendering.disclaimer":
-    "Do AI viết từ bản gốc, chỉ dành cho bạn. Không có gì được lưu.",
+    "Do AI dịch từ bản gốc, chỉ dành cho bạn. Không có gì được lưu.",
   "readerRendering.alreadyYours": "Nội dung này đã ở ngôn ngữ của bạn.",
   "readerRendering.noModel":
-    "Cần một mô hình AI để hiển thị nội dung này bằng ngôn ngữ của bạn. Quản trị viên có thể kết nối trong Cài đặt → AI.",
+    "Cần một mô hình AI để dịch. Quản trị viên có thể kết nối trong Cài đặt → AI.",
   "readerRendering.tooLong":
-    "Văn bản này quá dài để hiển thị một lần bằng ngôn ngữ của bạn. Hãy đọc bản gốc.",
+    "Văn bản này quá dài để dịch một lần. Hãy đọc bản gốc.",
   "email.detail.withheldReason": "Email này không được chia sẻ với bạn",
   "email.detail.from": "Từ",
   "email.detail.to": "Đến",
