@@ -117,10 +117,10 @@ func TestEveryRefusalSaysWhatToDo(t *testing.T) {
 	}
 }
 
-func noErr(t *testing.T, err error, msg ...any) {
+func noErr(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {
-		t.Fatalf("unexpected error: %v %v", err, msg)
+		t.Fatalf("unexpected error: %v", err)
 	}
 }
 

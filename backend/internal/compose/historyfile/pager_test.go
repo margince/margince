@@ -98,11 +98,11 @@ func TestAFailedDownloadIsNotCachedAndAWaitingPageStopsWithItsContext(t *testing
 
 func eventually(t *testing.T, cond func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(time.Second)
-	for !cond() {
-		if time.Now().After(deadline) {
-			t.Fatal("condition not met in time")
+	for range 1000 {
+		if cond() {
+			return
 		}
 		time.Sleep(time.Millisecond)
 	}
+	t.Fatal("condition not met in time")
 }
