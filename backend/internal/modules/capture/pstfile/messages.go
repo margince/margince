@@ -1,0 +1,275 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package pstfile
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+)
+
+// Message is one mail message ready for mail parsing.
+type Message struct {
+	FolderID   uint64
+	FolderPath string
+	ReceivedAt time.Time
+	MIME       []byte
+}
+
+// Property ids of a message and its sub-tables.
+const (
+	propSubject       = 0x0037
+	propSubmitTime    = 0x0039
+	propRepName       = 0x0042
+	propRepEmail      = 0x0065
+	propTransportHdrs = 0x007D
+	propDeliveryTime  = 0x0E06
+	propSenderName    = 0x0C1A
+	propSenderEmail   = 0x0C1F
+	propSenderSMTP    = 0x5D01
+	propRepSMTP       = 0x5D02
+	propBody          = 0x1000
+	propHTML          = 0x1013
+	propMessageID     = 0x1035
+	propCreation      = 0x3007
+	propModified      = 0x3008
+	propCPID          = 0x3FDE
+	propMsgCodepage   = 0x3FFD
+
+	propRecipType     = 0x0C15
+	propEmailAddress  = 0x3003
+	propRecipSMTP     = 0x39FE
+	propAttachMethod  = 0x3705
+	propAttachData    = 0x3701
+	propAttachLong    = 0x3707
+	propAttachShort   = 0x3704
+	propAttachMime    = 0x370E
+	propAttachContent = 0x3712
+
+	nidRecipientTable  = 0x692
+	nidAttachmentTable = 0x671
+
+	attachByValue = 1
+	attachNote    = "[attachment not imported: %s]"
+)
+
+// Walk calls fn for every message of the chosen folders (nil means all mail
+// folders), in folder id order and then message node id order. It stops at
+// the first context or callback error. A message the file cannot yield is an
+// ErrDamaged error naming the folder and node.
+func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) error) error {
+	if err := r.loadFolders(); err != nil {
+		return err
+	}
+	targets, err := r.targets(folderIDs)
+	if err != nil {
+		return err
+	}
+	emitted := 0
+	for _, f := range targets {
+		t, err := r.contentsTable(f.id)
+		if err != nil || t == nil {
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		err = t.each(func(id uint32, _ []byte) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if emitted++; emitted > r.lim.MaxMessages {
+				return fmt.Errorf("%w: more than %d messages", ErrTooLarge, r.lim.MaxMessages)
+			}
+			m, err := r.message(f, id)
+			if err != nil {
+				return fmt.Errorf("folder %q message %#x: %w", f.path, id, err)
+			}
+			return fn(m)
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// message extracts the properties, recipients and attachments of one node and
+// hands them to the MIME builder.
+func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
+	n, err := r.nodeByNID(nid)
+	if err != nil {
+		return Message{}, err
+	}
+	if n == nil {
+		return Message{}, damaged("message", "node listed in the folder is missing")
+	}
+	p, err := r.openPC(n)
+	if err != nil {
+		return Message{}, err
+	}
+	cpid := 0
+	if v, ok := p.u32(propCPID); ok {
+		cpid = int(v)
+	} else if v, ok := p.u32(propMsgCodepage); ok {
+		cpid = int(v)
+	}
+	text := r.lim.MaxMessageBytes
+	m := &parts{seed: nid}
+	m.subject = cleanSubject(p.str(propSubject, cpid))
+	m.messageID = strings.TrimSpace(p.str(propMessageID, cpid))
+	m.headers = p.text(propTransportHdrs, cpid, text)
+	m.plain = p.text(propBody, cpid, text)
+	m.html = p.text(propHTML, cpid, text)
+	m.sender = pickAddress(p, cpid, propSenderName, propSenderEmail, propSenderSMTP)
+	m.from = pickAddress(p, cpid, propRepName, propRepEmail, propRepSMTP)
+	m.received = firstTime(p.time(propDeliveryTime), p.time(propSubmitTime), p.time(propModified), p.time(propCreation))
+	m.date = firstTime(p.time(propSubmitTime), m.received)
+	if p.err != nil {
+		return Message{}, p.err
+	}
+	if m.rcpts, err = r.recipients(n, cpid); err != nil {
+		return Message{}, err
+	}
+	if err := r.attachments(n, m, cpid); err != nil {
+		return Message{}, err
+	}
+	raw, err := m.build(r.lim.MaxMessageBytes)
+	if err != nil {
+		return Message{}, err
+	}
+	return Message{FolderID: uint64(f.id), FolderPath: f.path, ReceivedAt: m.received, MIME: raw}, nil
+}
+
+func firstTime(ts ...time.Time) time.Time {
+	for _, t := range ts {
+		if !t.IsZero() {
+			return t
+		}
+	}
+	return time.Time{}
+}
+
+// cleanSubject drops the two-character prefix Outlook stores before the
+// normalized subject (a control character plus a count of prefix characters).
+func cleanSubject(s string) string {
+	if len(s) >= 2 && s[0] == 1 {
+		return s[2:]
+	}
+	return s
+}
+
+// usableAddress keeps only plain SMTP-looking addresses. An Exchange
+// distinguished name is not deliverable and would create a false contact.
+func usableAddress(a string) bool {
+	a = strings.TrimSpace(a)
+	at := strings.IndexByte(a, '@')
+	return at > 0 && at < len(a)-1 && !strings.ContainsAny(a, " \t\r\n<>,;\"()")
+}
+
+// pickAddress prefers the explicit SMTP property, then the stored address
+// when it already looks like one.
+func pickAddress(p *pc, cpid int, name, email, smtp uint16) addr {
+	a := addr{name: strings.TrimSpace(p.str(name, cpid))}
+	for _, c := range []string{p.str(smtp, cpid), p.str(email, cpid)} {
+		if usableAddress(c) {
+			a.email = strings.TrimSpace(c)
+			break
+		}
+	}
+	return a
+}
+
+func (r *Reader) recipients(n *node, cpid int) ([]recipient, error) {
+	s, err := n.sub(nidRecipientTable)
+	if err != nil || s == nil {
+		return nil, err
+	}
+	t, err := r.openTC(s)
+	if err != nil {
+		return nil, err
+	}
+	var out []recipient
+	err = t.each(func(_ uint32, row []byte) error {
+		rc := recipient{kind: rcptTo}
+		if b, _, ok, err := t.cell(row, propRecipType); err != nil {
+			return err
+		} else if ok && len(b) >= 4 {
+			rc.kind = int(le32(b))
+		}
+		for _, c := range []struct {
+			id  uint16
+			dst *string
+		}{{propDisplayName, &rc.name}, {propRecipSMTP, &rc.smtp}, {propEmailAddress, &rc.email}} {
+			b, typ, ok, err := t.cell(row, c.id)
+			if err != nil {
+				return err
+			}
+			if ok {
+				*c.dst = strings.TrimSpace(decodeText(typ, b, cpid))
+			}
+		}
+		out = append(out, rc)
+		return nil
+	})
+	return out, err
+}
+
+// attachments appends the attachment parts. Embedded messages, OLE objects,
+// references and anything past the size budget become a text note, so one
+// unsupported attachment never fails the whole message.
+func (r *Reader) attachments(n *node, m *parts, cpid int) error {
+	s, err := n.sub(nidAttachmentTable)
+	if err != nil || s == nil {
+		return err
+	}
+	t, err := r.openTC(s)
+	if err != nil {
+		return err
+	}
+	budget := r.lim.MaxMessageBytes - int64(len(m.plain)+len(m.html)+len(m.headers)) - 8192
+	return t.each(func(id uint32, _ []byte) error {
+		an, err := n.sub(id)
+		if err != nil {
+			return err
+		}
+		if an == nil {
+			return damaged("attachment", "row refers to a missing subnode")
+		}
+		ap, err := r.openPC(an)
+		if err != nil {
+			return err
+		}
+		a := attachment{name: attachName(ap, cpid)}
+		a.ctype = strings.TrimSpace(ap.str(propAttachMime, cpid))
+		a.cid = strings.TrimSpace(ap.str(propAttachContent, cpid))
+		if method, _ := ap.u32(propAttachMethod); method != attachByValue {
+			a.note = fmt.Sprintf(attachNote, a.name+", not a file attachment")
+		} else if limit := min(budget*3/4, r.lim.MemoryBudget); limit <= 0 {
+			a.note = fmt.Sprintf(attachNote, a.name+", message size limit")
+		} else {
+			a.data, _ = ap.bytes(propAttachData, limit)
+			if errors.Is(ap.err, ErrTooLarge) {
+				ap.err, a.note = nil, fmt.Sprintf(attachNote, a.name+", too large")
+			}
+			budget -= int64(len(a.data))*4/3 + 512
+		}
+		if ap.err != nil {
+			return ap.err
+		}
+		m.atts = append(m.atts, a)
+		return nil
+	})
+}
+
+func attachName(p *pc, cpid int) string {
+	for _, id := range []uint16{propAttachLong, propAttachShort, propDisplayName} {
+		if s := strings.TrimSpace(p.str(id, cpid)); s != "" {
+			return s
+		}
+	}
+	return "attachment"
+}
