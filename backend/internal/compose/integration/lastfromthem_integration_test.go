@@ -19,9 +19,9 @@ import (
 )
 
 // An inbound chat message with no sender on record is no word from them. The
-// contact page and the account of the contact's employer read one rule for it,
-// so neither names that message as the last time they heard from them or as
-// the last contact, while each still names the mail the contact did write.
+// contact page and the account of the contact's employer read one rule for it.
+// Neither names that message as the last time they heard from them or as the
+// last contact. Each still names the mail the contact did write.
 func TestAMessageNobodyCanBeShownToHaveWrittenMovesNeitherClock(t *testing.T) {
 	e := Setup(t)
 	owner := OwnerConn(t)
@@ -37,8 +37,8 @@ func TestAMessageNobodyCanBeShownToHaveWrittenMovesNeitherClock(t *testing.T) {
 		VALUES ($1, 'email', 'their request', '2026-06-01T09:00:00Z', 'inbound', 'manual', 'human:x')`)
 	LinkActivity(t, owner, wrote, "contact", minh)
 	LinkActivitySender(t, owner, wrote, minh)
-	unsigned := SeedIDRow(t, owner, `INSERT INTO activity (id, kind, body, occurred_at, direction, source, captured_by)
-		VALUES ($1, 'message', 'a chat line with no sender row', '2026-06-20T09:00:00Z', 'inbound', 'import', 'connector:zalo-oa')`)
+	unsigned := SeedIDRow(t, owner, `INSERT INTO activity (id, kind, body, occurred_at, direction, source, captured_by, channel_provider)
+		VALUES ($1, 'message', 'a chat line with no sender row', '2026-06-20T09:00:00Z', 'inbound', 'import', 'connector:zalo-oa', 'zalo_oa')`)
 	LinkActivity(t, owner, unsigned, "contact", minh)
 
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)

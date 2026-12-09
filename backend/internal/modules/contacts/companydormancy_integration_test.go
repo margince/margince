@@ -49,7 +49,7 @@ func TestTheDormancyFilterAgreesWithTheLadderOnEveryBoundaryDay(t *testing.T) {
 		lastActivity[company.UUID] = &at
 	}
 	// Two accounts nobody has spoken to, either side of the day a new one
-	// turns stale; every other account is old enough that only its clock counts.
+	// turns stale. Every other account is old enough that only its clock counts.
 	created := map[ids.UUID]time.Time{}
 	for id := range lastActivity {
 		created[id] = now.AddDate(0, 0, -400)

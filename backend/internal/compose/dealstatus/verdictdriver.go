@@ -5,7 +5,7 @@ package dealstatus
 
 // The floor's call on an open deal and the one fact it rests on. A deal reads
 // live only when a next step is agreed and no risk the deal page prints is
-// open: the prompt's own meaning of live, read off the records.
+// open. That is the prompt's own meaning of live, read off the records.
 
 import (
 	"cmp"
@@ -95,8 +95,8 @@ func driverOf(kind crmcontracts.DealVerdictDriverKind, days, count *int) *crmcon
 	return &crmcontracts.DealVerdictDriver{Kind: kind, Days: days, Count: count}
 }
 
-// writtenVerdict keeps the model's call, except a live one over an open risk:
-// the page prints that risk beside the word, so the records' call stands. A
+// writtenVerdict keeps the model's call, except a live one over an open risk.
+// The page prints that risk beside the word, so the records' call stands. A
 // call that agrees with the records takes their driver.
 func writtenVerdict(floor, written *crmcontracts.DealStatusCardVerdict) *crmcontracts.DealStatusCardVerdict {
 	if floor == nil || written == nil {

@@ -52670,7 +52670,7 @@ type DealVerdictDriver struct {
 	Days *int `json:"days,omitempty" minimum:"0"`
 
 	// Kind Which fact drives the call. The risks are listed in the order the records rank them when
-	// several are open: a buyer waiting for our reply, an overdue task, nothing filed
+	// several are open: a buyer waiting for a reply, an overdue task, nothing filed
 	// (`no_activity`), the stall window passed (`stalled`), the champion gone
 	// (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
 	// meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
@@ -52681,7 +52681,7 @@ type DealVerdictDriver struct {
 }
 
 // DealVerdictDriverKind Which fact drives the call. The risks are listed in the order the records rank them when
-// several are open: a buyer waiting for our reply, an overdue task, nothing filed
+// several are open: a buyer waiting for a reply, an overdue task, nothing filed
 // (`no_activity`), the stall window passed (`stalled`), the champion gone
 // (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
 // meeting booked and no open task), no engaged champion (`coverage_gap`), then the other

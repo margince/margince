@@ -70,8 +70,8 @@ func TestAnOpenTaskIsTheAgreedStepThatKeepsADealLive(t *testing.T) {
 	}
 }
 
-// Every risk the deal page prints beside the word keeps the deal off live,
-// and the first open one in the contract's order is the driver.
+// Every risk the deal page prints beside the word keeps the deal off live.
+// The first open one in the contract's order is the driver.
 func TestAnOpenRiskIsNeverCalledLiveAndDrivesTheCall(t *testing.T) {
 	cases := map[string]struct {
 		arrange func(*facts)
@@ -184,8 +184,8 @@ func TestAWrittenLiveCallGivesWayToAnOpenRisk(t *testing.T) {
 	}
 }
 
-// A coverage finding moves no prompt input, so the cache key must carry the
-// floor's call or a card would keep saying live after the champion went quiet.
+// A coverage finding moves no prompt input, so the cache key carries the floor's
+// call. Otherwise a card would keep saying live after the champion went quiet.
 func TestTheCacheKeyMovesWhenACoverageFindingOpens(t *testing.T) {
 	calm := healthyFacts()
 	risky := healthyFacts()

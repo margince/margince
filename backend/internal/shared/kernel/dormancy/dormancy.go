@@ -81,8 +81,8 @@ type Reading struct {
 }
 
 // ReadAccount places an account created at created. One with no activity is
-// new while it is younger than the first day of the ladder: it has not gone
-// quiet, nobody has started yet.
+// new while it is younger than the first day of the ladder. It has not gone
+// quiet; nobody has started yet.
 func (l Ladder) ReadAccount(last *occurredday.Moment, created, now time.Time, zone *time.Location) Reading {
 	reading := l.Read(last, now, zone)
 	if reading.NoActivity && occurredday.DaysSince(occurredday.Moment{At: created}, now, zone) < l.Cooling {
@@ -169,7 +169,7 @@ func (w Window) Loosened() Window {
 // today is silent d days. So a rung that begins on silent day n takes the day
 // n days back and earlier, and stops where day n-1 back starts.
 // An account with no activity created d days back is new while d is under the
-// first day of the ladder, the same count ReadAccount makes.
+// first day of the ladder. ReadAccount makes the same count.
 func (l Ladder) WindowOf(r Rung) Window {
 	youngest := l.Cooling - 1
 	if r == New {

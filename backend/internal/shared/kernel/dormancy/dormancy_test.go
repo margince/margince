@@ -122,7 +122,7 @@ func TestTheFilterWindowAgreesWithTheReading(t *testing.T) {
 }
 
 // An account with no activity is new while it is younger than the first day of
-// the ladder and stale from that day, and the filter's creation bounds agree.
+// the ladder, and stale from that day. The filter's creation bounds agree.
 func TestAnAccountWithNoActivityIsNewUntilTheFirstDayOfTheLadder(t *testing.T) {
 	t.Parallel()
 	ladders := []Ladder{Default, {Cooling: 1, Dormant: 2, Stale: 3}, {Cooling: 7, Dormant: 8, Stale: 200}}

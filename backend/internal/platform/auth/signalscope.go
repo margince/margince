@@ -47,6 +47,16 @@ import (
 // — scope policy has exactly one spelling (ADR-0054 §8). alias names the
 // signal table in the outer query.
 func SignalScopeClause(ctx context.Context, alias string, arg func(any) int) (string, error) {
+	return signalScopeClause(ctx, alias, arg, true)
+}
+
+// SignalScopeClauseCitesGated is SignalScopeClause for a statement that gates
+// every activity the signal cites itself, so Postgres plans that gate once.
+func SignalScopeClauseCitesGated(ctx context.Context, alias string, arg func(any) int) (string, error) {
+	return signalScopeClause(ctx, alias, arg, false)
+}
+
+func signalScopeClause(ctx context.Context, alias string, arg func(any) int, gateCites bool) (string, error) {
 	p, err := rbacActor(ctx)
 	if err != nil {
 		return "", err
@@ -57,12 +67,15 @@ func SignalScopeClause(ctx context.Context, alias string, arg func(any) int) (st
 	if p.Type == principal.PrincipalSystem {
 		return "", nil
 	}
-	evidence, err := signalEvidenceOpenable(ctx, alias, arg)
-	if err != nil {
-		return "", err
+	private := fmt.Sprintf("(%s.visibility <> 'owner' OR %s.owner_id IN (%s))",
+		alias, alias, memberIdentitySQL(arg(p.UserID)))
+	if gateCites {
+		evidence, err := signalEvidenceOpenable(ctx, alias, arg)
+		if err != nil {
+			return "", err
+		}
+		private = "(" + private + " AND " + evidence + ")"
 	}
-	private := fmt.Sprintf("((%s.visibility <> 'owner' OR %s.owner_id IN (%s)) AND %s)",
-		alias, alias, memberIdentitySQL(arg(p.UserID)), evidence)
 	if UnboundedFor(p, tableContact, tableCompany, tableDeal, tableProject) {
 		return private, nil
 	}
@@ -90,7 +103,7 @@ func SignalScopeClause(ctx context.Context, alias string, arg func(any) int) (st
 }
 
 // signalEvidenceOpenable admits a signal only when the reader may open every
-// live activity its evidence cites: a finding drawn from mail they cannot open
+// live activity its evidence cites. A finding drawn from mail they cannot open
 // discloses that mail. Like the visibility arm, it does not yield to row_scope=all.
 func signalEvidenceOpenable(ctx context.Context, alias string, arg func(any) int) (string, error) {
 	content, err := ActivityContentClause(ctx, "cited", arg)

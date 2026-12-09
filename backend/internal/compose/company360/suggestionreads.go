@@ -82,7 +82,7 @@ const excerptRunes = 200
 // answers nothing either.
 //
 // Reachability is activities.CompanyLinkedActivityExists, the walk every reader of
-// the account's timeline uses — one spelling, so they cannot drift. Only a
+// the account's timeline uses, so the two cannot drift. Only a
 // message this reader may open counts, as on the page's last-touch dates.
 func newestMessage(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions,
@@ -97,7 +97,7 @@ func newestMessage(
 	if activityScope == "" {
 		activityScope = scopeAll
 	}
-	// The row, its words and its move all test membership in one gated set: a
+	// The row, its words and its move all test membership in one gated set. A
 	// message the reader may not open says nothing to them about whose move it is.
 	readable, err := activities.MailThreadReadableSQL(ctx, reachedMessages, arg)
 	if err != nil {
@@ -156,8 +156,9 @@ func newestMessage(
 	return last, true, nil
 }
 
-// The sets newestMessage reads: every reached exchange, the ids among them and
-// their threads that the reader may read, and the readable rows at the newest instant.
+// The sets newestMessage reads. One holds every reached exchange, and one the ids
+// among them and their threads the reader may read. The third holds the readable
+// rows at the newest instant.
 const (
 	reachedMessages       = "reached_messages"
 	newestMessageRows     = "newest_message_rows"

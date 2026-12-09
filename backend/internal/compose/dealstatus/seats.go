@@ -73,7 +73,7 @@ func (said statusCopy) seatWords(seat Seat) string {
 type Committee struct {
 	Seats []Seat
 	// Risks are the findings the deal page's Risk row prints, from the same
-	// assembler, so the card cannot call a deal live beside one of them.
+	// assembler. So the card cannot call a deal live beside one of them.
 	Risks []CoverageRisk
 }
 
@@ -94,8 +94,8 @@ type CoverageRisk struct {
 // be the duplicate the coverage seam exists to prevent, and it would be the
 // copy without CoverageFor's edge admission.
 //
-// A reader refused the stakeholder edge gets NO seats, no findings and no
-// error: the card then says nothing about who is on the deal, which is true
+// A reader refused the stakeholder edge gets no seats, no findings and no
+// error. The card then says nothing about who is on the deal, which is true
 // for them. That is the same shape CoverageFor already uses for a withheld
 // section.
 type SeatReader func(ctx context.Context, dealID ids.DealID, now time.Time) (Committee, error)

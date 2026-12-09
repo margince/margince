@@ -106,14 +106,14 @@ func BulkMailSQL(alias string) string {
 }
 
 // DirectionClockSQL admits a row to a "they last wrote" or "we last wrote"
-// clock read at now: customer correspondence that moves the last-activity clock
-// (ExternalActivityCountsSQL), written by a human.
+// clock read at now. The row is customer correspondence written by a human
+// that moves the last-activity clock (ExternalActivityCountsSQL).
 func DirectionClockSQL(alias, now string) string {
 	return "(" + ExternalActivityCountsSQL(alias, now) + " AND " + WrittenByHumanSQL(alias) + ")"
 }
 
-// HeardFromSQL admits a row to a "last from them" clock: wrote says they wrote
-// it, TheyWroteSQL for one contact or the same asked of an account's people. The
+// HeardFromSQL admits a row to a "last from them" clock. wrote says they wrote
+// it: TheyWroteSQL for one contact, or the same asked of an account's people. The
 // contact page and the company page both ask it, so they cannot name two days.
 func HeardFromSQL(alias, now, wrote string) string {
 	return "(" + wrote + " AND " + DirectionClockSQL(alias, now) + ")"

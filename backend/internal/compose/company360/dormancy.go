@@ -116,8 +116,8 @@ func ownerHoldsOpenTask(
 	return held, nil
 }
 
-// quietSince reports whether the account is on a cold rung for this reader,
-// with newest, the newest message they may open, the ladder's dormant day old too.
+// quietSince reports whether the account is on a cold rung for this reader.
+// newest, the newest message they may open, must also be the ladder's dormant day old.
 func (d dormancyInputs) quietSince(newest lastMessage, now time.Time, loc *time.Location) bool {
 	if d.reading.NoActivity || !d.reading.Rung.Cold() {
 		return false
