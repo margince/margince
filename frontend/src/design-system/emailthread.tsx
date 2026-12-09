@@ -301,8 +301,8 @@ function OpenMessage({
   );
 }
 
-// A message that did not arrive says so above its words, with the reason it
-// was recorded with. Its reader would otherwise take it for one that went.
+// A message that did not arrive says so above its words, with the reason as
+// the timeline row words it. Its reader would otherwise take it for one that went.
 function NotDelivered({
   delivery,
 }: Readonly<{ delivery: EmailPresentation["summary"]["delivery"] }>) {

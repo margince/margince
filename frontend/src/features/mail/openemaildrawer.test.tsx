@@ -460,8 +460,8 @@ it.each([false, undefined, "forbidden"])(
   },
 );
 
-// A message whose delivery parked is drawn as not delivered: the reason it was
-// recorded with, and its scheduled entry named as not sent, with the way back
+// A message whose delivery parked is drawn as not delivered: why, as a
+// sentence, and its scheduled entry named as not sent, with the way back
 // to the queue.
 describe("a message that did not arrive", () => {
   const SCHEDULED = {
@@ -492,7 +492,8 @@ describe("a message that did not arrive", () => {
     drawer(
       outbound({
         state: "parked",
-        reason: "The footer owes a company detail.",
+        reason: "channel refused the file",
+        reason_code: "files_not_carried",
       }),
       {
         "GET /scheduled-sends": () =>
@@ -502,7 +503,10 @@ describe("a message that did not arrive", () => {
     expect(
       await screen.findByText(englishCopy["email.notDelivered"]),
     ).toBeTruthy();
-    expect(screen.getByText("The footer owes a company detail.")).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["deliveryReason.filesNotCarried"]),
+    ).toBeTruthy();
+    expect(screen.queryByText("channel refused the file")).toBeNull();
     expect(await screen.findByText(/^Not sent: scheduled for/)).toBeTruthy();
     expect(screen.queryByText(/^Sent from the scheduled email/)).toBeNull();
     expect(
