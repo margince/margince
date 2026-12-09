@@ -120,7 +120,6 @@ type seamed struct {
 	seat   capture.FileSeat
 	seats  int
 	failed []error
-	runs   int
 	// seatErrAt makes the n-th seat check refuse; 0 never refuses.
 	seatErrAt  int
 	seatErr    error
