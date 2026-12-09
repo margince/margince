@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // hiddenContact is a live contact of the admin's that the own-records member
@@ -108,6 +109,33 @@ func TestADealInARetiredPipelineIsRefusedAsAMissingPipeline(t *testing.T) {
 	deal := AnyMap{"name": "Late deal", "pipeline_id": pipeline.ID, "stage_id": stage, "source": "manual"}
 	for caller, env := range map[string]*apptest.AppEnv{"the admin": e, "the own-records member": seat} {
 		assertRefusedAsMissing(t, env, caller+"'s deal in a retired pipeline", "POST", "/v1/deals", deal, "pipeline_id")
+	}
+}
+
+func TestAPinOnAnActivityRowGoesThroughTheRowScopeGate(t *testing.T) {
+	t.Parallel()
+	e := archivingApp(t)
+	seat, _ := ownRecordsSeat(t, e)
+	hidden := madeHiddenContact(t, e)
+	note := made(t, e, "/v1/activities", AnyMap{
+		"kind": "note", "subject": "Hidden note", "source": "manual",
+		"links": []AnyMap{{"entity_type": "contact", "entity_id": hidden.id}},
+	})
+	if status := seat.Call(t, "GET", "/v1/activities/"+note.ID, nil, nil, nil); status != http.StatusNotFound {
+		t.Fatalf("the member read the note on a hidden contact → %d, want 404", status)
+	}
+	pin := func(row string) int {
+		return seat.Call(t, "PUT", "/v1/worklist/pins", AnyMap{"source": "customer_waiting", "row_id": row}, nil, nil)
+	}
+	if status := pin(note.ID); status != http.StatusNotFound {
+		t.Errorf("a pin on an activity the member cannot read → %d, want 404", status)
+	}
+	if status := pin(ids.NewV7().String()); status != http.StatusNotFound {
+		t.Errorf("a pin on an activity id that names nothing → %d, want 404", status)
+	}
+	own := made(t, seat, "/v1/activities", AnyMap{"kind": "note", "subject": "Own note", "source": "manual"})
+	if status := pin(own.ID); status < 200 || status > 299 {
+		t.Errorf("a pin on the member's own activity → %d, want 2xx", status)
 	}
 }
 

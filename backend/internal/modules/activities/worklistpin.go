@@ -61,6 +61,9 @@ func (s *Store) PinWorklistRow(ctx context.Context, row WorklistRowRef) error {
 		return err
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
+		if err := ensurePinnedActivityVisible(ctx, tx, row); err != nil {
+			return err
+		}
 		if row.Source == string(crmcontracts.WorklistItemSourceTask) {
 			if err := lockTaskAdoption(ctx, tx, row.RowID); err != nil {
 				return err
@@ -87,6 +90,20 @@ func (s *Store) PinWorklistRow(ctx context.Context, row WorklistRowRef) error {
 		}
 		return recordPin(ctx, tx, reader, row, pinActionPinned)
 	})
+}
+
+// ensurePinnedActivityVisible asks of a pin on an activity lane the gate Done
+// asks of the same row. An activity the reader cannot see, or one that is
+// gone, answers as one that does not exist.
+func ensurePinnedActivityVisible(ctx context.Context, tx pgx.Tx, row WorklistRowRef) error {
+	if _, onActivity := doneOnActivity[crmcontracts.WorklistItemSource(row.Source)]; !onActivity {
+		return nil
+	}
+	id, err := activityRow(row, "")
+	if err != nil {
+		return err
+	}
+	return auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID)
 }
 
 // UnpinWorklistRow gives the row back to the ranking.

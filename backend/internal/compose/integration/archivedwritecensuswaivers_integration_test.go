@@ -212,7 +212,6 @@ var answersAsLiveOnArchived = gatekit.Waive(map[string]string{
 	"visitList path id → archiveList answers 200":                                                "it records that the caller opened the list, which an archived list still is, and changes nothing on it",
 	"executeBulkChange body items[].id → archiveActivity answers 200":                            "a bulk change answers 200 with each record's outcome: it skips the archived task and writes nothing on it",
 	"previewBulkChange body items[].id → archiveActivity answers 200":                            "a bulk preview answers 200 with each record's outcome and writes nothing",
-	"pinWorklistRow body row_id → archiveActivity answers 204 and writes":                        "a pin is one reader's own ordering of their day, keyed by lane and row; it reads nothing of the row and changes nothing on it",
 })
 
 // refusedOtherwiseOnArchived names the census places that answer another
@@ -363,6 +362,7 @@ var refusedOtherwiseOnArchived = gatekit.Waive(map[string]string{
 	"logActivity body ai_assisted_on.entity_id → disqualifyLead answers 422 validation_error (ai_assisted_on reference_not_found)":                     "#14519 moves this answer on an archived record to 409 record_archived",
 	"updateSignal body evidence[].buyer_contact_id → archiveContact answers 422 validation_error (evidence reference_not_found)":                       "#14519 moves this answer on an archived record to 409 record_archived",
 	"reopenWorklistRows body rows[].row_id → archiveActivity answers 404 not_found":                                                                    "#14519 moves this answer on an archived record to 409 record_archived",
+	"pinWorklistRow body row_id → archiveActivity answers 404 not_found":                                                                               "#14519 moves this answer on an archived record to 409 record_archived",
 })
 
 // hiddenRecordAnswers names the census places whose write takes an archived
@@ -374,5 +374,4 @@ var hiddenRecordAnswers = gatekit.Waive(map[string]string{
 	"previewBulkChange body items[].id → archiveCompany answers 200":                                        "a bulk change answers 200 and skips a record the caller may not change",
 	"saveMailDraft body attachment_ids → deleteAttachment answers 200":                                      "the save passes each file through the attachment read gate and leaves out one the caller cannot read, so an autosave keeps its words and stores no such file",
 	"saveWebFormHandling path id → archiveWebForm answers 422 validation_error (If-Match missing_if_match)": "the archived form reads 404 to every caller, so the request carries no If-Match, and the save refuses that before it reads the form",
-	"pinWorklistRow body row_id → archiveActivity answers 204 and writes":                                   "a pin is one reader's own ordering of their day, keyed by lane and row; it reads nothing of the row and changes nothing on it",
 })
