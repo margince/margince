@@ -12,7 +12,7 @@ import { labelFor } from "../lib/labelfor";
 import { Button } from "./atoms";
 import { Avatar } from "./avatar";
 import { Callout } from "./callout";
-import { EmailEntry } from "./emailentry";
+import { EmailEntry, troubleReason } from "./emailentry";
 import {
   EmailAttachments,
   EmailEnvelope,
@@ -276,6 +276,7 @@ function OpenMessage({
         </button>
       </div>
       {relay && <ProvenanceTag provenance={relay} />}
+      <NotDelivered delivery={presentation.summary.delivery} />
       {envelope && (
         <EmailEnvelope presentation={presentation} formatWhen={formatWhen}>
           <FiledUnder presentation={presentation} render={renderRecords} />
@@ -297,6 +298,22 @@ function OpenMessage({
         </div>
       )}
     </article>
+  );
+}
+
+// A message that did not arrive says so above its words, with the reason as
+// the timeline row words it. Its reader would otherwise take it for one that went.
+function NotDelivered({
+  delivery,
+}: Readonly<{ delivery: EmailPresentation["summary"]["delivery"] }>) {
+  const t = useT();
+  if (delivery?.state !== "parked" && delivery?.state !== "bounced") {
+    return null;
+  }
+  return (
+    <Callout tone="danger" kind="standing" title={t("email.notDelivered")}>
+      {troubleReason(delivery, t)}
+    </Callout>
   );
 }
 

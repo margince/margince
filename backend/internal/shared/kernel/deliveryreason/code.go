@@ -17,14 +17,17 @@ const (
 	Bounced             = "bounced"
 	ConsentRefused      = "consent_refused"
 	SendScopeMissing    = "send_scope_missing"
+	ConnectionRejected  = "connection_rejected"
 	NoMailbox           = "no_mailbox"
 	MailboxCannotSend   = "mailbox_cannot_send"
 	SharedMailboxGone   = "shared_mailbox_gone"
 	SenderInactive      = "sender_inactive"
 	FileUnavailable     = "file_unavailable"
 	FilesNotCarried     = "files_not_carried"
+	CaptionTooLong      = "caption_too_long"
 	LegalRequirements   = "legal_requirements"
 	RetriesExhausted    = "retries_exhausted"
+	OutcomeUnknown      = "outcome_unknown"
 	DeferredTooLong     = "deferred_too_long"
 	MailSetupIncomplete = "mail_setup_incomplete"
 	Unknown             = "unknown"
@@ -40,6 +43,7 @@ var byPhrase = []struct{ phrase, code string }{
 	{"the consent gate refused this delivery", ConsentRefused},
 	{"no current authorization decision covers this attempt", ConsentRefused},
 	{"was not granted the send scope", SendScopeMissing},
+	{"the provider rejected the credential", ConnectionRejected},
 	{"nothing is connected for", NoMailbox},
 	{"cannot send messages", MailboxCannotSend},
 	{"connection cannot transmit messages", MailboxCannotSend},
@@ -51,8 +55,11 @@ var byPhrase = []struct{ phrase, code string }{
 	{"channel cannot carry files", FilesNotCarried},
 	{"channel carries at most", FilesNotCarried},
 	{"channel accepts for one file", FilesNotCarried},
+	{"channel refused to carry the files", FilesNotCarried},
+	{"files as a caption, which holds at most", CaptionTooLong},
 	{"does not carry what its jurisdiction requires", LegalRequirements},
 	{"the retry ladder is exhausted", RetriesExhausted},
+	{"the provider never confirmed whether this message was delivered", OutcomeUnknown},
 	{"deferred this delivery for", DeferredTooLong},
 	{"authority is configured on this send path", MailSetupIncomplete},
 	{"no mail relay configured", MailSetupIncomplete},

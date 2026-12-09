@@ -5803,6 +5803,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "email.sending": "Wird gesendet",
   "email.notSentTo": "Nicht an {who} gesendet",
   "email.notSent": "Nicht gesendet",
+  "email.notDelivered": "Nicht zugestellt",
   "email.bouncedFrom": "Hat {who} nicht erreicht",
   "email.bounced": "Nicht angekommen",
   "email.access.sentence.workspace": "Alle im Unternehmen können das lesen.",
@@ -23059,9 +23060,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.status.notSent": "Nicht gesendet",
   "sched.sendAgain": "Erneut senden",
   "sched.sendAgainFor": "Erneut senden: {subject}",
-  "sched.sentAgain": "Erneut gesendet. Die Zeile zeigt, wie es weitergeht.",
-  "sched.sentAgainOnce":
-    "Diese Nachricht wurde schon einmal erneut gesendet. Verwirf sie oder schreibe sie neu.",
+  "sched.sentAgain":
+    "Erneut an den Versand übergeben. Die Zeile zeigt, wie es weitergeht.",
+  "sched.noSendAgain":
+    "Diese Nachricht kann nicht erneut gesendet werden. Verwirf sie oder schreibe sie neu.",
   "sched.discard": "Verwerfen",
   "sched.discardFor": "Verwerfen: {subject}",
   "sched.discardTitle": "Diese E-Mail verwerfen?",
@@ -23078,6 +23080,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Nutzung der Daten zu einer Empfangsadresse ist eingeschränkt. Dein Datenschutzteam entscheidet, wann das endet.",
   "deliveryReason.noPermission":
     "Für eine Empfangsadresse ist keine Werbeerlaubnis erfasst. Erfasse sie beim Kontakt und sende dann erneut.",
+  "deliveryReason.unconfirmed":
+    "Für eine Empfangsadresse liegt keine Bestätigung vor, dass Nachrichten erwünscht sind. Nur die Empfangenden selbst können das bestätigen.",
   "deliveryReason.noReason":
     "Nichts Erfasstes begründet diese Nachricht an eine Empfangsadresse. Erfasse den Grund beim Kontakt und sende dann erneut.",
   "deliveryReason.tooMany":
@@ -23088,24 +23092,32 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dem Betreff fehlt die Werbekennzeichnung, die das Land einer Empfangsadresse verlangt. Schreibe die Nachricht mit Kennzeichnung neu.",
   "deliveryReason.bounced":
     "Der Mailserver der Empfangsadresse hat die Nachricht zurückgeschickt. Prüfe die Adresse beim Kontakt.",
+  "deliveryReason.bouncedBefore":
+    "Eine frühere Nachricht an eine Empfangsadresse kam zurück, daher wurde diese nicht gesendet. Prüfe die Adresse beim Kontakt.",
   "deliveryReason.sendScope":
     "Deine Postfachverbindung darf keine E-Mails senden. Verbinde dein Postfach in den Einstellungen neu.",
+  "deliveryReason.connectionRejected":
+    "Der Anbieter akzeptiert die Postfachverbindung nicht mehr. Verbinde das Postfach in den Einstellungen neu.",
   "deliveryReason.noMailbox":
     "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
   "deliveryReason.cannotSend":
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
   "deliveryReason.sharedMailbox":
-    "Du liest das geteilte Postfach dieser Antwort nicht mehr. Frage einen Admin nach Zugriff.",
+    "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive":
     "Das Nutzerkonto, das sendet, darf keine E-Mails mehr senden. Ein Admin kann es wiederherstellen.",
   "deliveryReason.fileGone":
     "Eine angehängte Datei ist nicht mehr verfügbar. Schreibe die Nachricht mit der Datei neu.",
   "deliveryReason.filesNotCarried":
     "Dieser Kanal kann die angehängten Dateien nicht übertragen. Sende die Dateien auf anderem Weg.",
+  "deliveryReason.captionTooLong":
+    "Dieser Kanal erlaubt mit Dateien nur einen kurzen Text, und dieser Text ist länger. Schreibe die Nachricht mit kürzerem Text neu.",
   "deliveryReason.retries":
-    "Der Mailserver hat die Nachricht nach mehreren Versuchen nicht angenommen. Sende sie später erneut.",
+    "Der Mailserver hat die Nachricht nach mehreren Versuchen nicht angenommen.",
+  "deliveryReason.outcomeUnknown":
+    "Der Anbieter hat nie bestätigt, ob die Nachricht angekommen ist. Prüfe den Thread, bevor du sie erneut sendest, damit sie nicht doppelt ankommt.",
   "deliveryReason.waitedTooLong":
-    "Die Nachricht hat zu lange auf den Versand gewartet. Sende sie erneut.",
+    "Die Nachricht hat zu lange auf den Versand gewartet.",
   "deliveryReason.setup":
     "Die E-Mail-Einrichtung ist unvollständig. Ein Admin vervollständigt sie.",
   "deliveryReason.refused":
@@ -23115,6 +23127,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.retryNote":
     "Neu planen führt nur dieselbe Prüfung noch einmal aus. Das Problem oben musst du trotzdem beheben.",
   "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",
+  "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
   "sched.openQueue": "Geplante Nachrichten öffnen",
   "sched.willSend": "Versand: {when}",
   "outbox.name": "Geplante Nachrichten",

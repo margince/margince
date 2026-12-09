@@ -8,8 +8,9 @@ import { messageZone } from "./scheduledmoment";
 import { SCHEDULED_SCREEN, useScheduledSends } from "./scheduledqueue";
 
 /**
- * Says which scheduled entry a sent message came from, so a sender comparing
- * it with a similar held message can tell the two apart. The queue lists only
+ * Says which scheduled entry a message came from, so a sender comparing it
+ * with a similar held message can tell the two apart. A parked delivery did
+ * not leave, so its line says the message was not sent. The queue lists only
  * the sender's own entries, so a message anyone else reads draws nothing.
  */
 export function ScheduledOrigin({
@@ -25,13 +26,18 @@ export function ScheduledOrigin({
   if (!entry) return null;
   return (
     <p className="t-caption">
-      {t("sched.fromEntry", {
-        when: momentLabel(
-          new Date(entry.scheduled_at),
-          locale,
-          messageZone(entry, zone),
-        ),
-      })}{" "}
+      {t(
+        entry.delivery_status === "parked"
+          ? "sched.notSentFromEntry"
+          : "sched.fromEntry",
+        {
+          when: momentLabel(
+            new Date(entry.scheduled_at),
+            locale,
+            messageZone(entry, zone),
+          ),
+        },
+      )}{" "}
       <AppLink href={`#/${SCHEDULED_SCREEN}`}>{t("sched.openQueue")}</AppLink>
     </p>
   );

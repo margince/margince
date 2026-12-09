@@ -46,8 +46,8 @@ export const SendAgainOrDiscard: Story = {
   ),
 };
 
-/** Send again runs once, so the second parking offers only Discard. */
-export const SentAgainOnce: Story = {
+/** A message that may not be sent again, a repeat among them, offers only Discard. */
+export const NoSendAgain: Story = {
   render: () => (
     <StoryProviders>
       <ParkedVerbs

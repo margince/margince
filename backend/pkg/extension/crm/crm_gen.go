@@ -3178,10 +3178,10 @@ type EmailDelivery struct {
 	// ReasonCode What stopped it, as a code a client turns into a sentence in the reader's language.
 	// `bounced` for a bounce. For a parked message a consent refusal carries the consent
 	// engine's reason code, such as `footer_incomplete`. Otherwise one of
-	// `consent_refused`, `send_scope_missing`, `no_mailbox`, `mailbox_cannot_send`,
-	// `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`, `files_not_carried`,
-	// `legal_requirements`, `retries_exhausted`, `deferred_too_long`,
-	// `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+	// `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
+	// `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
+	// `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
+	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
 	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
 	ReasonCode *string `json:"reason_code,omitempty"`
 
