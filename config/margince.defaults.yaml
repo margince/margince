@@ -92,6 +92,10 @@ approvals:
 auth:
   password:
     enabled: true
+  session:
+    absolute_lifetime: 720h0m0s
+    admin_idle_lifetime: 0s
+    idle_lifetime: 336h0m0s
 
 capture:
   auto_enrich: true

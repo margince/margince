@@ -62,7 +62,7 @@ func TestEveryProjectedAuditKeyHasALabel(t *testing.T) {
 
 	actions, entities := fieldHistoryProjection(t)
 	evidenceFields, reachEntities := historyEvidenceFields(t), historyReachEntities(t)
-	callsByPackage := map[string]callIndex{}
+	images := historyImageReader{evidenceFields: evidenceFields, reachEntities: reachEntities}
 	emitted := map[string]string{}
 	needsRatification := map[string]bool{}
 	for _, site := range auditDoorSitesOf(t) {
@@ -82,12 +82,7 @@ func TestEveryProjectedAuditKeyHasALabel(t *testing.T) {
 		if (known && !anyProjected(verbs, actions) && !readAsALine) || (typeKnown && !anyProjected(types, entities)) {
 			continue
 		}
-		calls, indexed := callsByPackage[site.use.pkg.path]
-		if !indexed {
-			calls = callsWithin(site.use.pkg)
-			callsByPackage[site.use.pkg.path] = calls
-		}
-		for _, key := range site.imageKeys(t, calls) {
+		for _, key := range site.imageKeys(t, images) {
 			if site.door.before < 0 || readAsALine {
 				needsRatification[key] = true
 			}
@@ -181,11 +176,12 @@ func anyProjected(values []string, projected map[string]bool) bool {
 }
 
 // imageKeys reads the field names this site's audit images name. An image built
-// where the walk cannot follow is a finding rather than an absence.
-func (s auditDoorSite) imageKeys(t *testing.T, _ callIndex) []string {
+// where the walk cannot follow is a finding rather than an absence. reader
+// carries the run's evidence fields and reach entities.
+func (s auditDoorSite) imageKeys(t *testing.T, reader historyImageReader) []string {
 	t.Helper()
 	var keys []string
-	reader := historyImageReader{index: s.index, evidenceFields: historyEvidenceFields(t), reachEntities: historyReachEntities(t)}
+	reader.index = s.index
 	if strings.HasSuffix(s.use.pkg.path, "/platform/settings") {
 		reader.settingKeys = historyProjectedSettingsKeys(t)
 	}
@@ -197,58 +193,6 @@ func (s auditDoorSite) imageKeys(t *testing.T, _ callIndex) []string {
 		keys = append(keys, read...)
 	}
 	return keys
-}
-
-// callIndex is what a package's own functions are called with, and what they
-// return, by name.
-type callIndex struct {
-	calls   map[string][]*ast.CallExpr
-	returns map[string][]*ast.CompositeLit
-	info    *types.Info
-}
-
-// callsWithin indexes a package's calls to its own plain functions, so an
-// auditing helper's parameters can be read from the sites that fill them.
-//
-// The whole package, because a helper's callers sit wherever the writes are,
-// which is rarely the file that holds the audit door.
-func callsWithin(pkg *typedPackage) callIndex {
-	index := callIndex{calls: map[string][]*ast.CallExpr{}, returns: map[string][]*ast.CompositeLit{}, info: pkg.info}
-	for _, file := range pkg.files {
-		ast.Inspect(file, func(n ast.Node) bool {
-			if call, isCall := n.(*ast.CallExpr); isCall {
-				if name, isPlain := call.Fun.(*ast.Ident); isPlain {
-					index.calls[name.Name] = append(index.calls[name.Name], call)
-				}
-				return true
-			}
-			fn, isFunc := n.(*ast.FuncDecl)
-			if !isFunc || fn.Body == nil {
-				return true
-			}
-			index.returns[fn.Name.Name] = append(index.returns[fn.Name.Name], returnedComposites(fn.Body)...)
-			return true
-		})
-	}
-	return index
-}
-
-// returnedComposites collects the map literals a function body returns.
-func returnedComposites(body *ast.BlockStmt) []*ast.CompositeLit {
-	var literals []*ast.CompositeLit
-	ast.Inspect(body, func(n ast.Node) bool {
-		ret, isReturn := n.(*ast.ReturnStmt)
-		if !isReturn {
-			return true
-		}
-		for _, result := range ret.Results {
-			if literal, isLiteral := result.(*ast.CompositeLit); isLiteral {
-				literals = append(literals, literal)
-			}
-		}
-		return true
-	})
-	return literals
 }
 
 // imageArgs are the before and after images this door carries. `nil` is a real
@@ -342,15 +286,15 @@ var tsLabelEntry = regexp.MustCompile(`\[\s*["']([A-Za-z0-9_.]+)["']\s*,`)
 // historyLabelMaps reads both label maps out of the screen module.
 func historyLabelMaps(t *testing.T) (contract, synthetic map[string]bool) {
 	t.Helper()
-	source, err := gatekit.ReadFile(historyLabelSource)
+	source, err := gatekit.ReadText(historyLabelSource)
 	if err != nil {
 		t.Fatalf("reading the history label maps: %v", err)
 	}
-	contract = tsMapKeys(t, historyLabelSource, string(source), contractLabelMap)
-	for key := range historyAuxiliaryLabels(t, string(source)) {
+	contract = tsMapKeys(t, historyLabelSource, source, contractLabelMap)
+	for key := range historyAuxiliaryLabels(t, source) {
 		contract[key] = true
 	}
-	return contract, tsMapKeys(t, historyLabelSource, string(source), syntheticLabelMap)
+	return contract, tsMapKeys(t, historyLabelSource, source, syntheticLabelMap)
 }
 
 // tsMapKeys reads the keys of the Map literal opened by marker in path's source.

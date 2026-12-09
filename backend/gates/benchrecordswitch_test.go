@@ -75,11 +75,11 @@ func TestBothBenchHarnessesReadOneRecordingSwitch(t *testing.T) {
 	t.Parallel()
 	values := map[string]string{}
 	for _, path := range []string{goRecordReader, tsRecordReader} {
-		b, err := gatekit.ReadFile(path) // #nosec G304 -- path is a compile-time literal
+		b, err := gatekit.ReadText(path) // #nosec G304 -- path is a compile-time literal
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
-		matches := recordComparison.FindAllStringSubmatch(string(b), -1)
+		matches := recordComparison.FindAllStringSubmatch(b, -1)
 		if len(matches) == 0 {
 			t.Errorf("%s does not compare %s against a literal value, so it no longer decides whether to "+
 				"publish a record the way the other harness does: a check target would rewrite the published "+

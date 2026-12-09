@@ -23,6 +23,21 @@ export const PublicSlotsOfferedDark: Story = {
   ...PublicSlotsOffered,
   globals: { theme: "dark" },
 };
+// A whole working day at 15-minute steps. One button per row ran far below the
+// month at this length, so the times sit in Morning and Afternoon groups.
+const fullDay = Array.from({ length: 33 }, (_, step) => {
+  const start = Date.parse("2026-10-05T09:00:00Z") + step * 15 * 60000;
+  return {
+    start: new Date(start).toISOString(),
+    end: new Date(start + 30 * 60000).toISOString(),
+  };
+}).filter(({ start }) => !start.includes("T12:"));
+export const PublicFullDay: Story = {
+  render: bookingStory("ada-lovelace", {
+    "GET /public/booking/ada-lovelace/availability": () =>
+      jsonResponse({ slots: fullDay, truncated: false }),
+  }),
+};
 export const PublicNoAvailability: Story = {
   render: bookingStory("ada-lovelace", {
     "GET /public/booking/ada-lovelace/availability": () =>

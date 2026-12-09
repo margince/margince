@@ -711,16 +711,17 @@ func TestForwardsApartInTimeAreAskedAboutAsSeparateBatches(t *testing.T) {
 func TestACustomerConversationIsStillRefusedAndOnlyAVerifiedColleagueIsAsked(t *testing.T) {
 	t.Parallel()
 	const thread = "whatsapp:biz:109:4915112345678"
-	if err := connector.RefuseCaptureOnlyThread("whatsapp", thread); err == nil {
+	if err := connector.AllowChannelSend(connector.PurposeReply, "whatsapp", thread, connector.SendStanding{}); err == nil {
 		t.Fatal("a reply into a customer's business conversation was allowed")
 	}
-	if err := connector.AllowChannelSend(connector.PurposeClarification, "whatsapp", thread, false); err == nil {
+	if err := connector.AllowChannelSend(connector.PurposeClarification, "whatsapp", thread, connector.SendStanding{}); err == nil {
 		t.Fatal("a question to someone who is no verified colleague was allowed")
 	}
-	if err := connector.AllowChannelSend(connector.PurposeReply, "whatsapp", thread, true); err == nil {
+	colleague := connector.SendStanding{RecipientIsVerifiedMember: true, SenderIsHuman: true, SenderReadsAccount: true}
+	if err := connector.AllowChannelSend(connector.PurposeReply, "whatsapp", thread, colleague); err == nil {
 		t.Fatal("a reply was allowed because its recipient is a colleague")
 	}
-	if err := connector.AllowChannelSend(connector.PurposeClarification, "whatsapp", thread, true); err != nil {
+	if err := connector.AllowChannelSend(connector.PurposeClarification, "whatsapp", thread, colleague); err != nil {
 		t.Fatalf("a question to a verified colleague was refused: %v", err)
 	}
 }

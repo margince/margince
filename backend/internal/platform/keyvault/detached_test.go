@@ -57,7 +57,9 @@ func TestDeleteDetachedOutlivesACancelledCaller(t *testing.T) {
 	cancel()
 
 	var logged bytes.Buffer
-	DeleteDetached(ctx, vault, errorLogger(&logged), ws.UUID, ref, "reconnect")
+	if !DeleteDetached(ctx, vault, errorLogger(&logged), ws.UUID, ref, "reconnect") {
+		t.Error("a delete the vault confirmed reported the credential as kept")
+	}
 
 	if _, err := memory.Get(context.Background(), ws, ref); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("the credential survived a delete on a cancelled caller: got %v, want ErrNotFound", err)
@@ -77,10 +79,13 @@ func TestDeleteDetachedReportsAFailureWithoutRaisingIt(t *testing.T) {
 	}
 
 	var logged bytes.Buffer
-	DeleteDetached(context.Background(), vault, errorLogger(&logged), ws.UUID, ref, "disconnect")
+	gone := DeleteDetached(context.Background(), vault, errorLogger(&logged), ws.UUID, ref, "disconnect")
 
-	// The caller learns nothing (there is nothing it could undo), but the
-	// orphaned blob is announced for operational cleanup.
+	// The caller learns only that the blob stays, so it can leave the delete to
+	// a later pass; the orphan is announced for operational cleanup.
+	if gone {
+		t.Error("a failed delete reported the credential as gone")
+	}
 	if _, err := memory.Get(context.Background(), ws, ref); err != nil {
 		t.Fatalf("the fixture credential should still be present after a failed delete: %v", err)
 	}
@@ -97,8 +102,9 @@ func TestDeleteDetachedRefusesAMissingVaultLoudly(t *testing.T) {
 	ref := Ref("mgv.1." + ws.String() + ".token")
 
 	var logged bytes.Buffer
-	DeleteDetached(context.Background(), nil, errorLogger(&logged), ws.UUID, ref, "disconnect")
-
+	if DeleteDetached(context.Background(), nil, errorLogger(&logged), ws.UUID, ref, "disconnect") {
+		t.Error("a ref with no vault to delete it reported as gone")
+	}
 	if logged.Len() == 0 {
 		t.Fatal("a ref with no vault to delete it is a wiring fault and must be reported at ERROR")
 	}
@@ -108,7 +114,9 @@ func TestDeleteDetachedIgnoresAnEmptyRef(t *testing.T) {
 	var logged bytes.Buffer
 	// No vault, no ref: nothing was ever sealed, so there is nothing to
 	// report and nothing to reach for.
-	DeleteDetached(context.Background(), nil, errorLogger(&logged), ids.New[ids.WorkspaceKind]().UUID, "", "reconnect")
+	if !DeleteDetached(context.Background(), nil, errorLogger(&logged), ids.New[ids.WorkspaceKind]().UUID, "", "reconnect") {
+		t.Error("an empty ref names nothing to keep, yet it reported a kept credential")
+	}
 	if logged.Len() != 0 {
 		t.Fatalf("an empty ref is not a fault: %s", logged.String())
 	}

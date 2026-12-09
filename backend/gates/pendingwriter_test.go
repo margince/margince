@@ -61,15 +61,15 @@ var pendingWriterValue = regexp.MustCompile("[\"`]PENDING WRITER")
 // columns that carry the claim, read from the classification itself.
 func pendingWriterTables(t *testing.T) (map[string][]string, string) {
 	t.Helper()
-	source, err := gatekit.ReadFile(pendingWriterClassification)
+	source, err := gatekit.ReadText(pendingWriterClassification)
 	if err != nil {
 		t.Fatalf("reading %s: %v", pendingWriterClassification, err)
 	}
 	tables := map[string][]string{}
-	for _, entry := range pendingWriterEntry.FindAllStringSubmatch(string(source), -1) {
+	for _, entry := range pendingWriterEntry.FindAllStringSubmatch(source, -1) {
 		tables[entry[1]] = append(tables[entry[1]], entry[2])
 	}
-	return tables, string(source)
+	return tables, source
 }
 
 func TestNoPendingWriterHasAWriter(t *testing.T) {

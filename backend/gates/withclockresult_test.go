@@ -48,12 +48,12 @@ func TestWithClockReturnsACopyWhoseResultIsUsed(t *testing.T) {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
 				return err
 			}
-			src, err := gatekit.ReadFile(path)
+			src, err := gatekit.ReadText(path)
 			if err != nil {
 				return err
 			}
 			// isWithClockName folds case, so every judged method and counted call holds the folded name.
-			if !mayHoldFolded(string(src), strings.ToLower(withClockName)) {
+			if !mayHoldFolded(src, strings.ToLower(withClockName)) {
 				return nil
 			}
 			file, err := gatekit.ParseFile(path, 0)

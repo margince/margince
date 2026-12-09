@@ -2178,6 +2178,20 @@ span.error-line {
 [data-density="compact"] .stat-card-foot {
   padding-top: var(--space-1);
 }
+/* A tray cell is a tab: the name small, the figure one heading step, and the
+   unshown cells' figures in secondary ink so the shown one leads. */
+[data-density="tray"] .stat-card-label {
+  flex-wrap: nowrap;
+  font: var(--fontBodySmall);
+}
+[data-density="tray"] .stat-card-value {
+  font: var(--fontHeadingSmall);
+  font-variant-numeric: tabular-nums;
+  color: var(--textSecondary);
+}
+[data-density="tray"] .stat-card:has([aria-pressed="true"]) .stat-card-value {
+  color: var(--textPrimary);
+}
 /* A plate's name and its badge share one row; the name wraps inside it, never
    under the badge. */
 [data-density="plate"] .stat-card-label {
@@ -2185,7 +2199,7 @@ span.error-line {
 }
 /* A plate's name breaks between words, and inside one only when it cannot
    fit: a syllable cut reads as a typo in a label this short. */
-[data-density="plate"] .stat-card-label-text {
+:is([data-density="plate"], [data-density="tray"]) .stat-card-label-text {
   hyphens: manual;
   overflow-wrap: break-word;
 }
@@ -2232,13 +2246,14 @@ span.error-line {
   opacity: 0;
 }
 /* A reading that is a word, such as a status, is set as words: it is an
-   answer about the figure, not a figure. */
-.stat-strip[data-density="plate"] .stat-card-value[data-word] {
+   answer about the figure, not a figure. A tray tab's word too. */
+.stat-strip:is([data-density="plate"], [data-density="tray"])
+  .stat-card-value[data-word] {
   font: var(--fontBodyLarge);
   font-weight: var(--fontWeightMedium);
 }
 /* A neutral word steps back; a toned one keeps the colour of its state. */
-.stat-strip[data-density="plate"]
+.stat-strip:is([data-density="plate"], [data-density="tray"])
   .stat-card-value[data-word]:not(
     .stat-card-success,
     .stat-card-info,

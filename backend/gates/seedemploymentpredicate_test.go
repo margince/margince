@@ -51,11 +51,11 @@ var employmentCurrencyColumns = []string{"is_current_primary", "ended_at"}
 
 func predicateIn(t *testing.T, path string) string {
 	t.Helper()
-	body, err := gatekit.ReadFile(path)
+	body, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	match := currentPrimaryPredicate.FindStringSubmatch(string(body))
+	match := currentPrimaryPredicate.FindStringSubmatch(body)
 	if match == nil {
 		t.Fatalf("%s spells no CURRENT_PRIMARY_JQ='…' assignment.\n"+
 			"Both scripts ask whether a seeded contact is currently employed, and they must ask it in the same words — the copy that drifts is the one that accepts an employment the product does not draw.", path)

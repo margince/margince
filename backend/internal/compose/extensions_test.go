@@ -14,9 +14,9 @@ import (
 	"github.com/margince/margince/backend/pkg/extension/privacy"
 )
 
-// Pack codes in this file use ISO user-assigned codes (z*) unique per
-// test: the jurisdiction registry is process-global, so a code
-// registered here stays registered for the test binary's lifetime.
+// The registries a unit applies to are process-wide and keep a code for the
+// test binary's lifetime. A test whose unit applies takes unheldCode. A test
+// whose unit is refused keeps a fixed z* code and finds it unregistered.
 type fakePack struct {
 	code    jurisdiction.Code
 	classes []jurisdiction.RetentionClass
@@ -35,13 +35,9 @@ type fakeRetention struct{ classes []jurisdiction.RetentionClass }
 
 func (r fakeRetention) Classes() []jurisdiction.RetentionClass { return r.classes }
 
-// composable fills the fields the boot requires of EVERY unit but which most
-// tests here are not about — a name is the subject of one test, a description
-// of none. It leaves whatever the caller set: a fixture testing the refusal of
-// an empty name or version passes its own and gets it back unchanged.
-//
-// Without it each of these tests would restate a sentence it does not care
-// about, and the next required field would mean editing all of them again.
+// composable fills the fields the boot requires of every unit but most tests
+// here are not about. It keeps what the caller set, so a test of the refusal of
+// an empty name or version passes its own.
 func composable(e extension.Extension) extension.Extension {
 	if e.Version == "" {
 		e.Version = "0.0.1"
@@ -62,48 +58,35 @@ func composableAll(exts []extension.Extension) []extension.Extension {
 }
 
 func TestRegisterExtensionsAppliesDeclaredCapabilities(t *testing.T) {
+	code := unheldCode(t)
 	_, err := RegisterExtensions(composableAll([]extension.Extension{{
 		Name:          "reg-ok",
 		Version:       "0.0.1",
-		Jurisdictions: []jurisdiction.Pack{fakePack{code: "zx"}},
+		Jurisdictions: []jurisdiction.Pack{fakePack{code: code}},
 	}}), nil, nil)
 	if err != nil {
 		t.Fatalf("RegisterExtensions: %v", err)
 	}
-	if _, ok := jurisdiction.For("zx"); !ok {
+	if _, ok := jurisdiction.For(code); !ok {
 		t.Fatal("the declared pack did not reach the jurisdiction registry")
 	}
 }
 
 // TestRegisterExtensionsAppliesDeclaredMessagingRules is the messaging half of
-// the test above, and it was missing.
-//
-// The capability census holds that some live unit DECLARES Messaging. Nothing
-// held that a declared rule set reaches the registry the authorization engine
-// asks. Those are different failures and only the second one is silent: with
-// the wiring gone the unit is still reported as composed while its policy is
-// absent, and every consent test goes on passing because each registers rules
-// of its own.
-//
-// This holds the MECHANISM on a synthetic unit. That the SHIPPED packs reach it
-// is a different question and a different corpus, held by
-// TestEveryDeclaredMessagingRuleSetIsRegistered (backend/gates/messagingpackreach_test.go)
-// — a test supplying its own unit cannot see an apply loop that skips somebody
-// else's.
-//
-// The code is used ONCE in this process, like every other code in this file.
-// messagingrules has no deregister, and preflight refuses a code the registry
-// already holds — so a second run inside one binary meets its own leftover.
-// That is why this fails under -count=2, exactly as its jurisdiction sibling
-// above does, and why a new case here takes a new code rather than reusing one.
+// the test above. Without the apply step, the unit still reports as composed
+// while the engine applies none of its rules. Every consent test would still
+// pass, because each registers rules of its own. That the shipped packs reach
+// the registry is held by TestEveryDeclaredMessagingRuleSetIsRegistered
+// (backend/gates/messagingpackreach_test.go).
 func TestRegisterExtensionsAppliesDeclaredMessagingRules(t *testing.T) {
 	const replyWindow = 9 * 24 * time.Hour
+	code := unheldCode(t)
 	_, err := RegisterExtensions(composableAll([]extension.Extension{{
 		Name:          "msg-ok",
 		Version:       "0.0.1",
-		Jurisdictions: []jurisdiction.Pack{fakePack{code: "zw"}},
+		Jurisdictions: []jurisdiction.Pack{fakePack{code: code}},
 		Messaging: []messagingrules.Rules{{
-			Jurisdiction: "zw",
+			Jurisdiction: code,
 			Version:      1,
 			ReplyWindow:  replyWindow,
 		}},
@@ -111,7 +94,7 @@ func TestRegisterExtensionsAppliesDeclaredMessagingRules(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RegisterExtensions: %v", err)
 	}
-	landed, ok := messagingrules.For("zw")
+	landed, ok := messagingrules.For(code)
 	if !ok {
 		t.Fatal("the declared rule set did not reach the messaging registry — the unit is still " +
 			"reported as composed in, while the engine resolves its country to no rules at all")
@@ -124,19 +107,13 @@ func TestRegisterExtensionsAppliesDeclaredMessagingRules(t *testing.T) {
 	}
 }
 
-// TestNoMessagingRulesApplyWhenTheSetIsInvalid is the other half: a rejected
-// composition must leave the registry untouched.
+// TestNoMessagingRulesApplyWhenTheSetIsInvalid is the other half: a refused
+// composition leaves the registry, which has no deregister, untouched.
 //
-// The registry is process-wide and has no deregister, so a rule set applied by
-// a boot that then aborted would still be answering for that jurisdiction in
-// whatever came next.
-//
-// The set is refused by an UNDECLARED JOB, which is deliberate.
-// buildExtensionJobs is the last of the five fallible steps that run before
-// anything applies, so a refusal there holds the whole validate-then-apply
-// window. A refusal from the first step would say nothing about the other four:
-// TestRegisterExtensionsRejectsAnInvalidUnitName beside it asserts the error and
-// nothing about the registry, which is the shape this must not take.
+// An undeclared job refuses the set. buildExtensionJobs is the last of the five
+// fallible steps before anything applies, so a refusal there holds the whole
+// validate-then-apply window. A refusal from the first step would say nothing
+// about the other four.
 func TestNoMessagingRulesApplyWhenTheSetIsInvalid(t *testing.T) {
 	_, err := RegisterExtensions(composableAll([]extension.Extension{{
 		Name:          "undeclared-job-msg",

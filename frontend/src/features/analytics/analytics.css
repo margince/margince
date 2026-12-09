@@ -7,14 +7,6 @@
   gap: var(--gapActions);
 }
 
-/* Reports and Setup at the tab row's far end: two verbs of one weight, a
-   control's gap apart. */
-.analytics-tab-verbs {
-  display: flex;
-  align-items: center;
-  gap: var(--gapActions);
-}
-
 /* A section's body as ONE stack. The shell spaces the panels that stand
    directly in `.wrap`, but a section also stacks a period control, a readings
    row and a toolbar between its panels, and those met the panels with nothing
@@ -173,14 +165,14 @@
   }
 }
 
-/* Reports and Setup are doors off the tab row, so they read as controls with
-   an edge rather than as words in the row. */
-.analytics-tab-verbs .btn-ghost {
+/* Reports and Setup are doors off the page, so they read as controls with an
+   edge rather than as words in the row. */
+.analytics-page-verbs .btn-ghost {
   --ghostEdge: var(--borderControl);
   box-shadow: var(--shadow-rest);
 }
 /* While its page is open, Reports holds the strong edge. */
-.analytics-tab-verbs .btn-ghost[aria-current="page"] {
+.analytics-page-verbs .btn-ghost[aria-current="page"] {
   --ghostEdge: var(--borderStrong);
 }
 
@@ -195,27 +187,6 @@
 /* All open pipeline, the secondary reading over the stock charts. */
 .analytics-open-line {
   margin: 0;
-}
-
-/* Personal outcomes and the work awaiting the reader share the first row. */
-.analytics-lead {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-  align-items: stretch;
-  gap: var(--gapCards);
-  column-gap: var(--gapPanes);
-}
-/* One column of the lead row: its cards stacked at the gap between cards. */
-.analytics-column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gapCards);
-  min-width: 0;
-}
-@media (max-width: 1100px) {
-  .analytics-lead {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* The assessment's sentences: one reading per row, its kind first. */
@@ -241,16 +212,15 @@
 .analytics-outlook-prose > p + p {
   margin-block-start: var(--paragraphSpacing);
 }
-/* The rest opens under the prose, as the panel's last line. */
+/* The rest opens under the prose, as the column's next line. */
 .analytics-outlook-more {
-  margin-block-start: var(--space-4);
+  margin-block-start: var(--space-2);
 }
 .analytics-outlook-more > .disclosure {
   /* ds:ignore the panel body's own padding ends the panel under its last line */
   margin-bottom: 0;
 }
 
-.analytics-lead > .panel,
 .analytics-pair > .panel {
   align-self: start;
 }
@@ -259,18 +229,39 @@
 .analytics-hero-short {
   color: var(--warningText);
 }
-.analytics-sales-hero .trajectory-chart {
-  padding: 0 var(--padPanel) var(--space-3);
+/* The outlook beside the lead: a quiet column parted by a hairline, no frame,
+   so it stays about as tall as the figure it explains. */
+.analytics-outlook {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-6);
+  border-inline-start: 1px solid var(--groundEdge);
+}
+.analytics-outlook-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--aiText);
+}
+.analytics-outlook-title > svg {
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
 }
 /* The outlook's first sentence is its verdict, set a step above the prose. */
 .analytics-outlook-lead {
-  font: var(--fontHeadingSmall);
-  font-weight: var(--fontWeightMedium);
+  font: var(--fontBodyLarge);
   color: var(--textPrimary);
   text-wrap: pretty;
 }
-.analytics-outlook .panel-foot {
-  justify-content: space-between;
+.analytics-outlook-prose > p:not(.analytics-outlook-lead) {
+  color: var(--textSecondary);
+}
+.analytics-outlook-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
 }
 /* As a chip the scope fits its name rather than holding a column's width. */
 .filter-bar[data-labels="inside"] .analytics-scope-control {
@@ -286,7 +277,22 @@
 .analytics-hero-plot-title {
   margin: 0 0 var(--space-2);
 }
-.analytics-sales-tabs .trajectory-chart {
+/* The chart inside the tray's panel is a section of it, not a second card. */
+.analytics-tray-surface .panel {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* The pressed tab already names the chart; its title stays for screen readers. */
+.analytics-tray-tabbed :is(.panel-title, .analytics-hero-plot-title) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.analytics-tray-surface .trajectory-chart {
   padding: 0;
 }
 .analytics-hero-plot-foot {
@@ -336,41 +342,201 @@
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-/* An Overview view's question beside the page's name: the view's pills next
-   to the name, its scope and period at the row's far end. */
+/* The page's head beside its name: an Overview's views next to the name, the
+   saved reports and Setup at the row's far end, as a list page holds its verbs. */
 .pagetitle:has(.analytics-head) .pagetitle-text {
   flex: 0 1 auto;
 }
 .pagetitle:has(.analytics-head) .pagehead-action {
   flex: 1 1 auto;
 }
-.analytics-head,
-.analytics-head .filter-bar-controls {
-  flex: 1 1 auto;
-}
-.analytics-head-dials {
+.analytics-head {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gapActions);
+}
+/* The views' host is no box of its own: the tabs stand in the head's row, and
+   take a row of their own before their names are clipped beside the verbs. */
+.analytics-views-slot {
+  display: contents;
+}
+.analytics-head .lt-views {
+  flex: 1 1 20rem;
+}
+/* Before the head has drawn, the views stand in the body for a frame. */
+.analytics-views-inline {
+  display: flex;
+}
+.analytics-page-verbs {
+  display: flex;
   align-items: center;
   gap: var(--gapActions);
   margin-inline-start: auto;
 }
-/* The View menu's host is no box of its own: View stands as one of the
-   tab row's verbs. */
-.analytics-view-slot {
-  display: contents;
+/* Whose records, which period and View stand right above the figures they
+   change. The line on what the figures cover takes the rest of the row. */
+.analytics-dials {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--gapActions);
+}
+.analytics-dials > .analytics-asof {
+  flex: 1 1 auto;
 }
 .analytics-view-filters {
   display: grid;
   gap: var(--space-3);
   padding-block: var(--space-2);
 }
-/* Without a tab row to fill, View stands alone at the view's top end. */
-.analytics-view-inline {
-  display: flex;
-  justify-content: flex-end;
-}
 .analytics-asof {
   margin: 0;
   color: var(--textSecondary);
+}
+
+/* SALES REVIEW: Sales won leading beside the written summary, the readings
+   as a tray over one chart, then what needs someone beside the decisions. */
+.analytics-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gapCards);
+}
+.analytics-lead-row-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 1fr);
+  align-items: start;
+  column-gap: var(--gapPanes);
+  row-gap: var(--gapCards);
+}
+.analytics-lead-row-top > :only-child {
+  grid-column: 1 / -1;
+}
+.analytics-lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.analytics-lead-label,
+.analytics-lead-aside {
+  margin: 0;
+  color: var(--textSecondary);
+}
+.analytics-lead-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+.analytics-lead-figure {
+  font: var(--fontDisplayMedium);
+  font-variant-numeric: tabular-nums;
+  color: var(--textPrimary);
+}
+.analytics-lead .meterbar {
+  max-inline-size: 32rem;
+}
+/* The qualifying figures stand on the page's ground under the lead, parted by
+   hairlines and no box. */
+.analytics-lead .stat-strip[data-density="plate"] {
+  background: none;
+  border-block-start: 0;
+}
+.analytics-lead .stat-strip[data-density="plate"] > .stat-card,
+.analytics-lead .stat-strip[data-density="plate"] > * > .stat-card {
+  /* ds:ignore the lead's figures start on the lead's own edge, not a card's inset */
+  padding-inline: 0 var(--space-4);
+  /* ds:ignore the hairline sits between figures, an inset from the next one */
+  margin-inline-end: var(--space-4);
+}
+.analytics-review-work {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--gapCards) var(--gapPanes);
+}
+/* A column of the work row holding more than one panel. */
+.analytics-review-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gapCards);
+}
+.analytics-review-work > :only-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1100px) {
+  .analytics-lead-row-top,
+  .analytics-review-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Under the lead, the outlook is parted by a rule above instead. */
+  .analytics-outlook {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--groundEdge);
+  }
+}
+.analytics-lead-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+.analytics-lead-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--textSecondary);
+}
+
+/* The input check's name, a step above its sentence. */
+.analytics-check-title {
+  font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
+}
+/* The share controls the Forecast charts fill into the dial row. */
+.analytics-share-slot {
+  display: contents;
+}
+
+/* A panel's one line of context reads as a caption under its title, so the
+   figures stay the loudest text in the panel. */
+.analytics-body .panel-intro {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+/* The one note a panel's starred figures point to, under the table. */
+.analytics-footnote {
+  margin: var(--space-3) 0 0;
+}
+/* When the whole board was read, said once above it. */
+.analytics-board-stamp {
+  margin: 0;
+}
+/* The opening readings as one landmark that adds no box of its own. */
+.analytics-readings {
+  display: contents;
+}
+/* A tray tab's report under the tray: the tab already names it, so a head
+   that holds only the hidden title takes no room. */
+.analytics-tray-tabbed .panel .panel-head:has(> .panel-title:only-child) {
+  display: none;
+}
+/* An absent reading standing in a row of figures reads at a label's weight,
+   not as a page heading. */
+.analytics-body .stat-strip .empty-title {
+  font: var(--fontHeadingXXSmall);
+}
+/* With its title hidden, the chart's explain action keeps the head's far end. */
+.analytics-tray-tabbed .panel-head {
+  justify-content: flex-end;
+}
+/* The check's verb keeps a step of air under the fold above it. */
+.analytics-body .disclosure.report-chart-data + .actions {
+  margin-top: var(--space-3);
 }

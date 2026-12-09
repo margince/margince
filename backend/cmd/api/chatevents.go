@@ -15,7 +15,9 @@ import (
 // redisSurfaceOptions are the surfaces that count or remember in this role's
 // Redis. The agent volume meter counts there. Dispact's push receiver holds each
 // notice id there once, with the moment of the last valid notice. The worker's
-// sweep reads that moment to slow its polling.
+// sweep reads that moment to slow its polling. The webhook routes keep there
+// when a provider's setup check last reached them.
 func redisSurfaceOptions(rdb *redis.Client, volumeMeter *agentvolume.Meter) []compose.Option {
-	return append(agentVolumeOptions(volumeMeter), compose.WithChatEvents(replayguard.New(rdb), lastseen.New(rdb)))
+	marks := lastseen.New(rdb)
+	return append(agentVolumeOptions(volumeMeter), compose.WithChatEvents(replayguard.New(rdb), marks), compose.WithSetupMarks(marks))
 }

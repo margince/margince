@@ -16,7 +16,7 @@ import { useCompanyZone } from "../../lib/companyzone";
 import { defaultPipelineOf, usePipelines } from "../../lib/pipelines.queries";
 import { problemCodeOf } from "../../lib/problem";
 import { replaceDial, type UrlParams, useUrlParams } from "../../lib/urlstate";
-import { AnalyticsBoard, AnalyticsSheet } from "./analytics.board";
+import { AnalyticsSheet } from "./analytics.board";
 import { type AnalyticsScope, scopeKey } from "./analytics.context";
 import { ReportingEvidenceDrawer } from "./analytics.drawers";
 import { useSalesCharts } from "./analytics.overview.board";
@@ -166,70 +166,70 @@ function SalesReviewBody({
         scope={scopeKey(scope)}
         onChange={(next) => changeFilters(filters, selection, next)}
       />
-      <AnalyticsBoard
-        railLabel={t("analytics.board.rail")}
-        main={
-          pipelineGone ? (
-            <PipelineGone defaultPipeline={defaultPipelineOf(pipelines)} />
-          ) : (
-            <>
-              {answered && (
-                <SalesNotes
-                  notice={emptyNotice(answered.context.scope_holds_deals)}
-                  evaluation={answered}
-                  selection={selection}
-                  period={filters.period}
-                  catalog={catalog}
-                  onApply={apply}
-                  onEvidence={openEvidence}
-                />
-              )}
-              <SalesFigures
-                dated={validDates}
-                query={query}
-                invalid={invalid}
-                forecastHref={forecastHref}
-                charts={charts}
-                onApply={apply}
-                onEvidence={openEvidence}
-                targetSetup={targetSetup}
-              />
-              {/* Its own read, so it stands whatever the sales read does. */}
-              <AnalyticsSheet>
-                <SinceLastReview
-                  catalog={catalog}
-                  scope={selection.scope}
-                  pipelineId={selection.pipeline_id}
-                  after={
-                    checks.state === "not_permitted" ? "ready" : checks.state
-                  }
-                />
-              </AnalyticsSheet>
-            </>
-          )
-        }
-        rail={
+      <div className="analytics-review">
+        {pipelineGone ? (
+          <PipelineGone defaultPipeline={defaultPipelineOf(pipelines)} />
+        ) : (
           <>
             {answered && (
-              <Suspense fallback={<PendingBody label={t("common.loading")} />}>
-                <AssessmentPanel
-                  selection={selection}
-                  evaluation={answered}
-                  onEvidence={openEvidence}
-                />
-              </Suspense>
+              <SalesNotes
+                notice={emptyNotice(answered.context.scope_holds_deals)}
+                evaluation={answered}
+                selection={selection}
+                period={filters.period}
+                catalog={catalog}
+                onApply={apply}
+                onEvidence={openEvidence}
+              />
             )}
-            <InterventionPanel
-              interventions={checks}
-              dials={findingDials(doors)}
-              emptyLabel=""
+            <SalesFigures
+              dated={validDates}
+              query={query}
+              invalid={invalid}
+              forecastHref={forecastHref}
+              charts={charts}
+              summary={
+                answered && (
+                  <Suspense
+                    fallback={<PendingBody label={t("common.loading")} />}
+                  >
+                    <AssessmentPanel
+                      selection={selection}
+                      evaluation={answered}
+                      onEvidence={openEvidence}
+                    />
+                  </Suspense>
+                )
+              }
+              onApply={apply}
+              onEvidence={openEvidence}
+              targetSetup={targetSetup}
             />
-            <Suspense fallback={<PendingBody label={t("common.loading")} />}>
-              <DecisionsPanel review={selection} />
-            </Suspense>
           </>
-        }
-      />
+        )}
+        {/* What needs someone, beside the decisions taken on it. */}
+        <div className="analytics-review-work">
+          <InterventionPanel
+            interventions={checks}
+            dials={findingDials(doors)}
+            emptyLabel=""
+          />
+          <Suspense fallback={<PendingBody label={t("common.loading")} />}>
+            <DecisionsPanel review={selection} />
+          </Suspense>
+        </div>
+        {/* Its own read, so it stands whatever the sales read does. */}
+        {!pipelineGone && (
+          <AnalyticsSheet>
+            <SinceLastReview
+              catalog={catalog}
+              scope={selection.scope}
+              pipelineId={selection.pipeline_id}
+              after={checks.state === "not_permitted" ? "ready" : checks.state}
+            />
+          </AnalyticsSheet>
+        )}
+      </div>
       {/* The records behind every figure and chart on the page, under the
           read each came from. */}
       {answered && evidence && (

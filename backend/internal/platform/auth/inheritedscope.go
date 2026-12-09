@@ -282,8 +282,10 @@ func activityAudienceMembership(p principal.Principal, alias string, arg func(an
 	// mail) from this one (was this your mail).
 	teams := arg(p.TeamIDs)
 	// The two membership arms are activityMembershipArm's, composed rather than
-	// repeated: discovery asks the same question of the same two tables, and a
-	// second copy is how one of them gains an arm the other lacks.
+	// repeated. Discovery asks the same question of the same two tables, and a
+	// second copy is how one of them gains an arm the other lacks. The
+	// authorship arm outlasts a team. Whoever sent a reply as a business
+	// account keeps reading it after leaving the account's reader team.
 	ordinary := fmt.Sprintf(`(%[6]s
 	   OR %[5]s
 	   OR %[4]s

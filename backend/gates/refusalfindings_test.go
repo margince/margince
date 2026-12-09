@@ -26,20 +26,20 @@ var tsFindingEntry = regexp.MustCompile(`["']?\b([a-z][a-z0-9_]*)\b["']?:\s*"com
 
 func TestEveryRefusalCodeHasAComposerSentence(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(composerFindings)
+	source, err := gatekit.ReadText(composerFindings)
 	if err != nil {
 		t.Fatalf("reading the composer's findings: %v", err)
 	}
 	const marker = "const FINDING_KEYS: Readonly<Record<string, MessageKey>> = {"
-	start := indexAfter(string(source), marker)
+	start := indexAfter(source, marker)
 	if start < 0 {
 		t.Fatalf("%s no longer declares FINDING_KEYS as an object literal; this gate is reading a shape that is gone", composerFindings)
 	}
-	end := indexAfter(string(source)[start:], "};")
+	end := indexAfter(source[start:], "};")
 	if end < 0 {
 		t.Fatalf("%s's FINDING_KEYS literal is unterminated", composerFindings)
 	}
-	table := gatekit.TSWithoutComments(string(source)[start : start+end])
+	table := gatekit.TSWithoutComments(source[start : start+end])
 	var inTS []string
 	for _, m := range tsFindingEntry.FindAllStringSubmatch(table, -1) {
 		inTS = append(inTS, m[1])

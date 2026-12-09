@@ -21,22 +21,30 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 
+	"github.com/margince/margince/backend/internal/compose/bookingnotice"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/webforms"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/mailer"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // noticeMailOrigin is the installation's own public origin, as an operator
@@ -547,6 +555,46 @@ func TestAWebsiteNoticeMailsItsCurrentOwnerOnceAndSkipsChangedAccess(t *testing.
 				if strings.Contains(body, "Please review this request") {
 					t.Fatal("website notice used approval copy")
 				}
+			}
+		})
+	}
+}
+
+func TestAGuestBookingNoticeMailsTheHostOnlyWhileTheGuestStaysOpen(t *testing.T) {
+	t.Parallel()
+	for _, archived := range []bool{false, true} {
+		t.Run(fmt.Sprintf("archived=%v", archived), func(t *testing.T) {
+			e := setupNoticeMail(t)
+			e.e.WsExec(t, `INSERT INTO role(key,name,permissions) VALUES('booking-host','Booking host','{"objects":{"contact":{"read":true}},"row_scope":"all"}')`)
+			e.e.WsExec(t, `INSERT INTO role_assignment(role_id,user_id) SELECT id,$1 FROM role WHERE key='booking-host'`, e.e.AdminUser)
+			guest := e.e.SeedContact(t, "Ada Lovelace", &e.e.AdminUser)
+			change := activities.GuestBookingChange{
+				Meeting: ids.NewV7(), Change: activities.GuestBooked, Version: 1, Host: ids.From[ids.UserKind](e.e.AdminUser),
+				Start: clocktest.Now(t).Add(48 * time.Hour), Subject: "Intro call",
+				Guest: connector.CalendarAttendee{Address: "ada@example.test", Basis: connector.AttendeeContact, ID: guest, Name: "Ada Lovelace"},
+			}
+			ctx := principal.WithCorrelationID(principal.WithActor(t.Context(), principal.Principal{
+				Type: principal.PrincipalSystem, ID: "system:booking-page",
+			}), ids.NewV7())
+			writer := bookingnotice.Notice{StageMail: func(context.Context, pgx.Tx, ids.UUID) error { return nil }}
+			if err := database.WithTx(ctx, e.e.Pool, func(tx pgx.Tx) error { return writer.GuestBookingTx(ctx, tx, change) }); err != nil {
+				t.Fatal(err)
+			}
+			var notice ids.UUID
+			if err := integration.OwnerConn(t).QueryRow(t.Context(), `SELECT id FROM notice WHERE kind=$1`, notices.KindBookingMade).Scan(&notice); err != nil {
+				t.Fatal(err)
+			}
+			if archived {
+				if _, err := e.e.Contacts.ArchiveContact(e.e.Admin(), ids.From[ids.ContactKind](guest), nil); err != nil {
+					t.Fatal(err)
+				}
+			}
+			e.work(t, notice)
+			if got, want := e.relay.count(), map[bool]int{false: 1, true: 0}[archived]; got != want {
+				t.Fatalf("mailed %d times, want %d", got, want)
+			}
+			if !archived && !strings.Contains(e.relay.bodies[0], noticeMailOrigin+"/#/contacts/"+guest.String()) {
+				t.Fatalf("the mail does not open the guest: %s", e.relay.bodies[0])
 			}
 		})
 	}

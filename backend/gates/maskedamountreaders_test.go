@@ -38,8 +38,8 @@ const dealBaseAmount = "amount_minor_base"
 // is a census that reads a narrower tree and reports PASS with no assertion left
 // to notice, which is the one way it may not fail.
 var notMoneyFields = gatekit.Waive(map[string]string{
-	"company_id":         "which account a deal hangs off, a pointer rather than a figure. It reaches a reader through the company the deal is listed under, so the read that has to withhold it is the one serving that name — and the same foreign key sits on a dozen other tables, which this census's compound subject cannot tell apart from the deal's own",
-	"currency":           "the unit the money is quoted in. It never travels alone: auth's mask groups take the currency out with the amount, so a statement rendering the figure through the mask has already dropped it, and one that names the currency beside no figure discloses nothing about the size of the deal",
+	"company_id":         "which account a deal hangs off, a pointer rather than a figure. It reaches a reader through the company the deal is listed under, so the read that has to withhold it is the one serving that name, and the reads that list a company's deals (the company card, account coverage, the plan vocabulary's hop) take it out with the mask. The aggregates keyed by company, which print a total and no deal, are the residue. The same foreign key sits on a dozen other tables, which this census's compound subject cannot tell apart from the deal's own",
+	"currency":           "the unit the money is quoted in. It never travels alone: auth's mask groups take the currency out with the amount, so a statement rendering the figure through the mask has already dropped it. A mask on the currency alone is the readers' own: each one that returns the code beside a figure (the lines, the products, the correction receipts, a receipt's typed changes) reads it through the currency mask",
 	"partner_company_id": "which partner is credited on the deal. The margin that makes the credit worth withholding is the partner's own field on its own object, and the pointer is a join key here in the same way company_id is",
 	"project_id":         "which delivery the deal rolls up to, a pointer the filing and lock paths follow rather than a figure a surface prints. A reader who may not see the project does not reach it through this column: the project's own reads carry that gate",
 })
@@ -80,12 +80,12 @@ func dealMaskedColumns(t testing.TB) *regexp.Regexp {
 // otherwise leave a pattern short of the columns it names, and the census would
 // sweep the same tree and report PASS over every one it dropped.
 func maskedColumnsIn(catalog, object string, answeredElsewhere func(string) bool) (*regexp.Regexp, error) {
-	body, err := gatekit.ReadFile(catalog)
+	body, err := gatekit.ReadText(catalog)
 	if err != nil {
 		return nil, fmt.Errorf("reading %s: %w", catalog, err)
 	}
 	columns := []string{dealBaseAmount}
-	for number, line := range strings.Split(string(body), "\n") {
+	for number, line := range strings.Split(body, "\n") {
 		named, field, lineErr := catalogPair(line)
 		if lineErr != nil {
 			return nil, fmt.Errorf("%s line %d: %w", catalog, number+1, lineErr)
@@ -282,7 +282,6 @@ var predicateMaskedAmountReads = gatekit.Waive(map[string]string{
 // auth.Unbounded answers for outright — a mask asked there would be inert, and
 // the entry records why asking was never the point.
 var lifecycleMaskedAmountReads = gatekit.Waive(map[string]string{
-	"internal/compose/extsystemread.go:readDealSummary":           "an extension unit's system read of one deal (Runtime.Deals().Get), as the delivery's or tick's PrincipalSystem, and refused by systemRead on any invocation a caller could receive it on. Whom the unit then shows the figure is the unit's to ask through Authority().CanRead, which answers false while auth.MaskedFields withholds a named field from that colleague, a conditional mask included",
 	"internal/compose/assurancebundle.go:bundleableFindings":      "the bundling pass's and the review delivery job's read of one run's findings, as the input check's PrincipalSystem. The amount only orders the findings WITHIN one deal (findingRank), so the most material one leads that deal's bundle. The deals themselves get their tasks in id order (groupBySubject, held by TestTheTasksAreMintedInAnOrderTheAmountsDoNotSet), so the creation order of the tasks says nothing about which deal is bigger, and the task names a count and no figure (bundleTaskSubject). What a HUMAN reads is AssuranceExceptions, which renders the money through maskedFindingMoney",
 	"internal/compose/assuranceseam.go":                           "the assurance scan's subject statement, selecting each deal's owner, amount and currency so a finding can be raised against it. The pass runs as PrincipalSystem over the whole installation (assurancebundle.go records it), and what a HUMAN later reads is AssuranceExceptions, which renders the finding's money through auth.MaskedExpressionSQL over the joined deal (assurancelist.go maskedFindingMoney). A mask applied to the scan would hide a finding from everybody rather than a figure from one reader",
 	"internal/compose/assurancepair/assurancepair.go":             "the assurance scan's pair statement, selecting the later deal's amount and currency so a pair finding can be raised against it, as the input check's system principal. What a human reads is AssuranceExceptions, which renders the finding's money through auth.MaskedExpressionSQL over the joined deal (assurancelist.go maskedFindingMoney)",

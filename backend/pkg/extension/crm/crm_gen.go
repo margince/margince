@@ -330,6 +330,33 @@ func (e ActivityAuthorKind) Valid() bool {
 	}
 }
 
+// Defines values for ActivityBusinessReplyRefusal.
+const (
+	AccountOffline ActivityBusinessReplyRefusal = "account_offline"
+	NeedsHuman     ActivityBusinessReplyRefusal = "needs_human"
+	NoReplyRight   ActivityBusinessReplyRefusal = "no_reply_right"
+	NotReader      ActivityBusinessReplyRefusal = "not_reader"
+	WindowClosed   ActivityBusinessReplyRefusal = "window_closed"
+)
+
+// Valid indicates whether the value is a known member of the ActivityBusinessReplyRefusal enum.
+func (e ActivityBusinessReplyRefusal) Valid() bool {
+	switch e {
+	case AccountOffline:
+		return true
+	case NeedsHuman:
+		return true
+	case NoReplyRight:
+		return true
+	case NotReader:
+		return true
+	case WindowClosed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityDealFilingRecordType.
 const (
 	ActivityDealFilingRecordTypeCompany ActivityDealFilingRecordType = "company"
@@ -1946,6 +1973,9 @@ type Activity struct {
 	// BulkMailAttested This message carried an RFC 2369 List-Unsubscribe header, so the SENDER declared it bulk. Per message, never per sender: the same address sends a newsletter and a reply, and treating the sender as bulk would bury the reply.
 	BulkMailAttested *bool `json:"bulk_mail_attested,omitempty"`
 
+	// BusinessReply A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+	BusinessReply *ActivityBusinessReply `json:"business_reply,omitempty"`
+
 	// CalendarManaged Whether a live calendar invitation holds this meeting. Then a write through this activity that sets `subject`, `body`, `occurred_at`, `occurred_precision` or a `meeting_status` other than `held` or `no_show` is refused with `calendar_managed`; that change goes through the invitation (`PATCH /scheduling/invitations/{id}`). Archiving or restoring the activity is refused with `calendar_managed` too, and the undo of its creation is refused. Every read that carries `writable` carries this. Absent means false.
 	CalendarManaged *bool `json:"calendar_managed,omitempty"`
 
@@ -2193,6 +2223,21 @@ type ActivityAuthor struct {
 
 // ActivityAuthorKind `colleague` is a seat in your company, recorded as such by capture or by the seat that logged it. `machine` is a sending system rather than a human (`automatic_kind` sending_system). `contact_record` is a contact this caller may see. `unresolved` is an address, or an imported author's name, that resolved to neither.
 type ActivityAuthorKind string
+
+// ActivityBusinessReply A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+type ActivityBusinessReply struct {
+	// AnchorId The message a reply sent from this row answers, which `send-message` takes as its `{id}`.
+	AnchorId string `json:"anchor_id"`
+
+	// Refusal Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+	Refusal *ActivityBusinessReplyRefusal `json:"refusal,omitempty"`
+
+	// WindowClosesAt When the network stops taking a reply to the customer's last message; absent when the customer never wrote.
+	WindowClosesAt *time.Time `json:"window_closes_at,omitempty"`
+}
+
+// ActivityBusinessReplyRefusal Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+type ActivityBusinessReplyRefusal string
 
 // ActivityDealFiling defines model for ActivityDealFiling.
 type ActivityDealFiling struct {
@@ -2840,6 +2885,9 @@ type Deal struct {
 	// LostReasonCode The key from `/loss-reasons` this loss counts under. Set at the close, or later by an administrator's reviewed mapping of the note. Null on a deal that is not lost, and on a lost deal with only a note nobody has mapped yet.
 	LostReasonCode *string `json:"lost_reason_code,omitempty"`
 
+	// MainContact The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader may not read contacts or relationships.
+	MainContact *DealMainContact `json:"main_contact,omitempty"`
+
 	// MaskedFields The fields of THIS row withheld from the caller (a field mask, for example `amount_minor` for a rep on a deal they may read but not change), or pointing at a record they may not open. A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. Every withheld field is named, including one withheld only because another was: masking either money figure withholds both and the currency with them, and a withheld partner takes its attribution along. Sorting or filtering the list by any of them is refused (422).
 	MaskedFields *[]string `json:"masked_fields,omitempty"`
 
@@ -2950,6 +2998,20 @@ type DealLastEmail struct {
 
 // DealLastEmailDirection Which way the mail went. Null on a logged email that named no direction, which is a fact about how it was captured rather than about the exchange.
 type DealLastEmailDirection string
+
+// DealMainContact The stakeholder `Deal.main_contact` names.
+type DealMainContact struct {
+	ContactId string `json:"contact_id"`
+
+	// Name The contact's full name; empty when none is recorded.
+	Name string `json:"name"`
+
+	// Others Other contacts on the committee the reader may see; a contact holding two roles counts once.
+	Others int `json:"others" minimum:"0"`
+
+	// Role The seat's buying role, as `Relationship.role` stores it. Null when the seat records none.
+	Role *string `json:"role,omitempty"`
+}
 
 // DealWinChance The parts of one deal's win chance. `explanation` is the same fact as one English line for a tool or a brief; a screen words it from the fields.
 type DealWinChance struct {
@@ -4014,6 +4076,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "bulk_mail_attested")
 	}
 
+	if raw, found := object["business_reply"]; found {
+		err = json.Unmarshal(raw, &a.BusinessReply)
+		if err != nil {
+			return fmt.Errorf("error reading 'business_reply': %w", err)
+		}
+		delete(object, "business_reply")
+	}
+
 	if raw, found := object["calendar_managed"]; found {
 		err = json.Unmarshal(raw, &a.CalendarManaged)
 		if err != nil {
@@ -4617,6 +4687,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["bulk_mail_attested"], err = json.Marshal(a.BulkMailAttested)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'bulk_mail_attested': %w", err)
+		}
+	}
+
+	if a.BusinessReply != nil {
+		object["business_reply"], err = json.Marshal(a.BusinessReply)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'business_reply': %w", err)
 		}
 	}
 
@@ -6878,6 +6955,14 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "lost_reason_code")
 	}
 
+	if raw, found := object["main_contact"]; found {
+		err = json.Unmarshal(raw, &a.MainContact)
+		if err != nil {
+			return fmt.Errorf("error reading 'main_contact': %w", err)
+		}
+		delete(object, "main_contact")
+	}
+
 	if raw, found := object["masked_fields"]; found {
 		err = json.Unmarshal(raw, &a.MaskedFields)
 		if err != nil {
@@ -7322,6 +7407,13 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["lost_reason_code"], err = json.Marshal(a.LostReasonCode)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'lost_reason_code': %w", err)
+		}
+	}
+
+	if a.MainContact != nil {
+		object["main_contact"], err = json.Marshal(a.MainContact)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'main_contact': %w", err)
 		}
 	}
 

@@ -265,11 +265,11 @@ func goSources(t testing.TB, dir string) map[string]string {
 		if walkErr != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") {
 			return walkErr
 		}
-		src, readErr := gatekit.ReadFile(path) // #nosec G304 -- path from walking the trusted source tree
+		src, readErr := gatekit.ReadText(path) // #nosec G304 -- path from walking the trusted source tree
 		if readErr != nil {
 			return readErr
 		}
-		out[filepath.ToSlash(path)] = string(src)
+		out[filepath.ToSlash(path)] = src
 		return nil
 	})
 	if err != nil {

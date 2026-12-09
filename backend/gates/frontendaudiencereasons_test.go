@@ -48,18 +48,18 @@ var tsReasonEntry = regexp.MustCompile(`["']?([a-z_]+)["']?:\s*["']([a-zA-Z.]+)[
 
 func TestTheBrowserNamesEveryAudienceReason(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile(frontendAudienceReasons)
+	source, err := gatekit.ReadText(frontendAudienceReasons)
 	if err != nil {
 		t.Fatalf("reading the frontend reason map: %v", err)
 	}
 	const marker = "AUDIENCE_REASON_LABEL"
-	start := indexAfter(string(source), marker+": Record<string, MessageKey> = {")
+	start := indexAfter(source, marker+": Record<string, MessageKey> = {")
 	if start < 0 {
 		t.Fatalf("%s no longer declares %s as a Record<string, MessageKey>; "+
 			"this gate reads that literal and cannot judge what it cannot find",
 			frontendAudienceReasons, marker)
 	}
-	body := string(source)[start:]
+	body := source[start:]
 	if end := strings.Index(body, "\n};"); end >= 0 {
 		body = body[:end]
 	}
@@ -109,7 +109,7 @@ func TestTheBrowserNamesEveryAudienceReason(t *testing.T) {
 func TestEveryReasonIsListed(t *testing.T) {
 	t.Parallel()
 	const vocabulary = "../backend/internal/modules/activities/audiencereasons.go"
-	source, err := gatekit.ReadFile(vocabulary)
+	source, err := gatekit.ReadText(vocabulary)
 	if err != nil {
 		t.Fatalf("reading the reason vocabulary: %v", err)
 	}
@@ -117,7 +117,7 @@ func TestEveryReasonIsListed(t *testing.T) {
 	// from a list somebody maintains beside them.
 	declared := regexp.MustCompile(`(?m)^\s*(Reason[A-Za-z]+)\s*=\s*"([a-z_]+)"`)
 	found := map[string]string{}
-	for _, pair := range declared.FindAllStringSubmatch(string(source), -1) {
+	for _, pair := range declared.FindAllStringSubmatch(source, -1) {
 		found[pair[1]] = pair[2]
 	}
 	if len(found) == 0 {

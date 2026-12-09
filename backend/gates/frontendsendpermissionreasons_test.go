@@ -106,12 +106,12 @@ func checkReasonSentences(t *testing.T, cases []tsReasonCase, generic string) {
 
 func tsCatalogKeys(t *testing.T, catalog string) map[string]bool {
 	t.Helper()
-	raw, err := gatekit.ReadFile(filepath.Join(frontendI18nDir, catalog))
+	raw, err := gatekit.ReadText(filepath.Join(frontendI18nDir, catalog))
 	if err != nil {
 		t.Fatalf("reading the %s catalog: %v", catalog, err)
 	}
 	keys := map[string]bool{}
-	for _, m := range tsCatalogKey.FindAllStringSubmatch(tsBlockComment.ReplaceAllString(string(raw), " "), -1) {
+	for _, m := range tsCatalogKey.FindAllStringSubmatch(tsBlockComment.ReplaceAllString(raw, " "), -1) {
 		keys[m[1]] = true
 	}
 	if len(keys) == 0 {
@@ -151,11 +151,11 @@ func tsSendPermissionCases(t *testing.T) (cases []tsReasonCase, generic string) 
 
 func tsMapperBody(t *testing.T) string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(frontendSendPermissionReasons)
+	raw, err := gatekit.ReadText(frontendSendPermissionReasons)
 	if err != nil {
 		t.Fatalf("reading the frontend refusal mapper: %v", err)
 	}
-	source := gatekit.TSWithoutComments(string(raw))
+	source := gatekit.TSWithoutComments(raw)
 	declarations := tsMapperDeclaration.FindAllStringIndex(source, -1)
 	if len(declarations) != 1 {
 		t.Fatalf("%s declares function %s %d times, want once. After a rename this gate reads nothing; rename it here too", frontendSendPermissionReasons, sendPermissionReasonMapper, len(declarations))

@@ -11,7 +11,6 @@ package jobfanout
 // job passes every check, and each way of failing reaches the check that names it.
 
 import (
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -19,14 +18,10 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/agentloope2e"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
-	"github.com/margince/margince/backend/internal/shared/clockskew"
 )
 
 func TestAgentLoopScenariosJudgeTheEndStateOfAScriptedModel(t *testing.T) {
 	t.Parallel()
-	if os.Getenv(clockskew.EnvVar) != "" {
-		t.Skip("the lane reads day-level facts off the real clock, which the drift lane moves")
-	}
 	scenarios, err := agentloope2e.LoadScenarios(filepath.Join("..", "..", "agentloope2e", "scenarios"))
 	if err != nil {
 		t.Fatal(err)

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Sparkles } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -241,6 +242,20 @@ export function AssessmentPanel({
   );
 }
 
+// The outlook's name as a small AI label: the sparkle says Margince wrote it,
+// so the column needs no tinted frame to say so.
+function OutlookTitle({
+  id,
+  children,
+}: Readonly<{ id: string; children: ReactNode }>) {
+  return (
+    <Heading as="h2" size="xxsmall" id={id} className="analytics-outlook-title">
+      <Sparkles aria-hidden="true" />
+      {children}
+    </Heading>
+  );
+}
+
 function outlookTitle(view: View, evaluation: ReportingEvaluation) {
   if (view === "sales")
     return evaluation.selection.period === "this_quarter"
@@ -283,47 +298,40 @@ function WrittenAssessment({
   const { locale } = useLocale();
   const [reading, setReading] = useState(false);
   const [deciding, setDeciding] = useState(false);
+  const titleId = useId();
   const canDecide = useCanWrite("activity", "create");
   const next = proposedDecision(assessment, locale);
   return (
     <>
-      <Panel
-        title={t(outlookTitle(view, evaluation))}
-        tone="ai"
-        flatHead
-        className="analytics-outlook"
-        titleAction={
-          <Button variant="ghost" onClick={refresh}>
+      <section className="analytics-outlook" aria-labelledby={titleId}>
+        <OutlookTitle id={titleId}>
+          {t(outlookTitle(view, evaluation))}
+        </OutlookTitle>
+        <OutlookProse assessment={assessment} />
+        {next && (
+          <div className="actions">
+            <p>
+              {next.text} <EntityRef kind="deal" id={next.deal_id} />{" "}
+              <EntityRef kind="user" id={next.owner_id} />
+            </p>
+            {canDecide && (
+              <Button variant="ghost" onClick={() => setDeciding(true)}>
+                {t("analytics.decisions.record")}
+              </Button>
+            )}
+          </div>
+        )}
+        <div className="analytics-outlook-links">
+          {actions}
+          <Button variant="link" onClick={() => setReading(true)}>
+            {t("analytics.outlook.records")}
+          </Button>
+          <Button variant="link" onClick={refresh}>
             {t("analytics.assessment.refresh")}
           </Button>
-        }
-        footer={
-          <>
-            <WrittenBy by={assessment.generated_by} />
-            <Button variant="link" onClick={() => setReading(true)}>
-              {t("analytics.outlook.records")}
-            </Button>
-          </>
-        }
-      >
-        <PanelBody>
-          <OutlookProse assessment={assessment} />
-          {actions}
-          {next && (
-            <div className="actions">
-              <p>
-                {next.text} <EntityRef kind="deal" id={next.deal_id} />{" "}
-                <EntityRef kind="user" id={next.owner_id} />
-              </p>
-              {canDecide && (
-                <Button variant="ghost" onClick={() => setDeciding(true)}>
-                  {t("analytics.decisions.record")}
-                </Button>
-              )}
-            </div>
-          )}
-        </PanelBody>
-      </Panel>
+          <WrittenBy by={assessment.generated_by} />
+        </div>
+      </section>
       {reading && (
         <InterpretationDrawer
           assessment={assessment}

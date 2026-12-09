@@ -2,9 +2,11 @@
   "verb": "detach_document_from_contract",
   "checks": [
     "company.update",
+    "contract.read",
     "contract.update"
   ],
   "takes": [
-    "attachment"
+    "attachment",
+    "filed_contract_paper"
   ]
 }

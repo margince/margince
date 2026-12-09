@@ -17,6 +17,13 @@ for (const colorScheme of ["light", "dark"] satisfies ("light" | "dark")[]) {
       page,
     }) => {
       await page.setViewportSize({ width, height: 1000 });
+      // The tab's charts share one tray; a chart draws once its tab is pressed.
+      const showChart = (title: string) =>
+        page
+          .getByRole("region", { name: "Charts" })
+          .locator("section.stat-card", { hasText: title })
+          .getByRole("button", { name: "Show on chart", exact: true })
+          .click();
       // Reduced motion before the page loads: `.analytics-body` is still fading in
       // when the evidence drawer has closed, and axe would read the blend.
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
@@ -91,6 +98,7 @@ for (const colorScheme of ["light", "dark"] satisfies ("light" | "dark")[]) {
           };
         });
       expect(bounds.width).toBeLessThanOrEqual(bounds.parentWidth);
+      await showChart("Sales won by team member");
       const widths = await page
         .locator(".report-chart-bullet-fill")
         .evaluateAll((elements) =>
@@ -98,6 +106,7 @@ for (const colorScheme of ["light", "dark"] satisfies ("light" | "dark")[]) {
         );
       expect(widths[0]).toBeGreaterThan(20);
       expect(widths[0] / widths[1]).toBeCloseTo(120 / 96, 1);
+      await showChart("Sales won over time");
       const lastPoint = graph.locator(".report-chart-point").last();
       const mark = await lastPoint.boundingBox();
       const line = await page.locator(".report-chart-line").boundingBox();
@@ -117,7 +126,7 @@ for (const colorScheme of ["light", "dark"] satisfies ("light" | "dark")[]) {
       await expect(page.getByRole("dialog")).toBeHidden();
       await expect(lastPoint).toBeFocused();
       const accessibility = await new AxeBuilder({ page })
-        .include(".reporting-grid")
+        .include(".analytics-review")
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
         .analyze();
       expect(accessibility.violations).toEqual([]);
@@ -125,6 +134,7 @@ for (const colorScheme of ["light", "dark"] satisfies ("light" | "dark")[]) {
         route.fulfill({ json: forecastEvaluation }),
       );
       await page.goto("/#/analytics/forecast");
+      await showChart("What supports the forecast?");
       await expect(page.locator(".segbar-action")).toHaveCount(3);
       const segments = await page
         .locator(".segbar-action")
@@ -138,6 +148,7 @@ for (const colorScheme of ["light", "dark"] satisfies ("light" | "dark")[]) {
       expect(new Set(segments.map((segment) => segment.colour)).size).toBe(3);
       for (const segment of segments)
         expect(segment.colour).not.toBe("rgba(0, 0, 0, 0)");
+      await showChart("What changed in the pipeline?");
       await expect(page.locator(".waterfall-bars")).toBeVisible();
       expect(
         await page.evaluate(

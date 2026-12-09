@@ -21,14 +21,22 @@ package identity
 // no installation key to provision; and because a reset or a change replaces
 // the hash, it retires every proof the old password vouched for without a
 // revocation list.
+//
+// The key also holds the member's second-factor enrolment. A proof earned on
+// the password alone therefore stops vouching once a factor is confirmed.
+// Removing or replacing the factor retires the proofs it vouched for.
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -83,4 +91,63 @@ func deviceProofMAC(user ids.UserID, issued, passwordHash string) string {
 	mac := hmac.New(sha256.New, []byte(passwordHash))
 	mac.Write([]byte(deviceProofContext + user.String() + "\x00" + issued))
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+}
+
+// deviceVouches judges a presented proof against the member's current password
+// hash and factor enrolment, read in the caller's transaction. A member with no
+// password has no proof to vouch for.
+func (s *Service) deviceVouches(ctx context.Context, tx pgx.Tx, user ids.UserID, proof string) (bool, error) {
+	hash, err := passwordHashOf(ctx, tx, user)
+	if err != nil || hash == "" {
+		return false, err
+	}
+	return s.deviceVouchesUnder(ctx, tx, user, hash, proof)
+}
+
+// deviceVouchesUnder is deviceVouches for a caller that already holds the
+// password hash. No proof presented is answered without a read.
+func (s *Service) deviceVouchesUnder(ctx context.Context, tx pgx.Tx, user ids.UserID, passwordHash, proof string) (bool, error) {
+	if proof == "" {
+		return false, nil
+	}
+	key, err := deviceKeyOf(ctx, tx, user, passwordHash)
+	if err != nil {
+		return false, err
+	}
+	return deviceProofVouches(proof, user, key, s.now()), nil
+}
+
+// deviceKeyOf is the password hash joined to the moment the member's current
+// factor was confirmed, empty for a member with none.
+func deviceKeyOf(ctx context.Context, tx pgx.Tx, user ids.UserID, passwordHash string) (string, error) {
+	var confirmed *time.Time
+	err := tx.QueryRow(ctx, `SELECT confirmed_at FROM user_mfa WHERE user_id = $1`, user).Scan(&confirmed)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && confirmed == nil) {
+		return passwordHash + "\x00", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return passwordHash + "\x00" + confirmed.UTC().Format(time.RFC3339Nano), nil
+}
+
+// issueDeviceProof mints the proof for a sign-in that has just completed its
+// second factor. An MFA member's password step rolls back, so this is the one
+// place their browser can earn the exemption from the lock.
+func (s *Service) issueDeviceProof(ctx context.Context, tx pgx.Tx, user ids.UserID) (string, error) {
+	hash, err := passwordHashOf(ctx, tx, user)
+	if err != nil || hash == "" {
+		return "", err
+	}
+	key, err := deviceKeyOf(ctx, tx, user, hash)
+	if err != nil {
+		return "", err
+	}
+	return mintDeviceProof(user, key, s.now()), nil
+}
+
+func passwordHashOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (string, error) {
+	var hash string
+	err := tx.QueryRow(ctx, `SELECT coalesce(password_hash, '') FROM app_user WHERE id = $1`, user).Scan(&hash)
+	return hash, err
 }

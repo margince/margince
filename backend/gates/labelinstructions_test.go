@@ -122,11 +122,11 @@ func TestEveryLabelTheDocsNameIsDeclared(t *testing.T) {
 func TestTheRulebookStillTellsSessionsToRunTheClaimLookup(t *testing.T) {
 	t.Parallel()
 
-	body, err := gatekit.ReadFile(rulebookPath)
+	body, err := gatekit.ReadText(rulebookPath)
 	if err != nil {
 		t.Fatalf("reading the rulebook: %v", err)
 	}
-	found := lookupCommand.FindStringSubmatch(string(body))
+	found := lookupCommand.FindStringSubmatch(body)
 	if found == nil {
 		t.Fatal("AGENTS.md carries no `gh pr list ... --label \"claim: ...\"` command.\n" +
 			"\tThe label can exist and the draft pull requests can be opened, and it " +
@@ -234,12 +234,12 @@ func labelsTheDocsName(t *testing.T) map[string][]string {
 		if file.symlink || !strings.HasSuffix(file.path, ".md") {
 			continue
 		}
-		body, err := gatekit.ReadFile(filepath.Join(repoRoot, file.path))
+		body, err := gatekit.ReadText(filepath.Join(repoRoot, file.path))
 		if err != nil {
 			t.Fatalf("reading %s: %v", file.path, err)
 		}
-		spelled := labelsIn(string(body))
-		for _, match := range claimSpan.FindAllStringSubmatch(string(body), -1) {
+		spelled := labelsIn(body)
+		for _, match := range claimSpan.FindAllStringSubmatch(body, -1) {
 			spelled = append(spelled, match[1])
 		}
 		for _, label := range spelled {

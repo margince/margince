@@ -100,6 +100,7 @@ type heldBody struct {
 
 var (
 	files    = holder[string, heldBody]{entries: map[string]*held[heldBody]{}}
+	texts    = holder[string, string]{entries: map[string]*held[string]{}}
 	dirs     = holder[string, []fs.DirEntry]{entries: map[string]*held[[]fs.DirEntry]{}}
 	bodySeed = maphash.MakeSeed()
 )
@@ -123,6 +124,24 @@ func ReadFile(path string) ([]byte, error) {
 		return heldBody{bytes: body, sum: maphash.Bytes(bodySeed, body)}, readErr
 	})
 	return body.bytes, err
+}
+
+// ReadText is ReadFile as a string, converted once per version of the file.
+// The gates that read one file as text share one copy of it.
+func ReadText(path string) (string, error) {
+	if !holdable(path) {
+		body, err := os.ReadFile(path) // #nosec G304 -- a gate names the files of its own tree or fixture
+		return string(body), err
+	}
+	entry, err := texts.at(path, path, treeFixed.Load())
+	if err != nil || !entry.info.Mode().IsRegular() {
+		body, readErr := os.ReadFile(path) // #nosec G304 -- the os error is the answer a caller already handles
+		return string(body), readErr
+	}
+	return entry.fill(func() (string, error) {
+		body, readErr := ReadFile(path)
+		return string(body), readErr
+	})
 }
 
 // ReadDir is os.ReadDir, listed from the disk once per version of the

@@ -81,12 +81,12 @@ var mailLabelPairs = []struct {
 // thought to list here.
 func mailLabelLanguages(t *testing.T) []string {
 	t.Helper()
-	document, err := gatekit.ReadFile(mailLanguageContract)
+	document, err := gatekit.ReadText(mailLanguageContract)
 	if err != nil {
 		t.Fatal(err)
 	}
 	declared := regexp.MustCompile(`base_language:\s*\n\s*type: string\s*\n\s*enum: \[([^\]]*)\]`).
-		FindStringSubmatch(string(document))
+		FindStringSubmatch(document)
 	if declared == nil {
 		t.Fatal("the contract's base_language enum could not be read: this gate compares the mail catalog " +
 			"against the frontend in each language it admits, so it now certifies nothing")
@@ -138,13 +138,13 @@ func TestEveryMailLabelMatchesTheScreenThatShowsIt(t *testing.T) {
 // therefore reads as absent, which the caller reports rather than skipping.
 func frontendCatalog(t *testing.T, language string) map[string]string {
 	t.Helper()
-	source, err := gatekit.ReadFile("../frontend/src/i18n/" + language + ".ts")
+	source, err := gatekit.ReadText("../frontend/src/i18n/" + language + ".ts")
 	if err != nil {
 		t.Fatalf("reading the %s catalog: %v", language, err)
 	}
 	entry := regexp.MustCompile(`(?m)^\s*"([^"]+)":\s*(".*")\s*,\s*$`)
 	out := map[string]string{}
-	for _, m := range entry.FindAllStringSubmatch(string(source), -1) {
+	for _, m := range entry.FindAllStringSubmatch(source, -1) {
 		if text, err := strconv.Unquote(m[2]); err == nil {
 			out[m[1]] = text
 		}
@@ -192,12 +192,12 @@ func TestTheMailCatalogSpeaksEveryLanguageTheContractAdmits(t *testing.T) {
 // for a mail equal to those the catalog has copy for, in both directions.
 func TestTheContractsMailLanguagesAreTheCatalogs(t *testing.T) {
 	t.Parallel()
-	document, err := gatekit.ReadFile(mailLanguageContract)
+	document, err := gatekit.ReadText(mailLanguageContract)
 	if err != nil {
 		t.Fatal(err)
 	}
 	declared := regexp.MustCompile(`\n    MailLanguage:\s*\n\s*type: string\s*\n\s*enum: \[([^\]]*)\]`).
-		FindStringSubmatch(string(document))
+		FindStringSubmatch(document)
 	if declared == nil {
 		t.Fatal("the contract's MailLanguage enum could not be read, so this gate compares nothing")
 	}

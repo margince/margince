@@ -40,23 +40,27 @@ var (
 	ErrChannelProviderUnreachable = errors.New("capture: the provider could not be reached")
 )
 
-// telegramBotCheck confirms a Telegram bot and clears its webhook, because
+// TelegramBotCheck confirms a Telegram bot and clears its webhook, because
 // Telegram refuses the long poll while a webhook is registered. Pending updates
 // are kept: they are the customer's messages, and the first poll collects them.
-type telegramBotCheck struct{ api telegram.API }
+type TelegramBotCheck struct{ API telegram.API }
 
-func (telegramBotCheck) ValidateToken(token string) error { return telegram.ValidateToken(token) }
+// ValidateToken refuses a token without the `<bot id>:<secret>` shape.
+func (TelegramBotCheck) ValidateToken(token string) error { return telegram.ValidateToken(token) }
 
-func (telegramBotCheck) NeedsAddress() bool { return false }
+// NeedsAddress is false: every bot lives on Telegram's one host.
+func (TelegramBotCheck) NeedsAddress() bool { return false }
 
-func (telegramBotCheck) FixedIdentity() bool { return false }
+// FixedIdentity is false: a new token may name a different bot.
+func (TelegramBotCheck) FixedIdentity() bool { return false }
 
-func (c telegramBotCheck) Confirm(ctx context.Context, _, token string) (ChannelBot, error) {
-	bot, err := c.api.GetMe(ctx, token)
+// Confirm asks Telegram which bot the token belongs to, then clears its webhook.
+func (c TelegramBotCheck) Confirm(ctx context.Context, _, token string) (ChannelBot, error) {
+	bot, err := c.API.GetMe(ctx, token)
 	if err != nil {
 		return ChannelBot{}, err
 	}
-	if err := c.api.DeleteWebhook(ctx, token); err != nil {
+	if err := c.API.DeleteWebhook(ctx, token); err != nil {
 		return ChannelBot{}, fmt.Errorf("capture: clearing the bot's webhook so its updates can be polled: %w", err)
 	}
 	return ChannelBot{ID: fmt.Sprintf("%d", bot.ID), Label: bot.Username}, nil

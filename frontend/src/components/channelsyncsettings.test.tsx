@@ -40,7 +40,6 @@ const channel: components["schemas"]["ChannelLink"] = {
   channel_name: "Pilot",
   channel_url: "https://fixture.slack.com/archives/C_ONE",
   verbosity: "important",
-  message_detail: "full",
   status: "active",
   send_crm_updates: false,
   created_at: "2026-06-01T00:00:00Z",
@@ -57,7 +56,6 @@ const preview: components["schemas"]["ChannelDeliveryPreview"] = {
   pending_updates: 1,
   excluded_updates: 0,
   verbosity: "important",
-  message_detail: "full",
 };
 
 afterEach(() => {

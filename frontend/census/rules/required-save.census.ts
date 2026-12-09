@@ -145,10 +145,6 @@ const WAIVED: ReadonlyMap<string, string> = new Map([
     "Save waits for a change; it counts changed settings, not an empty field.",
   ],
   [
-    "src/features/booking/booking-alias.tsx",
-    "The alias is optional; an empty or unchanged box has nothing to save.",
-  ],
-  [
     "src/features/capture/emailaccesseditor.tsx",
     "An unchanged audience or no picked members; a selection, not a field.",
   ],

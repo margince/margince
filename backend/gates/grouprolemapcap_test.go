@@ -45,11 +45,11 @@ func TestTheGroupRoleMapCapIsOneNumber(t *testing.T) {
 		)
 	}
 
-	source, err := gatekit.ReadFile(frontendGroupGrants)
+	source, err := gatekit.ReadText(frontendGroupGrants)
 	if err != nil {
 		t.Fatalf("reading the group grants screen: %v", err)
 	}
-	found := tsGroupGrantCap.FindStringSubmatch(string(source))
+	found := tsGroupGrantCap.FindStringSubmatch(source)
 	if found == nil {
 		t.Fatalf(
 			"%s no longer declares MAX_GROUP_GRANTS — the browser's ceiling is somewhere this gate cannot see",

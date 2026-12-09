@@ -82,7 +82,7 @@ func (h ChannelHandlers) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.R
 	h.signup.Clear(w)
 	wired := wireWhatsAppSetup(setup)
 	httperr.WriteJSON(w, http.StatusCreated, crmcontracts.WhatsAppConnectionCreated{
-		Connection: h.wireWhatsAppConnection(conn), VerifyToken: verifyToken, Setup: &wired,
+		Connection: h.wireWhatsAppConnection(r.Context(), conn), VerifyToken: verifyToken, Setup: &wired,
 	})
 }
 

@@ -129,7 +129,7 @@ describe("SearchScreen — a meeting, call, note or task hit", () => {
     render(<SearchScreen q="quarterly review" />);
 
     const row = await screen.findByRole("button", {
-      name: "Quarterly review with Demo GmbH",
+      name: /^Quarterly review with Demo GmbH/,
     });
     expect(row.getAttribute("aria-haspopup")).toBe("dialog");
     await userEvent.setup().click(row);

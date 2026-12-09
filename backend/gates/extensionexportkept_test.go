@@ -75,7 +75,6 @@ var exportWaivers = gatekit.Waive(map[string]string{
 	"extension.Core.LinkSuggestions":                 publishedInV1,
 	"extension.Core.Notices":                         publishedInV1,
 	"extension.Core.Signals":                         publishedInV1,
-	"extension.Deals.Responsible":                    publishedInV1,
 	"extension.DeleteErasable":                       publishedInV1,
 	"extension.DirectionOutbound":                    publishedInV1,
 	"extension.Disposition":                          publishedInV1,

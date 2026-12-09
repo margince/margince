@@ -31,8 +31,10 @@ package gates
 // teach contacts to stop naming things.
 
 import (
+	"errors"
 	"go/ast"
 	"go/parser"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -219,17 +221,21 @@ func goCommentCensus(t *testing.T) (declared, testFuncs map[string]bool, comment
 		if f.path == "backend/gates/commentnamedtests_test.go" {
 			continue
 		}
-		src, err := gatekit.ReadFile(filepath.Join(repoRoot, f.path))
-		if err != nil {
+		// A backend file is spelled as the other gates spell it, so its tree is shared.
+		path := filepath.Join(repoRoot, f.path)
+		if rel, inModule := strings.CutPrefix(f.path, "backend/"); inModule {
+			path = rel
+		}
+		parsed, err := gatekit.ParseFile(path, parser.ParseComments)
+		var unread *fs.PathError
+		switch {
+		case errors.As(err, &unread) && os.IsNotExist(err):
 			// Tracked but absent mid-rebase or after `git rm`; not this gate's
 			// business.
-			if os.IsNotExist(err) {
-				continue
-			}
+			continue
+		case errors.As(err, &unread):
 			t.Fatalf("reading %s: %v", f.path, err)
-		}
-		parsed, _ := parser.ParseFile(gatekit.SourceFileSet(), f.path, src, parser.ParseComments|parser.SkipObjectResolution)
-		if parsed == nil {
+		case parsed == nil:
 			continue
 		}
 		// Every identifier, in any position. A declaration and a use are the

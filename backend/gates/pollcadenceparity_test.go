@@ -132,11 +132,11 @@ func postponingUnits() (map[string]string, error) {
 		if strings.HasSuffix(source, "_test.go") {
 			continue
 		}
-		raw, err := gatekit.ReadFile(source)
+		raw, err := gatekit.ReadText(source)
 		if err != nil {
 			return nil, err
 		}
-		if !strings.Contains(string(raw), "extension.Reschedule(") {
+		if !strings.Contains(raw, "extension.Reschedule(") {
 			continue
 		}
 		unit := filepath.Base(filepath.Dir(source))
@@ -157,11 +157,11 @@ func postponingUnits() (map[string]string, error) {
 // and in the direction that reads as agreement.
 func durationIn(t *testing.T, path string, expr *regexp.Regexp, what string) (time.Duration, bool) {
 	t.Helper()
-	raw, err := gatekit.ReadFile(path)
+	raw, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	found := expr.FindAllStringSubmatch(string(raw), -1)
+	found := expr.FindAllStringSubmatch(raw, -1)
 	if len(found) == 0 {
 		return 0, false
 	}

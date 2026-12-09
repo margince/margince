@@ -2,9 +2,12 @@
   "verb": "correct_deal_close_day",
   "checks": [
     "company.read",
+    "contact.read",
+    "deal.read",
     "deal.update",
     "installation_settings.read",
-    "project.read"
+    "project.read",
+    "relationship.read"
   ],
   "takes": [
     "deal",

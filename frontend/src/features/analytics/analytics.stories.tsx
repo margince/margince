@@ -13,7 +13,10 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { AnalyticsScreen } from "./analytics";
+import type { Stage } from "./analytics.cells";
 import { ForecastTile } from "./analytics.pipeline";
+import { ReportBoard } from "./analytics.reportboard";
+import { SECTION_REPORTS } from "./analytics.reports";
 import { forecastEvaluation } from "./reporting.scenarios";
 import {
   reportingStoryEvaluation,
@@ -467,6 +470,42 @@ const deliveryRoutes: RouteMap = {
       },
     ]),
   "POST /reports/projects-gone-quiet": () => run("projects-gone-quiet", []),
+};
+
+const PIPELINE_STAGES: readonly Stage[] = [
+  {
+    id: "pl-s1",
+    pipeline_id: "pl",
+    name: "Qualify",
+    position: 1,
+    semantic: "open",
+    win_probability: 20,
+  },
+  {
+    id: "pl-s2",
+    pipeline_id: "pl",
+    name: "Proposal sent",
+    position: 2,
+    semantic: "open",
+    win_probability: 60,
+  },
+];
+
+// The Pipeline tab's report cards on their own: the tables stacked beside
+// the probability bands, and the widest table under both.
+export const PipelineBoard: Story = {
+  render: () => {
+    installFetchStub(routes);
+    return (
+      <StoryProviders>
+        <ReportBoard
+          reports={SECTION_REPORTS.pipeline}
+          stages={PIPELINE_STAGES}
+          locale="en"
+        />
+      </StoryProviders>
+    );
+  },
 };
 
 export const Delivery: Story = {

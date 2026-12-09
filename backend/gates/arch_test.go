@@ -315,11 +315,11 @@ func TestNoModelClientOutsideTheGate(t *testing.T) {
 		if strings.HasPrefix(rel, "internal/modules/ai/") {
 			return nil // the gate's own module: constructing clients here is its job
 		}
-		src, err := gatekit.ReadFile(path) // #nosec G304 G122 -- path is a *.go file from walking the trusted source tree
+		src, err := gatekit.ReadText(path) // #nosec G304 G122 -- path is a *.go file from walking the trusted source tree
 		if err != nil {
 			return err
 		}
-		text := string(src)
+		text := src
 
 		if !modelPathAssemblySeam[rel] {
 			for _, use := range constructorUses(t, path, constructors) {

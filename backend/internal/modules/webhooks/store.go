@@ -171,6 +171,9 @@ func (s *Store) CreateSubscription(ctx context.Context, in CreateSubscriptionInp
 	if err := auth.Require(ctx, rbacObject, principal.ActionCreate); err != nil {
 		return Subscription{}, "", err
 	}
+	if err := auth.RequireRecentSignIn(ctx); err != nil {
+		return Subscription{}, "", err
+	}
 	if s.cipher == nil {
 		return Subscription{}, "", ErrNotConfigured
 	}
@@ -250,7 +253,7 @@ func (s *Store) ListSubscriptions(ctx context.Context, archived storekit.Archive
 			if err != nil {
 				return err
 			}
-			out = append(out, sub)
+			out = append(out, forReader(ctx, sub))
 		}
 		return rows.Err()
 	})
@@ -275,7 +278,7 @@ func (s *Store) GetSubscription(ctx context.Context, id ids.UUID) (Subscription,
 		// as absent — existence-hiding, and delivery stops at archive.
 		return Subscription{}, apperrors.ErrNotFound
 	}
-	return out, err
+	return forReader(ctx, out), err
 }
 
 // UpdateSubscriptionInput carries the mutable fields. State toggles the
@@ -317,6 +320,13 @@ func (s *Store) UpdateSubscription(ctx context.Context, id ids.UUID, in UpdateSu
 	}
 	if in.CustomHeaders != nil && s.cipher == nil {
 		return Subscription{}, ErrNotConfigured
+	}
+	// A header value sent is a credential for the receiver; a name alone keeps
+	// the stored one.
+	if in.CustomHeaders != nil && slices.ContainsFunc(*in.CustomHeaders, func(h CustomHeaderInput) bool { return h.Value != nil }) {
+		if err := auth.RequireRecentSignIn(ctx); err != nil {
+			return Subscription{}, err
+		}
 	}
 	var out Subscription
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
@@ -387,6 +397,9 @@ func (s *Store) UpdateSubscription(ctx context.Context, id ids.UUID, in UpdateSu
 // receiver must adopt the new one.
 func (s *Store) RotateSecret(ctx context.Context, id ids.UUID) (Subscription, string, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionUpdate); err != nil {
+		return Subscription{}, "", err
+	}
+	if err := auth.RequireRecentSignIn(ctx); err != nil {
 		return Subscription{}, "", err
 	}
 	if s.cipher == nil {

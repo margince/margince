@@ -228,11 +228,13 @@ it("retains the visitor's details and retry identity when a slot is refused", as
 it("keeps a pending provider operation distinct from a confirmed invitation", async () => {
   serve();
   mount("manage-private-link");
-  // The status is a badge over the meeting's own name, not the page's title.
+  // The status sits over the meeting's own name, not the page's title.
   expect(
     await screen.findByRole("heading", { level: 1, name: "Project discovery" }),
   ).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toBe(en["scheduling.pending"]);
+  expect(screen.getByRole("status").textContent).toBe(
+    en["scheduling.pending"] + en["book.progress.pending"],
+  );
   expect(screen.queryByText(en["scheduling.confirmed"])).toBeNull();
   expect(
     screen

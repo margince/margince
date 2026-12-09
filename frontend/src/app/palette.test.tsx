@@ -14,15 +14,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMPANY_CONTEXT_ON } from "../features/settings/settingspages.fixtures";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
+import type { Command } from "../lib/palettecommand";
 import { type GrantSpec, meFixture, READS_RECORDS } from "../testing/mefixture";
 import { steppedClock } from "../testing/steppedclock";
 import { CREATE_ID, CREATE_SCREENS } from "./nav";
-import {
-  type Command,
-  CommandPalette,
-  isCreateCommand,
-  useBuiltinCommands,
-} from "./palette";
+import { CommandPalette, isCreateCommand, useBuiltinCommands } from "./palette";
 
 // The palette searches visible records and offers their destinations.
 

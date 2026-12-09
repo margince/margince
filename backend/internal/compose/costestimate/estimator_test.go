@@ -71,8 +71,13 @@ func (f fakeLabels) LabeledCaptureCountSince(context.Context, time.Time) (int64,
 
 type fakeYields capture.BackfillYields
 
-func (f fakeYields) BackfillYields(context.Context, capture.Mailbox, ids.UserID) (capture.BackfillYields, error) {
-	return capture.BackfillYields(f), nil
+// BackfillYields stores what the run captured unless the fixture names Stored.
+func (f fakeYields) BackfillYields(context.Context, capture.Mailbox, ids.UserID, int) (capture.BackfillYields, error) {
+	y := capture.BackfillYields(f)
+	if y.Stored == 0 {
+		y.Stored = y.Captured
+	}
+	return y, nil
 }
 
 // defaultLadders binds each backfill task to its real tier ladder so the fakes
@@ -101,8 +106,8 @@ func estimatorFor(totals *fakeTotals, rates fakeRates, ladder fakeLadder, labels
 // describe: the estimator drops those already-stored messages from the count.
 func mustEstimate(t *testing.T, e *Estimator, fresh int64) BackfillCost {
 	t.Helper()
-	stored := e.yields.(fakeYields).Captured
-	got, err := e.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), fresh+stored)
+	y, _ := e.yields.BackfillYields(context.Background(), capture.Mailbox{}, ids.UserID{}, 6)
+	got, err := e.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), fresh+y.Stored, 6)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
@@ -657,5 +662,28 @@ func TestExpectedUnitsFloorWhenTheRunCapturedNothing(t *testing.T) {
 		if observed || units != unitsFloor(task, 100) {
 			t.Errorf("%s: units=%d observed=%v, want the floor %d", task, units, observed, unitsFloor(task, 100))
 		}
+	}
+}
+
+// A narrow preview after a wide run is priced for its own window.
+// Only what the narrow window stores is deducted, not the wide run's total.
+func TestEstimateDeductsStoredInThePreviewedWindowNotTheRunsCaptured(t *testing.T) {
+	t.Parallel()
+	totals := &fakeTotals{}
+	wide := estimatorFor(totals, fakeRates{}, fakeLadder{}, fakeLabels(0), fakeYields{Scanned: 1000, Captured: 1000, Stored: 10})
+	narrow, err := wide.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), 50, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	allStored := estimatorFor(totals, fakeRates{}, fakeLadder{}, fakeLabels(0), fakeYields{Scanned: 1000, Captured: 1000, Stored: 50})
+	none, err := allStored.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), 50, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if none.InputTokens != 0 {
+		t.Fatalf("every message stored should price no tokens, got %+v", none)
+	}
+	if narrow.InputTokens == 0 {
+		t.Fatalf("40 unstored messages should price tokens, got %+v", narrow)
 	}
 }

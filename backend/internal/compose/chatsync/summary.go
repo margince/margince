@@ -72,7 +72,7 @@ func (p summariser) summarise(ctx context.Context, link chatlinks.Link, record c
 	if err != nil {
 		return chatsummary.Reply{}, err
 	}
-	in := chatsummary.Input{Record: record.kind + " " + record.name, Channel: link.ChannelName, Chosen: chosen, Brief: link.MessageDetail == chatlinks.MessageDetailBrief}
+	in := chatsummary.Input{Record: record.kind + " " + record.name, Channel: link.ChannelName, Chosen: chosen, Brief: true}
 	if record.stage != "" {
 		in.Facts = append(in.Facts, "Stage: "+record.stage)
 	}

@@ -238,7 +238,7 @@ To connect the Telegram bot, create a bot with BotFather, then press **Set up** 
 1. In Telegram, write to @BotFather, send `/newbot`, and copy the token it gives you.
 2. In Margince, open **Settings → Integrations → Messaging accounts** and press **Set up** on the **Telegram bot** row. The steps of **Add customer channel** open at the bot.
 3. Press **Paste bot token**, paste the token into **Bot token** and press **Connect**.
-You then see "Connected as @yourbot." and a **Done** button. The bot starts reading messages within a minute. The next steps check the bot with Telegram and wait for a test message.
+You then see "Connected as @yourbot." and a **Done** button. The bot most often starts reading messages within a few seconds, while the worker runs. The next steps check the bot with Telegram and wait for a test message.
 
 If your role may connect the bot but not change it, **Set up** opens **Connect Telegram bot** at once. It has a **Bot token** field and no **Paste bot token** button. Paste the token and press **Connect**. You see "Connected as @yourbot." and **Done**, and no checks or test message follow.
 
@@ -307,14 +307,14 @@ Find what the account's row under **Telegram Business accounts** shows in the ta
 | You see | It means | Do this |
 |---|---|---|
 | No account row, only a **Telegram Business** row with **Set up** | The owner has not linked the bot yet, or no message has arrived since | Ask the owner to link the bot. A missed link shows as **Waiting for approval** after a later message from it, and messages before approval are not kept |
-| **Waiting for approval** | Not approved yet, or Telegram sent the link again because the owner changed the chats the bot may see or linked the bot again. The account keeps its row, but its messages are not kept until you approve it again | Approve the account again |
+| **Waiting for approval** | Not approved yet, or waiting again after an approval. Telegram then reported a change to the link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve the account. If Telegram changed a link you approved, the row gives the date it started waiting again. It also gives how many new messages were not kept since, when Margince counted one or more. A link to a new bot shows as a new row without a date | Approve the account |
 | **Waiting for first message** | The account is approved, but no message has arrived yet | Send a test message from another Telegram account, as the row says |
 | **Paused** | Someone chose **Pause capture**, so new messages stay in Telegram | Choose **Resume capture** on the row |
 | **Bot stopped** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: its row says why it stopped. When it says **Not polling**, ask whoever runs Margince to check the background worker. For any other cause, choose **Replace token** on the bot's row or in its **…** menu |
 | **Delayed** | Messages arrive but nothing has been filed for 10 minutes. The background worker may not be running | Check **System health**. Received messages wait until the worker runs |
 | "already reads this account" when you approve | The account was approved before with another team | Approve with that team, then use **Change who reads** |
 | **Withheld** or "Content for participants only" on a message | You are not in the team that reads the account | Join that team, or change who reads |
-| No reply box on a business chat | Margince only reads these chats | Reply in the Telegram app |
+| **Reply** is off on a business chat | It says why: you are not in the reader team, the owner did not let the bot reply, or the customer last wrote more than 24 hours ago | Reply in the Telegram app, or see [Can I reply from Margince?](connecting-whatsapp-and-zalo.md#can-i-reply-from-margince) |
 
 Also called: Telegram Business not working, messages missing, account not showing.
 

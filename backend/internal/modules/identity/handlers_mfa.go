@@ -102,6 +102,9 @@ func (h Handlers) DisableMyMfa(w http.ResponseWriter, r *http.Request) {
 			httperr.Unauthorized(w, r, "the code is not valid")
 			return
 		}
+		if h.writePasswordProofRefusal(w, r, err) {
+			return
+		}
 		httperr.Write(w, r, err)
 		return
 	}

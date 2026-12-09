@@ -85,6 +85,12 @@ receiving, and the admin runs it again after fixing the cause. The result is not
 `override_callback_uri`, checked by Meta with the number's verify token. A shared Meta app's own callback address may
 be another installation's, so the account's events must name this one.
 
+Two installations can both pass the signup refusal below in the same seconds. The later subscription then replaces
+the earlier one's `override_callback_uri`, and no lock can stop it, because each installation has its own database and
+Meta has no conditional write. So **Check setup** also reads the account's `override_callback_uri` each time it runs.
+When it names another address, the check answers `409` with `code: whatsapp_account_taken_over`, and the admin decides
+which installation keeps the account. The check runs when an admin starts it; nothing runs it on a schedule.
+
 ## Connect with Meta (Embedded Signup)
 
 One Meta app can serve every business, and several installations. The business logs in to that app and picks its
@@ -120,7 +126,9 @@ The flow:
    does not manage and a number not in the account. Meta keeps one `override_callback_uri` per account, so it also
    reads the account's current one from `GET /{waba-id}/subscribed_apps`. When another address is set, for example by
    another installation that shares the Meta app, it refuses with `409` and `code: whatsapp_account_received_elsewhere`
-   before it writes anything. It writes the connection like a hand connect, with the token and the app secret sealed.
+   before it writes anything. An account the app is subscribed to with no override sends its events to the app's own
+   callback, which it reads from `GET /{app-id}/subscriptions` with the app's token (app id and app secret). When that
+   callback is not this installation's, it refuses the same way. It writes the connection like a hand connect, with the token and the app secret sealed.
    For a number to register, it makes a random six-digit registration PIN, used for the registration call only and
    kept nowhere. Then it subscribes the app with `override_callback_uri` set to `<api_base_url>/v1/channel-events/whatsapp` and the
    number's verify token; Meta checks that address before it answers. It confirms the subscription, and registers the
@@ -180,7 +188,12 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
    and makes the subscription when it is missing.
 5. Send a new message from a separate customer phone and look in **History** on the sender's contact. You can first
    try incoming capture using Meta's test number. For a Coexistence number, also reply from the WhatsApp Business
-   phone app and check that both messages appear once on that contact.
+   phone app and check that both messages appear once on that contact. In **Add customer channel**, the test
+   message step asks for that reply once the test message is filed. It ticks when the number's `lastEchoAt`, the
+   send time of the newest echo Margince filed through it, is later than the test message's `lastReceivedAt`. Any
+   echo on the number counts, not only one in the test conversation. While a newer receipt waits unfiled, the line
+   says a message arrived, with the filing error if the account has one. If nothing newer arrives 3 minutes after
+   the reply line appears, it names `smb_message_echoes` and keeps waiting.
 
 **Close** dismisses the guide. **Setup guide** in the account menu opens it again.
 

@@ -3,16 +3,18 @@
   "checks": [
     "activity.delete|update,company.delete|update,company.read,product.delete,project.delete",
     "activity.delete|update,company.delete|update,company.read,product.delete,relationship.read",
+    "activity.delete|update,company.delete|update,contact.delete|update,contact.read,offer.delete,product.delete,project.delete",
     "activity.delete|update,company.delete|update,contact.delete|update,deal.delete|update,offer.delete,product.delete,project.delete",
+    "activity.delete|update,company.delete|update,contact.delete|update,deal.read,offer.delete,product.delete,project.delete",
     "activity.delete|update,company.delete|update,contact.delete|update,offer.delete,product.delete,project.delete,project.read",
-    "activity.delete|update,company.delete|update,deal.delete|update,offer.delete,product.delete,relationship.read",
-    "activity.delete|update,company.delete|update,offer.delete,product.delete,project.read,relationship.read",
+    "activity.delete|update,company.delete|update,offer.delete,product.delete,relationship.read",
     "activity.read,company.delete|update,company.read,product.delete,project.delete",
     "activity.read,company.delete|update,company.read,product.delete,relationship.read",
+    "activity.read,company.delete|update,contact.delete|update,contact.read,offer.delete,product.delete,project.delete",
     "activity.read,company.delete|update,contact.delete|update,deal.delete|update,offer.delete,product.delete,project.delete",
+    "activity.read,company.delete|update,contact.delete|update,deal.read,offer.delete,product.delete,project.delete",
     "activity.read,company.delete|update,contact.delete|update,offer.delete,product.delete,project.delete,project.read",
-    "activity.read,company.delete|update,deal.delete|update,offer.delete,product.delete,relationship.read",
-    "activity.read,company.delete|update,offer.delete,product.delete,project.read,relationship.read"
+    "activity.read,company.delete|update,offer.delete,product.delete,relationship.read"
   ],
   "takes": [
     "company"

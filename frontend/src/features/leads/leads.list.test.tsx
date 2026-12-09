@@ -772,7 +772,8 @@ describe("LeadsScreen — the one ownership dial (DM-VOCAB-OWN-1)", () => {
       .find((button) => button.hasAttribute("aria-expanded"));
     if (!valueButton) throw new Error("owner value control is missing");
     await user.click(valueButton);
-    await user.click(within(owner).getByRole("radio", { name: "Unassigned" }));
+    // The value menu is drawn on the body, beside its segment, not in the row.
+    await user.click(screen.getByRole("radio", { name: "Unassigned" }));
 
     await waitFor(() =>
       expect(

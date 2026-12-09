@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { components } from "../api/schema";
 import type { MessageKey } from "../i18n/en";
 import { problemCode, problemDetails, problemFieldErrors } from "./problembody";
 
@@ -23,6 +24,7 @@ const CHAT_CREDENTIAL_REFUSALS: Readonly<
   whatsapp_setup_refused: "metaRefused",
   whatsapp_two_step_pin_set: "twoStepPinSet",
   whatsapp_account_received_elsewhere: "accountReceivedElsewhere",
+  whatsapp_account_taken_over: "accountTakenOver",
   zalo_oa_mismatch: "zaloOAMismatch",
   zalo_grant_refused: "zaloGrantRefused",
   zalo_token_spent: "zaloTokenSpent",
@@ -34,6 +36,29 @@ function chatCredentialRefusalCopy(): [string, MessageKey][] {
   return Object.entries(CHAT_CREDENTIAL_REFUSALS).map(([code, name]) => [
     code,
     `connectors.business.refused.${name}`,
+  ]);
+}
+
+type BusinessReplyRefusal = NonNullable<
+  components["schemas"]["ActivityBusinessReply"]["refusal"]
+>;
+
+// A refused business reply names its reason in the code business_reply_<reason>,
+// worded as the composer words a disabled Reply.
+const BUSINESS_REPLY_REFUSAL_COPY: Readonly<
+  Record<BusinessReplyRefusal, MessageKey>
+> = {
+  not_reader: "compose.businessReply.not_reader",
+  needs_human: "compose.businessReply.needs_human",
+  no_reply_right: "compose.businessReply.no_reply_right",
+  window_closed: "compose.businessReply.window_closed",
+  account_offline: "compose.businessReply.account_offline",
+};
+
+function businessReplyRefusalCopy(): [string, MessageKey][] {
+  return Object.entries(BUSINESS_REPLY_REFUSAL_COPY).map(([reason, key]) => [
+    `business_reply_${reason}`,
+    key,
   ]);
 }
 
@@ -91,6 +116,7 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["slot_taken", "common.duplicate.slotTaken"],
   ["import_source_busy", "import.sourceBusy"],
   ...chatCredentialRefusalCopy(),
+  ...businessReplyRefusalCopy(),
   // The team chat link refusals: each detail is an English API sentence.
   ["channel_bot_not_connected", "channelLink.refused.botNotConnected"],
   ["channel_not_found", "channelLink.refused.channelNotFound"],

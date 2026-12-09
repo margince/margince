@@ -92,6 +92,13 @@ var toolRoleFixtures = map[string]func(p *recordPool) map[string]any{
 	"edit_weekly_plan_commitment": func(*recordPool) map[string]any {
 		return map[string]any{"request_body": map[string]any{"label": "Role sweep edited"}}
 	},
+	"file_document_on_contract": func(p *recordPool) map[string]any {
+		file := p.take("contract_paper")
+		return map[string]any{"id": file, "request_body": map[string]any{"contract_id": p.fact(file, "contract")}}
+	},
+	"detach_document_from_contract": func(p *recordPool) map[string]any {
+		return map[string]any{"id": p.take("filed_contract_paper")}
+	},
 	"apply_tag":  func(p *recordPool) map[string]any { return map[string]any{"tag_id": p.take("tag")} },
 	"remove_tag": func(p *recordPool) map[string]any { return map[string]any{"tag_id": p.take("tag")} },
 	"get_mail_draft": func(p *recordPool) map[string]any {

@@ -350,3 +350,26 @@ it.each(threadCases)(
     );
   },
 );
+
+it.each(threadCases.filter((item) => item.businessReply))(
+  "offers $provider/$thread only while the server offers a reply into it",
+  (item) => {
+    const offered = {
+      ...aMessage(item.provider, "anchor", AS_OF),
+      thread_key: item.thread,
+      business_reply: { anchor_id: "anchor" },
+    };
+    const refused = {
+      ...offered,
+      business_reply: {
+        anchor_id: "anchor",
+        refusal: "window_closed" as const,
+      },
+    };
+    const reach = [{ provider: item.provider, reachable: true, since: AS_OF }];
+    const open = contact({ reachable: reach, activities: [offered] });
+    const closed = contact({ reachable: reach, activities: [refused] });
+    expect(transportsFor(open, nameProvider, say)).toHaveLength(1);
+    expect(transportsFor(closed, nameProvider, say)).toHaveLength(0);
+  },
+);

@@ -43,12 +43,12 @@ func TestEveryDescribingPageNamesTheCodeItDescribes(t *testing.T) {
 				continue
 			}
 			pages++
-			raw, err := gatekit.ReadFile(path)
+			raw, err := gatekit.ReadText(path)
 			if err != nil {
 				t.Fatalf("read %s: %v", path, err)
 			}
 			rel := filepath.ToSlash(strings.TrimPrefix(path, docsTreeRoot+string(filepath.Separator)))
-			for _, problem := range describesProblems(string(raw), pathExistsInTree) {
+			for _, problem := range describesProblems(raw, pathExistsInTree) {
 				t.Errorf("%s: %s", rel, problem)
 			}
 		}

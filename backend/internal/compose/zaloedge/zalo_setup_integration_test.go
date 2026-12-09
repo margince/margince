@@ -192,16 +192,20 @@ func (e *env) post(body []byte, signature string) *httptest.ResponseRecorder {
 }
 
 // hookVault is the memory vault with one hook run before the next Put and one
-// before the next Delete.
+// before the next Delete. deleteErr, while set, is what every Delete answers.
 type hookVault struct {
 	keyvault.Vault
 	beforePut, beforeDelete func()
+	deleteErr               error
 }
 
 func (h *hookVault) Delete(ctx context.Context, ws ids.WorkspaceID, ref keyvault.Ref) error {
 	if hook := h.beforeDelete; hook != nil {
 		h.beforeDelete = nil
 		hook()
+	}
+	if h.deleteErr != nil {
+		return h.deleteErr
 	}
 	return h.Vault.Delete(ctx, ws, ref)
 }

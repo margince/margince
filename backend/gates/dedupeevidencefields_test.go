@@ -79,16 +79,16 @@ func TestEveryDedupeEvidenceSignalIsNameableOnTheWire(t *testing.T) {
 // verdicts and reporting confident nonsense.
 func publishedEvidenceEnum(t *testing.T, property string) []string {
 	t.Helper()
-	source, err := gatekit.ReadFile("api/crm.yaml")
+	source, err := gatekit.ReadText("api/crm.yaml")
 	if err != nil {
 		t.Fatalf("reading the contract: %v", err)
 	}
 	const anchor = "    AttentionPairEvidence:"
-	start := strings.Index(string(source), anchor)
+	start := strings.Index(source, anchor)
 	if start < 0 {
 		t.Fatalf("AttentionPairEvidence is not in the contract; this gate is guarding nothing")
 	}
-	block := string(source)[start:]
+	block := source[start:]
 	// The property's own line, then the first enum under it.
 	propAt := strings.Index(block, "\n        "+property+":\n")
 	if propAt < 0 {
