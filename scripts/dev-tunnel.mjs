@@ -158,18 +158,29 @@ function waitForAddress(tunnel, seconds) {
   });
 }
 
-function restartStack(root, slug) {
+// dev.sh lets a value the shell exports win over .env.local, so the restart
+// must not inherit one, or the stack never reads the tunnel's address.
+export function restartEnv(env) {
+  const { [baseUrlSetting]: _exported, ...rest } = env;
+  return rest;
+}
+
+function restartStack(root, slug, signal) {
   return new Promise((done, fail) => {
     spawn(join(root, "scripts", "dev.sh"), ["up", slug], {
       cwd: root,
+      env: restartEnv(process.env),
+      signal,
       stdio: "inherit",
-    }).once("exit", (code) =>
-      code === 0
-        ? done()
-        : fail(
-            new Error(`make dev failed with code ${code}; its log says why`),
-          ),
-    );
+    })
+      .once("error", fail)
+      .once("exit", (code) =>
+        code === 0
+          ? done()
+          : fail(
+              new Error(`make dev failed with code ${code}; its log says why`),
+            ),
+      );
   });
 }
 
@@ -194,6 +205,7 @@ export async function openTunnel({
   let written = null;
   let created = false;
   let assignments = [];
+  let before = null;
 
   const proxy = await startProxy(stateFile);
   const tunnel = spawn(
@@ -236,12 +248,19 @@ export async function openTunnel({
     const seed = current ?? readEnv(join(root, ".env.example")) ?? "";
     created = current === null;
     assignments = envAssignments(seed, baseUrlSetting);
+    before = envValue(seed, baseUrlSetting);
     written = withEnvLine(seed, baseUrlSetting, address);
     writeFileSync(envFile, written);
     await Promise.race([restart(), aborted]);
-    return { address, before: envValue(seed, baseUrlSetting), stopped, close };
+    return { address, before, stopped, close };
   } catch (error) {
     await close();
+    // The stack may already have started on the address this close took away.
+    if (written !== null && signal?.aborted) {
+      throw new Error(
+        `stopped while the stack restarted. Run make dev to put it back on ${before ?? "localhost"}.`,
+      );
+    }
     throw error;
   }
 }
@@ -285,7 +304,7 @@ async function main(stateFile, slug, cloudflared) {
       root,
       stateFile,
       cloudflared,
-      restart: () => restartStack(root, slug),
+      restart: () => restartStack(root, slug, starting.signal),
       signal: starting.signal,
     });
   } catch (error) {

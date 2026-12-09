@@ -16,6 +16,7 @@ import {
   answerHeaders,
   apiPort,
   envValue,
+  restartEnv,
   openTunnel,
   passes,
   startProxy,
@@ -462,11 +463,18 @@ test("a stop while the stack restarts closes the tunnel and puts .env.local back
       },
       signal: starting.signal,
     }),
-    /stopped before the tunnel was ready/,
+    /stopped while the stack restarted\. Run make dev to put it back on localhost\./,
   );
   assert.equal(
     readFileSync(join(root, ".env.local"), "utf8"),
     "GEMINI_API_KEY=k\n",
+  );
+});
+
+test("the restart does not inherit a base URL the shell exports, so .env.local's wins", () => {
+  assert.deepEqual(
+    restartEnv({ PATH: "/bin", MARGINCE_API_BASE_URL: "https://old.example" }),
+    { PATH: "/bin" },
   );
 });
 

@@ -28,10 +28,12 @@ make dev-tunnel
 It opens the tunnel to the proxy, never to the API port, and waits for the address Cloudflare prints, such as
 `https://random-words.trycloudflare.com`. It then writes that address to `.env.local` as `MARGINCE_API_BASE_URL`,
 restarts the stack, and prints the webhook URLs and the address of Zalo's domain file. The setup guides now show
-webhook URLs on that host.
+webhook URLs on that host. The restart leaves out a `MARGINCE_API_BASE_URL` your shell exports, because `make dev`
+would let that one win over `.env.local`.
 
 It stays in the foreground. Ctrl-C closes the tunnel and puts `MARGINCE_API_BASE_URL` in `.env.local` back as it
-was. Run `make dev` once more to put the stack back on that address.
+was. Run `make dev` once more to put the stack back on that address. A Ctrl-C while the stack restarts also stops
+the restart, and the message says to run `make dev`.
 
 A `429` at start means Cloudflare is throttling new quick tunnels: wait a minute and run it again. The address
 changes on every start, and a quick tunnel cannot be pointed elsewhere later. So the steps in Meta and Zalo are redone
