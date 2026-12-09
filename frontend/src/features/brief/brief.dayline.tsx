@@ -23,7 +23,7 @@ const DAY_MS = 86_400_000;
 const FIRST_HOUR = 8;
 const LAST_HOUR = 18;
 // The stretch of the day a meeting's name may take on the line at its
-// narrowest; a name never shares a row with one closer than this.
+// narrowest. Names closer than this never share a row.
 const NAME_MINUTES = 300;
 // Past this share of the line a pill opens leftward, so it stays inside the card.
 const END_SHARE = 0.7;

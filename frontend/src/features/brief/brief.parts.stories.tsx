@@ -13,17 +13,9 @@ import {
 import { BriefGlance } from "./brief.glance";
 import { PlanSection } from "./brief.plan";
 
-// Brief, one part at a time.
-//
-// `brief.stories.tsx` documents the whole morning; this file documents the
-// pieces of it that have no file of their own, because each has states the
-// assembled page can only show one of at a time — a briefing whose day has not
-// answered, a week nobody has planned. Same fixtures as the page (`brief.fixtures.ts`), so a part cannot
-// drift from the page it is part of.
-//
-// The feed, the decisions deck and the schedule are NOT here: each now
-// ships its own co-located story file, and a second frame for the same
-// component in this one is a second answer to how that component draws.
+// Brief, one part at a time: the pieces with no story file of their own.
+// Each has states the whole page shows only one of at a time, such as a day
+// not yet answered or a week nobody planned.
 //
 // Read every frame in BOTH themes with the toolbar's Theme control. Nothing here
 // is theme-aware in its own right, which is exactly why it needs looking at:
