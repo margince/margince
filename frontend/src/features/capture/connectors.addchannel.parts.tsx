@@ -193,7 +193,7 @@ export function ArrivalSteps({
 /** The line after a filed test message: a reply typed in the provider's own
  *  app, which the provider sends back to be filed in the same conversation.
  *  `ask` says where to reply, `missing` why no reply may have come, and
- *  `failure` why a reply that came was not filed. */
+ *  `failure` why the account's newest delivery was not filed. */
 export function ReplyEchoStep({
   echo,
   ask,
@@ -208,14 +208,18 @@ export function ReplyEchoStep({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  if (echo.state === "failed") {
-    return (
+  if (echo.state === "arrived") {
+    const title = t("addChannel.echo.arrived", {
+      time: formatDateTime(echo.at, locale, zone),
+    });
+    return echo.failed ? (
+      <ChecklistStep state="current" title={title} caption={failure} />
+    ) : (
       <ChecklistStep
-        state="current"
-        title={t("addChannel.echo.failed", {
-          time: formatDateTime(echo.at, locale, zone),
-        })}
-        caption={failure}
+        state="waiting"
+        waitingLabel={t("addChannel.listening")}
+        title={title}
+        caption={t("addChannel.filingHelp")}
       />
     );
   }

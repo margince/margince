@@ -21,7 +21,6 @@ import {
 import {
   accountArrival,
   type ConnectedVia,
-  type EchoSince,
   replyEcho,
 } from "./connectors.addchannel.model";
 import {
@@ -329,10 +328,6 @@ export function AccountFirstMessage({
     account !== undefined,
     () => account?.lastReceivedAt ?? null,
   );
-  const echoBaseline = useBaseline(
-    account !== undefined,
-    () => account?.lastEchoAt ?? null,
-  );
   const current = accountArrival(account, baseline);
   // The reply asked for next is a delivery too, so the test message's line
   // keeps the arrival that filed it.
@@ -352,12 +347,11 @@ export function AccountFirstMessage({
         arrival={arrival}
         before={before}
         after={
-          filed?.state === "filed" &&
-          echoBaseline !== undefined && (
+          filed?.state === "filed" && (
             <AppReply
               provider={provider}
               account={account}
-              since={{ echo: echoBaseline, received: filed.at }}
+              since={filed.at}
               failure={failure}
             />
           )
@@ -392,8 +386,9 @@ const ECHO_COPY: Readonly<
 
 const ECHO_TICK_MS = 10_000;
 
-/** Waits for the account's echo time to move past `since`. The wait is
- *  counted from when this line first showed, on the browser's own clock. */
+/** Waits for an echo sent after `since`, the receipt of the filed test
+ *  message. The wait is counted from when this line first showed, on the
+ *  browser's own clock. */
 function AppReply({
   provider,
   account,
@@ -402,7 +397,7 @@ function AppReply({
 }: Readonly<{
   provider: BusinessProvider;
   account: BusinessAccount | undefined;
-  since: EchoSince;
+  since: string;
   failure?: string;
 }>) {
   const t = useT();

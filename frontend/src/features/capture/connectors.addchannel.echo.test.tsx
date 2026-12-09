@@ -28,6 +28,11 @@ const RECEIVED = "2026-03-04T09:30:00Z";
 const FILED = "2026-03-04T09:30:05Z";
 const REPLY_RECEIVED = "2026-03-04T09:31:00Z";
 const REPLY_SENT = "2026-03-04T09:30:50Z";
+// Filed after the step opened, but sent before the test message arrived.
+const ECHO_BEFORE_TEST = "2026-03-04T09:29:00Z";
+const ARRIVED = new RegExp(
+  `^${en["addChannel.echo.arrived"].replace("{time}", ".*")}$`,
+);
 
 const number = {
   id: "wa-1",
@@ -149,7 +154,20 @@ describe("the reply from the provider's app", () => {
     ).toBeVisible();
   });
 
-  it("says why a reply that arrived was not filed", async () => {
+  it("never takes an echo sent before the test message for the reply", async () => {
+    const server = fakeServer({ whatsapp: [number] });
+    const { poll } = mountOnTestMessage(server, "whatsapp", "wa-1");
+    const list = await testMessageList();
+    updateAccount(server, "whatsapp", { lastEchoAt: ECHO_BEFORE_TEST });
+    await poll();
+    await fileTheTestMessage(server, "whatsapp", poll);
+    expect(within(list).getByText(en["addChannel.echo.title"])).toBeVisible();
+    expect(
+      within(list).queryByText(/^Reply sent .* and filed$/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says a message arrived and why it was not filed, without calling it the reply", async () => {
     const server = fakeServer({ whatsapp: [number] });
     const { poll } = mountOnTestMessage(server, "whatsapp", "wa-1");
     const list = await testMessageList();
@@ -159,10 +177,7 @@ describe("the reply from the provider's app", () => {
       lastErrorClass: "provider_error",
     });
     await poll();
-    const lines = await within(list).findAllByText(
-      new RegExp(`^${en["addChannel.echo.failed"].replace("{time}", ".*")}$`),
-    );
-    expect(lines).toHaveLength(1);
+    expect(await within(list).findAllByText(ARRIVED)).toHaveLength(1);
     expect(
       within(list).getByText(en["connectors.business.processingError"], {
         exact: false,
@@ -170,9 +185,32 @@ describe("the reply from the provider's app", () => {
     ).toBeVisible();
     // The test message keeps its own line, filed.
     expect(within(list).getByText(/^Received .* and filed$/)).toBeVisible();
+  });
+
+  it("says a message that arrived is still being filed once the wait runs out, not what to turn on", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const server = fakeServer({ whatsapp: [number] });
+    const { poll } = mountOnTestMessage(server, "whatsapp", "wa-1", true);
+    const list = await testMessageList();
+    await fileTheTestMessage(server, "whatsapp", poll);
+    updateAccount(server, "whatsapp", { lastReceivedAt: REPLY_RECEIVED });
+    await poll();
+    await act(() => vi.advanceTimersByTimeAsync(ECHO_WAIT_MS));
+    expect(await within(list).findByText(ARRIVED)).toBeVisible();
+    expect(within(list).getByText(en["addChannel.filingHelp"])).toBeVisible();
     expect(
-      within(list).queryByText(en["addChannel.echo.title"]),
+      within(list).queryByText(en["addChannel.whatsapp.echoMissing"], {
+        exact: false,
+      }),
     ).not.toBeInTheDocument();
+    updateAccount(server, "whatsapp", {
+      lastProcessedAt: REPLY_RECEIVED,
+      lastEchoAt: REPLY_SENT,
+    });
+    await poll();
+    expect(
+      await within(list).findByText(/^Reply sent .* and filed$/),
+    ).toBeVisible();
   });
 
   it("asks a Zalo OA for its reply in OA Admin and names Zalo's events", async () => {

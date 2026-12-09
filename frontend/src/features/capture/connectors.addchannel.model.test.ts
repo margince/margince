@@ -102,14 +102,13 @@ describe("an account's first message", () => {
 });
 
 describe("the reply from the provider's app", () => {
-  // The test message was received at `BEFORE`; the step opened with no echo.
-  const since = { echo: null, received: BEFORE };
+  // The test message was received at `BEFORE`.
+  const since = BEFORE;
   const LATER = "2026-03-04T10:00:00Z";
+  const EARLIER = "2026-03-04T08:00:00Z";
 
-  it("is awaited while no echo is newer than the one read at the start", () => {
-    expect(
-      replyEcho({ lastEchoAt: BEFORE }, { ...since, echo: BEFORE }, 0),
-    ).toEqual({
+  it("is awaited while no echo was sent after the test message", () => {
+    expect(replyEcho({ lastEchoAt: BEFORE }, since, 0)).toEqual({
       state: "listening",
     });
     expect(replyEcho({ lastEchoAt: null }, since, 0)).toEqual({
@@ -120,10 +119,8 @@ describe("the reply from the provider's app", () => {
     });
   });
 
-  it("is filed once the account reports a newer echo", () => {
-    expect(
-      replyEcho({ lastEchoAt: AFTER }, { ...since, echo: BEFORE }, 0),
-    ).toEqual({
+  it("is filed by an echo sent after the test message", () => {
+    expect(replyEcho({ lastEchoAt: AFTER }, since, 0)).toEqual({
       state: "filed",
       at: AFTER,
     });
@@ -133,43 +130,40 @@ describe("the reply from the provider's app", () => {
     });
   });
 
-  it("is never filed by an echo older than the one read at the start", () => {
-    expect(
-      replyEcho({ lastEchoAt: BEFORE }, { ...since, echo: AFTER }, 0),
-    ).toEqual({
+  it("is never filed by an echo sent before the test message", () => {
+    expect(replyEcho({ lastEchoAt: EARLIER }, since, 0)).toEqual({
       state: "listening",
     });
   });
 
-  it("failed when a newer delivery waits unfiled and the account has an error", () => {
-    const account = { lastReceivedAt: AFTER, lastErrorClass: "provider_error" };
-    expect(replyEcho(account, since, 0)).toEqual({
-      state: "failed",
+  it("says a newer delivery arrived, and whether it failed, until it is filed", () => {
+    expect(replyEcho({ lastReceivedAt: AFTER }, since, ECHO_WAIT_MS)).toEqual({
+      state: "arrived",
       at: AFTER,
+      failed: false,
     });
-    // A delivery processed after it, or one no newer than the test message,
-    // is no failed reply.
-    expect(replyEcho({ ...account, lastProcessedAt: LATER }, since, 0)).toEqual(
-      {
-        state: "listening",
-      },
-    );
-    expect(replyEcho(account, { ...since, received: AFTER }, 0)).toEqual({
-      state: "listening",
+    const failing = { lastReceivedAt: AFTER, lastErrorClass: "provider_error" };
+    expect(replyEcho(failing, since, 0)).toEqual({
+      state: "arrived",
+      at: AFTER,
+      failed: true,
     });
-    expect(replyEcho({ lastReceivedAt: AFTER }, since, 0)).toEqual({
+  });
+
+  it("goes back to waiting once a newer delivery is filed and is no echo", () => {
+    const account = {
+      lastReceivedAt: AFTER,
+      lastProcessedAt: LATER,
+      lastErrorClass: "provider_error",
+    };
+    expect(replyEcho(account, since, 0)).toEqual({ state: "listening" });
+    expect(replyEcho({ lastReceivedAt: AFTER }, AFTER, 0)).toEqual({
       state: "listening",
     });
   });
 
-  it("is late once the wait ran out with no newer echo", () => {
-    expect(
-      replyEcho(
-        { lastEchoAt: BEFORE },
-        { ...since, echo: BEFORE },
-        ECHO_WAIT_MS,
-      ),
-    ).toEqual({
+  it("is late once the wait ran out with nothing new", () => {
+    expect(replyEcho({ lastEchoAt: BEFORE }, since, ECHO_WAIT_MS)).toEqual({
       state: "late",
     });
     expect(replyEcho(undefined, since, ECHO_WAIT_MS)).toEqual({

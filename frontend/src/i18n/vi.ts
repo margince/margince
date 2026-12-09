@@ -14096,7 +14096,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.echo.filedHelp":
     "Tin trả lời nhân viên gửi từ ứng dụng sẽ vào Lịch sử của khách hàng, trong cùng cuộc trò chuyện.",
   "addChannel.echo.notFiled": "Chưa lưu trả lời nào từ ứng dụng",
-  "addChannel.echo.failed": "Đã nhận trả lời lúc {time}, chưa lưu",
+  "addChannel.echo.arrived":
+    "Có tin nhắn đến lúc {time}, chưa lưu trả lời nào từ ứng dụng",
   "addChannel.whatsapp.echoAsk":
     "Trong ứng dụng WhatsApp Business, hãy trả lời tin nhắn thử. Bỏ qua bước này nếu số không có trong ứng dụng.",
   "addChannel.whatsapp.echoMissing":
