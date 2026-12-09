@@ -276,6 +276,7 @@ function PersonalMorning({
         {firstDay && <FirstDayPanel />}
         <HorizonCard
           day={day}
+          onOrb={openQueue}
           head={glance}
           figure={figure}
           focus={

@@ -125,17 +125,24 @@ export function DayLine({
   const timed = timedMeetings(day, zone);
   const earliest = timed[0];
   if (!earliest) return null;
-  const first = Math.min(FIRST_HOUR, Math.floor(earliest.minute / 60));
+  const nowMinute = minuteOfDay(at, zone);
+  // The line always holds now, so a reader early or late still sees where
+  // they stand against the day's meetings.
+  const first = Math.min(
+    FIRST_HOUR,
+    Math.floor(earliest.minute / 60),
+    Math.floor(nowMinute / 60),
+  );
   const last = Math.max(
     LAST_HOUR,
     Math.min(24, Math.ceil(((timed.at(-1)?.minute ?? 0) + 30) / 60)),
+    Math.min(24, Math.ceil((nowMinute + 30) / 60)),
   );
   const span = (last - first) * 60;
   const share = (minute: number) =>
     Math.max(0, Math.min(span, minute - first * 60)) / span;
   const x = (minute: number) => `${share(minute) * 100}%`;
   const placed = inRows(timed, (minute) => share(minute) > END_SHARE);
-  const nowMinute = minuteOfDay(at, zone);
   const ahead = placed.filter(({ start }) => start > at);
   const next = ahead[0]?.item;
   const midnight = at - minuteOfDay(at, zone) * 60_000;
@@ -174,6 +181,7 @@ export function DayLine({
               "--now": x(nowMinute),
               "--rows": Math.max(...placed.map(({ lane }) => lane)) + 1,
               "--name": `${(NAME_MINUTES / span) * 100}%`,
+              "--hours": last - first,
             } as CSSProperties
           }
         >

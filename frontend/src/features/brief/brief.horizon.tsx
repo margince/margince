@@ -42,13 +42,23 @@ function segmentsOf(day: Worklist | undefined): Pressure[] {
   });
 }
 
-/** The orb inside a ring of the day's open work, with room left round it. */
-function DayOrb({ day }: Readonly<{ day: Worklist | undefined }>) {
+/** The orb inside a ring of the day's open work; pressed, it opens that work. */
+function DayOrb({
+  day,
+  onOpen,
+}: Readonly<{ day: Worklist | undefined; onOpen?: () => void }>) {
+  const t = useT();
   const segments = segmentsOf(day);
   const step = RING_C / Math.max(segments.length, 1);
   const length = segments.length > 1 ? step - SEGMENT_GAP : RING_C;
   return (
-    <div className="hz-orb">
+    <button
+      type="button"
+      className="hz-orb"
+      onClick={onOpen}
+      disabled={!onOpen}
+      aria-label={t("brief.horizon.orb")}
+    >
       <svg className="hz-ring" viewBox="0 0 220 220" aria-hidden="true">
         <circle className="hz-ring-halo" cx="110" cy="110" r={RING_R - 12} />
         {segments.length === 0 && (
@@ -68,7 +78,7 @@ function DayOrb({ day }: Readonly<{ day: Worklist | undefined }>) {
         ))}
       </svg>
       <MarginceCoreScene size="md" className="hz-core" />
-    </div>
+    </button>
   );
 }
 
@@ -78,12 +88,15 @@ function DayOrb({ day }: Readonly<{ day: Worklist | undefined }>) {
  */
 export function HorizonCard({
   day,
+  onOrb,
   head,
   focus,
   figure,
   foot,
 }: Readonly<{
   day: Worklist | undefined;
+  /** Opens the day's whole list from the orb. */
+  onOrb?: () => void;
   /** The greeting, its facts and the day in one sentence. */
   head: ReactNode;
   /** The work in hand. */
@@ -103,7 +116,7 @@ export function HorizonCard({
         {focus}
       </div>
       <div className="hz-side">
-        <DayOrb day={day} />
+        <DayOrb day={day} onOpen={onOrb} />
         {figure && <p className="hz-figure">{figure}</p>}
         {buckets && segmentsOf(day).length > 0 && (
           <p className="t-caption hz-split">

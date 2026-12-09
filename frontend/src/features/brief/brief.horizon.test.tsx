@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
 import { useMe } from "../../lib/session";
 import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
 import { meetingRow, readingsDay } from "../../testing/brief.fixtures";
@@ -141,6 +142,21 @@ describe("HorizonCard", () => {
     );
     expect(kinds).toHaveLength(12);
     expect(kinds.filter((kind) => kind?.endsWith("is-urgent"))).toHaveLength(6);
+  });
+
+  it("opens the day's whole list when the orb is pressed", () => {
+    const onOrb = vi.fn();
+    const { getByRole } = render(
+      <HorizonCard
+        day={readingsDay({}, [])}
+        onOrb={onOrb}
+        head={null}
+        focus={null}
+      />,
+    );
+
+    fireEvent.click(getByRole("button", { name: en["brief.horizon.orb"] }));
+    expect(onOrb).toHaveBeenCalledOnce();
   });
 });
 

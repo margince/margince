@@ -29,6 +29,9 @@ import { TaskCard, TaskTick, taskName } from "./brief.taskcard";
 import "./brief.feed.css";
 import { identity } from "./brief.focuslink";
 
+// Characters past which Home's headline takes the next size down.
+const LONG_NAME = 40;
+
 export function Triage({
   rows,
   at,
@@ -125,6 +128,9 @@ export function Triage({
   // The open card says what to do, then its chips, then the deal's figures.
   // With no line of its own from the producer, the row's ask is its line.
   const told = Boolean(briefContextTitle(lead) || lead.detail);
+  // A headline past a short sentence steps down a size, so it stays a headline.
+  const longName =
+    leadOnly && taskName(lead, viewer, t, locale).length > LONG_NAME;
   const inbox = lead.email_summary?.display_status;
   // The chips are read after the name, so they follow it in the page too. They
   // sit in the head after a message's own title, or else under the row's title.
@@ -138,7 +144,12 @@ export function Triage({
           {nextLink}
         </div>
       )}
-      <TaskMeta item={lead} link={listed} taskType={task && taskTypeOf(task)} />
+      <TaskMeta
+        item={lead}
+        link={listed}
+        taskType={task && taskTypeOf(task)}
+        calm={leadOnly}
+      />
       {inbox && (
         <p className="t-caption brief-triage-facts">
           {t(`visibility.${inbox}`)}
@@ -160,11 +171,13 @@ export function Triage({
               <OneRowWrite item={lead}>
                 <Card
                   as="article"
-                  className={
-                    told
-                      ? "brief-triage-lead"
-                      : "brief-triage-lead brief-triage-lead-asks"
-                  }
+                  className={[
+                    "brief-triage-lead",
+                    told ? "" : "brief-triage-lead-asks",
+                    longName ? "brief-triage-lead-long" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                 >
                   <LeadTick item={lead} />
                   <div className="brief-triage-body">
