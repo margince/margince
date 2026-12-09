@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import {
   existsSync,
+  mkdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -204,24 +205,41 @@ function running(pid) {
   }
 }
 
+function claimHolder(claim) {
+  try {
+    return Number(readFileSync(claim, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
 // Two tunnels on one .env.local would each put back what the other wrote, and the
 // last to close would leave a dead address. So the second is refused while the
-// first runs, and a claim whose process is gone is taken over.
+// first runs, and a claim whose process is gone is taken over. The read and the
+// write happen inside a directory only one process can make, so two tunnels
+// starting at once cannot both take the claim.
 export function claimEnvFile(envFile) {
   const claim = `${envFile}.tunnel`;
-  const take = () => writeFileSync(claim, String(process.pid), { flag: "wx" });
+  const guard = `${claim}.lock`;
   try {
-    take();
+    mkdirSync(guard);
   } catch (error) {
     if (error.code !== "EEXIST") throw error;
-    const holder = Number(readFileSync(claim, "utf8"));
+    throw new Error(
+      `another make dev-tunnel is starting or stopping for this worktree; if none is, remove ${guard}`,
+    );
+  }
+  try {
+    const holder = claimHolder(claim);
     if (running(holder)) {
       throw new Error(
         `make dev-tunnel is already running for this worktree (pid ${holder}); close it first`,
       );
     }
-    rmSync(claim, { force: true });
-    take();
+    writeFileSync(claim, String(process.pid));
+  } finally {
+    rmSync(guard, { recursive: true, force: true });
   }
   return () => rmSync(claim, { force: true });
 }

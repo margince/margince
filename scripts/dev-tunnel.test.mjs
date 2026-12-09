@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdtempSync,
@@ -10,6 +10,7 @@ import {
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -560,4 +561,41 @@ test("a claim left by a tunnel whose process is gone is taken over", (t) => {
   );
   release();
   assert.equal(existsSync(join(root, ".env.local.tunnel")), false);
+});
+
+test("tunnels that start at once leave exactly one holding the claim", async (t) => {
+  const root = fakeRoot(t, "");
+  const envFile = join(root, ".env.local");
+  writeFileSync(`${envFile}.tunnel`, String(spawnSync(process.execPath, ["-e", ""]).pid));
+  const module = new URL("./dev-tunnel.mjs", import.meta.url).href;
+  // Every child loads the module first and claims only on the shared go, so the
+  // claims race. Each keeps what it took until the test ends, so no later child
+  // can take a claim over from a winner that already left.
+  const contender = `
+    const { claimEnvFile } = await import(${JSON.stringify(module)});
+    console.log("ready");
+    process.stdin.once("data", () => {
+      try { claimEnvFile(${JSON.stringify(envFile)}); console.log("took"); }
+      catch { console.log("refused"); }
+    });`;
+  const children = Array.from({ length: 16 }, () =>
+    spawn(process.execPath, ["--input-type=module", "-e", contender], {
+      stdio: ["pipe", "pipe", "inherit"],
+    }),
+  );
+  t.after(() => {
+    for (const child of children) child.kill();
+  });
+  const lines = children.map((child) => {
+    const reader = createInterface({ input: child.stdout });
+    const next = () => new Promise((done) => reader.once("line", done));
+    return { child, next };
+  });
+  await Promise.all(lines.map(({ next }) => next()));
+  const answers = lines.map(({ next }) => next());
+  for (const { child } of lines) child.stdin.write("go\n");
+
+  const taken = (await Promise.all(answers)).filter((answer) => answer === "took");
+  assert.equal(taken.length, 1);
+  assert.equal(existsSync(`${envFile}.tunnel.lock`), false);
 });
