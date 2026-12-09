@@ -570,7 +570,7 @@ jobs:
           CONTRACT_BREAKING_REQUIRE_BASE: "1"
           MIGRATION_VERSIONS_REQUIRE_BASE: "1"
           STYLE_BASELINE_REQUIRE_BASE: "1"
-          CITATION_SCOPE_REQUIRE_BASE: "1"
+          GATES_REQUIRE_BASE: "1"
           # A migration baseline consolidation reuses a namespace's lowest
           # versions under new names, which check-migration-versions.sh cannot
           # tell from the collision outage it exists to report. This declares
