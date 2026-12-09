@@ -582,8 +582,9 @@ time goes to the depth.
 
    On its timeline the conversation is a wave behind the chips, in the accent: theirs filled above
    the axis, ours an outline below. Each mark adds one smooth hill, so a busy week stands tall and a
-   silence lies flat. Only the stretch that went wrong takes a state colour: the silence band deepens
-   to amber or red at the foot, and an overdue stretch runs red from the day it fell due. Today is a
+   silence lies flat. The spine is ink. Only the stretch that went wrong takes a state colour: a hairline
+   in amber or red marks the day the silence began, its length in words beside it on a short tick,
+   and an overdue stretch runs red from the day it fell due, its hairline and words drawn the same. Today is a
    ringed point. The wave draws in once when the page arrives, and not under reduced
    motion. You can hover every claim in it: a source chip opens the quote it rests on, and where the
    quote is from.

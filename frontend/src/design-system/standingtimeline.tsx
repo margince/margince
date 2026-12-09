@@ -29,11 +29,7 @@ import {
   instant,
   type TimelineKind,
 } from "./standingtimeline.layout";
-import {
-  laneOf,
-  SidesKey,
-  TimelineControls,
-} from "./standingtimeline.marks";
+import { laneOf, SidesKey, TimelineControls } from "./standingtimeline.marks";
 import { useMeasureCaption } from "./standingtimeline.measure";
 import { quietGap, stopsOf } from "./standingtimeline.stops";
 import type { TimelineStretch } from "./standingtimeline.stretches";
@@ -113,8 +109,8 @@ export type TimelineMark = Readonly<{
 
 export type { TimelineStretch } from "./standingtimeline.stretches";
 
-/** The silence before today: a soft band from `from` to today with its
- *  length in words. `tone` is the verdict's when the silence drives it;
+/** The silence before today: a hairline on the day `from` with its length
+ *  in words beside it. `tone` is the verdict's when the silence drives it;
  *  absent, it is the amber of waiting. */
 export type TimelineGap = Readonly<{
   from: string;
@@ -145,9 +141,9 @@ export function StandingTimelinePanel(
 
 /**
  * The record's time on one dated axis: the past solid, cut into the stages it
- * passed through (`stretches`), the silence before today as a band (the
- * caller's `gap`, else the time since they last wrote once it is long), Today
- * as the anchor and what is dated ahead dotted, with hollow markers. What came
+ * passed through (`stretches`), the silence before today as a hairline where
+ * it began (the caller's `gap`, else the time since they last wrote once it is
+ * long), Today as the anchor and what is dated ahead dotted, with hollow markers. What came
  * in sits above the axis, what went out below, a meeting or note on it. At
  * most three stops are named in words, each on a leader to its point; every
  * marker and chip opens a card. A zoom picks how far back it looks, opening
@@ -255,17 +251,24 @@ export function StandingTimeline({
   // A decided record waits on nobody, so it draws no silence of its own.
   const decided = events.some((event) => event.outcome !== undefined);
   const silence =
-    gap ?? (decided ? undefined : quietGap(marks, today, { t, plural, locale }));
+    gap ??
+    (decided ? undefined : quietGap(marks, today, { t, plural, locale }));
   // The longest-owed slipped date on the line: from it to today is overdue.
   const overdue = shown.find(
     (event) => event.kind === "late" && instant(event.at) <= today,
   );
   // A marker on today's day takes the axis there; Today's hairline still marks it.
   const crowded = markers.some(
-    (event) => (Math.abs(pctOf(event.at) - nowPct) / 100) * canvasPx < TODAY_DOT_PX,
+    (event) =>
+      (Math.abs(pctOf(event.at) - nowPct) / 100) * canvasPx < TODAY_DOT_PX,
   );
-  // A zoom that holds nothing says so, rather than drawing a bare axis.
-  const blank = !empty && lane.length === 0 && shown.length === 0;
+  // A zoom that holds nothing says so, rather than drawing a bare axis; a
+  // silence that began before it already says so in its own words.
+  const blank =
+    !empty &&
+    lane.length === 0 &&
+    shown.length === 0 &&
+    !(silence && instant(silence.from) < axis.range.start);
   useTimelineBuild(canvas, pending, zoom);
   useBonesSheen(root, sheen, pending);
   return (
@@ -285,12 +288,7 @@ export function StandingTimeline({
         !empty && (
           <div className="standing-timeline-head">
             <SidesKey marks={marks} />
-            <ZoomBar
-              zoom={zoom}
-              same={same}
-              onZoom={setChosen}
-              older={older}
-            />
+            <ZoomBar zoom={zoom} same={same} onZoom={setChosen} older={older} />
           </div>
         )
       )}
@@ -415,7 +413,10 @@ function Wave({
             d={paths[side].area}
             fill={`url(#${id}-${side})`}
           />
-          <path className="standing-timeline-wave-crest" d={paths[side].crest} />
+          <path
+            className="standing-timeline-wave-crest"
+            d={paths[side].crest}
+          />
         </g>
       ))}
     </svg>

@@ -32,6 +32,8 @@ const STOP_GAP_PX = 8;
 // How far a label that reads on from its point, or hangs before it, starts
 // past the point, so it still sits over it.
 const STOP_NUDGE_PX = 8;
+/** How far a label beside its point's line sits from it, a tick between. */
+export const STOP_TICK_PX = 8;
 
 export type TimelineRange = Readonly<{ start: number; end: number }>;
 
@@ -299,8 +301,13 @@ export function stopWidthPx(chars: number): number {
 }
 
 /** One stop label to set over the lanes: the point it names, in pixels, and
- *  the widths of its wordings, fullest first. */
-export type StopBox = Readonly<{ px: number; widths: readonly number[] }>;
+ *  the widths of its wordings, fullest first. `beside` is set for a point
+ *  drawn as a line: the label stands next to it and should end before it. */
+export type StopBox = Readonly<{
+  px: number;
+  widths: readonly number[];
+  beside?: number;
+}>;
 
 /** Where a stop label went: its left edge and which wording fitted. */
 export type StopPlace = Readonly<{ left: number; wording: number }> | null;
@@ -318,17 +325,15 @@ export function placeStops(
   canvasPx: number,
   limit = stops.length,
 ): StopPlace[] {
-  const options = stops.map(({ px, widths }) =>
+  const options = stops.map(({ px, widths, beside }) =>
     [...widths.entries()].flatMap(([wording, width]) =>
-      [px - width / 2, px - STOP_NUDGE_PX, px - width + STOP_NUDGE_PX].map(
-        (wanted) => {
-          const left = Math.min(
-            Math.max(wanted, 0),
-            Math.max(canvasPx - width, 0),
-          );
-          return { left, wording, span: [left, left + width] as Span };
-        },
-      ),
+      (beside === undefined
+        ? [px - width / 2, px - STOP_NUDGE_PX, px - width + STOP_NUDGE_PX].map(
+            (wanted) =>
+              Math.min(Math.max(wanted, 0), Math.max(canvasPx - width, 0)),
+          )
+        : besideLefts(px, width, beside, canvasPx)
+      ).map((left) => ({ left, wording, span: [left, left + width] as Span })),
     ),
   );
   let best: StopPlace[] = stops.map(() => null);
@@ -359,16 +364,32 @@ export function placeStops(
         overlaps(other, [start - STOP_GAP_PX, end + STOP_GAP_PX]),
       );
       if (clear) {
-        search(index + 1, [...taken, option.span], [
-          ...places,
-          { left: option.left, wording: option.wording },
-        ]);
+        search(
+          index + 1,
+          [...taken, option.span],
+          [...places, { left: option.left, wording: option.wording }],
+        );
       }
     }
     search(index + 1, taken, [...places, null]);
   };
   search(0, [], []);
   return best;
+}
+
+// A label beside a line reads on from it while it ends before `until`, else
+// hangs before it, else reads on past `until`; it never leaves its line.
+function besideLefts(
+  px: number,
+  width: number,
+  until: number,
+  canvasPx: number,
+): number[] {
+  const after = px + STOP_TICK_PX;
+  const before = px - STOP_TICK_PX - width;
+  return [...(after + width <= until ? [after] : []), before, after].filter(
+    (left) => left >= 0 && left + width <= canvasPx,
+  );
 }
 
 function overlaps(a: Span, b: Span): boolean {
@@ -461,7 +482,9 @@ export function clearOf(
       px >= reach &&
       blocked.every((at) => Math.abs(at - px) >= MARK_PX / 2 + reach) &&
       (!before || px - before.px >= half(before.members) + reach);
-    const hit = blocked.find((at) => Math.abs(at - group.px) < MARK_PX / 2 + reach);
+    const hit = blocked.find(
+      (at) => Math.abs(at - group.px) < MARK_PX / 2 + reach,
+    );
     const px =
       hit === undefined
         ? group.px

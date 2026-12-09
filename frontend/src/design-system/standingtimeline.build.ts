@@ -124,9 +124,9 @@ function drawStage(stage: HTMLElement, at: number): void {
       { delay: at, duration: draw, easing: DRAW, fill: "backwards" },
     );
   });
-  each(".standing-timeline-gap, .standing-timeline-overdue", (band) => {
-    band.animate([{ opacity: 0 }, { opacity: 1 }], {
-      delay: when(span(band)[0]),
+  each(".standing-timeline-gap, .standing-timeline-overdue", (line) => {
+    line.animate([{ opacity: 0 }, { opacity: 1 }], {
+      delay: when(span(line)[0]),
       duration: enter,
       easing: ease,
       fill: "backwards",
@@ -224,7 +224,7 @@ function rezoomStage(stage: HTMLElement, wider: boolean): void {
 // distance from Today: enough to say which way time moved, never a jump.
 const REZOOM = 0.15;
 
-// The chips and bands that slide with a zoom; the spine and Today hold still.
+// The chips and stretch lines that slide with a zoom; the spine and Today hold still.
 const REZOOMED = [
   ".standing-timeline-mark",
   ".standing-timeline-marker",
@@ -238,6 +238,7 @@ const WORDS = [
   ".standing-timeline-tick-label",
   ".standing-timeline-stop-label",
   ".standing-timeline-leader",
+  ".standing-timeline-stop-tick",
   ".standing-timeline-stretch-name",
   ".standing-timeline-break",
   ".standing-timeline-break-label",

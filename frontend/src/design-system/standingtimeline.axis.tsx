@@ -20,6 +20,7 @@ import {
   isYearly,
   placeStops,
   RIGHT_ALIGN_AFTER,
+  STOP_TICK_PX,
   type TimelineAxis,
   tickLabelsShown,
   ticksOf,
@@ -67,11 +68,11 @@ export function Axis({
   const gapPct = gap
     ? Math.min(axisPct(instant(gap.from), axis), nowPct)
     : nowPct;
-  // A short silence still reads as a band, so it is never under a chip's width.
-  const bandPct = Math.max(
-    0,
-    Math.min(gapPct, nowPct - (GAP_MIN_PX / canvasPx) * 100),
-  );
+  // A silence that began before the range has no day on the line to mark.
+  const gapLine =
+    gap && instant(gap.from) >= axis.range.start && gapPct < nowPct
+      ? gapPct
+      : undefined;
   const pctOf = (at: string) => axisPct(instant(at), axis);
   const todayPx = (nowPct / 100) * canvasPx;
   const todayWord = t("co.spine.today");
@@ -79,11 +80,28 @@ export function Axis({
   // Today's word is centred on its bar, held inside the canvas at either end.
   const todayLeft = within(todayPx - todayWidth / 2, todayWidth, canvasPx);
   const todayRoom = todayPx - todayLeft + WORD_AIR_PX;
-  // The silence's words stand over the middle of its band.
+  const lateFrom =
+    overduePct !== undefined && nowPct > overduePct ? overduePct : undefined;
+  // The silence's words and the overdue's stand beside the line that opens
+  // their stretch; a silence older than the range names itself at the start.
+  const lineOf = (stop: Stop) => {
+    if (stop.tone === "gap") {
+      return gapLine;
+    }
+    return stop.tone === "late" && lateFrom === pctOf(stop.at)
+      ? lateFrom
+      : undefined;
+  };
   const pxOf = (stop: Stop) =>
-    ((stop.tone === "gap" ? (bandPct + nowPct) / 2 : pctOf(stop.at)) / 100) *
+    ((lineOf(stop) ?? (stop.tone === "gap" ? 0 : pctOf(stop.at))) / 100) *
     canvasPx;
-  const named = nameStops(stops, pxOf, canvasPx, measure);
+  const named = nameStops(
+    stops,
+    pxOf,
+    (stop) => (lineOf(stop) === undefined ? undefined : todayPx - WORD_AIR_PX),
+    canvasPx,
+    measure,
+  );
   // A stage a stop already names (a deal's Won) is not named twice.
   const names = stretchNames(
     stretches,
@@ -105,22 +123,18 @@ export function Axis({
       ? undefined
       : monthAndYear(new Date(axis.far), locale, UTC_ZONE);
   const farPx = (BREAK_MARK_AT / 100) * canvasPx;
-  const lateFrom =
-    overduePct !== undefined && nowPct > overduePct ? overduePct : undefined;
-  // The silence's band already tints the time it shares with the overdue one.
-  const lateEnd = gap && nowPct > bandPct ? bandPct : nowPct;
   return (
     <div className="standing-timeline-canvas" aria-hidden="true" style={vars}>
-      {gap && nowPct > bandPct && (
+      {gapLine !== undefined && (
         <span
           className="standing-timeline-gap"
-          style={{ left: `${bandPct}%`, width: `${nowPct - bandPct}%` }}
+          style={{ left: `${gapLine}%` }}
         />
       )}
-      {lateFrom !== undefined && lateEnd > lateFrom && (
+      {lateFrom !== undefined && lateFrom !== gapLine && (
         <span
           className="standing-timeline-overdue"
-          style={{ left: `${lateFrom}%`, width: `${lateEnd - lateFrom}%` }}
+          style={{ left: `${lateFrom}%` }}
         />
       )}
       <Ticks
@@ -166,7 +180,10 @@ export function Axis({
         data-crowded={todayCrowded || undefined}
         style={{ left: `${nowPct}%` }}
       />
-      <span className="standing-timeline-today" style={{ left: `${todayLeft}px` }}>
+      <span
+        className="standing-timeline-today"
+        style={{ left: `${todayLeft}px` }}
+      >
         {todayWord}
       </span>
       {names.map((name) => (
@@ -190,9 +207,28 @@ export function Axis({
           {rest ? ` ${rest}` : null}
         </span>
       ))}
+      {named.map(({ stop, left }) => {
+        const line = lineOf(stop);
+        if (line === undefined) {
+          return null;
+        }
+        const linePx = (line / 100) * canvasPx;
+        return (
+          <span
+            key={`${stop.key}-tick`}
+            className="standing-timeline-stop-tick"
+            data-tone={stop.tone}
+            style={{
+              left: `${left > linePx ? linePx : linePx - STOP_TICK_PX + TICK_AIR_PX}px`,
+              width: `${STOP_TICK_PX - TICK_AIR_PX}px`,
+            }}
+          />
+        );
+      })}
       {named.map(({ stop }) =>
-        // The silence's words stand in its own band, which ties them to it.
-        stop.tone === "gap" ? null : (
+        // A stop beside its line, or a silence older than the range, has no
+        // point on the axis to lead to.
+        stop.tone === "gap" || lineOf(stop) !== undefined ? null : (
           <span
             key={`${stop.key}-leader`}
             className="standing-timeline-leader"
@@ -207,8 +243,8 @@ export function Axis({
   );
 }
 
-// The least width the silence's band is drawn at.
-const GAP_MIN_PX = 24;
+// The air a beside label keeps from the end of its tick.
+const TICK_AIR_PX = 2;
 // A leader runs to its marker's centre, which stays this far inside the canvas.
 const LEADER_END_PX = 12;
 // The air a word on the foot keeps from Today's word.
@@ -224,6 +260,7 @@ function within(left: number, width: number, canvasPx: number): number {
 function nameStops(
   stops: readonly Stop[],
   pxOf: (stop: Stop) => number,
+  besideOf: (stop: Stop) => number | undefined,
   canvasPx: number,
   measure: MeasureCaption,
 ): { stop: Stop; lead: string; rest: string; left: number }[] {
@@ -231,8 +268,10 @@ function nameStops(
     stops.map((stop) => ({
       px: pxOf(stop),
       widths: stop.wordings.map(
-        ([lead, rest]) => measure(lead, true) + (rest ? measure(` ${rest}`) : 0),
+        ([lead, rest]) =>
+          measure(lead, true) + (rest ? measure(` ${rest}`) : 0),
       ),
+      beside: besideOf(stop),
     })),
     canvasPx,
     STOPS_NAMED,

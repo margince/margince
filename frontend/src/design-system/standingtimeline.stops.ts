@@ -16,7 +16,7 @@ import { instant } from "./standingtimeline.layout";
 export const STOPS_NAMED = 3;
 // A title longer than this names its stop by its kind instead of being cut.
 const STOP_TITLE_CHARS = 24;
-// Fewer days than this since they last wrote is no silence worth a band.
+// Fewer days than this since they last wrote is no silence worth marking.
 const QUIET_DAYS = 14;
 const DAY_MS = 86_400_000;
 
@@ -62,10 +62,11 @@ export function stopsOf(
     };
   };
   const pending = shown.filter((event) => !event.outcome);
-  const late = pending.filter((event) => event.kind === "late").at(-1);
+  // The longest-owed, whose day opens the overdue stretch its words stand by.
+  const late = pending.find((event) => event.kind === "late");
   const ahead = pending.find((event) => event.kind === "ahead");
   // The silence starts at their last word when that is what it counts from,
-  // so the band's own words already name it.
+  // so the silence's own words already name it.
   const last = pending
     .filter(
       (event) =>
@@ -93,7 +94,12 @@ export function stopsOf(
     ...silence,
     ...(end ? [named(end)] : []),
     ...(ahead
-      ? [named(ahead, ahead.noun ? undefined : t("standing.timeline.stop.next"))]
+      ? [
+          named(
+            ahead,
+            ahead.noun ? undefined : t("standing.timeline.stop.next"),
+          ),
+        ]
       : []),
     ...(last
       ? [named(last, last.noun ? undefined : t("standing.timeline.stop.last"))]
@@ -124,7 +130,11 @@ function stopTone(event: TimelineEvent): Stop["tone"] {
 export function quietGap(
   marks: readonly TimelineMark[],
   today: number,
-  { t, plural, locale }: Readonly<{
+  {
+    t,
+    plural,
+    locale,
+  }: Readonly<{
     t: Translator;
     plural: PluralTranslator;
     locale: Locale;

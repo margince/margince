@@ -67,7 +67,8 @@
   background: var(--accent);
   color: var(--textOnAccentControl);
 }
-.standing-timeline-key-item[data-side="theirs"] .standing-timeline-key-chip::after {
+.standing-timeline-key-item[data-side="theirs"]
+  .standing-timeline-key-chip::after {
   inset-block: 100% -5px;
   border-color: var(--accent);
 }
@@ -77,13 +78,14 @@
   border-color: var(--borderSubtle);
   background: var(--standing-timeline-axis-chip);
 }
-.standing-timeline-key-item[data-side="axis"] .standing-timeline-key-chip::after {
+.standing-timeline-key-item[data-side="axis"]
+  .standing-timeline-key-chip::after {
   inset-block: calc(50% - 1px) auto;
   inset-inline: -5px;
   z-index: -1;
   block-size: 2px;
   border: 0;
-  background: var(--accent);
+  background: var(--textPrimary);
 }
 
 .standing-timeline-range {
@@ -231,8 +233,9 @@
   position: absolute;
   inset-block-start: calc(var(--standing-timeline-axis) - 1px);
 }
-/* The past in runs, one per stage: the current stage in the accent, the
-   ones before it quieter, a hairline of pane between two runs. */
+/* The past in runs, one per stage: the current stage in ink, the ones before
+   it quieter, a hairline of pane between two runs. It runs solid through a
+   silence too: the silence's own line and words mark where it began. */
 .standing-timeline-spine.is-past {
   block-size: 2px;
   box-sizing: border-box;
@@ -243,52 +246,46 @@
   padding-inline-start: 2px;
 }
 .standing-timeline-spine.is-past[data-current="true"] {
-  background-color: var(--accent);
+  background-color: var(--textPrimary);
 }
 .standing-timeline-spine.is-ahead {
   inset-inline-end: 0;
   border-block-start: 2px dotted var(--borderStrong);
 }
-/* The silence: a solid tint of its tone, the full height of the timeline's
-   band (its host may let it bleed to its own edges), opened by a dashed edge;
-   the spine runs dashed through it, since nothing happened there. */
+/* The day a silence began and the day a promise fell due: a hairline in the
+   stretch's tone from its words' row to where Today's ends, its words beside
+   it on a short tick. The spine runs red from the due day to today. */
 .standing-timeline-gap,
 .standing-timeline-overdue {
   position: absolute;
-  inset-block: calc(-1 * var(--standing-timeline-bleed, 0px));
-  background: color-mix(
-    in srgb,
-    var(--standing-timeline-band) var(--standing-timeline-band-share),
-    transparent
-  );
+  inset-block: 0 26px;
+  border-inline-start: 1px solid var(--standing-timeline-line);
+  transform: translateX(-0.5px);
   pointer-events: none;
 }
-.standing-timeline-gap {
-  --standing-timeline-band: var(--standing-timeline-gap-mark);
-  --standing-timeline-band-share: 9%;
-  border-inline-start: 1px dashed
-    color-mix(in srgb, var(--standing-timeline-gap-mark) 60%, transparent);
+.standing-timeline-gap,
+.standing-timeline-stop-tick[data-tone="gap"] {
+  --standing-timeline-line: color-mix(
+    in srgb,
+    var(--standing-timeline-gap-mark) 60%,
+    transparent
+  );
 }
-/* An overdue stretch, from the day it fell due to today, in the same tint of
-   red, and the spine red across it. */
-.standing-timeline-overdue {
-  --standing-timeline-band: var(--danger);
-  --standing-timeline-band-share: 7%;
+.standing-timeline-overdue,
+.standing-timeline-stop-tick[data-tone="late"] {
+  --standing-timeline-line: var(--dangerBorder);
+}
+.standing-timeline-stop-tick {
+  position: absolute;
+  inset-block-start: calc(0.5lh - 0.5px);
+  border-block-start: 1px solid var(--standing-timeline-line);
+  font: var(--fontBodySmall);
 }
 .standing-timeline-overdue-run {
   position: absolute;
   inset-block-start: calc(var(--standing-timeline-axis) - 1px);
   block-size: 2px;
   background: var(--danger);
-}
-.standing-timeline-spine.is-past[data-quiet="true"] {
-  --standing-timeline-run: color-mix(in srgb, var(--textSecondary) 45%, transparent);
-  block-size: 0;
-  border-block-start: 2px dashed var(--standing-timeline-run);
-  background: none;
-}
-.standing-timeline-spine.is-past[data-quiet="true"][data-current="true"] {
-  --standing-timeline-run: var(--accent);
 }
 
 /* Today, the anchor: a hairline across both lanes, centred on a ringed point
@@ -336,7 +333,7 @@
 }
 .standing-timeline-stretch-name[data-current="true"] {
   font-weight: var(--fontWeightMedium);
-  color: var(--accentText);
+  color: var(--textPrimary);
 }
 
 /* The few stops named in words, on the top row over their points. */
