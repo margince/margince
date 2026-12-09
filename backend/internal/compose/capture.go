@@ -209,6 +209,11 @@ func NewCaptureRegistry(pool *pgxpool.Pool, vault keyvault.Vault, cfg CaptureCon
 		WithMaxBackfillMonths(cfg.MaxBackfillMonths).
 		WithBackfillAdmission(cfg.HistoryConcurrency, cfg.HistoryHold).
 		WithBackfillPageDelay(cfg.HistoryPageDelay)
+	if cfg.Blob != nil {
+		// A role with no object store cannot read an uploaded data file, so a file
+		// import there ends on the unsupported refusal instead of paging.
+		r.WithFilePager(newHistoryFilePager(cfg.Blob))
+	}
 	// The standing IMAP connector needs no deployment config — credentials
 	// are per-connection, vault-sealed — so every capture-capable role
 	// carries it. With a pool it also records the delivery reports the

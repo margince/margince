@@ -30,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -56,6 +57,8 @@ type backfillHandlers struct {
 	estimator       backfillEstimator // the ADR-0068 cost pre-flight; nil ⇒ preview is message-count-only
 	sharedEstimator backfillEstimator // as estimator, reading a shared mailbox's yields; nil ⇒ shared preview is message-count-only
 	log             *slog.Logger
+	// blob keeps uploaded data files; nil where the role stores no objects.
+	blob blobstore.Store
 }
 
 // WithCaptureBackfill wires the backfill ops over the connect registry and
@@ -72,6 +75,7 @@ func WithCaptureBackfill(inserter *jobs.Runner) Option {
 			registry: s.connectorHandlers.registry,
 			inserter: inserter,
 			log:      s.log,
+			blob:     s.blob,
 		}
 		s.importer = s.importOnConnect()
 	}
@@ -385,11 +389,10 @@ func backfillStatusPayload(run *capture.BackfillRun) crmcontracts.BackfillStatus
 		return crmcontracts.BackfillStatus{State: crmcontracts.BackfillStatusStateNone}
 	}
 	id := openapi_types.UUID(run.ID)
-	window := crmcontracts.BackfillStatusWindow(monthsWindow(run.WindowMonths))
 	st := crmcontracts.BackfillStatus{
 		State:       crmcontracts.BackfillStatusState(run.Status),
 		BackfillId:  &id,
-		Window:      &window,
+		FileName:    run.FileName,
 		StartedAt:   run.StartedAt,
 		CompletedAt: run.CompletedAt,
 		UpdatedAt:   &run.UpdatedAt,
@@ -400,6 +403,11 @@ func backfillStatusPayload(run *capture.BackfillRun) crmcontracts.BackfillStatus
 			floor := true
 			st.EstimateIsFloor = &floor
 		}
+	}
+	// A file import reads no window, so it names none.
+	if run.WindowMonths > 0 {
+		window := crmcontracts.BackfillStatusWindow(monthsWindow(run.WindowMonths))
+		st.Window = &window
 	}
 	st.Counts = &struct {
 		Captured         *int `json:"captured,omitempty"`

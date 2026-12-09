@@ -821,6 +821,8 @@ var Declared = map[string][]string{
 	"POST /v1/company/site-reads/{readId}/messages":                            {},
 	"POST /v1/confirm-submissions/{id}/resolve":                                {},
 	"POST /v1/connectors/{provider}/backfill":                                  {"connection_id"},
+	"POST /v1/connectors/{provider}/backfill/file":                             {"connection_id"},
+	"POST /v1/connectors/{provider}/backfill/file/start":                       {"connection_id"},
 	"POST /v1/connectors/{provider}/backfill/preview":                          {"connection_id"},
 	"POST /v1/connectors/{provider}/connect":                                   {},
 	"POST /v1/connectors/{provider}/disconnect":                                {"connection_id"},

@@ -39,6 +39,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 		after         time.Time
 		until         *time.Time
 		cursor        []byte
+		source        []byte
 		status        string
 		generation    int
 		sameAccount   bool
@@ -46,10 +47,10 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 	err = r.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
 			SELECT b.connection_id, `+runReadsFromSQL+`, b.recovers_to,
-			       b.cursor, b.status, c.provider, c.user_id, c.credential_ref, c.auth, c.generation, `+backfillMatchesAccount+`
+			       b.cursor, b.source, b.status, c.provider, c.user_id, c.credential_ref, c.auth, c.generation, `+backfillMatchesAccount+`
 			FROM capture_backfill b JOIN capture_connection c ON c.id = b.connection_id
 			WHERE b.id = $1 AND (c.user_id IS NOT NULL OR `+sharedMailboxLiveSQL+`)`, backfillID).
-			Scan(&connID, &after, &until, &cursor, &status, &name, &grantedBy, &credentialRef, &authBytes, &generation, &sameAccount)
+			Scan(&connID, &after, &until, &cursor, &source, &status, &name, &grantedBy, &credentialRef, &authBytes, &generation, &sameAccount)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true, false, 0, fmt.Errorf("this history import no longer exists: %w", apperrors.ErrNotFound)
@@ -72,7 +73,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 		// StartBackfill for the connection and never surfacing as failed.
 		return true, false, 0, errors.Join(err, r.failBackfill(ctx, backfillID, err))
 	}
-	if _, ok := readerFor(c, until); !ok {
+	if _, ok := r.readerOf(c, until, source); !ok {
 		return true, false, 0, errors.Join(ErrBackfillUnsupported, r.failBackfill(ctx, backfillID, ErrBackfillUnsupported))
 	}
 	runCtx, err := r.runContext(ctx, name, grantedBy, connID)
@@ -84,7 +85,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 	if err != nil {
 		return true, false, 0, errors.Join(err, r.failBackfill(ctx, backfillID, err))
 	}
-	readPage, ok := readerFor(c, until)
+	readPage, ok := r.readerOf(c, until, source)
 	if !ok {
 		return true, false, 0, errors.Join(ErrBackfillUnsupported, r.failBackfill(ctx, backfillID, ErrBackfillUnsupported))
 	}

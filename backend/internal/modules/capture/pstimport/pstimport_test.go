@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package pstimport_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+	"github.com/margince/margince/backend/internal/shared/ports/datasource"
+)
+
+type fakeReader struct {
+	folders []pstimport.Folder
+	mail    map[uint64][]pstimport.Message
+}
+
+func (f *fakeReader) Folders() ([]pstimport.Folder, error) { return f.folders, nil }
+
+func (f *fakeReader) Walk(ctx context.Context, ids []uint64, fn func(pstimport.Message) error) error {
+	for _, id := range ids {
+		for _, m := range f.mail[id] {
+			if err := fn(m); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+type fakeSink struct {
+	keys []string
+	fail map[string]error
+}
+
+func (s *fakeSink) Upsert(_ context.Context, rec connector.NormalizedRecord) (datasource.EntityRef, error) {
+	if err := s.fail[rec.NaturalKey.SourceID]; err != nil {
+		return datasource.EntityRef{}, err
+	}
+	s.keys = append(s.keys, rec.NaturalKey.SourceID)
+	return datasource.EntityRef{}, nil
+}
+
+func mime(id, folderPath string) pstimport.Message {
+	raw := fmt.Sprintf("From: Ann <ann@customer.example>\r\nTo: Me <me@own.example>\r\nSubject: hello %s\r\n"+
+		"Message-ID: <%s@customer.example>\r\nDate: Mon, 02 Jan 2023 15:04:05 +0000\r\n\r\nbody of %s\r\n", id, id, id)
+	return pstimport.Message{FolderPath: folderPath, ReceivedAt: time.Unix(1672671845, 0), MIME: []byte(raw)}
+}
+
+// file holds an inbox of n messages and a sent folder of one.
+func file(n int) (*fakeReader, []pstimport.Folder) {
+	inbox := pstimport.Folder{ID: 1, Path: "Top/Inbox", Messages: n}
+	sent := pstimport.Folder{ID: 2, Path: "Top/Sent Items", Messages: 1}
+	r := &fakeReader{folders: []pstimport.Folder{sent, inbox}, mail: map[uint64][]pstimport.Message{}}
+	for i := range n {
+		r.mail[1] = append(r.mail[1], mime(fmt.Sprintf("in%d", i), inbox.Path))
+	}
+	r.mail[2] = []pstimport.Message{mime("out0", sent.Path)}
+	return r, pstimport.Plan(r.folders, nil)
+}
+
+var mb = pstimport.Mailbox{Provider: "graph", Owner: "me@own.example"}
+
+func TestAPageStopsAtItsSizeAndTheNextOneResumesFromTheToken(t *testing.T) {
+	r, plan := file(pstimport.PageSize + 5)
+	sink := &fakeSink{}
+	first, err := pstimport.Page(t.Context(), r, plan, mb, "", sink)
+	require.NoError(t, err)
+	require.Equal(t, pstimport.PageSize, first.Scanned)
+	require.Equal(t, "0.100", first.NextToken)
+
+	second, err := pstimport.Page(t.Context(), r, plan, mb, first.NextToken, sink)
+	require.NoError(t, err)
+	require.Equal(t, 6, second.Scanned, "the rest of the inbox and the sent folder")
+	require.Empty(t, second.NextToken)
+	require.Len(t, sink.keys, pstimport.PageSize+6)
+	seen := map[string]bool{}
+	for _, k := range sink.keys {
+		require.False(t, seen[k], "no message is sent twice across pages")
+		seen[k] = true
+	}
+}
+
+func TestAFolderEndingExactlyOnAPageBoundaryMovesTheTokenOn(t *testing.T) {
+	r, plan := file(pstimport.PageSize)
+	res, err := pstimport.Page(t.Context(), r, plan, mb, "", &fakeSink{})
+	require.NoError(t, err)
+	require.Equal(t, "1.0", res.NextToken)
+}
+
+func TestAMessageTheSinkRefusesIsASkipAndAWriteFaultNamesTheMessage(t *testing.T) {
+	r, plan := file(2)
+	sink := &fakeSink{fail: map[string]error{"in0@customer.example": connector.ErrSkip}}
+	res, err := pstimport.Page(t.Context(), r, plan, mb, "", sink)
+	require.NoError(t, err)
+	require.Equal(t, 1, res.Skipped)
+	require.Equal(t, 2, res.Captured)
+
+	sink = &fakeSink{fail: map[string]error{"in1@customer.example": errors.New("database down")}}
+	_, err = pstimport.Page(t.Context(), r, plan, mb, "", sink)
+	fault, ok := errors.AsType[*connector.MessageFaultError](err)
+	require.True(t, ok)
+	require.Equal(t, "0.2", fault.ID)
+
+	skipped := connector.WithBackfillSkip(t.Context(), "0.2")
+	res, err = pstimport.Page(skipped, r, plan, mb, "", sink)
+	require.NoError(t, err)
+	require.Equal(t, 1, res.Failed, "a message that failed its strikes is walked past")
+}
+
+func TestAnUnreadableMessageIsASkipNotAFault(t *testing.T) {
+	r, plan := file(1)
+	r.mail[1][0].MIME = nil
+	res, err := pstimport.Page(t.Context(), r, plan, mb, "", &fakeSink{})
+	require.NoError(t, err)
+	require.Equal(t, 1, res.Skipped)
+}
+
+func TestAForeignTokenFailsTheRun(t *testing.T) {
+	r, plan := file(1)
+	_, err := pstimport.Page(t.Context(), r, plan, mb, "garbage", &fakeSink{})
+	require.ErrorIs(t, err, pstimport.ErrBadToken)
+	for _, bad := range []string{"1", "a.b", "-1.0", "1.-2"} {
+		_, err := pstimport.ParseToken(bad)
+		require.ErrorIs(t, err, pstimport.ErrBadToken, bad)
+	}
+}
+
+func TestTheDefaultSelectionLeavesOutDiscardedMailAndEmptyFolders(t *testing.T) {
+	all := []pstimport.Folder{
+		{ID: 1, Path: "Top/Inbox", Messages: 3}, {ID: 2, Path: "Top/Deleted Items", Messages: 9},
+		{ID: 3, Path: "Top/Junk Email", Messages: 1}, {ID: 4, Path: "Top/Drafts", Messages: 0},
+		{ID: 5, Path: "Top/Archive/2019", Messages: 4},
+	}
+	plan := pstimport.Plan(all, nil)
+	require.Equal(t, []uint64{5, 1}, []uint64{plan[0].ID, plan[1].ID}, "ordered by path")
+	require.Len(t, plan, 2)
+	require.Equal(t, 7, pstimport.Total(plan))
+
+	chosen := pstimport.Plan(all, []uint64{2})
+	require.Len(t, chosen, 1, "a chosen folder is read even where the default would not")
+	require.Equal(t, []uint64{99, 4}, pstimport.Unknown(all, []uint64{99, 4, 1}))
+}
+
+func TestEveryRefusalSaysWhatToDo(t *testing.T) {
+	for err, code := range map[error]string{
+		pstimport.ErrNotPST: "pst_not_a_pst", pstimport.ErrANSI: "pst_ansi", pstimport.ErrEncrypted: "pst_encrypted",
+		pstimport.ErrDamaged: "pst_damaged", pstimport.ErrTooLarge: "pst_too_many_items",
+	} {
+		got, ok := pstimport.RefusalOf(fmt.Errorf("opening: %w", err))
+		require.True(t, ok)
+		require.Equal(t, code, got.Code)
+		require.Equal(t, http.StatusUnprocessableEntity, got.Status)
+		require.NotEmpty(t, got.Detail)
+	}
+	_, ok := pstimport.RefusalOf(errors.New("disk full"))
+	require.False(t, ok)
+}

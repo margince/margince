@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package pstimport
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+)
+
+// PageSize is how many messages one page reads, which is also the resume
+// granularity of a run.
+const PageSize = 100
+
+// Mailbox is whose mail the file is: the connected mailbox that started the
+// import. The file's own owner name never attributes anything.
+type Mailbox struct {
+	Provider string
+	Owner    string
+}
+
+var errPageFull = errors.New("pstimport: page full")
+
+// Page reads one page of the plan from the token and sends each message
+// through the Sink. The token is a place in the plan; a page re-reads the
+// messages of its folder before that place, which is the price of a reader
+// that walks a folder in order and cannot seek to a message.
+func Page(ctx context.Context, r Reader, plan []Folder, mb Mailbox, token string, sink connector.Sink) (connector.BackfillPageResult, error) {
+	at, err := ParseToken(token)
+	if err != nil {
+		return connector.BackfillPageResult{}, err
+	}
+	var res connector.BackfillPageResult
+	for ; at.Folder < len(plan) && res.Scanned < PageSize; at = (Token{Folder: at.Folder + 1}) {
+		read, done, err := pageFolder(ctx, r, plan[at.Folder], at, mb, sink, &res)
+		at.Message += read
+		if err != nil {
+			return res, err
+		}
+		if !done {
+			break
+		}
+	}
+	if at.Folder < len(plan) {
+		res.NextToken = at.String()
+	}
+	return res, nil
+}
+
+// pageFolder reads the folder from at.Message until it ends or the page is
+// full. read counts the messages this call passed; done says the folder ended.
+func pageFolder(ctx context.Context, r Reader, f Folder, at Token, mb Mailbox, sink connector.Sink, res *connector.BackfillPageResult) (read int, done bool, err error) {
+	seen := 0
+	skipIDs := connector.BackfillSkipFrom(ctx)
+	progress := connector.BackfillProgressFrom(ctx)
+	err = r.Walk(ctx, []uint64{f.ID}, func(m Message) error {
+		seen++
+		if seen <= at.Message {
+			return nil
+		}
+		if res.Scanned >= PageSize {
+			return errPageFull
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		id := Token{Folder: at.Folder, Message: seen}.String()
+		res.Scanned++
+		read++
+		captured, err := capture(ctx, m, mb, sink)
+		switch {
+		case err != nil && slices.Contains(skipIDs, id):
+			res.Failed++
+		case err != nil:
+			return &connector.MessageFaultError{ID: id, Err: err}
+		case captured:
+			res.Captured++
+		default:
+			res.Skipped++
+		}
+		progress.Observed(ctx, res.Scanned, res.Captured, res.Skipped)
+		return nil
+	})
+	if errors.Is(err, errPageFull) {
+		return read, false, nil
+	}
+	return read, err == nil, err
+}
+
+// capture is the provider connectors' own discipline for one message: a
+// message that cannot be read or is dropped on purpose is a skip, and only a
+// failed write is an error.
+func capture(ctx context.Context, m Message, mb Mailbox, sink connector.Sink) (bool, error) {
+	msg, err := mailmap.Parse(m.MIME, mb.Owner)
+	if err != nil {
+		return false, nil //nolint:nilerr // one unreadable message is a skip, as in every connector
+	}
+	if _, drop := msg.SkipReason(); drop {
+		return false, nil
+	}
+	rec := msg.AttestSentByOwner(sentFolder(m.FolderPath)).ToRecord(mb.Provider, m.MIME)
+	rec.ProviderReceivedAt = m.ReceivedAt
+	if _, err := sink.Upsert(ctx, rec); err != nil {
+		if errors.Is(err, connector.ErrSkip) {
+			return false, nil
+		}
+		return false, fmt.Errorf("storing a message of %s: %w", m.FolderPath, err)
+	}
+	return true, nil
+}
