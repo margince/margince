@@ -8,7 +8,6 @@ import {
 } from "../../../vitest.budget";
 import { pickOption } from "../../design-system/select-testing";
 import { en as englishCopy } from "../../i18n/en";
-import { draftButton, pressDraft } from "../../testing/composedraft.testkit";
 import {
   installComposeClock,
   jsonResponse,
@@ -17,7 +16,8 @@ import {
   stubRoutes,
   WHY_LABEL,
   waitForSendReady,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { draftButton, pressDraft } from "../../testing/composedraft.testkit";
 import { ComposeWindow } from "./composewindow";
 
 // The project a reply files under, and the key it carries in the subject.

@@ -323,6 +323,27 @@ describe("the two-step sign-in row", () => {
     expect(screen.getByText("On · 10 recovery codes left")).toBeInTheDocument();
   });
 
+  it("tells a locked member to wait when removal is refused for the lockout", async () => {
+    const user = userEvent.setup();
+    serve(ON, {
+      "DELETE /v1/me/mfa": [() => problem(401, "account_locked")],
+    });
+    mount();
+
+    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(codeField(), "111111");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["mfa.removeConfirm"],
+      }),
+    );
+    expect(
+      await within(dialog).findByText(/too many wrong codes/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText("On · 10 recovery codes left")).toBeInTheDocument();
+  });
+
   it("discards an unfinished setup without asking for a code", async () => {
     const user = userEvent.setup();
     const server = serve(

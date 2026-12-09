@@ -250,7 +250,7 @@ var calleeGatedDealReads = gatekit.Waive(map[string]string{
 	"internal/modules/deals/stageevidencewriters.go:criteriaOfKind":         "the evidence criteria the stage a deal sits in demands, read inside the evidence write past its gate",
 	"internal/modules/deals/changeacceptance.go:lockDealForReversal":        "takes the deal's row lock before an acceptance. It selects `id` only and its caller asks the deal object gate",
 	"internal/modules/deals/deallineread.go:readDealCommercialHead":         "the deal's commercial mode, revision, status and money, read by the line writes, the offer writes and the money refusal in the deal patch seams, each past auth.Require on the deal or the offer. Its one reader, GetDealLines, asks auth.Require(ctx, \"deal\", read) and auth.EnsureVisible first",
-	"internal/modules/deals/deallineread.go:dealAmountReadable":             "only the amount mask's yes or no for one deal leaves the statement. Its callers ask the deal or offer object gate first",
+	"internal/modules/deals/deallineread.go:dealFieldReadable":              "only the mask's yes or no for one field of one deal leaves the statement. Its callers ask the deal or offer object gate first",
 	"internal/platform/database/storekit/deallinks.go:dealLinkRows":         "joins `deal` only to ask whether the deal on the other end of a link is live, so no deal column leaves the statement. Its two callers are the deal list filter, reached past auth.Require(deal, read) in ListDeals, and the link-type report dimension, which the report engine admits only under the deal read grant",
 })
 

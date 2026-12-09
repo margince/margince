@@ -187,6 +187,13 @@ func correctionReceiptSelect(ctx context.Context, tx pgx.Tx, arg func(any) int) 
 	if !masked {
 		amountShown = sqlTrue
 	}
+	currencyShown, masked, err := auth.MaskExcludedClause(ctx, tx, maskObject, "currency", "d", arg)
+	if err != nil {
+		return "", err
+	}
+	if !masked {
+		currencyShown = sqlTrue
+	}
 	before, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "amount_minor", "d", "(a.before->>'amount_minor')::bigint", arg)
 	if err != nil {
 		return "", err
@@ -220,16 +227,17 @@ func correctionReceiptSelect(ctx context.Context, tx pgx.Tx, arg func(any) int) 
 			       c.reversed_at IS NOT NULL, d.version, a.before->>'expected_close_date', a.after->>'expected_close_date',
 			       a.after->>'lost_reason_code',
 			       -- A masked amount takes every key that states it out of the
-			       -- evidence: the customer's words, the figure and the rate.
+			       -- evidence: the customer's words, the figure and the rate. A
+			       -- masked currency takes the same keys, since each names it.
 			       CASE WHEN NOT %[1]s THEN '{}'::jsonb
-			            WHEN %[4]s THEN a.evidence
+			            WHEN %[4]s AND %[10]s THEN a.evidence
 			            ELSE a.evidence - ARRAY['quoted_words', 'quoted_amount', 'quoted_currency',
 			                                    'amount_currency', 'rate_from', 'rate_to', 'rate_date',
 			                                    '%[6]s', '%[7]s'] END,
 			       a.actor_type, a.actor_id, a.on_behalf_of, c.correction,
 			       %[2]s, %[3]s,
 			       (a.before->>'win_probability_override')::int, (a.after->>'win_probability_override')::int,
-			       coalesce(a.evidence->>'amount_currency', d.currency::text),
+			       CASE WHEN %[10]s THEN coalesce(a.evidence->>'amount_currency', d.currency::text) END,
 			       d.owner_id,
 			       %[8]s,
 			       %[9]s,
@@ -238,7 +246,7 @@ func correctionReceiptSelect(ctx context.Context, tx pgx.Tx, arg func(any) int) 
 			  JOIN deal d ON d.id = c.deal_id
 			  JOIN audit_log a ON a.id = c.audit_log_id
 `, readable, before, after, amountShown, arg(VerdictAmountCorrection), valuedAmountKey, valuedCurrencyKey,
-		stageBefore, stageAfter), nil
+		stageBefore, stageAfter, currencyShown), nil
 }
 
 // correctionStageNamesSQL names the stages a correction moved between, only

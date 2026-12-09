@@ -311,7 +311,7 @@ func contactDealRoles(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, c
 	if err != nil {
 		return nil, err
 	}
-	dealScope, err := scopeClause(ctx, "deal", "d", arg)
+	dealScope, err := companyDealScope(ctx, tx, arg)
 	if err != nil {
 		return nil, err
 	}

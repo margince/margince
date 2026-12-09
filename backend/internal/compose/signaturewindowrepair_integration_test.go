@@ -46,7 +46,7 @@ func TestACardKeepsAMembersSwitchboard(t *testing.T) {
 		FullName: "Kim Shared",
 		Emails:   []contacts.VCardChannel{{Value: "kim@shared.example", Kind: "work"}},
 		Phones:   []contacts.VCardChannel{{Value: memberNumber, Kind: "work"}},
-	}}, seedCapturedMail(t, e, "kim@shared.example", "my card"))
+	}}, ids.MustParse(e.WsScalar(t, `UPDATE activity SET inbound_sender_authenticated = true WHERE id = (SELECT activity_id FROM activity_link WHERE contact_id = $1) RETURNING id::text`, kim)))
 	if err != nil || len(results) != 1 || results[0].ContactID == nil {
 		t.Fatalf("importing the card: results=%+v err=%v", results, err)
 	}

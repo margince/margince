@@ -93,8 +93,8 @@ func TestAChallengeIsRefusedOnceTheCredentialsChange(t *testing.T) {
 
 			e.atInstant(base.Add(3 * totpStep))
 			code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-			if _, token, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, issued, code); !errors.Is(err, errBadMFACode) || token != "" {
-				t.Fatalf("completion after the change: token %q, err = %v, want %v", token, err, errBadMFACode)
+			if _, session, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, issued, code, ""); !errors.Is(err, errBadMFACode) || session.Token != "" {
+				t.Fatalf("completion after the change: token %q, err = %v, want %v", session.Token, err, errBadMFACode)
 			}
 		})
 	}
@@ -111,14 +111,14 @@ func TestAChallengeStandsWhileTheCredentialsDoNot(t *testing.T) {
 	issued := e.passwordChallenge(t)
 	e.atInstant(base.Add(totpStep))
 	code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, issued, code); err != nil {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, issued, code, ""); err != nil {
 		t.Fatalf("completion: %v", err)
 	}
 	unkeyed := issued
 	unkeyed.Jti, unkeyed.Epoch = freshJti(), ""
 	e.atInstant(base.Add(2 * totpStep))
 	next, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, unkeyed, next); !errors.Is(err, errBadMFACode) {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, unkeyed, next, ""); !errors.Is(err, errBadMFACode) {
 		t.Fatalf("a challenge with no epoch: err = %v, want %v", err, errBadMFACode)
 	}
 }
@@ -150,14 +150,14 @@ func TestAStaleChallengeCountsAsAWrongCode(t *testing.T) {
 
 	e.atInstant(base.Add(totpStep))
 	code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, issued, code); !errors.Is(err, errBadMFACode) {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, issued, code, ""); !errors.Is(err, errBadMFACode) {
 		t.Fatalf("stale challenge: err = %v, want %v", err, errBadMFACode)
 	}
 	if f, ev := counted(); f != failures+1 || ev != evidence+1 {
 		t.Fatalf("after a stale challenge: failures %d->%d, evidence %d->%d, want one more of each", failures, f, evidence, ev)
 	}
 	fresh := e.passwordChallengeWith(t, "a changed password!")
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, fresh, code); err != nil {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, fresh, code, ""); err != nil {
 		t.Fatalf("the right code on a fresh challenge after a stale one: %v (a stale attempt spent the step)", err)
 	}
 }
@@ -179,7 +179,7 @@ func TestAChallengeHoldsTheFactorRowWhileItChecksTheEpoch(t *testing.T) {
 	}
 	e.atInstant(base.Add(totpStep))
 	code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
-	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, issued, code); err != nil {
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, issued, code, ""); err != nil {
 		t.Fatalf("completion: %v", err)
 	}
 	var pgErr *pgconn.PgError
