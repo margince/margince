@@ -100,6 +100,12 @@ func soundHeaders(raw string) ([]rawHeader, bool) {
 	return nil, false
 }
 
+// emptyID reports a stored Message-ID with no id in it. It must not stop the
+// message from getting the id of its own, or capture would skip it.
+func emptyID(h rawHeader) bool {
+	return strings.EqualFold(h.name, "message-id") && strings.Trim(h.text[len(h.name)+1:], "<> \t\r\n") == ""
+}
+
 // brokenDate reports a stored Date header that no mail parser accepts, such as
 // free text. It is replaced by the message's own time.
 func brokenDate(h rawHeader) bool {
@@ -161,7 +167,7 @@ func (m *parts) headerBlock() []string {
 	have := map[string]bool{}
 	if kept, ok := soundHeaders(m.headers); ok {
 		for _, h := range kept {
-			if !droppedHeader(h.name) && !brokenDate(h) {
+			if !droppedHeader(h.name) && !brokenDate(h) && !emptyID(h) {
 				lines = append(lines, h.text)
 				have[strings.ToLower(h.name)] = true
 			}
@@ -271,12 +277,7 @@ func attachmentEntity(a attachment) ([]byte, error) {
 			"Content-Disposition: inline",
 		}, body), nil
 	}
-	ctype := "application/octet-stream"
-	if mt, _, err := mime.ParseMediaType(a.ctype); err == nil && strings.Contains(mt, "/") {
-		ctype = mt
-	} else if mt := mime.TypeByExtension(filepath.Ext(a.name)); mt != "" {
-		ctype = mt
-	}
+	ctype := attachmentType(a)
 	name := oneLine(a.name)
 	headers := []string{
 		"Content-Type: " + mime.FormatMediaType(ctype, map[string]string{"name": name}),
@@ -287,6 +288,18 @@ func attachmentEntity(a attachment) ([]byte, error) {
 		headers = append(headers, "Content-ID: <"+cid+">")
 	}
 	return entity(headers, wrap76(base64.StdEncoding.EncodeToString(a.data))), nil
+}
+
+// attachmentType is the stored media type, or the one the file extension
+// implies. The extension's answer may carry parameters such as a charset, which
+// FormatMediaType would turn into an empty type, so it is parsed first.
+func attachmentType(a attachment) string {
+	for _, raw := range []string{a.ctype, mime.TypeByExtension(filepath.Ext(a.name))} {
+		if mt, _, err := mime.ParseMediaType(raw); err == nil && strings.Contains(mt, "/") {
+			return mt
+		}
+	}
+	return "application/octet-stream"
 }
 
 func wrap76(s string) []byte {

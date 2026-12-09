@@ -82,7 +82,11 @@ func hnidValue(n *node, h *heap, hnid uint32, limit int64) ([]byte, error) {
 	case hnid == 0:
 		return nil, nil
 	case hnid&0x1F == 0:
-		return h.item(hnid)
+		v, err := h.item(hnid)
+		if err == nil && int64(len(v)) > limit {
+			return nil, fmt.Errorf("%w: value is over %d bytes", ErrTooLarge, limit)
+		}
+		return v, err
 	}
 	s, ok, err := n.sub(hnid)
 	if err != nil {
@@ -105,6 +109,10 @@ func (p *pc) raw(id uint16, limit int64) ([]byte, uint16, bool) {
 	}
 	if !variable(pr.typ) {
 		return binary.LittleEndian.AppendUint32(nil, pr.val), pr.typ, true
+	}
+	// The configured memory budget caps every read, whatever the caller allows.
+	if p.max > 0 {
+		limit = min(limit, p.max)
 	}
 	b, err := hnidValue(p.n, p.h, pr.val, limit)
 	if err != nil {
@@ -199,12 +207,15 @@ func decodeText(typ uint16, b []byte, cpid int) string {
 	return strings.TrimRight(decode8(b, cpid), "\x00")
 }
 
+// decode8 honours a code page this reader supports, because the same bytes can
+// be valid UTF-8 and valid text in that page. Only a missing or unsupported
+// page falls back to UTF-8, and then to Latin-1.
 func decode8(b []byte, cpid int) string {
-	if utf8.Valid(b) {
-		return string(b)
-	}
 	if s, ok := decodeCodepage(b, cpid); ok {
 		return s
+	}
+	if utf8.Valid(b) {
+		return string(b)
 	}
 	var sb strings.Builder
 	sb.Grow(2 * len(b))

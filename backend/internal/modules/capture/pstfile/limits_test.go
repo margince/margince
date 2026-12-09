@@ -8,21 +8,52 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"mime/quotedprintable"
+	"net/mail"
 	"strings"
 	"testing"
 )
 
-func walkOne(t *testing.T, m *wmsg, lim Limits) ([]byte, error) {
+func walkAll(t *testing.T, msgs []*wmsg, o wopts, lim Limits) ([]Message, error) {
 	t.Helper()
-	top := &wfolder{name: "Top", kids: []*wfolder{{name: "Inbox", msgs: []*wmsg{m}}}}
-	data := buildPST(top, wopts{})
+	top := &wfolder{name: "Top", kids: []*wfolder{{name: "Inbox", msgs: msgs}}}
+	data := buildPST(top, o)
 	r, err := Open(bytes.NewReader(data), int64(len(data)), lim)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got []byte
-	err = r.Walk(context.Background(), nil, func(msg Message) error { got = msg.MIME; return nil })
+	var got []Message
+	err = r.Walk(context.Background(), nil, func(msg Message) error { got = append(got, msg); return nil })
 	return got, err
+}
+
+func walkOne(t *testing.T, m *wmsg, lim Limits) ([]byte, error) {
+	t.Helper()
+	got, err := walkAll(t, []*wmsg{m}, wopts{}, lim)
+	if len(got) == 0 {
+		return nil, err
+	}
+	return got[len(got)-1].MIME, err
+}
+
+// bodyOf walks a message with a plain body and no attachments, requires that
+// exactly one message came out, and returns its decoded body.
+func bodyOf(t *testing.T, m *wmsg, lim Limits) string {
+	t.Helper()
+	got, err := walkAll(t, []*wmsg{m}, wopts{}, lim)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("want one message and no error, got %d messages, err %v", len(got), err)
+	}
+	msg, err := mail.ReadMessage(bytes.NewReader(got[0].MIME))
+	if err != nil {
+		t.Fatalf("reading the message: %v", err)
+	}
+	body, err := io.ReadAll(quotedprintable.NewReader(msg.Body))
+	if err != nil {
+		t.Fatalf("decoding the body: %v", err)
+	}
+	return strings.ReplaceAll(string(body), "\r\n", "\n")
 }
 
 func TestRecipientAndAttachmentCountsAreCapped(t *testing.T) {
@@ -65,18 +96,16 @@ func TestLatin1BodyIsBoundedByDecodedSize(t *testing.T) {
 	if _, err := walkOne(t, &wmsg{subject: "s", plain: big, latin1: true}, Limits{MaxMessageBytes: limit}); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("oversized Latin-1 body: err = %v", err)
 	}
-	got, err := walkOne(t, &wmsg{subject: "s", plain: strings.Repeat("\xe9", 2000), latin1: true}, Limits{MaxMessageBytes: limit})
-	if err != nil || len(got) > limit {
-		t.Errorf("fitting Latin-1 body: len=%d err=%v", len(got), err)
+	if got := bodyOf(t, &wmsg{subject: "s", plain: strings.Repeat("\xe9", 2000), latin1: true}, Limits{MaxMessageBytes: limit}); got != strings.Repeat("é", 2000) {
+		t.Errorf("fitting Latin-1 body came back as %d bytes", len(got))
 	}
 }
 
 // UTF-16 spends two bytes on each ASCII character. A body that fits the
 // message limit once decoded must not be refused for its raw size.
 func TestUTF16BodyThatFitsDecodedIsAccepted(t *testing.T) {
-	got, err := walkOne(t, &wmsg{subject: "s", plain: strings.Repeat("a", 6000)}, Limits{MaxMessageBytes: 20000})
-	if err != nil || len(got) > 20000 {
-		t.Errorf("6000-character body under a 20000-byte limit: len=%d err=%v", len(got), err)
+	if got := bodyOf(t, &wmsg{subject: "s", plain: strings.Repeat("a", 6000)}, Limits{MaxMessageBytes: 20000}); got != strings.Repeat("a", 6000) {
+		t.Errorf("6000-character body under a 20000-byte limit came back as %d bytes", len(got))
 	}
 }
 

@@ -22,7 +22,7 @@ type watt struct {
 type wmsg struct {
 	subject, id, plain, html, transport string
 	sender, senderEmail                 string
-	delivered, submitted                time.Time
+	delivered, submitted, modified      time.Time
 	rcpts                               []wrcpt
 	atts                                []watt
 	latin1                              bool
@@ -137,6 +137,9 @@ func (w *pstWriter) writeMessage(m *wmsg, nid, parent uint32) {
 	}
 	if !m.delivered.IsZero() {
 		props = append(props, pTimeProp(propDeliveryTime, m.delivered))
+	}
+	if !m.modified.IsZero() {
+		props = append(props, pTimeProp(propModified, m.modified))
 	}
 	if !m.submitted.IsZero() {
 		props = append(props, pTimeProp(propSubmitTime, m.submitted))

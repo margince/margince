@@ -141,8 +141,11 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	m.html = bud.text(p, propHTML, cpid)
 	m.sender = pickAddress(p, bud, cpid, propSenderName, propSenderEmail, propSenderSMTP)
 	m.from = pickAddress(p, bud, cpid, propRepName, propRepEmail, propRepSMTP)
-	m.received = firstTime(p.time(propDeliveryTime), p.time(propSubmitTime), p.time(propModified), p.time(propCreation))
-	m.date = firstTime(p.time(propSubmitTime), m.received)
+	// Only delivery or submission shows when mail arrived or was sent. Creation
+	// and modification times can be far newer, so they may fill the Date header
+	// but never decide whether the mail is inside the import window.
+	m.received = firstTime(p.time(propDeliveryTime), p.time(propSubmitTime))
+	m.date = firstTime(p.time(propSubmitTime), m.received, p.time(propModified), p.time(propCreation))
 	if p.err != nil {
 		return Message{}, p.err
 	}
@@ -316,7 +319,7 @@ func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
 			}
 		}
 		if ap.err == nil {
-			ap.err = bud.take(int64(len(a.note)))
+			ap.err = bud.take(noteSize(a.note))
 		}
 		if ap.err != nil {
 			return ap.err
@@ -324,6 +327,15 @@ func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
 		m.atts = append(m.atts, a)
 		return nil
 	})
+}
+
+// noteSize is what a note costs as a quoted-printable text part. Every byte
+// may become three, and the part has headers and boundary lines.
+func noteSize(note string) int64 {
+	if note == "" {
+		return 0
+	}
+	return 3*int64(len(note)) + 512
 }
 
 // mimeSize is what an attachment of n bytes costs once it is base64 encoded,

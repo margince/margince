@@ -32,6 +32,16 @@ type Handler struct {
 	Schedule func(ctx context.Context, start func(context.Context, capture.EnqueueBackfill) (capture.BackfillRun, error)) (capture.BackfillRun, error)
 	Fail     func(w http.ResponseWriter, r *http.Request, err error)
 	Status   func(run *capture.BackfillRun) crmcontracts.BackfillStatus
+	// Seat decides whether the member may import a file now. Left nil it is
+	// the registry's check, which needs the database, so a test replaces it.
+	Seat func(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID) (capture.FileSeat, error)
+}
+
+func (h Handler) seat(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID) (capture.FileSeat, error) {
+	if h.Seat != nil {
+		return h.Seat(ctx, mailbox, userID)
+	}
+	return h.Registry.SeatForFileImport(ctx, mailbox, userID)
 }
 
 func (h Handler) ready(w http.ResponseWriter, r *http.Request, op string, provider crmcontracts.CaptureProvider, mailbox capture.Mailbox) (ids.UserID, capture.FileSeat, bool) {
@@ -56,7 +66,7 @@ func (h Handler) ready(w http.ResponseWriter, r *http.Request, op string, provid
 	if !ok {
 		return userID, capture.FileSeat{}, false
 	}
-	seat, err := h.Registry.SeatForFileImport(r.Context(), mailbox, userID)
+	seat, err := h.seat(r.Context(), mailbox, userID)
 	if err != nil {
 		h.Fail(w, r, err)
 		return userID, seat, false
@@ -103,7 +113,7 @@ func (h Handler) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Reque
 	}()
 	// The upload took time, and a run may have started on the member's file
 	// meanwhile. Ask again now, so replacing it cannot pull the file from under one.
-	seat, err := h.Registry.SeatForFileImport(ctx, mailbox, userID)
+	seat, err := h.seat(ctx, mailbox, userID)
 	if err != nil {
 		h.Fail(w, r, err)
 		return

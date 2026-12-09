@@ -4,20 +4,26 @@
 package historyfile
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/pstfile"
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -103,4 +109,172 @@ func TestAFileTheReaderRefusesEndsTheRunAndKeepsTheReason(t *testing.T) {
 	}
 	plain := errors.New("transient")
 	isTrue(t, translatePST(plain) == plain, "an unrelated fault passes through unchanged")
+}
+
+// seamed is a handler whose seat check and scheduling are fakes, so the
+// request path runs without a database. The counters say how often each ran.
+type seamed struct {
+	Handler
+	blob   blobstore.Store
+	user   ids.UserID
+	seat   capture.FileSeat
+	seats  int
+	failed []error
+	runs   int
+	// seatErrAt makes the n-th seat check refuse; 0 never refuses.
+	seatErrAt  int
+	seatErr    error
+	schedErr   error
+	scheduled  bool
+	statusSeen bool
+}
+
+func newSeamed() *seamed {
+	s := &seamed{blob: blobstore.NewMemory(), user: ids.From[ids.UserKind](ids.NewV7()), seat: capture.FileSeat{Workspace: ids.NewV7()}, seatErr: errors.New("a run is live")}
+	s.Handler = Handler{
+		Blob: s.blob, Log: quietLog(), Wired: allow,
+		Caller: func(http.ResponseWriter, *http.Request) (ids.UserID, bool) { return s.user, true },
+		Seat: func(context.Context, capture.Mailbox, ids.UserID) (capture.FileSeat, error) {
+			s.seats++
+			if s.seatErrAt == s.seats {
+				return capture.FileSeat{}, s.seatErr
+			}
+			return s.seat, nil
+		},
+		Fail: func(w http.ResponseWriter, _ *http.Request, err error) {
+			s.failed = append(s.failed, err)
+			w.WriteHeader(http.StatusConflict)
+		},
+		Schedule: func(context.Context, func(context.Context, capture.EnqueueBackfill) (capture.BackfillRun, error)) (capture.BackfillRun, error) {
+			s.scheduled = true
+			return capture.BackfillRun{}, s.schedErr
+		},
+		Status: func(*capture.BackfillRun) crmcontracts.BackfillStatus {
+			s.statusSeen = true
+			return crmcontracts.BackfillStatus{}
+		},
+	}
+	return s
+}
+
+func humanRequest(body io.Reader, contentType string) *http.Request {
+	r := httptest.NewRequest(http.MethodPost, "/", body)
+	r.Header.Set("Content-Type", contentType)
+	return r.WithContext(principal.WithActor(r.Context(), principal.Principal{Type: principal.PrincipalHuman}))
+}
+
+func upload(t *testing.T, field string, content []byte) (*bytes.Buffer, string) {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	part, err := mw.CreateFormFile(field, "archive.pst")
+	noErr(t, err)
+	_, err = part.Write(content)
+	noErr(t, err)
+	noErr(t, mw.Close())
+	return &body, mw.FormDataContentType()
+}
+
+func (s *seamed) stored(t *testing.T) int {
+	t.Helper()
+	n, err := s.blob.DeletePrefix(t.Context(), Prefix(s.seat.Workspace, s.user))
+	noErr(t, err)
+	return n
+}
+
+func TestAnUploadWithoutAFileFieldIsRefusedAndStoresNothing(t *testing.T) {
+	s := newSeamed()
+	body, ct := upload(t, "other", []byte("x"))
+	w := httptest.NewRecorder()
+	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
+	eq(t, 0, s.stored(t))
+}
+
+func TestAnUploadThatIsNoDataFileIsRefusedBeforeItIsStored(t *testing.T) {
+	s := newSeamed()
+	body, ct := upload(t, "file", bytes.Repeat([]byte("not a data file "), 200))
+	w := httptest.NewRecorder()
+	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
+	isTrue(t, strings.Contains(w.Body.String(), "pst_not_a_pst"), w.Body.String())
+	eq(t, 0, s.stored(t))
+	eq(t, 2, s.seats, "the seat is asked before the body and again before the replace")
+}
+
+func TestAnUploadIsRefusedForAnAgentAndForABodyThatIsNotAForm(t *testing.T) {
+	s := newSeamed()
+	body, ct := upload(t, "file", []byte("x"))
+	r := httptest.NewRequest(http.MethodPost, "/", body)
+	r.Header.Set("Content-Type", ct)
+	agent := r.WithContext(principal.WithActor(r.Context(), principal.Principal{Type: principal.PrincipalAgent}))
+	w := httptest.NewRecorder()
+	s.UploadConnectorHistoryFile(w, agent, Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	eq(t, http.StatusForbidden, w.Code)
+
+	w = httptest.NewRecorder()
+	s.UploadConnectorHistoryFile(w, humanRequest(strings.NewReader("plain"), "text/plain"), Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	isTrue(t, w.Code >= 400 && w.Code < 500, w.Code)
+}
+
+func TestAnUploadIsRefusedWhileARunIsLiveAndAgainIfOneStartsDuringTheUpload(t *testing.T) {
+	for at, name := range map[int]string{1: "before the body", 2: "just before the replace"} {
+		s := newSeamed()
+		s.seatErrAt = at
+		body, ct := upload(t, "file", []byte("x"))
+		w := httptest.NewRecorder()
+		s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+		eq(t, http.StatusConflict, w.Code, name)
+		eq(t, []error{s.seatErr}, s.failed, name)
+		eq(t, 0, s.stored(t), name)
+	}
+}
+
+// A body past the spill threshold lands in temporary files. None may be left
+// behind, whether the file is taken or refused.
+func TestAnUploadLeavesNoTemporaryFilesBehind(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	s := newSeamed()
+	body, ct := upload(t, "file", bytes.Repeat([]byte("p"), 2*Spill))
+	w := httptest.NewRecorder()
+	s.UploadConnectorHistoryFile(w, humanRequest(body, ct), Mailbox, crmcontracts.UploadConnectorHistoryFileParams{})
+	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
+	left, err := os.ReadDir(dir)
+	noErr(t, err)
+	eq(t, 0, len(left), "temporary files left in the temp directory")
+}
+
+func startBody(ref string) io.Reader {
+	return strings.NewReader(`{"file_ref":"` + ref + `"}`)
+}
+
+func TestAStartOverAStoredFileSchedulesTheRunAndAnswersItsStatus(t *testing.T) {
+	s := newSeamed()
+	prefix := Prefix(s.seat.Workspace, s.user)
+	meta, err := json.Marshal(historyIndex)
+	noErr(t, err)
+	ref := ids.NewV7().String()
+	noErr(t, s.blob.Put(t.Context(), prefix+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"))
+	w := httptest.NewRecorder()
+	s.StartConnectorHistoryFile(w, humanRequest(startBody(ref), "application/json"), Mailbox, crmcontracts.StartConnectorHistoryFileParams{})
+	eq(t, http.StatusAccepted, w.Code, w.Body.String())
+	isTrue(t, s.scheduled && s.statusSeen)
+
+	s.schedErr = errors.New("queue is down")
+	w = httptest.NewRecorder()
+	s.StartConnectorHistoryFile(w, humanRequest(startBody(ref), "application/json"), Mailbox, crmcontracts.StartConnectorHistoryFileParams{})
+	eq(t, http.StatusConflict, w.Code)
+	eq(t, []error{s.schedErr}, s.failed)
+}
+
+func TestAStartRefusesABodyItCannotReadAndAFileNobodyUploaded(t *testing.T) {
+	s := newSeamed()
+	w := httptest.NewRecorder()
+	s.StartConnectorHistoryFile(w, humanRequest(strings.NewReader("{"), "application/json"), Mailbox, crmcontracts.StartConnectorHistoryFileParams{})
+	isTrue(t, w.Code >= 400 && w.Code < 500, w.Code)
+	w = httptest.NewRecorder()
+	s.StartConnectorHistoryFile(w, humanRequest(startBody(ids.NewV7().String()), "application/json"), Mailbox, crmcontracts.StartConnectorHistoryFileParams{})
+	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
+	isTrue(t, !s.scheduled, "nothing may be scheduled for a file that is not there")
 }

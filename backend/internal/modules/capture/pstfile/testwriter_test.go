@@ -241,14 +241,24 @@ func (h *heapBuilder) newPage() {
 	h.offs = append(h.offs, []int{head})
 }
 
-func (h *heapBuilder) alloc(b []byte) uint32 {
+// alloc stores a structure padded to 8 bytes, as real heaps lay them out.
+func (h *heapBuilder) alloc(b []byte) uint32 { return h.put(b, true) }
+
+// allocExact stores a property value with its exact length. The page map has
+// only boundaries, so padding after a value would read back as part of it.
+func (h *heapBuilder) allocExact(b []byte) uint32 { return h.put(b, false) }
+
+func (h *heapBuilder) put(b []byte, aligned bool) uint32 {
 	last := len(h.pages) - 1
 	n := len(h.offs[last]) - 1
 	if n > 0 && len(h.pages[last])+len(b)+16+2*(n+3) > h.cap {
 		h.newPage()
 		last, n = last+1, 0
 	}
-	h.pages[last] = pad(append(h.pages[last], b...), 8)
+	h.pages[last] = append(h.pages[last], b...)
+	if aligned {
+		h.pages[last] = pad(h.pages[last], 8)
+	}
 	h.offs[last] = append(h.offs[last], len(h.pages[last]))
 	return uint32(last)<<16 | uint32(n+1)<<5
 }
@@ -330,7 +340,7 @@ func (w *pstWriter) valueHNID(h *heapBuilder, subs *[]*wnode, val []byte) uint32
 		*subs = append(*subs, &wnode{nid: nid, data: val})
 		return nid
 	}
-	return h.alloc(val)
+	return h.allocExact(val)
 }
 
 type wprop struct {

@@ -405,5 +405,5 @@
 1796706799_a_channel_link_text_guards_drop_the_detail.up.sql | * | replaces text-limit trigger declarations for chat_link and chat_post_item without scanning or rewriting their rows
 1796706799_a_channel_link_text_guards_drop_the_detail.down.sql | * | restores text-limit trigger declarations for chat_link and chat_post_item without scanning or rewriting their rows
 1796746624_an_archived_connection_records_its_destroyed_credentials.down.sql | * | the down migration recreates the version trigger and drops one column; it changes no row
-1796825800_a_history_import_can_read_a_stored_file.down.sql | capture_backfill | runs only on a rollback and deletes only file imports, at most one per connection at a time, so the set is small
+1796825800_a_history_import_can_read_a_stored_file.down.sql | capture_backfill | runs only on a rollback and deletes every file import row, cancelled and finished ones too, and each repeated import adds another; the live-run index limits only queued and running runs, so the set grows with use, but it stays small beside the mail those imports captured, and the delete cascades to the creation-ledger rows of those runs
 1796825801_the_window_span_or_file_check_is_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing

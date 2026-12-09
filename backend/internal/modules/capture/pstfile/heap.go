@@ -83,6 +83,10 @@ func (h *heap) item(hid uint32) ([]byte, error) {
 	return p[start:end], nil
 }
 
+// maxBTHIndexEntries bounds the index records one walk follows. A real index
+// holds one entry per few hundred rows, so this is far above any legitimate table.
+const maxBTHIndexEntries = 1 << 16
+
 // bthLayout reports whether a BTH header describes the record sizes and depth the caller reads.
 func bthLayout(hdr []byte, wantKey, wantEnt int) bool {
 	return len(hdr) >= 8 && hdr[0] == sigBTH && int(hdr[1]) == wantKey && int(hdr[2]) == wantEnt && hdr[3] <= maxBTHLevels
@@ -104,7 +108,7 @@ func (h *heap) bthWalk(hid uint32, wantKey, wantEnt, maxRecords int, fn func(key
 	if !bthLayout(hdr, wantKey, wantEnt) {
 		return damaged("BTH", "header does not describe the expected record layout")
 	}
-	count := 0
+	count, index := 0, 0
 	var walk func(hid uint32, level int) error
 	walk = func(hid uint32, level int) error {
 		if hid == 0 {
@@ -126,15 +130,20 @@ func (h *heap) bthWalk(hid uint32, wantKey, wantEnt, maxRecords int, fn func(key
 		}
 		for off := 0; off+size <= len(recs); off += size {
 			rec := recs[off : off+size]
-			// Intermediate records count too, so a looping tree ends.
-			if count++; count > maxRecords {
-				return fmt.Errorf("%w: table has more than %d records", ErrTooLarge, maxRecords)
-			}
+			// Index entries have their own work limit, so a table of exactly
+			// maxRecords rows is never refused for its index. A tree whose
+			// entries refer to each other still ends.
 			if level > 0 {
+				if index++; index > maxBTHIndexEntries {
+					return fmt.Errorf("%w: table index has more than %d entries", ErrTooLarge, maxBTHIndexEntries)
+				}
 				if err := walk(le32(rec[wantKey:]), level-1); err != nil {
 					return err
 				}
 				continue
+			}
+			if count++; count > maxRecords {
+				return fmt.Errorf("%w: table has more than %d records", ErrTooLarge, maxRecords)
 			}
 			if err := fn(rec[:wantKey], rec[wantKey:]); err != nil {
 				return err

@@ -16604,6 +16604,11 @@ export interface paths {
          *     exclusion written with an id cannot match a folder of the file. Leave such a folder
          *     unticked instead.
          *
+         *     A run reads no mail older than the widest history window this installation offers, and it
+         *     leaves out a message that has no received time, because such a message cannot be shown to
+         *     be inside that window. A run over an archive folder can therefore finish with its older
+         *     mail not imported.
+         *
          *     Starting again with the same file and folders continues a run that ended on an error
          *     instead of reading the file again. `422` with `folder_unknown` names a `folder_ids` entry
          *     the file does not hold, and `422` with `file_missing` means `file_ref` names no stored file
