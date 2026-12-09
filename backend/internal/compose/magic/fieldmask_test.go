@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -80,5 +81,32 @@ func TestAnUnmaskedReaderSeesTheWholeImage(t *testing.T) {
 	}
 	if _, present := (*line.After)["amount_minor"]; !present {
 		t.Error("the after image dropped amount_minor from a reader who may read it")
+	}
+}
+
+// A mask on the currency alone leaves the amount shown, so a money change must
+// not carry the currency the image or the deal holds. An unmasked reader keeps
+// it, or the filter is blanking every money change.
+func TestAMoneyChangeShowsItsCurrencyOnlyToWhoMayReadIt(t *testing.T) {
+	change := func() []crmcontracts.MagicFieldChange {
+		return []crmcontracts.MagicFieldChange{{
+			Field: "amount_minor", Before: 1200000, After: 1500000,
+			Type: new(crmcontracts.MagicFieldChangeTypeMoney), Currency: new("EUR"),
+		}}
+	}
+	reader := principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalHuman,
+		Permissions: principal.Permissions{
+			RowScope:   principal.RowScopeOwn,
+			FieldMasks: []principal.FieldMask{{Object: "deal", Field: "currency", Condition: principal.MaskAlways}},
+		},
+	})
+	masked, err := visibleChanges(reader, "deal", change())
+	if err != nil || len(masked) != 1 || masked[0].Currency != nil {
+		t.Fatalf("masked reader: %+v, %v; want the amount change with no currency", masked, err)
+	}
+	open, err := visibleChanges(principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalSystem}), "deal", change())
+	if err != nil || len(open) != 1 || open[0].Currency == nil || *open[0].Currency != "EUR" {
+		t.Fatalf("unmasked reader: %+v, %v; want the currency kept", open, err)
 	}
 }

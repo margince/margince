@@ -18,7 +18,7 @@ import {
   rowMoney,
 } from "./analytics.cells";
 import { CellExplain, rowDerivationUrl } from "./analytics.explain";
-import { CoverageFootnote } from "./analytics.moneygap";
+import { PartialFootnote } from "./analytics.moneygap";
 
 const closeMonth = (row: ReportRow) =>
   typeof row.close_month === "string" ? row.close_month : null;
@@ -60,76 +60,78 @@ export function CloseMonthTable({
   const ordered = byMonth(rows);
   const scale = columnScale(ordered.map((row) => rowMoney(row, "raw_minor")));
   return (
-    <DataTable
-      label={t("analytics.reportPipelineByCloseMonth")}
-      columns={[
-        {
-          key: "month",
-          header: t("analytics.closeMonth"),
-          render: (row: ReportRow) => {
-            const key = closeMonth(row);
-            const label =
-              key === null
-                ? t("analytics.noCloseDate")
-                : monthLabel(key, locale);
-            return (
-              <CellExplain url={rowDerivationUrl(row)} figure={label}>
-                {label}
-              </CellExplain>
-            );
+    <>
+      <DataTable
+        label={t("analytics.reportPipelineByCloseMonth")}
+        columns={[
+          {
+            key: "month",
+            header: t("analytics.closeMonth"),
+            render: (row: ReportRow) => {
+              const key = closeMonth(row);
+              const label =
+                key === null
+                  ? t("analytics.noCloseDate")
+                  : monthLabel(key, locale);
+              return (
+                <CellExplain url={rowDerivationUrl(row)} figure={label}>
+                  {label}
+                </CellExplain>
+              );
+            },
           },
-        },
-        {
-          key: "count",
-          header: t("analytics.count"),
-          align: "end",
-          render: (row: ReportRow) =>
-            formatAnalyticsNumber(rowCount(row, "deal_count"), locale),
-        },
-        {
-          key: "raw",
-          header: t("analytics.unweighted"),
-          align: "end",
-          grow: true,
-          render: (row: ReportRow) => {
-            return (
-              <BarFigure
-                value={rowMoney(row, "raw_minor")}
-                part={rowMoney(row, "weighted_minor")}
-                scale={scale}
-                label={t("analytics.unweighted")}
-              >
-                <span className="analytics-money-cell">
-                  {formatAnalyticsMoneyOrAbsent(
-                    rowMoney(row, "raw_minor"),
-                    baseCurrency,
-                    locale,
-                  )}
-                  <PartialMark coverage={coverageOf(row)} />
-                  <CoverageFootnote coverage={coverageOf(row)} />
-                </span>
-              </BarFigure>
-            );
+          {
+            key: "count",
+            header: t("analytics.count"),
+            align: "end",
+            render: (row: ReportRow) =>
+              formatAnalyticsNumber(rowCount(row, "deal_count"), locale),
           },
-        },
-        {
-          key: "weighted",
-          header: t("analytics.weighted"),
-          align: "end",
-          render: (row: ReportRow) => (
-            <>
-              {formatAnalyticsMoneyOrAbsent(
-                rowMoney(row, "weighted_minor"),
-                baseCurrency,
-                locale,
-              )}
-              <PartialMark coverage={coverageOf(row)} />
-            </>
-          ),
-        },
-      ]}
-      rows={ordered}
-      rowKey={(row) => closeMonth(row) ?? "none"}
-    />
+          {
+            key: "raw",
+            header: t("analytics.unweighted"),
+            align: "end",
+            grow: true,
+            render: (row: ReportRow) => {
+              return (
+                <BarFigure
+                  value={rowMoney(row, "raw_minor")}
+                  part={rowMoney(row, "weighted_minor")}
+                  scale={scale}
+                  label={t("analytics.unweighted")}
+                >
+                  <span>
+                    {formatAnalyticsMoneyOrAbsent(
+                      rowMoney(row, "raw_minor"),
+                      baseCurrency,
+                      locale,
+                    )}
+                    <PartialMark coverage={coverageOf(row)} star />
+                  </span>
+                </BarFigure>
+              );
+            },
+          },
+          {
+            key: "weighted",
+            header: t("analytics.weighted"),
+            align: "end",
+            render: (row: ReportRow) => (
+              <>
+                {formatAnalyticsMoneyOrAbsent(
+                  rowMoney(row, "weighted_minor"),
+                  baseCurrency,
+                  locale,
+                )}
+                <PartialMark coverage={coverageOf(row)} star />
+              </>
+            ),
+          },
+        ]}
+        rows={ordered}
+        rowKey={(row) => closeMonth(row) ?? "none"}
+      />
+      <PartialFootnote coverages={ordered.map(coverageOf)} />
+    </>
   );
 }

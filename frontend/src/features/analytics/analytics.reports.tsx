@@ -18,7 +18,7 @@ import { QueryGate } from "../../design-system/querystates";
 import { rowsState, SurfaceState } from "../../design-system/surfacestate";
 import { formatDateTime } from "../../format/format";
 import { zoneLabelAt } from "../../format/timezone";
-import { type Locale, useT } from "../../i18n";
+import { type Locale, type Translator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { scopeDealDials } from "../../lib/dealsaddress";
 import {
@@ -157,6 +157,30 @@ function ReportRemainder({
   );
 }
 
+// The frame every figure was cut in: the instant and its zone. A total with no
+// zone is a number a reader places by assumption. It names no currency and must
+// not: open-deals-per-company prints native rows beside converted blocks, so one
+// line says nothing true of them all. Null unless the server sent both halves;
+// half a frame is worse than none.
+export function reportFrame(
+  run: { as_of?: string | null; timezone?: string | null } | undefined,
+  t: Translator,
+  locale: Locale,
+): string | null {
+  if (!run?.as_of || !run.timezone) return null;
+  return t("analytics.frame", {
+    asOf: formatDateTime(run.as_of, locale, run.timezone),
+    zone: zoneLabelAt(run.as_of, run.timezone, locale),
+  });
+}
+
+// A report's own frame, unless the page above already states the same one.
+function ownFrame(frame: string | null, pageFrame?: string | null) {
+  return frame && frame !== pageFrame ? (
+    <span className="t-caption">{frame}</span>
+  ) : undefined;
+}
+
 // One report: its own query, its own explain disclosure, its own card. A
 // section may hold several, and each has to load, fail and be explained on its
 // own. A single query per screen would show one spinner for both of a
@@ -167,6 +191,7 @@ export function ReportCard({
   locale,
   scope,
   section = false,
+  pageFrame,
 }: Readonly<{
   report: CardKey;
   stages: readonly Stage[];
@@ -176,6 +201,9 @@ export function ReportCard({
   scope?: AnalyticsScope;
   // A section of a larger sheet or rail: its title sits flat over the report.
   section?: boolean;
+  // The frame the page states once above its reports. A report cut at
+  // another moment still says its own; one with none to defer to always does.
+  pageFrame?: string | null;
 }>) {
   const t = useT();
   const [explain, setExplain] = useState(false);
@@ -213,25 +241,7 @@ export function ReportCard({
                 onClick={() => setExplain((value) => !value)}
               />
             }
-            // The frame every figure above was cut in: the instant and its zone.
-            // A total with no zone is a number a reader places by assumption.
-            // A fact about the whole panel, so it is the panel's footer.
-            //
-            // It names no currency and must not. open-deals-per-company prints
-            // native rows beside converted blocks, so one line says nothing
-            // true of them all; naming one read ₫367,620,000,000 as a euro
-            // figure. Drawn only when the server sent both halves; half a frame
-            // is worse than none.
-            footer={
-              run.as_of && run.timezone ? (
-                <span className="t-caption">
-                  {t("analytics.frame", {
-                    asOf: formatDateTime(run.as_of, locale, run.timezone),
-                    zone: zoneLabelAt(run.as_of, run.timezone, locale),
-                  })}
-                </span>
-              ) : undefined
-            }
+            footer={ownFrame(reportFrame(run, t, locale), pageFrame)}
           >
             <PanelBody>
               {reportSub[card] && (

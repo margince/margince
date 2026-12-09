@@ -245,8 +245,10 @@
   color: var(--accentText);
   font-weight: var(--fontWeightMedium);
 }
-/* Two short notes on one line. The tip on the total spells each out. */
+/* Two short notes on one line. The tip on the total spells each out. The line
+   keeps its height when empty, so the bands of a board line up. */
 .board-col-notes {
+  min-block-size: 1lh;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -89,12 +89,15 @@ it("opens the members behind an outcome's count and says the still open stay out
     context_id: "interval",
     group_key: "stage:demo:outcome:advanced",
   });
+  // How to read the table waits one press under it.
+  await user.click(screen.getByText(en["reporting.cohortNotes"]));
   expect(screen.getByText(en["reporting.cohortStillOpenNote"])).toBeVisible();
   expect(screen.getByText(en["reporting.cohortNoRate"])).toBeVisible();
   expect(screen.queryByText(en["reporting.cohortPartialNote"])).toBeNull();
 });
 
-it("explains a direction that was not recorded only when a member has one", () => {
+it("explains a direction that was not recorded only when a member has one", async () => {
+  const user = userEvent.setup({ delay: null });
   render(
     <StoryProviders>
       <CohortTable
@@ -105,6 +108,7 @@ it("explains a direction that was not recorded only when a member has one", () =
     </StoryProviders>,
   );
 
+  await user.click(screen.getByText(en["reporting.cohortNotes"]));
   expect(screen.getByText(en["reporting.cohortPartialNote"])).toBeVisible();
 });
 

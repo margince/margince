@@ -91,6 +91,8 @@ type fakeTelegramAPI struct {
 	// threaded under one can be told from a reply threaded under another.
 	sent          []telegram.OutboundChannelMessage
 	nextMessageID int64
+	// refusal, when set, is what every send answers instead of a number.
+	refusal error
 
 	// onGetMe runs inside GetMe, which is the only moment a test can observe
 	// the system's state BEFORE the connect wrote or sealed anything.
@@ -110,6 +112,13 @@ func (f *fakeTelegramAPI) holdLink(link telegram.BusinessConnection) {
 		f.links = map[string]telegram.BusinessConnection{}
 	}
 	f.links[link.ID] = link
+}
+
+// refuseSends makes every later send fail with refusal.
+func (f *fakeTelegramAPI) refuseSends(refusal error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.refusal = refusal
 }
 
 func (f *fakeTelegramAPI) GetBusinessConnection(_ context.Context, _ string, id string) (telegram.BusinessConnection, error) {
@@ -221,6 +230,9 @@ func (f *fakeTelegramAPI) SendFiles(_ context.Context, _ string, m telegram.Outb
 func (f *fakeTelegramAPI) accept(m telegram.OutboundChannelMessage) (int64, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.refusal != nil {
+		return 0, f.refusal
+	}
 	f.sent = append(f.sent, m)
 	f.nextMessageID++
 	return 900000 + f.nextMessageID, nil

@@ -80,7 +80,7 @@ describe("a pane's ground is its depth", () => {
 
   // The scenarios run on a short list: the sheet is ladderSheet's output (asserted above), and the two tests at the end hold every entry.
   const used = [
-    ".panel:not(.analytics-sheet .panel)",
+    ".panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)",
     ".card",
     ".record-card",
     ".page-pane",

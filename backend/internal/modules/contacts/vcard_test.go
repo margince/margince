@@ -409,3 +409,41 @@ func TestParseVCardsDropsARevisionNoZoneCanRender(t *testing.T) {
 		t.Errorf("Revised = %v, want none for a REV in the year 0", got[0].Revised)
 	}
 }
+
+// A property line cannot fan out without bound. The byte cap admits one 4 MiB
+// line, so the parameter and component counts keep the parse linear.
+func TestParseVCardsRefusesAPropertyWithMoreParametersThanACardCarries(t *testing.T) {
+	atCap := "TEL" + strings.Repeat(";TYPE=CELL", vcardMaxParams) + ":+49 30 111"
+	if _, err := ParseVCards(strings.NewReader("BEGIN:VCARD\nFN:Ada\n" + atCap + "\nEND:VCARD\n")); err != nil {
+		t.Fatalf("a property at the parameter cap was refused: %v", err)
+	}
+	pastCap := "TEL" + strings.Repeat(";TYPE=CELL", vcardMaxParams+1) + ":+49 30 111"
+	_, err := ParseVCards(strings.NewReader("BEGIN:VCARD\nFN:Ada\n" + pastCap + "\nEND:VCARD\n"))
+	if err == nil || !strings.Contains(err.Error(), "more than 16 parameters") {
+		t.Fatalf("err = %v, want the parameter cap named", err)
+	}
+	hostile := "N" + strings.Repeat(";", 1<<20) + ":Ada"
+	if _, err := ParseVCards(strings.NewReader("BEGIN:VCARD\n" + hostile + "\nEND:VCARD\n")); err == nil {
+		t.Fatal("a line of a million parameters was read")
+	}
+}
+
+// A semicolon inside a quoted parameter value separates nothing, so it is not
+// counted against the cap.
+func TestParseVCardsCountsOnlyTheParametersOutsideQuotes(t *testing.T) {
+	card := "BEGIN:VCARD\nFN;X-NOTE=\"" + strings.Repeat("x;", vcardMaxParams+1) + "x\":Ada\nEND:VCARD\n"
+	if entry := parseOneCard(t, card); entry.FullName != "Ada" {
+		t.Fatalf("FullName = %q, want a card whose quoted parameter holds many semicolons read", entry.FullName)
+	}
+}
+
+func TestParseVCardsReadsOnlyTheComponentsAStructuredValueCanHold(t *testing.T) {
+	card := "BEGIN:VCARD\nN:Lovelace;Ada" + strings.Repeat(";x", 1<<20) + "\nEND:VCARD\n"
+	entry := parseOneCard(t, card)
+	if entry.FullName != "Ada Lovelace" {
+		t.Fatalf("FullName = %q, want the name components read ahead of the cut", entry.FullName)
+	}
+	if got := len(splitVCardComponents(nil, strings.Repeat(";", 1<<20))); got != vcardMaxComponents {
+		t.Fatalf("components = %d, want %d", got, vcardMaxComponents)
+	}
+}

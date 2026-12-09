@@ -1903,6 +1903,7 @@ export const en = {
   "reporting.cohortLinkedRate": "Share linked",
   "reporting.cohortEntry.repeat": "Back in this stage",
   "reporting.cohortEntry.reopened": "Reopened after a close",
+  "reporting.cohortNotes": "How to read this table",
   "reporting.cohortStillOpenNote":
     "Still open means no outcome yet when these figures were read. These are not counted as lost and stay out of the rate.",
   "reporting.cohortPartialNote":
@@ -8114,6 +8115,7 @@ export const en = {
   "brief.rail.numbers": "Numbers",
   "extensionReports.withheld": "Withheld: too few records to show",
   "extensionReports.unavailable": "This report could not be loaded.",
+  "extensionReports.empty": "Nothing to show yet.",
   "extensionReports.noValue": "No value",
   "extensionReports.excluded_one":
     "{count} record is hidden from you by a field permission.",
@@ -8898,6 +8900,16 @@ export const en = {
   "whoCanSee.emails.company":
     "Emails filed to this company have their own audience. Open an email in the timeline to see who can read it.",
   "compose.reply": "Reply",
+  "compose.businessReply.not_reader":
+    "Only the team that reads this business account can reply as it.",
+  "compose.businessReply.needs_human":
+    "An assistant can draft this reply, but a member of the account’s team sends it.",
+  "compose.businessReply.no_reply_right":
+    "The account owner has not allowed replies from here. Answer in the messaging app.",
+  "compose.businessReply.window_closed":
+    "Replies from here are possible for 24 hours after the customer’s last message. Answer in the messaging app.",
+  "compose.businessReply.account_offline":
+    "This business account is not connected, so no reply can go out as it.",
   "invitation.answer.label": "Answer the invitation",
   "invitation.answer.accepted": "Accept",
   "invitation.answer.tentative": "Maybe",
@@ -10251,6 +10263,7 @@ export const en = {
     "The check is running. Findings appear here when it lands.",
   "review.recheck.label": "Check again",
   "review.recheck.starting": "Starting the check…",
+  "review.firstCheck.gaps": "What the check could not read",
   "review.firstCheck.cannotLook":
     "A check right now could not read every source it needs, so it cannot say what it would find. Starting is still allowed; the run will report the same gap.",
   "review.check.failed": "The check could not be started",

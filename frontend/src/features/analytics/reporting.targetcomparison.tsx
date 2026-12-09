@@ -33,18 +33,22 @@ export function TargetComparison({
     (metric) => metric.id === "forecast_landing",
   )?.target_comparison;
   if (!comparison) return null;
+  // A comparison that cannot be drawn is one line under the figures, as on
+  // Overview, not a panel of its own.
+  if (
+    comparison.status !== "compared" &&
+    comparison.status !== "target_reached"
+  )
+    return (
+      <ComparisonState comparison={comparison} onApply={onApply} compact />
+    );
   return (
     <Panel title={t("reporting.compare.title")}>
       <PanelBody>
-        {comparison.status === "compared" ||
-        comparison.status === "target_reached" ? (
-          <ComparedFigures
-            comparison={comparison}
-            currency={evaluation.context.currency}
-          />
-        ) : (
-          <ComparisonState comparison={comparison} onApply={onApply} />
-        )}
+        <ComparedFigures
+          comparison={comparison}
+          currency={evaluation.context.currency}
+        />
       </PanelBody>
     </Panel>
   );
@@ -164,10 +168,14 @@ export function ComparisonState({
         {t(`reporting.compare.apply.${why}`)}
       </Button>
     ) : undefined;
+  // Compact, a state with no button to fix it still says how to fix it.
   if (compact)
     return (
       <p className="reporting-compare-note">
-        {t(`reporting.compare.${key}`)} {apply}
+        {t(`reporting.compare.${key}`)}{" "}
+        {apply ?? (
+          <span className="t-caption">{t(`reporting.compare.${key}Body`)}</span>
+        )}
       </p>
     );
   return (

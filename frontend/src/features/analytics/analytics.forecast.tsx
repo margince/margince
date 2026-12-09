@@ -33,6 +33,7 @@ import {
   type ForecastPeriod,
   useForecastReadings,
 } from "./forecast.queries";
+import { ForecastShareSlot } from "./reporting.forecast";
 import "./analytics.css";
 
 type Readings = components["schemas"]["ForecastReadings"];
@@ -65,6 +66,8 @@ export function ForecastView({
   // because the verb that opens it stands in the toolbar beside the period it
   // files against, outside the read the editor needs.
   const [editing, setEditing] = useState(false);
+  // The dial row's place for the share controls the charts below own.
+  const [shareSlot, setShareSlot] = useState<HTMLElement | null>(null);
   // Only a reader who may call, calling for ONE population: a blended view of
   // several teams has no single call to record.
   const canCall = canSubmit && writableScope(selection.scope) != null;
@@ -103,11 +106,14 @@ export function ForecastView({
         quiet
         labels="inside"
         actions={
-          canCall && !editing ? (
-            <Button onClick={() => setEditing(true)}>
-              {t("forecast.updateCall")}
-            </Button>
-          ) : null
+          <>
+            <span className="analytics-share-slot" ref={setShareSlot} />
+            {canCall && !editing && (
+              <Button onClick={() => setEditing(true)}>
+                {t("forecast.updateCall")}
+              </Button>
+            )}
+          </>
         }
         caption={readings.data && forecastPeriod(readings.data, locale, t)}
       >
@@ -124,30 +130,32 @@ export function ForecastView({
           }}
         />
       </FilterBar>
-      <QueryGate query={readings} pendingLabel={t("forecast.updateCall")}>
-        {(data) => (
-          <>
-            {/* Directly under the verb that opened it, above the figures it
+      <ForecastShareSlot.Provider value={shareSlot}>
+        <QueryGate query={readings} pendingLabel={t("forecast.updateCall")}>
+          {(data) => (
+            <>
+              {/* Directly under the verb that opened it, above the figures it
                 answers, so the form appears where the reader's eye already is. */}
-            {canCall && editing ? (
-              <ForecastCallEditor
+              {canCall && editing ? (
+                <ForecastCallEditor
+                  readings={data}
+                  selection={selection}
+                  period={period}
+                  onClose={() => setEditing(false)}
+                />
+              ) : null}
+              {emptyNotice?.(data.scope_holds_deals)}
+              <ForecastBoard
                 readings={data}
-                selection={selection}
+                scope={selection.scope}
                 period={period}
-                onClose={() => setEditing(false)}
+                locale={locale}
+                onCall={canCall ? () => setEditing(true) : undefined}
               />
-            ) : null}
-            {emptyNotice?.(data.scope_holds_deals)}
-            <ForecastBoard
-              readings={data}
-              scope={selection.scope}
-              period={period}
-              locale={locale}
-              onCall={canCall ? () => setEditing(true) : undefined}
-            />
-          </>
-        )}
-      </QueryGate>
+            </>
+          )}
+        </QueryGate>
+      </ForecastShareSlot.Provider>
     </div>
   );
 }

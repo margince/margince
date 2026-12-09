@@ -3,14 +3,14 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { BookingReview } from "../features/booking/booking-review";
+import { browserZone } from "../format/timezone";
+import { bookingContact, bookingSlots } from "../testing/book.testkit";
 import {
   activity202,
   jsonResponse,
   render,
   stubRoutes,
-} from "../features/mail/compose.testkit";
-import { browserZone } from "../format/timezone";
-import { bookingContact, bookingSlots } from "../testing/book.testkit";
+} from "../testing/compose.testkit";
 
 afterEach(() => {
   cleanup();

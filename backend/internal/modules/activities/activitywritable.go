@@ -19,14 +19,18 @@ import (
 )
 
 // StampActivityAffordances sets what the reader may do with each row of a page.
-// Writable says they may write it; CalendarManaged that an invitation holds it;
-// AwaitingOutcome, judged at asOf, that its meeting still asks how it went.
+// Writable says they may write it. CalendarManaged says an invitation holds it.
+// AwaitingOutcome, judged at asOf, says its meeting still asks how it went.
+// BusinessReply says whether they may answer a business chat as its account.
 func StampActivityAffordances(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, asOf time.Time) error {
 	if err := stampActivitiesWritable(ctx, tx, page); err != nil {
 		return err
 	}
 	for i := range page {
 		page[i].CalendarManaged = new(calendarManaged(page[i]))
+	}
+	if err := stampBusinessReply(ctx, tx, page, asOf); err != nil {
+		return err
 	}
 	return stampAwaitingOutcome(ctx, tx, page, asOf)
 }
