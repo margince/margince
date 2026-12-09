@@ -260,7 +260,7 @@ function HeldExplanation({
 }
 
 /** Where a message that already fired stands: sent, on its way, or not delivered. */
-function DeliveryLine({
+export function DeliveryLine({
   send,
   readerZone,
 }: Readonly<{ send: ScheduledSend; readerZone: string }>) {
@@ -288,7 +288,11 @@ function DeliveryLine({
               ? "sched.unconfirmed"
               : "sched.parked",
             {
-              outcome: deliveryReasonSentence(t, send.delivery_reason_code),
+              outcome: deliveryReasonSentence(
+                t,
+                send.delivery_reason_code,
+                send.channel_provider,
+              ),
             },
           )}
         </p>

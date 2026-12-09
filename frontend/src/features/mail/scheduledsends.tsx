@@ -12,6 +12,7 @@ import { formatCountdown, useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useMailboxConnected } from "../../lib/connectors";
+import { deliveryUnconfirmed } from "../../lib/deliveryreason";
 import { problemMessageOf } from "../../lib/problem";
 import "./scheduledsends.css";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -135,8 +136,18 @@ const DISCARD_COPY: RemovalCopy = {
   body: "sched.discardBody",
 };
 
+// The provider may already hold an unconfirmed message, so its History entry
+// cannot say it was not sent.
+const DISCARD_UNCONFIRMED_COPY: RemovalCopy = {
+  ...DISCARD_COPY,
+  body: "sched.discardBodyUnconfirmed",
+};
+
 function removalCopy(send: ScheduledSend | null): RemovalCopy {
-  return send && isParkedRelease(send) ? DISCARD_COPY : DELETE_COPY;
+  if (!send || !isParkedRelease(send)) return DELETE_COPY;
+  return deliveryUnconfirmed(send.delivery_reason_code)
+    ? DISCARD_UNCONFIRMED_COPY
+    : DISCARD_COPY;
 }
 
 export function ScheduledSendsScreen() {

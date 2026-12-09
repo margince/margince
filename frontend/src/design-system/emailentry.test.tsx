@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "../api/schema";
-import { LocaleProvider } from "../i18n";
+import { LocaleProvider, translate } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { EmailDetail } from "./emaildetail";
 import { EmailEntry, EmailFiles, EmailWords } from "./emailentry";
@@ -438,10 +438,25 @@ describe("EmailEntry", () => {
         whyNotOpenable="noDetail"
       />,
     );
-    expect(screen.getByText("Did not reach Ana Sommer")).toBeInTheDocument();
+    expect(
+      screen.getByText("Sent to Ana Sommer, returned by a mail server"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(englishCopy["deliveryReason.bounced"]),
     ).toBeInTheDocument();
+  });
+
+  // One bounced copy among several recipients is still a bounce, so the row
+  // cannot claim the named recipient never got it.
+  it("does not claim the named recipient missed a bounced message", () => {
+    for (const locale of ["en", "de", "vi"] as const) {
+      const named = translate(locale, "email.bouncedFrom", { who: "Ana" });
+      const bare = translate(locale, "email.bounced");
+      expect(named).toContain(
+        translate(locale, "email.sentTo", { who: "Ana" }),
+      );
+      expect(bare).toContain(translate(locale, "email.sent"));
+    }
   });
 
   // A message somebody LOGGED rather than sent through the product has no
