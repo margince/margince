@@ -341,8 +341,8 @@ building. What this handbook says holds the same in all three.
 Its license is BUSL-1.1, and you get the source.
 
 ### Is there a Margince mobile app?
-There is no Margince app to get from an app store. Margince runs in the browser on a phone as well as on a computer. On a phone, a bar at the foot of the screen holds **Home**, **Contacts** and **Deals**, the agent between them, and **More** for everything else.
-Dragging deal cards on the board does not work on touch screens; use the card's **…** menu or the deal's **Stage** ladder instead.
+There is no Margince app to get from an app store. Margince runs in the browser on a phone and on a computer. On a phone, a bar at the foot of the screen holds **Home**, **Contacts** and **Deals**, the agent between them, and **More** for everything else.
+To drag a card on the **Deals** or **Leads** board on a touch screen, hold it for a moment until it lifts, then move it. On a deal, the card's **…** menu and the **Stage** ladder do the same; on a lead, the **Lead status** ladder does.
 Also called: iPhone app, Android app, phone app, use Margince on mobile.
 
 ### What does a list show on a phone?

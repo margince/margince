@@ -260,13 +260,12 @@ function stylesheetPromises(corpus: readonly CensusFile[]): string[] {
       ["src/design-system/atoms.css .skeleton"],
       "a placeholder carries `.skeleton` and adds only its own geometry",
     ),
-    // The three outlines that are not focus: two drop targets and one refused
-    // field on the sign-in surface.
+    // The two outlines that are not focus: a drop target and one refused field
+    // on the sign-in surface.
     ...onlyAt(
       sheets.flatMap((file) => handSpelledOutlines(file.rel, file.text)),
       [
         "src/components/auth-core.css: outline: 2px solid var(--danger)",
-        "src/design-system/composed.css: outline: 2px dashed var(--accent)",
         "src/features/onboarding/onboarding-conversation/conversation.css: outline: 2px dashed var(--aiMed)",
       ],
       "a focus ring reads `outline: var(--focus-ring)`, or `var(--focus-ring-forced)` where a glow draws it",
