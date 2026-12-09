@@ -3,7 +3,12 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { rowHref } from "../../lib/worklistcopy";
-import { StoryProviders } from "../../testing/story-utils";
+import { meFixture } from "../../testing/mefixture";
+import {
+  installFetchStub,
+  jsonResponse,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { BusinessReplyLine } from "./worklist.businessreply";
 
 const meta = {
@@ -61,5 +66,12 @@ export const TelegramReplyWindowClosed: Story = {
       },
     },
   },
-  render: ({ item }) => <BusinessReplyLine item={item} href={rowHref(item)} />,
+  // The refused Reply shows only to a reader who may write an activity.
+  render: ({ item }) => {
+    installFetchStub({
+      "GET /me": () =>
+        jsonResponse(meFixture({ allow: { activity: ["read", "create"] } })),
+    });
+    return <BusinessReplyLine item={item} href={rowHref(item)} />;
+  },
 };
