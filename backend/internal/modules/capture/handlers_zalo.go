@@ -184,6 +184,7 @@ func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.Z
 		Id:             openapi_types.UUID(c.ID),
 		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
 		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt, LastEchoAt: c.LastEchoAt,
+		FailedMediaDownloads: &c.FailedMediaDownloads, FailedMediaSince: c.FailedMediaSince, LastFailedMediaActivityId: optionalUUID(c.LastFailedMedia),
 		OaId:         c.OAID,
 		AppId:        c.AppID,
 		DisplayName:  c.DisplayName,

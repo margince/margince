@@ -142,7 +142,12 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 		s.undoWhatsAppSignup(ctx, conn.ID)
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	return conn, verifyToken, WhatsAppSetup{Number: numbers[at], SubscribedNow: true}, nil
+	setup := WhatsAppSetup{Number: numbers[at], SubscribedNow: true, Platform: numberPlatform(numbers[at])}
+	if pin != "" {
+		// Meta listed the number before this signup registered it.
+		setup.Platform = PlatformCloudAPI
+	}
+	return conn, verifyToken, setup, nil
 }
 
 // refuseAccountReceivedElsewhere refuses a signup for an account whose events

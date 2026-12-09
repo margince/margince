@@ -8,8 +8,9 @@ import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { Disclosure } from "../../design-system/disclosure";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useOAuthApp } from "../../lib/oauth-app";
-import type { FlowPlace } from "./connectors.addchannel.address";
+import type { FlowPlace, SignupOutcome } from "./connectors.addchannel.address";
 import {
   AccountFirstMessage,
   useConnectDialog,
@@ -216,22 +217,30 @@ export function WhatsAppFlow({
   );
 }
 
+/** What each way Meta's return connected nothing says, with the next step. */
+const SIGNUP_REFUSALS = {
+  expired: "connectors.whatsapp.signupStateExpired",
+  other_browser: "connectors.whatsapp.signupOtherBrowser",
+  denied: "connectors.whatsapp.signupDenied",
+  no_code: "connectors.whatsapp.signupNoCode",
+  no_access: "connectors.whatsapp.signupNoAccess",
+  read_only_seat: "connectors.whatsapp.signupReadOnlySeat",
+  no_app: "connectors.whatsapp.signupNoApp",
+  code_refused: "connectors.whatsapp.signupCodeRefused",
+  app_refused: "connectors.whatsapp.signupAppRefused",
+  meta_unreachable: "connectors.whatsapp.signupMetaUnreachable",
+  no_account: "connectors.whatsapp.signupNoAccount",
+  failed: "connectors.whatsapp.signupFailed",
+} as const satisfies Record<Exclude<SignupOutcome, "ready">, MessageKey>;
+
 /** Why Meta's login connected nothing, on the step it returned to, so the
  *  admin can start it again or enter the number by hand. */
 function SignupRefusal({
   outcome,
 }: Readonly<{ outcome: FlowPlace["signup"] }>) {
   const t = useT();
-  if (outcome !== "denied" && outcome !== "failed") return null;
-  return (
-    <ErrorLine inline>
-      {t(
-        outcome === "denied"
-          ? "connectors.whatsapp.signupDenied"
-          : "connectors.whatsapp.signupFailed",
-      )}
-    </ErrorLine>
-  );
+  if (!outcome || outcome === "ready") return null;
+  return <ErrorLine inline>{t(SIGNUP_REFUSALS[outcome])}</ErrorLine>;
 }
 
 /** A number connected with Meta: its webhook needs nothing from the admin. */

@@ -111,7 +111,7 @@ function mount(
         {
           connection: { id: "c1" },
           verifyToken: "v",
-          setup: { subscribedNow: true, number },
+          setup: { subscribedNow: true, number, platform: "cloud_api" },
         },
         201,
       );
@@ -325,4 +325,29 @@ describe("connecting WhatsApp with Meta", () => {
     });
     expect(globalThis.location.hash).not.toContain("whatsapp_signup");
   });
+
+  // Each way the callback can stop lands on its own outcome, which names its
+  // own next step. An outcome this client does not know reads as the failure.
+  it.each([
+    ["expired", "connectors.whatsapp.signupStateExpired"],
+    ["other_browser", "connectors.whatsapp.signupOtherBrowser"],
+    ["no_code", "connectors.whatsapp.signupNoCode"],
+    ["no_access", "connectors.whatsapp.signupNoAccess"],
+    ["read_only_seat", "connectors.whatsapp.signupReadOnlySeat"],
+    ["no_app", "connectors.whatsapp.signupNoApp"],
+    ["code_refused", "connectors.whatsapp.signupCodeRefused"],
+    ["app_refused", "connectors.whatsapp.signupAppRefused"],
+    ["meta_unreachable", "connectors.whatsapp.signupMetaUnreachable"],
+    ["no_account", "connectors.whatsapp.signupNoAccount"],
+    ["failed", "connectors.whatsapp.signupFailed"],
+    ["a_later_outcome", "connectors.whatsapp.signupFailed"],
+  ] as const)(
+    "says what to do when the signup lands on %s",
+    async (landing, key) => {
+      const writes = mount({ configId: "cfg", landing });
+      expect(await screen.findByText(en[key])).toBeVisible();
+      expect(writes).toHaveLength(0);
+      expect(trailState(en["addChannel.step.connect"])).toBe("current");
+    },
+  );
 });
