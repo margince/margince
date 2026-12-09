@@ -167,6 +167,50 @@ func TestADeviceThatCompletedASecondFactorPassesTheLockedChallenge(t *testing.T)
 	}
 }
 
+// A proof earned on the password alone predates the member's factor. Once a
+// factor is confirmed it no longer lets a browser past a locked second step.
+// A proof earned by completing that step still does.
+func TestAProofEarnedBeforeEnrolmentDoesNotPassTheLockedChallenge(t *testing.T) {
+	t.Parallel()
+	e := setupRevocationEnv(t, "mfa-proof-before-enrolment")
+	e.withVault()
+	base := time.Unix(1_760_000_000, 0)
+	e.atInstant(base)
+	var early string
+	err := e.svc.db.Tx(e.wsOnlyCtx(), func(tx pgx.Tx) error {
+		hash, err := passwordHashOf(e.wsOnlyCtx(), tx, e.member.UserID)
+		if err != nil {
+			return err
+		}
+		key, err := deviceKeyOf(e.wsOnlyCtx(), tx, e.member.UserID, hash)
+		early = mintDeviceProof(e.member.UserID, key, e.svc.now())
+		return err
+	})
+	if err != nil {
+		t.Fatalf("minting the password-only proof: %v", err)
+	}
+	secret := e.enrolMemberMFA(t)
+	e.atInstant(base.Add(totpStep))
+	code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
+	_, first, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code, "")
+	if err != nil || first.DeviceProof == "" {
+		t.Fatalf("sign-in: err=%v proof=%q, want a device proof issued", err, first.DeviceProof)
+	}
+	for range lockoutThreshold {
+		if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, "000000", ""); !errors.Is(err, errBadMFACode) {
+			t.Fatalf("stranger's wrong code: err=%v, want errBadMFACode", err)
+		}
+	}
+	e.atInstant(base.Add(2 * totpStep))
+	code, _ = totpCodeAt(secret, e.svc.now(), totpDigits)
+	if _, _, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code, early); !errors.Is(err, errAccountLocked) {
+		t.Fatalf("right code with a proof from before enrolment while locked: err=%v, want errAccountLocked", err)
+	}
+	if _, session, err := e.svc.CompleteMFAChallenge(e.wsOnlyCtx(), e.member.UserID, MFAChallenge{Jti: freshJti(), Epoch: e.memberEpoch(t)}, code, first.DeviceProof); err != nil || session.Token == "" {
+		t.Fatalf("right code with the proof from the second step while locked: err=%v, want a session", err)
+	}
+}
+
 // Removing the factor asks for the same secret the challenge does. A wrong code
 // there counts into the same durable lockout. A locked account cannot remove its
 // factor even with the right code.

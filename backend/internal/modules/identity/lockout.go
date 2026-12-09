@@ -126,10 +126,16 @@ func (s *Service) checkCredentials(ctx context.Context, tx pgx.Tx, email, plaint
 	// somebody else to keep them out. It is judged on its password below —
 	// the same Argon2 work the decoy does — and a wrong one still counts.
 	// A proof for any other account, or none, changes nothing.
-	if lock.locked(s.now()) && !deviceProofVouches(device, account.UserID, *hash, s.now()) {
-		//craft:ignore swallowed-errors the decoy verification exists only to equalize timing with the bad-credentials path; its result is meaningless by design
-		_ = password.Verify(plaintext, decoyHash)
-		return loginCredentials{}, errAccountLocked
+	if lock.locked(s.now()) {
+		vouched, vouchErr := s.deviceVouchesUnder(ctx, tx, account.UserID, *hash, device)
+		if vouchErr != nil {
+			return loginCredentials{}, vouchErr
+		}
+		if !vouched {
+			//craft:ignore swallowed-errors the decoy verification exists only to equalize timing with the bad-credentials path; its result is meaningless by design
+			_ = password.Verify(plaintext, decoyHash)
+			return loginCredentials{}, errAccountLocked
+		}
 	}
 	if err := password.Verify(plaintext, *hash); err != nil {
 		if errors.Is(err, password.ErrMismatch) {
@@ -140,7 +146,11 @@ func (s *Service) checkCredentials(ctx context.Context, tx pgx.Tx, email, plaint
 	if err := resetLockoutStreak(ctx, tx, account.UserID, lock); err != nil {
 		return loginCredentials{}, err
 	}
-	account.DeviceProof = mintDeviceProof(account.UserID, *hash, s.now())
+	key, err := deviceKeyOf(ctx, tx, account.UserID, *hash)
+	if err != nil {
+		return loginCredentials{}, err
+	}
+	account.DeviceProof = mintDeviceProof(account.UserID, key, s.now())
 	return account, nil
 }
 
