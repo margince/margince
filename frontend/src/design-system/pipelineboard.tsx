@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { Fragment, useContext, useRef } from "react";
+import { useContext, useRef } from "react";
 import { formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
 import type { MoneyCoverage } from "../lib/moneycoverage";
 import { AnsweredSearch } from "./answeredsearch";
 import { Button, OptionCount } from "./atoms";
 import { ColumnHead, StageChance } from "./boardcolumnhead";
+import { useMoves } from "./boardmoves";
 import { ColumnTotals } from "./boardtotals";
 import { Callout } from "./callout";
 import "./composed.css";
@@ -211,18 +212,17 @@ type BoardHandlers<Record extends BoardRecord> = {
    */
   onToggleColumn?: (column: BoardColumn<Record>) => void;
   columnExtras?: (column: BoardColumn<Record>) => ReactNode;
-  cardDragHandlers?: (
+  /**
+   * A card carried to another column. Given, the board's cards can be carried.
+   * The card waits where it was dropped until this answers: true keeps it
+   * there until the columns show it, false sends it back.
+   */
+  onMove?: (
     record: Record,
     column: BoardColumn<Record>,
-  ) => {
-    draggable: true;
-    onDragStart: (event: React.DragEvent) => void;
-  };
-  columnDropHandlers?: (column: BoardColumn<Record>) => {
-    onDragOver: (event: React.DragEvent) => void;
-    onDrop: (event: React.DragEvent) => void;
-    onDragLeave: (event: React.DragEvent) => void;
-  };
+  ) => Promise<boolean> | boolean;
+  /** Which cards can be carried; every card when absent. */
+  canMove?: (record: Record) => boolean;
 };
 
 type PlainBoardProps<Record extends BoardRecord> = BoardHandlers<Record> & {
@@ -257,11 +257,12 @@ type BoardLayoutProps<Record extends BoardRecord> = BoardHandlers<Record> & {
 };
 
 function BoardLayout<Record extends BoardRecord>({
-  columns,
+  columns: given,
   renderCard,
   countLabel,
   columnExtras,
-  columnDropHandlers,
+  onMove,
+  canMove,
   onToggleColumn,
   moneyFor,
   valueLabel,
@@ -269,13 +270,14 @@ function BoardLayout<Record extends BoardRecord>({
   const t = useT();
   const { locale } = useLocale();
   const sections = useRef(new Map<string, HTMLElement>());
+  const board = useRef<HTMLDivElement>(null);
+  const columns = useMoves({ board, columns: given, onMove });
   const spokenCount =
     countLabel ??
     ((count: number) =>
       translatePlural(locale, "board.count", count, {
         count: formatNumber(count, locale),
       }));
-  const board = useRef<HTMLDivElement>(null);
   // The search the cards answer, from the list the board is drawn in. With no
   // match in view, the board scrolls to the first and says where they are.
   const revealKey = useContext(AnsweredSearch);
@@ -364,7 +366,6 @@ function BoardLayout<Record extends BoardRecord>({
               // on a section at all.
               // biome-ignore lint/a11y/noNoninteractiveTabindex: the scrollable region itself needs the keyboard stop; see the comment above.
               tabIndex={0}
-              {...columnDropHandlers?.(column)}
             >
               {/* The stage and how much is in it, on one line and stuck to the
                 top of the column. A board is scrolled, and a reader halfway
@@ -425,9 +426,18 @@ function BoardLayout<Record extends BoardRecord>({
               </div>
               {!column.collapsed &&
                 column.deals.map((record) => (
-                  <Fragment key={record.id}>
+                  // Draws no box: it names the card for the drag, and its one
+                  // child is the card the drag moves.
+                  <div
+                    key={record.id}
+                    className="board-card"
+                    data-board-card={record.id}
+                    data-movable={
+                      onMove && (canMove?.(record) ?? true) ? "" : undefined
+                    }
+                  >
                     {renderCard(record, column)}
-                  </Fragment>
+                  </div>
                 ))}
               {!column.collapsed && columnExtras?.(column)}
             </section>
@@ -456,7 +466,7 @@ export function PipelineBoard<Record extends BoardRecord>(
   return (
     <BoardLayout
       {...props}
-      renderCard={(deal, column) => (
+      renderCard={(deal) => (
         <DealCard
           deal={deal}
           href={props.cardHref(deal)}
@@ -464,13 +474,11 @@ export function PipelineBoard<Record extends BoardRecord>(
           onOpen={props.onOpen}
           mailAside={props.mailAside}
           actions={props.cardActions?.(deal)}
-          dragHandlers={props.cardDragHandlers?.(deal, column)}
         />
       )}
       moneyFor={(column) =>
         props.columns.find((candidate) => candidate.stage === column.stage)
       }
-      cardDragHandlers={undefined}
     />
   );
 }

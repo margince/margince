@@ -1,9 +1,4 @@
-import {
-  type ComponentProps,
-  type DragEvent,
-  type MouseEvent,
-  useRef,
-} from "react";
+import { type ComponentProps, useRef } from "react";
 import { useSuggestionGhosts } from "../../components/dealsuggestion";
 import { rosterOwnerNaming } from "../../components/entityref";
 import { Button } from "../../design-system/atoms";
@@ -146,9 +141,7 @@ export function DealBoardBody({
   dealFilters,
   stageTotalsQuery,
   companies,
-  openDeal,
-  cardDragHandlers,
-  columnDropHandlers,
+  moveCard,
   requestAdvance,
   totalsWithheld,
 }: Readonly<{
@@ -162,11 +155,7 @@ export function DealBoardBody({
   // column's explanation and the query's absence cannot disagree.
   totalsWithheld?: MessageKey;
   companies: Company[];
-  openDeal: ComponentProps<typeof PipelineBoard>["onOpen"];
-  cardDragHandlers: ComponentProps<typeof PipelineBoard>["cardDragHandlers"];
-  columnDropHandlers: ComponentProps<
-    typeof PipelineBoard
-  >["columnDropHandlers"];
+  moveCard: ComponentProps<typeof PipelineBoard>["onMove"];
   requestAdvance: (dealId: string, stageId: string) => Promise<boolean>;
 }>) {
   const t = useT();
@@ -236,9 +225,7 @@ export function DealBoardBody({
                 ? t("board.needsAttention")
                 : undefined
             }
-            onOpen={openDeal}
-            cardDragHandlers={cardDragHandlers}
-            columnDropHandlers={columnDropHandlers}
+            onMove={moveCard}
             columnExtras={columnExtras}
             menu={{
               deals: loadedDeals,
@@ -284,13 +271,8 @@ export function BoardReopenModal({
   );
 }
 
-// Everything the board does when it is touched. That is the drag it started,
-// the drop it landed, and a click that is not the tail of a drag.
-//
-// A hook rather than four callbacks in the screen. They share the two refs
-// that tell a drag from a click, and nothing else on the screen reads those.
-// Holding them here keeps the drag protocol in one place, apart from the
-// screen's dials.
+// What the board asks of the screen when a card moves. A carried card requests
+// an advance, which may raise the confirm or Reopen question first.
 export function useBoardInteractions({
   stages,
   loadedDeals,
@@ -307,13 +289,6 @@ export function useBoardInteractions({
 }>) {
   const toast = useToast();
   const t = useT();
-  // Which card is in flight, and which card a drag last ended on, with when.
-  // A drop and a click arrive as the same event pair, so the board tells them
-  // apart by time. The id travels with the timestamp, or the window would be
-  // board-wide. A reader who drops one card and reaches for another would lose
-  // that second click, and a link that does nothing looks broken.
-  const dragging = useRef<string | null>(null);
-  const lastDrop = useRef<{ dealId: string; at: number } | null>(null);
   // Answers the last request once it settles: saved, or refused or put away.
   const landing = useRef<((landed: boolean) => void) | null>(null);
   const settle = (landed: boolean) => {
@@ -366,59 +341,12 @@ export function useBoardInteractions({
     settle(false);
   };
 
-  // Board interactions are hoisted here so the render-prop tree below doesn't
-  // nest their event callbacks past the readable depth.
-  // The card is a link, so the href navigates and this does not. This handles
-  // what a link cannot know: the click that ends a drag is not a click on the
-  // card. Following it would open a deal the reader was only moving.
-  const openDeal = (deal: BoardDeal, event: MouseEvent) => {
-    const drop = lastDrop.current;
-    if (drop?.dealId === deal.id && Date.now() - drop.at <= 250) {
-      event.preventDefault();
-    }
-  };
-
-  const cardDragHandlers = (deal: BoardDeal) => ({
-    draggable: true as const,
-    onDragStart: (event: DragEvent) => {
-      // React bubbles a drag from the card's portalled panels here too: text
-      // dragged out of the stage picker's search is not the card.
-      if (
-        !(event.target instanceof Node) ||
-        !event.currentTarget.contains(event.target)
-      ) {
-        return;
-      }
-      dragging.current = deal.id;
-      event.dataTransfer.setData("text/plain", deal.id);
-    },
-  });
-
-  const columnDropHandlers = (column: BoardColumn) => ({
-    onDragOver: (event: DragEvent) => {
-      event.preventDefault();
-      (event.currentTarget as HTMLElement).classList.add("droptarget");
-    },
-    onDragLeave: (event: DragEvent) => {
-      (event.currentTarget as HTMLElement).classList.remove("droptarget");
-    },
-    onDrop: (event: DragEvent) => {
-      event.preventDefault();
-      (event.currentTarget as HTMLElement).classList.remove("droptarget");
-      const dealId =
-        event.dataTransfer.getData("text/plain") || dragging.current;
-      dragging.current = null;
-      if (dealId) {
-        lastDrop.current = { dealId, at: Date.now() };
-        void requestAdvance(dealId, column.stage);
-      }
-    },
-  });
+  // A card carried to a column asks for the same advance the card's menu does.
+  const moveCard = (deal: BoardDeal, column: BoardColumn) =>
+    requestAdvance(deal.id, column.stage);
 
   return {
-    openDeal,
-    cardDragHandlers,
-    columnDropHandlers,
+    moveCard,
     requestAdvance,
     confirmPending,
     dismissPending,
