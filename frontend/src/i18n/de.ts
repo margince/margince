@@ -13687,6 +13687,44 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} E-Mail ließ sich nicht hinzufügen und wurde ausgelassen.",
   "backfill.failedNote_other":
     "{count} E-Mails ließen sich nicht hinzufügen und wurden ausgelassen.",
+  "backfill.pstCta": "PST-Datei importieren",
+  "backfill.pstBack": "Zurück",
+  "backfill.pstIntro":
+    "Wähle eine Outlook-Datendatei (.pst). Erst mit „Import starten“ wird etwas importiert.",
+  "backfill.pstFileLabel": "Outlook-Datendatei",
+  "backfill.pstDrop": "Eine .pst-Datei wählen oder hierher ziehen",
+  "backfill.pstUploadProgress": "Fortschritt des Hochladens",
+  "backfill.pstUploading": "{file} wird hochgeladen…",
+  "backfill.pstSize": "Dateigröße: {size}.",
+  "backfill.pstTotal_one": "{count} E-Mail in der Datei.",
+  "backfill.pstTotal_other": "{count} E-Mails in der Datei.",
+  "backfill.pstFolders": "Zu importierende Ordner",
+  "backfill.pstSelected_one": "{count} E-Mail in den angehakten Ordnern.",
+  "backfill.pstSelected_other": "{count} E-Mails in den angehakten Ordnern.",
+  "backfill.pstNoFolders": "Hake mindestens einen Ordner an, um zu starten.",
+  "backfill.pstStartCta": "Import starten",
+  "backfill.runFile": "Aus der Datei {file}.",
+  "backfill.pstError.notPst":
+    "Das ist keine Outlook-Datendatei. Wähle eine .pst-Datei, die aus Outlook exportiert wurde.",
+  "backfill.pstError.ansi":
+    "Das ist eine ältere ANSI-Datei, und nur das Unicode-Format wird gelesen. Lege in Outlook eine neue Datendatei an, kopiere die E-Mails hinein und exportiere diese.",
+  "backfill.pstError.encrypted":
+    "Die Datei ist passwortgeschützt oder verschlüsselt. Entferne den Schutz in Outlook und exportiere sie erneut.",
+  "backfill.pstError.damaged":
+    "Die Datei ist beschädigt. Repariere sie mit dem Posteingangs-Reparaturprogramm von Outlook und lade sie erneut hoch.",
+  "backfill.pstError.tooMany":
+    "Die Datei enthält mehr Ordner oder E-Mails, als ein Import liest. Exportiere einen Teil des Postfachs und importiere ihn in Teilen.",
+  "backfill.pstError.tooLarge":
+    "Die Datei ist größer als 2 GB. Exportiere einen Teil des Postfachs und importiere ihn in Teilen.",
+  "backfill.pstError.unsupported":
+    "Nur ein Outlook-Postfach kann eine Datendatei importieren.",
+  "backfill.pstError.running":
+    "Für dieses Postfach läuft bereits ein Import. Warte, bis er endet, und lade die Datei dann erneut hoch.",
+  "backfill.pstError.missing":
+    "Die hochgeladene Datei ist nicht mehr gespeichert. Lade sie erneut hoch.",
+  "backfill.pstError.folderUnknown":
+    "Ein gewählter Ordner ist nicht in der Datei. Lade die Datei erneut hoch.",
+  "connectors.svc.pastEmailFile": "Frühere E-Mails, {file}",
 
   // Connected inboxes (Einstellungen → Verbindungen).
   // Die Einheiten dieser Installation, auf der Einstellungsseite, die bereits

@@ -100,11 +100,14 @@ export function usePastEmail({
   const held = covered ? null : heldWindow;
   const ran = run && run.state !== "none" ? run.window : null;
   const window = held ?? ran;
-  const name = isImportWindow(window)
-    ? t("connectors.svc.pastEmailWindow", {
-        window: t(labelFor(IMPORT_WINDOW_LABELS, window)),
-      })
-    : t("connectors.svc.pastEmail");
+  let name = t("connectors.svc.pastEmail");
+  if (isImportWindow(window)) {
+    name = t("connectors.svc.pastEmailWindow", {
+      window: t(labelFor(IMPORT_WINDOW_LABELS, window)),
+    });
+  } else if (held === null && run?.file_name) {
+    name = t("connectors.svc.pastEmailFile", { file: run.file_name });
+  }
 
   if (held !== null) {
     return {

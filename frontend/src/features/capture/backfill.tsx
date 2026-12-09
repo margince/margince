@@ -19,6 +19,7 @@ import {
   ImportWindowPicker,
 } from "../../mail-history/window-picker";
 import { RunView } from "./backfillrunview";
+import { HistoryFileImport } from "./historyfile";
 import { InternalMailHistoryChoice } from "./internalmailhistorychoice";
 import "../../components/backfill.css";
 
@@ -125,6 +126,8 @@ export function BackfillPanel({
   const importRun = useBackfillRun({ provider, connectionId, initial });
   const { status, preview, start, cancel, window, setWindow } = importRun;
   const [internalConsent, setInternalConsent] = useState<string | null>(null);
+  // The Outlook data file path, in place of the window pick.
+  const [fileMode, setFileMode] = useState(false);
   const internalOffer =
     !preview.isPending && preview.data?.window === window
       ? preview.data.internal_mail
@@ -152,6 +155,18 @@ export function BackfillPanel({
   }
 
   const run = status.data;
+  if (importRun.isSetup && fileMode) {
+    return (
+      <HistoryFileImport
+        mailbox={{ provider, id: connectionId }}
+        onBack={() => setFileMode(false)}
+        onStarted={() => {
+          importRun.leaveSetup();
+          setFileMode(false);
+        }}
+      />
+    );
+  }
   if (importRun.isSetup) {
     return (
       <BackfillSetup
@@ -189,6 +204,7 @@ export function BackfillPanel({
           />
         }
         onSkip={onClose}
+        onPickFile={provider === "graph" ? () => setFileMode(true) : undefined}
         baseline={baseline}
       />
     );
@@ -226,6 +242,7 @@ function BackfillSetup({
   startErrorMessage,
   onStart,
   onSkip,
+  onPickFile,
   baseline,
   internalHistory,
 }: {
@@ -242,6 +259,8 @@ function BackfillSetup({
   startErrorMessage: string | null;
   onStart: () => void;
   onSkip: () => void;
+  /** Offers the Outlook data file path; absent for a provider with none. */
+  onPickFile?: () => void;
   baseline?: ReactNode;
   internalHistory?: ReactNode;
 }) {
@@ -273,6 +292,9 @@ function BackfillSetup({
         <p className="t-caption">{t("backfill.extendNote")}</p>
         {baseline}
         {internalHistory}
+        {onPickFile && (
+          <Button onClick={onPickFile}>{t("backfill.pstCta")}</Button>
+        )}
         {previewErrorMessage && <ErrorLine>{previewErrorMessage}</ErrorLine>}
         <EstimateCard
           preview={previewData}

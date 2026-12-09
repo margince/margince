@@ -13311,6 +13311,44 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.startOverCta": "Bắt đầu lại",
   "backfill.failedNote_one": "Không thể thêm {count} email nên đã bỏ qua.",
   "backfill.failedNote_other": "Không thể thêm {count} email nên đã bỏ qua.",
+  "backfill.pstCta": "Nhập tệp PST",
+  "backfill.pstBack": "Quay lại",
+  "backfill.pstIntro":
+    "Chọn tệp dữ liệu Outlook (.pst). Chưa có gì được nhập cho đến khi nhấn Bắt đầu nhập.",
+  "backfill.pstFileLabel": "Tệp dữ liệu Outlook",
+  "backfill.pstDrop": "Chọn tệp .pst hoặc thả vào đây",
+  "backfill.pstUploadProgress": "Tiến độ tải tệp lên",
+  "backfill.pstUploading": "Đang tải {file} lên…",
+  "backfill.pstSize": "Dung lượng tệp: {size}.",
+  "backfill.pstTotal_one": "{count} email trong tệp.",
+  "backfill.pstTotal_other": "{count} email trong tệp.",
+  "backfill.pstFolders": "Thư mục cần nhập",
+  "backfill.pstSelected_one": "{count} email trong các thư mục đã chọn.",
+  "backfill.pstSelected_other": "{count} email trong các thư mục đã chọn.",
+  "backfill.pstNoFolders": "Chọn ít nhất một thư mục để bắt đầu.",
+  "backfill.pstStartCta": "Bắt đầu nhập",
+  "backfill.runFile": "Từ tệp {file}.",
+  "backfill.pstError.notPst":
+    "Đây không phải tệp dữ liệu Outlook. Hãy chọn tệp .pst xuất từ Outlook.",
+  "backfill.pstError.ansi":
+    "Đây là tệp ANSI cũ, chỉ định dạng Unicode được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới, sao chép email vào đó rồi xuất tệp này.",
+  "backfill.pstError.encrypted":
+    "Tệp này được bảo vệ bằng mật khẩu hoặc đã mã hóa. Hãy gỡ bảo vệ trong Outlook rồi xuất lại.",
+  "backfill.pstError.damaged":
+    "Tệp này bị hỏng. Hãy sửa bằng công cụ sửa hộp thư đến của Outlook rồi tải lên lại.",
+  "backfill.pstError.tooMany":
+    "Tệp này có nhiều thư mục hoặc email hơn mức một đợt nhập đọc được. Hãy xuất một phần hộp thư và nhập từng phần.",
+  "backfill.pstError.tooLarge":
+    "Tệp này lớn hơn 2 GB. Hãy xuất một phần hộp thư và nhập từng phần.",
+  "backfill.pstError.unsupported":
+    "Chỉ hộp thư Outlook mới nhập được tệp dữ liệu.",
+  "backfill.pstError.running":
+    "Hộp thư này đang có một đợt nhập chạy. Hãy chờ đến khi xong rồi tải tệp lên lại.",
+  "backfill.pstError.missing":
+    "Tệp đã tải lên không còn được lưu. Hãy tải lên lại.",
+  "backfill.pstError.folderUnknown":
+    "Một thư mục đã chọn không có trong tệp. Hãy tải tệp lên lại.",
+  "connectors.svc.pastEmailFile": "Email cũ, {file}",
 
   // Connected inboxes (Settings → Integrations): the "manage in Settings"
   // surface the onboarding copy promises.
