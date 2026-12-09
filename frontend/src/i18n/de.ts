@@ -7347,6 +7347,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "recordRoles.builtin.project_manager": "Projektleitung",
   "recordRoles.builtin.technical_contact": "Technische Ansprechperson",
   "recordRoles.builtin.executive_sponsor": "Patenschaft der Geschäftsleitung",
+  "recordRoles.builtin.deal_team": "Am Deal beteiligt",
   "recordRoles.builtin.support_team": "Support-Team",
   "recordRoles.loading": "Rollen werden geladen…",
   "recordRoles.addOpen": "Rolle hinzuf\u00fcgen",
@@ -23252,7 +23253,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.committee.owner": "Verantwortlich",
   "deal.committee.ourTeam": "Dein Team",
   "deal.committee.theirTeam": "Kundenseite",
-  "deal.committee.legend": "Was die Zeichen bedeuten",
   "deal.committee.noRole": "Keine Rolle gesetzt",
   "deal.committee.seatWrote":
     "{role} · {engagement} · zuletzt geschrieben am {date}",
@@ -23298,7 +23298,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.meetCompanyWithheld":
     "Das Unternehmen dieses Deals ist nicht mit dir geteilt, daher kann hier kein Termin gebucht werden.",
   "deal.committee.card": "Gremium",
-  "deal.committee.change": "Stakeholder ändern oder entfernen",
+  "deal.committee.added":
+    "Von Margince hinzugefügt, weil sie an den Einträgen dieses Deals beteiligt sind oder darin genannt werden",
+  "deal.committee.addColleague": "Teammitglied hinzufügen",
+  "deal.committee.takeOff": "{name} vom Deal nehmen",
+  "deal.committee.editRole": "Rolle bearbeiten: {role}",
+  "deal.committee.removeRole": "{name} als {role} vom Deal nehmen",
   "deal.links.card": "Verknüpfungen",
   "deal.links.add": "Verknüpfung hinzufügen",
   "deal.links.none": "Dieser Deal ist mit keinem anderen Datensatz verknüpft.",

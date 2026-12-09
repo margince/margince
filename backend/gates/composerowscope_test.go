@@ -55,6 +55,10 @@ const (
 
 // unscopedReferenceReads names the authority used instead of row scope, keyed by package and function.
 var unscopedReferenceReads = gatekit.Waive(map[string]string{
+	"internal/compose/dealseats:readDeal":             "system event routing under the deal seats consumer's system principal (system:deal_seats) reads one deal's company, owner and description to decide whom its own records name. It serves no record to a human; each seat it writes goes through the owning module's writer and gates",
+	"internal/compose/dealseats:dealsOf":              "system event routing reads the deal ids an activity is filed on, so the seat consumer can fill those deals. Only ids leave the query, to the writer",
+	"internal/compose/dealseats:participants":         "the contact ids at the deal's company who took part in a workspace-visible activity filed on the deal, read under the deal seats consumer's system principal (system:deal_seats). Only ids leave, into the stakeholder writer, which re-asks the deal's write gate",
+	"internal/compose/dealseats:seat":                 "the seat write reads which contacts and colleagues ever held a seat on the deal, archived rows included, so a removed one is never added back. Only ids leave, to the module writers",
 	"internal/compose/contact360:sharedActivityDeals": "a UNION arm of relatedDeals, not a read of its own: the deal ids it yields reach the caller only through relatedDeals' join to deal under auth.ScopeClauseFor(\"deal\")",
 	"internal/compose/chatsync:HandleEvent":           "system event routing reads company IDs only to queue work for their live associations. It serves no record to a human; the delivery engine separately checks complete audience and current record/content authority before posting",
 	"internal/compose/tasktaken:linkedRecordsOf":      "the records one taken task is filed under, read in the take's transaction to find each record's owner. No record is served: only its owner is told, and only after mayBeTold asks the task's content gate as that owner",
