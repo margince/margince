@@ -36,8 +36,8 @@ const deliverySentAtExpr = `(SELECT o.sent_at FROM comms_outbound o
 const deliveryActivityExpr = `COALESCE((SELECT o.activity_id FROM comms_outbound o
 	WHERE o.id = ` + currentDeliverySQL + `), activity_id) AS activity_id`
 
-// deliveryParkedSQL is true for a fired message whose current delivery the
-// send checks gave up on: nothing is left in flight, so it may be discarded.
+// deliveryParkedSQL is true for a fired message whose current delivery was
+// given up on. Nothing is left in flight, so it may be discarded.
 const deliveryParkedSQL = `status = 'released' AND EXISTS (SELECT 1 FROM comms_outbound o
 	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'parked' AND o.parked_at IS NOT NULL)`
 
