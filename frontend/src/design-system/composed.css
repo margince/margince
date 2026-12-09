@@ -79,7 +79,7 @@
 /* The column a carried card would land in. The slot inside it says where; the
    ground only says which column, so it stays quiet. */
 .board-col.droptarget {
-  background-color: var(--bgWell);
+  background-image: linear-gradient(var(--groundHover), var(--groundHover));
 }
 /* A CARRIED CARD (boarddrag.ts). Only transforms move while a card is carried,
    so a drag across a full board costs no layout. */
@@ -140,7 +140,6 @@
 }
 .board-lift > * {
   margin: 0;
-  background: var(--bgElevated);
   border-color: var(--borderStrong);
   transform: rotate(var(--board-tilt, 0deg));
   transform-origin: 50% 40%;

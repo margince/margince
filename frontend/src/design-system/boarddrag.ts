@@ -19,6 +19,8 @@ import {
  *
  * Layout is read once, when the card lifts. Every frame after that only writes
  * transforms, so a drag across a full board costs no layout work per move.
+ * `useSortableRows` reorders one list in React state on each move; a board
+ * carries cards across columns and keeps no order, so it does neither.
  */
 
 /** Where a carried card came to rest: the column and its place in it. */
