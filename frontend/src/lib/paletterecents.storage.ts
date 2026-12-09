@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { foldForSearch } from "../format/collate";
-import { type EntityKind, isEntityKind } from "../lib/entity";
-import { readStoredJson, STORAGE_KEYS, writeStored } from "../lib/storage";
-import { isUuid } from "../lib/uuid";
+import { type EntityKind, isEntityKind } from "./entity";
+import { readStoredJson, STORAGE_KEYS, writeStored } from "./storage";
+import { isUuid } from "./uuid";
 
 export type RecentEntry =
   | { kind: "query"; text: string }

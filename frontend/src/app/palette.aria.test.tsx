@@ -5,10 +5,11 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
+import type { Command } from "../lib/palettecommand";
 import { meFixture } from "../testing/mefixture";
 import { renderWithQueryClient } from "../testing/queryrender";
 import { steppedClock } from "../testing/steppedclock";
-import { type Command, CommandPalette } from "./palette";
+import { CommandPalette } from "./palette";
 
 // What a screen reader hears of the palette. The search box is a combobox over
 // the results, and it names the row the arrows are on.
