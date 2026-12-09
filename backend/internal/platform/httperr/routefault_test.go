@@ -16,8 +16,8 @@ func answered(refusal error) *httptest.ResponseRecorder {
 	return answer
 }
 
-// A route's refusal that clears on its own reaches the tool as the same
-// refusal: its code, its detail and its wait, so the caller sends it again.
+// A route's refusal that clears on its own reaches the tool as the same refusal.
+// It keeps its code, its detail and its wait, so the caller sends it again.
 func TestARoutedRefusalThatClearsOnItsOwnKeepsItsCodeAndWait(t *testing.T) {
 	t.Parallel()
 	sent := WriteContention("the target table is busy; send the same change again")
@@ -29,8 +29,8 @@ func TestARoutedRefusalThatClearsOnItsOwnKeepsItsCodeAndWait(t *testing.T) {
 	}
 }
 
-// A server fault keeps its cause in the log: a 500, a 503 no retry clears and
-// a 503 with no problem body all reach the tool as an error the taxonomy does not know.
+// A server fault keeps its cause in the log. A 500, a 503 no retry clears and a
+// 503 with no problem body each reach the tool as an error the taxonomy does not know.
 func TestARoutedServerFaultStaysUnclassified(t *testing.T) {
 	t.Parallel()
 	bare := httptest.NewRecorder()
