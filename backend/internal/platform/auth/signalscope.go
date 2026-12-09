@@ -103,17 +103,19 @@ func signalScope(ctx context.Context, alias string, arg func(any) int, gateCites
 }
 
 // signalEvidenceOpenable admits a signal only when the reader may open every
-// live activity its evidence cites. A finding drawn from mail they cannot open
-// discloses that mail. Like the visibility arm, it does not yield to row_scope=all.
+// activity its evidence cites. An archived, erased or unknown citation opens to
+// no one, so the signal stays as narrow as the mail it was drawn from. The nil id
+// marks evidence drawn from no record. Like the visibility arm, it does not yield to row_scope=all.
 func signalEvidenceOpenable(ctx context.Context, alias string, arg func(any) int) (string, error) {
 	content, err := ActivityContentClause(ctx, "cited", arg)
 	if err != nil {
 		return "", err
 	}
 	return fmt.Sprintf(`NOT EXISTS (SELECT 1 FROM jsonb_array_elements(%[1]s.evidence) cites
-	  JOIN activity cited ON cited.id = CASE WHEN cites->>'source_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-	                                     THEN (cites->>'source_id')::uuid END
-	 WHERE cites->>'source_type' = 'activity' AND cited.archived_at IS NULL AND NOT coalesce((%[2]s), false))`, alias, content), nil
+	 WHERE cites->>'source_type' = 'activity' AND cites->>'source_id' <> '%[4]s'
+	   AND NOT EXISTS (SELECT 1 FROM activity cited
+	   WHERE cited.id = %[3]s AND cited.archived_at IS NULL AND %[2]s))`,
+		alias, content, ids.ParsedUUIDSQL("cites->>'source_id'"), ids.Nil), nil
 }
 
 // EnsureSignalVisible is EnsureVisible for signals, using the

@@ -186,10 +186,15 @@ func replyOwed(f facts) (call, bool) {
 	said := statusCopyFor(f.lang)
 	at := activitywhen.MomentOf(inbound)
 	days := max(occurredday.DaysSince(at, f.now, f.loc), 0)
+	received := said.since(f.now, at, f.loc)
+	// An untitled message has no words to quote; its kind in quotes reads as a subject.
+	text := fmt.Sprintf(said.Say(statusWords.ReplyOwedUnnamed), received)
+	if inbound.Subject != nil && *inbound.Subject != "" {
+		text = fmt.Sprintf(said.Say(statusWords.ReplyOwed), *inbound.Subject, received)
+	}
 	return call{
-		driver: driverOf(crmcontracts.DealVerdictDriverKindReplyOwed, &days, nil),
-		because: said.cited(
-			fmt.Sprintf(said.Say(statusWords.ReplyOwed), said.subjectOf(inbound), said.since(f.now, at, f.loc)), inbound),
+		driver:  driverOf(crmcontracts.DealVerdictDriverKindReplyOwed, &days, nil),
+		because: said.cited(text, inbound),
 	}, true
 }
 

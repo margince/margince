@@ -56,6 +56,7 @@ var statusWords = struct {
 	Won                              langcopy.Phrase
 	Lost                             langcopy.Phrase
 	ReplyOwed                        langcopy.Phrase
+	ReplyOwedUnnamed                 langcopy.Phrase
 	OverdueOne                       langcopy.Phrase
 	OverdueMany                      langcopy.Phrase
 	ClosePassed                      langcopy.Phrase
@@ -113,6 +114,7 @@ var statusWords = struct {
 	Won:              langcopy.Phrase{En: "won", De: "gewonnen", Vi: "thắng"},
 	Lost:             langcopy.Phrase{En: "lost", De: "verloren", Vi: "thua"},
 	ReplyOwed:        langcopy.Phrase{En: "A reply is owed on “%s”, received %s.", De: "Auf „%s“ steht eine Antwort aus, eingegangen %s.", Vi: "Cần trả lời “%s”, nhận được %s."},
+	ReplyOwedUnnamed: langcopy.Phrase{En: "A reply is owed on a message received %s.", De: "Auf eine Nachricht, eingegangen %s, steht eine Antwort aus.", Vi: "Cần trả lời một tin nhắn nhận được %s."},
 	OverdueOne:       langcopy.Phrase{En: "An open task on this deal is overdue: %s.", De: "Eine offene Aufgabe zu diesem Deal ist überfällig: %s.", Vi: "Một nhiệm vụ đang mở của deal này đã quá hạn: %s."},
 	OverdueMany:      langcopy.Phrase{En: "%d open tasks on this deal are overdue.", De: "%d offene Aufgaben zu diesem Deal sind überfällig.", Vi: "%d nhiệm vụ đang mở của deal này đã quá hạn."},
 	ClosePassed:      langcopy.Phrase{En: "The expected close date passed %s.", De: "Das erwartete Abschlussdatum ist %s verstrichen.", Vi: "Ngày dự kiến đóng deal đã qua (%s)."},

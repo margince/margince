@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
@@ -14,10 +15,7 @@ import (
 // meetingDay is when the booked meeting falls for a day count. A day meeting
 // counts by its own date, not by where its stored noon falls in loc.
 func meetingDay(meeting activities.BookedMeeting, loc *time.Location) time.Time {
-	if !occurredday.IsDay(meeting.Precision) {
-		return meeting.StartsAt
-	}
-	return occurredday.Begins(meeting.StartsAt, loc)
+	return convstate.Starts(occurredday.Moment{At: meeting.StartsAt, DateOnly: occurredday.IsDay(meeting.Precision)}, loc)
 }
 
 // daysToMeeting is the one count of days until a booked meeting, so the

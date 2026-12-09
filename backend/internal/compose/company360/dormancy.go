@@ -5,8 +5,8 @@ package company360
 
 // The dormancy ladder on the company page: the strip's reading and the
 // follow-up suggestion a cold account raises for its owner. Both read the one
-// ladder in kernel/dormancy, over the company's stored last_activity_at or a
-// later message the reader may open.
+// ladder in kernel/dormancy. The rung counts from the later of the stored
+// last_activity_at and the newest message this reader may open.
 
 import (
 	"context"

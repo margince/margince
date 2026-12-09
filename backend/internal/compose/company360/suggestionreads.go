@@ -114,7 +114,7 @@ func newestMessage(
 		activities.CompanyLinkedActivityExists(companyPos),
 		relstrength.InteractionCountsAtSQL("a", fmt.Sprintf("$%d::timestamptz", nowPos))) + opts.projectScope(arg)
 	// LastWord wants every row at the newest stored instant, in the timeline's order (storekit's created_at, id).
-	// The gate reads every reached row once, as the last-touch read does, so the newest is one the reader opens.
+	// No LIMIT comes before the gate: when the newest rows are closed to this reader, an older one is the answer.
 	openable := activities.InGatedSetSQL(newestMessageReadable, "r")
 	query := fmt.Sprintf(`
 		WITH %[9]s AS MATERIALIZED (
@@ -383,18 +383,9 @@ func readCompanyHeading(
 	return out, nil
 }
 
-// engagementState is PO-F-4: whose move is it, from the newest message that can
-// answer that question.
-//
-// The order below IS the spec's evaluation order and the states are mutually
-// exclusive — the first match wins, so a silent account reads as dormant rather
-// than as whichever side happened to write last a year ago.
-// Dormant is the dormancy ladder's cold rungs, and only while the newest
-// message this reader may open is as old as the ladder's dormant day.
-//
-// waiting_on_them reuses noReplyDays rather than restating it, which is what
-// makes the strip and the no_reply suggestion beneath it agree by construction
-// instead of by coincidence.
+// engagementState is whose move it is, from the newest message that can say.
+// The first match wins, so a silent account reads as dormant, not as whoever
+// wrote last. noReplyDays is shared with the no_reply suggestion beneath it.
 func engagementState(in suggestionInputs, now time.Time) crmcontracts.Company360StateStripEngagementState {
 	if !in.hasNewest {
 		return "never_contacted"

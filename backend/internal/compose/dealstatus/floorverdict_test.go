@@ -111,6 +111,50 @@ func TestAnOpenRiskIsNeverCalledLiveAndDrivesTheCall(t *testing.T) {
 	}
 }
 
+// The sentence names what drives the call, and quotes no subject a message lacks.
+func TestADriftingCallSaysWhatDrivesIt(t *testing.T) {
+	overdue := func(subject string) activities.OpenTask {
+		return activities.OpenTask{ID: ids.NewV7(), Subject: subject, Overdue: true}
+	}
+	waiting := func(subject string) func(*facts) {
+		return func(f *facts) {
+			mail := inboundMail(testNow.AddDate(0, 0, -4))
+			mail.Subject = &subject
+			f.currentRequests = []crmcontracts.Activity{mail}
+		}
+	}
+	cases := map[string]struct {
+		arrange func(*facts)
+		says    string
+		count   int
+	}{
+		"a reply owed":           {waiting("Pricing"), "A reply is owed on “Pricing”, received 4 days ago.", 0},
+		"an untitled reply owed": {waiting(""), "A reply is owed on a message received 4 days ago.", 0},
+		"one task overdue": {func(f *facts) { f.openTasks = []activities.OpenTask{overdue("Send the offer")} },
+			"An open task on this deal is overdue: Send the offer.", 1},
+		"tasks overdue": {func(f *facts) { f.openTasks = []activities.OpenTask{overdue("Send the offer"), overdue("Call back")} },
+			"2 open tasks on this deal are overdue.", 2},
+		"health at risk": {func(f *facts) {
+			f.health.AtRisk = true
+			f.health.Factors.Commitments = 0.1
+			f.health.Evidence.OverdueTaskIDs = make([]ids.UUID, 2)
+		}, "2 tasks are overdue.", 0},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := healthyFacts()
+			tc.arrange(&f)
+			got := floorCall(t, f)
+			if got == nil || got.Because.Sentences[0].Text != tc.says {
+				t.Fatalf("verdict = %+v, want it to say %q", got, tc.says)
+			}
+			if tc.count > 0 && (got.Driver.Count == nil || *got.Driver.Count != tc.count) {
+				t.Fatalf("driver = %+v, want a count of %d", got.Driver, tc.count)
+			}
+		})
+	}
+}
+
 func TestTheMostUrgentOpenRiskDrivesTheCall(t *testing.T) {
 	f := healthyFacts()
 	f.nextMeeting = nil
