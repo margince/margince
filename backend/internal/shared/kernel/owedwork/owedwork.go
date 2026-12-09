@@ -30,6 +30,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
@@ -66,6 +67,9 @@ type Item struct {
 	// the zero time is before every real one, so ordering on it naively would
 	// make the promise nobody can date the oldest thing on the record.
 	FiledAt time.Time
+	// Holder is who took the promise on: a task's assignee, or the colleague
+	// who took over a commitment. Zero when nobody did.
+	Holder ids.UUID
 }
 
 // Overdue reports whether this promise is behind its date. Undated work is

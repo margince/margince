@@ -565,6 +565,33 @@ func (e ActivityAuthorKind) Valid() bool {
 	}
 }
 
+// Defines values for ActivityBusinessReplyRefusal.
+const (
+	ActivityBusinessReplyRefusalAccountOffline ActivityBusinessReplyRefusal = "account_offline"
+	ActivityBusinessReplyRefusalNeedsHuman     ActivityBusinessReplyRefusal = "needs_human"
+	ActivityBusinessReplyRefusalNoReplyRight   ActivityBusinessReplyRefusal = "no_reply_right"
+	ActivityBusinessReplyRefusalNotReader      ActivityBusinessReplyRefusal = "not_reader"
+	ActivityBusinessReplyRefusalWindowClosed   ActivityBusinessReplyRefusal = "window_closed"
+)
+
+// Valid indicates whether the value is a known member of the ActivityBusinessReplyRefusal enum.
+func (e ActivityBusinessReplyRefusal) Valid() bool {
+	switch e {
+	case ActivityBusinessReplyRefusalAccountOffline:
+		return true
+	case ActivityBusinessReplyRefusalNeedsHuman:
+		return true
+	case ActivityBusinessReplyRefusalNoReplyRight:
+		return true
+	case ActivityBusinessReplyRefusalNotReader:
+		return true
+	case ActivityBusinessReplyRefusalWindowClosed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityDealFilingRecordType.
 const (
 	ActivityDealFilingRecordTypeCompany ActivityDealFilingRecordType = "company"
@@ -9422,6 +9449,7 @@ const (
 	ContactMomentDestinationSurfaceRecord        ContactMomentDestinationSurface = "record"
 	ContactMomentDestinationSurfaceResearch      ContactMomentDestinationSurface = "research"
 	ContactMomentDestinationSurfaceTask          ContactMomentDestinationSurface = "task"
+	ContactMomentDestinationSurfaceTaskList      ContactMomentDestinationSurface = "task_list"
 )
 
 // Valid indicates whether the value is a known member of the ContactMomentDestinationSurface enum.
@@ -9442,6 +9470,8 @@ func (e ContactMomentDestinationSurface) Valid() bool {
 	case ContactMomentDestinationSurfaceResearch:
 		return true
 	case ContactMomentDestinationSurfaceTask:
+		return true
+	case ContactMomentDestinationSurfaceTaskList:
 		return true
 	default:
 		return false
@@ -34981,6 +35011,9 @@ type Activity struct {
 	// BulkMailAttested This message carried an RFC 2369 List-Unsubscribe header, so the SENDER declared it bulk. Per message, never per sender: the same address sends a newsletter and a reply, and treating the sender as bulk would bury the reply.
 	BulkMailAttested *bool `json:"bulk_mail_attested,omitempty"`
 
+	// BusinessReply A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+	BusinessReply *ActivityBusinessReply `json:"business_reply,omitempty"`
+
 	// CalendarManaged Whether a live calendar invitation holds this meeting. Then a write through this activity that sets `subject`, `body`, `occurred_at`, `occurred_precision` or a `meeting_status` other than `held` or `no_show` is refused with `calendar_managed`; that change goes through the invitation (`PATCH /scheduling/invitations/{id}`). Archiving or restoring the activity is refused with `calendar_managed` too, and the undo of its creation is refused. Every read that carries `writable` carries this. Absent means false.
 	CalendarManaged *bool `json:"calendar_managed,omitempty"`
 
@@ -35228,6 +35261,21 @@ type ActivityAuthor struct {
 
 // ActivityAuthorKind `colleague` is a seat in your company, recorded as such by capture or by the seat that logged it. `machine` is a sending system rather than a human (`automatic_kind` sending_system). `contact_record` is a contact this caller may see. `unresolved` is an address, or an imported author's name, that resolved to neither.
 type ActivityAuthorKind string
+
+// ActivityBusinessReply A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+type ActivityBusinessReply struct {
+	// AnchorId The message a reply sent from this row answers, which `send-message` takes as its `{id}`.
+	AnchorId openapi_types.UUID `json:"anchor_id"`
+
+	// Refusal Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+	Refusal *ActivityBusinessReplyRefusal `json:"refusal,omitempty"`
+
+	// WindowClosesAt When the network stops taking a reply to the customer's last message; absent when the customer never wrote.
+	WindowClosesAt *time.Time `json:"window_closes_at,omitempty"`
+}
+
+// ActivityBusinessReplyRefusal Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+type ActivityBusinessReplyRefusal string
 
 // ActivityDealDecline defines model for ActivityDealDecline.
 type ActivityDealDecline struct {
@@ -41491,6 +41539,9 @@ type BusinessReplyWork struct {
 	Provider   ProviderRef `json:"provider"`
 	ReceivedAt time.Time   `json:"received_at"`
 
+	// Reply A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+	Reply *ActivityBusinessReply `json:"reply,omitempty"`
+
 	// ThreadKey The contact History conversation key.
 	ThreadKey string `json:"thread_key"`
 }
@@ -42898,6 +42949,48 @@ type ChannelVerbosity string
 type ChatCaptureRetryResponse struct {
 	// Retried Events queued for another attempt.
 	Retried int `json:"retried" minimum:"0"`
+}
+
+// ChatConversationHandling defines model for ChatConversationHandling.
+type ChatConversationHandling struct {
+	// Automation A configured automation instance (feedback/14).
+	Automation *Automation `json:"automation,omitempty"`
+
+	// ReaderIds The live members of the account's reader team who can hold work, the only colleagues a plan can name.
+	ReaderIds []openapi_types.UUID `json:"reader_ids"`
+}
+
+// ChatConversationHandlingRequest defines model for ChatConversationHandlingRequest.
+type ChatConversationHandlingRequest struct {
+	AutomationId *openapi_types.UUID `json:"automation_id,omitempty"`
+
+	// AutomationVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	AutomationVersion *RowVersion            `json:"automation_version,omitempty" minimum:"1"`
+	Enabled           bool                   `json:"enabled"`
+	Name              string                 `json:"name" singleline:"true"`
+	Policy            ChatConversationPolicy `json:"policy"`
+}
+
+// ChatConversationPolicy defines model for ChatConversationPolicy.
+type ChatConversationPolicy struct {
+	// ChatAccountId The Telegram Business, WhatsApp or Zalo OA account the plan belongs to.
+	ChatAccountId openapi_types.UUID `json:"chat_account_id"`
+
+	// CoordinatorId Reader-team member who gets the reply task when no colleague of the plan can take it.
+	CoordinatorId openapi_types.UUID `json:"coordinator_id"`
+
+	// DueInDays Calendar days after the message; due at the end of that day in timezone.
+	DueInDays int `json:"due_in_days" maximum:"30" minimum:"1"`
+
+	// Mode Keep an eligible existing owner; otherwise route through selected colleagues or coordinator review.
+	Mode    WebsiteInquiryMode `json:"mode"`
+	Routing LeadRoutingConfig  `json:"routing"`
+
+	// Timezone Saved IANA timezone for calendar-day deadlines.
+	Timezone string `json:"timezone"`
 }
 
 // ChatEpisode The source metadata of a channel recap. Source URLs are withheld from ordinary activity reads;
@@ -48161,14 +48254,14 @@ type ContactMomentDestination struct {
 	// Prefill What the surface opens with: a draft intent, a subject, a task title. Strings only: a prefill is what a human is about to edit, never a structure the client must interpret.
 	Prefill *map[string]string `json:"prefill,omitempty"`
 
-	// Surface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly.
+	// Surface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
 	Surface ContactMomentDestinationSurface `json:"surface"`
 }
 
 // ContactMomentDestinationEntityType defines model for ContactMomentDestination.EntityType.
 type ContactMomentDestinationEntityType string
 
-// ContactMomentDestinationSurface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly.
+// ContactMomentDestinationSurface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
 type ContactMomentDestinationSurface string
 
 // ContactMomentDone Present on an `awaiting_reply` or `gone_quiet` moment when a Done would change something
@@ -77399,6 +77492,9 @@ type WhatsAppConnection struct {
 	DisplayPhoneNumber string             `json:"displayPhoneNumber"`
 	Id                 openapi_types.UUID `json:"id"`
 
+	// LastEchoAt When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
+	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
+
 	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
 
@@ -77435,6 +77531,9 @@ type WhatsAppConnection struct {
 
 	// WebhookUrl Configured public webhook URL. Absent until the operator configures a public API origin.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
+
+	// WebhookVerifiedAt When a verification request with this number's verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
+	WebhookVerifiedAt *time.Time `json:"webhookVerifiedAt,omitempty"`
 }
 
 // WhatsAppConnectionMailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
@@ -79522,6 +79621,9 @@ type ZaloOAConnection struct {
 	DisplayName    string             `json:"displayName"`
 	Id             openapi_types.UUID `json:"id"`
 
+	// LastEchoAt When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
+	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
+
 	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
 
@@ -79571,6 +79673,12 @@ type ZaloOAConnectionStatus string
 // ZaloOAConnectionListResponse defines model for ZaloOAConnectionListResponse.
 type ZaloOAConnectionListResponse struct {
 	Data []ZaloOAConnection `json:"data"`
+
+	// WebhookReachedAt When an unsigned empty request or Zalo's unsigned registration sample, the checks a URL gets when it is saved, last reached Margince's Zalo webhook route. The route does not check which host the request was sent to, and anyone can send an empty request, so this says a request reached the route, not that `webhookUrl` is reachable or who called it. The route serves every Official Account, so this is one moment for the installation. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
+	WebhookReachedAt *time.Time `json:"webhookReachedAt,omitempty"`
+
+	// WebhookReachedUnread True when the moment could not be read for this answer, so an absent `webhookReachedAt` says nothing about whether a check came. Absent when it was read.
+	WebhookReachedUnread *bool `json:"webhookReachedUnread,omitempty"`
 
 	// WebhookUrl Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
@@ -90114,6 +90222,9 @@ type ReplaceChannelTokenJSONRequestBody = ReplaceChannelTokenRequest
 // UpdateBusinessChatCaptureJSONRequestBody defines body for UpdateBusinessChatCapture for application/json ContentType.
 type UpdateBusinessChatCaptureJSONRequestBody = UpdateBusinessChatCaptureRequest
 
+// SaveChatConversationHandlingJSONRequestBody defines body for SaveChatConversationHandling for application/json ContentType.
+type SaveChatConversationHandlingJSONRequestBody = ChatConversationHandlingRequest
+
 // SetChannelConnectionLegalEntityJSONRequestBody defines body for SetChannelConnectionLegalEntity for application/json ContentType.
 type SetChannelConnectionLegalEntityJSONRequestBody = SetChannelConnectionLegalEntityRequest
 
@@ -91377,6 +91488,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "bulk_mail_attested")
 	}
 
+	if raw, found := object["business_reply"]; found {
+		err = json.Unmarshal(raw, &a.BusinessReply)
+		if err != nil {
+			return fmt.Errorf("error reading 'business_reply': %w", err)
+		}
+		delete(object, "business_reply")
+	}
+
 	if raw, found := object["calendar_managed"]; found {
 		err = json.Unmarshal(raw, &a.CalendarManaged)
 		if err != nil {
@@ -91980,6 +92099,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["bulk_mail_attested"], err = json.Marshal(a.BulkMailAttested)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'bulk_mail_attested': %w", err)
+		}
+	}
+
+	if a.BusinessReply != nil {
+		object["business_reply"], err = json.Marshal(a.BusinessReply)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'business_reply': %w", err)
 		}
 	}
 
@@ -106160,6 +106286,12 @@ type ServerInterface interface {
 	// Turn capture off or on for a connected business messaging account.
 	// (PATCH /channel-connections/{id}/capture)
 	UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id)
+	// Read how a business messaging account hands out new conversations.
+	// (GET /channel-connections/{id}/conversation-handling)
+	GetChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id)
+	// Save who handles new conversations of a business messaging account.
+	// (PUT /channel-connections/{id}/conversation-handling)
+	SaveChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id)
 	// Choose the legal entity a bot connection speaks for.
 	// (PUT /channel-connections/{id}/legal-entity)
 	SetChannelConnectionLegalEntity(w http.ResponseWriter, r *http.Request, id Id)
@@ -110765,6 +110897,18 @@ func (_ Unimplemented) ReplaceChannelToken(w http.ResponseWriter, r *http.Reques
 // Turn capture off or on for a connected business messaging account.
 // (PATCH /channel-connections/{id}/capture)
 func (_ Unimplemented) UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Read how a business messaging account hands out new conversations.
+// (GET /channel-connections/{id}/conversation-handling)
+func (_ Unimplemented) GetChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Save who handles new conversations of a business messaging account.
+// (PUT /channel-connections/{id}/conversation-handling)
+func (_ Unimplemented) SaveChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129715,6 +129859,70 @@ func (siw *ServerInterfaceWrapper) UpdateBusinessChatCapture(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateBusinessChatCapture(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChatConversationHandling operation middleware
+func (siw *ServerInterfaceWrapper) GetChatConversationHandling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChatConversationHandling(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveChatConversationHandling operation middleware
+func (siw *ServerInterfaceWrapper) SaveChatConversationHandling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveChatConversationHandling(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -171079,6 +171287,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/{id}/capture", wrapper.UpdateBusinessChatCapture)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/{id}/conversation-handling", wrapper.GetChatConversationHandling)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/channel-connections/{id}/conversation-handling", wrapper.SaveChatConversationHandling)
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/channel-connections/{id}/legal-entity", wrapper.SetChannelConnectionLegalEntity)

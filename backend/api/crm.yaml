@@ -11976,6 +11976,15 @@ paths:
         the human who opened it. A contact with no live channel identity, or one who blocked the
         company's bot, is refused with 422 before anything is staged.
 
+        A conversation of a linked Telegram Business account is answered as that account, to
+        the customer of the chat, through the link. Only a human member of the account's reader
+        team sends it: an assistant drafts and is refused with `business_reply_needs_human`. The
+        other refusals, all 422 before anything is staged, are `business_reply_not_reader`,
+        `business_reply_account_offline`, `business_reply_no_reply_right` and
+        `business_reply_window_closed`; the row's `business_reply` names the same reason. A
+        WhatsApp or Zalo business conversation is only read here and is refused with
+        `conversation_capture_only`.
+
         Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4), exactly as
         for mail: the send is suppressed (409, `code: consent_not_granted`) unless an active,
         proven `granted` `contact_consent` row exists for the *purpose* this send falls under
@@ -18366,6 +18375,71 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /channel-connections/{id}/conversation-handling:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Connectors]
+      operationId: getChatConversationHandling
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Read how a business messaging account hands out new conversations.
+      description: |
+        Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA accounts with a reader
+        team. `automation` is absent while the account has no plan; its `params` hold a
+        `ChatConversationPolicy`. `reader_ids` lists the colleagues a plan can name.
+      responses:
+        '200':
+          description: The account's plan, if it has one.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatConversationHandling' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: Messaging accounts are not configured.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    put:
+      tags: [Connectors]
+      operationId: saveChatConversationHandling
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Save who handles new conversations of a business messaging account.
+      description: |
+        Admin only, audited. Saves the account's one plan as an automation. A new conversation's
+        reply task then goes to the contact's owner when that owner reads the account, else to the
+        plan's colleague, else to its coordinator. A contact with no owner gets the colleague as owner
+        while the plan's owner may change contacts.
+        Only live members of the account's reader team can be named; anyone else answers `422`.
+        Send `automation_id` and `automation_version` to edit the saved plan; a second plan answers `409`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChatConversationHandlingRequest' }
+      responses:
+        '200':
+          description: The saved plan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatConversationHandling' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: Messaging accounts are not configured.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /channel-connections/{id}/legal-entity:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -21128,6 +21202,7 @@ paths:
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
+      x-settings-audience: member
       summary: List your company's outbound webhook subscriptions.
       parameters:
         - $ref: '#/components/parameters/IncludeArchived'
@@ -21204,6 +21279,7 @@ paths:
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
+      x-settings-audience: member
       summary: Get one webhook subscription by id.
       responses:
         '200':
@@ -21293,6 +21369,7 @@ paths:
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
+      x-settings-audience: member
       summary: List a subscription's delivery attempts (the dead-letter inspection surface).
       parameters:
         - $ref: '#/components/parameters/Limit'
@@ -44979,6 +45056,37 @@ components:
         reason: { type: string }
         target_type: { type: string, enum: [lead, contact], x-extensible-enum: true }
         target_id: { type: string, format: uuid }
+    ChatConversationPolicy:
+      type: object
+      additionalProperties: false
+      required: [chat_account_id, mode, routing, coordinator_id, due_in_days, timezone]
+      properties:
+        chat_account_id: { type: string, format: uuid, description: 'The Telegram Business, WhatsApp or Zalo OA account the plan belongs to.' }
+        mode: { $ref: '#/components/schemas/WebsiteInquiryMode' }
+        routing: { $ref: '#/components/schemas/LeadRoutingConfig' }
+        coordinator_id: { type: string, format: uuid, description: 'Reader-team member who gets the reply task when no colleague of the plan can take it.' }
+        due_in_days: { type: integer, minimum: 1, maximum: 30, default: 1, description: 'Calendar days after the message; due at the end of that day in timezone.' }
+        timezone: { type: string, description: 'Saved IANA timezone for calendar-day deadlines.' }
+    ChatConversationHandlingRequest:
+      type: object
+      required: [name, policy, enabled]
+      additionalProperties: false
+      properties:
+        name: { x-single-line: true, type: string, minLength: 1, maxLength: 200 }
+        policy: { $ref: '#/components/schemas/ChatConversationPolicy' }
+        enabled: { type: boolean }
+        automation_id: { type: string, format: uuid }
+        automation_version: { $ref: '#/components/schemas/RowVersion' }
+    ChatConversationHandling:
+      type: object
+      additionalProperties: false
+      required: [reader_ids]
+      properties:
+        automation: { $ref: '#/components/schemas/Automation' }
+        reader_ids:
+          type: array
+          description: The live members of the account's reader team who can hold work, the only colleagues a plan can name.
+          items: { type: string, format: uuid }
     WebsiteInquiryHandlingRequest:
       type: object
       required: [name, policy, enabled]
@@ -45031,6 +45139,8 @@ components:
         thread_key: { type: string, description: The contact History conversation key. }
         preview: { type: string, maxLength: 240 }
         native_url: { type: string, format: uri, description: A provider link to the exact customer when available. }
+        reply:
+          $ref: '#/components/schemas/ActivityBusinessReply'
 
     WebsiteInquiryWork:
       type: object
@@ -51489,6 +51599,7 @@ components:
         refusedDeliveries: { type: integer, minimum: 0, readOnly: true, description: 'Events naming this Official Account and app that its saved OA secret key did not sign, since `refusedSince`. Nothing of them was kept for this account; an event no saved key signs is answered `403`. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong OA secret key. Recording a refusal can fail, so this counts the refusals recorded.' }
         refusedSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First recorded refusal counted in `refusedDeliveries`. }
         lastRefusedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent recorded refusal naming this Official Account. }
+        lastEchoAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When the newest message the Official Account sent on Zalo''s side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer''s History.' }
         id: { type: string, format: uuid }
         oaId: { type: string, description: 'Zalo''s id of the Official Account, the key a webhook event is matched to its connection by.' }
         appId: { type: string, description: The Zalo app that serves the Official Account. }
@@ -51522,6 +51633,24 @@ components:
             `--public-base-url` when that is unset. Absent while neither is set. It is
             returned with no account connected, because Zalo shows an Official Account's secret key only
             after this URL is saved in the Zalo app.
+        webhookReachedAt:
+          type: [string, 'null']
+          format: date-time
+          readOnly: true
+          description: >-
+            When an unsigned empty request or Zalo's unsigned registration sample, the checks a URL
+            gets when it is saved, last reached Margince's Zalo webhook route. The route does not check
+            which host the request was sent to, and anyone can send an empty request, so this says a
+            request reached the route, not that `webhookUrl` is reachable or who called it. The route
+            serves every Official Account, so this is one moment for the installation. Kept for 24 hours.
+            Absent when none is on record for that time, which also happens when one arrived while the
+            moment could not be kept or read, so absence does not prove that no check came.
+        webhookReachedUnread:
+          type: boolean
+          readOnly: true
+          description: >-
+            True when the moment could not be read for this answer, so an absent `webhookReachedAt`
+            says nothing about whether a check came. Absent when it was read.
     CreateZaloOAConnectionRequest:
       type: object
       required: [oaId, appId, displayName, appSecret, oaSecretKey, accessToken, refreshToken, readerTeamId]
@@ -51651,6 +51780,8 @@ components:
         refusedDeliveries: { type: integer, minimum: 0, readOnly: true, description: 'Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded.' }
         refusedSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First recorded refusal counted in `refusedDeliveries`. }
         lastRefusedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent recorded refusal naming this number. }
+        lastEchoAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer''s History.' }
+        webhookVerifiedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When a verification request with this number''s verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.' }
         id: { type: string, format: uuid }
         wabaId: { type: string, description: The WhatsApp Business Account id. }
         phoneNumberId: { type: string, description: 'Meta''s id of the phone number, the key a webhook item is matched to its connection by.' }
@@ -60156,8 +60287,9 @@ components:
             `research`: the deep-research drawer. `record`: another record page. `task`: the
             task sheet. `activity_log`: the log-activity form, for writing down a note or a
             meeting that happened off-system. `booking`: arrange a calendar invitation with this contact.
-            `privacy_notice`: open the disclosure case named by entity_id directly.
-          enum: [composer, meeting_brief, research, record, task, activity_log, booking, privacy_notice]
+            `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the
+            open tasks of the record named by entity_type and entity_id, each with who holds it.
+          enum: [composer, meeting_brief, research, record, task, activity_log, booking, privacy_notice, task_list]
           x-extensible-enum: true
         entity_type:
           type: [string, 'null']
@@ -65244,6 +65376,34 @@ components:
             Why no email goes to the target: `archived` for an archived contact,
             `no_address` for a contact or lead with no address an email may use, and
             `lead_closed` for a lead that was promoted or disqualified.
+    ActivityBusinessReply:
+      type: object
+      additionalProperties: false
+      required: [anchor_id]
+      description: >-
+        A reply into this linked business account's conversation, as the reader may send it.
+        Present on a message of a conversation Margince answers as the account, and on its
+        reply task, and absent everywhere else. A client offers Reply when this is present
+        without `refusal`, and shows Reply disabled with the reason otherwise. Consent is
+        still asked when the reply is sent.
+      properties:
+        anchor_id:
+          type: string
+          format: uuid
+          description: The message a reply sent from this row answers, which `send-message` takes as its `{id}`.
+        refusal:
+          type: string
+          enum: [not_reader, needs_human, no_reply_right, window_closed, account_offline]
+          x-extensible-enum: true
+          description: >-
+            Why this reader cannot reply now: `not_reader` for a reader outside the account's
+            reader team, `needs_human` for an assistant, `no_reply_right` for a link the account
+            owner gave no right to reply, `window_closed` once the network no longer takes a reply
+            to the customer's last message, and `account_offline` for a link that is not connected.
+        window_closes_at:
+          type: string
+          format: date-time
+          description: When the network stops taking a reply to the customer's last message; absent when the customer never wrote.
     ActivityLink:
       type: object
       required: [entity_type, entity_id]
@@ -66202,6 +66362,8 @@ components:
             of one of these kinds.
         email_target:
           $ref: '#/components/schemas/ActivityEmailTarget'
+        business_reply:
+          $ref: '#/components/schemas/ActivityBusinessReply'
         source:
           type: string
           description: >-

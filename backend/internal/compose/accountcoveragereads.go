@@ -36,8 +36,9 @@ type coverageScope struct {
 }
 
 // scopedPopulation renders the population clause and the deal and company
-// row scopes as one `WHERE` fragment over aliases d and c.
-func scopedPopulation(ctx context.Context, pop *coveragePopulation) (*coverageScope, error) {
+// row scopes as one `WHERE` fragment over aliases d and c. A deal reads under
+// its account only where the caller's role does not mask that reference.
+func scopedPopulation(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) (*coverageScope, error) {
 	scope := &coverageScope{where: "true", args: append([]any{}, pop.args...)}
 	scope.arg = func(v any) int {
 		scope.args = append(scope.args, v)
@@ -61,7 +62,11 @@ func scopedPopulation(ctx context.Context, pop *coveragePopulation) (*coverageSc
 			scope.where += " AND " + clause
 		}
 	}
-	return scope, nil
+	paired, masked, err := auth.MaskExcludedClause(ctx, tx, tableDeal, "company_id", "d", scope.arg)
+	if masked {
+		scope.where += " AND " + paired
+	}
+	return scope, err
 }
 
 // baseValue renders the deal's value in the installation currency under alias
@@ -75,7 +80,7 @@ func (scope *coverageScope) baseValue(ctx context.Context, tx pgx.Tx, pop *cover
 // openDealsOf lists the population's open deals, largest first, with the
 // account each belongs to and the deals somebody has touched.
 func openDealsOf(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crmcontracts.AccountCoverageRow, map[ids.UUID]bool, error) {
-	scope, err := scopedPopulation(ctx, pop)
+	scope, err := scopedPopulation(ctx, tx, pop)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -133,7 +138,7 @@ func openDealsOf(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crm
 // with how many and how much, largest first. The sum is in the installation
 // currency and adds the deals that convert. Its coverage counts the rest.
 func accountsInPipeline(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crmcontracts.AccountCoverageRow, error) {
-	scope, err := scopedPopulation(ctx, pop)
+	scope, err := scopedPopulation(ctx, tx, pop)
 	if err != nil {
 		return nil, err
 	}
@@ -185,7 +190,7 @@ func accountsInPipeline(ctx context.Context, tx pgx.Tx, pop *coveragePopulation)
 // is not row-scoped. An open deal a colleague holds still means the account
 // is in pipeline, and nothing about that deal is shown.
 func wonAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crmcontracts.AccountCoverageRow, error) {
-	scope, err := scopedPopulation(ctx, pop)
+	scope, err := scopedPopulation(ctx, tx, pop)
 	if err != nil {
 		return nil, err
 	}

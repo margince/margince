@@ -34,6 +34,9 @@ import (
 // subject's rows before deleting what hangs off it), so this transaction must
 // hold the subject before it holds anything else or the two deadlock and an
 // Art. 17 fulfilment fails on a path an ordinary seat can drive.
+//
+// A mailed card writes the record only when the contact sent it. Any other
+// sender's card for that contact waits for a human, as a near match does.
 func (s *Store) updateMatchedByCard(
 	ctx context.Context, tx pgx.Tx, match ContactResolution,
 	entry VCardEntry, source ids.UUID, result *VCardResult,
@@ -73,6 +76,17 @@ func (s *Store) updateMatchedByCard(
 		result.Outcome = VCardSkipped
 		result.Reason = vcardSourceNarrowed
 		return nil
+	}
+	if !source.IsZero() {
+		bound, err := senderIsContact(ctx, tx, source, contactID)
+		if err != nil {
+			return err
+		}
+		if !bound {
+			result.Outcome = VCardNeedsReview
+			result.ContactID = &contactID
+			return nil
+		}
 	}
 	result.Outcome = VCardUpdated
 	result.ContactID = &contactID

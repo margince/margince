@@ -146,8 +146,8 @@ func nameCitations(citations []*crmcontracts.CompanyBriefEvidence, in Input) {
 				cited.At = row.at
 			}
 			name = said.activityName(row)
-		case crmcontracts.CompanyBriefEvidenceEntityTypeContact:
-			name = attendeeName(in, cited.EntityId.String())
+		case crmcontracts.CompanyBriefEvidenceEntityTypeContact, crmcontracts.CompanyBriefEvidenceEntityTypeLead:
+			name = attendeeName(in, Evidence{EntityType: string(cited.EntityType), EntityID: cited.EntityId.String()})
 		case crmcontracts.CompanyBriefEvidenceEntityTypeDeal:
 			if in.Deal != nil && in.Deal.ID == cited.EntityId.String() {
 				name = in.Deal.Name

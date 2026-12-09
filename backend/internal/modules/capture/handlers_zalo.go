@@ -40,6 +40,7 @@ type ZaloEventReceiver interface {
 type ZaloEventHandlers struct {
 	receiver ZaloEventReceiver
 	gate     webhookGate
+	checks   SetupChecks
 }
 
 // NewZaloEventHandlers wires the transport over the receiver.
@@ -52,6 +53,12 @@ func zaloEventHandlersOn(receiver ZaloEventReceiver, newLimiter func(string, rat
 		receiver: receiver,
 		gate:     newWebhookGate("zalo-oa", "Zalo Official Account", receiver != nil, newLimiter),
 	}
+}
+
+// WithSetupChecks returns a copy that records each unsigned request it accepts.
+func (h ZaloEventHandlers) WithSetupChecks(checks SetupChecks) ZaloEventHandlers {
+	h.checks = checks
+	return h
 }
 
 // WithZaloEvents returns a copy that also serves Zalo's webhook.
@@ -70,7 +77,9 @@ func (h ZaloEventHandlers) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.R
 		return
 	}
 	signature := r.Header.Get(zalo.SignatureHeader)
-	if len(r.Header.Values(zalo.SignatureHeader)) == 0 && isEmptyZaloProbe(body) {
+	unsigned := len(r.Header.Values(zalo.SignatureHeader)) == 0
+	if unsigned && isEmptyZaloProbe(body) {
+		h.checks.mark(r.Context(), zaloReachedKey)
 		httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloWebhookReceipt{})
 		return
 	}
@@ -79,7 +88,17 @@ func (h ZaloEventHandlers) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.R
 		h.gate.fail(w, r, err)
 		return
 	}
+	if unsigned && isZaloRegistrationSample(body) {
+		h.checks.mark(r.Context(), zaloReachedKey)
+	}
 	httperr.WriteJSON(w, http.StatusOK, receipt)
+}
+
+// isZaloRegistrationSample is the sample Zalo sends unsigned when the URL is
+// saved; any other unsigned body is not a check of the URL.
+func isZaloRegistrationSample(body []byte) bool {
+	ev, err := zalo.Decode(body)
+	return err == nil && ev.IsRegistrationTest()
 }
 
 func isEmptyZaloProbe(body []byte) bool {
@@ -123,7 +142,12 @@ func (h ChannelHandlers) ListZaloOAConnections(w http.ResponseWriter, r *http.Re
 	for _, c := range conns {
 		data = append(data, h.wireZaloOAConnection(c))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOAConnectionListResponse{Data: data, WebhookUrl: h.webhookURL(zaloWebhookPath)})
+	reached, read := h.setup.zaloReached(r.Context())
+	list := crmcontracts.ZaloOAConnectionListResponse{Data: data, WebhookUrl: h.webhookURL(zaloWebhookPath), WebhookReachedAt: reached}
+	if unread := !read; unread {
+		list.WebhookReachedUnread = &unread
+	}
+	httperr.WriteJSON(w, http.StatusOK, list)
 }
 
 // UpdateZaloOAConnectionVisibility sets who may read the Official Account's messages.
@@ -159,7 +183,7 @@ func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.Z
 	out := crmcontracts.ZaloOAConnection{
 		Id:             openapi_types.UUID(c.ID),
 		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
-		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt,
+		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt, LastEchoAt: c.LastEchoAt,
 		OaId:         c.OAID,
 		AppId:        c.AppID,
 		DisplayName:  c.DisplayName,

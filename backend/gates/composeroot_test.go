@@ -225,7 +225,11 @@ const (
 	// Raised by 39 for the meeting delivery wake's job kind, worker and enqueue,
 	// which jobkinds_gen can only declare in this package. Its consumer is
 	// compose/meetingwake.
-	composeRootProductionLines = 234_420
+	// Raised by 27 where the disconnect retry's job and the chat reader
+	// handover, which both add wiring here, first meet.
+	// Raised by 13 for the frozen forecast deal's withheld money and the account
+	// coverage population, which both read the deal field masks.
+	composeRootProductionLines = 234_460
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -299,7 +303,11 @@ const (
 	// Raised by 42 for the guest booking notice's mail case, which drives the
 	// unexported notification mail worker. Raised by 6 for the extension
 	// registration cases that now pass when one process repeats them.
-	composeRootTestLines = 369_894
+	// Raised by 10 test lines for the account coverage case under a masked
+	// company reference, which drives the unexported coverage read.
+	// Raised by 3 for two branches that each fit under the ceiling and meet
+	// above it when merged.
+	composeRootTestLines = 369_907
 )
 
 // A read under these floors stopped early or read the wrong place, and would

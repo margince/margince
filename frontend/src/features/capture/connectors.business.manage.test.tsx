@@ -140,6 +140,29 @@ const liveNumber = {
   mailVisibility: "held",
 };
 
+it("opens a number's conversation handling from its menu", async () => {
+  mount("whatsapp", { accounts: [liveNumber] });
+  const user = userEvent.setup({ delay: null });
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for +49 170 1234567" }),
+  );
+  await user.click(screen.getByRole("button", { name: en["chatplan.menu"] }));
+  expect(
+    await screen.findByRole("dialog", { name: en["chatplan.menu"] }),
+  ).toBeVisible();
+});
+
+it("offers no conversation handling for a number without a reader team", async () => {
+  mount("whatsapp", { accounts: [{ ...liveNumber, readerTeamId: null }] });
+  const user = userEvent.setup({ delay: null });
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for +49 170 1234567" }),
+  );
+  expect(
+    screen.queryByRole("button", { name: en["chatplan.menu"] }),
+  ).not.toBeInTheDocument();
+});
+
 it("retries a number's failed events from its menu", async () => {
   const writes = mount("whatsapp", {
     retryCount: 2,

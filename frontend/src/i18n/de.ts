@@ -1981,6 +1981,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.cohortLinkedRate": "Anteil verknüpft",
   "reporting.cohortEntry.repeat": "Erneut in dieser Phase",
   "reporting.cohortEntry.reopened": "Nach Abschluss wieder geöffnet",
+  "reporting.cohortNotes": "So ist die Tabelle zu lesen",
   "reporting.cohortStillOpenNote":
     "Noch offen heißt: beim Abruf dieser Zahlen gab es noch kein Ergebnis. Diese zählen nicht als verloren und fließen nicht in die Quote ein.",
   "reporting.cohortPartialNote":
@@ -3243,6 +3244,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "Home von {company}, läuft mit Margince",
   "shell.poweredBy": "Läuft mit Margince",
+  "shell.newSearch": "Neue Suche",
+  "shell.changeSearch": "Suche ändern: {q}",
   "shell.searchEverything": "Suchen oder Margince fragen",
   "shell.back": "Zurück",
   "shell.backToSetup": "Zurück zur Einrichtung",
@@ -3340,13 +3343,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "In dieser Installation ist keine Erweiterung namens „{name}“ aktiviert.",
 
   "search.bestMatch": "Bester Treffer",
-  "search.placeholder":
-    "Kontakte, Unternehmen, Deals, Projekte, Produkte, Aktivitäten, Leads durchsuchen…",
-  "search.prompt": "Gib einen Suchbegriff ein.",
+  "search.prompt": "Gib oben in der Suchleiste ein, was du suchst.",
+  "search.summary": "Treffer für „{q}“, der beste zuerst.",
+  "search.emptyHint":
+    "Prüfe die Schreibweise oder suche nach einem Teil eines Namens, eines Unternehmensnamens oder einer E-Mail-Adresse.",
   "search.empty": "Keine Treffer für „{q}“.",
   "search.timedOut":
     "{kind} konnten für dieses Wort nicht rechtzeitig durchsucht werden. Füge ein weiteres Wort hinzu, um sie zu durchsuchen.",
-  "search.nearMatches": "Meintest du:",
+  "search.nearMatches": "Meintest du",
   "search.group.contact": "Kontakte",
   "search.group.company": "Unternehmen",
   "search.group.deal": "Deals",
@@ -8144,6 +8148,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extensionReports.withheld":
     "Zurückgehalten: zu wenige Datensätze für eine Anzeige",
   "extensionReports.unavailable": "Dieser Bericht konnte nicht geladen werden.",
+  "extensionReports.empty": "Noch nichts zu zeigen.",
   "extensionReports.noValue": "Kein Wert",
   "extensionReports.excluded_one":
     "{count} Datensatz ist für dich durch eine Feldberechtigung ausgeblendet.",
@@ -8929,6 +8934,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "whoCanSee.emails.company":
     "E-Mails zu diesem Unternehmen haben ihre eigene Zielgruppe. Öffne eine E-Mail im Verlauf, um zu sehen, wer sie lesen kann.",
   "compose.reply": "Antworten",
+  "compose.businessReply.not_reader":
+    "Nur das Team, das dieses Geschäftskonto liest, kann als dieses Konto antworten.",
+  "compose.businessReply.needs_human":
+    "Ein Assistent kann diese Antwort entwerfen, senden muss sie ein Mensch.",
+  "compose.businessReply.no_reply_right":
+    "Der Kontoinhaber erlaubt keine Antworten von hier. Antworte in der Messaging-App.",
+  "compose.businessReply.window_closed":
+    "Antworten von hier sind bis 24 Stunden nach der letzten Nachricht des Kunden möglich. Antworte in der Messaging-App.",
+  "compose.businessReply.account_offline":
+    "Dieses Geschäftskonto ist nicht verbunden, daher kann keine Antwort in seinem Namen gesendet werden.",
   "invitation.answer.label": "Auf die Einladung antworten",
   "invitation.answer.accepted": "Zusagen",
   "invitation.answer.tentative": "Vielleicht",
@@ -10329,6 +10344,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Prüfung läuft. Die Befunde erscheinen hier, sobald die Prüfung abgeschlossen ist.",
   "review.recheck.label": "Erneut prüfen",
   "review.recheck.starting": "Prüfung wird gestartet…",
+  "review.firstCheck.gaps": "Was die Prüfung nicht lesen konnte",
   "review.firstCheck.cannotLook":
     "Es lässt sich nicht sagen, was eine Prüfung jetzt finden würde, da sie nicht alle nötigen Quellen lesen kann. Das Starten ist trotzdem möglich. Der Lauf meldet dann dieselbe Lücke.",
   "review.check.failed": "Die Prüfung konnte nicht gestartet werden",
@@ -14204,9 +14220,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "Die Nummer bleibt in der App auf dem Telefon in Gebrauch. Margince registriert sie nicht erneut.",
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
-  "connectors.whatsapp.signupPickTitle": "WhatsApp-Nummer wählen",
   "connectors.whatsapp.signupPickHelp":
     "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wähle eine und das Team, das ihre Nachrichten liest.",
+  "connectors.whatsapp.signupExpired":
+    "Die Anmeldung bei Meta für diese Nummern ist abgelaufen. Verbinde dich erneut mit Meta, um eine Nummer zu wählen.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
   "connectors.whatsapp.signupDenied":
@@ -14482,6 +14499,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Öffne den Kontakt, der die Nachricht gesendet hat, und prüfe den Verlauf.",
   "addChannel.notFiled": "Empfangen {time}, nicht abgelegt",
   "addChannel.waitMessage": "Fertig, sobald die Testnachricht abgelegt ist",
+  "addChannel.echo.title": "Antwort aus der App",
+  "addChannel.echo.filed": "Antwort gesendet {time} und abgelegt",
+  "addChannel.echo.filedHelp":
+    "Antworten, die das Team aus der App sendet, landen im Verlauf des Kunden, im selben Gespräch.",
+  "addChannel.echo.notFiled": "Keine Antwort aus der App abgelegt",
+  "addChannel.echo.arrived":
+    "Eine Nachricht kam {time} an, noch keine Antwort aus der App abgelegt",
+  "addChannel.whatsapp.echoAsk":
+    "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sendet Antworten aus der App nur, wenn der Webhook der Meta-App smb_message_echoes abonniert. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und antworte dann erneut.",
+  "addChannel.zalo.echoAsk": "Antworte im OA-Admin-Chat auf die Testnachricht.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sendet Antworten aus OA Admin nur, wenn der Webhook der Zalo-App die Ereignisse für Nachrichten des OA hat, etwa oa_send_text. Schalte sie in Zalo for Developers unter Webhook ein und antworte dann erneut.",
   "addChannel.bot.choice":
     "Kunden schreiben an den Telegram-Bot des Unternehmens. Mitglieder, die den Kontakt öffnen können, lesen die Nachrichten und antworten in Margince.",
   "addChannel.bot.tokenHelp":
@@ -14561,6 +14592,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.connectFirst": "Verbinde zuerst eine Nummer",
   "addChannel.whatsapp.send":
     "Sende von einem anderen Handy eine WhatsApp-Nachricht an {number}.",
+  "addChannel.whatsapp.verified":
+    "Eine Prüfung mit dem Verify token dieser Nummer hat Margince am {time} erreicht",
+  "addChannel.whatsapp.verifiedHelp":
+    "Margince hat die Prüfung beantwortet. Meta sendet eine, wenn die Callback-URL gespeichert wird, und Nachrichten erst, wenn das Feld messages abonniert ist.",
+  "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
+  "addChannel.whatsapp.signupDone": "{number} ist mit Meta verbunden",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta hat die Callback-URL beim Abonnieren der Nummer bestätigt, daher ist kein Webhook einzufügen.",
   "addChannel.zalo.choice":
     "Kunden schreiben an dein Zalo OA. Ein Team deiner Wahl liest die Nachrichten und antwortet in OA Admin.",
   "addChannel.zalo.guideLink": "Einrichtungsanleitung von Zalo",
@@ -14593,6 +14634,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Tokens öffnen dieses Zalo OA, also prüfe, ob es das ist, das du verbindest.",
   "addChannel.zalo.connectFirst": "Gib zuerst die Werte ein",
   "addChannel.zalo.send": "Schreibe von einem privaten Zalo-Konto an {name}.",
+  "addChannel.zalo.reached":
+    "Eine Prüfung hat die Webhook-URL am {time} erreicht",
+  "addChannel.zalo.reachedHelp":
+    "Margince hat eine Prüfung der URL beantwortet. Zalo sendet eine, wenn die URL gespeichert wird.",
+  "addChannel.zalo.waitReach": "Warten auf eine Prüfung der Webhook-URL",
+  "addChannel.zalo.waitReachHelp":
+    "Speichere die URL in Zalo. Zalo prüft sie, und Margince antwortet.",
 
   "connectors.bot.dispactTitle": "Dispact-Bot",
   "connectors.bot.dispactEmptyNote":
@@ -16260,6 +16308,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nach einem Termin ein Follow-up entwerfen",
   "auto.template.post_meeting_recap.description":
     "Entwirft ein Follow-up, sobald ein Kundentermin stattgefunden hat und brauchbare Notizen vorliegen. Der Entwurf wartet auf ein Teammitglied und wird von der Regel nie gesendet.",
+  "auto.template.chat_conversation.name": "Neue Chat-Gespräche verteilen",
+  "auto.template.chat_conversation.description":
+    "Gibt jedes neue Gespräch eines geschäftlichen Messaging-Kontos mit Fälligkeit an jemanden aus dem Leserkreis, der es übernehmen kann. Ein Gespräch, das niemand übernehmen kann, bleibt nicht zugewiesen und ohne Fälligkeit. Einrichten über die Zeile des Kontos.",
+  "auto.param.chatAccount": "Messaging-Konto",
   "auto.template.website_inquiry.name": "Website-Anfragen bearbeiten",
   "auto.template.website_inquiry.description":
     "Leitet angenommene Website-Anfragen weiter und gibt einem Teammitglied für jede Anfrage eine Aufgabe zur Antwort.",
@@ -20607,6 +20659,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "inquiry.pausedConversionWarning":
     "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Mit „Pausiert speichern“ bleibt der Plan aus: Neue Anfragen erhalten erst nach dem Einschalten automatisch eine Aufgabe.",
   "inquiry.savePaused": "Pausiert speichern",
+  "chatplan.menu": "Gesprächsbearbeitung",
+  "chatplan.defaultName": "Gesprächsbearbeitung · {name}",
+  "chatplan.mode": "Wer bearbeitet neue Gespräche?",
+  "chatplan.keepOwner":
+    "Wer für einen Kunden verantwortlich ist, dieses Konto liest und die Aufgabe übernehmen kann, behält die Gespräche. Für einen Kunden ohne Verantwortliche wird das gewählte Mitglied verantwortlich, wenn es die Aufgabe bekommt.",
+  "chatplan.coordinatorHint":
+    "Bekommt die Antwortaufgabe, wenn weder die Verantwortliche des Kunden noch ein gewähltes Teammitglied sie übernehmen kann. Kann auch die Koordination sie nicht übernehmen, bleibt sie nicht zugewiesen.",
+  "chatplan.dueDays": "Kalendertage nach der Nachricht",
+  "chatplan.readersOnly":
+    "Nur Mitglieder des Leserkreises {team} sind wählbar.",
+  "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":
     "Bestehende Anfragen bleiben unverändert. Dies gilt für künftig angenommene Einsendungen.",
@@ -25022,7 +25085,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.alias.help":
     "Optional. Eine Kurzadresse wie /book/alex lässt sich leicht teilen und leicht erraten. Wer sie errät, sieht deine Buchungsseite und deine freien Zeiten. Deine lange Adresse funktioniert weiter.",
   "scheduling.alias.preview": "Dein Link endet dann auf {path}",
-  "scheduling.alias.save": "Adresse speichern",
+  "scheduling.alias.confirmChange": "Kurzadresse ändern",
   "scheduling.alias.clear": "Kurzadresse entfernen",
   "scheduling.alias.changeTitle": "Kurzadresse ändern?",
   "scheduling.alias.clearTitle": "Kurzadresse entfernen?",

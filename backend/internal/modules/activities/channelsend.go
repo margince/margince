@@ -96,6 +96,10 @@ type ChannelDeliveryRequest struct {
 	// ResumingIntentID names the held reply being released, so staging can
 	// spend the decision a human recorded on its review.
 	ResumingIntentID ids.UUID
+	// Account is the business account's seat a reply goes out as, zero for
+	// the workspace's own bot. Staging records the reply as that seat's
+	// import, so the account's reader team reads it as it reads the chat.
+	Account ids.UUID
 }
 
 // ChannelReachability answers where a contact can be reached on a messaging
@@ -202,6 +206,9 @@ func (e *ChannelRecipientError) Code() string {
 type channelConversation struct {
 	threadKey string
 	recipient connector.ChannelIdentity
+	// business is the linked account a reply goes out as, nil for a
+	// conversation with the workspace's own bot.
+	business *businessReply
 }
 
 // channelProviderOf reads which messaging transport carried an activity, and
@@ -245,8 +252,8 @@ func (s *Store) resolveConversation(ctx context.Context, anchorID ids.ActivityID
 			}
 			return err
 		}
-		if err := connector.RefuseCaptureOnlyThread(provider, out.threadKey); err != nil {
-			return err
+		if connector.IsCaptureOnlyThread(provider, out.threadKey) {
+			return s.resolveBusinessConversation(ctx, tx, anchorID, provider, &out)
 		}
 		reachable, err := s.reachableOnConversation(ctx, tx, anchorID, provider)
 		if err != nil {
@@ -336,8 +343,10 @@ func (m outboundChannelMessage) activity() LogActivityInput {
 		// reply-detection joins an inbound message against outbound activities
 		// on this key, so a reply filed anywhere else is a reply that
 		// conversation never had.
-		ThreadKey:            m.conversation.threadKey,
-		correspondenceEntity: m.entity,
+		ThreadKey:                m.conversation.threadKey,
+		correspondenceEntity:     m.entity,
+		businessChatLink:         m.conversation.business.linkID(),
+		businessChatCustomerKeys: m.conversation.business.keys(),
 	})
 }
 
@@ -364,6 +373,7 @@ func (m outboundChannelMessage) delivery(activityID ids.ActivityID) ChannelDeliv
 	return ChannelDeliveryRequest{
 		ResumingIntentID: m.resuming,
 		ActivityID:       activityID,
+		Account:          m.conversation.business.seatID(),
 		Provider:         m.provider,
 		Recipient:        m.conversation.recipient,
 		Body:             m.in.Body,

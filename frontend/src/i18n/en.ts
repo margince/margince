@@ -1903,6 +1903,7 @@ export const en = {
   "reporting.cohortLinkedRate": "Share linked",
   "reporting.cohortEntry.repeat": "Back in this stage",
   "reporting.cohortEntry.reopened": "Reopened after a close",
+  "reporting.cohortNotes": "How to read this table",
   "reporting.cohortStillOpenNote":
     "Still open means no outcome yet when these figures were read. These are not counted as lost and stay out of the rate.",
   "reporting.cohortPartialNote":
@@ -3116,6 +3117,8 @@ export const en = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "{company} home, powered by Margince",
   "shell.poweredBy": "Powered by Margince",
+  "shell.newSearch": "New search",
+  "shell.changeSearch": "Change search: {q}",
   "shell.searchEverything": "Search or ask Margince",
   "shell.back": "Back",
   "shell.backToSetup": "Back to setup",
@@ -3231,13 +3234,14 @@ export const en = {
   // the catalogue by gen-composition (see i18n/index.tsx).
 
   "search.bestMatch": "Best match",
-  "search.placeholder":
-    "Search contacts, companies, deals, projects, products, activities, leads…",
-  "search.prompt": "Enter a search term.",
+  "search.prompt": "Type what you are looking for in the search bar above.",
+  "search.summary": "Matches for “{q}”, best match first.",
+  "search.emptyHint":
+    "Check the spelling, or search for part of a name, a company or an email address.",
   "search.empty": "No matches for “{q}”.",
   "search.timedOut":
     "{kind} could not be searched for this word in time. Add another word to search them.",
-  "search.nearMatches": "Did you mean:",
+  "search.nearMatches": "Did you mean",
   "search.group.contact": "Contacts",
   "search.group.company": "Companies",
   "search.group.deal": "Deals",
@@ -8111,6 +8115,7 @@ export const en = {
   "brief.rail.numbers": "Numbers",
   "extensionReports.withheld": "Withheld: too few records to show",
   "extensionReports.unavailable": "This report could not be loaded.",
+  "extensionReports.empty": "Nothing to show yet.",
   "extensionReports.noValue": "No value",
   "extensionReports.excluded_one":
     "{count} record is hidden from you by a field permission.",
@@ -8895,6 +8900,16 @@ export const en = {
   "whoCanSee.emails.company":
     "Emails filed to this company have their own audience. Open an email in the timeline to see who can read it.",
   "compose.reply": "Reply",
+  "compose.businessReply.not_reader":
+    "Only the team that reads this business account can reply as it.",
+  "compose.businessReply.needs_human":
+    "An assistant can draft this reply, but a member of the account’s team sends it.",
+  "compose.businessReply.no_reply_right":
+    "The account owner has not allowed replies from here. Answer in the messaging app.",
+  "compose.businessReply.window_closed":
+    "Replies from here are possible for 24 hours after the customer’s last message. Answer in the messaging app.",
+  "compose.businessReply.account_offline":
+    "This business account is not connected, so no reply can go out as it.",
   "invitation.answer.label": "Answer the invitation",
   "invitation.answer.accepted": "Accept",
   "invitation.answer.tentative": "Maybe",
@@ -10248,6 +10263,7 @@ export const en = {
     "The check is running. Findings appear here when it lands.",
   "review.recheck.label": "Check again",
   "review.recheck.starting": "Starting the check…",
+  "review.firstCheck.gaps": "What the check could not read",
   "review.firstCheck.cannotLook":
     "A check right now could not read every source it needs, so it cannot say what it would find. Starting is still allowed; the run will report the same gap.",
   "review.check.failed": "The check could not be started",
@@ -14092,9 +14108,10 @@ export const en = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "The number stays in use in the app on the phone. Margince does not register it again.",
   "connectors.whatsapp.signupContinue": "Continue to Meta",
-  "connectors.whatsapp.signupPickTitle": "Pick the WhatsApp number",
   "connectors.whatsapp.signupPickHelp":
     "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
+  "connectors.whatsapp.signupExpired":
+    "Meta’s login for these numbers has run out. Connect with Meta again to pick a number.",
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
   "connectors.whatsapp.signupDenied":
@@ -14363,6 +14380,20 @@ export const en = {
   "addChannel.filedHelp": "Open the sender’s contact and check History.",
   "addChannel.notFiled": "Received {time}, not filed",
   "addChannel.waitMessage": "Done once the test message is filed",
+  "addChannel.echo.title": "Reply from the app",
+  "addChannel.echo.filed": "Reply sent {time} and filed",
+  "addChannel.echo.filedHelp":
+    "Replies staff send from the app reach the customer’s History, in the same conversation.",
+  "addChannel.echo.notFiled": "No reply from the app filed",
+  "addChannel.echo.arrived":
+    "A message arrived {time}, no reply from the app filed yet",
+  "addChannel.whatsapp.echoAsk":
+    "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sends replies from the app only when the Meta app’s webhook subscribes to smb_message_echoes. Subscribe it under WhatsApp, Configuration in the App Dashboard, then reply again.",
+  "addChannel.zalo.echoAsk": "In OA Admin chat, reply to the test message.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sends replies from OA Admin only when the Zalo app’s webhook has the events for messages the OA sends, such as oa_send_text. Turn them on under Webhook in Zalo for Developers, then reply again.",
   "addChannel.bot.choice":
     "Customers write to the company’s Telegram bot. Colleagues who can open the contact read the messages and reply in Margince.",
   "addChannel.bot.tokenHelp":
@@ -14439,6 +14470,16 @@ export const en = {
   "addChannel.whatsapp.connectFirst": "Connect a number first",
   "addChannel.whatsapp.send":
     "From another phone, send a WhatsApp message to {number}.",
+  "addChannel.whatsapp.verified":
+    "A check with this number’s verify token reached Margince on {time}",
+  "addChannel.whatsapp.verifiedHelp":
+    "Margince answered the check. Meta sends one when the Callback URL is saved, and sends messages only once the messages field is subscribed.",
+  "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
+  "addChannel.whatsapp.signupDone": "{number} is connected with Meta",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta verified the Callback URL when it subscribed the number, so there is no webhook to paste.",
   "addChannel.zalo.choice":
     "Customers write to your Zalo Official Account. A team you choose reads the messages and replies in OA Admin.",
   "addChannel.zalo.guideLink": "Zalo’s setup guide",
@@ -14471,6 +14512,12 @@ export const en = {
     "The tokens open this account, so check that it is the one you are connecting.",
   "addChannel.zalo.connectFirst": "Enter the values first",
   "addChannel.zalo.send": "From a personal Zalo account, write to {name}.",
+  "addChannel.zalo.reached": "A check reached the webhook URL on {time}",
+  "addChannel.zalo.reachedHelp":
+    "Margince answered a check of the URL. Zalo sends one when the URL is saved.",
+  "addChannel.zalo.waitReach": "Waiting for a check of the webhook URL",
+  "addChannel.zalo.waitReachHelp":
+    "Save the URL in Zalo. Zalo checks it, and Margince answers.",
 
   // The Dispact bot: the self-hosted team chat a deal or project links a
   // private channel in. Words it shares with the Telegram bot stay on those keys.
@@ -16140,6 +16187,10 @@ export const en = {
   "auto.template.post_meeting_recap.name": "Draft a follow-up after a meeting",
   "auto.template.post_meeting_recap.description":
     "Drafts a follow-up once a customer meeting is held and has usable notes. The draft waits for a colleague and is never sent by the rule.",
+  "auto.template.chat_conversation.name": "Hand out new chat conversations",
+  "auto.template.chat_conversation.description":
+    "Gives each new conversation of a business messaging account to a reader of the account who can take it, with a due date. A conversation nobody can take waits unassigned, with no due date. Set it up from the account’s row.",
+  "auto.param.chatAccount": "Messaging account",
   "auto.template.website_inquiry.name": "Handle website inquiries",
   "auto.template.website_inquiry.description":
     "Routes accepted website inquiries and gives a colleague one task to answer each request.",
@@ -20350,6 +20401,17 @@ export const en = {
   "inquiry.pausedConversionWarning":
     "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
   "inquiry.savePaused": "Save paused",
+  "chatplan.menu": "Conversation handling",
+  "chatplan.defaultName": "Conversation handling · {name}",
+  "chatplan.mode": "Who handles new conversations?",
+  "chatplan.keepOwner":
+    "A customer’s owner who reads this account and can take the task keeps their conversations. A customer with no owner gets the chosen colleague as owner when that colleague takes the task.",
+  "chatplan.coordinatorHint":
+    "Gets the reply task when neither the customer’s owner nor a chosen colleague can take it. If the coordinator cannot take it either, it waits unassigned.",
+  "chatplan.dueDays": "Calendar days after the message",
+  "chatplan.readersOnly":
+    "Only members of the reader team {team} can be picked.",
+  "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":
     "Existing inquiries stay as they are. This handles future accepted submissions.",
@@ -24614,7 +24676,7 @@ export const en = {
   "scheduling.alias.help":
     "Optional. A short address such as /book/alex is easy to share and easy to guess. Anyone who guesses it sees your booking page and your free times. Your long address keeps working.",
   "scheduling.alias.preview": "Your link will end in {path}",
-  "scheduling.alias.save": "Save address",
+  "scheduling.alias.confirmChange": "Change short address",
   "scheduling.alias.clear": "Remove short address",
   "scheduling.alias.changeTitle": "Change your short address?",
   "scheduling.alias.clearTitle": "Remove your short address?",

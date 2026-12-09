@@ -1933,6 +1933,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.cohortLinkedRate": "Tỷ lệ đã gắn",
   "reporting.cohortEntry.repeat": "Quay lại giai đoạn này",
   "reporting.cohortEntry.reopened": "Mở lại sau khi đã đóng",
+  "reporting.cohortNotes": "Cách đọc bảng này",
   "reporting.cohortStillOpenNote":
     "Vẫn đang mở nghĩa là chưa có kết quả khi số liệu này được đọc. Các mục này không bị tính là thua và không tính vào tỷ lệ.",
   "reporting.cohortPartialNote":
@@ -3138,6 +3139,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "Trang chủ {company}, chạy trên Margince",
   "shell.poweredBy": "Chạy trên Margince",
+  "shell.newSearch": "Tìm kiếm mới",
+  "shell.changeSearch": "Đổi tìm kiếm: {q}",
   "shell.searchEverything": "Tìm kiếm hoặc hỏi Margince",
   "shell.back": "Quay lại",
   "shell.backToSetup": "Quay lại thiết lập",
@@ -3234,13 +3237,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bản cài đặt này không bật tiện ích mở rộng nào tên “{name}”.",
 
   "search.bestMatch": "Kết quả phù hợp nhất",
-  "search.placeholder":
-    "Tìm liên hệ, công ty, deal, dự án, sản phẩm, hoạt động, lead…",
-  "search.prompt": "Nhập từ khóa tìm kiếm.",
+  "search.prompt": "Nhập nội dung cần tìm vào thanh tìm kiếm ở trên.",
+  "search.summary": "Kết quả cho “{q}”, kết quả phù hợp nhất ở trên cùng.",
+  "search.emptyHint":
+    "Kiểm tra chính tả, hoặc tìm một phần của tên, công ty hoặc địa chỉ email.",
   "search.empty": "Không có kết quả cho “{q}”.",
   "search.timedOut":
     "Không kịp tìm {kind} cho từ này. Hãy thêm một từ khác để tìm lại.",
-  "search.nearMatches": "Có phải bạn muốn tìm:",
+  "search.nearMatches": "Có phải bạn muốn tìm",
   "search.group.contact": "Liên hệ",
   "search.group.company": "Công ty",
   "search.group.deal": "Deal",
@@ -7931,6 +7935,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.rail.numbers": "Số liệu",
   "extensionReports.withheld": "Đã ẩn: quá ít bản ghi để hiển thị",
   "extensionReports.unavailable": "Không tải được báo cáo này.",
+  "extensionReports.empty": "Chưa có gì để hiển thị.",
   "extensionReports.noValue": "Không có giá trị",
   "extensionReports.excluded_one":
     "{count} bản ghi bị ẩn với bạn do quyền trên trường.",
@@ -8694,6 +8699,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "whoCanSee.emails.company":
     "Email xếp vào công ty này có phạm vi đọc riêng. Mở một email trong lịch sử để xem ai có thể đọc.",
   "compose.reply": "Trả lời",
+  "compose.businessReply.not_reader":
+    "Chỉ nhóm đọc tài khoản doanh nghiệp này mới có thể trả lời thay tài khoản.",
+  "compose.businessReply.needs_human":
+    "Trợ lý có thể soạn câu trả lời này, nhưng phải do một thành viên trong nhóm của tài khoản gửi.",
+  "compose.businessReply.no_reply_right":
+    "Chủ tài khoản chưa cho phép trả lời từ đây. Hãy trả lời trong ứng dụng nhắn tin.",
+  "compose.businessReply.window_closed":
+    "Chỉ có thể trả lời từ đây trong 24 giờ kể từ tin nhắn cuối cùng của khách hàng. Hãy trả lời trong ứng dụng nhắn tin.",
+  "compose.businessReply.account_offline":
+    "Tài khoản doanh nghiệp này chưa được kết nối, nên không thể gửi trả lời thay tài khoản.",
   "invitation.answer.label": "Trả lời lời mời",
   "invitation.answer.accepted": "Chấp nhận",
   "invitation.answer.tentative": "Có thể",
@@ -10035,6 +10050,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đang kiểm tra. Phát hiện sẽ hiện ở đây khi kiểm tra xong.",
   "review.recheck.label": "Kiểm tra lại",
   "review.recheck.starting": "Đang bắt đầu kiểm tra…",
+  "review.firstCheck.gaps": "Những gì lần kiểm tra không đọc được",
   "review.firstCheck.cannotLook":
     "Lần kiểm tra lúc này không thể đọc mọi nguồn cần thiết, nên chưa thể biết sẽ tìm thấy gì. Vẫn có thể bắt đầu; lần chạy sẽ báo cùng khoảng trống đó.",
   "review.check.failed": "Không thể bắt đầu kiểm tra",
@@ -13817,9 +13833,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistenceHelp":
     "Số vẫn được dùng trong ứng dụng trên điện thoại. Margince không đăng ký lại số.",
   "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
-  "connectors.whatsapp.signupPickTitle": "Chọn số WhatsApp",
   "connectors.whatsapp.signupPickHelp":
     "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
+  "connectors.whatsapp.signupExpired":
+    "Phiên đăng nhập Meta cho các số này đã hết hạn. Hãy kết nối lại với Meta để chọn một số.",
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
   "connectors.whatsapp.signupDenied":
@@ -14090,6 +14107,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.filedHelp": "Mở liên hệ đã gửi tin và kiểm tra Lịch sử.",
   "addChannel.notFiled": "Đã nhận lúc {time}, chưa lưu",
   "addChannel.waitMessage": "Xong khi tin nhắn thử đã được lưu",
+  "addChannel.echo.title": "Trả lời từ ứng dụng",
+  "addChannel.echo.filed": "Đã gửi trả lời lúc {time} và đã lưu",
+  "addChannel.echo.filedHelp":
+    "Tin trả lời nhân viên gửi từ ứng dụng sẽ vào Lịch sử của khách hàng, trong cùng cuộc trò chuyện.",
+  "addChannel.echo.notFiled": "Chưa lưu trả lời nào từ ứng dụng",
+  "addChannel.echo.arrived":
+    "Có tin nhắn đến lúc {time}, chưa lưu trả lời nào từ ứng dụng",
+  "addChannel.whatsapp.echoAsk":
+    "Trong ứng dụng WhatsApp Business, hãy trả lời tin nhắn thử. Bỏ qua bước này nếu số không có trong ứng dụng.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta chỉ gửi tin trả lời từ ứng dụng khi webhook của ứng dụng Meta đăng ký smb_message_echoes. Hãy đăng ký trong App Dashboard tại WhatsApp, Configuration, rồi trả lời lại.",
+  "addChannel.zalo.echoAsk": "Trong OA Admin chat, hãy trả lời tin nhắn thử.",
+  "addChannel.zalo.echoMissing":
+    "Zalo chỉ gửi tin trả lời từ OA Admin khi webhook của ứng dụng Zalo bật các sự kiện cho tin nhắn OA gửi, như oa_send_text. Hãy bật chúng tại Webhook trong Zalo for Developers, rồi trả lời lại.",
   "addChannel.bot.choice":
     "Khách hàng nhắn đến bot Telegram của công ty. Đồng nghiệp mở được liên hệ sẽ đọc tin nhắn và trả lời trong Margince.",
   "addChannel.bot.tokenHelp":
@@ -14166,6 +14197,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.connectFirst": "Kết nối một số trước",
   "addChannel.whatsapp.send":
     "Từ một điện thoại khác, gửi tin nhắn WhatsApp đến {number}.",
+  "addChannel.whatsapp.verified":
+    "Một lượt kiểm tra với mã xác minh của số này đã đến Margince lúc {time}",
+  "addChannel.whatsapp.verifiedHelp":
+    "Margince đã trả lời lượt kiểm tra. Meta gửi một lượt khi lưu Callback URL, và chỉ gửi tin nhắn khi trường messages đã được đăng ký.",
+  "addChannel.whatsapp.waitVerify": "Đang chờ lượt kiểm tra Callback URL",
+  "addChannel.whatsapp.waitVerifyHelp":
+    "Không có lượt kiểm tra gần đây nào để hiển thị. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",
+  "addChannel.whatsapp.signupDone": "Đã kết nối {number} với Meta",
+  "addChannel.whatsapp.signupDoneHelp":
+    "Meta đã xác minh Callback URL khi đăng ký số này nên không cần dán webhook.",
   "addChannel.zalo.choice":
     "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong OA Admin.",
   "addChannel.zalo.guideLink": "Hướng dẫn thiết lập của Zalo",
@@ -14198,6 +14239,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cặp mã mở tài khoản này, nên hãy kiểm tra đây đúng là tài khoản bạn đang kết nối.",
   "addChannel.zalo.connectFirst": "Nhập giá trị trước",
   "addChannel.zalo.send": "Từ một tài khoản Zalo cá nhân, nhắn đến {name}.",
+  "addChannel.zalo.reached":
+    "Một lượt kiểm tra đã gọi đến URL webhook lúc {time}",
+  "addChannel.zalo.reachedHelp":
+    "Margince đã trả lời một lượt kiểm tra URL. Zalo gửi lượt này khi URL được lưu.",
+  "addChannel.zalo.waitReach": "Đang chờ lượt kiểm tra URL webhook",
+  "addChannel.zalo.waitReachHelp":
+    "Lưu URL trong Zalo. Zalo kiểm tra URL và Margince trả lời.",
 
   "connectors.bot.dispactTitle": "Bot Dispact",
   "connectors.bot.dispactEmptyNote":
@@ -15804,6 +15852,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "auto.template.post_meeting_recap.name": "Soạn email tiếp theo sau cuộc họp",
   "auto.template.post_meeting_recap.description":
     "Soạn email tiếp theo khi cuộc họp với khách hàng đã diễn ra và có ghi chú dùng được. Bản nháp chờ một đồng nghiệp và quy tắc không bao giờ tự gửi.",
+  "auto.template.chat_conversation.name": "Phân công cuộc trò chuyện mới",
+  "auto.template.chat_conversation.description":
+    "Giao mỗi cuộc trò chuyện mới của tài khoản nhắn tin doanh nghiệp cho một thành viên nhóm đọc có thể nhận, kèm hạn xử lý. Cuộc trò chuyện không ai nhận được sẽ ở hàng chưa giao, không có hạn. Thiết lập từ dòng của tài khoản.",
+  "auto.param.chatAccount": "Tài khoản nhắn tin",
   "auto.template.website_inquiry.name": "Xử lý yêu cầu từ trang web",
   "auto.template.website_inquiry.description":
     "Chuyển các yêu cầu đã tiếp nhận từ trang web và giao cho một đồng nghiệp một việc để trả lời mỗi yêu cầu.",
@@ -20040,6 +20092,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "inquiry.pausedConversionWarning":
     "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Nếu lưu ở trạng thái tạm dừng, yêu cầu mới sẽ chưa có việc tự động cho đến khi bạn bật kế hoạch.",
   "inquiry.savePaused": "Lưu và tạm dừng",
+  "chatplan.menu": "Xử lý cuộc trò chuyện",
+  "chatplan.defaultName": "Xử lý cuộc trò chuyện · {name}",
+  "chatplan.mode": "Ai xử lý cuộc trò chuyện mới?",
+  "chatplan.keepOwner":
+    "Nếu khách hàng đã được giao cho một đồng nghiệp đọc tài khoản này và nhận được việc, đồng nghiệp đó giữ các cuộc trò chuyện. Khách hàng chưa được giao sẽ được giao cho đồng nghiệp đã chọn khi đồng nghiệp đó nhận việc trả lời.",
+  "chatplan.coordinatorHint":
+    "Nhận việc trả lời khi cả đồng nghiệp phụ trách khách hàng lẫn các đồng nghiệp đã chọn đều không nhận được. Nếu điều phối viên cũng không nhận được, việc sẽ ở hàng chưa giao.",
+  "chatplan.dueDays": "Số ngày lịch sau tin nhắn",
+  "chatplan.readersOnly": "Chỉ chọn được thành viên của nhóm đọc {team}.",
+  "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",
   "inquiry.enable": "Bật cách xử lý này",
   "inquiry.futureOnly":
     "Yêu cầu hiện có được giữ nguyên. Cách này áp dụng cho các lần gửi được tiếp nhận từ nay.",
@@ -24340,7 +24402,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.alias.help":
     "Không bắt buộc. Địa chỉ ngắn như /book/alex dễ chia sẻ và cũng dễ đoán. Ai đoán được sẽ thấy trang đặt lịch và các giờ trống của bạn. Địa chỉ dài của bạn vẫn hoạt động.",
   "scheduling.alias.preview": "Liên kết của bạn sẽ kết thúc bằng {path}",
-  "scheduling.alias.save": "Lưu địa chỉ",
+  "scheduling.alias.confirmChange": "Đổi địa chỉ ngắn",
   "scheduling.alias.clear": "Gỡ địa chỉ ngắn",
   "scheduling.alias.changeTitle": "Đổi địa chỉ ngắn?",
   "scheduling.alias.clearTitle": "Gỡ địa chỉ ngắn?",

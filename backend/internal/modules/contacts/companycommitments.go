@@ -81,6 +81,8 @@ type CompanyCommitment struct {
 	// sharing a due date. Precision says whether it names only a date.
 	OccurredAt time.Time
 	Precision  string
+	// TakenBy is the colleague who took the promise over, nil when nobody did.
+	TakenBy *ids.UUID
 }
 
 // OpenCommitmentsForCompany reads the open promises made to the contacts
@@ -208,7 +210,7 @@ func rankedClaims(
 	query := fmt.Sprintf(`
 		SELECT c.id, c.contact_id, coalesce(pr.full_name, ''), c.body, c.source_quote,
 		       c.source_activity_id, a.kind, c.due_at, a.occurred_at, a.occurred_precision,
-		       count(*) OVER () AS admitted
+		       c.taken_by_user_id, count(*) OVER () AS admitted
 		  FROM conversation_claim c
 		  JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL
 		  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
@@ -231,7 +233,7 @@ func rankedClaims(
 	for rows.Next() {
 		var row CompanyCommitment
 		if err := rows.Scan(&row.ID, &row.ContactID, &row.ContactName, &row.Body, &row.SourceQuote,
-			&row.ActivityID, &row.SourceKind, &row.DueAt, &row.OccurredAt, &row.Precision, &admitted); err != nil {
+			&row.ActivityID, &row.SourceKind, &row.DueAt, &row.OccurredAt, &row.Precision, &row.TakenBy, &admitted); err != nil {
 			return nil, 0, fmt.Errorf("scan an open commitment: %w", err)
 		}
 		out = append(out, row)

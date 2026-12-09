@@ -20,7 +20,7 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
-import { jsonResponse, stubRoutes } from "./compose.testkit";
+import { jsonResponse, stubRoutes } from "../../testing/compose.testkit";
 import { ScheduledSendsScreen } from "./scheduledsends";
 
 const readerZone = browserZone();

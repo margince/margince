@@ -307,6 +307,7 @@ func seededCatalogEntries() []CatalogEntry {
 func authorableOnlyCatalogEntries() []CatalogEntry {
 	return []CatalogEntry{
 		inquiryCatalogEntry(),
+		chatConversationCatalogEntry(),
 		{
 			Key:          assignLeadOwnerName,
 			Group:        crmcontracts.AutomationCatalogEntryGroupInquiries,

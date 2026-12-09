@@ -4,7 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { messageText } from "../../design-system/richtext-testing";
 import { en as englishCopy } from "../../i18n/en";
-import { jsonResponse, render, stubRoutes } from "./compose.testkit";
+import {
+  jsonResponse,
+  render,
+  stubRoutes,
+} from "../../testing/compose.testkit";
 import { ComposeWindow } from "./composewindow";
 
 afterEach(() => {

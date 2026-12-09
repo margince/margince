@@ -46,6 +46,10 @@ func activityCapturedPayload(ctx context.Context, in LogActivityInput) (crmcontr
 			p.HandlingAutomationId = &id
 		}
 	}
+	// A business account's conversation plan hands out the reply task it names.
+	if in.Kind == string(crmcontracts.ActivityKindTask) && in.SourceSystem != nil && *in.SourceSystem == provenance.BusinessReplyTaskSource {
+		p.SourceSystem = in.SourceSystem
+	}
 	// An import's activities are history, so consumers that react to new work
 	// read the mark and skip them.
 	p.Imported, p.ImportRunId = storekit.ImportMark(ctx)
@@ -160,9 +164,11 @@ type LogActivityInput struct {
 	Author storekit.SourceAuthorInput
 	// SourceActivityID is the activity this one was derived FROM — the meeting
 	// whose transcript proposed a task. Nil on almost every activity.
-	SourceActivityID  *ids.UUID
-	businessChatLink  *ids.UUID
-	RequestActivityID *ids.UUID
+	SourceActivityID *ids.UUID
+	businessChatLink *ids.UUID
+	// businessChatCustomerKeys name the customer of a business conversation.
+	businessChatCustomerKeys []string
+	RequestActivityID        *ids.UUID
 	// ThreadKey files this activity under a conversation. Empty stores NULL.
 	// It is written at insert time or not at all: the (source_system,
 	// source_id) upsert both capture and this path key on does nothing when

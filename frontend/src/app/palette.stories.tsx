@@ -3,6 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { Command } from "../lib/palettecommand";
+import { writeRecents } from "../lib/paletterecents.storage";
 import { removeStored, STORAGE_KEYS } from "../lib/storage";
 import { meFixture, READS_RECORDS } from "../testing/mefixture";
 import { recordNamesRoutes } from "../testing/recordnames.testkit";
@@ -14,8 +16,7 @@ import {
   StoryProviders,
 } from "../testing/story-utils";
 import { CREATE_ID } from "./nav";
-import { type Command, CommandPalette, useBuiltinCommands } from "./palette";
-import { writeRecents } from "./paletterecents.storage";
+import { CommandPalette, useBuiltinCommands } from "./palette";
 
 // The palette had no story at all. It was mounted CLOSED behind the top bar in
 // the shell and top-bar stories — a live seam, so the button opens something —

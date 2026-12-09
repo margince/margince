@@ -138,7 +138,7 @@ func (e *WorkflowEngine) gateAndApply(ctx context.Context, h workflow.Handler, e
 		// limited to its participants is unreadable to a colleague holding
 		// every permission there is. Second, because a firing the object gate
 		// already refused needs no second reason, and this one costs a query.
-		decision, err = checkOwnerCanReadSubject(ctx, e.db, e.resolver, ev)
+		decision, err = checkSubjectAudience(ctx, e.db, e.resolver, h, ev)
 		if err != nil {
 			return err
 		}

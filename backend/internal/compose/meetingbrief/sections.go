@@ -30,6 +30,7 @@ const (
 	citeActivity = "activity"
 	citeDeal     = "deal"
 	citeContact  = "contact"
+	citeLead     = "lead"
 )
 
 // The two natures this floor writes. A line that RECOMMENDS an action and one
@@ -228,7 +229,7 @@ func attendeesSection(in Input) []Sentence {
 	for _, attendee := range in.Attendees {
 		out = append(out, Sentence{
 			Text:     in.words().attendeeLine(attendee, in.Now, in.Zone),
-			Evidence: []Evidence{{EntityType: citeContact, EntityID: attendee.ContactID}},
+			Evidence: []Evidence{attendee.cite()},
 		})
 	}
 	return out

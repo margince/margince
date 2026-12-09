@@ -45,7 +45,7 @@ func dealsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now t
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
-	dealScope, err := scopeClause(ctx, "deal", "d", arg)
+	dealScope, err := companyDealScope(ctx, tx, arg)
 	if err != nil {
 		return crmcontracts.Company360Deals{}, err
 	}
@@ -136,7 +136,7 @@ func closedTotals(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, asOf 
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
-	dealScope, err := scopeClause(ctx, "deal", "d", arg)
+	dealScope, err := companyDealScope(ctx, tx, arg)
 	if err != nil {
 		return crmcontracts.Money{}, 0, err
 	}

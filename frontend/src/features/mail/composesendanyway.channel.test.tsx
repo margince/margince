@@ -7,7 +7,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
-import { render } from "./compose.testkit";
+import { render } from "../../testing/compose.testkit";
 import type { InlineReview } from "./composeinlinereview";
 import { SendAnywayRows } from "./composesendanyway";
 
