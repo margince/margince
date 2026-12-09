@@ -487,6 +487,22 @@ describe("the deal's committee card", () => {
 
   // A colleague Margince seated can be taken off here; the jobs a colleague gave
   // stay for the deal's team panel.
+  it("says why a seated contact was added when the keyboard reaches its row", async () => {
+    stubFetch(["read"], [], [], { ...EDGE, source: "deal_seats" });
+    draw(coverage());
+    const mark = await screen.findByText(
+      translate("en", "deal.committee.added"),
+    );
+    const row = mark.closest("button");
+    if (!row) {
+      throw new Error("the seated contact's row is no button");
+    }
+    row.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      translate("en", "deal.committee.added"),
+    );
+  });
+
   it("takes a colleague Margince added off the deal", async () => {
     const deleted: string[] = [];
     stubFetch(

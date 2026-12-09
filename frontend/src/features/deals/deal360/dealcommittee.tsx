@@ -21,6 +21,7 @@ import { navigate } from "../../../lib/router";
 import type { CommitteeColleague } from "./dealcommitteeteam";
 import {
   type CommitteeGapRow,
+  type CommitteeSeatRow,
   committeeRows,
   type SeatWroteOn,
 } from "./dealoverviewrows";
@@ -143,10 +144,9 @@ export function CommitteeReading({
               <span className="dc-seat">
                 <Face name={colleague.name} identity={colleague.key} />
                 <span className="dc-row-text">
-                  <SeatName
+                  <ColleagueName
                     name={colleague.name}
                     added={colleague.added}
-                    focusable
                   />
                   {(colleague.jobs || colleague.carries) && (
                     <span className="dc-row-sub">
@@ -183,32 +183,9 @@ export function CommitteeReading({
           emptyLabel={t("deal.standing.committee.none")}
         >
           <ul className="dc-rows">
-            {seats.map((seat) => {
-              const name = seat.name ?? t("coverage.seatWithheld");
-              const extras = seatExtras?.(seat.key, name);
-              return (
-                <li key={seat.key} className="dc-row">
-                  <button
-                    type="button"
-                    className="dc-seat dc-seat-open"
-                    onClick={() =>
-                      navigate({ screen: "contacts", id: seat.key })
-                    }
-                  >
-                    <Face
-                      name={name}
-                      identity={seat.key}
-                      engaged={seat.engaged}
-                    />
-                    <span className="dc-row-text">
-                      <SeatName name={name} added={extras?.added ?? false} />
-                      <span className="dc-row-sub">{seat.sub}</span>
-                    </span>
-                  </button>
-                  <RowVerbs>{extras?.verbs}</RowVerbs>
-                </li>
-              );
-            })}
+            {seats.map((seat) => (
+              <ContactRow key={seat.key} seat={seat} seatExtras={seatExtras} />
+            ))}
             {gaps.map((gap) => (
               <GapRow key={gap.key} gap={gap} addSeat={addSeat} />
             ))}
@@ -277,18 +254,71 @@ function Face({
   );
 }
 
-// The indigo mark says an agent of ours chose this seat. The tip and the
-// hidden words say so for a reader who cannot see the glyph. Inside a button
-// the mark takes no tab stop of its own, since the button already holds one.
-function SeatName({
+// A contact's row is one button, so the button raises the mark's tip on
+// focus; a second tab stop inside it would nest one control in another.
+function ContactRow({
+  seat,
+  seatExtras,
+}: Readonly<{
+  seat: CommitteeSeatRow;
+  seatExtras?: (contactId: string, name: string) => SeatExtras;
+}>) {
+  const t = useT();
+  const name = seat.name ?? t("coverage.seatWithheld");
+  const extras = seatExtras?.(seat.key, name);
+  const added = extras?.added ?? false;
+  const { ref, trigger, tip } = useDetailTooltip<HTMLButtonElement>(
+    t("deal.committee.added"),
+    false,
+  );
+  return (
+    <li className="dc-row">
+      <button
+        type="button"
+        className="dc-seat dc-seat-open"
+        onClick={() => navigate({ screen: "contacts", id: seat.key })}
+        {...(added ? { ref, ...trigger } : {})}
+      >
+        <Face name={name} identity={seat.key} engaged={seat.engaged} />
+        <span className="dc-row-text">
+          <span className="dc-row-name">
+            {name}
+            {added && (
+              <>
+                {" "}
+                <AddedMark />
+              </>
+            )}
+          </span>
+          <span className="dc-row-sub">{seat.sub}</span>
+        </span>
+      </button>
+      {added && tip}
+      <RowVerbs>{extras?.verbs}</RowVerbs>
+    </li>
+  );
+}
+
+// The indigo mark says an agent of ours chose this seat. The hidden words say
+// so for a reader who cannot see the glyph.
+function AddedMark() {
+  const t = useT();
+  return (
+    <span className="dc-added">
+      <Sparkles aria-hidden="true" />
+      <span className="sr-only">{t("deal.committee.added")}</span>
+    </span>
+  );
+}
+
+// A colleague's row is no control, so the mark takes its own tab stop.
+function ColleagueName({
   name,
   added,
-  focusable = false,
-}: Readonly<{ name: string; added: boolean; focusable?: boolean }>) {
+}: Readonly<{ name: string; added: boolean }>) {
   const t = useT();
   const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(
     t("deal.committee.added"),
-    focusable,
   );
   return (
     <span className="dc-row-name">
