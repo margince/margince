@@ -36,14 +36,16 @@ export function StatusBadge({ send }: Readonly<{ send: ScheduledSend }>) {
   const t = useT();
   if (send.delivery_status !== "parked") {
     return (
-      <Badge tone={STATUS_TONE[send.status]}>
+      <Badge job="status" tone={STATUS_TONE[send.status]}>
         {t(labelFor(STATUS_LABEL, send.status))}
       </Badge>
     );
   }
   return send.status === "cancelled" ? (
-    <Badge>{t("sched.status.notSent")}</Badge>
+    <Badge job="status">{t("sched.status.notSent")}</Badge>
   ) : (
-    <Badge tone="warning">{t("sched.status.parked")}</Badge>
+    <Badge job="status" tone="warning">
+      {t("sched.status.parked")}
+    </Badge>
   );
 }

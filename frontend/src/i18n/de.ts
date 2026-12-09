@@ -23022,34 +23022,58 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.sendAgain": "Erneut senden",
   "sched.sendAgainFor": "Erneut senden: {subject}",
   "sched.sentAgain": "Erneut gesendet. Die Zeile zeigt, wie es weitergeht.",
-  "sched.sentAgainOnce": "Diese Nachricht wurde schon einmal erneut gesendet. Verwerfen Sie sie oder schreiben Sie sie neu.",
+  "sched.sentAgainOnce":
+    "Diese Nachricht wurde schon einmal erneut gesendet. Verwirf sie oder schreibe sie neu.",
   "sched.discard": "Verwerfen",
   "sched.discardFor": "Verwerfen: {subject}",
   "sched.discardTitle": "Diese E-Mail verwerfen?",
-  "sched.discardBody": "Sie wandert als nicht gesendet in den Verlauf. Es wird nichts gesendet.",
+  "sched.discardBody":
+    "Die E-Mail kommt als nicht gesendet in den Verlauf. Es wird nichts gesendet.",
   "sched.discardConfirm": "E-Mail verwerfen",
-  "deliveryReason.footer": "In der E-Mail-Fußzeile Ihres Unternehmens fehlt eine Pflichtangabe. Ein Admin ergänzt sie in den Unternehmensdaten.",
-  "deliveryReason.legal": "Der Nachricht fehlen Angaben, die das Land des Empfängers verlangt. Ein Admin ergänzt sie in den Unternehmensdaten.",
-  "deliveryReason.objected": "Ein Empfänger möchte diese Art Nachricht nicht erhalten. Nur der Empfänger kann das ändern.",
-  "deliveryReason.restricted": "Die Nutzung der Daten eines Empfängers ist eingeschränkt. Ihr Datenschutzteam entscheidet, wann das endet.",
-  "deliveryReason.noPermission": "Für einen Empfänger ist keine Werbeerlaubnis erfasst. Erfassen Sie sie beim Kontakt und senden Sie erneut.",
-  "deliveryReason.noReason": "Nichts Erfasstes begründet diese Nachricht an einen Empfänger. Erfassen Sie den Grund beim Kontakt und senden Sie erneut.",
-  "deliveryReason.tooMany": "Ein Empfänger hat vorerst so viele Werbenachrichten erhalten wie erlaubt. Senden Sie sie später erneut.",
-  "deliveryReason.noSingleContact": "Die Adresse eines Empfängers passt zu keinem einzelnen Kontakt. Korrigieren Sie die Adresse beim Kontakt und senden Sie erneut.",
-  "deliveryReason.label": "Dem Betreff fehlt die Werbekennzeichnung, die das Land eines Empfängers verlangt. Schreiben Sie die Nachricht mit Kennzeichnung neu.",
-  "deliveryReason.bounced": "Der Mailserver des Empfängers hat die Nachricht zurückgeschickt. Prüfen Sie die Adresse beim Kontakt.",
-  "deliveryReason.sendScope": "Ihre Postfachverbindung darf keine E-Mails senden. Verbinden Sie Ihr Postfach in den Einstellungen neu.",
-  "deliveryReason.noMailbox": "Kein Postfach zum Senden ist verbunden. Verbinden Sie Ihr Postfach in den Einstellungen.",
-  "deliveryReason.cannotSend": "Diese Postfachverbindung kann keine E-Mails senden. Verbinden Sie in den Einstellungen ein Postfach, das es kann.",
-  "deliveryReason.sharedMailbox": "Sie lesen das geteilte Postfach dieser Antwort nicht mehr. Bitten Sie einen Admin um Zugriff.",
-  "deliveryReason.senderInactive": "Das Konto des Absenders darf keine E-Mails mehr senden. Ein Admin kann es wiederherstellen.",
-  "deliveryReason.fileGone": "Eine angehängte Datei ist nicht mehr verfügbar. Schreiben Sie die Nachricht mit der Datei neu.",
-  "deliveryReason.filesNotCarried": "Dieser Kanal kann die angehängten Dateien nicht übertragen. Senden Sie die Dateien auf anderem Weg.",
-  "deliveryReason.retries": "Der Mailserver hat die Nachricht nach mehreren Versuchen nicht angenommen. Senden Sie sie später erneut.",
-  "deliveryReason.waitedTooLong": "Die Nachricht hat zu lange auf den Versand gewartet. Senden Sie sie erneut.",
-  "deliveryReason.setup": "Die E-Mail-Einrichtung ist unvollständig. Ein Admin vervollständigt sie.",
-  "deliveryReason.refused": "Die Versandprüfung hat diese Nachricht abgelehnt. Ein Admin kann den Grund prüfen.",
-  "deliveryReason.other": "Die Nachricht konnte nicht gesendet werden. Ein Admin kann den Grund prüfen.",
+  "deliveryReason.footer":
+    "In der E-Mail-Fußzeile deines Unternehmens fehlt eine Pflichtangabe. Ein Admin ergänzt sie in den Unternehmensdaten.",
+  "deliveryReason.legal":
+    "Der Nachricht fehlen Angaben, die das Land einer Empfangsadresse verlangt. Ein Admin ergänzt sie in den Unternehmensdaten.",
+  "deliveryReason.objected":
+    "Unter den Empfangenden will jemand diese Art Nachricht nicht erhalten. Nur diese Seite kann das ändern.",
+  "deliveryReason.restricted":
+    "Die Nutzung der Daten zu einer Empfangsadresse ist eingeschränkt. Dein Datenschutzteam entscheidet, wann das endet.",
+  "deliveryReason.noPermission":
+    "Für eine Empfangsadresse ist keine Werbeerlaubnis erfasst. Erfasse sie beim Kontakt und sende dann erneut.",
+  "deliveryReason.noReason":
+    "Nichts Erfasstes begründet diese Nachricht an eine Empfangsadresse. Erfasse den Grund beim Kontakt und sende dann erneut.",
+  "deliveryReason.tooMany":
+    "Eine Empfangsadresse hat vorerst so viele Werbenachrichten erhalten wie erlaubt. Sende sie später erneut.",
+  "deliveryReason.noSingleContact":
+    "Eine Empfangsadresse passt zu keinem einzelnen Kontakt. Korrigiere die Adresse beim Kontakt und sende dann erneut.",
+  "deliveryReason.label":
+    "Dem Betreff fehlt die Werbekennzeichnung, die das Land einer Empfangsadresse verlangt. Schreibe die Nachricht mit Kennzeichnung neu.",
+  "deliveryReason.bounced":
+    "Der Mailserver der Empfangsadresse hat die Nachricht zurückgeschickt. Prüfe die Adresse beim Kontakt.",
+  "deliveryReason.sendScope":
+    "Deine Postfachverbindung darf keine E-Mails senden. Verbinde dein Postfach in den Einstellungen neu.",
+  "deliveryReason.noMailbox":
+    "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
+  "deliveryReason.cannotSend":
+    "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
+  "deliveryReason.sharedMailbox":
+    "Du liest das geteilte Postfach dieser Antwort nicht mehr. Frage einen Admin nach Zugriff.",
+  "deliveryReason.senderInactive":
+    "Das Nutzerkonto, das sendet, darf keine E-Mails mehr senden. Ein Admin kann es wiederherstellen.",
+  "deliveryReason.fileGone":
+    "Eine angehängte Datei ist nicht mehr verfügbar. Schreibe die Nachricht mit der Datei neu.",
+  "deliveryReason.filesNotCarried":
+    "Dieser Kanal kann die angehängten Dateien nicht übertragen. Sende die Dateien auf anderem Weg.",
+  "deliveryReason.retries":
+    "Der Mailserver hat die Nachricht nach mehreren Versuchen nicht angenommen. Sende sie später erneut.",
+  "deliveryReason.waitedTooLong":
+    "Die Nachricht hat zu lange auf den Versand gewartet. Sende sie erneut.",
+  "deliveryReason.setup":
+    "Die E-Mail-Einrichtung ist unvollständig. Ein Admin vervollständigt sie.",
+  "deliveryReason.refused":
+    "Die Versandprüfung hat diese Nachricht abgelehnt. Ein Admin kann den Grund prüfen.",
+  "deliveryReason.other":
+    "Die Nachricht konnte nicht gesendet werden. Ein Admin kann den Grund prüfen.",
   "sched.retryNote":
     "Neu planen führt nur dieselbe Prüfung noch einmal aus. Das Problem oben musst du trotzdem beheben.",
   "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",

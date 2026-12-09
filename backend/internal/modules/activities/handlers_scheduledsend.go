@@ -210,6 +210,13 @@ func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 		reason := crmcontracts.ScheduledSendHeldReason(row.HeldReason)
 		out.HeldReason = &reason
 	}
+	withDelivery(&out, row)
+	return out
+}
+
+// withDelivery puts the fired message's delivery on the wire: its state, why
+// it parked, when it was sent, and whether it may be sent again.
+func withDelivery(out *crmcontracts.ScheduledSend, row ScheduledSend) {
 	if row.DeliveryStatus != "" {
 		state := crmcontracts.ScheduledSendDeliveryStatus(row.DeliveryStatus)
 		out.DeliveryStatus = &state
@@ -220,7 +227,6 @@ func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 	}
 	out.SentAt = row.SentAt
 	out.CanSendAgain = &row.CanSendAgain
-	return out
 }
 
 func withScheduledFiles(out *crmcontracts.ScheduledSend, files resolvedFiles) {
