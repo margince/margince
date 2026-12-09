@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // referenceFields are links to OTHER records. The record's own read withholds
@@ -92,6 +93,11 @@ func visibleChanges(ctx context.Context, entityType string, changes []crmcontrac
 	for _, c := range changes {
 		if hidden[c.Field] {
 			continue
+		}
+		// A money change carries its currency beside the amount, and a mask on
+		// the currency alone leaves the amount shown.
+		if hidden[values.AmountCurrency] {
+			c.Currency = nil
 		}
 		out = append(out, c)
 	}

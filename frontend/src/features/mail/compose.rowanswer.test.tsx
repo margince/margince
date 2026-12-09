@@ -9,15 +9,15 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
-import { meFixture } from "../../testing/mefixture";
-import { ChannelReplyAction } from "./compose";
 import {
   type Activity,
   activity202,
   jsonResponse,
   render,
   stubRoutes,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { meFixture } from "../../testing/mefixture";
+import { ChannelReplyAction } from "./compose";
 import type { RelinkKind } from "./composerelink";
 
 afterEach(() => {

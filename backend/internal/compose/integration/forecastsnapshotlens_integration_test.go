@@ -41,16 +41,24 @@ type movementAnswer struct {
 }
 
 func ownSeat(masked bool) principal.Permissions {
+	if masked {
+		return ownSeatMasking("amount_minor")
+	}
+	return ownSeatMasking()
+}
+
+// ownSeatMasking is an own-lens seat with an always-on mask on each named deal
+// field.
+func ownSeatMasking(fields ...string) principal.Permissions {
 	perms := RepPerms
 	perms.RowScope = principal.RowScopeOwn
 	perms.Objects = map[string]principal.ObjectGrant{
 		"forecast": {Read: true}, "deal": {Read: true}, "pipeline": {Read: true},
 		"installation_settings": {Read: true},
 	}
-	if masked {
-		perms.FieldMasks = []principal.FieldMask{
-			{Object: "deal", Field: "amount_minor", Condition: principal.MaskAlways},
-		}
+	for _, field := range fields {
+		perms.FieldMasks = append(perms.FieldMasks,
+			principal.FieldMask{Object: "deal", Field: field, Condition: principal.MaskAlways})
 	}
 	return perms
 }
@@ -136,6 +144,42 @@ func TestForecastMovementShowsACallerOnlyWhatTheLiveForecastWould(t *testing.T) 
 		if err := json.Unmarshal(live, &reading); err != nil || reading.Data.OpenMinor != 0 {
 			t.Fatalf("the live reading showed open %d (%v) to the same masked seat, so the movement comparison proves nothing",
 				reading.Data.OpenMinor, err)
+		}
+	})
+
+	t.Run("a mask on any input of the frozen figures withholds them, and an unrelated mask does not", func(t *testing.T) {
+		for _, tc := range []struct {
+			field            string
+			opening, closing int64
+		}{
+			{"amount_minor", 0, 0}, {"expected_arr_minor", 0, 0}, {"currency", 0, 0}, {"company_id", 100_000, 210_000},
+		} {
+			got, err := move(e.As(e.Rep1, nil, ownSeatMasking(tc.field)), opening, closing)
+			if err != nil {
+				t.Fatalf("a seat masking %s was refused the movement: %v", tc.field, err)
+			}
+			if got.Data.OpeningMinor != tc.opening || got.Data.ClosingMinor != tc.closing {
+				t.Errorf("a seat masking %s read %d to %d, want %d to %d",
+					tc.field, got.Data.OpeningMinor, got.Data.ClosingMinor, tc.opening, tc.closing)
+			}
+		}
+	})
+
+	t.Run("a masked seat still reads a frozen deal whose owner was since cleared", func(t *testing.T) {
+		orphan := ids.NewV7()
+		e.WsExec(t, `INSERT INTO deal (id, name, amount_minor, currency, expected_close_date, pipeline_id,
+			stage_id, source, captured_by)
+			VALUES ($1, 'Orphan', 30000, 'EUR', '2038-02-20', $2, $3, 'manual', 'human:test')`,
+			orphan, pipeline, open)
+		later := freezeScope(admin, t, e, at.Add(4*time.Hour), owner, []forecasting.Contribution{
+			frozenDeal(mine, e.Rep1, 100_000), frozenDeal(orphan, e.Rep1, 30_000),
+		})
+		got, err := move(e.As(e.Rep1, nil, ownSeat(true)), opening, later)
+		if err != nil {
+			t.Fatalf("a masked seat was refused a snapshot holding an ownerless deal: %v", err)
+		}
+		if got.Data.OpeningMinor != 0 || got.Data.ClosingMinor != 0 {
+			t.Errorf("a masked seat read %+v, want zero totals", got.Data)
 		}
 	})
 

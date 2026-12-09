@@ -15,13 +15,13 @@ import {
 } from "../../design-system/richtext-testing";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { REWRITE_ROUTE, rewrittenBody } from "../../testing/compose.testkit";
 import { draftButton, redraft } from "../../testing/composedraft.testkit";
 import {
   allowedPreview,
   isPreviewDoor,
   previewedAddresses,
 } from "../../testing/sendpermission.testkit";
-import { REWRITE_ROUTE, rewrittenBody } from "./compose.testkit";
 import { ComposeWindow } from "./composewindow";
 
 // Drafting to a LEAD.

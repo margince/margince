@@ -16,7 +16,7 @@ import {
   stubRoutes,
   WHY_ASK,
   WHY_LABEL,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
 
 beforeEach(installComposeClock);
 

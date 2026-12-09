@@ -17,6 +17,7 @@ import { pickOption } from "../../design-system/select-testing";
 import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { installComposeClock, pressSend } from "../../testing/compose.testkit";
 import { contactDocuments } from "../../testing/contactdocuments";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import { meFixture } from "../../testing/mefixture";
@@ -25,7 +26,6 @@ import {
   isPreviewDoor,
   previewedAddresses,
 } from "../../testing/sendpermission.testkit";
-import { installComposeClock, pressSend } from "./compose.testkit";
 import { ComposeWindow } from "./composewindow";
 import { editSeedOf } from "./schedulededit";
 

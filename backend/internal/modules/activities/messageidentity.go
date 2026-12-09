@@ -226,6 +226,16 @@ func reKeyActivity(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, pr
 // taken off the timeline. Holding the collided identity is therefore necessary
 // but not sufficient: the row must also be shaped like this message's echo.
 func absorbEcho(ctx context.Context, tx pgx.Tx, survivorID ids.ActivityID, stamped string) error {
+	echoID, err := mailEchoOfTx(ctx, tx, survivorID, stamped)
+	if err != nil {
+		return err
+	}
+	return foldEchoTx(ctx, tx, survivorID, echoID, stamped)
+}
+
+// mailEchoOfTx is the captured mail holding stamped that is shaped like the
+// provider's copy of the send survivorID wrote.
+func mailEchoOfTx(ctx context.Context, tx pgx.Tx, survivorID ids.ActivityID, stamped string) (ids.ActivityID, error) {
 	var echoID ids.ActivityID
 	echo, attested := connector.SentEchoFrom(ctx)
 	attested = attested && echo.Identity == stamped && echo.Body != ""
@@ -250,12 +260,18 @@ func absorbEcho(ctx context.Context, tx pgx.Tx, survivorID ids.ActivityID, stamp
 		   AND echo.restricted_at IS NULL
 		 WHERE survivor.id = @survivor_id AND survivor.restricted_at IS NULL`, pgx.StrictNamedArgs{"survivor_id": survivorID, "provider_identity": stamped, "provider_attested": attested, "provider_subject": echo.Subject, "provider_body": echo.Body}).Scan(&echoID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("activities: the re-key collided on %s, but no row under that identity is a captured outbound echo of this send",
+		return ids.ActivityID{}, fmt.Errorf("activities: the re-key collided on %s, but no row under that identity is a captured outbound echo of this send",
 			uqActivitySource)
 	}
 	if err != nil {
-		return fmt.Errorf("activities: finding the captured echo of the sent message: %w", err)
+		return ids.ActivityID{}, fmt.Errorf("activities: finding the captured echo of the sent message: %w", err)
 	}
+	return echoID, nil
+}
+
+// foldEchoTx folds a captured copy of a sent message into the row the send
+// wrote, and archives the copy. A mail send and a business reply both call it.
+func foldEchoTx(ctx context.Context, tx pgx.Tx, survivorID, echoID ids.ActivityID, stamped string) error {
 	if err := copyEchoLinks(ctx, tx, survivorID, echoID, StampCorrespondenceForProject); err != nil {
 		return err
 	}
