@@ -125,7 +125,7 @@ func promiseForThisWeek(t *testing.T, workdays []int, away bool, lastDay int) {
 	if want := time.Date(2026, 10, lastDay, 23, 59, 59, 0, zone); due == nil || !due.Equal(want) || assignee != e.Rep1 {
 		t.Fatalf("task due %v for %s, want %v for the rep", due, assignee, want)
 	}
-	moment := momentOf(e.Admin(), t, pageAsOf(e, asOf), ids.From[ids.ContactKind](contact))
+	moment := momentOf(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), t, pageAsOf(e, asOf), ids.From[ids.ContactKind](contact))
 	if moment.Rule != crmcontracts.ContactMomentRuleOverduePromise {
 		t.Fatalf("the late promise is not overdue on the contact: %s %q", moment.Rule, moment.Headline)
 	}

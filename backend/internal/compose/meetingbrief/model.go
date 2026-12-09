@@ -34,6 +34,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -341,7 +342,7 @@ func knownRecords(in Input) map[Evidence]string {
 		known[Evidence{EntityType: citeDeal, EntityID: in.Deal.ID}] = claims.Source(in.Deal)
 	}
 	for _, attendee := range in.Attendees {
-		known[Evidence{EntityType: citeContact, EntityID: attendee.ContactID}] = claims.Source(attendee)
+		known[attendee.cite()] = claims.Source(attendee)
 	}
 	for _, claim := range in.Commitments {
 		known[Evidence{EntityType: citeActivity, EntityID: claim.SourceID}] += claims.Source(claim)
@@ -407,7 +408,14 @@ func meetingItself(in Input) string {
 // or builds the account arc from.
 func (in Input) subjects() *model.Subjects {
 	contacts := make([]string, 0, len(in.Attendees))
+	var leads []ids.UUID
 	for _, a := range in.Attendees {
+		if a.LeadID != "" {
+			if id, err := ids.Parse(a.LeadID); err == nil {
+				leads = append(leads, id)
+			}
+			continue
+		}
 		contacts = append(contacts, a.ContactID)
 	}
 	activities := []string{in.ActivityID}
@@ -429,5 +437,7 @@ func (in Input) subjects() *model.Subjects {
 	for _, kept := range in.LooksKept {
 		activities = append(activities, kept.SourceID)
 	}
-	return model.SubjectsOf(contacts, activities)
+	subjects := model.SubjectsOf(contacts, activities)
+	subjects.Leads = leads
+	return subjects
 }
