@@ -12,9 +12,9 @@ import {
 import { BackfillPanel } from "./backfill";
 import { FilePick, FilePreview } from "./historyfile";
 
-// The "Import a PST file" path of the import dialog, one story per state:
-// choosing the file, uploading it, each refusal, the preview with its folders,
-// the start in flight, and the file run on the ordinary run view.
+// The "Import a PST file" path of the import dialog, one story per state.
+// The states are choosing the file, uploading it, each refusal and the preview.
+// The rest are the start in flight and the file run on the ordinary run view.
 
 type BackfillStatus = components["schemas"]["BackfillStatus"];
 
