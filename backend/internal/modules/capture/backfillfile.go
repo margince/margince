@@ -6,7 +6,7 @@ package capture
 // A history import that reads a stored file instead of a provider window. It
 // is a normal run on the connection: the same live-run index, pager, cursor,
 // progress, cancel and resume. It differs in two ways. It has no window, so it
-// never widens or narrows the window the owner chose, and it never settles the
+// never widens or narrows the window the owner chose. It never settles the
 // connection's unread period, because a file says nothing about what a sync
 // skipped.
 
@@ -24,9 +24,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// FilePager reads one page of a file run. source is the run's stored source
-// and token is the page token the pager itself returned last.
-type FilePager func(ctx context.Context, auth connector.Auth, source json.RawMessage, token string, sink connector.Sink) (connector.BackfillPageResult, error)
+// FilePager reads one page of a file run. after is the oldest mail the run may
+// keep. source is the run's stored source. token is the page token the pager
+// itself returned last.
+type FilePager func(ctx context.Context, auth connector.Auth, source json.RawMessage, after time.Time, token string, sink connector.Sink) (connector.BackfillPageResult, error)
 
 // WithFilePager wires the reader of file imports. Without it a file run ends
 // on ErrBackfillUnsupported.
@@ -44,8 +45,8 @@ func (r *Registry) readerOf(c connector.Connector, until *time.Time, source []by
 	if r.filePager == nil {
 		return nil, false
 	}
-	return func(ctx context.Context, auth connector.Auth, _ time.Time, token string, sink connector.Sink) (connector.BackfillPageResult, error) {
-		return r.filePager(ctx, auth, source, token, sink)
+	return func(ctx context.Context, auth connector.Auth, after time.Time, token string, sink connector.Sink) (connector.BackfillPageResult, error) {
+		return r.filePager(ctx, auth, source, after, token, sink)
 	}, true
 }
 
@@ -54,7 +55,7 @@ const auditHistoryFile = "history_file_import"
 
 // StartFileBackfill opens a run over a stored file and schedules it in the
 // same transaction. A run of the same source that ended on an error and kept
-// its page is continued instead, which is what a start again means for a file
+// its page is continued instead. That is what a start again means for a file
 // of thousands of messages.
 func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, enqueue EnqueueBackfill) (BackfillRun, error) {
 	if enqueue == nil {
@@ -63,6 +64,13 @@ func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userI
 	if err := r.requireCapturingMember(ctx, userID); err != nil {
 		return BackfillRun{}, err
 	}
+	// A file reaches back no further than the widest window this installation
+	// offers. A cap on history holds for a file as for a provider.
+	offered := r.OfferedBackfillWindows()
+	if len(offered) == 0 {
+		return BackfillRun{}, fmt.Errorf("%w: this installation offers no history window", ErrWindowInvalid)
+	}
+	reach := r.now().AddDate(0, -offered[len(offered)-1], 0)
 	var run BackfillRun
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		connID, err := r.connectionForUser(ctx, tx, mailbox, userID)
@@ -75,7 +83,7 @@ func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userI
 		if err := cancelLiveRecoveryTx(ctx, tx, connID); err != nil {
 			return err
 		}
-		run, err = r.openFileRunTx(ctx, tx, connID, source, estimate)
+		run, err = r.openFileRunTx(ctx, tx, connID, source, estimate, reach)
 		if err != nil {
 			return err
 		}
@@ -88,7 +96,7 @@ func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userI
 	return run, err
 }
 
-func (r *Registry) openFileRunTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, source json.RawMessage, estimate connector.BackfillEstimate) (BackfillRun, error) {
+func (r *Registry) openFileRunTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, source json.RawMessage, estimate connector.BackfillEstimate, reach time.Time) (BackfillRun, error) {
 	var run BackfillRun
 	err := tx.QueryRow(ctx, `
 		UPDATE capture_backfill
@@ -114,11 +122,11 @@ func (r *Registry) openFileRunTx(ctx context.Context, tx pgx.Tx, connID ids.UUID
 	case !errors.Is(err, pgx.ErrNoRows):
 		return run, fmt.Errorf("capture: resuming the file import: %w", err)
 	}
-	return r.insertFileRunTx(ctx, tx, connID, source, estimate)
+	return r.insertFileRunTx(ctx, tx, connID, source, estimate, reach)
 }
 
-func (r *Registry) insertFileRunTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, source json.RawMessage, estimate connector.BackfillEstimate) (BackfillRun, error) {
-	run := BackfillRun{ConnectionID: connID, AfterDate: r.now(), Status: "queued"}
+func (r *Registry) insertFileRunTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, source json.RawMessage, estimate connector.BackfillEstimate, reach time.Time) (BackfillRun, error) {
+	run := BackfillRun{ConnectionID: connID, AfterDate: reach, Status: "queued"}
 	createdAt, err := nextBackfillAccountTimeTx(ctx, tx, connID)
 	if err != nil {
 		return run, err
@@ -144,7 +152,7 @@ type FileSeat struct{ Workspace ids.UUID }
 
 // SeatForFileImport answers whether the member may import a file into the
 // mailbox now, before anything is stored. It asks what a start asks, so a
-// refusal comes ahead of a long upload, and it refuses while a run is live
+// refusal comes ahead of a long upload. It refuses while a run is live,
 // because that run may be reading the file an upload would replace.
 func (r *Registry) SeatForFileImport(ctx context.Context, mailbox Mailbox, userID ids.UserID) (FileSeat, error) {
 	if err := r.requireCapturingMember(ctx, userID); err != nil {

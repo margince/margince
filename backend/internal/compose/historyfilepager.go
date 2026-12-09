@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/graphconn"
@@ -45,6 +46,25 @@ func (p pstReader) Walk(ctx context.Context, folderIDs []uint64, fn func(pstimpo
 	}))
 }
 
+// WalkFrom starts a folder at its skip-th message. A reader that can seek to a
+// row of the contents table does, so a resumed page costs one page. One that
+// cannot reads past the skipped messages.
+func (p pstReader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(pstimport.Message) error) error {
+	wrapped := func(m pstfile.Message) error { return fn(pstimport.Message(m)) }
+	if seeker, ok := any(p.r).(interface {
+		WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(pstfile.Message) error) error
+	}); ok {
+		return translatePST(seeker.WalkFrom(ctx, folderID, skip, wrapped))
+	}
+	seen := 0
+	return translatePST(p.r.Walk(ctx, []uint64{folderID}, func(m pstfile.Message) error {
+		if seen++; seen <= skip {
+			return nil
+		}
+		return wrapped(m)
+	}))
+}
+
 // translatePST puts the file reader's refusals under the import's own, which
 // are what a refusal is mapped from.
 func translatePST(err error) error {
@@ -60,52 +80,85 @@ func translatePST(err error) error {
 }
 
 // cachedFile is a stored file copied to local disk, because the reader needs
-// random access and the object store streams. It is shared by the pages of
-// every run that reads the file and removed when the last one lets go.
+// random access and the object store streams. The pages of every run that
+// reads the file share it, and the last to let go removes it. ready closes
+// once the copy is made or has failed. A second page for the same key waits
+// for it instead of making its own copy.
 type cachedFile struct {
 	file   *os.File
 	size   int64
 	reader pstReader
+	err    error
+	ready  chan struct{}
 	users  int
 	stale  bool
 }
 
 // fileCache holds the files being read. ponytail: one local copy per file per
-// process, removed when idle; a worker killed mid-page leaves its copy in the
-// temp directory, which the host's temp cleaning reaps.
+// process, removed when idle. A worker killed mid-page leaves its copy in the
+// temp directory for the host's temp cleaning.
 type fileCache struct {
 	mu      sync.Mutex
 	entries map[string]*cachedFile
 	max     int
+	// open reads a copied file's structure; a seam so the copy logic is testable
+	// without a data file.
+	open func(io.ReaderAt, int64) (pstReader, error)
 }
 
-func newFileCache(max int) *fileCache { return &fileCache{entries: map[string]*cachedFile{}, max: max} }
+func newFileCache(max int) *fileCache {
+	return &fileCache{entries: map[string]*cachedFile{}, max: max, open: func(r io.ReaderAt, size int64) (pstReader, error) {
+		rd, err := pstfile.Open(r, size, pstfile.Limits{})
+		return pstReader{rd}, translatePST(err)
+	}}
+}
 
+// acquire returns the key's local copy. The download runs outside the lock, so
+// a long copy of one file never holds up a page of another.
 func (c *fileCache) acquire(ctx context.Context, blobs blobstore.Store, key string) (*cachedFile, func(), error) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	e, ok := c.entries[key]
-	if !ok {
-		var err error
-		if e, err = openCached(ctx, blobs, key); err != nil {
-			return nil, nil, err
-		}
+	e, found := c.entries[key]
+	if !found {
+		e = &cachedFile{ready: make(chan struct{})}
 		c.entries[key] = e
 		c.evictLocked(key)
 	}
 	e.users++
-	return e, func() { c.release(key, e) }, nil
+	c.mu.Unlock()
+	release := func() { c.release(key, e) }
+	if !found {
+		e.fill(ctx, blobs, key, c.open)
+	} else {
+		select {
+		case <-e.ready:
+		case <-ctx.Done():
+			release()
+			return nil, nil, ctx.Err()
+		}
+	}
+	if e.err != nil {
+		release()
+		return nil, nil, e.err
+	}
+	return e, release, nil
+}
+
+func (e *cachedFile) fill(ctx context.Context, blobs blobstore.Store, key string, open func(io.ReaderAt, int64) (pstReader, error)) {
+	defer close(e.ready)
+	e.err = openCached(ctx, blobs, key, e, open)
 }
 
 func (c *fileCache) release(key string, e *cachedFile) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e.users--
-	if e.users == 0 && e.stale {
-		discard(e)
+	if e.users > 0 {
+		return
 	}
-	if e.users == 0 && len(c.entries) > c.max && c.entries[key] == e {
-		delete(c.entries, key)
+	if e.err != nil || e.stale || len(c.entries) > c.max {
+		if c.entries[key] == e {
+			delete(c.entries, key)
+		}
 		discard(e)
 	}
 }
@@ -130,6 +183,9 @@ func (c *fileCache) evictLocked(keep string) {
 }
 
 func discard(e *cachedFile) {
+	if e.file == nil {
+		return
+	}
 	name := e.file.Name()
 	if err := e.file.Close(); err != nil {
 		return
@@ -139,36 +195,35 @@ func discard(e *cachedFile) {
 	}
 }
 
-func openCached(ctx context.Context, blobs blobstore.Store, key string) (*cachedFile, error) {
+func openCached(ctx context.Context, blobs blobstore.Store, key string, into *cachedFile, open func(io.ReaderAt, int64) (pstReader, error)) error {
 	body, _, err := blobs.Get(ctx, key)
 	if err != nil {
-		return nil, fmt.Errorf("reading the stored data file: %w", err)
+		return fmt.Errorf("reading the stored data file: %w", err)
 	}
-	defer func() { _ = body.Close() }() //nolint:errcheck // a failed close of a read leaves nothing to undo
+	defer closeQuietly(body)
 	f, err := os.CreateTemp("", "margince-history-*.pst")
 	if err != nil {
-		return nil, fmt.Errorf("making room for the data file: %w", err)
+		return fmt.Errorf("making room for the data file: %w", err)
 	}
+	into.file = f
 	size, err := io.Copy(f, body)
 	if err != nil {
-		e := &cachedFile{file: f}
-		discard(e)
-		return nil, fmt.Errorf("copying the stored data file: %w", err)
+		return fmt.Errorf("copying the stored data file: %w", err)
 	}
-	rd, err := pstfile.Open(f, size, pstfile.Limits{})
+	rd, err := open(f, size)
 	if err != nil {
-		discard(&cachedFile{file: f})
-		return nil, translatePST(err)
+		return err
 	}
-	return &cachedFile{file: f, size: size, reader: pstReader{rd}}, nil
+	into.size, into.reader = size, rd
+	return nil
 }
 
-// newHistoryFilePager is the registry's reader of file runs. The mailbox's
-// owner address comes from the run's own credential bundle, never from the
-// file, so the mail is attributed to the mailbox that started the import.
+// newHistoryFilePager is the registry's reader of file runs. The owner address
+// comes from the run's own credential bundle, never from the file. The mail is
+// attributed to the mailbox that started the import.
 func newHistoryFilePager(blobs blobstore.Store) capture.FilePager {
 	cache := newFileCache(2)
-	return func(ctx context.Context, auth connector.Auth, raw json.RawMessage, token string, sink connector.Sink) (connector.BackfillPageResult, error) {
+	return func(ctx context.Context, auth connector.Auth, raw json.RawMessage, after time.Time, token string, sink connector.Sink) (connector.BackfillPageResult, error) {
 		var src pstimport.Source
 		if err := json.Unmarshal(raw, &src); err != nil {
 			return connector.BackfillPageResult{}, fmt.Errorf("unreadable file import source: %w", err)
@@ -187,6 +242,6 @@ func newHistoryFilePager(blobs blobstore.Store) capture.FilePager {
 			return connector.BackfillPageResult{}, err
 		}
 		return pstimport.Page(ctx, file.reader, pstimport.Plan(all, src.Folders),
-			pstimport.Mailbox{Provider: historyFileMailbox, Owner: st.Owner}, token, sink)
+			pstimport.Mailbox{Provider: historyFileMailbox, Owner: st.Owner, After: after}, token, sink)
 	}
 }

@@ -164,3 +164,50 @@ func TestEveryRefusalSaysWhatToDo(t *testing.T) {
 	_, ok := pstimport.RefusalOf(errors.New("disk full"))
 	require.False(t, ok)
 }
+
+// seekingReader counts the messages it hands out, so a test can see what a
+// resumed page cost.
+type seekingReader struct {
+	*fakeReader
+	delivered int
+}
+
+func (s *seekingReader) Walk(ctx context.Context, ids []uint64, fn func(pstimport.Message) error) error {
+	return s.fakeReader.Walk(ctx, ids, func(m pstimport.Message) error { s.delivered++; return fn(m) })
+}
+
+func (s *seekingReader) WalkFrom(ctx context.Context, id uint64, skip int, fn func(pstimport.Message) error) error {
+	for _, m := range s.mail[id][skip:] {
+		s.delivered++
+		if err := fn(m); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func TestAResumedPageOfASeekingReaderReadsOnlyItsOwnMessages(t *testing.T) {
+	base, plan := file(3*pstimport.PageSize + 5)
+	r := &seekingReader{fakeReader: base}
+	sink := &fakeSink{}
+	token := "0.200"
+	res, err := pstimport.Page(t.Context(), r, plan, mb, token, sink)
+	require.NoError(t, err)
+	require.Equal(t, pstimport.PageSize, res.Scanned)
+	require.Equal(t, "0.300", res.NextToken)
+	require.LessOrEqual(t, r.delivered, pstimport.PageSize+1, "the 200 messages before the token are not read again")
+	require.Equal(t, "in200@customer.example", sink.keys[0])
+}
+
+func TestMailOlderThanTheReachLimitIsSkippedNotStored(t *testing.T) {
+	r, plan := file(2)
+	r.mail[1][0].ReceivedAt = time.Unix(1_000_000_000, 0)
+	limited := mb
+	limited.After = time.Unix(1_600_000_000, 0)
+	sink := &fakeSink{}
+	res, err := pstimport.Page(t.Context(), r, plan, limited, "", sink)
+	require.NoError(t, err)
+	require.Equal(t, 1, res.Skipped)
+	require.Equal(t, 2, res.Captured)
+	require.NotContains(t, sink.keys, "in0@customer.example")
+}

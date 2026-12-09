@@ -31,18 +31,17 @@ import (
 // Checkpointed work survives faults; only the remaining tally enters final commit.
 func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID) (done, completed bool, retryAfter time.Duration, err error) {
 	var (
-		connID        ids.UUID
-		name          string
-		grantedBy     *ids.UserID
-		credentialRef *string
-		authBytes     []byte
-		after         time.Time
-		until         *time.Time
-		cursor        []byte
-		source        []byte
-		status        string
-		generation    int
-		sameAccount   bool
+		connID         ids.UUID
+		name           string
+		grantedBy      *ids.UserID
+		credentialRef  *string
+		authBytes      []byte
+		after          time.Time
+		until          *time.Time
+		cursor, source []byte
+		status         string
+		generation     int
+		sameAccount    bool
 	)
 	err = r.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -22,14 +23,24 @@ const PageSize = 100
 type Mailbox struct {
 	Provider string
 	Owner    string
+	// After is the oldest mail an import may keep: the installation's own reach
+	// limit for history. Zero keeps everything.
+	After time.Time
 }
 
 var errPageFull = errors.New("pstimport: page full")
 
+// Seeker is the capability that makes resuming cost one page: it starts a
+// folder at its skip-th message without reading the ones before it. A reader
+// without it still works, and a resumed page then reads past the skipped
+// messages.
+type Seeker interface {
+	WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(Message) error) error
+}
+
 // Page reads one page of the plan from the token and sends each message
-// through the Sink. The token is a place in the plan; a page re-reads the
-// messages of its folder before that place, which is the price of a reader
-// that walks a folder in order and cannot seek to a message.
+// through the Sink. The token is a place in the plan: a folder and how many of
+// its messages are read.
 func Page(ctx context.Context, r Reader, plan []Folder, mb Mailbox, token string, sink connector.Sink) (connector.BackfillPageResult, error) {
 	at, err := ParseToken(token)
 	if err != nil {
@@ -58,7 +69,7 @@ func pageFolder(ctx context.Context, r Reader, f Folder, at Token, mb Mailbox, s
 	seen := 0
 	skipIDs := connector.BackfillSkipFrom(ctx)
 	progress := connector.BackfillProgressFrom(ctx)
-	err = r.Walk(ctx, []uint64{f.ID}, func(m Message) error {
+	visit := func(m Message) error {
 		seen++
 		if seen <= at.Message {
 			return nil
@@ -85,22 +96,31 @@ func pageFolder(ctx context.Context, r Reader, f Folder, at Token, mb Mailbox, s
 		}
 		progress.Observed(ctx, res.Scanned, res.Captured, res.Skipped)
 		return nil
-	})
+	}
+	if seeker, ok := r.(Seeker); ok {
+		seen = at.Message
+		err = seeker.WalkFrom(ctx, f.ID, at.Message, visit)
+	} else {
+		err = r.Walk(ctx, []uint64{f.ID}, visit)
+	}
 	if errors.Is(err, errPageFull) {
 		return read, false, nil
 	}
 	return read, err == nil, err
 }
 
-// capture is the provider connectors' own discipline for one message: a
-// message that cannot be read or is dropped on purpose is a skip, and only a
-// failed write is an error.
+// capture is the provider connectors' own discipline for one message. A
+// message that cannot be read or is dropped by design is a skip. Only a failed
+// write is an error.
 func capture(ctx context.Context, m Message, mb Mailbox, sink connector.Sink) (bool, error) {
 	msg, err := mailmap.Parse(m.MIME, mb.Owner)
 	if err != nil {
 		return false, nil //nolint:nilerr // one unreadable message is a skip, as in every connector
 	}
 	if _, drop := msg.SkipReason(); drop {
+		return false, nil
+	}
+	if !mb.After.IsZero() && !m.ReceivedAt.IsZero() && m.ReceivedAt.Before(mb.After) {
 		return false, nil
 	}
 	rec := msg.AttestSentByOwner(sentFolder(m.FolderPath)).ToRecord(mb.Provider, m.MIME)

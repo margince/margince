@@ -40,7 +40,7 @@ func uploadCeilings(limits UploadLimits) map[string]int64 {
 		"/v1/attachments":     limits.Attachment, // uploadAttachment
 		"/v1/imports/sources": limits.CSVImport,  // uploadImportSource
 		// A mailbox export is gigabytes, far past any operator dial for a spreadsheet,
-		// so its cap is the import's own and the upload streams to disk.
+		// so its cap is the import's own. The upload streams to disk.
 		"/v1/connectors/{provider}/backfill/file": historyFileCeiling,    // uploadConnectorHistoryFile
 		"/v1/me/linkedin-connections":             limits.LinkedInImport, // importLinkedInConnections
 		// A .vcf is a text file of a few hundred bytes per card, so it rides

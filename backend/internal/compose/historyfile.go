@@ -3,9 +3,9 @@
 
 package compose
 
-// Importing an Outlook data file as a mailbox's past email: the upload that
-// stores and previews it, and the start that opens a normal history run over
-// it. Progress and cancel are the history run's own operations.
+// Importing an Outlook data file as a mailbox's past email. The upload stores
+// and previews the file. The start opens a normal history run over it.
+// Progress and cancel are the history run's own operations.
 
 import (
 	"bytes"
@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"path"
 	"strconv"
@@ -100,7 +101,7 @@ func (h backfillHandlers) UploadConnectorHistoryFile(w http.ResponseWriter, r *h
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, historyFileCeiling)
-	// upload:route /v1/connectors/{provider}/backfill/file — granted its ceiling in
+	// upload:route /v1/connectors/{provider}/backfill/file: granted its ceiling in
 	// compose.uploadCeilings; the bound is the MaxBytesReader above.
 	//nolint:gosec // G120: the bound is the MaxBytesReader above; this argument is the spill threshold.
 	if err := r.ParseMultipartForm(historyFileSpill); err != nil {
@@ -261,7 +262,7 @@ func (h backfillHandlers) historyFileSource(ctx context.Context, prefix string, 
 	if err != nil {
 		return nil, connector.BackfillEstimate{}, err
 	}
-	defer func() { _ = body.Close() }() //nolint:errcheck // a failed close of a read leaves nothing to undo
+	defer closeQuietly(body)
 	var index historyFileIndex
 	if err := json.NewDecoder(body).Decode(&index); err != nil {
 		return nil, connector.BackfillEstimate{}, fmt.Errorf("reading the data file index: %w", err)
@@ -291,4 +292,12 @@ func (h backfillHandlers) historyFileSource(ctx context.Context, prefix string, 
 	}
 	src, err := json.Marshal(pstimport.Source{File: prefix + req.FileRef + ".pst", Name: index.Name, Folders: chosenIDs})
 	return src, connector.BackfillEstimate{Messages: pstimport.Total(plan)}, err
+}
+
+// closeQuietly closes a stream that was only read. A failed close of a read
+// leaves nothing to undo, so it is logged and not returned.
+func closeQuietly(c io.Closer) {
+	if err := c.Close(); err != nil {
+		slog.Debug("closing a read stream failed", "err", err)
+	}
 }
