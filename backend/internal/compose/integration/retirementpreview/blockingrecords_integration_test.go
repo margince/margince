@@ -209,8 +209,8 @@ func TestTheRetirementPreviewNamesOnlyWhatTheReaderMayOpen(t *testing.T) {
 }
 
 // A webhook's address can be the receiver's credential, so the preview names
-// the subscription by origin and never by path, query or user info, whose
-// password may itself hold an @.
+// the subscription by origin and never by path, query or user info. The
+// password in the user info may itself hold an @.
 func TestTheRetirementPreviewNamesAWebhookByItsOriginOnly(t *testing.T) {
 	t.Parallel()
 	s := setupLeaver(t)
