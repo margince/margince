@@ -40,9 +40,9 @@ func (s *Store) replaceScheduledTx(ctx context.Context, tx pgx.Tx, id ids.UUID) 
 }
 
 // lockRepeatedTx locks the fired message a repeat stands for, in the
-// transaction that stages the repeat. A discard locks the same row first, so
-// one of the two waits for the other: a discarded message answers 404 here,
-// and a discard after the repeat finds a delivery in flight and answers 409.
+// transaction that stages the repeat. A discard locks the same row, so one
+// waits for the other. A discarded message answers 404 here. A discard after
+// the repeat finds a delivery in flight and answers 409.
 func lockRepeatedTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 	if id.IsZero() {
 		return nil

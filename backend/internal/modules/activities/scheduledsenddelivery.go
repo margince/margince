@@ -49,8 +49,8 @@ func derefString(s *string) string {
 }
 
 // sendAgainSQL is true when the caller may send the fired message's parked
-// delivery again, under the one rule the send-again write also reads. A
-// discarded message is closed and is not sent again.
+// delivery again. The send-again write reads the same rule. A discarded
+// message is closed and is not sent again.
 func sendAgainSQL(ctx context.Context, arg func(any) int) string {
 	rule := mailresend.Parked(ctx, "o", "a", arg)
 	return `scheduled_send.status = 'released' AND EXISTS (SELECT 1 FROM comms_outbound o ` + rule.JoinSQL() + `

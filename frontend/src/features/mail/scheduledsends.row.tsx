@@ -13,7 +13,7 @@ import { zoneNameAndOffset } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { deliveryReasonSentence } from "../../lib/deliveryreason";
-import { labelFor, valueFor } from "../../lib/labelfor";
+import { valueFor } from "../../lib/labelfor";
 import { useOpenSource } from "../../lib/opensource";
 import { logUnexpectedError } from "../../lib/problem";
 import { useSendPermission } from "../../lib/usesendpermission";
@@ -26,28 +26,8 @@ import { messageZone } from "./scheduledmoment";
 import type { ScheduledSend, Status } from "./scheduledqueue";
 import { isParkedRelease, ParkedVerbs } from "./scheduledsends.parked";
 import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
+import { StatusBadge } from "./scheduledsends.status";
 import { heldSendReview, isCommunicationReview } from "./sendreview";
-
-// What each status says, in the five-state vocabulary. `scheduled` is work
-// still in flight, `sent` is the favourable outcome, `held` needs a human
-// before it can go, and `cancelled` is a send that will never happen. Each has
-// its own tone, so a send that landed and one a rep withdrew never look alike.
-const STATUS_TONE: Record<Status, "info" | "success" | "warning" | undefined> =
-  {
-    scheduled: "info",
-    released: "info",
-    sent: "success",
-    cancelled: undefined,
-    held: "warning",
-  };
-
-const STATUS_LABEL: Record<Status, MessageKey> = {
-  scheduled: "sched.status.scheduled",
-  released: "sched.status.released",
-  sent: "sched.status.sent",
-  cancelled: "sched.status.cancelled",
-  held: "sched.status.held",
-};
 
 // Why a human has to look at it, in the contract's own closed set. Rendered as
 // words because `held_reason` is a wire token and a rep cannot act on
@@ -321,26 +301,6 @@ function previewOf(body: string | undefined): string | null {
     .split("\n")
     .map((part) => part.trim())[0];
   return line ? line : null;
-}
-
-/**
- * What became of a message that is no longer waiting. A parked delivery reads
- * "Not delivered" until the sender discards it, and "Not sent" after.
- */
-function StatusBadge({ send }: Readonly<{ send: ScheduledSend }>) {
-  const t = useT();
-  if (send.delivery_status !== "parked") {
-    return (
-      <Badge tone={STATUS_TONE[send.status]}>
-        {t(labelFor(STATUS_LABEL, send.status))}
-      </Badge>
-    );
-  }
-  return send.status === "cancelled" ? (
-    <Badge>{t("sched.status.notSent")}</Badge>
-  ) : (
-    <Badge tone="warning">{t("sched.status.parked")}</Badge>
-  );
 }
 
 /** The badge and the verbs a row offers, which depend on whether it still waits for the sender. */

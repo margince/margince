@@ -351,6 +351,36 @@ func scheduleUnmoved(ctx context.Context, tx pgx.Tx, id ids.UUID, sched SendSche
 	return unmoved, nil
 }
 
+// closeReview ends the review this message left behind, if a review surface is
+// wired and this message had one.
+//
+// ONE HELPER rather than the same nil check at three call sites, because the
+// check is not the interesting part — the OUTCOME is, and a reader comparing
+// the three sites should see only that difference between them.
+//
+// ALWAYS AFTER THE MESSAGE ROW HAS MOVED. That is the lock order every other
+// path takes: the resume claims the scheduled_send FOR UPDATE and then reaches
+// for its review. Closing the review first would take the two locks in the
+// opposite order, and a cancel racing a resume would deadlock — Postgres aborts
+// one of them with a fault neither caller can act on.
+func (s *Store) closeReview(
+	ctx context.Context, tx pgx.Tx, id ids.UUID, outcome ReviewOutcome,
+) error {
+	if s.reviewCloser == nil {
+		return nil
+	}
+	return s.reviewCloser.CloseReviewForIntentTx(ctx, tx, id, outcome)
+}
+
+// resolveHeld clears the inbox card a hold raised, once the rep has acted on
+// the message. A surface with no notifier wired has nothing to clear.
+func (s *Store) resolveHeld(ctx context.Context, tx pgx.Tx, id ids.UUID, how HeldResolution) error {
+	if s.heldNotifier == nil {
+		return nil
+	}
+	return s.heldNotifier.ResolveHeldInTx(ctx, tx, id, how)
+}
+
 // scanScheduledSend reads one row, thawing the payload for the fields the
 // list and detail surfaces show.
 func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
