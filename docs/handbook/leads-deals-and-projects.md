@@ -55,7 +55,6 @@ Also called: convert a lead, promote a lead, turn a lead into a contact or oppor
 Qualifying a lead records what started it: a reply that came in, a meeting booked, a meeting held, or your own call. A synced meeting nobody marked counts as booked. A reply or meeting counts only within the last 30 days, or the shorter time your team's reply speed sets. The **Why** line in the dialog is filled from that activity, or reads "Reason: qualified by you." when there is none. Mail you sent that had no reply **does not count**. A lead qualifies when they engage with you; importing it or writing to it is not enough.
 
 Then one of two things happens, in a single step:
-
 - If the lead's email matches a contact that exists, it **merges** into that
   contact. No copy is created.
 - If not, a new contact is created.
@@ -92,7 +91,6 @@ It is refused while the contact is a stakeholder on a live deal.
 Also called: undo a qualification, unqualify, demote a lead.
 
 What reversing does depends on how the lead was qualified:
-
 - If it **created** a contact: the contact is archived, unless other records now depend on it (see the last point). The lead comes back to the queue at Engaged. Activities captured since the qualification stay on the contact's timeline.
 - If it **merged** into an existing contact: it cannot be reversed. The contact
   keeps the history and values the qualification carried into it.
@@ -235,12 +233,14 @@ To add a contact to a deal in Margince as a stakeholder, open the deal. Choose *
 1. Search for and pick the **Contact** (required). It must already exist.
 2. You may type a **Role**, such as economic buyer, and a **Started** date.
 3. Choose **Create**.
-Anyone who may edit the deal finds the verbs on the contact's own row in the **Committee** card; they show when you point at the row. Choose **Edit stakeholder** to change the role. To take the contact off, choose **Take … off the deal** (the ✕) and confirm in **Remove stakeholder?**; there is no undo. A contact with several roles has an Edit and a Remove for each role. The card names a contact once, with each role, and counts them once. To show that a contact no longer takes part, set an **End** date on the role instead. On that date the contact leaves the **Committee** card and its count. The contact's **Deals** tab still lists the deal and marks it **No longer on this deal**. With too few contacts engaged, the card asks for another one. An admin sets that limit under **Metric definitions**. From a contact's **Deals** tab, **Add to a deal** does the same from the other end. Select the search field to see open deals at their current employers. Typing searches open deals, with employer deals first and each deal's company shown.
+Anyone who may edit the deal changes a contact from their row in the **Committee** card. Point at the row to see **Edit stakeholder** and **Take … off the deal** (the ✕). Taking a contact off asks you to confirm in **Remove stakeholder?**, and there is no undo. A contact with several roles shows once, with an Edit and a Remove for each role. An **End** date on a role takes the contact out of the card and its count from that day.
+
+Their **Deals** tab still lists the deal, marked **No longer on this deal**. With too few contacts engaged, the card asks for another; an admin sets that limit under **Metric definitions**. From a contact's **Deals** tab, **Add to a deal** does the same from the other end. Select the search field to see open deals at their current employers. Typing searches open deals, with employer deals first and each deal's company shown.
 Also called: add a stakeholder, add a decision maker, link a contact to an opportunity.
 
 ### Why did Margince add someone to my deal?
-Margince adds a person to an open deal when the deal's own records name them. On the customer side, that is a contact on a call, meeting or mail filed on the deal who works at the deal's company. It is also a contact at that company whose full name the deal's description or a filed note names, as long as no other contact there has that name. On your side, it is a colleague who took part in such an activity, or whose full name it names, such as a chat summary from the deal's linked channel. A person Margince added has an indigo ✦ beside their name in the **Committee** card. A colleague gets the **On the deal** responsibility. Take someone off with the verbs on their row; Margince never adds that person to that deal again. It never creates a contact, never adds the deal's owner a second time, and leaves private activities out.
-Also called: auto-added stakeholder, who added this contact, people added automatically.
+Margince adds a contact or a colleague to an open deal when the deal's own records name them. That is a contact at the deal's company on a filed call, meeting or mail, or one its notes name in full. A colleague who took part in or is named in such an activity, such as a channel chat summary, gets the **On the deal** responsibility. Anyone Margince added has a ✦ in the **Committee** card; take them off with the ✕ on their row, and Margince never adds them back. It never creates a contact, never guesses between two contacts with the same name, and leaves private activities out.
+Also called: auto-added stakeholder, who added this contact, contacts added automatically.
 
 ### Can I move a deal to another pipeline?
 No. A deal in Margince stays in the pipeline it was created in, and its stage can only move within that pipeline. The **Pipeline** picker on **Deals** only chooses which pipeline you are looking at. To move the business to another pipeline, create a new deal there and archive the old one.

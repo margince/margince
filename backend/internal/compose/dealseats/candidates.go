@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package dealpeople
+package dealseats
 
 import (
 	"context"
@@ -10,12 +10,14 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // filedLimit is how many of a deal's newest activities are read. A deal's
-// people show up early in its history, and a long one is read again on its
+// contacts show up early in its history, and a long one is read again on its
 // next activity.
 const filedLimit = 100
 
@@ -40,12 +42,12 @@ func readDeal(ctx context.Context, tx pgx.Tx, id ids.UUID) (deal, error) {
 		SELECT company_id, owner_id, coalesce(description, ''), status = 'open' AND archived_at IS NULL
 		  FROM deal WHERE id = $1`, id).Scan(&d.companyID, &d.ownerID, &d.description, &d.open)
 	if err != nil {
-		return deal{}, fmt.Errorf("dealpeople: reading deal %s: %w", id, err)
+		return deal{}, fmt.Errorf("dealseats: reading deal %s: %w", id, err)
 	}
 	return d, nil
 }
 
-// filedOn selects the activities a deal's people are read from. Each is filed
+// filedOn selects the activities a deal's seats are read from. Each is filed
 // on the deal, not judged unrelated to it, and readable by the whole
 // workspace. A private note or mail names nobody here.
 func filedOn(alias string) string {
@@ -93,31 +95,31 @@ func filedTexts(ctx context.Context, tx pgx.Tx, d deal) ([]string, error) {
 		  FROM activity a WHERE `+filedOn("a")+`
 		 ORDER BY a.occurred_at DESC LIMIT $2`, d.id, filedLimit)
 	if err != nil {
-		return nil, fmt.Errorf("dealpeople: reading the deal's activities: %w", err)
+		return nil, fmt.Errorf("dealseats: reading the deal's activities: %w", err)
 	}
 	texts, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return nil, fmt.Errorf("dealpeople: reading the deal's activities: %w", err)
+		return nil, fmt.Errorf("dealseats: reading the deal's activities: %w", err)
 	}
 	return append(texts, d.description), nil
 }
 
 // companyStaff is everyone currently employed at the company. Only they can be
 // named onto the deal's side: a name elsewhere in a mail may be anyone's.
-func companyStaff(ctx context.Context, tx pgx.Tx, company ids.UUID) ([]person, error) {
-	return people(ctx, tx, `
+func companyStaff(ctx context.Context, tx pgx.Tx, company ids.UUID) ([]candidate, error) {
+	return candidates(ctx, tx, `
 		SELECT c.id, c.full_name FROM contact c
 		  JOIN relationship r ON r.contact_id = c.id AND r.kind = 'employment'
-		       AND r.company_id = $1 AND r.ended_at IS NULL AND r.archived_at IS NULL
-		       AND coalesce(r.employment_status, 'current') = 'current'
+		       AND r.company_id = $1 AND r.archived_at IS NULL
+		       AND `+employment.IsCurrentSQL("r.ended_at")+`
 		 WHERE `+liveContact("c"), company)
 }
 
-// colleagues is every working seat that is a person rather than an agent.
-func colleagues(ctx context.Context, tx pgx.Tx) ([]person, error) {
-	return people(ctx, tx, `
-		SELECT u.id, u.display_name FROM app_user u
-		 WHERE u.status = 'active' AND u.removed_at IS NULL AND u.archived_at IS NULL AND NOT u.is_agent`)
+// colleagues reads the working human seats, which a text may name onto our
+// side.
+func colleagues(ctx context.Context, tx pgx.Tx) ([]candidate, error) {
+	return candidates(ctx, tx, `
+		SELECT u.id, u.display_name FROM app_user u WHERE `+workforce.LiveHumanSQL("u"))
 }
 
 // participants is the company's contacts who took part in an activity filed
@@ -128,8 +130,8 @@ func participants(ctx context.Context, tx pgx.Tx, dealID, company ids.UUID) ([]i
 		  JOIN activity a ON a.id = p.activity_id
 		  JOIN contact c ON c.id = p.contact_id
 		  JOIN relationship r ON r.contact_id = c.id AND r.kind = 'employment'
-		       AND r.company_id = $2 AND r.ended_at IS NULL AND r.archived_at IS NULL
-		       AND coalesce(r.employment_status, 'current') = 'current'
+		       AND r.company_id = $2 AND r.archived_at IS NULL
+		       AND `+employment.IsCurrentSQL("r.ended_at")+`
 		 WHERE p.role <> $3 AND `+liveContact("c")+` AND `+filedOn("a"),
 		dealID, company, connector.ParticipantRoleBCC)
 }
@@ -141,8 +143,7 @@ func colleagueParticipants(ctx context.Context, tx pgx.Tx, dealID ids.UUID) ([]i
 		SELECT DISTINCT p.user_id FROM activity_participant p
 		  JOIN activity a ON a.id = p.activity_id
 		  JOIN app_user u ON u.id = p.user_id
-		 WHERE p.role <> $2 AND u.status = 'active' AND u.removed_at IS NULL
-		   AND u.archived_at IS NULL AND NOT u.is_agent
+		 WHERE p.role <> $2 AND `+workforce.LiveHumanSQL("u")+`
 		   AND `+auth.ParticipantStandsSQL("p", "a")+` AND `+filedOn("a"),
 		dealID, connector.ParticipantRoleBCC)
 }
@@ -154,17 +155,17 @@ func liveContact(alias string) string {
 		AND (` + alias + `.quarantined_at IS NULL OR ` + alias + `.quarantine_cleared_at IS NOT NULL)`
 }
 
-func people(ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]person, error) {
+func candidates(ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]candidate, error) {
 	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
-		return nil, fmt.Errorf("dealpeople: reading names: %w", err)
+		return nil, fmt.Errorf("dealseats: reading names: %w", err)
 	}
-	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (person, error) {
-		var p person
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (candidate, error) {
+		var p candidate
 		return p, row.Scan(&p.id, &p.name)
 	})
 	if err != nil {
-		return nil, fmt.Errorf("dealpeople: reading names: %w", err)
+		return nil, fmt.Errorf("dealseats: reading names: %w", err)
 	}
 	return out, nil
 }
@@ -172,11 +173,11 @@ func people(ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]person, 
 func idList(ctx context.Context, tx pgx.Tx, sql string, args ...any) ([]ids.UUID, error) {
 	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
-		return nil, fmt.Errorf("dealpeople: reading participants: %w", err)
+		return nil, fmt.Errorf("dealseats: reading participants: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 	if err != nil {
-		return nil, fmt.Errorf("dealpeople: reading participants: %w", err)
+		return nil, fmt.Errorf("dealseats: reading participants: %w", err)
 	}
 	return out, nil
 }

@@ -10,7 +10,7 @@ type DealCoverage = components["schemas"]["DealCoverage"];
 type RecordAssignment = components["schemas"]["RecordAssignment"];
 
 /** The source Margince stamps on a seat it adds from the deal's own records. */
-export const DEAL_PEOPLE_SOURCE = "deal_people";
+export const DEAL_SEATS_SOURCE = "deal_seats";
 
 export type CommitteeColleague = Readonly<{
   key: string;
@@ -22,7 +22,7 @@ export type CommitteeColleague = Readonly<{
   // Margince seated this colleague itself, from what the deal's records name.
   added: boolean;
   // The responsibilities Margince wrote for this colleague, which the card may
-  // take back; a job a person gave stays for the deal's team panel.
+  // take back; a job a colleague gave stays for the deal's team panel.
   addedIds: string[];
 }>;
 
@@ -73,7 +73,7 @@ export function committeeTeam({
     add(
       ...assignee(held, t),
       role,
-      held.source === DEAL_PEOPLE_SOURCE ? held.id : undefined,
+      held.source === DEAL_SEATS_SOURCE ? held.id : undefined,
     );
   }
   const carrier = (coverage?.risks ?? []).find(

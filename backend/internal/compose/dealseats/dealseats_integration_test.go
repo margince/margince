@@ -3,23 +3,23 @@
 
 //go:build integration
 
-package dealpeople_test
+package dealseats_test
 
 import (
 	"context"
 	"encoding/json"
 	"log/slog"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/dealpeople"
+	"github.com/margince/margince/backend/internal/compose/dealseats"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,7 +30,7 @@ import (
 // customer's contacts, with the consumer that seats them.
 type world struct {
 	*integration.Env
-	trigger   *dealpeople.Trigger
+	trigger   *dealseats.Trigger
 	company   ids.UUID
 	deal      ids.UUID
 	daniel    ids.UUID
@@ -40,7 +40,7 @@ type world struct {
 func newWorld(t *testing.T, description string) *world {
 	t.Helper()
 	e := integration.Setup(t)
-	w := &world{Env: e, trigger: dealpeople.New(e.Pool, e.Contacts, slog.Default()), colleague: e.Rep2}
+	w := &world{Env: e, trigger: dealseats.New(e.Pool, e.Contacts, slog.Default()), colleague: e.Rep2}
 	w.company = e.SeedCompany(t, "newgen AG", &e.AdminUser)
 	w.daniel = w.employ(t, "Daniel Terwersche", w.company)
 	w.rename(t, e.Rep2, "Josh Ziethen")
@@ -79,11 +79,10 @@ func (w *world) rename(t *testing.T, seat ids.UUID, name string) {
 }
 
 // note files a note on the deal and hands the consumer its event.
-func (w *world) note(t *testing.T, body string) ids.UUID {
+func (w *world) note(t *testing.T, body string) {
 	t.Helper()
 	id := w.file(t, body)
 	w.handle(t, "activity.captured", "activity", id, crmcontracts.PublicEventActivityCaptured{Kind: "note"})
-	return id
 }
 
 // file files a note on the deal without telling the consumer.
@@ -108,7 +107,7 @@ func (w *world) handle(t *testing.T, eventType, entityType string, entity ids.UU
 		t.Fatal(err)
 	}
 	env := events.Envelope{
-		EventID: ids.NewV7(), Type: eventType, Version: 1, OccurredAt: time.Now().UTC(),
+		EventID: ids.NewV7(), Type: eventType, Version: 1, OccurredAt: clocktest.Now(t).UTC(),
 		Entity: events.EntityRef{Type: entityType, ID: entity}, Payload: raw,
 		Trace: events.Trace{CorrelationID: ids.NewV7()},
 	}
@@ -123,7 +122,7 @@ func (w *world) seats(t *testing.T) (stakeholders, colleagues []ids.UUID) {
 	t.Helper()
 	err := database.WithTx(w.Admin(), w.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(context.Background(), `SELECT contact_id FROM relationship
-			WHERE kind = 'deal_stakeholder' AND deal_id = $1 AND archived_at IS NULL AND source = $2`, w.deal, dealpeople.Source)
+			WHERE kind = 'deal_stakeholder' AND deal_id = $1 AND archived_at IS NULL AND source = $2`, w.deal, dealseats.Source)
 		if err != nil {
 			return err
 		}
@@ -132,7 +131,7 @@ func (w *world) seats(t *testing.T) (stakeholders, colleagues []ids.UUID) {
 		}
 		rows, err = tx.Query(context.Background(), `SELECT a.user_id FROM record_assignment a
 			JOIN record_role r ON r.id = a.role_id AND r.key = 'deal_team'
-			WHERE a.deal_id = $1 AND a.archived_at IS NULL AND a.source = $2`, w.deal, dealpeople.Source)
+			WHERE a.deal_id = $1 AND a.archived_at IS NULL AND a.source = $2`, w.deal, dealseats.Source)
 		if err != nil {
 			return err
 		}
@@ -161,7 +160,7 @@ func none(t *testing.T, what string, got []ids.UUID) {
 
 // The deal's description names its contact, and a note on it names the
 // colleague who takes the work. Both are seated; the owner is already on it.
-func TestADealSeatsThePeopleItsRecordsName(t *testing.T) {
+func TestADealSeatsWhomItsRecordsName(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "Audit offer. Contact: Daniel Terwersche. Intro via Stefan.")
 	w.handle(t, "deal.created", "deal", w.deal, crmcontracts.PublicEventDealCreated{Name: "AI engineering audit"})
@@ -196,7 +195,7 @@ func TestARemovedSeatIsNeverAddedBack(t *testing.T) {
 // A name only seats someone it can only mean. That is a contact at the deal's
 // own company whose name no colleague of theirs shares. The text must be one
 // the whole workspace may read.
-func TestANameSeatsOnlyThePersonItCanOnlyMean(t *testing.T) {
+func TestANameSeatsOnlyTheContactItCanOnlyMean(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "")
 	elsewhere := w.SeedCompany(t, "Other GmbH", &w.AdminUser)

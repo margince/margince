@@ -222,7 +222,7 @@ export const FullCommitteeWide: Story = {
 // summary named, and the contact its description names.
 const addedTeam = [
   held(OWNER, "Lena Fischer", "Sales owner"),
-  { ...held("u5", "Josh Ziethen", "On the deal"), source: "deal_people" },
+  { ...held("u5", "Josh Ziethen", "On the deal"), source: "deal_seats" },
 ];
 const addedEdges = [
   {
@@ -232,7 +232,7 @@ const addedEdges = [
     contact_id: "c1",
     role: "champion",
     is_current_primary: false,
-    source: "deal_people",
+    source: "deal_seats",
     can_archive: true,
     version: 1,
     created_at: "2026-12-09T09:00:00Z",

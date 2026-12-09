@@ -255,7 +255,7 @@ describe("the deal's committee card", () => {
     expect(
       ours
         .getAllByRole("listitem")
-        .filter((row) => !row.classList.contains("dc-row-add")),
+        .filter((row) => !row.querySelector(".dc-face-open")),
     ).toHaveLength(6);
     expect(ours.getByText("Owner, Sales owner")).toBeInTheDocument();
     const badge = ours.getByText(
@@ -467,7 +467,7 @@ describe("the deal's committee card", () => {
   });
 
   it("marks a contact Margince seated, and only that one", async () => {
-    stubFetch(["read"], [], [], { ...EDGE, source: "deal_people" });
+    stubFetch(["read"], [], [], { ...EDGE, source: "deal_seats" });
     draw(coverage());
     const mark = await screen.findByText(
       translate("en", "deal.committee.added"),
@@ -478,7 +478,7 @@ describe("the deal's committee card", () => {
     ).toHaveLength(1);
   });
 
-  // A colleague Margince seated can be taken off here; the jobs a person gave
+  // A colleague Margince seated can be taken off here; the jobs a colleague gave
   // stay for the deal's team panel.
   it("takes a colleague Margince added off the deal", async () => {
     const deleted: string[] = [];
@@ -487,7 +487,7 @@ describe("the deal's committee card", () => {
       [
         {
           ...held("u-2", "Josh Ziethen", "On the deal"),
-          source: "deal_people",
+          source: "deal_seats",
         },
         held("u-3", "Ana Lima", "Legal"),
       ],

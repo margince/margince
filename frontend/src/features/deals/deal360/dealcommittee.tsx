@@ -9,6 +9,7 @@ import { Plus, Sparkles } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../../../api/schema";
 import { Avatar } from "../../../design-system/avatar";
+import { Heading } from "../../../design-system/heading";
 import {
   SurfaceState,
   sectionState,
@@ -133,9 +134,9 @@ export function CommitteeReading({
   return (
     <div className="dc-committee">
       <section className="dc-side" aria-labelledby={oursId}>
-        <h3 className="dc-side-title" id={oursId}>
+        <Heading size="xxsmall" as="h3" className="dc-side-title" id={oursId}>
           {t("deal.committee.ourTeam")}
-        </h3>
+        </Heading>
         <ul className="dc-rows">
           {team.map((colleague) => (
             <li key={colleague.key} className="dc-row">
@@ -169,9 +170,9 @@ export function CommitteeReading({
         )}
       </section>
       <section className="dc-side" aria-labelledby={theirsId}>
-        <h3 className="dc-side-title" id={theirsId}>
+        <Heading size="xxsmall" as="h3" className="dc-side-title" id={theirsId}>
           {t("deal.committee.theirTeam")}
-        </h3>
+        </Heading>
         <SurfaceState
           loadingLabel={t("deal.committee.title")}
           state={state}
@@ -241,7 +242,7 @@ function GapRow({
 // where a name would stand. A missing seat is that row with the gap named.
 function AddRow({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <li className="dc-row dc-row-add">
+    <li className="dc-row">
       <span className="dc-seat">
         <span className="dc-face dc-face-open" aria-hidden="true">
           <Plus />
@@ -252,7 +253,7 @@ function AddRow({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-// The face is the picture of the person. Engagement is in the words under the
+// The face is the seat's picture. Engagement is in the words under the
 // name, so the dot on the face only repeats it for the eye.
 function Face({
   name,

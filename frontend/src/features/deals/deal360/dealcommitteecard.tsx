@@ -40,7 +40,7 @@ import { committeeLines } from "./dealcommitteelines";
 import {
   type CommitteeColleague,
   committeeTeam,
-  DEAL_PEOPLE_SOURCE,
+  DEAL_SEATS_SOURCE,
 } from "./dealcommitteeteam";
 
 type DealCoverage = components["schemas"]["DealCoverage"];
@@ -235,7 +235,7 @@ function useSeatExtras(
         })
       : [];
     return {
-      added: held.some((edge) => edge.source === DEAL_PEOPLE_SOURCE),
+      added: held.some((edge) => edge.source === DEAL_SEATS_SOURCE),
       verbs: verbs.length > 0 ? verbs : undefined,
     };
   };

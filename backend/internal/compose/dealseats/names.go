@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package dealpeople
+package dealseats
 
 import (
 	"strings"
@@ -10,19 +10,19 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// person is someone a deal's text can name: a contact at the deal's company,
+// candidate is someone a deal's text can name: a contact at the deal's company,
 // or a colleague.
-type person struct {
+type candidate struct {
 	id   ids.UUID
 	name string
 }
 
-// named answers the people whose whole name the texts carry. A name two people
+// named answers the candidates whose whole name the texts carry. A name two
 // share names neither of them, because the text cannot say which one it means.
-// A one-word name is never matched: a first name alone is not a person.
-func named(people []person, texts []string) []ids.UUID {
+// A one-word name is never matched: a first name alone names no one.
+func named(pool []candidate, texts []string) []ids.UUID {
 	byName := map[string][]ids.UUID{}
-	for _, p := range people {
+	for _, p := range pool {
 		key := foldName(p.name)
 		if strings.Count(key, " ") == 0 {
 			continue

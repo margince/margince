@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package dealpeople
+package dealseats
 
 import (
 	"context"
@@ -21,7 +21,7 @@ import (
 // Source is what a seat Margince added carries as its source, on the
 // stakeholder edge and on the assignment alike. The card reads it to mark the
 // seat.
-const Source = "deal_people"
+const Source = "deal_seats"
 
 // teamRoleKey is the built-in role a colleague is seated in. An administrator
 // who turns the role off turns off seating colleagues.
@@ -29,7 +29,7 @@ const teamRoleKey = "deal_team"
 
 // seat writes everyone the deal names who has never held a seat on it. A seat
 // someone removed is archived, not deleted, so it still counts as held and the
-// person is not added back.
+// contact or colleague is not added back.
 func (t *Trigger) seat(ctx context.Context, tx pgx.Tx, dealID ids.UUID) error {
 	if err := storekit.LockWriteIdentity(ctx, tx, Source, dealID.String()); err != nil {
 		return err
@@ -74,7 +74,7 @@ func (t *Trigger) seatColleagues(ctx context.Context, tx pgx.Tx, d deal, found [
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("dealpeople: reading the team role: %w", err)
+		return fmt.Errorf("dealseats: reading the team role: %w", err)
 	}
 	newColleagues, err := neverSeated(ctx, tx, `SELECT user_id FROM record_assignment
 		WHERE deal_id = $1 AND user_id IS NOT NULL`, d.id, found)

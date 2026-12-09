@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Package dealpeople seats on a deal the people its own records already name.
+// Package dealseats seats on a deal the contacts and colleagues its own records name.
 //
 // Their side is a contact at the deal's company who took part in an activity
 // filed on the deal. It is also such a contact whose whole name the deal's
@@ -11,7 +11,7 @@
 //
 // Margince writes the seat directly, marked with Source, and never creates a
 // contact. A seat someone removed is never written again.
-package dealpeople
+package dealseats
 
 import (
 	"context"
@@ -43,7 +43,7 @@ var actor = principal.Principal{
 	Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 }
 
-// Trigger is the cg:deal-people consumer.
+// Trigger is the cg:deal-seats consumer.
 type Trigger struct {
 	pool     *pgxpool.Pool
 	contacts *contacts.Store
@@ -55,10 +55,13 @@ func New(pool *pgxpool.Pool, store *contacts.Store, log *slog.Logger) *Trigger {
 	return &Trigger{pool: pool, contacts: store, log: log}
 }
 
-// HandleEvent seats the people of every deal the event touches. An event that
+// HandleEvent fills the seats of every deal the event touches. An event that
 // cannot change who a deal names answers nil.
 func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
-	if !events.DealPeopleTypes.Has(env.Type) || env.Entity.ID == ids.Nil || !t.names(ctx, env) {
+	if !events.DealSeatsTypes.Has(env.Type) {
+		return nil
+	}
+	if env.Entity.ID == ids.Nil || !t.names(ctx, env) {
 		return nil
 	}
 	ctx = principal.WithCorrelationID(principal.WithActor(ctx, actor), env.Trace.CorrelationID)
@@ -71,7 +74,7 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 	}
 	for _, deal := range deals {
 		if err := database.WithTx(ctx, t.pool, func(tx pgx.Tx) error { return t.seat(ctx, tx, deal) }); err != nil {
-			return fmt.Errorf("dealpeople: seating the people of deal %s: %w", deal, err)
+			return fmt.Errorf("dealseats: seating deal %s: %w", deal, err)
 		}
 	}
 	return nil
@@ -106,7 +109,7 @@ func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 //craft:ignore naked-any the destination is json.Unmarshal's, and each caller passes a different generated payload struct
 func (t *Trigger) read(ctx context.Context, env events.Envelope, into any) bool {
 	if err := json.Unmarshal(env.Payload, into); err != nil {
-		t.log.WarnContext(ctx, "deal people: unreadable payload", "event", env.EventID.String(), "type", env.Type, "err", err)
+		t.log.WarnContext(ctx, "deal seats: unreadable payload", "event", env.EventID.String(), "type", env.Type, "err", err)
 		return false
 	}
 	return true

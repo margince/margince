@@ -19,7 +19,6 @@
 
 .dc-side-title {
   margin: 0;
-  font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
 
@@ -41,8 +40,8 @@
   border-radius: var(--r-sm);
 }
 
-.dc-row:hover,
-.dc-row:focus-within {
+.dc-committee .dc-row:hover,
+.dc-committee .dc-row:focus-within {
   background: var(--bgInset);
 }
 
@@ -85,7 +84,8 @@
   color: var(--textPrimary);
 }
 
-.dc-seat-open:hover .dc-row-name {
+.dc-seat-open:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .dc-row-name {
   color: var(--accentText);
 }
 
@@ -110,13 +110,14 @@
 
 .dc-face-engaged {
   position: absolute;
-  inset-block-end: -1px;
-  inset-inline-end: -1px;
+  inset-block-end: -3px;
+  inset-inline-end: -3px;
   inline-size: 8px;
   block-size: 8px;
   border-radius: var(--r-full);
+  box-sizing: content-box;
   background: var(--success);
-  box-shadow: 0 0 0 2px var(--bgElevated);
+  border: 2px solid var(--ground);
 }
 
 /* An open seat is the shape of a face with nobody in it, as wide as the
@@ -172,6 +173,21 @@
   .dc-row-verbs {
     opacity: 1;
   }
+}
+
+/* The mark of a seat nobody has reached, in the pairs list. */
+.dc-dot {
+  flex: 0 0 auto;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-block-start: var(--space-1);
+  box-sizing: border-box;
+  border-radius: var(--r-full);
+}
+
+.dc-dot-gap {
+  border: 1.5px dashed var(--warning);
+  background: var(--warningBg);
 }
 
 /* The pairs list sits under both sides and wraps at the card's width, so a
