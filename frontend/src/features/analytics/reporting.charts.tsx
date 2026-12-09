@@ -98,7 +98,7 @@ export function ReportingCharts({
           }
         >
           {!placesAssessment && (
-            <WrittenSummary evaluation={evaluation} readOut />
+            <WrittenSummary evaluation={evaluation} readOut={Boolean(board)} />
           )}
           {board && !evaluation.selection.layout ? (
             <BoardResults
@@ -170,6 +170,7 @@ function BoardResults({
         evaluation={evaluation}
         density="plate"
         lead={!inSheet}
+        captioned
         onEvidence={onEvidence}
       />
       <TargetComparison evaluation={evaluation} onApply={onApplySelection} />

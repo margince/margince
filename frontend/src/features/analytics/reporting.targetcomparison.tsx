@@ -168,10 +168,14 @@ export function ComparisonState({
         {t(`reporting.compare.apply.${why}`)}
       </Button>
     ) : undefined;
+  // Compact, a state with no button to fix it still says how to fix it.
   if (compact)
     return (
       <p className="reporting-compare-note">
-        {t(`reporting.compare.${key}`)} {apply}
+        {t(`reporting.compare.${key}`)}{" "}
+        {apply ?? (
+          <span className="t-caption">{t(`reporting.compare.${key}Body`)}</span>
+        )}
       </p>
     );
   return (

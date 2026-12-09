@@ -31,7 +31,7 @@ import { ReportingCharts } from "./reporting.charts";
 import { CustomReportDrawer } from "./reporting.custombuilder";
 import { applyDimensions } from "./reporting.dimensions";
 import { useSelectionEvidence } from "./reporting.evidenceselection";
-import { ReportingExportButton } from "./reporting.export";
+import { useReportingExport } from "./reporting.export";
 import { ReportingFilters } from "./reporting.filters";
 import type {
   ReportingEvaluation,
@@ -112,7 +112,8 @@ function NothingToShow({
   return null;
 }
 
-// One filled verb; export and customize wait one click away under ⋯.
+// One filled verb; export and customize wait one click away under ⋯. An
+// export failure shows beside the menu, which closes on the press.
 function OverviewVerbs({
   evaluation,
   ready,
@@ -120,30 +121,49 @@ function OverviewVerbs({
   onCustomize,
   onSave,
 }: Readonly<{
-  evaluation: ReportingEvaluation | undefined;
+  evaluation: ReportingEvaluation;
   ready: boolean;
   canSave: boolean;
   onCustomize: () => void;
   onSave: () => void;
 }>) {
   const t = useT();
+  const exporting = useReportingExport({ evaluation });
   return (
     <>
-      {(evaluation || canSave) && (
-        <OverflowMenu label={t("list.headActions")}>
-          {evaluation && <ReportingExportButton evaluation={evaluation} />}
-          {canSave && (
-            <Button onClick={onCustomize} disabled={!ready}>
-              {t("reporting.customize")}
-            </Button>
-          )}
-        </OverflowMenu>
-      )}
+      <OverflowMenu label={t("list.headActions")}>
+        {exporting.button}
+        {canSave && (
+          <Button onClick={onCustomize} disabled={!ready}>
+            {t("reporting.customize")}
+          </Button>
+        )}
+      </OverflowMenu>
+      {exporting.failure}
       {canSave && (
         <Button onClick={onSave} disabled={!ready}>
           {t("reporting.save")}
         </Button>
       )}
+    </>
+  );
+}
+
+// Before the first read there is nothing to export; Save waits on it too.
+function OverviewVerbsBefore({
+  canSave,
+  onCustomize,
+}: Readonly<{ canSave: boolean; onCustomize: () => void }>) {
+  const t = useT();
+  if (!canSave) return null;
+  return (
+    <>
+      <OverflowMenu label={t("list.headActions")}>
+        <Button onClick={onCustomize} disabled>
+          {t("reporting.customize")}
+        </Button>
+      </OverflowMenu>
+      <Button disabled>{t("reporting.save")}</Button>
     </>
   );
 }
@@ -237,13 +257,20 @@ function OverviewBody({
         quiet
         labels="inside"
         actions={
-          <OverviewVerbs
-            evaluation={query.data}
-            ready={query.isSuccess}
-            canSave={canSave}
-            onCustomize={() => setCustomizing(true)}
-            onSave={() => setSaving(true)}
-          />
+          query.data ? (
+            <OverviewVerbs
+              evaluation={query.data}
+              ready={query.isSuccess}
+              canSave={canSave}
+              onCustomize={() => setCustomizing(true)}
+              onSave={() => setSaving(true)}
+            />
+          ) : (
+            <OverviewVerbsBefore
+              canSave={canSave}
+              onCustomize={() => setCustomizing(true)}
+            />
+          )
         }
         caption={validDates ? periodCaption(query.data, locale, t) : undefined}
       >
