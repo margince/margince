@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/capturetimeline"
 	"github.com/margince/margince/backend/internal/compose/chatmembers"
 	"github.com/margince/margince/backend/internal/compose/duequestion"
+	"github.com/margince/margince/backend/internal/compose/historyfile"
 	"github.com/margince/margince/backend/internal/compose/mailhooks"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -209,6 +210,9 @@ func NewCaptureRegistry(pool *pgxpool.Pool, vault keyvault.Vault, cfg CaptureCon
 		WithMaxBackfillMonths(cfg.MaxBackfillMonths).
 		WithBackfillAdmission(cfg.HistoryConcurrency, cfg.HistoryHold).
 		WithBackfillPageDelay(cfg.HistoryPageDelay)
+	if cfg.Blob != nil {
+		r.WithFilePager(historyfile.NewPager(cfg.Blob))
+	}
 	// The standing IMAP connector needs no deployment config — credentials
 	// are per-connection, vault-sealed — so every capture-capable role
 	// carries it. With a pool it also records the delivery reports the

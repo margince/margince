@@ -13587,6 +13587,43 @@ export const en = {
     "{count} email could not be added and was left out.",
   "backfill.failedNote_other":
     "{count} emails could not be added and were left out.",
+  "backfill.pstCta": "Import a PST file",
+  "backfill.pstBack": "Back",
+  "backfill.pstIntro":
+    "Choose an Outlook data file (.pst). Nothing is imported until you click Start the import.",
+  "backfill.pstFileLabel": "Outlook data file",
+  "backfill.pstDrop": "Choose a .pst file or drop it here",
+  "backfill.pstUploadProgress": "File upload progress",
+  "backfill.pstUploading": "Uploading {file}…",
+  "backfill.pstSize": "File size: {size}.",
+  "backfill.pstTotal_one": "{count} email in the file.",
+  "backfill.pstTotal_other": "{count} emails in the file.",
+  "backfill.pstFolders": "Folders to import",
+  "backfill.pstSelected_one": "{count} email in the ticked folders.",
+  "backfill.pstSelected_other": "{count} emails in the ticked folders.",
+  "backfill.pstStartCta": "Start the import",
+  "backfill.runFile": "From file {file}.",
+  "backfill.pstError.notPst":
+    "This is not an Outlook data file. Choose a .pst file exported from Outlook.",
+  "backfill.pstError.ansi":
+    "This is an older ANSI file, and only the Unicode format is read. In Outlook, create a new data file, copy the mail into it and export that.",
+  "backfill.pstError.encrypted":
+    "This file is password protected or encrypted. Remove the protection in Outlook and export it again.",
+  "backfill.pstError.damaged":
+    "This file is damaged. Repair it with Outlook’s inbox repair tool and upload it again.",
+  "backfill.pstError.tooMany":
+    "This file holds more folders or emails than one import reads. Export part of the mailbox and import it in pieces.",
+  "backfill.pstError.tooLarge":
+    "This file is larger than this installation accepts. Export part of the mailbox and import it in pieces.",
+  "backfill.pstError.unsupported":
+    "Only an Outlook mailbox can import a data file.",
+  "backfill.pstError.running":
+    "An import is already running for this mailbox. Wait until it ends, then upload the file again.",
+  "backfill.pstError.missing":
+    "The uploaded file is no longer stored. Upload it again.",
+  "backfill.pstError.folderUnknown":
+    "A chosen folder is not in the file. Upload the file again.",
+  "connectors.svc.pastEmailFile": "Past email, {file}",
 
   // The units an installation composed, offered on the settings page that
   // already holds the kind of credential each one is configured with. The two
