@@ -24,6 +24,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/dealseats"
 	"github.com/margince/margince/backend/internal/compose/meetingwake"
 	"github.com/margince/margince/backend/internal/compose/standingline"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
@@ -65,6 +66,7 @@ func declaredTypeHandlers() map[string]func(context.Context, events.Envelope) er
 		"cg:capture-enrich":          (&compose.CaptureEnrichTrigger{}).HandleEvent,
 		"cg:stage-evidence":          (&compose.StageEvidenceTrigger{}).HandleEvent,
 		"cg:standing-line":           (&standingline.Trigger{}).HandleEvent,
+		"cg:deal-seats":              (&dealseats.Trigger{}).HandleEvent,
 		"cg:voice-copy-recheck":      (&compose.VoiceCopyRecheckGen{}).HandleEvent,
 		"cg:context-graph":           (&search.EmbedGen{}).HandleEvent,
 	}
@@ -182,6 +184,7 @@ func declaredTypeGuards() map[string]typeGuard {
 		"cg:capture-enrich":          {"compose/captureenrichtrigger.go", "CaptureEnrichTrigger", "HandleEvent", "CaptureEnrichTypes", events.CaptureEnrichTypes},
 		"cg:stage-evidence":          {"compose/stageevidencetrigger.go", "StageEvidenceTrigger", "HandleEvent", "StageEvidenceTypes", events.StageEvidenceTypes},
 		"cg:standing-line":           {"compose/standingline/trigger.go", "Trigger", "HandleEvent", "StandingLineTypes", events.StandingLineTypes},
+		"cg:deal-seats":              {"compose/dealseats/trigger.go", "Trigger", "HandleEvent", "DealSeatsTypes", events.DealSeatsTypes},
 		"cg:voice-copy-recheck":      {"compose/voicecopyrecheck.go", "VoiceCopyRecheckGen", "HandleEvent", "ActivityNarrowingTypes", events.ActivityNarrowingTypes},
 		"cg:context-graph":           {"modules/search/embedgen.go", "EmbedGen", "HandleEvent", "ContextGraphTypes", events.ContextGraphTypes},
 	}
