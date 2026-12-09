@@ -4139,6 +4139,7 @@
   "connectors.business.refused.zaloUnreachable": "Zalo ist nicht erreichbar, und es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
   "connectors.business.refused.zaloRefused": "Zalo hat die Prüfung abgelehnt, und es wurde nichts gespeichert. Prüfe deine Eingaben und versuche es dann erneut.",
   "connectors.tgbiz.title": "Telegram Business",
+  "addChannel.zalo.verifierUnreadable": "Füge den Namen der HTML-Datei von Zalo ein, etwa zalo_verifier…html, oder ihr Meta-Tag.",
   "channelLink.refused.botNotConnected": "Es ist kein Chat-Bot verbunden. Ein Admin verbindet ihn in den Einstellungen.",
   "channelLink.refused.channelNotFound": "Der Bot ist in keinem Kanal mit diesem Namen. Füge den Bot im Chat zum Kanal hinzu und versuche es dann erneut.",
   "channelLink.refused.channelAmbiguous": "Mehrere Kanäle haben diesen Namen. Wähle den Kanal aus der Liste.",

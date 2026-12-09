@@ -4139,6 +4139,7 @@
   "connectors.business.refused.zaloUnreachable": "Zalo could not be reached, and nothing was saved. Try again in a minute.",
   "connectors.business.refused.zaloRefused": "Zalo refused the check, and nothing was saved. Check the values you entered, then try again.",
   "connectors.tgbiz.title": "Telegram Business",
+  "addChannel.zalo.verifierUnreadable": "Paste the name of the HTML file Zalo gives, such as zalo_verifier…html, or its meta tag.",
   "channelLink.refused.botNotConnected": "No chat bot is connected. An administrator connects one in Settings.",
   "channelLink.refused.channelNotFound": "The bot is in no channel with this name. Add the bot to the channel in the chat, then try again.",
   "channelLink.refused.channelAmbiguous": "Several channels have this name. Pick the channel from the list.",

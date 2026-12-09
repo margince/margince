@@ -39,6 +39,7 @@ func fetchZaloFile(t *testing.T, e *telegramEnv, code string) (int, string) {
 }
 
 func TestTheFileAnAdminSavesIsWhatZaloFetches(t *testing.T) {
+	t.Parallel()
 	e := setupZalo(t)
 	const code = "VzQC6wkaBK1jshzBv_ibOnRbZKpwcbmMDpG"
 	if status, _ := fetchZaloFile(t, e, code); status != http.StatusNotFound {
@@ -76,6 +77,7 @@ func TestTheFileAnAdminSavesIsWhatZaloFetches(t *testing.T) {
 }
 
 func TestABootSetCodeIsServedAndLockedOnTheScreen(t *testing.T) {
+	t.Parallel()
 	const code = "BootSetZaloCode_42"
 	boot := apptest.LoadEnv(t, []string{"MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER=" + code})
 	e := setupZaloWith(t, compose.WithConfig(boot))
@@ -96,6 +98,7 @@ func TestABootSetCodeIsServedAndLockedOnTheScreen(t *testing.T) {
 // The file is answered in front of the mux, so the mux's own answers to every
 // other one-segment path are untouched.
 func TestTheMuxStillAnswersThePathsBesideTheFile(t *testing.T) {
+	t.Parallel()
 	e := setupZalo(t)
 	client := *e.TS.Client()
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
