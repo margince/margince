@@ -2727,6 +2727,7 @@
   "recordRoles.builtin.project_manager": "Quản lý dự án",
   "recordRoles.builtin.technical_contact": "Liên hệ kỹ thuật",
   "recordRoles.builtin.executive_sponsor": "Lãnh đạo bảo trợ",
+  "recordRoles.builtin.deal_team": "Tham gia thương vụ",
   "recordRoles.builtin.support_team": "Nhóm hỗ trợ",
   "deal.archivedReadOnly": "Deal này đang trong kho lưu trữ nên không thể thay đổi.",
   "deal.notYoursToChange": "Bạn có thể ghi nhận hoạt động và thêm việc cần làm. Để sửa deal này, hãy nhờ người phụ trách chia sẻ quyền với bạn.",
