@@ -326,7 +326,7 @@ function WhatsAppConfirmed({
             void check.refetch();
           }}
         >
-          {t("connectors.whatsapp.checkAgain")}
+          {t("connectors.check.again")}
         </Button>
       </div>
       <StepActions

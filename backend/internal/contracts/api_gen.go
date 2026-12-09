@@ -30895,6 +30895,33 @@ func (e ZaloOAConnectionStatus) Valid() bool {
 	}
 }
 
+// Defines values for ZaloOAConnectionTokenRenewalRefusal.
+const (
+	ZaloOAConnectionTokenRenewalRefusalGrantRefused  ZaloOAConnectionTokenRenewalRefusal = "grant_refused"
+	ZaloOAConnectionTokenRenewalRefusalRateLimited   ZaloOAConnectionTokenRenewalRefusal = "rate_limited"
+	ZaloOAConnectionTokenRenewalRefusalRenewalFailed ZaloOAConnectionTokenRenewalRefusal = "renewal_failed"
+	ZaloOAConnectionTokenRenewalRefusalRenewalLost   ZaloOAConnectionTokenRenewalRefusal = "renewal_lost"
+	ZaloOAConnectionTokenRenewalRefusalUnreachable   ZaloOAConnectionTokenRenewalRefusal = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the ZaloOAConnectionTokenRenewalRefusal enum.
+func (e ZaloOAConnectionTokenRenewalRefusal) Valid() bool {
+	switch e {
+	case ZaloOAConnectionTokenRenewalRefusalGrantRefused:
+		return true
+	case ZaloOAConnectionTokenRenewalRefusalRateLimited:
+		return true
+	case ZaloOAConnectionTokenRenewalRefusalRenewalFailed:
+		return true
+	case ZaloOAConnectionTokenRenewalRefusalRenewalLost:
+		return true
+	case ZaloOAConnectionTokenRenewalRefusalUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AnchorRecordType.
 const (
 	AnchorRecordTypeActivity AnchorRecordType = "activity"
@@ -79659,12 +79686,18 @@ type ZaloOAConnection struct {
 	ConnectedAt    time.Time `json:"connectedAt"`
 	DisplayName    string    `json:"displayName"`
 
+	// ExpiredColleagueBatches Batches of held colleague forwards that the account never asked about and can no longer ask about: Zalo's reply window to the colleague closed first, or Zalo refused every attempt to ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived.
+	ExpiredColleagueBatches *int `json:"expiredColleagueBatches,omitempty" minimum:"0"`
+
 	// FailedMediaDownloads Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
 	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
 
 	// FailedMediaSince First failed download counted in `failedMediaDownloads`.
-	FailedMediaSince *time.Time         `json:"failedMediaSince,omitempty"`
-	Id               openapi_types.UUID `json:"id"`
+	FailedMediaSince *time.Time `json:"failedMediaSince,omitempty"`
+
+	// HeldColleagueBatches Batches of colleague forwards through this Official Account that wait for the colleague to name the customer, and that the account asked about (a question whose delivery is unknown counts as asked) or can still ask about. A forward a colleague sent that names no author is held for that colleague; forwards of one colleague a short time apart form one batch, and the account asks about each batch once. Only the count is given, never who forwarded what.
+	HeldColleagueBatches *int               `json:"heldColleagueBatches,omitempty" minimum:"0"`
+	Id                   openapi_types.UUID `json:"id"`
 
 	// LastEchoAt When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
 	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
@@ -79683,6 +79716,9 @@ type ZaloOAConnection struct {
 
 	// LastRefusedAt Most recent recorded refusal naming this Official Account.
 	LastRefusedAt *time.Time `json:"lastRefusedAt,omitempty"`
+
+	// LastRenewedAt When Margince last renewed the token pair and kept the new one: at the connect, a replacement of the credentials, **Check setup** or a renewal pass. Absent until the first renewal of an account connected before this field existed.
+	LastRenewedAt *time.Time `json:"lastRenewedAt,omitempty"`
 
 	// MailVisibility What the seat asks of the account's messages. Changed with `PATCH /channel-connections/zalo-oa/{id}/visibility`.
 	MailVisibility *ZaloOAConnectionMailVisibility `json:"mailVisibility,omitempty"`
@@ -79708,6 +79744,15 @@ type ZaloOAConnection struct {
 	// Status `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
 	Status ZaloOAConnectionStatus `json:"status"`
 
+	// TokenExpiresAt When the access token Margince holds stops working. Margince renews it on its own before then. Absent until the first renewal of an account connected before this field existed.
+	TokenExpiresAt *time.Time `json:"tokenExpiresAt,omitempty"`
+
+	// TokenRenewalRefusal Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer. `rate_limited`: Zalo asked Margince to wait. `renewal_failed`: Zalo turned the renewal away for another reason, or Margince failed before it asked Zalo. After the last three the account keeps its pair and the next pass tries again. No token value is part of it.
+	TokenRenewalRefusal *ZaloOAConnectionTokenRenewalRefusal `json:"tokenRenewalRefusal,omitempty"`
+
+	// TokenRenewsAt When the renewal of the access token becomes due: 6 hours before `tokenExpiresAt`. The renewal pass runs every half hour, so it renews the token within that time after this moment. Absent with `tokenExpiresAt`.
+	TokenRenewsAt *time.Time `json:"tokenRenewsAt,omitempty"`
+
 	// WebhookUrl Configured public webhook URL. Absent until the operator configures a public API origin.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
 }
@@ -79717,6 +79762,9 @@ type ZaloOAConnectionMailVisibility string
 
 // ZaloOAConnectionStatus `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
 type ZaloOAConnectionStatus string
+
+// ZaloOAConnectionTokenRenewalRefusal Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer. `rate_limited`: Zalo asked Margince to wait. `renewal_failed`: Zalo turned the renewal away for another reason, or Margince failed before it asked Zalo. After the last three the account keeps its pair and the next pass tries again. No token value is part of it.
+type ZaloOAConnectionTokenRenewalRefusal string
 
 // ZaloOAConnectionListResponse defines model for ZaloOAConnectionListResponse.
 type ZaloOAConnectionListResponse struct {
@@ -79730,6 +79778,21 @@ type ZaloOAConnectionListResponse struct {
 
 	// WebhookUrl Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
+}
+
+// ZaloOASetupResult What Zalo confirmed when the setup was checked: Zalo accepted the token pair, and its access token opens this Official Account. A check that cannot confirm both answers an error instead. No token value is part of it.
+type ZaloOASetupResult struct {
+	// OaId Zalo's id of the Official Account the access token opens.
+	OaId string `json:"oaId"`
+
+	// OaName The name Zalo shows for that Official Account. Absent when Zalo answered none.
+	OaName *string `json:"oaName,omitempty"`
+
+	// Renewed True when this check renewed the pair. False when the pair was renewed minutes before, so the check read the Official Account with it instead of spending its refresh token.
+	Renewed bool `json:"renewed"`
+
+	// TokenExpiresAt When the access token stops working.
+	TokenExpiresAt time.Time `json:"tokenExpiresAt"`
 }
 
 // ZaloWebhookEvent One event from Zalo, as the signature covers it. The route reads the raw body and the server decodes it, so only the fields every event carries are named here.
@@ -106322,6 +106385,9 @@ type ServerInterface interface {
 	// Replace the account credentials without disconnecting capture.
 	// (PATCH /channel-connections/zalo-oa/{id}/credentials)
 	UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id)
+	// Check a connected Official Account with Zalo by renewing its tokens now.
+	// (POST /channel-connections/zalo-oa/{id}/setup)
+	CheckZaloOAConnectionSetup(w http.ResponseWriter, r *http.Request, id Id)
 	// Change who may read a Zalo Official Account's messages.
 	// (PATCH /channel-connections/zalo-oa/{id}/visibility)
 	UpdateZaloOAConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id)
@@ -110921,6 +110987,12 @@ func (_ Unimplemented) DisconnectZaloOAConnection(w http.ResponseWriter, r *http
 // Replace the account credentials without disconnecting capture.
 // (PATCH /channel-connections/zalo-oa/{id}/credentials)
 func (_ Unimplemented) UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Check a connected Official Account with Zalo by renewing its tokens now.
+// (POST /channel-connections/zalo-oa/{id}/setup)
+func (_ Unimplemented) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129777,6 +129849,38 @@ func (siw *ServerInterfaceWrapper) UpdateZaloOAConnectionCredentials(w http.Resp
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateZaloOAConnectionCredentials(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckZaloOAConnectionSetup operation middleware
+func (siw *ServerInterfaceWrapper) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckZaloOAConnectionSetup(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -171323,6 +171427,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/zalo-oa/{id}/credentials", wrapper.UpdateZaloOAConnectionCredentials)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-connections/zalo-oa/{id}/setup", wrapper.CheckZaloOAConnectionSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/zalo-oa/{id}/visibility", wrapper.UpdateZaloOAConnectionVisibility)
