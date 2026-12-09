@@ -11,6 +11,11 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { ENTITY_KINDS, type EntityKind } from "../lib/entity";
+import {
+  type RecentEntry,
+  readRecents,
+  writeRecents,
+} from "../lib/paletterecents.storage";
 import { resetToSignedOut } from "../lib/session";
 import {
   forgetSeat,
@@ -21,11 +26,6 @@ import {
 import { meFixture } from "../testing/mefixture";
 import { steppedClock } from "../testing/steppedclock";
 import { CommandPalette } from "./palette";
-import {
-  type RecentEntry,
-  readRecents,
-  writeRecents,
-} from "./paletterecents.storage";
 
 const me = meFixture({
   allow: {
