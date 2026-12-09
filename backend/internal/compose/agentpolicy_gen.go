@@ -928,6 +928,7 @@ var agentPolicies = map[string]agentPolicy{
 	"POST /v1/channel-connections/whatsapp/signup/connect":                     {Op: "completeWhatsAppSignup", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"POST /v1/channel-connections/whatsapp/{id}/setup":                         {Op: "checkWhatsAppConnectionSetup", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"POST /v1/channel-connections/zalo-oa":                                     {Op: "createZaloOAConnection", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
+	"POST /v1/channel-connections/zalo-oa/{id}/setup":                          {Op: "checkZaloOAConnectionSetup", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"POST /v1/channel-connections/{id}/retry":                                  {Op: "retryChatConnectionEvents", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"POST /v1/channel-events/dispact":                                          {Op: "receiveDispactChannelEvent", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: ""},
 	"POST /v1/channel-events/slack":                                            {Op: "receiveSlackChannelEvent", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: ""},

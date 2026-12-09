@@ -5788,7 +5788,8 @@
                               "enum": [
                                 "activity",
                                 "deal",
-                                "contact"
+                                "contact",
+                                "lead"
                               ],
                               "type": "string"
                             }
@@ -5872,7 +5873,8 @@
                           "enum": [
                             "activity",
                             "deal",
-                            "contact"
+                            "contact",
+                            "lead"
                           ],
                           "type": "string"
                         }
@@ -5918,7 +5920,8 @@
                         "enum": [
                           "activity",
                           "deal",
-                          "contact"
+                          "contact",
+                          "lead"
                         ],
                         "type": "string"
                       }
@@ -5973,7 +5976,8 @@
                           "enum": [
                             "activity",
                             "deal",
-                            "contact"
+                            "contact",
+                            "lead"
                           ],
                           "type": "string"
                         }
@@ -6017,7 +6021,8 @@
                           "enum": [
                             "activity",
                             "deal",
-                            "contact"
+                            "contact",
+                            "lead"
                           ],
                           "type": "string"
                         }
@@ -6063,7 +6068,8 @@
                         "enum": [
                           "activity",
                           "deal",
-                          "contact"
+                          "contact",
+                          "lead"
                         ],
                         "type": "string"
                       }
@@ -6112,7 +6118,8 @@
                           "enum": [
                             "activity",
                             "deal",
-                            "contact"
+                            "contact",
+                            "lead"
                           ],
                           "type": "string"
                         }

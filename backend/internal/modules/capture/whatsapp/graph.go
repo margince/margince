@@ -279,11 +279,14 @@ type PhoneNumber struct {
 	VerifiedName           string `json:"verified_name"`
 	CodeVerificationStatus string `json:"code_verification_status"`
 	PlatformType           string `json:"platform_type"`
-	Status                 string `json:"status"`
+	// IsOnBizApp says the number stays in use in the WhatsApp Business app
+	// beside the Cloud API, as Coexistence onboarding leaves it.
+	IsOnBizApp bool   `json:"is_on_biz_app"`
+	Status     string `json:"status"`
 }
 
 const (
-	phoneNumberFields = "id,display_phone_number,verified_name,code_verification_status,platform_type,status"
+	phoneNumberFields = "id,display_phone_number,verified_name,code_verification_status,platform_type,is_on_biz_app,status"
 	phoneNumberPage   = "100"
 	// maxNumberPages bounds the paging; an account with more numbers is refused
 	// rather than listed in part, because a short list hides the number sought.

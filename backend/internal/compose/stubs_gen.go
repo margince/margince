@@ -1251,6 +1251,10 @@ func (stubs) UpdateZaloOAConnectionCredentials(w nethttp.ResponseWriter, r *neth
 	httperr.NotImplemented(w, r, "UpdateZaloOAConnectionCredentials")
 }
 
+func (stubs) CheckZaloOAConnectionSetup(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "CheckZaloOAConnectionSetup")
+}
+
 func (stubs) UpdateZaloOAConnectionVisibility(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateZaloOAConnectionVisibility")
 }

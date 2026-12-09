@@ -256,7 +256,8 @@ func TestATaskAsksOnlyTheRecipientOurMailReachedAndAReaderWhoMayCompleteIt(t *te
 	readOnly.RoleKeys = nil
 	readOnly.Objects = maps.Clone(integration.AdminPerms.Objects)
 	readOnly.Objects["activity"] = principal.ObjectGrant{Read: true}
-	if got := contactMoment(e.As(e.Rep1, nil, readOnly), t, contactPage, p.Contact); got.MayBeDone != nil || !citesTask(got, task) {
+	// The task's own holder, so the card is theirs to draw, on a role that may not complete it.
+	if got := contactMoment(e.As(e.AdminUser, nil, readOnly), t, contactPage, p.Contact); got.MayBeDone != nil || !citesTask(got, task) {
 		t.Errorf("a reader who may not complete the task was offered Done, or drew no task card: %+v", got)
 	}
 }

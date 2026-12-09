@@ -108,6 +108,9 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 				events, err := json.Marshal(secrets)
 				return string(token), string(events), err
 			}, func(tx pgx.Tx) error {
+				if err := recordZaloPairTx(ctx, tx, id, renewed); err != nil {
+					return err
+				}
 				var err error
 				out, err = readZaloOA(ctx, tx, id)
 				return err
@@ -130,7 +133,10 @@ func (s *ChannelStore) liveZaloOA(ctx context.Context, id ids.UUID) (ZaloOAConne
 		var err error
 		out, err = scanZaloConnection(tx.QueryRow(ctx, `SELECT `+zaloColumns+` FROM channel_connection
 			 WHERE `+zaloRow+` AND id = $2 AND archived_at IS NULL`, zalo.Provider, id))
-		return err
+		if err != nil {
+			return err
+		}
+		return hideUnseenFailedMedia(ctx, tx, &out.ChatHealth)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ZaloOAConnection{}, apperrors.ErrNotFound

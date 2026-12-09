@@ -305,7 +305,9 @@ const (
 	// registration cases that now pass when one process repeats them.
 	// Raised by 10 test lines for the account coverage case under a masked
 	// company reference, which drives the unexported coverage read.
-	composeRootTestLines = 369_904
+	// Raised by 3 for two branches that each fit under the ceiling and meet
+	// above it when merged.
+	composeRootTestLines = 369_907
 )
 
 // A read under these floors stopped early or read the wrong place, and would

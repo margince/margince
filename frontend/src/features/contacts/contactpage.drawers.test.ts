@@ -25,6 +25,7 @@ it("opens the exact privacy duty without retaining an unrelated queue filter", (
       openComposer: vi.fn(),
       setDrawer: vi.fn(),
       openBrief: vi.fn(),
+      openTasks: vi.fn(),
       nextMeetingId: null,
     },
   );
@@ -35,4 +36,31 @@ it("opens the exact privacy duty without retaining an unrelated queue filter", (
   expect(params.has("owner")).toBe(false);
   expect(params.has("filter")).toBe(false);
   expect(params.has("queue_view")).toBe(false);
+});
+
+it("opens the contact's task list for the line about colleagues' work", () => {
+  const openTasks = vi.fn();
+  const t: Translator = (key, params) => translate("en", key, params);
+  runContactMomentAction(
+    {
+      kind: "open_record",
+      label: "Open the tasks",
+      state: "available",
+      destination: {
+        surface: "task_list",
+        entity_type: "contact",
+        entity_id: "p-1",
+      },
+    },
+    t,
+    {
+      contactId: "p-1",
+      openComposer: vi.fn(),
+      setDrawer: vi.fn(),
+      openBrief: vi.fn(),
+      openTasks,
+      nextMeetingId: null,
+    },
+  );
+  expect(openTasks).toHaveBeenCalledTimes(1);
 });

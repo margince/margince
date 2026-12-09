@@ -30,6 +30,12 @@ const CHAT_CREDENTIAL_REFUSALS: Readonly<
   zalo_token_spent: "zaloTokenSpent",
   zalo_unreachable: "zaloUnreachable",
   zalo_setup_refused: "zaloRefused",
+  zalo_check_needs_credentials: "zaloCheckNeedsCredentials",
+  zalo_check_oa_mismatch: "zaloCheckOAMismatch",
+  zalo_check_renewal_running: "zaloCheckRenewalRunning",
+  zalo_check_not_renewed: "zaloCheckNotRenewed",
+  zalo_check_oa_unread: "zaloCheckOAUnread",
+  zalo_check_unsettled: "zaloCheckUnsettled",
 };
 
 function chatCredentialRefusalCopy(): [string, MessageKey][] {
