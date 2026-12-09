@@ -82,10 +82,10 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 	return nil
 }
 
-// names reports whether the event can change who a deal names. That is a new
-// deal or activity, a deal that moved stage (it may have reopened), a deal
-// whose description or company changed, or an activity whose text, audience,
-// assignee or deal changed, or that came back.
+// names reports whether the event can change who a deal names. A new deal or
+// activity can, and so can a stage move, which may reopen a deal. A deal edit
+// counts when its description or company changed. An activity edit counts when
+// its text, audience, assignee or deal changed, or when it came back.
 func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 	switch env.Type {
 	case eventActivityCaptured, eventDealCreated, eventDealStageChanged:
