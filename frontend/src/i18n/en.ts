@@ -13595,7 +13595,6 @@ export const en = {
   "backfill.pstFolders": "Folders to import",
   "backfill.pstSelected_one": "{count} email in the ticked folders.",
   "backfill.pstSelected_other": "{count} emails in the ticked folders.",
-  "backfill.pstNoFolders": "Tick at least one folder to start.",
   "backfill.pstStartCta": "Start the import",
   "backfill.runFile": "From file {file}.",
   "backfill.pstError.notPst":

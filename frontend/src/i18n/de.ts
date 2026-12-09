@@ -13701,7 +13701,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "backfill.pstFolders": "Zu importierende Ordner",
   "backfill.pstSelected_one": "{count} E-Mail in den angehakten Ordnern.",
   "backfill.pstSelected_other": "{count} E-Mails in den angehakten Ordnern.",
-  "backfill.pstNoFolders": "Hake mindestens einen Ordner an, um zu starten.",
   "backfill.pstStartCta": "Import starten",
   "backfill.runFile": "Aus der Datei {file}.",
   "backfill.pstError.notPst":

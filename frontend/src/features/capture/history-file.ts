@@ -3,11 +3,11 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../api/client";
-import type { components } from "../api/schema";
-import { type Mailbox, statusQueryKey } from "./backfill-run";
-import { postMultipartProgress } from "./multipart";
-import { unwrap } from "./problem";
+import { api } from "../../api/client";
+import type { components } from "../../api/schema";
+import { type Mailbox, statusQueryKey } from "../../lib/backfill-run";
+import { postMultipartProgress } from "../../lib/multipart";
+import { unwrap } from "../../lib/problem";
 
 // The file path of the connect-time import: an Outlook data file uploaded,
 // previewed, then started. The run it starts is read and stopped through the

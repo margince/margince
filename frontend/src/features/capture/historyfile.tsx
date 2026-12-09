@@ -8,18 +8,17 @@ import { ErrorLine } from "../../design-system/errorline";
 import { FileDropzone } from "../../design-system/filedropzone";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ProgressBar } from "../../design-system/progressbar";
+import { useFieldFaults } from "../../design-system/savepage";
 import { formatBytes, formatNumber, formatPercent } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { Mailbox } from "../../lib/backfill-run";
 import {
-  type HistoryFilePreview,
-  useHistoryFile,
-} from "../../lib/history-file";
-import {
+  blankRequired,
   problemCodeOf,
   problemMessageOf,
   problemStatus,
 } from "../../lib/problem";
+import { type HistoryFilePreview, useHistoryFile } from "./history-file";
 
 // The "Import a PST file" path of the import dialog (Outlook only). Three
 // steps, one screen each: choose the file, read what it holds and tick its
@@ -131,6 +130,7 @@ export function FilePreview({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
+  const [faults] = useFieldFaults<HTMLDivElement>();
   const [ticked, setTicked] = useState<string[]>(() =>
     preview.folders.filter((f) => f.selected).map((f) => f.id),
   );
@@ -167,16 +167,18 @@ export function FilePreview({
           count: count(selectedMessages),
         })}
       </p>
-      {ticked.length === 0 && (
-        <p className="t-caption">{t("backfill.pstNoFolders")}</p>
-      )}
+      {faults.of("folders") && <ErrorLine>{faults.of("folders")}</ErrorLine>}
       {startError && <ErrorLine>{startError}</ErrorLine>}
       <Button
         variant="primary"
         pending={starting}
         busyLabel={t("backfill.starting")}
-        disabled={ticked.length === 0}
-        onClick={() => onStart(ticked)}
+        onClick={() => {
+          const blank = blankRequired(locale, {
+            folders: [t("backfill.pstFolders"), ticked.join(",")],
+          });
+          if (!faults.show(blank)) onStart(ticked);
+        }}
       >
         {t("backfill.pstStartCta")}
       </Button>

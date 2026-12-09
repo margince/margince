@@ -154,13 +154,14 @@ describe("importing an Outlook data file", () => {
     });
   });
 
-  it("holds the start while no folder is ticked", async () => {
+  it("says a folder is needed when none is ticked and does not start", async () => {
     const user = userEvent.setup();
+    const onStarted = vi.fn();
     render(
       <HistoryFileImport
         mailbox={mailbox}
         onBack={() => undefined}
-        onStarted={() => undefined}
+        onStarted={onStarted}
       />,
     );
     await pickFile(user);
@@ -169,7 +170,10 @@ describe("importing an Outlook data file", () => {
     const start = screen.getByRole("button", {
       name: en["backfill.pstStartCta"],
     });
-    expect((start as HTMLButtonElement).disabled).toBe(true);
+    expect((start as HTMLButtonElement).disabled).toBe(false);
+    await user.click(start);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(onStarted).not.toHaveBeenCalled();
   });
 
   it.each([

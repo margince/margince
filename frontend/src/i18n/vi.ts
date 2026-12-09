@@ -13325,7 +13325,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.pstFolders": "Thư mục cần nhập",
   "backfill.pstSelected_one": "{count} email trong các thư mục đã chọn.",
   "backfill.pstSelected_other": "{count} email trong các thư mục đã chọn.",
-  "backfill.pstNoFolders": "Chọn ít nhất một thư mục để bắt đầu.",
   "backfill.pstStartCta": "Bắt đầu nhập",
   "backfill.runFile": "Từ tệp {file}.",
   "backfill.pstError.notPst":
