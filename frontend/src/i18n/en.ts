@@ -14369,6 +14369,7 @@ export const en = {
   "addChannel.echo.filedHelp":
     "Replies staff send from the app reach the customer’s History, in the same conversation.",
   "addChannel.echo.notFiled": "No reply from the app filed",
+  "addChannel.echo.failed": "Reply received {time}, not filed",
   "addChannel.whatsapp.echoAsk":
     "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
   "addChannel.whatsapp.echoMissing":

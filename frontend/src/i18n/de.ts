@@ -14488,6 +14488,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.echo.filedHelp":
     "Antworten, die das Team aus der App sendet, landen im Verlauf des Kunden, im selben Gespräch.",
   "addChannel.echo.notFiled": "Keine Antwort aus der App abgelegt",
+  "addChannel.echo.failed": "Antwort empfangen {time}, nicht abgelegt",
   "addChannel.whatsapp.echoAsk":
     "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
   "addChannel.whatsapp.echoMissing":

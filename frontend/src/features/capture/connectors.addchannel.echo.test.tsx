@@ -159,7 +159,9 @@ describe("the reply from the provider's app", () => {
       lastErrorClass: "provider_error",
     });
     await poll();
-    const lines = await within(list).findAllByText(/^Received .*, not filed$/);
+    const lines = await within(list).findAllByText(
+      /^Reply received .*, not filed$/,
+    );
     expect(lines).toHaveLength(1);
     expect(
       within(list).getByText(en["connectors.business.processingError"], {

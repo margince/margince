@@ -212,7 +212,7 @@ export function ReplyEchoStep({
     return (
       <ChecklistStep
         state="current"
-        title={t("addChannel.notFiled", {
+        title={t("addChannel.echo.failed", {
           time: formatDateTime(echo.at, locale, zone),
         })}
         caption={failure}
