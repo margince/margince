@@ -4,24 +4,69 @@
 package main
 
 import (
+	"errors"
 	"io"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
 // inCopy runs runInCopy with the copy under a temporary folder, and leaves
-// GIT_INDEX_FILE as the test found it.
+// the git variables as the test found them.
 func inCopy(t *testing.T, root string, gate func(tree string) error) error {
 	t.Helper()
 	t.Setenv("TMPDIR", t.TempDir())
-	t.Setenv("GIT_INDEX_FILE", "")
-	if err := os.Unsetenv("GIT_INDEX_FILE"); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"GIT_INDEX_FILE", "GIT_WORK_TREE"} {
+		t.Setenv(name, "")
+		if err := os.Unsetenv(name); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return runInCopy(root, gate)
+}
+
+func TestACoreWorktreeInTheSharedConfigStillLetsTheCopyBeJudged(t *testing.T) {
+	root := repository(t, map[string]string{"table_gen.txt": "committed\n", "count": "0"})
+	if _, err := gitOut(root, nil, "config", "core.worktree", root); err != nil {
+		t.Fatal(err)
+	}
+	counter := shell("counter", "n=$(($(cat count) + 1)); printf $n > count; printf $n > table_gen.txt")
+	err := inCopy(t, root, func(tree string) error {
+		return twice(tree, planFor([]string{"table_gen.txt"}, counter), log.New(io.Discard, "", 0))
+	})
+	if err == nil || !strings.Contains(err.Error(), "different bytes") {
+		t.Fatalf("with core.worktree naming the tree, two runs in the copy that disagree gave %v, want a failure", err)
+	}
+}
+
+func TestASecondRunCannotTakeTheCopyWhileTheFirstHoldsIt(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "copy.lock")
+	unlock, err := lockCopy(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := other.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	probe := func() error { return syscall.Flock(int(other.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) }
+	if err := probe(); !errors.Is(err, syscall.EWOULDBLOCK) {
+		t.Fatalf("a second lock while the first is held gave %v, want EWOULDBLOCK", err)
+	}
+	if err := unlock(); err != nil {
+		t.Fatal(err)
+	}
+	if err := probe(); err != nil {
+		t.Fatalf("a second lock after the first was released gave %v", err)
+	}
 }
 
 func TestTheCopyHoldsWhatASnapshotOfTheTreeHolds(t *testing.T) {

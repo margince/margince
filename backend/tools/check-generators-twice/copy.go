@@ -35,6 +35,11 @@ func runInCopy(root string, gate func(root string) error) (err error) {
 	if err != nil {
 		return err
 	}
+	unlock, err := lockCopy(dir + ".lock")
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, unlock()) }()
 	if err := os.RemoveAll(dir); err != nil {
 		return err
 	}
@@ -54,10 +59,13 @@ func runInCopy(root string, gate func(root string) error) (err error) {
 	if err := copyTree(root, tree, index); err != nil {
 		return fmt.Errorf("copying the tree: %w", err)
 	}
-	// Every git call of the gate and of the generators reads the copy's index,
-	// and the real one stays as the developer left it. A go.work in the tree
-	// would build the generators' tests from the tree, so it moves too.
-	for name, value := range map[string]string{"GIT_INDEX_FILE": index, "GOWORK": movedInto(os.Getenv("GOWORK"), root, tree)} {
+	// Every git call of the gate and of the generators reads the copy's index
+	// and work tree. The real ones stay as the developer left them, and a
+	// core.worktree in the shared config cannot point git back at the tree. A
+	// go.work in the tree would build the generators' tests from it, so it moves.
+	for name, value := range map[string]string{
+		"GIT_INDEX_FILE": index, "GIT_WORK_TREE": tree, "GOWORK": movedInto(os.Getenv("GOWORK"), root, tree),
+	} {
 		restore, swapErr := swapEnv(name, value)
 		if swapErr != nil {
 			return swapErr
@@ -65,6 +73,22 @@ func runInCopy(root string, gate func(root string) error) (err error) {
 		defer func() { err = errors.Join(err, restore()) }()
 	}
 	return gate(tree)
+}
+
+// lockCopy waits for the lock on path and answers the function that releases
+// it. Two runs from one checkout share the copy's folder, and each removes it.
+// The kernel drops the lock when the process ends, so a crash leaves none.
+func lockCopy(path string) (func() error, error) {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600) // #nosec G304 -- a file next to the gate's own copy
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX); err != nil { // #nosec G115 -- a file descriptor fits in an int
+		return nil, errors.Join(err, file.Close())
+	}
+	return func() error {
+		return errors.Join(syscall.Flock(int(file.Fd()), syscall.LOCK_UN), file.Close()) // #nosec G115 -- a file descriptor fits in an int
+	}, nil
 }
 
 // movedInto answers path in the copy when it is under root, and path otherwise.
