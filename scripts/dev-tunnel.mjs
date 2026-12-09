@@ -98,10 +98,10 @@ export function envValue(text, name) {
   if (value === null) return null;
   const quote = value[0];
   const end = quote === '"' || quote === "'" ? value.indexOf(quote, 1) : -1;
-  if (end > 0 && /^\s*(?:#.*)?$/.test(value.slice(end + 1))) {
-    return value.slice(1, end);
-  }
-  return value.replace(/\s+#.*$/, "").trim();
+  const after = end > 0 ? value.slice(end + 1).trimStart() : null;
+  if (after === "" || after?.startsWith("#")) return value.slice(1, end);
+  const comment = value.search(/\s#/);
+  return (comment === -1 ? value : value.slice(0, comment)).trim();
 }
 
 // The API port is read on every request, because `make dev` may claim the
