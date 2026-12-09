@@ -209,14 +209,15 @@ func TestTheRetirementPreviewNamesOnlyWhatTheReaderMayOpen(t *testing.T) {
 }
 
 // A webhook's address can be the receiver's credential, so the preview names
-// the subscription by origin and never by path, query or user info.
+// the subscription by origin and never by path, query or user info, whose
+// password may itself hold an @.
 func TestTheRetirementPreviewNamesAWebhookByItsOriginOnly(t *testing.T) {
 	t.Parallel()
 	s := setupLeaver(t)
 	err := database.WithInfraTx(context.Background(), s.admin.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO webhook_subscription (owner_id, target_url, event_types, signing_secret_ref)
-			VALUES ($1, 'https://user:stands-in-for-a-password@hooks.example.com/services/stands-in-for-a-token?key=stands-in-for-a-key', ARRAY['deal.created'], 'sealed')`,
+			VALUES ($1, 'https://user:stands-in@for-a-password@hooks.example.com/services/stands-in-for-a-token?key=stands-in-for-a-key', ARRAY['deal.created'], 'sealed')`,
 			s.leaverID)
 		return err
 	})

@@ -37,7 +37,7 @@ var readers = map[string]reader{
 	"web_form.owner_id":         {objects: []string{"integrations"}, name: nameCol},
 	// A target address can carry a credential in its user info, path or query.
 	// Only its origin names it, as webhooks.forReader shows it to a reader.
-	"webhook_subscription.owner_id": {objects: []string{"webhook_subscription"}, name: `regexp_replace(b.target_url, '^([A-Za-z]+://)([^/?#@]*@)?([^/?#]*).*$', '\1\3')`},
+	"webhook_subscription.owner_id": {objects: []string{"webhook_subscription"}, name: `regexp_replace(b.target_url, '^([A-Za-z]+://)([^/?#]*@)?([^/?#]*).*$', '\1\3')`},
 	"sales_initiative.owner_id":     {objects: []string{"sales_initiative"}, name: nameCol, rows: initiativeRows},
 	"report_definition.owner_id":    {objects: []string{"report_definition"}, name: nameCol, rows: reportRows("b.id")},
 	"report_schedule.owner_id": {
