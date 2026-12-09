@@ -1,0 +1,129 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { cleanup, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useMe } from "../../lib/session";
+import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
+import { meetingRow, readingsDay } from "../../testing/brief.fixtures";
+import {
+  fleetDeal,
+  jsonResponse,
+  render,
+  stubApi,
+} from "../../testing/brief.testkit";
+import { ActiveDeals } from "./brief.activedeals";
+import { DayLine, hasTimedMeetings } from "./brief.dayline";
+import { HorizonCard } from "./brief.horizon";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+// Local wall-clock instants, so the line reads them in the zone it draws in.
+const at = (hour: number, minute = 0) =>
+  new Date(2026, 8, 13, hour, minute).getTime();
+const meetingAt = (id: string, hour: number): WorklistItem =>
+  meetingRow(id, true, new Date(at(hour)).toISOString());
+
+describe("DayLine", () => {
+  it("places each meeting at its start, moving a crowded one to the second row", () => {
+    const day = readingsDay({}, [
+      meetingAt("m-9", 9),
+      meetingAt("m-10", 10),
+      meetingAt("m-16", 16),
+    ]);
+    const { container } = render(<DayLine day={day} now={at(12)} />);
+
+    const meetings = [...container.querySelectorAll(".hz-day-meeting")];
+    expect(meetings.map((li) => li.getAttribute("data-lane"))).toEqual([
+      "0",
+      "1",
+      "0",
+    ]);
+    expect(meetings.map((li) => li.classList.contains("is-past"))).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    // Late in the day a pill opens leftward, so it stays inside the card.
+    expect(meetings.map((li) => li.getAttribute("data-edge"))).toEqual([
+      null,
+      null,
+      "end",
+    ]);
+  });
+
+  it("draws nothing for a day whose meetings have no start time", () => {
+    const untimed = {
+      ...meetingAt("m-day", 9),
+      occurred_precision: "day" as const,
+    };
+    const day = readingsDay({}, [untimed]);
+    const { container } = render(<DayLine day={day} now={at(12)} />);
+
+    expect(hasTimedMeetings(day)).toBe(false);
+    expect(container.querySelector(".hz-day")).toBeNull();
+  });
+});
+
+describe("HorizonCard", () => {
+  it("splits the ring by the day's urgent, due and planned work", () => {
+    const day = {
+      ...readingsDay({}, []),
+      summary: {
+        urgent: 1,
+        due: 1,
+        lower_priority: 0,
+        total: 3,
+        buckets: { urgent: 1, due_today: 2, planned: 0, review: 0 },
+      },
+    };
+    const { container } = render(
+      <HorizonCard day={day} head={null} focus={null} />,
+    );
+
+    const arcs = [...container.querySelectorAll(".hz-ring-arc")];
+    expect(arcs.map((arc) => arc.getAttribute("class"))).toEqual([
+      "hz-ring-arc is-urgent",
+      "hz-ring-arc is-due",
+    ]);
+  });
+});
+
+// Home reads the session before the row asks for it; the row only reuses it.
+function SignedInDeals({ day }: Readonly<{ day: Worklist }>) {
+  useMe();
+  return <ActiveDeals day={day} enabled />;
+}
+
+describe("ActiveDeals", () => {
+  it("leads with the deal the day's work names and shows one row of cards", async () => {
+    const deals = ["d-1", "d-2", "d-3", "d-4", "d-5"].map((id) => ({
+      ...fleetDeal,
+      id,
+      name: `Deal ${id}`,
+    }));
+    stubApi({
+      "GET /deals": () =>
+        jsonResponse({ data: deals, page: { next_cursor: null } }),
+      "GET /records/references": () => jsonResponse({ data: [] }),
+    });
+    const day = readingsDay({}, [
+      {
+        ...meetingAt("m-9", 9),
+        subject: { type: "deal", id: "d-5", label: "Deal d-5" },
+      },
+    ]);
+    const { container } = render(<SignedInDeals day={day} />);
+
+    await waitFor(() =>
+      expect(container.querySelectorAll(".hz-deals-row > li")).toHaveLength(4),
+    );
+    const first = container.querySelector(".hz-deals-row > li");
+    expect(first?.textContent).toContain("Deal d-5");
+    expect(screen.getAllByText("Needs you")).toHaveLength(1);
+  });
+});

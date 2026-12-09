@@ -1,0 +1,363 @@
+/* Home's top card and what stands under it.
+ *
+ * The card holds the greeting, the work in hand and the orb ringed by the day,
+ * with the day's meetings along its foot. Under it: the reader's open deals as
+ * one row of board cards, then what Margince finished. One column throughout;
+ * the context a rail used to hold now lives in the card. */
+
+.hz-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: var(--gapActions);
+}
+.hz-head > * {
+  flex: none;
+}
+
+.brief-morning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+/* ── The card ─────────────────────────────────────────────────────────────── */
+/* The card keeps the ladder's ground; the orb's light is a tint over it. */
+.card.hz-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  grid-template-areas:
+    "main side"
+    "foot foot";
+  gap: var(--space-6) var(--space-10);
+  padding: var(--space-8) var(--space-10) var(--space-6);
+  background-image: radial-gradient(
+    120% 90% at 100% 20%,
+    color-mix(in srgb, var(--aiLight) 70%, transparent),
+    transparent 60%
+  );
+}
+.hz-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.hz-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+.hz-foot {
+  grid-area: foot;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--borderSubtle);
+}
+
+/* The greeting heads the card; the date and sentence stay quiet around it. */
+.hz-main .glance {
+  align-items: start;
+}
+.hz-main .glance-greeting {
+  font: var(--fontHeadingXLarge);
+}
+
+/* The work in hand sits on the card's own ground, not on a card of its own:
+   its label is a quiet line and its frame draws no ring. */
+.hz-main .brief-first-head {
+  margin-block-end: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.hz-main .brief-triage-frame {
+  animation: none;
+}
+.hz-main .brief-triage-frame::before {
+  content: none;
+}
+.hz-main .brief-triage {
+  margin: 0;
+}
+.hz-main .brief-triage-lead {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.hz-main .brief-triage-lead .brief-triage-title h3,
+.hz-main .brief-triage-lead .worklist-row-title {
+  font: var(--fontHeadingLarge);
+  text-wrap: balance;
+}
+
+/* ── The orb and its ring ─────────────────────────────────────────────────── */
+.hz-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 13.75rem;
+  aspect-ratio: 1;
+}
+.hz-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.hz-ring circle {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.hz-ring-track {
+  stroke: color-mix(in srgb, var(--aiText) 14%, transparent);
+}
+.hz-ring-arc.is-urgent {
+  stroke: var(--warning);
+}
+.hz-ring-arc.is-due {
+  stroke: var(--accent);
+}
+.hz-ring-arc.is-planned {
+  stroke: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.hz-orb .hz-core {
+  --coreSize: 13.75rem;
+  --coreGlass: 12.5rem;
+  inline-size: var(--coreSize);
+  block-size: var(--coreSize);
+}
+.hz-figure {
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  text-align: center;
+}
+
+/* ── The day's meetings on one line ───────────────────────────────────────── */
+.hz-day {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.hz-day-lab {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-1);
+}
+.hz-day-lab p {
+  margin: 0;
+}
+.hz-day-prep {
+  margin-block-start: var(--space-2);
+}
+.hz-day-scroll {
+  position: relative;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hz-day-track {
+  position: relative;
+  min-inline-size: 36rem;
+  block-size: 9rem;
+  margin-inline: var(--space-4);
+}
+.hz-day-hours > span {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--x);
+  translate: -50% 0;
+  color: var(--textSecondary);
+}
+.hz-day-axis {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--space-8);
+  block-size: 1px;
+  background: var(--borderStrong);
+}
+/* What has passed of the day, drawn over the axis up to now. */
+.hz-day-axis::before {
+  content: "";
+  position: absolute;
+  inset-block: -1px;
+  inset-inline-start: 0;
+  inline-size: var(--now);
+  background: var(--textSecondary);
+}
+.hz-day-now {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: var(--space-8);
+  inset-inline-start: var(--now);
+  translate: -50% -50%;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-full);
+  background: var(--accent);
+  color: var(--textOnAccent);
+  font: var(--fontBodySmall);
+  white-space: nowrap;
+}
+.hz-day-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hz-day-meeting {
+  position: absolute;
+  inset-block-start: calc(var(--space-8) - 4px);
+  inset-inline-start: var(--x);
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-2);
+  inline-size: max-content;
+}
+.hz-day-meeting[data-edge="end"] {
+  align-items: end;
+  translate: -100% 0;
+}
+.hz-day-meeting[data-edge="end"] .hz-day-dot {
+  translate: 4px 0;
+}
+.hz-day-meeting[data-edge="end"] .hz-day-event {
+  translate: var(--space-3) 0;
+}
+.hz-day-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  translate: -4px 0;
+  border-radius: var(--r-full);
+  background: var(--accent);
+}
+.hz-day-meeting[data-lane="1"] .hz-day-event {
+  margin-block-start: var(--space-10);
+}
+.hz-day-event {
+  display: flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  translate: calc(var(--space-3) * -1) 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--borderSubtle);
+  border-radius: var(--r-full);
+}
+.hz-day-event .btn-valuelabel {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+}
+.hz-day-meeting.is-past .hz-day-dot {
+  background: var(--textSecondary);
+}
+.hz-day-meeting.is-past .hz-day-event {
+  opacity: 0.65;
+}
+
+/* With no timed meeting the panel's own words stand in the foot, flat. */
+.hz-foot > .rail-schedule {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* ── Open deals ───────────────────────────────────────────────────────────── */
+.hz-deals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.hz-deals-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.hz-deals-row {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(14rem, 1fr);
+  gap: var(--gapCards);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x proximity;
+}
+.hz-deals-row > li {
+  display: flex;
+  scroll-snap-align: start;
+}
+.hz-deals-row .deal-card {
+  flex: 1;
+}
+
+/* ── Narrower widths ──────────────────────────────────────────────────────── */
+@media (max-width: 1000px) {
+  .card.hz-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: var(--space-6);
+  }
+  .hz-orb {
+    inline-size: 6rem;
+  }
+  .hz-orb .hz-core {
+    --coreSize: 6rem;
+    --coreGlass: 5.25rem;
+  }
+  .hz-day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}
+@media (max-width: 640px) {
+  .card.hz-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "side"
+      "main"
+      "foot";
+    padding: var(--space-5);
+  }
+  .hz-side {
+    flex-direction: row;
+    justify-content: start;
+  }
+  .hz-figure {
+    text-align: start;
+  }
+  .hz-main .glance-greeting {
+    font: var(--fontHeadingLarge);
+  }
+  .hz-main .brief-triage-lead .brief-triage-title h3,
+  .hz-main .brief-triage-lead .worklist-row-title {
+    font: var(--fontHeadingMedium);
+  }
+  /* The line keeps its real scale and scrolls; mask its cut edges. */
+  .hz-day-scroll {
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      currentColor 1rem,
+      currentColor calc(100% - 1.5rem),
+      transparent
+    );
+  }
+  .hz-deals-row {
+    grid-auto-columns: 82%;
+  }
+}

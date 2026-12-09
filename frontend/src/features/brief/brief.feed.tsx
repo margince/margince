@@ -41,6 +41,7 @@ export function BriefFeed({
   onContext,
   queueToggle,
   waiting,
+  leadOnly,
 }: Readonly<{
   day: Worklist | undefined;
   state: SectionState;
@@ -52,6 +53,8 @@ export function BriefFeed({
   queueToggle?: ReactNode;
   /** The decisions waiting on the reader, as cards after the day's own. */
   waiting?: ReactNode;
+  /** Draws the card in hand alone, as Home's top card does. */
+  leadOnly?: boolean;
 }>) {
   const readerZone = useViewerZone();
   const t = useT();
@@ -99,7 +102,11 @@ export function BriefFeed({
           </AppLink>
         )}
         <SystemBadge day={day} />
-        <ShownOf shown={rows.length} total={day?.focus?.total} />
+        <ShownOf
+          shown={rows.length}
+          total={day?.focus?.total}
+          alone={leadOnly === true}
+        />
 
         {queueToggle && <div className="brief-first-queue">{queueToggle}</div>}
       </div>
@@ -137,6 +144,7 @@ export function BriefFeed({
                 onChoose={choose}
                 onOpenEmail={setOpenEmail}
                 onContext={onContext}
+                leadOnly={leadOnly}
               />
             </HomeListReturnScope>
           )}
@@ -162,10 +170,17 @@ export function BriefFeed({
 function ShownOf({
   shown,
   total,
-}: Readonly<{ shown: number; total: number | undefined }>) {
+  alone,
+}: Readonly<{
+  shown: number;
+  total: number | undefined;
+  /** One card is drawn, and Next task walks the rest: no count to state. */
+  alone: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
-  if (shown === 0 || total === undefined || total <= shown) return null;
+  if (alone || shown === 0 || total === undefined || total <= shown)
+    return null;
   return (
     <span className="t-caption t-num brief-first-count">
       {t("brief.first.shownOf", {

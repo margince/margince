@@ -2,13 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  boundedLeads,
-  pipelineRows,
-  readingsDay,
-  report,
-  wholeDecisions,
-} from "../../testing/brief.fixtures";
+import { pipelineRows, report } from "../../testing/brief.fixtures";
 import {
   installFetchStub,
   jsonResponse,
@@ -18,18 +12,16 @@ import {
 } from "../../testing/story-utils";
 import { BriefGlance } from "./brief.glance";
 import { PlanSection } from "./brief.plan";
-import { BriefReadingsStrip } from "./brief.readings";
 
 // Brief, one part at a time.
 //
 // `brief.stories.tsx` documents the whole morning; this file documents the
 // pieces of it that have no file of their own, because each has states the
 // assembled page can only show one of at a time — a briefing whose day has not
-// answered, a readings row whose source stopped short, a week nobody has
-// planned. Same fixtures as the page (`brief.fixtures.ts`), so a part cannot
+// answered, a week nobody has planned. Same fixtures as the page (`brief.fixtures.ts`), so a part cannot
 // drift from the page it is part of.
 //
-// The feed, the decisions deck and the rail's panels are NOT here: each now
+// The feed, the decisions deck and the schedule are NOT here: each now
 // ships its own co-located story file, and a second frame for the same
 // component in this one is a second answer to how that component draws.
 //
@@ -44,41 +36,9 @@ import { BriefReadingsStrip } from "./brief.readings";
 const NOW = Date.parse("2026-08-21T07:30:00Z");
 const NOW_DATE = new Date(NOW);
 
-/** The routes the rail's two reading panels fan out to. */
-const RAIL_ROUTES: RouteMap = {
+/** The routes the parts fan out to. */
+const PART_ROUTES: RouteMap = {
   "GET /me": meRoute({}),
-  // The readings strip's pipeline card makes two reads of its own: the scope
-  // the server names for this reader, and the forecast under it. Both are
-  // routed, because installFetchStub's fallback answers a 200 with a list
-  // envelope — a shape that resolves the query SUCCESSFULLY and leaves the card
-  // formatting undefined figures, which is how a catalog ends up drawing
-  // "NaN of NaN priced" while every test stays green.
-  "GET /analytics/context": () =>
-    jsonResponse({
-      default_scope: { kind: "owner", id: "u-1", label: "Lena Fischer" },
-      scopes: [],
-    }),
-  "GET /forecast": () =>
-    jsonResponse({
-      period_start: "2026-07-01",
-      period_end: "2026-09-30",
-      scope_kind: "owner",
-      open_minor: 42_000_000,
-      weighted_minor: 16_800_000,
-      likely_threshold: 90,
-      by_source: {
-        stage: { open_minor: 42_000_000, weighted_minor: 16_800_000 },
-        human: { open_minor: 0, weighted_minor: 0 },
-        margince: { open_minor: 0, weighted_minor: 0 },
-      },
-      evidence_minor: 12_000_000,
-      eligible_count: 12,
-      priced_count: 11,
-      confirmed_date_count: 8,
-      fx_missing_count: 0,
-      as_of: "2026-09-03T06:42:00Z",
-      base_currency: "EUR",
-    }),
   "GET /projects/01a00000-0000-7000-8000-000000000001": () =>
     jsonResponse({
       id: "01a00000-0000-7000-8000-000000000001",
@@ -97,7 +57,7 @@ const RAIL_ROUTES: RouteMap = {
 };
 
 /** One part, with the reads it makes answered and nothing else reachable. */
-function part(node: React.ReactNode, routes: RouteMap = RAIL_ROUTES) {
+function part(node: React.ReactNode, routes: RouteMap = PART_ROUTES) {
   return () => {
     installFetchStub(routes);
     return <StoryProviders>{node}</StoryProviders>;
@@ -240,108 +200,11 @@ export const GlanceWeeklyUnread: Story = {
   ),
 };
 
-// ── The readings strip ──────────────────────────────────────────────────────
-
-// ONE ROW: label, figure, basis line, and the way into the lane the figure
-// counted in the card's own foot. Each tile is the tile a record page's
-// readings wear, air included — the plate owns the row and nothing about the
-// card.
-//
-// The figure is in NEUTRAL ink unless the reading counts something BREACHING:
-// four coloured numbers in a row are a traffic light rather than a comparison.
-// Press anywhere on a cell — the foot's word names the destination and the tile
-// stretches that button over itself, so the reading is one thing to press.
-export const Readings: Story = {
-  render: part(<BriefReadingsStrip day={readingsDay()} />),
-};
-
-// A lane ended short of its list, so the figures drawn from THAT lane are
-// floors. It is a `+` ON the figures — `8+` — rather than the sentence that used
-// to stand under the row, and the cell's own hover line says why.
-//
-// The contrast is the point of this story: leads stopped at its bound and
-// decisions did not, so one wears the mark and the other stays exact. Marking
-// all of them was the old behaviour, and a `+` on the figures that are exact is
-// one a reader learns to discount. `urgent` spans every lane, so any bound
-// anywhere is its bound. The pipeline slot is a read of its own and stays
-// unmarked.
-//
-// The MEETINGS slot is the case to look at: this day has none, and a zero draws
-// a plain `0`. "0+" says "at least nothing", which is true of every number
-// there has ever been — so the mark goes on a figure that counts something and
-// nowhere else.
-export const ReadingsCapped: Story = {
-  render: part(
-    <BriefReadingsStrip
-      day={readingsDay(
-        { buyer_replies: 100, prospecting: 8, review: 4, more_available: true },
-        [],
-        [boundedLeads(8, 8), wholeDecisions(4)],
-        { urgent: 12 },
-      )}
-    />,
-  ),
-};
-
-// The same plate at a phone's width, where it is one full-width ROW per
-// reading: label and basis leading, figure and its door stacked on the trailing
-// edge, one hairline between, and no boxes at all. Two-up it was five 190px
-// cards and 600px of readings before a reader reached the day's own work. The
-// shape belongs to `StatStrip` and keys off the slots declaring
-// `narrow="row"`, which the record strips now declare too —
-// `Components/Text and data display/Stat strip` has both side by side.
-export const ReadingsOnAPhone: Story = {
-  globals: { viewport: { value: "phone" } },
-  render: part(
-    <BriefReadingsStrip
-      day={readingsDay(
-        { prospecting: 8, more_available: true },
-        [],
-        [boundedLeads(8, 8)],
-        { urgent: 12 },
-      )}
-    />,
-  ),
-};
-
-// A quiet morning. The strip does not get shorter on a day with less in it,
-// because a reader comparing it with yesterday's would take the missing slot for
-// an answered question — the zeros are the answer, and a zero gets no special
-// treatment beyond the compact cell it sits in.
-export const ReadingsQuiet: Story = {
-  render: part(
-    <BriefReadingsStrip
-      day={readingsDay({ buyer_replies: 0, prospecting: 0 }, [])}
-    />,
-  ),
-};
-
-/** A day whose calendar, lead and decision sources all refused to answer. */
-function unreadableDay() {
-  const day = readingsDay({ prospecting: 2, review: 0 }, [], [], { urgent: 0 });
-  day.sources_unavailable = [
-    { source: "meeting", reason: "failed", category: "meetings" },
-    { source: "lead_response", reason: "failed", category: "leads" },
-    { source: "decision", reason: "failed", category: "decisions" },
-  ];
-  return day;
-}
-
-// A morning whose sources went missing, and the plate says WHICH. Each slot
-// that could not be counted carries the same figure — "Not counted" — over a
-// reason of its own: the calendar, the lead source, the decision source. Four
-// identical lines would leave a reader nowhere to go and look. The slot with no
-// figure also drops its basis line, because a basis says what a figure was
-// taken over and there was no figure to take.
-export const ReadingsUnreadable: Story = {
-  render: part(<BriefReadingsStrip day={unreadableDay()} />),
-};
-
 // ── The week ahead ──────────────────────────────────────────────────────────
 
 /** The plan reads, for a seat holding the grants each control asks for. */
 const PLAN_ROUTES: RouteMap = {
-  ...RAIL_ROUTES,
+  ...PART_ROUTES,
   "GET /me": meRoute(
     { weekly_plan: ["read", "create", "update"] },
     { roles: ["rep"] },

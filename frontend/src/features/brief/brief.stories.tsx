@@ -10,6 +10,7 @@ import { en } from "../../i18n/en";
 import {
   type Approval,
   bundle,
+  deal,
   deals,
   decisionRow,
   firstWeek,
@@ -34,6 +35,7 @@ import {
 import {
   expectDialPlacement,
   expectReportFillsPane,
+  expectTodayHeadRow,
 } from "../../testing/briefheadchecks";
 import { commitmentProposal } from "../../testing/magic.approval.fixtures";
 import {
@@ -50,6 +52,7 @@ import {
 } from "../../testing/worklist.receiptreview.fixtures";
 import type { WorklistItem } from "../worklist/worklist.queries";
 import { BriefScreen } from "./brief";
+import type { Deal } from "./brief.queries";
 
 // Decisions share the ranked agenda. Their full proposal opens in the same
 // review drawer used by the worklist, and accepting one refreshes the agenda.
@@ -135,8 +138,7 @@ function brief({
       "GET /weekly-reviews": () => jsonResponse(ARCHIVE),
       "GET /weekly-reviews/latest": () =>
         weekly ? jsonResponse(weekly) : new Response(null, { status: 204 }),
-      "GET /deals": () =>
-        jsonResponse({ data: deals, page: { next_cursor: null } }),
+      ...openDealRoutes(deals),
       "GET /companies/company-nordwind": () =>
         jsonResponse({
           id: "company-nordwind",
@@ -190,6 +192,39 @@ function brief({
     );
   };
 }
+
+// The open deals row reads the owner's deals, the stage names and the company
+// names, each once. Shared by every story that draws the morning.
+const openDealRoutes = (named: Deal[]) => ({
+  "GET /deals": () =>
+    jsonResponse({ data: named, page: { next_cursor: null } }),
+  "GET /pipelines": () =>
+    jsonResponse({
+      data: [
+        {
+          id: "018f3a1b-0000-7000-8000-00000000p001",
+          name: "Sales",
+          is_default: true,
+          stages: [
+            {
+              id: "018f3a1b-0000-7000-8000-000000000s02",
+              name: "Proposal",
+              semantic: "open",
+              position: 2,
+            },
+          ],
+        },
+      ],
+      page: { next_cursor: null },
+    }),
+  "GET /records/references": () =>
+    jsonResponse({
+      data: [
+        { id: "company-nordwind", name: "Nordwind Logistik", archived: false },
+        { id: "company-acme", name: "Acme Fördertechnik", archived: false },
+      ],
+    }),
+});
 
 const meta: Meta<typeof BriefScreen> = {
   parameters: { layout: "fullscreen" },
@@ -530,7 +565,11 @@ function workingMorning(meetings: WorklistItem[]) {
       },
       [...workingMorningRows, ...meetings],
       [],
-      { urgent: 7, due: 6 },
+      {
+        urgent: 7,
+        due: 6,
+        buckets: { urgent: 3, due_today: 4, planned: 5, review: 1 },
+      },
     );
     stubWithSession(
       {
@@ -553,8 +592,15 @@ function workingMorning(meetings: WorklistItem[]) {
           jsonResponse(briefReady),
         "POST /reports/deals-by-stage": () =>
           jsonResponse({ rows: [], columns: [] }),
+        ...openDealRoutes([
+          deal(dealID, "PIM Rollout phase 2", {
+            amount_minor: 6_200_000,
+            company_id: "company-acme",
+          }),
+          ...deals,
+        ]),
       },
-      { deal: ["read", "update"], activity: ["read", "update"] },
+      { deal: ["read", "update"], activity: ["read", "create", "update"] },
     );
     return (
       <StoryProviders>
@@ -637,8 +683,8 @@ export const TodayDark: Story = {
   globals: { theme: "dark" },
   render: brief({ approvals: [...singles] }),
   play: async ({ canvasElement }) => {
-    // browser: layout, the view dial ends the head's last line, or stands under it on a phone
-    await expectDialPlacement(canvasElement);
+    // browser: layout, the view dial heads the top row, above the day's card
+    await expectTodayHeadRow(canvasElement);
   },
 };
 
@@ -688,8 +734,8 @@ export const TodayBriefed: Story = {
     extra: { "GET /brief": () => jsonResponse(quietRun) },
   }),
   play: async ({ canvasElement }) => {
-    // browser: layout, the view dial ends the head's last line, or stands under it on a phone
-    await expectDialPlacement(canvasElement);
+    // browser: layout, the view dial heads the top row, above the day's card
+    await expectTodayHeadRow(canvasElement);
   },
 };
 

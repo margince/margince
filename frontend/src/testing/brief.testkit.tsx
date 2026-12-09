@@ -80,6 +80,8 @@ export type Routes = Record<
 const DEFAULTS: Routes = {
   // Every decision card reads the stage names to show them in the reader's language.
   "GET /pipelines": () => jsonResponse({ data: [] }),
+  // The open deals row under the day's work; a reader with none draws no row.
+  "GET /deals": () => jsonResponse({ data: [], page: { next_cursor: null } }),
   "GET /teams": () => jsonResponse({ data: [], page: { has_more: false } }),
   "GET /finance/customer-payments": () => jsonResponse(noCustomerPayments),
   "GET /link-suggestions": () => jsonResponse({ data: [] }),

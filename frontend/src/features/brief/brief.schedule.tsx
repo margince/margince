@@ -36,7 +36,7 @@ type MeetingRoom = components["schemas"]["WorklistMeetingRoom"];
 type ContactEmployer = components["schemas"]["ContactEmployer"];
 
 // Calendar context is drawn from the same loaded agenda, with explicit partial states.
-const MEETING = "meeting";
+export const MEETING = "meeting";
 
 /**
  * Whether the calendar answered and holds nothing more for today, which is
@@ -145,7 +145,7 @@ function withoutCalendar(day: Worklist): boolean {
  * Today's meetings by start. A meeting known only by its day has no start, so
  * it follows the timed ones.
  */
-function byStart(meetings: WorklistItem[]): WorklistItem[] {
+export function byStart(meetings: WorklistItem[]): WorklistItem[] {
   const startOf = (item: WorklistItem) =>
     item.occurred_precision === "day" || !item.due_at
       ? Number.POSITIVE_INFINITY
@@ -191,7 +191,7 @@ function MeetingRow({
         {whenOf(item, locale, zone)}
       </span>
       <span className="rail-schedule-what">
-        <Title item={item} onOpenMeeting={onOpenMeeting} />
+        <MeetingTitle item={item} onOpenMeeting={onOpenMeeting} />
         <MeetingWho
           company={item.contact?.employer}
           room={item.room ?? roomOfContact(item)}
@@ -399,7 +399,7 @@ function roomOfContact(item: WorklistItem): MeetingRoom | undefined {
 }
 
 /** The row's own words, linked where the row names a record. */
-function Title({
+export function MeetingTitle({
   item,
   onOpenMeeting,
 }: Readonly<{ item: WorklistItem; onOpenMeeting?: (id: string) => void }>) {
@@ -445,6 +445,9 @@ function whenOf(item: WorklistItem, locale: Locale, zone: string): string {
 }
 
 /** One source's rows, in the server's order. */
-function rowsFrom(day: Worklist | undefined, source: string): WorklistItem[] {
+export function rowsFrom(
+  day: Worklist | undefined,
+  source: string,
+): WorklistItem[] {
   return (day?.queue ?? []).filter((item) => item.source === source);
 }

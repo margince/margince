@@ -27,8 +27,9 @@ export function LogActivityAction({
   onLogged,
   about,
 }: Readonly<{
-  entityType: EntityKind;
-  entityId: string;
+  // Absent for a task that names no record yet, as Home's Add task files it.
+  entityType?: EntityKind;
+  entityId?: string;
   // A suggestion opens the kind it already asked for.
   askedKind?: OpeningKind;
   // Rendered already open, with no trigger button, for a caller that is itself

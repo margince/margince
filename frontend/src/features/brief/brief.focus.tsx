@@ -36,6 +36,7 @@ export function Triage({
   onChoose,
   onOpenEmail,
   onContext,
+  leadOnly = false,
 }: Readonly<{
   rows: readonly WorklistItem[];
   at: number;
@@ -43,6 +44,8 @@ export function Triage({
   onChoose: (item: WorklistItem) => void;
   onOpenEmail: (id: string) => void;
   onContext?: (item: WorklistItem) => void;
+  /** Draws the card in hand alone; Next task walks the rest. */
+  leadOnly?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -186,7 +189,7 @@ export function Triage({
               </OneRowWrite>
             </div>
           </li>
-        ) : (
+        ) : leadOnly ? null : (
           <QueuedCard
             key={identity(item)}
             item={item}
