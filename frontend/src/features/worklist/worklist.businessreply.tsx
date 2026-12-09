@@ -5,9 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { type Translator, useLocale, useT } from "../../i18n";
+import { useChannelReply } from "../../lib/channelreply";
 import { useViewerZone } from "../../lib/viewerzone";
 import { sentenceTitled } from "../../lib/worklistcopy";
-import { ChannelReplyAction } from "../mail/compose";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 
 export function businessReplyTitle(item: WorklistItem, t: Translator) {
@@ -27,6 +27,7 @@ export function BusinessReplyLine({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const queryClient = useQueryClient();
+  const ChannelReply = useChannelReply();
   const reply = item.business_reply;
   if (!reply || density === "compact") return null;
   const customer =
@@ -43,9 +44,9 @@ export function BusinessReplyLine({
         · {when}
       </p>
       {reply.preview && <p>{reply.preview}</p>}
-      {reply.reply && customer && (
+      {ChannelReply && reply.reply && customer && (
         <div>
-          <ChannelReplyAction
+          <ChannelReply
             activityId={reply.reply.anchor_id}
             kind="message"
             channelProvider={reply.provider}

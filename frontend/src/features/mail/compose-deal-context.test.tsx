@@ -14,7 +14,7 @@ import {
   pressSend,
   render,
   stubRoutes,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
 import { ComposeWindow } from "./composewindow";
 import type { EditSeed } from "./schedulededit";
 

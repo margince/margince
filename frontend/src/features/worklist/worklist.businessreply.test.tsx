@@ -2,7 +2,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
-import { render, stubRoutes } from "../mail/compose.testkit";
+import { render, stubRoutes } from "../../testing/compose.testkit";
 import { BusinessReplyLine } from "./worklist.businessreply";
 import type { WorklistItem } from "./worklist.queries";
 

@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { writeMessage } from "../../design-system/richtext-testing";
 import { ToastProvider } from "../../design-system/toast";
 import { en as englishCopy } from "../../i18n/en";
-import { meFixture } from "../../testing/mefixture";
 import {
   installComposeClock,
   jsonResponse,
@@ -19,7 +18,8 @@ import {
   type Sent,
   stubRoutes,
   WHY_ASK,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { meFixture } from "../../testing/mefixture";
 import { MEETING_NOTE } from "./composemeeting";
 import { ComposeWindow } from "./composewindow";
 

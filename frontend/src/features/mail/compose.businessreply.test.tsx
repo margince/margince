@@ -3,14 +3,14 @@ import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
-import { ChannelReplyAction } from "./compose";
 import {
   type Activity,
   activity202,
   jsonResponse,
   render,
   stubRoutes,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { ChannelReplyAction } from "./compose";
 
 afterEach(() => {
   cleanup();

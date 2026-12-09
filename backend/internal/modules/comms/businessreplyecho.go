@@ -88,12 +88,12 @@ func BusinessReplySentTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, provider
 func NumberBusinessReplyTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID, providerMessageID string) error {
 	tag, err := tx.Exec(ctx, `UPDATE comms_outbound SET provider_message_id = @message
 		WHERE id = @delivery AND provider_message_id IS NULL`,
-		pgx.StrictNamedArgs{"delivery": delivery, "message": providerMessageID})
+		pgx.StrictNamedArgs{reconciliationDeliveryArgument: delivery, "message": providerMessageID})
 	if err != nil {
 		return fmt.Errorf("comms: numbering a business reply from its copy: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("comms: another copy numbered business reply delivery %s first: %w", delivery, apperrors.ErrConflict)
+		return fmt.Errorf("another copy of the account's message already took this reply, so this copy is filed again on the next try: %w", apperrors.ErrConflict)
 	}
 	return nil
 }

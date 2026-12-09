@@ -362,10 +362,10 @@ func (c *telegramEnv) seenOn(t *testing.T, reader readerSeat, asked filedMessage
 		t.Fatalf("reading activity %s as %s: %v", activity, reader.user, err)
 	}
 	contactType, contact := "contact", ids.MustParse(asked.contact)
-	if listsWord(t, store, human, activities.ListActivitiesInput{EntityType: &contactType, EntityID: &contact}, activity, word) {
+	if listsWord(human, t, store, activities.ListActivitiesInput{EntityType: &contactType, EntityID: &contact}, activity, word) {
 		seen = append(seen, "timeline")
 	}
-	if listsWord(t, store, human, activities.ListActivitiesInput{ThreadKey: &asked.thread}, activity, word) {
+	if listsWord(human, t, store, activities.ListActivitiesInput{ThreadKey: &asked.thread}, activity, word) {
 		seen = append(seen, "conversation")
 	}
 	found, err := search.NewStore(c.DB()).Search(human, search.Input{Query: word, Types: []string{"activity"}, Limit: 10})
@@ -388,7 +388,7 @@ func (c *telegramEnv) seenOn(t *testing.T, reader readerSeat, asked filedMessage
 
 // listsWord answers whether the list holds the activity with its body, so a
 // row listed with its content withheld does not count.
-func listsWord(t *testing.T, store *activities.Store, ctx context.Context, in activities.ListActivitiesInput, activity, word string) bool {
+func listsWord(ctx context.Context, t *testing.T, store *activities.Store, in activities.ListActivitiesInput, activity, word string) bool {
 	t.Helper()
 	rows, _, err := store.ListActivities(ctx, in)
 	if err != nil {

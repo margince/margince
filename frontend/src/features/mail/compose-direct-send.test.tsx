@@ -16,7 +16,7 @@ import {
   problemResponse,
   render,
   stubRoutes,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
 import { draftKey } from "./composesaveddraftcalls";
 import { ComposeWindow } from "./composewindow";
 

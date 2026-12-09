@@ -437,7 +437,7 @@ Three ways it refuses, all `422`, all before anything is staged:
 
 The outbound activity carries **no subject and no source key**. A channel has no subject line. A bot
 files no copy of the sent message back into capture for a key to merge onto; a business account does
-([parity](channel-capture-parity.md#a-reply-sent-as-a-business-account)). It carries the `thread_key`
+([channel capture](channel-capture-parity.md#a-reply-sent-as-a-business-account)). It carries the `thread_key`
 of the activity it answers, or the reply check would never see the reply.
 
 The delivery itself is staged **on no single

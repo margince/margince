@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { stable } from "../format/collate";
 import { de } from "../i18n/de";
 import { en, type MessageKey } from "../i18n/en";
 import { vi } from "../i18n/vi";
@@ -265,11 +266,11 @@ describe("a refused business reply reads as the composer's own sentence", () => 
     code.startsWith("business_reply_"),
   );
   it("maps every refusal the contract names", () => {
-    expect(refusals.map(([code]) => code).sort()).toEqual(
+    expect(refusals.map(([code]) => code).sort(stable)).toEqual(
       Object.keys(en)
         .filter((key) => key.startsWith("compose.businessReply."))
         .map((key) => key.replace("compose.businessReply.", "business_reply_"))
-        .sort(),
+        .sort(stable),
     );
   });
   it.each(

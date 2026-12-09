@@ -18,6 +18,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
+// businessReplyArgument names the reply in the statements below.
+const businessReplyArgument = "reply_id"
+
 // businessReplyWindow is how long after the customer's last message the
 // network still takes a reply sent for a business account.
 const businessReplyWindow = 24 * time.Hour
@@ -173,7 +176,7 @@ func (s *Store) SettleSentBusinessReply(ctx context.Context, reply ids.ActivityI
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT business_chat_link_id FROM activity
 			WHERE id = @reply_id AND kind = 'message' AND direction = 'outbound'`,
-			pgx.StrictNamedArgs{"reply_id": reply}).Scan(&link)
+			pgx.StrictNamedArgs{businessReplyArgument: reply}).Scan(&link)
 	})
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && link == nil {
 		return nil
@@ -181,7 +184,7 @@ func (s *Store) SettleSentBusinessReply(ctx context.Context, reply ids.ActivityI
 	if err != nil {
 		return fmt.Errorf("activities: reading the business account a sent reply answered: %w", err)
 	}
-	return s.settleBusinessChat(ctx, *link, reply.UUID, sentAt)
+	return s.settleBusinessChatAsOf(ctx, *link, reply.UUID, sentAt)
 }
 
 // AdoptBusinessReplyEchoTx files a sent business reply under the natural key
@@ -193,7 +196,7 @@ func AdoptBusinessReplyEchoTx(ctx context.Context, tx pgx.Tx, reply ids.Activity
 	err := tx.QueryRow(ctx, `SELECT coalesce(source_system || ':' || source_id, '') FROM activity
 		WHERE id = @reply_id AND kind = 'message' AND direction = 'outbound' AND business_chat_link_id IS NOT NULL
 		  AND archived_at IS NULL AND restricted_at IS NULL
-		FOR UPDATE`, pgx.StrictNamedArgs{"reply_id": reply}).Scan(&held)
+		FOR UPDATE`, pgx.StrictNamedArgs{businessReplyArgument: reply}).Scan(&held)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -241,7 +244,7 @@ func fileReplyAbsorbingItsCopyTx(ctx context.Context, tx pgx.Tx, reply ids.Activ
 
 func fileReplyUnderKeyTx(ctx context.Context, tx pgx.Tx, reply ids.ActivityID, key connector.NaturalKey) error {
 	if _, err := tx.Exec(ctx, `UPDATE activity SET source_system = @echo_system, source_id = @echo_id WHERE id = @reply_id AND archived_at IS NULL`,
-		pgx.StrictNamedArgs{"reply_id": reply, "echo_system": key.SourceSystem, "echo_id": key.SourceID}); err != nil {
+		pgx.StrictNamedArgs{businessReplyArgument: reply, "echo_system": key.SourceSystem, "echo_id": key.SourceID}); err != nil {
 		return fmt.Errorf("activities: filing a business reply under its copy's key: %w", err)
 	}
 	return nil
@@ -258,7 +261,7 @@ func businessReplyCopyOfTx(ctx context.Context, tx pgx.Tx, reply ids.ActivityID,
 		   AND copy.business_chat_link_id IS NOT NULL AND copy.captured_by LIKE 'connector:%'
 		   AND copy.created_at >= reply.created_at AND copy.restricted_at IS NULL
 		WHERE reply.id = @reply_id AND reply.restricted_at IS NULL`,
-		pgx.StrictNamedArgs{"reply_id": reply, "echo_system": key.SourceSystem, "echo_id": key.SourceID}).Scan(&copied)
+		pgx.StrictNamedArgs{businessReplyArgument: reply, "echo_system": key.SourceSystem, "echo_id": key.SourceID}).Scan(&copied)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ids.ActivityID{}, false, nil
 	}
