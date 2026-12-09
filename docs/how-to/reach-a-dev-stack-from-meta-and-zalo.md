@@ -65,7 +65,9 @@ edit, so use the HTML file method, which the API serves.
 
 Each new address is a new domain for Zalo, so these steps are redone with the file Zalo then gives. To keep the
 code out of the database, set `MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER` in `.env.local` to the part of the file name
-between `zalo_verifier` and `.html`. The setup step then shows the file as set by the server.
+between `zalo_verifier` and `.html`. The running API does not read `.env.local` again, so run `make dev` in a second
+terminal and leave `make dev-tunnel` running. Reload the setup step, which then shows the file as set by the server,
+before you choose **Authentication** in Zalo.
 
 WhatsApp needs no file: Meta verifies the callback URL with a challenge that the API answers, so only the tunnel
 applies.

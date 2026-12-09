@@ -364,3 +364,94 @@ test("a .env.local the tunnel had to make from the example is gone again after a
   );
   assert.equal(existsSync(join(root, ".env.local")), false);
 });
+
+test("close keeps what the engineer wrote to .env.local while the tunnel ran", async (t) => {
+  const root = fakeRoot(t, "GEMINI_API_KEY=k\n");
+  const envFile = join(root, ".env.local");
+  const tunnel = await openTunnel({
+    root,
+    stateFile: join(root, "env"),
+    cloudflared: fakeCloudflared(root, printsAnAddress),
+    restart: async () => {},
+  });
+  writeFileSync(
+    envFile,
+    `${readFileSync(envFile, "utf8")}MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER=abc\n`,
+  );
+
+  await tunnel.close();
+  assert.equal(
+    readFileSync(envFile, "utf8"),
+    "GEMINI_API_KEY=k\nMARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER=abc\n",
+  );
+});
+
+test("a .env.local the tunnel made stays once the engineer has written to it", async (t) => {
+  const root = fakeRoot(t, null);
+  const envFile = join(root, ".env.local");
+  const tunnel = await openTunnel({
+    root,
+    stateFile: join(root, "env"),
+    cloudflared: fakeCloudflared(root, printsAnAddress),
+    restart: async () => {},
+  });
+  writeFileSync(
+    envFile,
+    `${readFileSync(envFile, "utf8")}MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER=abc\n`,
+  );
+
+  await tunnel.close();
+  assert.equal(
+    readFileSync(envFile, "utf8"),
+    "MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER=abc\n",
+  );
+});
+
+test("repeated base URL lines come back in their order, so the same one wins", async (t) => {
+  const before =
+    "MARGINCE_API_BASE_URL=https://first.example\nGEMINI_API_KEY=k\nexport MARGINCE_API_BASE_URL=https://last.example\n";
+  const root = fakeRoot(t, before);
+  const tunnel = await openTunnel({
+    root,
+    stateFile: join(root, "env"),
+    cloudflared: fakeCloudflared(root, printsAnAddress),
+    restart: async () => {},
+  });
+
+  await tunnel.close();
+  assert.equal(
+    readFileSync(join(root, ".env.local"), "utf8"),
+    "GEMINI_API_KEY=k\nMARGINCE_API_BASE_URL=https://first.example\nexport MARGINCE_API_BASE_URL=https://last.example\n",
+  );
+});
+
+test("a stop while the stack restarts closes the tunnel and puts .env.local back", async (t) => {
+  const root = fakeRoot(t, "GEMINI_API_KEY=k\n");
+  const starting = new AbortController();
+
+  await assert.rejects(
+    openTunnel({
+      root,
+      stateFile: join(root, "env"),
+      cloudflared: fakeCloudflared(root, printsAnAddress),
+      restart: () => {
+        starting.abort();
+        return new Promise(() => {});
+      },
+      signal: starting.signal,
+    }),
+    /stopped before the tunnel was ready/,
+  );
+  assert.equal(
+    readFileSync(join(root, ".env.local"), "utf8"),
+    "GEMINI_API_KEY=k\n",
+  );
+});
+
+test("a state file that cannot be read counts as no stack", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "margince-dev-tunnel-state-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+  assert.equal(apiPort(join(dir, "gone")), null);
+  assert.equal(apiPort(dir), null);
+});

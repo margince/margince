@@ -67,6 +67,13 @@ func TestTheFileAnAdminSavesIsWhatZaloFetches(t *testing.T) {
 		t.Errorf("another code answered %d; only the saved one may be served", status)
 	}
 
+	if status := e.Call(t, http.MethodPut, zaloDomainPath, map[string]any{}, nil, nil); status != http.StatusUnprocessableEntity {
+		t.Errorf("a body without value answered %d, want 422", status)
+	}
+	if status, _ := fetchZaloFile(t, e, code); status != http.StatusOK {
+		t.Errorf("a body without value stopped the file: it answered %d", status)
+	}
+
 	var cleared crmcontracts.ZaloDomainVerification
 	if status := e.Call(t, http.MethodPut, zaloDomainPath, map[string]any{"value": ""}, nil, &cleared); status != http.StatusOK || cleared.FileName != nil {
 		t.Fatalf("clearing answered %d %+v", status, cleared)

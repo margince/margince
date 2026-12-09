@@ -14688,7 +14688,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wähle Version 4 und OA Access Token, dann dein Zalo OA, und erlaube den Zugriff. Kopiere das Zugriffstoken und das Erneuerungstoken.",
   "addChannel.zalo.consoleCreate": "App erstellen und mit deinem OA verknüpfen",
   "addChannel.zalo.consoleCreateHelp":
-    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung ein und warte, bis Zalo sie freigibt. Dann liest Margince den Namen jeder Kundin und jedes Kunden.",
+    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung ein und warte, bis Zalo sie freigibt. Dann kann Margince den Namen jeder Kundin und jedes Kunden lesen.",
   "addChannel.zalo.consoleTokens": "Tokens im API Explorer abrufen",
   "addChannel.zalo.consoleDomain": "Diese Domain verifizieren",
   "addChannel.zalo.consoleDomainHelp":
@@ -14701,6 +14701,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.zalo.verifierLabel": "Dateiname oder Meta-Tag",
   "addChannel.zalo.verifierHint":
     "Füge den Namen der HTML-Datei von Zalo ein, etwa zalo_verifier…html. Das Meta-Tag von Zalo geht auch.",
+  "addChannel.zalo.verifierReplaces":
+    "Margince stellt nur eine Datei bereit. Speicherst du eine andere, ersetzt sie {file}, und Zalo kann eine Domain nicht mehr mit {file} prüfen.",
   "addChannel.zalo.verifierNeeded": "Füge zuerst den Dateinamen von Zalo ein.",
   "addChannel.zalo.verifierStop": "Datei nicht mehr bereitstellen",
   "addChannel.zalo.verifierStopTitle":

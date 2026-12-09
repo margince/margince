@@ -43,7 +43,8 @@ only once the webhook URL is saved. So the webhook comes before the connect:
 
 1. In the app's **Domain verification**, add the host of `<api_base_url>` and choose the HTML file. Zalo names the
    file `zalo_verifier<code>.html`. Paste that name, or the meta tag Zalo shows, into **Enter Zalo’s file** on the
-   setup's domain step, then choose **Verify** in Zalo. The DNS TXT record also works, and Margince takes no part in it.
+   setup's domain step and choose **Save file**. Then choose **Verify** in Zalo. The DNS TXT record also works, and
+   Margince takes no part in it.
 2. On the app's **Webhook** page, save `<api_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
    message events.
 3. Copy the OA secret key that the page now shows.
@@ -58,7 +59,9 @@ send that path to the api even when `<api_base_url>` has a path of its own; the
 `PUT /v1/channel-connections/zalo-oa/domain-verification` saves the code and needs a human with
 `channel_connection.update`. `GET` on the same path returns the file name and its address and needs
 `channel_connection.read`. The installation holds one code, so a second Zalo app's file replaces the first. Setting
-`MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER` locks the value, and the save then answers `409`, whatever it sends.
+`MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER` locks the value. A save of that same code then answers `200` and changes
+nothing, and a save of any other code, or of text with no code, answers `409`. A body without `value` answers `422`;
+empty text stops serving the file.
 
 `GET /v1/channel-connections/zalo-oa` returns the webhook URL as `webhookUrl` before any OA is connected. Until the connect,
 there is no key to verify an event by. Zalo's registration test answers `200` and nothing of it is stored. It is the

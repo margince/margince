@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
 import {
-  copyFileSync,
   existsSync,
   readFileSync,
   rmSync,
@@ -33,9 +32,16 @@ export function answerHeaders(headers) {
   return kept;
 }
 
+// `make dev-stop` removes the state file whenever it likes, so a read that
+// finds it gone counts as no stack.
 export function apiPort(stateFile) {
-  if (!existsSync(stateFile)) return null;
-  const port = Number(envValue(readFileSync(stateFile, "utf8"), "API_PORT"));
+  let state;
+  try {
+    state = readFileSync(stateFile, "utf8");
+  } catch {
+    return null;
+  }
+  const port = Number(envValue(state, "API_PORT"));
   return Number.isInteger(port) && port > 0 && port < 65536 ? port : null;
 }
 
@@ -48,14 +54,28 @@ export function tunnelAddress(line) {
   return /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(line)?.[0] ?? null;
 }
 
-// The one assignment of `name` in an env file, set to `value` or removed when
-// `value` is null. Every other line is left as the engineer wrote it.
+// Every assignment of `name` in an env file, replaced by one set to `value`, or
+// removed when `value` is null. Every other line is left as the engineer wrote it.
 export function withEnvLine(text, name, value) {
   const assignment = new RegExp(`^\\s*(export\\s+)?${name}=`);
   const lines = text.split("\n").filter((line) => !assignment.test(line));
   while (lines.length > 0 && lines.at(-1) === "") lines.pop();
   if (value !== null) lines.push(`${name}=${value}`);
   return lines.length === 0 ? "" : `${lines.join("\n")}\n`;
+}
+
+export function envAssignments(text, name) {
+  const assignment = new RegExp(`^\\s*(export\\s+)?${name}=`);
+  return text.split("\n").filter((line) => assignment.test(line));
+}
+
+// The tunnel's own line out and the engineer's lines back, in their order, so the
+// last of them still wins in dev.sh. Lines added while the tunnel ran stay.
+export function restoredEnv(text, name, assignments) {
+  const kept = withEnvLine(text, name, null);
+  return assignments.length === 0
+    ? kept
+    : `${kept}${assignments.join("\n")}\n`;
 }
 
 export function envValue(text, name) {
@@ -136,11 +156,6 @@ function waitForAddress(tunnel, seconds) {
   });
 }
 
-function setBaseUrl(envFile, value) {
-  const text = existsSync(envFile) ? readFileSync(envFile, "utf8") : "";
-  writeFileSync(envFile, withEnvLine(text, baseUrlSetting, value));
-}
-
 function restartStack(root, slug) {
   return new Promise((done, fail) => {
     spawn(join(root, "scripts", "dev.sh"), ["up", slug], {
@@ -156,17 +171,32 @@ function restartStack(root, slug) {
   });
 }
 
-// openTunnel leaves nothing behind when it fails: the tunnel and the proxy stop,
-// and .env.local holds what it held before, or is gone again if there was none.
+function readEnv(envFile) {
+  return existsSync(envFile) ? readFileSync(envFile, "utf8") : null;
+}
+
+// openTunnel leaves nothing behind when it fails or `signal` aborts it: the tunnel
+// and the proxy stop, .env.local gets its own base URL lines back, and a file the
+// tunnel made is gone again unless the engineer has written to it since.
 // close() does the same after success.
-export async function openTunnel({ root, stateFile, cloudflared, restart }) {
+export async function openTunnel({
+  root,
+  stateFile,
+  cloudflared,
+  restart,
+  signal,
+}) {
   const envFile = join(root, ".env.local");
+  const example = join(root, ".env.example");
   const existed = existsSync(envFile);
-  if (!existed && existsSync(join(root, ".env.example")))
-    copyFileSync(join(root, ".env.example"), envFile);
-  const before = existsSync(envFile)
-    ? envValue(readFileSync(envFile, "utf8"), baseUrlSetting)
-    : null;
+  const seed = existed
+    ? readFileSync(envFile, "utf8")
+    : existsSync(example)
+      ? readFileSync(example, "utf8")
+      : "";
+  const assignments = envAssignments(seed, baseUrlSetting);
+  const before = envValue(seed, baseUrlSetting);
+  let written = null;
 
   const proxy = await startProxy(stateFile);
   const tunnel = spawn(
@@ -188,14 +218,27 @@ export async function openTunnel({ root, stateFile, cloudflared, restart }) {
     closed = true;
     tunnel.kill();
     proxy.close();
-    if (existed) setBaseUrl(envFile, before);
-    else rmSync(envFile, { force: true });
+    const now = readEnv(envFile);
+    if (written !== null && now !== null) {
+      const restored = restoredEnv(now, baseUrlSetting, assignments);
+      if (!existed && now === written) rmSync(envFile, { force: true });
+      else writeFileSync(envFile, restored);
+    }
     await stopped;
   };
+  const aborted = new Promise((_, fail) =>
+    signal?.addEventListener(
+      "abort",
+      () => fail(new Error("stopped before the tunnel was ready")),
+      { once: true },
+    ),
+  );
+  aborted.catch(() => {});
   try {
-    const address = await waitForAddress(tunnel, 60);
-    setBaseUrl(envFile, address);
-    await restart();
+    const address = await Promise.race([waitForAddress(tunnel, 60), aborted]);
+    written = withEnvLine(readEnv(envFile) ?? seed, baseUrlSetting, address);
+    writeFileSync(envFile, written);
+    await Promise.race([restart(), aborted]);
     return { address, before, stopped, close };
   } catch (error) {
     await close();
@@ -210,7 +253,7 @@ dev-tunnel: ${address} reaches this stack's webhooks and Zalo's domain file, and
   WhatsApp webhook:  ${address}/v1/channel-events/whatsapp
   Zalo domain file:  ${address}/zalo_verifier<code>.html, once Zalo's file is entered in the
                      Zalo setup's domain step, or set as MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER in .env.local
-Ctrl-C closes the tunnel and takes ${baseUrlSetting} back out of .env.local.\n`);
+Ctrl-C closes the tunnel and puts back the ${baseUrlSetting} .env.local held before.\n`);
 }
 
 async function main(stateFile, slug, cloudflared) {
@@ -219,19 +262,10 @@ async function main(stateFile, slug, cloudflared) {
     process.stderr.write(`dev-tunnel: ${slug} is not a stack name.\n`);
     process.exit(1);
   }
+  // Signals are caught before .env.local is first written, so a Ctrl-C while the
+  // address or the restart is awaited still puts the file back.
+  const starting = new AbortController();
   let tunnel;
-  try {
-    tunnel = await openTunnel({
-      root,
-      stateFile,
-      cloudflared,
-      restart: () => restartStack(root, slug),
-    });
-  } catch (error) {
-    process.stderr.write(`dev-tunnel: ${error.message}\n`);
-    process.exit(1);
-  }
-  printAddress(tunnel.address);
   let closing = false;
   const close = async (code, why) => {
     if (closing) return;
@@ -243,8 +277,22 @@ async function main(stateFile, slug, cloudflared) {
     );
     process.exit(code);
   };
-  process.once("SIGINT", () => close(0));
-  process.once("SIGTERM", () => close(0));
+  const onSignal = () => (tunnel ? close(0) : starting.abort());
+  process.once("SIGINT", onSignal);
+  process.once("SIGTERM", onSignal);
+  try {
+    tunnel = await openTunnel({
+      root,
+      stateFile,
+      cloudflared,
+      restart: () => restartStack(root, slug),
+      signal: starting.signal,
+    });
+  } catch (error) {
+    process.stderr.write(`dev-tunnel: ${error.message}\n`);
+    process.exit(1);
+  }
+  printAddress(tunnel.address);
   void tunnel.stopped.then(() =>
     close(1, "cloudflared stopped, so the address no longer works."),
   );

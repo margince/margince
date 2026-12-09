@@ -14579,6 +14579,8 @@ export const en = {
   "addChannel.zalo.verifierLabel": "File name or meta tag",
   "addChannel.zalo.verifierHint":
     "Paste the name of the HTML file Zalo gives, such as zalo_verifier…html. The meta tag Zalo shows works too.",
+  "addChannel.zalo.verifierReplaces":
+    "Margince serves one file. Saving another replaces {file}, and Zalo can then no longer check a domain with {file}.",
   "addChannel.zalo.verifierNeeded": "Paste the file name Zalo gives first.",
   "addChannel.zalo.verifierStop": "Stop serving the file",
   "addChannel.zalo.verifierStopTitle": "Stop serving Zalo’s file?",

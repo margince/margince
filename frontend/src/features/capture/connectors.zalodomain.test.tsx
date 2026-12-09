@@ -34,7 +34,7 @@ function json(body: unknown, status = 200): Response {
 /** The api's answers: the file it serves, and what a save sends back. */
 function mount(
   file: ZaloDomainFile,
-  save: (value: string) => Response = () => json(SERVED),
+  save: (value: string) => Response | Promise<Response> = () => json(SERVED),
 ) {
   const sent: string[] = [];
   vi.stubGlobal(
@@ -153,6 +153,52 @@ describe("Zalo's verification file", () => {
     ).toBeVisible();
     await user.type(field, "{Enter}");
     expect(sent).toEqual([]);
+  });
+
+  it("warns on a change that the new file replaces the one served now", async () => {
+    const { user } = mount(SERVED);
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["addChannel.zalo.verifierChange"],
+      }),
+    );
+    expect(
+      screen.getByText(
+        en["addChannel.zalo.verifierReplaces"].replaceAll(
+          "{file}",
+          SERVED.fileName ?? "",
+        ),
+        { exact: false },
+      ),
+    ).toBeVisible();
+  });
+
+  it("holds the field while a save is on its way", async () => {
+    const { user, sent } = mount(
+      { locks: [] },
+      () => new Promise<Response>(() => {}),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["addChannel.zalo.verifierEnter"],
+      }),
+    );
+    const field = screen.getByRole("textbox", {
+      name: en["addChannel.zalo.verifierLabel"],
+    });
+    expect(
+      screen.queryByText(en["addChannel.zalo.verifierReplaces"], {
+        exact: false,
+      }),
+    ).toBeNull();
+    await user.type(field, `zalo_verifier${CODE}.html`);
+    await user.click(
+      screen.getByRole("button", { name: en["addChannel.zalo.verifierSave"] }),
+    );
+    await vi.waitFor(() => expect(field).toHaveAttribute("readonly"));
+    await user.type(field, "x");
+    expect(field).toHaveValue(`zalo_verifier${CODE}.html`);
+    expect(sent).toEqual([`zalo_verifier${CODE}.html`]);
   });
 
   it("asks before it stops serving the file, and stops only on the confirm", async () => {

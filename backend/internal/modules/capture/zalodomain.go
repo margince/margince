@@ -80,15 +80,26 @@ func ReadZaloVerifier(pasted string) (string, error) {
 	}
 	if tag := zaloMetaTag.FindStringSubmatch(value); tag != nil {
 		value = tag[1]
-	} else if address, err := url.Parse(value); err == nil && address.Host != "" {
-		value = address.Path
+	} else {
+		if address, err := url.Parse(value); err == nil && address.Host != "" {
+			value = address.Path
+		}
+		value = zaloVerifierFileCode(value)
 	}
-	value = strings.TrimPrefix(value, "/")
-	value = strings.TrimSuffix(strings.TrimPrefix(value, ZaloVerifierPrefix[1:]), zaloVerifierSuffix)
 	if !zaloVerifierCode.MatchString(value) {
 		return "", ErrZaloVerifierUnreadable
 	}
 	return value, nil
+}
+
+// zaloVerifierFileCode takes the code out of a whole file name. Anything else is
+// the code as pasted, so a code that itself starts with the prefix stays whole.
+func zaloVerifierFileCode(value string) string {
+	name, named := strings.CutPrefix(strings.TrimPrefix(value, "/"), ZaloVerifierPrefix[1:])
+	if code, whole := strings.CutSuffix(name, zaloVerifierSuffix); named && whole {
+		return code
+	}
+	return value
 }
 
 // ZaloDomainSettings reads and saves the code for the admin's screen. Its zero
@@ -135,6 +146,11 @@ func (h ChannelHandlers) UpdateZaloDomainVerification(w http.ResponseWriter, r *
 	}
 	var req crmcontracts.UpdateZaloDomainVerificationRequest
 	if !httperr.Decode(w, r, &req) {
+		return
+	}
+	// Empty text stops serving the file; a body that forgot the field must not.
+	if err := httperr.RequireSent(r, "value", "send value: Zalo's file name or meta tag, or empty text to stop serving the file"); err != nil {
+		httperr.Write(w, r, h.domain.Config.LockFirst(ctx, ZaloDomainVerifier.Key(), err))
 		return
 	}
 	code, err := ReadZaloVerifier(req.Value)

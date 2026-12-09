@@ -37,6 +37,19 @@ func TestEveryFormZaloShowsReadsAsTheCodeInTheFileName(t *testing.T) {
 	}
 }
 
+func TestABareCodeOrTagContentKeepsTheFilePrefixItCarries(t *testing.T) {
+	const code = "zalo_verifierABCDEFGH"
+	for _, pasted := range []string{
+		code,
+		`<meta property="zalo-platform-site-verification" content="` + code + `" />`,
+		"zalo_verifier" + code + ".html",
+	} {
+		if got, err := ReadZaloVerifier(pasted); err != nil || got != code {
+			t.Errorf("ReadZaloVerifier(%q) = %q, %v; want %q", pasted, got, err, code)
+		}
+	}
+}
+
 func TestAnEmptyValueStopsServingTheFile(t *testing.T) {
 	if code, err := ReadZaloVerifier("   "); err != nil || code != "" {
 		t.Errorf("ReadZaloVerifier(blank) = %q, %v; want no code", code, err)
@@ -306,5 +319,21 @@ func TestARoleWithNoStoredSettingsServesNoCode(t *testing.T) {
 	status, _, _ = callDomain(asChannelAdmin(principal.ObjectGrant{Read: true}), t, ChannelHandlers{}, http.MethodGet, "")
 	if status != http.StatusServiceUnavailable {
 		t.Errorf("answered %d, want 503", status)
+	}
+}
+
+func TestABodyWithoutTheValueIsRefusedOnItsField(t *testing.T) {
+	writer := asChannelAdmin(principal.ObjectGrant{Read: true, Update: true})
+	status, _, body := callDomain(writer, t, domainHandlers(t, ""), http.MethodPut, `{}`)
+	if status != http.StatusUnprocessableEntity || !strings.Contains(body, `"required"`) || !strings.Contains(body, `"value"`) {
+		t.Errorf("a body without value answered %d %s, want 422 required on value", status, body)
+	}
+}
+
+func TestABootSetCodeRefusesABodyWithoutTheValueAsLocked(t *testing.T) {
+	writer := asChannelAdmin(principal.ObjectGrant{Read: true, Update: true})
+	status, _, body := callDomain(writer, t, lockedDomainHandlers(t, ""), http.MethodPut, `{}`)
+	if status != http.StatusConflict || !strings.Contains(body, "setting_locked_by_boot_source") {
+		t.Errorf("answered %d %s, want the lock's 409", status, body)
 	}
 }

@@ -152,7 +152,11 @@ export function ZaloDomainFileDialog({
     >
       <Field
         label={label}
-        hint={t("addChannel.zalo.verifierHint")}
+        hint={
+          current === ""
+            ? t("addChannel.zalo.verifierHint")
+            : `${t("addChannel.zalo.verifierHint")} ${t("addChannel.zalo.verifierReplaces", { file: current })}`
+        }
         error={refusal.byField.get("value")}
       >
         {(control) => (
@@ -161,9 +165,11 @@ export function ZaloDomainFileDialog({
             autoComplete="off"
             spellCheck={false}
             value={draft}
+            readOnly={save.isPending}
             onChange={(event) => {
               setDraft(event.target.value);
-              save.reset();
+              // A reset clears isPending too, so only a settled refusal is cleared.
+              if (save.isError) save.reset();
             }}
           />
         )}
