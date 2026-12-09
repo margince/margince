@@ -180,11 +180,10 @@ func MailThreadReadableSQL(ctx context.Context, candidates string, arg func(any)
 	return auth.ContentReadableActivitiesSQL(ctx, answerNeedSQL(candidates), arg)
 }
 
-// MailsAwaitingNothing says which mails wait on the contact for nothing. The
-// mail never reached them (undeliveredSQL, or a hard bounce from one of their
-// addresses), or they accepted a later meeting, on the rule
-// awaitingTheirAnswerSQL uses for each addressee. The mail itself keeps
-// waiting while another addressee has not answered.
+// MailsAwaitingNothing says which mails wait on the contact for nothing. Either
+// the mail never reached them (undeliveredSQL, bouncedFromContactSQL), or they
+// accepted a later meeting by awaitingTheirAnswerSQL's rule. The mail itself
+// keeps waiting while another addressee has not answered.
 func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, contact ids.ContactID) (map[ids.UUID]bool, error) {
 	out := make(map[ids.UUID]bool, len(mailIDs))
 	if len(mailIDs) == 0 {

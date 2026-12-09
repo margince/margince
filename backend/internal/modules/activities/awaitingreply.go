@@ -271,7 +271,7 @@ const (
 // may not read decides nothing. A calendar copy asks nobody a question. A
 // thread key is chosen by the sender, so a later message counts only when
 // filed under the same record. Id order only picks which of our two mails waits.
-// Mail that never reached them waits on nobody (undeliveredSQL).
+// Mail that never reached them waits on nobody.
 func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) string {
 	// A chat message statement gates its later rows inline, so a second use of
 	// that gate would plan it twice. A meeting answers mail, not a chat.

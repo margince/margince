@@ -49,8 +49,8 @@ type DeliveryState struct {
 }
 
 // spokenDeliverySQL selects the send that answers for the mail on the activity
-// alias: a delivered Send again of it when one exists, otherwise its own send.
-// A repeat still on its way, or refused too, leaves the first send answering.
+// alias. A delivered Send again of it answers when one exists. Otherwise its
+// own send does. A repeat still on its way, or refused too, leaves the first send answering.
 func spokenDeliverySQL(activity string) string {
 	return `SELECT spoken.* FROM comms_outbound own
 	  JOIN comms_outbound spoken ON spoken.id = own.id
@@ -73,7 +73,8 @@ func undeliveredSQL(activity string) string {
 }
 
 // bouncedFromContactSQL holds for a mail on the activity alias whose answering
-// send came back hard from the contact, at the only address of theirs it went to.
+// send came back hard from the contact. The bounced address was the only one of
+// theirs it went to.
 func bouncedFromContactSQL(activity, contact string) string {
 	return `EXISTS (SELECT 1 FROM (` + spokenDeliverySQL(activity) + `) refused
 	  JOIN contact_email refusing ON refusing.contact_id = ` + contact + `
