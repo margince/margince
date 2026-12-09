@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -162,7 +163,10 @@ func unspentRefusal(ctx context.Context, err error) (crmcontracts.ZaloOAConnecti
 // admin's row. The next renewal that keeps a pair clears it (recordZaloPairTx).
 func (r *ZaloRenewer) recordRefusal(ctx context.Context, id ids.UUID, refusal crmcontracts.ZaloOAConnectionTokenRenewalRefusal) error {
 	err := database.WithTx(ctx, r.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE channel_connection SET token_renewal_refusal = $2 WHERE id = $1 AND archived_at IS NULL`, id, string(refusal))
+		tag, err := tx.Exec(ctx, `UPDATE channel_connection SET token_renewal_refusal = $2 WHERE id = $1 AND archived_at IS NULL`, id, string(refusal))
+		if err == nil && tag.RowsAffected() != 1 {
+			return apperrors.ErrNotFound
+		}
 		return err
 	})
 	if err != nil {
@@ -276,8 +280,12 @@ func (r *ZaloRenewer) storeRenewedPair(ctx context.Context, tx pgx.Tx, ws ids.Wo
 	if err != nil {
 		return "", fmt.Errorf("sealing the renewed tokens: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE channel_connection SET credential_ref = $2 WHERE id = $1 AND archived_at IS NULL`, id, string(newRef)); err != nil {
+	tag, err := tx.Exec(ctx, `UPDATE channel_connection SET credential_ref = $2 WHERE id = $1 AND archived_at IS NULL`, id, string(newRef))
+	if err != nil {
 		return newRef, err
+	}
+	if tag.RowsAffected() != 1 {
+		return newRef, apperrors.ErrNotFound
 	}
 	if err := recordZaloPairTx(ctx, tx, id, renewed); err != nil {
 		return newRef, err
@@ -295,11 +303,14 @@ func (r *ZaloRenewer) storeRenewedPair(ctx context.Context, tx pgx.Tx, ws ids.Wo
 // renewed pair calls it in the transaction that names the pair. So the row's
 // times never describe a pair it no longer holds.
 func recordZaloPairTx(ctx context.Context, tx pgx.Tx, id ids.UUID, pair zaloTokens) error {
-	_, err := tx.Exec(ctx, `UPDATE channel_connection SET token_expires_at = $2, token_renewed_at = now(), token_renewal_refusal = NULL
+	tag, err := tx.Exec(ctx, `UPDATE channel_connection SET token_expires_at = $2, token_renewed_at = now(), token_renewal_refusal = NULL
 		 WHERE id = $1 AND archived_at IS NULL`,
 		id, pair.ExpiresAt)
 	if err != nil {
 		return fmt.Errorf("capture: recording when the zalo token expires: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return apperrors.ErrNotFound
 	}
 	return nil
 }
