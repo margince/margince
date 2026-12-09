@@ -46,7 +46,7 @@ const codeWindowInvalid = "window_invalid"
 // still answers 200 with the message count when the cost read fails. The
 // concrete estimator satisfies it.
 type backfillEstimator interface {
-	EstimateBackfill(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID, scannedMessages int64) (costestimate.BackfillCost, error)
+	EstimateBackfill(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID, scannedMessages int64, windowMonths int) (costestimate.BackfillCost, error)
 }
 
 type backfillHandlers struct {
@@ -260,7 +260,7 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 		// prices low, which is the honest direction for a figure the mailbox owner
 		// is told is advisory: the alternative is inventing a multiplier for
 		// messages nobody counted.
-		cost, err := h.estimator.EstimateBackfill(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, int64(estimate.Messages))
+		cost, err := h.estimator.EstimateBackfill(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, int64(estimate.Messages), months)
 		if err != nil {
 			h.log.ErrorContext(r.Context(), "backfill preview cost estimate", "err", err)
 		} else {

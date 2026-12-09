@@ -16,8 +16,8 @@ import (
 type SharedYields struct{ Registry *capture.Registry }
 
 // BackfillYields reads the yields of the shared mailbox the mailbox names.
-func (y SharedYields) BackfillYields(ctx context.Context, mailbox capture.Mailbox, _ ids.UserID) (capture.BackfillYields, error) {
-	return y.Registry.SharedBackfillYields(ctx, mailbox.ID)
+func (y SharedYields) BackfillYields(ctx context.Context, mailbox capture.Mailbox, _ ids.UserID, windowMonths int) (capture.BackfillYields, error) {
+	return y.Registry.SharedBackfillYields(ctx, mailbox.ID, windowMonths)
 }
 
 // ApplyTo writes the estimate onto a backfill preview's wire fields, so a
