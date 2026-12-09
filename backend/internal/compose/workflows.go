@@ -45,6 +45,7 @@ func workflowEngineWithDrafter(db *database.DB, drafter activities.EmailDrafter)
 		RecapDraftClaims: claims,
 		MeetingRecaps:    activities.NewStore(db),
 		Inquiries:        automation.NewInquiryService(db, newInquiryRouting(db)),
+		Conversations:    newChatRouting(db),
 		Provider:         NewProvider(db.Pool()),
 		Approvals:        automationApprovalsAdapter{svc: NewApprovalsService(db)},
 		// Drafts remain held until the approval send path checks delivery.
@@ -108,6 +109,7 @@ func newAutomationHandlers(pool *pgxpool.Pool) automation.Handlers {
 		WithQuietPopulationScan(newQuietPopulationReader(db)).
 		WithStageLookup(NewProviderFor(db)).
 		WithInquiryRouting(newInquiryRouting(db)).
+		WithChatConversations(newChatRouting(db)).
 		WithFieldCatalog(customfields.NewService(pool, nil)).
 		WithRecordNames(newAttentionNames(db)).
 		WithRetryEngine(NewWorkflowEngine(db))

@@ -62,8 +62,13 @@ type WhichDeal struct {
 	CompanyID ids.UUID
 	ProjectID ids.UUID
 	// StakeholderIDs are the mail's contacts when the question came from their
-	// seats on deals at other companies; CompanyID is then zero.
+	// seats on deals at other companies. Beside a CompanyID, they are the proven
+	// participants whose seats elsewhere joined the company's deals.
 	StakeholderIDs []ids.UUID
+	// Deals is the eligible set the question offers, the one the topic check
+	// weighs, less the deals a colleague declined. A question about a project
+	// leaves it to the asker, which reads the project's deals.
+	Deals []ids.UUID
 }
 
 // AskWhichDeal raises the one disambiguation for a mail, in the rule's
@@ -169,6 +174,9 @@ func fileOnDealRule(f dealFiling, tx pgx.Tx, activityID ids.ActivityID, candidat
 		}
 	case DealAmbiguous:
 		verdict.Question.ActivityID = activityID
+		if verdict.Question.ProjectID.IsZero() {
+			verdict.Question.Deals = verdict.Candidates
+		}
 		if ask != nil && !facts.meeting {
 			if err := ask(f.decider, tx, verdict.Question); err != nil {
 				return DealVerdict{}, nil, err

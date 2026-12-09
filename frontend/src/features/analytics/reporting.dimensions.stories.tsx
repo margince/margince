@@ -123,15 +123,15 @@ export const ChipForAProductTheCatalogCannotName: Story = {
   },
 };
 
-/** With no product or initiative, the profile chip names the scope it reads. */
-export const ProfileChipForEachScope: Story = {
+/** An initiative names what is counted; a scope alone shows no chip, since
+ * Record scope already says whose numbers these are. */
+export const ProfileChipForAnInitiative: Story = {
   render: () => {
     catalog(PRODUCTS);
     return (
       <StoryProviders>
         <Chips initial={{ ...base, scope: { kind: "workspace" } }} />
-        <Chips initial={{ ...base, scope: { kind: "team", id: "t-north" } }} />
-        <Chips initial={{ ...base, scope: { kind: "owner", id: "maya" } }} />
+        <Chips initial={{ ...base, initiative_id: "i-dach" }} />
       </StoryProviders>
     );
   },

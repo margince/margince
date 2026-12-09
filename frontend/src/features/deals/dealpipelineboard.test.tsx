@@ -38,6 +38,7 @@ const openDeal: BoardDeal = {
   currency: "EUR",
   idleSince: "2026-09-15T12:00:00Z",
   measuredAt: Date.parse("2026-09-15T12:00:00Z"),
+  mainContact: { name: "Mia Brandt", role: "champion", others: 0 },
 };
 const archivedDeal: BoardDeal = {
   ...openDeal,
@@ -120,13 +121,32 @@ function card(container: HTMLElement, dealId: string): HTMLElement {
   return found;
 }
 
+// The summary and the task are items of each card's "…" menu.
+async function pressItem(dealName: string, item: string) {
+  const user = userEvent.setup();
+  const trigger = screen.getByRole("button", {
+    name: `More actions for ${dealName}`,
+  });
+  await user.click(trigger);
+  const panel = document.getElementById(
+    trigger.getAttribute("aria-controls") ?? "",
+  );
+  if (!panel) throw new Error(`no menu for ${dealName}`);
+  await user.click(await within(panel).findByRole("button", { name: item }));
+}
+
+function menuOver(...records: Parameters<typeof deal>[0][]) {
+  return {
+    deals: records.map((fields) => deal(fields)),
+    stages: openThenWon,
+    onAdvance: () => Promise.resolve(false),
+  };
+}
+
 describe("DealPipelineBoard", () => {
   it("opens a deal's summary beside the board, with the way into the deal", async () => {
-    const user = userEvent.setup();
-    renderBoard([openDeal], null);
-    await user.click(
-      screen.getByRole("button", { name: "Deal summary: Fleet retrofit" }),
-    );
+    renderBoard([openDeal], null, menuOver({}));
+    await pressItem("Fleet retrofit", englishCopy["deal.card.summaryItem"]);
     const drawer = await screen.findByRole("dialog", {
       name: "Fleet retrofit",
     });
@@ -157,30 +177,26 @@ describe("DealPipelineBoard", () => {
   });
 
   it("files a task in the deal page's own task drawer once the grant is known", async () => {
-    const user = userEvent.setup();
-    renderBoard([openDeal], null);
-    await user.click(
-      await screen.findByRole("button", { name: "Add task: Fleet retrofit" }),
-    );
+    renderBoard([openDeal], null, menuOver({}));
+    await pressItem("Fleet retrofit", "Add task");
     expect(
       await screen.findByRole("dialog", { name: "Add task" }),
     ).toBeTruthy();
   });
 
-  // An archived deal takes no new mail and no new work. The open card beside
-  // it proves the grant has answered, so the absence is the archive's refusal
-  // and not a read still in flight.
-  it("offers an archived deal its summary and nothing that writes to it", async () => {
+  // An archived deal takes no new mail and no new work.
+  it("offers an archived deal no verb that writes to it", () => {
     const { container } = renderBoard([openDeal, archivedDeal], () => {});
-    await within(card(container, "d1")).findByRole("button", {
-      name: "Add task: Fleet retrofit",
-    });
-    const archived = within(card(container, "d2"));
     expect(
-      archived.getByRole("button", { name: "Deal summary: Old retrofit" }),
+      within(card(container, "d1")).getByRole("button", {
+        name: /^Write email/,
+      }),
     ).toBeTruthy();
-    expect(archived.queryByRole("button", { name: /^Write email/ })).toBeNull();
-    expect(archived.queryByRole("button", { name: /^Add task/ })).toBeNull();
+    expect(
+      within(card(container, "d2")).queryByRole("button", {
+        name: /^Write email/,
+      }),
+    ).toBeNull();
   });
 
   describe("card menu", () => {
@@ -390,15 +406,12 @@ describe("DealPipelineBoard", () => {
     });
 
     async function openSummary(writable: boolean) {
-      const user = userEvent.setup();
       renderBoard([openDeal], null, {
         deals: [deal({ writable })],
         stages: openThenWon,
         onAdvance: () => Promise.resolve(false),
       });
-      await user.click(
-        screen.getByRole("button", { name: "Deal summary: Fleet retrofit" }),
-      );
+      await pressItem("Fleet retrofit", englishCopy["deal.card.summaryItem"]);
       const drawer = await screen.findByRole("dialog", {
         name: "Fleet retrofit",
       });

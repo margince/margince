@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { throwProblem } from "./problem";
@@ -15,6 +16,12 @@ export const INVITATION_IN_FLIGHT: ReadonlySet<Status> = new Set([
   "canceling",
 ]);
 
+// The calendar usually answers within seconds of a change, so the page reads
+// each second at first. A longer wait is a retry, read more sparingly.
+const QUICK_READS_MS = 30_000;
+const QUICK_READ_MS = 1000;
+const SLOW_READ_MS = 5000;
+
 /** Where one meeting's invitation is cached, for the writes that replace it. */
 export function meetingInvitationKey(id?: string, token?: string) {
   return ["meeting-invitation", id, token];
@@ -27,6 +34,7 @@ export function meetingInvitationKey(id?: string, token?: string) {
  * arrive.
  */
 export function useMeetingInvitation(id?: string, token?: string) {
+  const inFlightSince = useRef<number | undefined>(undefined);
   return useQuery({
     queryKey: meetingInvitationKey(id, token),
     enabled: Boolean(id ?? token),
@@ -43,7 +51,14 @@ export function useMeetingInvitation(id?: string, token?: string) {
     },
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      return status && INVITATION_IN_FLIGHT.has(status) ? 3000 : false;
+      if (!status || !INVITATION_IN_FLIGHT.has(status)) {
+        inFlightSince.current = undefined;
+        return false;
+      }
+      inFlightSince.current ??= Date.now();
+      return Date.now() - inFlightSince.current < QUICK_READS_MS
+        ? QUICK_READ_MS
+        : SLOW_READ_MS;
     },
   });
 }

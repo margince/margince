@@ -249,11 +249,11 @@ func refuseLocaleClaims(t *testing.T, claims map[string][]*regexp.Regexp, claim,
 				locale, locale, claim)
 			continue
 		}
-		raw, err := gatekit.ReadFile(filepath.Join(dir, locale+".ts"))
+		raw, err := gatekit.ReadText(filepath.Join(dir, locale+".ts"))
 		if err != nil {
 			t.Fatalf("reading the %s locale: %v", locale, err)
 		}
-		body := strings.ToLower(shippedCopy(string(raw)))
+		body := strings.ToLower(shippedCopy(raw))
 		for _, phrasing := range phrasings {
 			if loc := phrasing.FindStringIndex(body); loc != nil {
 				t.Errorf("frontend/src/i18n/%s.ts promises %q, but %s", locale, strings.TrimSpace(body[loc[0]:loc[1]]), why)

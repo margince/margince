@@ -73,6 +73,15 @@ export const Pending: Story = hostStory({
 });
 export const PendingDark: Story = { ...Pending, globals: { theme: "dark" } };
 
+// A cancel on its way to the calendar, with the meeting's link still standing.
+export const Canceling: Story = hostStory({
+  status: "canceling",
+  provider: "gcal",
+  video_call: true,
+  video_url: "https://meet.google.com/abc-defg-hij",
+});
+export const CancelingPhone: Story = { ...Canceling, tags: ["uat-phone"] };
+
 // The calendar accepted the event without making a link.
 export const ConfirmedWithoutLink: Story = hostStory({
   status: "confirmed",

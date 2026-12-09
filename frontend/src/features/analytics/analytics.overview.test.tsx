@@ -19,6 +19,7 @@ import {
   openOverview as open,
   readings,
   salesEvaluation,
+  showChart,
   startingMovement,
 } from "./analytics.overview.testkit";
 
@@ -137,16 +138,19 @@ describe("Sales review", () => {
   });
 
   it("asks the preset's trend, stage and team charts apart from the figures, and draws them", async () => {
+    const user = userEvent.setup({ delay: null });
     const asked = open("#/analytics", (url) =>
       isMovement(url)
         ? startingMovement()
         : salesEvaluation({ charts: reportingStoryEvaluation.charts }),
     );
+    await showChart(user, englishCopy["reporting.stage_distribution"]);
     expect(
-      await screen.findByRole("heading", {
+      screen.getByRole("heading", {
         name: englishCopy["reporting.stage_distribution"],
       }),
     ).toBeVisible();
+    await showChart(user, englishCopy["reporting.owner_attainment"]);
     expect(
       screen.getByRole("heading", {
         name: englishCopy["reporting.owner_attainment"],

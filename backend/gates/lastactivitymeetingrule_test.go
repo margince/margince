@@ -54,12 +54,12 @@ func TestNoLastActivityClockCountsACalledOffMeeting(t *testing.T) {
 		}
 	}
 	for file, what := range meetingRuleReaders {
-		src, err := gatekit.ReadFile(file)
+		src, err := gatekit.ReadText(file)
 		if err != nil {
 			t.Errorf("%s (%s): %v", file, what, err)
 			continue
 		}
-		if !strings.Contains(string(src), "relstrength.LastActivityCountsSQL(") && !strings.Contains(string(src), "relstrength.ExternalActivityCountsSQL(") {
+		if !strings.Contains(src, "relstrength.LastActivityCountsSQL(") && !strings.Contains(src, "relstrength.ExternalActivityCountsSQL(") {
 			t.Errorf("%s no longer calls relstrength.LastActivityCountsSQL, so %s can count a canceled "+
 				"meeting, or one still ahead, as a touch", file, what)
 		}

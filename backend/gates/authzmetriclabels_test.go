@@ -114,12 +114,12 @@ func TestTheDecisionCounterLabelsOnlyClosedVocabularies(t *testing.T) {
 func TestTheRenderedLabelsAreOnlyTheDeclaredOnes(t *testing.T) {
 	t.Parallel()
 
-	source, err := gatekit.ReadFile(metricsRendererFile)
+	source, err := gatekit.ReadText(metricsRendererFile)
 	if err != nil {
 		t.Fatalf("reading %s: %v — the renderer this gate reads has moved, and a gate that "+
 			"found nothing to judge reports the labels safe", metricsRendererFile, err)
 	}
-	emitted := renderedLabelNames(string(source))
+	emitted := renderedLabelNames(source)
 	if len(emitted) == 0 {
 		t.Fatalf("%s emits no labelled metric line — this gate reads the rendering, and finding "+
 			"none means it is reading the wrong file", metricsRendererFile)

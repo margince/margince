@@ -35,8 +35,9 @@ var ErrRecipientInvalid = errors.New("whatsapp: the recipient cannot receive thi
 var ErrRejected = errors.New("whatsapp: the request was rejected")
 
 // ErrUnreachable marks a failure with no provider verdict (transport fault,
-// 5xx, unreadable answer). The request may be retried.
-var ErrUnreachable = errors.New("whatsapp: the Graph API was unreachable")
+// 5xx, unreadable answer). The request may be retried. It is the shared
+// connector outage, so a job and a sync read it as weather.
+var ErrUnreachable = fmt.Errorf("whatsapp: the Graph API was unreachable: %w", connector.ErrUnreachable)
 
 // ErrMediaTooLarge marks media over the caller's size limit.
 var ErrMediaTooLarge = errors.New("whatsapp: media exceeds the size limit")

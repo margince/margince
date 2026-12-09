@@ -265,12 +265,12 @@ func assertWitnessNamesASubject(t *testing.T, site string, claim subjectClaim) {
 	if claim.names == "" {
 		t.Errorf("%s claims a subject and does not say what it names", site)
 	}
-	raw, err := gatekit.ReadFile(claim.witness)
+	raw, err := gatekit.ReadText(claim.witness)
 	if err != nil {
 		t.Errorf("%s names %s as the file that cites its subject, and it cannot be read: %v", site, claim.witness, err)
 		return
 	}
-	if !strings.Contains(string(raw), "WithSubject(") {
+	if !strings.Contains(raw, "WithSubject(") {
 		t.Errorf("%s names %s as the file that cites its subject, and that file calls no WithSubject",
 			site, claim.witness)
 	}

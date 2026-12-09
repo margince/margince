@@ -11,6 +11,7 @@ import {
   briefModel,
   briefModelPlan,
   briefOmitted,
+  briefPrepared,
   briefReady,
   briefScoped,
   briefWithPlan,
@@ -69,16 +70,15 @@ export const Ready: Story = {
   render: () => drawer(() => jsonResponse(briefReady)),
 };
 
-// The same facts with a model lane behind them. Every panel turns indigo and
-// the lead's head carries the disclosure badge; nothing else moves.
+// The same facts with a model lane behind them. The head's writer badge turns
+// indigo and the headline's label takes the ✦; nothing else moves.
 export const ModelWritten: Story = {
   render: () => drawer(() => jsonResponse(briefModel)),
 };
 
-// The whole PLAN written by a model: the objective, the arc, the close, the
-// unknowns and the ranked asks all indigo, with the badge on the objective
-// alone. Read beside `WithPlan` — the same panels and the same facts, composed
-// rather than written — this is the only place the claim can be checked.
+// The whole PLAN written by a model: its labels carry the ✦ and its step
+// numbers the writer's ink. Read it beside `WithPlan` to check the claim: the
+// same parts and the same facts, composed rather than written.
 export const ModelWrittenPlan: Story = {
   render: () => drawer(() => jsonResponse(briefModelPlan)),
 };
@@ -132,8 +132,7 @@ export const Unscoped: Story = {
 };
 
 // The deterministic preparation plan, added above the sections rather than in
-// place of them: an `outline` plan is not yet worth leading with, and the cited
-// summary a reader already had stays in front of them.
+// place of them: the cited summary a reader already had stays in the sheet.
 export const WithPlan: Story = {
   render: () => drawer(() => jsonResponse(briefWithPlan)),
 };
@@ -145,6 +144,23 @@ export const WithPlanDark: Story = {
 
 export const WithPlanPhone: Story = {
   render: () => drawer(() => jsonResponse(briefWithPlan)),
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+// A model's full plan for a booked meeting: the request, every move, the
+// watch-out with its response, what Anna Weber may ask, and the history.
+export const Prepared: Story = {
+  render: () => drawer(() => jsonResponse(briefPrepared)),
+};
+
+export const PreparedDark: Story = {
+  render: () => drawer(() => jsonResponse(briefPrepared)),
+  globals: { theme: "dark" },
+};
+
+export const PreparedPhone: Story = {
+  render: () => drawer(() => jsonResponse(briefPrepared)),
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };

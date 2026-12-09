@@ -557,17 +557,17 @@ var (
 // internal to identity, which this gate cannot import.
 func readRoleGrants(t *testing.T) roleGrants {
 	t.Helper()
-	body, err := gatekit.ReadFile(rbacMatrixPage)
+	body, err := gatekit.ReadText(rbacMatrixPage)
 	if err != nil {
 		t.Fatalf("reading the seeded role matrix: %v", err)
 	}
-	head := rbacMatrixHead.FindStringSubmatch(string(body))
+	head := rbacMatrixHead.FindStringSubmatch(body)
 	if head == nil {
 		t.Fatalf("%s has no matrix header, so no grant can be judged", rbacMatrixPage)
 	}
 	roles := tableCells(head[1])
 	out := roleGrants{}
-	for _, row := range rbacMatrixRow.FindAllStringSubmatch(string(body), -1) {
+	for _, row := range rbacMatrixRow.FindAllStringSubmatch(body, -1) {
 		cells := tableCells(row[2])
 		if len(cells) != len(roles) {
 			continue

@@ -20,12 +20,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
-// An archived claim is a duplicate the evidence index retired: its kept twin
-// carries what a human did, and every reader hides the archived one.
+// An archived claim is a duplicate the evidence index retired. Its kept twin
+// carries what a human did.
 const archivedClaimScope = `archived_at IS NOT NULL`
 
 // ArchivedClaimsDataTask deletes the duplicate claims migration 1791101875
-// archived, so a later release can drop the mark.
+// archived, so a gated migration can drop the mark. Once it has, no claim is
+// archived and each step finds nothing to do.
 func ArchivedClaimsDataTask() datatask.Task {
 	return datatask.Task{
 		ID: "core/1795851263_archived_claims_deleted", Version: 1,
@@ -48,6 +49,13 @@ func deleteArchivedClaimsBatch(ctx context.Context, tx pgx.Tx, in datatask.Batch
 	after, err := datatask.UUIDCursor(in.Cursor)
 	if err != nil {
 		return datatask.BatchOut{}, err
+	}
+	marked, err := storekit.ColumnPresent(ctx, tx, "conversation_claim", "archived_at")
+	if err != nil {
+		return datatask.BatchOut{}, err
+	}
+	if !marked {
+		return datatask.AdvanceUUID(in, nil, 0)
 	}
 	rows, err := tx.Query(ctx, `SELECT id, `+archivedClaimScope+` FROM conversation_claim
 		WHERE id > @after ORDER BY id LIMIT @batchLimit`, pgx.NamedArgs{afterCursorArg: after, "batchLimit": in.Limit})
@@ -113,6 +121,10 @@ func deleteArchivedClaim(ctx context.Context, tx pgx.Tx, claimID ids.UUID) (bool
 // plus one.
 func countArchivedClaims(ctx context.Context, q datatask.Querier, maximum int64) (int64, bool, error) {
 	if err := auth.Require(ctx, "data_task", principal.ActionRead); err != nil {
+		return 0, false, err
+	}
+	marked, err := storekit.ColumnPresent(ctx, q, "conversation_claim", "archived_at")
+	if err != nil || !marked {
 		return 0, false, err
 	}
 	var count int64

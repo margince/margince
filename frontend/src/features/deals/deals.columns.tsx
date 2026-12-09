@@ -39,6 +39,7 @@ export function buildColumns(
       stage: stage.id,
       label: stage.name,
       probabilityPct: stage.win_probability,
+      closed: stage.semantic === "open" ? undefined : stage.semantic,
       // No totals row yet: the report is still in flight, or this stage was
       // not in it. Either way the figure is unknown rather than zero, and the
       // column draws it as absent while still stating the count below.

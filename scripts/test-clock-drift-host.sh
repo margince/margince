@@ -7,6 +7,8 @@ mkdir "$fixtures/bin"
 export CLOCK_STATE="$fixtures/clock" CLOCK_ACTIONS="$fixtures/actions"
 export CLOCK_NTP_STATE="$fixtures/ntp"
 export CLOCK_DRIFT_BASELINE="$fixtures/baseline"
+export GOCACHE="$fixtures/gocache"
+mkdir "$GOCACHE"
 export PATH="$fixtures/bin:$PATH"
 
 cat >"$fixtures/bin/date" <<'STUB'
@@ -76,6 +78,8 @@ run_case() {
 	echo "PASS: $name"
 }
 run_case success 0
+# Go reads the last trim as today, so a cache compiled at the real date survives the move.
+[[ "$(cat "$GOCACHE/trim.txt")" == 19000000 ]] || { echo "the build cache trim was not dated at the moved clock" >&2; exit 1; }
 run_case 'caller applier cannot double the shift' 0 BACKEND_CLOCK_SKEW=database:200
 grep -q '^suite$' "$CLOCK_ACTIONS"
 # Taken from the slice list, so a change to the slice count leaves these cases whole.

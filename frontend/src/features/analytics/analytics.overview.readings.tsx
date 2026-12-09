@@ -83,6 +83,7 @@ export function MetricReading({
   basis,
   narrow = "row",
   chart,
+  glyph,
   onEvidence,
 }: Readonly<{
   evaluation: ReportingEvaluation;
@@ -95,6 +96,7 @@ export function MetricReading({
   // A reading that heads a chart shows itself there; its records open from
   // the chart's foot instead.
   chart?: ChartTab;
+  glyph?: ReactNode;
   onEvidence: (reference: ReportingEvidenceRef) => void;
 }>) {
   const t = useT();
@@ -128,6 +130,7 @@ export function MetricReading({
       }
       opens={chart ? "chart" : "records"}
       pressed={chart?.pressed}
+      glyph={glyph}
       onOpen={
         chart
           ? chart.onShow

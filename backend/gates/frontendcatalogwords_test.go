@@ -161,11 +161,11 @@ func schemaEnum(raw any) []string {
 // it is exported under.
 func tsImportedMapKeys(t *testing.T, path, local string) map[string]bool {
 	t.Helper()
-	source, err := gatekit.ReadFile(path)
+	source, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	exported, from, ok := tsImportOf(string(source), local)
+	exported, from, ok := tsImportOf(source, local)
 	if !ok {
 		t.Fatalf("%s neither declares nor imports %s, which OPTION_LABELS names", path, local)
 	}

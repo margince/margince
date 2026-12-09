@@ -6,7 +6,9 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { installFetchStub, jsonResponse } from "../../testing/story-utils";
 import { AnalyticsScreen } from "./analytics";
 import {
@@ -128,6 +130,19 @@ export function bySeat(seat: Seat) {
     if (isMovement(url)) return startingMovement();
     return seat === "sdr" ? prospectingEvaluation() : salesEvaluation();
   };
+}
+
+/** Shows one of Sales review's charts by pressing its tab in the tray. */
+export async function showChart(
+  user: ReturnType<typeof userEvent.setup>,
+  title: string,
+) {
+  const tray = within(
+    await screen.findByRole("region", {
+      name: englishCopy["analytics.overview.chartTabs"],
+    }),
+  );
+  await user.click(await tray.findByRole("button", { description: title }));
 }
 
 export async function readings() {

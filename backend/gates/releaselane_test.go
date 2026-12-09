@@ -103,11 +103,11 @@ func releaseLaneInputs(t *testing.T, lane filteredLane) []string {
 		if !strings.HasSuffix(input, ".test.sh") {
 			continue
 		}
-		body, err := gatekit.ReadFile(filepath.Join("..", input))
+		body, err := gatekit.ReadText(filepath.Join("..", input))
 		if err != nil {
 			t.Fatalf("reading %s: %v", input, err)
 		}
-		for _, match := range siblingScript.FindAllStringSubmatch(string(body), -1) {
+		for _, match := range siblingScript.FindAllStringSubmatch(body, -1) {
 			sibling := scriptsDirPrefix + match[1]
 			if _, err := gatekit.ReadFile(filepath.Join("..", sibling)); err == nil {
 				inputs[sibling] = true

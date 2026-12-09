@@ -190,12 +190,12 @@ func legPartitions(t *testing.T, wf stepRuns, path, job, target, variable string
 // expanded through the Makefile's literal variables.
 func backendCheckLegs(t *testing.T) (all, static []string) {
 	t.Helper()
-	body, err := gatekit.ReadFile(backendMakefile)
+	body, err := gatekit.ReadText(backendMakefile)
 	if err != nil {
 		t.Fatalf("reading %s: %v", backendMakefile, err)
 	}
-	vars := readLiteralVars(string(body))
-	lines := strings.Split(string(body), "\n")
+	vars := readLiteralVars(body)
+	lines := strings.Split(body, "\n")
 	for i, line := range lines {
 		if match := makeAssignment.FindStringSubmatch(line); match != nil && match[1] == "CHECK_LEGS" {
 			all = expandTokens(strings.Fields(match[3]), vars)

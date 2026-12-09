@@ -14,20 +14,22 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/ratelimit/ratelimittest"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type recordingWhatsAppReceiver struct {
 	challengeErr, receiveErr error
+	connection               ids.UUID
 	query                    url.Values
 	body                     []byte
 	signature                string
 	calls                    int
 }
 
-func (r *recordingWhatsAppReceiver) Challenge(_ context.Context, query url.Values) (string, error) {
+func (r *recordingWhatsAppReceiver) Challenge(_ context.Context, query url.Values) (string, ids.UUID, error) {
 	r.calls++
 	r.query = query
-	return query.Get("hub.challenge"), r.challengeErr
+	return query.Get("hub.challenge"), r.connection, r.challengeErr
 }
 
 func (r *recordingWhatsAppReceiver) Receive(_ context.Context, body []byte, signature string) (crmcontracts.WhatsAppWebhookReceipt, error) {

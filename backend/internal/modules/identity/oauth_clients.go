@@ -19,6 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -199,6 +200,9 @@ func (s *Service) RegisterAgentClient(ctx context.Context, actor Identity, in Re
 	if err != nil {
 		return AgentClient{}, "", err
 	}
+	if err := auth.RequireRecentSignIn(ctx); err != nil {
+		return AgentClient{}, "", err
+	}
 	name, uris, err := validAgentClientInput(in)
 	if err != nil {
 		return AgentClient{}, "", err
@@ -276,6 +280,9 @@ func (s *Service) RotateAgentClientSecret(ctx context.Context, actor Identity, i
 	if err != nil {
 		return "", err
 	}
+	if err := auth.RequireRecentSignIn(ctx); err != nil {
+		return "", err
+	}
 	raw, digest, err := storekit.MintToken()
 	if err != nil {
 		return "", err
@@ -325,6 +332,12 @@ func (s *Service) SetAgentClientDisabled(ctx context.Context, actor Identity, id
 		}
 		if err != nil {
 			return err
+		}
+		// Enabling lets the client sign in again; disabling takes that away.
+		if was && !disabled {
+			if err := auth.RequireRecentSignIn(ctx); err != nil {
+				return err
+			}
 		}
 		if was != disabled {
 			if _, err := tx.Exec(ctx, `

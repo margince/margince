@@ -1,19 +1,31 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { Arrival } from "./connectors.addchannel.model";
+import type {
+  Arrival,
+  ConnectedVia,
+  StepId,
+} from "./connectors.addchannel.model";
 
 /** How a step moves the flow: one back, one on, and the way out at the end. */
 export type StepNav = Readonly<{
   back: () => void;
-  next: () => void;
+  /** `account` is the one this step picked, kept for the steps after it. */
+  next: (account?: string) => void;
+  /** Keeps the account a connect made. One connected `via` Meta goes on to
+   *  its next step at once; one entered by hand shows what the connect proved. */
+  connected: (account: string, via?: ConnectedVia) => void;
+  /** What a step works on is gone: back to `to`, or to the step that makes
+   *  the account, with the account forgotten. */
+  lost: (to?: StepId) => void;
   /** `proved` says the step saw the test message filed. */
   done: (proved: boolean) => void;
   last: boolean;
@@ -34,7 +46,7 @@ export function StepActions({
         <Button
           variant="primary"
           reason={waitFor}
-          onClick={nav.last ? () => nav.done(!unproved) : nav.next}
+          onClick={nav.last ? () => nav.done(!unproved) : () => nav.next()}
         >
           {t(nav.last ? "addChannel.done" : "addChannel.next")}
         </Button>
@@ -43,6 +55,44 @@ export function StepActions({
       <Button onClick={nav.back}>{t("addChannel.back")}</Button>
     </ActionRow>
   );
+}
+
+/** The parts of a list query a lost check reads. */
+type ListRead = Readonly<{
+  isSuccess: boolean;
+  isFetching: boolean;
+  refetch: () => Promise<unknown>;
+}>;
+
+/**
+ * Whether `named`, what the address names, is gone from `list`. A cached list
+ * may predate it, so a list that lacks it is read again first. Only a read
+ * made for the name as it now stands says it went.
+ */
+export function useNamedGone(
+  list: ListRead,
+  named: string | undefined,
+  found: boolean,
+): boolean {
+  const [confirmed, setConfirmed] = useState<string>();
+  const [asked, setAsked] = useState(named);
+  if (asked !== named) {
+    setAsked(named);
+    setConfirmed(undefined);
+  }
+  const missing = named !== undefined && list.isSuccess && !found;
+  const { refetch } = list;
+  useEffect(() => {
+    if (!missing || confirmed === named) return;
+    let current = true;
+    void refetch().then(() => {
+      if (current) setConfirmed(named);
+    });
+    return () => {
+      current = false;
+    };
+  }, [missing, named, confirmed, refetch]);
+  return missing && confirmed === named && !list.isFetching;
 }
 
 /**
@@ -69,8 +119,11 @@ export function ArrivalSteps({
   send,
   failure,
   filedNote,
+  before,
 }: Readonly<{
   arrival: Arrival;
+  /** A step already done on the way here, listed first. */
+  before?: ReactNode;
   /** Who sends what to where, for the test. */
   send: string;
   /** Why an arrival was not filed, and what to do. */
@@ -85,6 +138,7 @@ export function ArrivalSteps({
   return (
     <div aria-live="polite">
       <Checklist label={t("addChannel.step.firstMessage")}>
+        {before}
         {/* Nothing invites a test before the baseline is read, or the
             message would land in it and never count as new. */}
         {arrival.state === "starting" && (
@@ -128,5 +182,40 @@ export function ArrivalSteps({
         )}
       </Checklist>
     </div>
+  );
+}
+
+/** The words of one provider's webhook check, done and waiting. */
+export type WebhookCheckCopy = Readonly<{
+  done: MessageKey;
+  doneHelp: MessageKey;
+  waiting: MessageKey;
+  waitingHelp: MessageKey;
+}>;
+
+/** Whether a check of the webhook URL reached Margince, as the last step of
+ *  the list it follows: ticked with its time, or waiting for it. */
+export function WebhookCheckStep({
+  at,
+  copy,
+}: Readonly<{ at?: string | null; copy: WebhookCheckCopy }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  return at ? (
+    <ChecklistStep
+      live
+      state="done"
+      title={t(copy.done, { time: formatDateTime(at, locale, zone) })}
+      caption={t(copy.doneHelp)}
+    />
+  ) : (
+    <ChecklistStep
+      live
+      state="waiting"
+      waitingLabel={t("addChannel.listening")}
+      title={t(copy.waiting)}
+      caption={t(copy.waitingHelp)}
+    />
   );
 }

@@ -271,6 +271,6 @@ describe("the meeting brief drawer", () => {
         screen.queryByText(englishCopy["contact.meeting.writing"]),
       ).toBeNull(),
     );
-    expect(screen.getByText("AI-assisted")).toBeTruthy();
+    expect(screen.getByText(englishCopy["co.brief.by.model"])).toBeTruthy();
   });
 });

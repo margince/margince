@@ -145,6 +145,7 @@ export function StatCard({
   peek,
   opens = "page",
   pressed,
+  glyph,
 }: Readonly<{
   label: string;
   value: string;
@@ -196,6 +197,9 @@ export function StatCard({
   // A card whose door shows it on a chart beside the row: whether it is the
   // one shown. The row then reads as the chart's tabs.
   pressed?: boolean;
+  // A small drawing of the reading beside its figure, such as a `Sparkline`,
+  // for a tray cell that previews the chart it switches to.
+  glyph?: ReactNode;
 }>) {
   const t = useT();
   const action = href && opens === "records" ? "page" : opens;
@@ -217,13 +221,7 @@ export function StatCard({
   const valueClass = tone
     ? `stat-card-value stat-card-${tone}`
     : "stat-card-value";
-  const cardClass = [
-    "stat-card",
-    alert && "stat-card-alert",
-    narrow && `stat-card-narrow-${narrow}`,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const cardClass = statCardClass(alert, narrow);
   return (
     // The full figure on hover, on the CARD: the door's overlay covers the value,
     // and a tooltip shows the nearest title above the pointer.
@@ -272,6 +270,11 @@ export function StatCard({
         {value}
       </span>
       {detail && <span className="stat-card-detail t-caption">{detail}</span>}
+      {glyph && (
+        <span className="stat-card-glyph" aria-hidden="true">
+          {glyph}
+        </span>
+      )}
       {/* The proportion under the words that state it. A bar rather than a
           second figure: the reader has the number above it, and what a bar
           adds is the SHARE at a glance, which is what a row of readings is
@@ -305,6 +308,16 @@ export function StatCard({
       {peekPanel}
     </section>
   );
+}
+
+function statCardClass(alert?: boolean, narrow?: "row" | "stack"): string {
+  return [
+    "stat-card",
+    alert && "stat-card-alert",
+    narrow && `stat-card-narrow-${narrow}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function Door({

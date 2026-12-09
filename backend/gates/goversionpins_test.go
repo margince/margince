@@ -161,9 +161,9 @@ func goVersionOf(t *testing.T, path string) string {
 
 func readFile(t *testing.T, path string) string {
 	t.Helper()
-	body, err := gatekit.ReadFile(path)
+	body, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	return string(body)
+	return body
 }

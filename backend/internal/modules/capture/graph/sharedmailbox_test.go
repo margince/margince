@@ -96,7 +96,11 @@ func everyMailboxCall(api API) map[string]func(context.Context) error {
 		"ListAfter":   func(ctx context.Context) error { _, _, err := api.ListAfter(ctx, "t", after, "", 10); return err },
 		"FolderID":    func(ctx context.Context) error { _, err := api.FolderID(ctx, "t", "sentitems"); return err },
 		"ListFolders": func(ctx context.Context) error { _, _, err := api.ListFolders(ctx, "t"); return err },
-		"SendMIME":    func(ctx context.Context) error { return api.SendMIME(ctx, "t", []byte("Subject: hi\r\n\r\nbody")) },
+		"ListChildFolders": func(ctx context.Context) error {
+			_, _, err := api.ListChildFolders(ctx, "t", "f1")
+			return err
+		},
+		"SendMIME": func(ctx context.Context) error { return api.SendMIME(ctx, "t", []byte("Subject: hi\r\n\r\nbody")) },
 		"FindSentByMessageID": func(ctx context.Context) error {
 			_, _, err := api.FindSentByMessageID(ctx, "t", "a@b")
 			return err

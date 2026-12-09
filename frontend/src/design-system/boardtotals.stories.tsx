@@ -14,7 +14,7 @@ const meta: Meta<typeof ColumnTotals> = {
   decorators: [
     (Story) => (
       <LocaleProvider initial="en">
-        <div className="board-col-sub" style={{ width: 272 }}>
+        <div className="board-col-sub" style={{ width: 300 }}>
           <Story />
         </div>
       </LocaleProvider>
@@ -38,14 +38,15 @@ function stage(extra: Partial<BoardMoneyColumn>): BoardMoneyColumn {
   };
 }
 
-// The largest stage on the board: its bar runs the full track.
-export const LargestStage: Story = {
-  args: { money: stage({}), scaleMinor: 106_254_800 },
+// An open stage: what is in it, and the share the reader can expect to win.
+export const OpenStage: Story = {
+  args: { money: stage({}), label: "Open value" },
 };
 
-// A quarter of the largest stage, with deals left out and converted money.
+// Deals left out and converted money, named under the figures.
 export const WithNotes: Story = {
   args: {
+    label: "Open value",
     money: stage({
       rawMinor: 26_500_000,
       weightedMinor: 7_969_110,
@@ -58,19 +59,21 @@ export const WithNotes: Story = {
       },
       asOf: "2026-11-03T08:00:00Z",
     }),
-    scaleMinor: 106_254_800,
   },
 };
 
-// No shared scale, as on a board whose totals name two currencies: no bar.
-export const WithoutScale: Story = {
-  args: { money: stage({}), scaleMinor: 0 },
+// A won stage states what it holds; its bar is full.
+export const WonStage: Story = {
+  args: {
+    label: "Open value",
+    money: stage({ closed: "won", count: 3, rawMinor: 13_200_000 }),
+  },
 };
 
-// A stage with no measured total shows the absent mark and no bar.
+// A stage with no measured total shows the absent mark and an empty bar.
 export const NoTotal: Story = {
   args: {
+    label: "Open value",
     money: stage({ rawMinor: null, weightedMinor: null }),
-    scaleMinor: 106_254_800,
   },
 };

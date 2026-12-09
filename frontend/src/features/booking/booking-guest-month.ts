@@ -4,6 +4,7 @@
 import type { components } from "../../api/schema";
 import { type ISODay, isoDay } from "../../design-system/calendar";
 import { stable } from "../../format/collate";
+import { hourInZone } from "../../format/format";
 import { dayInZone, startOfDayInZone } from "../../format/timezone";
 
 type Availability = components["schemas"]["MeetingAvailability"];
@@ -131,4 +132,26 @@ export function dayRefusal(
   if (!days || !day.startsWith(monthKey)) return undefined;
   if (days.knownUntil && day > days.knownUntil) return undefined;
   return days.byDay.has(day) ? undefined : "full";
+}
+
+export type DayPart = "morning" | "afternoon" | "evening";
+
+/**
+ * A day's times split where a guest thinks of the day turning, in the zone
+ * the page shows them in. A long day then reads as a few short groups. Parts
+ * with no time are left out; the order of the times is kept.
+ */
+export function partsOfDay(
+  slots: readonly GuestSlot[],
+  zone: string,
+): { part: DayPart; slots: GuestSlot[] }[] {
+  const parts: { part: DayPart; slots: GuestSlot[] }[] = [];
+  for (const slot of slots) {
+    const hour = hourInZone(new Date(slot.start), zone);
+    const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+    const last = parts.at(-1);
+    if (last?.part === part) last.slots.push(slot);
+    else parts.push({ part, slots: [slot] });
+  }
+  return parts;
 }

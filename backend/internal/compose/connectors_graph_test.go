@@ -284,7 +284,7 @@ func (a *historyGraphAPI) FolderID(_ context.Context, _, wellKnown string) (stri
 	return wellKnown, nil
 }
 
-func (a *historyGraphAPI) ListFolders(context.Context, string) ([]connector.NamedContainer, bool, error) {
+func (a *historyGraphAPI) ListChildFolders(context.Context, string, string) ([]connector.NamedContainer, bool, error) {
 	return nil, false, nil
 }
 

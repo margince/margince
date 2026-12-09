@@ -3,15 +3,16 @@
 
 package chatsync
 
-// The one decision whether an email reaches a channel that posts Important
-// changes. Every route of an email into a post (capture, later filing,
-// completion, delivery preview) reaches it through nativeLine, so they cannot
-// disagree. Provider adapters only receive the text it returns.
+// The one decision what an email or WhatsApp message posts into a channel.
+// Every route of one into a post (capture, later filing, completion, delivery
+// preview) reaches it through nativeLine, so they cannot disagree. Provider
+// adapters only receive the text it returns.
 
 import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"log/slog"
 	"regexp"
 	"strings"
@@ -24,8 +25,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-// materialAttemptLimit is how many times an email that cannot be judged is
-// held. At the five-minute retry it is about an hour, then the email stays in
+// materialAttemptLimit is how many times a message that cannot be summarized is
+// held. At the five-minute retry it is about an hour, then the message stays in
 // CRM History.
 const materialAttemptLimit = 12
 
@@ -35,20 +36,26 @@ const copiedRunWords = 8
 
 var phoneShape = regexp.MustCompile(`\+?\(?\d[\d\s().\-/]{6,}\d`)
 
-// postsMaterialEmailsOnly reports whether the link shares an email only when it
-// adds a material change. The legacy Everything level keeps its whole feed.
-func postsMaterialEmailsOnly(link chatlinks.Link, source sharedText) bool {
-	return source.kind == emailKind && link.Verbosity == chatlinks.VerbosityImportant
+// summarizedOnly reports whether a channel gets the activity only as a short
+// summary: an email, or a WhatsApp message.
+func summarizedOnly(source sharedText) bool {
+	return source.kind == emailKind || source.kind == messageKind && source.channel == whatsappChannel
 }
 
-// materialLine is the line of one email in Important changes. It is a short
-// outcome with no subject, or a skipped item that is consumed without a post.
-func (w *Flusher) materialLine(ctx context.Context, link chatlinks.Link, record chatRecord, item chatlinks.Item, source sharedText, audience outboundAudience, budget int) (outboundLine, error) {
+// errUnusableSummary is a summary that is empty or carries the message text.
+// The item is held and retried; its text is never posted instead.
+var errUnusableSummary = errors.New("chat: no usable summary of the message")
+
+// summaryLine is the line of one email or WhatsApp message. Important changes
+// posts it only when it adds a material change; All updates always posts it.
+// It is a short outcome and a link to the History entry, or a skipped item that
+// is consumed without a post.
+func (w *Flusher) summaryLine(ctx context.Context, link chatlinks.Link, record chatRecord, item chatlinks.Item, source sharedText, audience outboundAudience, budget int) (outboundLine, error) {
 	skipped := outboundLine{state: lineSkipped, source: source}
-	outcome, posts, err := w.materialEmailOutcome(ctx, link, record, item, source, audience)
+	outcome, posts, err := w.sourceOutcome(ctx, link, record, item, source, audience)
 	if err != nil {
 		if !w.previewOnly && budget > 0 && item.Holds+1 >= materialAttemptLimit {
-			slog.Warn("chat: an email could not be judged and stays in CRM History", "link", link.ID, "item", item.ID, "reason", err.Error())
+			slog.Warn("chat: a message could not be summarized and stays in CRM History", "link", link.ID, "item", item.ID, "reason", err.Error())
 			return skipped, nil
 		}
 		return outboundLine{state: lineDeferred}, w.deferSummaryFailure(ctx, link, item.ID, err, budget, true)
@@ -59,16 +66,20 @@ func (w *Flusher) materialLine(ctx context.Context, link chatlinks.Link, record 
 	if link.Provider != chatlinks.ProviderTeams {
 		outcome = chatSafe(outcome)
 	}
-	return outboundLine{text: "Email update: " + outcome, source: source, state: lineReady}, nil
+	label := "Email update: "
+	if source.kind == messageKind {
+		label = "WhatsApp update: "
+	}
+	return outboundLine{text: label + outcome + w.historyLink(record, *item.ActivityID), source: source, state: lineReady}, nil
 }
 
-// materialEmailOutcome reads what the sender newly wrote and answers the
-// outcome to post, or posted=false when the email adds nothing the team must
-// act on. Without the full text on record, or without a model answer, it
-// returns an error. The item is then held and retried, never guessed.
-// The answer is kept on the item for the source text and audience it was made
-// for. A preview and the delivery after it then agree.
-func (w *Flusher) materialEmailOutcome(ctx context.Context, link chatlinks.Link, record chatRecord, item chatlinks.Item, source sharedText, audience outboundAudience) (outcome string, posted bool, err error) {
+// sourceOutcome reads what the sender newly wrote and answers the outcome to
+// post. In Important changes it answers posted=false when the message adds
+// nothing the team must act on. Without the full text on record, or without a
+// usable model answer, it returns an error. The item is then held and retried,
+// never guessed. The answer is kept on the item for its source text, audience
+// and level. A preview and the delivery after it then agree.
+func (w *Flusher) sourceOutcome(ctx context.Context, link chatlinks.Link, record chatRecord, item chatlinks.Item, source sharedText, audience outboundAudience) (outcome string, posted bool, err error) {
 	if !source.complete {
 		return "", false, errIncompleteActivityBody
 	}
@@ -76,7 +87,8 @@ func (w *Flusher) materialEmailOutcome(ctx context.Context, link chatlinks.Link,
 	if written == "" {
 		return "", false, nil
 	}
-	fingerprint := judgementFingerprint(source.subject, written, audience.key)
+	material := link.Verbosity == chatlinks.VerbosityImportant
+	fingerprint := judgementFingerprint(source.subject, written, audience.key, link.Verbosity)
 	if kept, ok := chatlinks.JudgementOf(item.Detail); ok && kept.Fingerprint == fingerprint && (!kept.Post || kept.Outcome != "") {
 		return kept.Outcome, kept.Post, nil
 	}
@@ -90,24 +102,33 @@ func (w *Flusher) materialEmailOutcome(ctx context.Context, link chatlinks.Link,
 		return "", false, apperrors.ErrConflict
 	}
 	in := chatsummary.Input{
-		Record:   record.kind + " " + record.name,
-		Facts:    []string{"Email subject, context only: " + strings.TrimSpace(source.subject)},
-		Channel:  link.ChannelName,
-		FromCRM:  true,
-		Material: true,
-		Brief:    true,
-		Messages: []chatsummary.Message{{ID: item.ActivityID.String(), Author: "CRM email record", At: item.CreatedAt, Text: written}},
+		Record: record.kind + " " + record.name, Channel: link.ChannelName,
+		FromCRM: true, Material: material, Outcome: !material, Brief: true,
+		Messages: []chatsummary.Message{{ID: item.ActivityID.String(), Author: "CRM " + sourceName(source) + " record", At: item.CreatedAt, Text: written}},
+	}
+	if subject := strings.TrimSpace(source.subject); subject != "" {
+		in.Facts = []string{"Subject, context only: " + subject}
 	}
 	reply, err := w.askSummary(ctx, in, item, source)
 	if err != nil {
 		return "", false, err
 	}
 	outcome = strings.Join(strings.Fields(reply.Summary), " ")
-	posted = reply.Relevant && outcome != "" && !leaksEmailText(outcome, written)
-	if !posted {
-		outcome = ""
+	if material && !reply.Relevant {
+		return "", false, w.Store.SetItemJudgement(ctx, link.ID, item.ID, chatlinks.Judgement{Fingerprint: fingerprint})
 	}
-	return outcome, posted, w.Store.SetItemJudgement(ctx, link.ID, item.ID, chatlinks.Judgement{Fingerprint: fingerprint, Post: posted, Outcome: outcome})
+	if outcome == "" || leaksEmailText(outcome, written) {
+		return "", false, errUnusableSummary
+	}
+	return outcome, true, w.Store.SetItemJudgement(ctx, link.ID, item.ID, chatlinks.Judgement{Fingerprint: fingerprint, Post: true, Outcome: outcome})
+}
+
+// sourceName is what the model is told the record is.
+func sourceName(source sharedText) string {
+	if source.kind == messageKind {
+		return "WhatsApp message"
+	}
+	return "email"
 }
 
 func judgementFingerprint(parts ...string) string {

@@ -17,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/identity/internal/password"
 	"github.com/margince/margince/backend/internal/modules/identity/internal/policy"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -24,14 +25,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
-)
-
-// Session lifetimes (ADR-0043: idle + absolute, both enforced at lookup).
-// Rolling idle window capped by the absolute expiry; both are documented
-// operational defaults, not spec-ratified numbers.
-const (
-	idleTTL     = 14 * 24 * time.Hour
-	absoluteTTL = 30 * 24 * time.Hour
 )
 
 // Service owns identity: the singleton company, users, opaque
@@ -50,6 +43,8 @@ type Service struct {
 	// without sleeping. Session/passport expiries stay on the database's
 	// now() — they are enforced inside SQL predicates, not Go logic.
 	now func() time.Time
+	// lifetimes bound the sessions this service opens and admits.
+	lifetimes SessionLifetimes
 	// cimdClient fetches client metadata documents. Production shares the one
 	// guarded client of oauth_cimd.go; a test points it at its own server.
 	cimdClient *http.Client
@@ -169,6 +164,9 @@ type Identity struct {
 	// IndividualPerformance is the installation's switch, read once with the
 	// session so every check in the request answers alike.
 	IndividualPerformance bool
+	// RecentlyProved says the session's member proved who they are, at sign-in
+	// or at a re-prompt, inside auth.RecentSignInWindow.
+	RecentlyProved bool
 	// BaseLanguage is the installation's base language, read with the session.
 	// Empty when the admission did not read it.
 	BaseLanguage string
@@ -331,6 +329,7 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 		// first-class entity id — its row id has no kind and stays ids.UUID.
 		var sessionID ids.UUID
 		var providerAuthenticated, stampDue bool
+		var unusedSeconds float64
 		var userID ids.UserID
 		// The locale and the zone ride the session read because /me carries
 		// both: the SPA needs to know which catalog to render before it draws
@@ -342,7 +341,8 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 			`SELECT s.id, u.id, u.email, u.display_name, u.seat_type, u.must_change_password,
 			        u.locale, u.timezone, u.timezone_chosen, u.timezone_set_by, u.greeting_name, u.avatar_object_key,
 			        coalesce((SELECT value #>> '{}' FROM setting WHERE key = $2), ''), s.provider_authenticated,
-			        (s.last_seen_at IS NULL OR s.last_seen_at < now() - $3::interval)
+			        (s.last_seen_at IS NULL OR s.last_seen_at < now() - $3::interval),
+			        s.proved_at > now() - $4::interval, extract(epoch FROM now() - s.last_seen_at)::float8
 			 FROM session s
 			 JOIN app_user u ON u.id = s.user_id
 			 WHERE s.token_hash = $1
@@ -350,7 +350,7 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 			   AND now() < s.idle_expires_at
 			   AND now() < s.expires_at
 			   AND `+LiveMemberSQL("u")+``,
-			tokenHash, Name.Key(), stampInterval.String()).Scan(&sessionID, &userID, &id.Email, &id.DisplayName, &id.SeatType, &id.MustChangePassword, &locale, &timezone, &id.TimezoneChosen, &id.TimezoneSetBy, &id.GreetingName, &id.AvatarKey, &id.WorkspaceName, &providerAuthenticated, &stampDue)
+			tokenHash, Name.Key(), stampInterval.String(), auth.RecentSignInWindow.String()).Scan(&sessionID, &userID, &id.Email, &id.DisplayName, &id.SeatType, &id.MustChangePassword, &locale, &timezone, &id.TimezoneChosen, &id.TimezoneSetBy, &id.GreetingName, &id.AvatarKey, &id.WorkspaceName, &providerAuthenticated, &stampDue, &id.RecentlyProved, &unusedSeconds)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
 		}
@@ -381,6 +381,13 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 		if loadErr != nil {
 			return loadErr
 		}
+		// A member whose roles allow an admin act may have a shorter idle
+		// window, known only now that the grants are loaded. A session past it
+		// is refused as an expired one, and left untouched.
+		idle := s.sessionLifetimes().idleFor(id.Permissions)
+		if unusedSeconds >= idle.Seconds() {
+			return apperrors.ErrNotFound
+		}
 		applied, err := s.admission(ctx, tx)
 		if err != nil {
 			return err
@@ -405,7 +412,7 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 			`UPDATE session SET last_seen_at = now(),
 			   idle_expires_at = least(now() + $2::interval, expires_at)
 			 WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - $3::interval)`,
-			sessionID, idleTTL.String(), stampInterval.String())
+			sessionID, idle.String(), stampInterval.String())
 		return err
 	})
 	if err != nil {

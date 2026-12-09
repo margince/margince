@@ -71,6 +71,12 @@ type Definition interface {
 	// answer nothing. The exception is a setting whose value is the ADDRESS of
 	// a secret rather than a posture somebody chose — see AsSecretReference.
 	AuditImage(json.RawMessage) json.RawMessage
+	// SecretReference reports whether the value is the address of a sealed
+	// secret; see AsSecretReference.
+	SecretReference() bool
+	// SignInRule reports whether the value decides who may sign in and how; see
+	// AsSignInRule.
+	SignInRule() bool
 	// SurvivesDataReset reports whether this setting is part of the
 	// INSTALLATION'S IDENTITY rather than its configuration. A data reset
 	// returns the installation to first-boot state without re-creating it, so
@@ -104,6 +110,8 @@ type Entry[T any] struct {
 	// setting's value belongs in the ledger unless someone declares it is a
 	// capability handle rather than a choice.
 	secretReference bool
+	// signInRule makes a change ask a stale browser session to sign in again.
+	signInRule bool
 	// machineryApplied admits this entry to ApplyTx, the ungated
 	// in-transaction reader for machinery that must apply the posture to its
 	// own write whoever the acting principal is. Off by default: an entry
@@ -350,6 +358,19 @@ func (e *Entry[T]) AsSecretReference() *Entry[T] {
 	e.secretReference = true
 	return e
 }
+
+// SecretReference reports whether the entry was declared AsSecretReference.
+func (e *Entry[T]) SecretReference() bool { return e.secretReference }
+
+// AsSignInRule declares that this setting decides who may sign in, or how. A
+// change to it, like sealing a secret, needs a recent sign-in.
+func (e *Entry[T]) AsSignInRule() *Entry[T] {
+	e.signInRule = true
+	return e
+}
+
+// SignInRule reports whether the entry was declared AsSignInRule.
+func (e *Entry[T]) SignInRule() bool { return e.signInRule }
 
 // AuditImage renders a value for the ledger, redacting it for an entry declared
 // AsSecretReference. Set and unset stay distinguishable, because "a credential

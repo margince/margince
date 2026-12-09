@@ -193,13 +193,13 @@ var (
 // tsSplitterTables reads every vocabulary out of the TypeScript file.
 func tsSplitterTables(t *testing.T) map[string][]string {
 	t.Helper()
-	raw, err := gatekit.ReadFile(tsSplitter)
+	raw, err := gatekit.ReadText(tsSplitter)
 	if err != nil {
 		t.Fatalf("reading %s: %v", tsSplitter, err)
 	}
 	// Stripped first: a comment MENTIONING a sign-off would keep this gate green
 	// after the real entry is deleted.
-	source := gatekit.TSWithoutComments(string(raw))
+	source := gatekit.TSWithoutComments(raw)
 	out := map[string][]string{}
 	for _, match := range tsDeclaration.FindAllStringSubmatchIndex(source, -1) {
 		name := source[match[2]:match[3]]
@@ -271,11 +271,11 @@ func tsEntries(body string) []string {
 // tsSplitterConst reads one numeric constant out of the TypeScript file.
 func tsSplitterConst(t *testing.T, name string) int {
 	t.Helper()
-	raw, err := gatekit.ReadFile(tsSplitter)
+	raw, err := gatekit.ReadText(tsSplitter)
 	if err != nil {
 		t.Fatalf("reading %s: %v", tsSplitter, err)
 	}
-	source := gatekit.TSWithoutComments(string(raw))
+	source := gatekit.TSWithoutComments(raw)
 	for _, m := range tsNumber.FindAllStringSubmatch(source, -1) {
 		if m[1] == name {
 			parsed, convErr := strconv.Atoi(m[2])

@@ -192,13 +192,13 @@ func testFunctions(t *testing.T) map[string][]string {
 			if !strings.HasSuffix(path, "_test.go") {
 				return nil
 			}
-			source, readErr := gatekit.ReadFile(path) // #nosec G304 -- a *_test.go path from walking the trusted source tree
+			source, readErr := gatekit.ReadText(path) // #nosec G304 -- a *_test.go path from walking the trusted source tree
 			if readErr != nil {
 				return readErr
 			}
 			// goTestFunc never spans a newline and opens at a line start, so
 			// asking it line by line finds the same matches in the same order.
-			for line := range strings.Lines(string(source)) {
+			for line := range strings.Lines(source) {
 				if goTestFuncWords != nil && !mayHoldFolded(line, goTestFuncWords...) {
 					continue
 				}
