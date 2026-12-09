@@ -132,8 +132,9 @@ describe("importing an Outlook data file", () => {
     expect(bar.getAttribute("aria-valuenow")).toBe("50");
     FakeUpload.last.answer(200, PREVIEW);
 
-    expect(await screen.findByText("archive.pst")).toBeTruthy();
-    expect(screen.getByText(/30 emails in the file/)).toBeTruthy();
+    // The dropzone also shows the chosen name, so wait for the preview itself.
+    expect(await screen.findByText(/30 emails in the file/)).toBeTruthy();
+    expect(screen.getAllByText("archive.pst").length).toBeGreaterThan(0);
     const inbox = screen.getByRole("checkbox", { name: /Inbox \(20\)/ });
     expect((inbox as HTMLInputElement).checked).toBe(true);
     const deleted = screen.getByRole("checkbox", { name: /Deleted Items/ });
