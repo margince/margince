@@ -17,7 +17,6 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
-	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/nextstep"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
@@ -140,8 +139,7 @@ func agreedStep(f facts) (call, bool) {
 	}
 	said := statusCopyFor(f.lang)
 	if m := f.nextMeeting; m != nil {
-		day := meetingDay(*m, f.loc)
-		days := max(elapsed.Days(f.now, day, f.loc), 0)
+		days := max(daysToMeeting(*m, f.now, f.loc), 0)
 		subject := cmp.Or(m.Subject, said.Say(statusWords.Meeting))
 		cites := crmcontracts.CompanyBriefEvidence{
 			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity, EntityId: openapi_types.UUID(m.ID), Name: &subject,
@@ -149,7 +147,7 @@ func agreedStep(f facts) (call, bool) {
 		return call{
 			driver: driverOf(crmcontracts.DealVerdictDriverKindMeetingBooked, &days, nil),
 			because: sentence{
-				Text:     fmt.Sprintf(said.Say(statusWords.MeetingAgreed), said.until(f.now, day, f.loc)),
+				Text:     fmt.Sprintf(said.Say(statusWords.MeetingAgreed), said.until(days)),
 				Evidence: []crmcontracts.CompanyBriefEvidence{cites},
 			},
 		}, true

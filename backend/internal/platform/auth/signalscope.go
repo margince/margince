@@ -47,16 +47,16 @@ import (
 // — scope policy has exactly one spelling (ADR-0054 §8). alias names the
 // signal table in the outer query.
 func SignalScopeClause(ctx context.Context, alias string, arg func(any) int) (string, error) {
-	return signalScopeClause(ctx, alias, arg, true)
+	return signalScope(ctx, alias, arg, true)
 }
 
 // SignalScopeClauseCitesGated is SignalScopeClause for a statement that gates
 // every activity the signal cites itself, so Postgres plans that gate once.
 func SignalScopeClauseCitesGated(ctx context.Context, alias string, arg func(any) int) (string, error) {
-	return signalScopeClause(ctx, alias, arg, false)
+	return signalScope(ctx, alias, arg, false)
 }
 
-func signalScopeClause(ctx context.Context, alias string, arg func(any) int, gateCites bool) (string, error) {
+func signalScope(ctx context.Context, alias string, arg func(any) int, gateCites bool) (string, error) {
 	p, err := rbacActor(ctx)
 	if err != nil {
 		return "", err

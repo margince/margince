@@ -113,7 +113,7 @@ func DirectionClockSQL(alias, now string) string {
 }
 
 // HeardFromSQL admits a row to a "last from them" clock. wrote says they wrote
-// it: TheyWroteSQL for one contact, or the same asked of an account's people. The
+// it: TheyWroteSQL for one contact, or the same asked of an account's contacts. The
 // contact page and the company page both ask it, so they cannot name two days.
 func HeardFromSQL(alias, now, wrote string) string {
 	return "(" + wrote + " AND " + DirectionClockSQL(alias, now) + ")"

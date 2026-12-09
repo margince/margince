@@ -23,6 +23,7 @@ import (
 // Neither names that message as the last time they heard from them or as the
 // last contact. Each still names the mail the contact did write.
 func TestAMessageNobodyCanBeShownToHaveWrittenMovesNeitherClock(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	owner := OwnerConn(t)
 	minh := e.SeedContact(t, "Minh Nguyen", &e.Rep1)
@@ -42,15 +43,15 @@ func TestAMessageNobodyCanBeShownToHaveWrittenMovesNeitherClock(t *testing.T) {
 	LinkActivity(t, owner, unsigned, "contact", minh)
 
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	var person contact360.LastTouch
-	var company company360.LastTouch
+	var contactTouch contact360.LastTouch
+	var accountTouch company360.LastTouch
 	if err := database.WithTx(reader, e.Pool, func(tx pgx.Tx) error {
-		people, err := contact360.LastTouchFor(reader, tx, []ids.ContactID{contactID}, contact360.AssembleOptions{})
+		contactTouches, err := contact360.LastTouchFor(reader, tx, []ids.ContactID{contactID}, contact360.AssembleOptions{})
 		if err != nil {
 			return err
 		}
-		companies, err := company360.LastTouchFor(reader, tx, []ids.CompanyID{companyID}, roomFixedNow, company360.AssembleOptions{})
-		person, company = people[contactID], companies[companyID]
+		accountTouches, err := company360.LastTouchFor(reader, tx, []ids.CompanyID{companyID}, roomFixedNow, company360.AssembleOptions{})
+		contactTouch, accountTouch = contactTouches[contactID], accountTouches[companyID]
 		return err
 	}); err != nil {
 		t.Fatalf("reading the two clocks: %v", err)
@@ -58,10 +59,10 @@ func TestAMessageNobodyCanBeShownToHaveWrittenMovesNeitherClock(t *testing.T) {
 
 	want := time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
 	same := func(at *time.Time) bool { return at != nil && at.Equal(want) }
-	if !same(person.InboundAt) || !same(company.InboundAt) {
-		t.Errorf("last from them: contact %v, account %v, want both the mail at %v", person.InboundAt, company.InboundAt, want)
+	if !same(contactTouch.InboundAt) || !same(accountTouch.InboundAt) {
+		t.Errorf("last from them: contact %v, account %v, want both the mail at %v", contactTouch.InboundAt, accountTouch.InboundAt, want)
 	}
-	if !same(person.ContactAt) || company.Contact == nil || !company.Contact.At.Equal(want) {
-		t.Errorf("last contact: contact %v, account %+v, want both the mail at %v", person.ContactAt, company.Contact, want)
+	if !same(contactTouch.ContactAt) || accountTouch.Contact == nil || !accountTouch.Contact.At.Equal(want) {
+		t.Errorf("last contact: contact %v, account %+v, want both the mail at %v", contactTouch.ContactAt, accountTouch.Contact, want)
 	}
 }

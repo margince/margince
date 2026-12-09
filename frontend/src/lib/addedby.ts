@@ -268,7 +268,7 @@ function systemDetail(
   t: Translator,
 ): string | undefined {
   const system = record.source_system;
-  if (!system || system.startsWith("mirror:") || system === "web_form") {
+  if (!system || importProvenance(system) || system === "web_form") {
     return undefined;
   }
   return t("trust.connectorTag", { connector: systemName(system, t) });

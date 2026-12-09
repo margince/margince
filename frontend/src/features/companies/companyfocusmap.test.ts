@@ -184,18 +184,18 @@ describe("the money signal", () => {
     expect(revenue?.tone).toBe("danger");
   });
 
-  it.each(["permission_denied", "not_found"])(
-    "reads a %s refusal as not shown, never as a failed load",
-    (code) => {
+  it.each([
+    new ProblemError({ code: "permission_denied", status: 403 }),
+    new ProblemError({ code: "not_found", status: 404 }),
+  ])(
+    "reads a $code refusal as not shown, never as a failed load",
+    (refusal) => {
       const revenue = byKey(
         signals(view(), {
           read: read({
             data: undefined,
             isError: true,
-            error: new ProblemError({
-              code,
-              status: code === "not_found" ? 404 : 403,
-            }),
+            error: refusal,
           }),
           overdue: null,
         }),
