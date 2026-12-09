@@ -78,7 +78,9 @@ describe("a mail the installation's relay sent for a rep", () => {
 
     expect(screen.getByText(en["trust.relayForYou"])).toBeVisible();
     expect(screen.getByText("From privacy@kps.test")).toBeVisible();
-    expect(screen.getByText("Did not reach Lena Hoffmann")).toBeVisible();
+    expect(
+      screen.getByText("Sent to Lena Hoffmann, returned by a mail server"),
+    ).toBeVisible();
   });
 
   it("says it once, even when the server marks the mail as the product's", () => {

@@ -5649,8 +5649,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "email.notDelivered": "Chưa đến nơi",
   "email.deliveryUnconfirmed": "Chưa xác nhận đã đến nơi",
   "email.sentBack": "Bị máy chủ thư gửi trả lại",
-  "email.bouncedFrom": "Không thể gửi tới {who}",
-  "email.bounced": "Bị trả về",
+  "email.bouncedFrom": "Đã gửi tới {who}, bị máy chủ thư gửi trả lại",
+  "email.bounced": "Đã gửi, bị máy chủ thư gửi trả lại",
   "email.access.sentence.workspace":
     "Mọi thành viên trong công ty đều đọc được email này.",
   "email.access.sentence.team":
@@ -22466,6 +22466,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.discardTitle": "B\u1ecf email n\u00e0y?",
   "sched.discardBody":
     "Email chuy\u1ec3n v\u00e0o L\u1ecbch s\u1eed \u1edf tr\u1ea1ng th\u00e1i ch\u01b0a g\u1eedi. Kh\u00f4ng c\u00f3 g\u00ec \u0111\u01b0\u1ee3c g\u1eedi \u0111i.",
+  "sched.discardBodyUnconfirmed":
+    "Tin nh\u1eafn chuy\u1ec3n v\u00e0o L\u1ecbch s\u1eed \u1edf tr\u1ea1ng th\u00e1i ch\u01b0a x\u00e1c nh\u1eadn. Margince kh\u00f4ng g\u1eedi l\u1ea1i tin nh\u1eafn n\u00e0y.",
   "sched.discardConfirm": "B\u1ecf email",
   "deliveryReason.footer":
     "Ch\u00e2n email c\u1ee7a c\u00f4ng ty b\u1ea1n thi\u1ebfu m\u1ed9t th\u00f4ng tin b\u1eaft bu\u1ed9c. Qu\u1ea3n tr\u1ecb vi\u00ean b\u1ed5 sung trong th\u00f4ng tin c\u00f4ng ty.",
@@ -22494,7 +22496,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.sendScope":
     "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 c\u1ee7a b\u1ea1n kh\u00f4ng \u0111\u01b0\u1ee3c ph\u00e9p g\u1eedi email. H\u00e3y k\u1ebft n\u1ed1i l\u1ea1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
   "deliveryReason.connectionRejected":
-    "Nhà cung cấp không còn chấp nhận kết nối dùng để gửi tin nhắn này. Hãy kết nối lại hộp thư hoặc kênh đó trong phần cài đặt.",
+    "Nhà cung cấp không còn chấp nhận kết nối hộp thư dùng để gửi tin nhắn này. Hãy kết nối lại hộp thư đó trong phần cài đặt.",
+  "deliveryReason.connectionRejectedBot":
+    "Telegram không còn chấp nhận token của bot. Quản trị viên dùng Thay token ở bot Telegram trong Cài đặt, mục Tích hợp.",
+  "deliveryReason.connectionRejectedChannel":
+    "Nhà cung cấp không còn chấp nhận thông tin xác thực của kênh này. Quản trị viên thay thông tin đó ở kênh này trong Cài đặt, mục Tích hợp.",
   "deliveryReason.noMailbox":
     "Ch\u01b0a c\u00f3 h\u1ed9p th\u01b0 n\u00e0o \u0111\u01b0\u1ee3c k\u1ebft n\u1ed1i \u0111\u1ec3 g\u1eedi. H\u00e3y k\u1ebft n\u1ed1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
   "deliveryReason.cannotSend":
@@ -22512,7 +22518,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.retries":
     "M\u00e1y ch\u1ee7 th\u01b0 kh\u00f4ng nh\u1eadn email sau nhi\u1ec1u l\u1ea7n th\u1eed.",
   "deliveryReason.outcomeUnknown":
-    "Nhà cung cấp không xác nhận tin nhắn đã đến hay chưa. Hãy kiểm tra chuỗi thư trước khi gửi lại để tin nhắn không đến hai lần.",
+    "Nhà cung cấp không xác nhận tin nhắn đã đến hay chưa. Hãy kiểm tra cuộc trò chuyện trước khi gửi lại để tin nhắn không đến hai lần.",
   "deliveryReason.waitedTooLong":
     "Email \u0111\u00e3 ch\u1edd g\u1eedi qu\u00e1 l\u00e2u.",
   "deliveryReason.setup":

@@ -411,6 +411,31 @@ it("words a delivery the provider never confirmed as unconfirmed, never as not s
   expect(screen.queryByText(en["sched.status.parked"])).toBeNull();
 });
 
+it("tells the sender a discarded unconfirmed message is filed as not confirmed", async () => {
+  const user = userEvent.setup();
+  mount([{ ...PARKED, delivery_reason_code: "outcome_unknown" }]);
+  await openTab(user, /^Needs attention/);
+  await user.click(screen.getByRole("button", { name: "Discard: Never left" }));
+  expect(screen.getByText(en["sched.discardBodyUnconfirmed"])).toBeTruthy();
+  expect(screen.queryByText(en["sched.discardBody"])).toBeNull();
+});
+
+it("names Replace token for a Telegram reply whose bot token was refused", async () => {
+  const user = userEvent.setup();
+  mount([
+    {
+      ...PARKED,
+      channel_provider: "telegram",
+      delivery_reason_code: "connection_rejected",
+    },
+  ]);
+  await openTab(user, /^Needs attention/);
+  expect(
+    screen.getByText(`Not sent. ${en["deliveryReason.connectionRejectedBot"]}`),
+  ).toBeTruthy();
+  expect(screen.queryByText(/mailbox/)).toBeNull();
+});
+
 it("files a discarded unconfirmed message in History as not confirmed", async () => {
   const user = userEvent.setup();
   mount([

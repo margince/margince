@@ -57,18 +57,31 @@ describe("deliveryReasonSentence", () => {
   });
 
   // The same code reaches it from a mailbox and from a channel connection.
-  it("names no mailbox alone for a rejected connection", () => {
+  it("names the action of the connection whose credential was refused", () => {
     for (const locale of ["en", "de", "vi"] as const) {
-      const sentence = deliveryReasonSentence(
-        translatorFor(locale),
-        "connection_rejected",
+      const t = translatorFor(locale);
+      const replaceToken = translate(locale, "connectors.telegramReplaceCta");
+      const replaceCredentials = translate(
+        locale,
+        "connectors.business.replaceCredentials",
       );
-      expect(sentence).toMatch(
-        {
-          en: /mailbox or channel/,
-          de: /Postfach oder diesen Kanal/,
-          vi: /hộp thư hoặc kênh/,
-        }[locale],
+      const mail = deliveryReasonSentence(t, "connection_rejected");
+      const bot = deliveryReasonSentence(t, "connection_rejected", "telegram");
+      const account = deliveryReasonSentence(
+        t,
+        "connection_rejected",
+        "whatsapp",
+      );
+      expect(mail).toMatch(
+        { en: /mailbox/, de: /Postfach/, vi: /hộp thư/ }[locale],
+      );
+      expect(mail).not.toMatch(
+        { en: /channel/, de: /Kanal/, vi: /kênh/ }[locale],
+      );
+      expect(bot).toContain(replaceToken);
+      expect(account).not.toContain(replaceToken);
+      expect(account).toMatch(
+        new RegExp(replaceCredentials.split(" ")[0] ?? "", "i"),
       );
     }
   });
@@ -79,6 +92,19 @@ describe("deliveryReasonSentence", () => {
     expect(deliveryReasonSentence(vi, "outcome_unknown")).toContain("tin nhắn");
     expect(deliveryReasonSentence(vi, "outcome_unknown")).not.toMatch(/email/i);
     expect(vi("sched.noSendAgain")).toContain("tin nhắn");
+  });
+
+  // A scheduled reply can belong to Telegram or WhatsApp, so the sentence names no mail thread.
+  it("asks to check the conversation, not a mail thread, for an unconfirmed send", () => {
+    const sentences = (["en", "de", "vi"] as const).map((locale) =>
+      deliveryReasonSentence(translatorFor(locale), "outcome_unknown"),
+    );
+    expect(sentences[0]).toContain("conversation");
+    expect(sentences[1]).toContain("Unterhaltung");
+    expect(sentences[2]).toContain("cuộc trò chuyện");
+    for (const sentence of sentences) {
+      expect(sentence).not.toMatch(/thread|chuỗi thư/i);
+    }
   });
 
   it("falls back to one neutral sentence for a code it does not know", () => {

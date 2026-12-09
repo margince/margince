@@ -159,6 +159,7 @@ export function troubleReason(
   if (delivery?.state !== "parked" && delivery?.state !== "bounced") {
     return null;
   }
+  // Only an email activity carries a summary, so a refused credential here is a mailbox's.
   return deliveryReasonSentence(t, delivery.reason_code);
 }
 
