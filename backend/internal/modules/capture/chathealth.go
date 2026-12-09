@@ -6,6 +6,7 @@ package capture
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -64,12 +65,27 @@ type ChatEcho struct {
 	LastEchoAt *time.Time
 }
 
-// chatEchoColumn reads ChatEcho after chatHealthColumns. A message Margince
-// itself wrote into the chat is not captured, so it never counts as an echo.
+// chatEchoColumn reads ChatEcho after chatHealthColumns.
 const chatEchoColumn = `,
- (SELECT max(a.occurred_at) FROM activity a WHERE a.business_chat_link_id = channel_connection.id
- AND a.kind = '` + ChatMessageKind + `' AND a.direction = '` + connector.DirectionOutbound + `'
- AND a.archived_at IS NULL AND a.captured_by LIKE 'connector:%')`
+ (SELECT last_echo_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
+
+// recordChatEchoTx keeps the send time of a reply the capture just filed into
+// a company account's customer chat. Only the capture sink files there:
+// Margince refuses a reply into such a chat, and consumes the echo of its own
+// question to a colleague before filing. A reply filed late never moves it back.
+func recordChatEchoTx(ctx context.Context, tx pgx.Tx, fields ActivityFields) error {
+	if fields.businessChatLink.IsZero() || fields.Direction != connector.DirectionOutbound {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, last_echo_at)
+ SELECT seat_id, @at FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
+ ON CONFLICT (connection_id) DO UPDATE SET last_echo_at=greatest(capture_sync_state.last_echo_at, EXCLUDED.last_echo_at)`,
+		pgx.NamedArgs{"id": fields.businessChatLink, "at": fields.OccurredAt})
+	if err != nil {
+		return fmt.Errorf("capture: keeping when an app reply was filed: %w", err)
+	}
+	return nil
+}
 
 // RecordChatDeliveryTx records receipt independently of filing; queued work can still fail.
 func RecordChatDeliveryTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {

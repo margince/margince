@@ -149,6 +149,30 @@ describe("the reply from the provider's app", () => {
     ).toBeVisible();
   });
 
+  it("says why a reply that arrived was not filed", async () => {
+    const server = fakeServer({ whatsapp: [number] });
+    const { poll } = mountOnTestMessage(server, "whatsapp", "wa-1");
+    const list = await testMessageList();
+    await fileTheTestMessage(server, "whatsapp", poll);
+    updateAccount(server, "whatsapp", {
+      lastReceivedAt: REPLY_RECEIVED,
+      lastErrorClass: "provider_error",
+    });
+    await poll();
+    const lines = await within(list).findAllByText(/^Received .*, not filed$/);
+    expect(lines).toHaveLength(1);
+    expect(
+      within(list).getByText(en["connectors.business.processingError"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+    // The test message keeps its own line, filed.
+    expect(within(list).getByText(/^Received .* and filed$/)).toBeVisible();
+    expect(
+      within(list).queryByText(en["addChannel.echo.title"]),
+    ).not.toBeInTheDocument();
+  });
+
   it("asks a Zalo OA for its reply in OA Admin and names Zalo's events", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const server = fakeServer({ zalo: [oa] });

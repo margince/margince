@@ -126,29 +126,46 @@ export function accountArrival(
 }
 
 /** Where the reply from the provider's own app stands, asked for once the
- *  test message is filed. `late` has waited past `ECHO_WAIT_MS` with none
- *  filed, and still listens. */
+ *  test message is filed. `failed` is a newer delivery the account could not
+ *  file. `late` has waited past `ECHO_WAIT_MS` with none filed, and still
+ *  listens. */
 export type ReplyEcho =
   | Readonly<{ state: "listening" }>
   | Readonly<{ state: "late" }>
-  | Readonly<{ state: "filed"; at: string }>;
+  | Readonly<{ state: "filed"; at: string }>
+  | Readonly<{ state: "failed"; at: string }>;
 
 /** Typing the reply takes the admin a minute or two, and the provider and
  *  the filing take seconds. Past this, the step says why none came. */
 export const ECHO_WAIT_MS = 3 * 60_000;
 
+type EchoTimes = AccountTimes & Readonly<{ lastEchoAt?: string | null }>;
+
+/** What the reply line compares with: the echo time read when the step
+ *  opened, and the receipt time of the filed test message. */
+export type EchoSince = Readonly<{ echo: string | null; received: string }>;
+
+const later = (time: string | null | undefined, than: string | null) =>
+  Boolean(time) && (than === null || Date.parse(time ?? "") > Date.parse(than));
+
 /**
- * The account's app reply after `baseline`, its echo time read when the
- * listening began. Like `accountArrival`, it compares the times the server
- * wrote; only `waitedMs`, measured on the browser's own clock, ends the wait.
+ * The account's app reply since `since`. Like `accountArrival`, it compares
+ * the times the server wrote; only `waitedMs`, measured on the browser's own
+ * clock from when the line showed, ends the wait.
  */
 export function replyEcho(
-  lastEchoAt: string | null | undefined,
-  baseline: string | null,
+  account: EchoTimes | undefined,
+  since: EchoSince,
   waitedMs: number,
 ): ReplyEcho {
-  if (lastEchoAt && lastEchoAt !== baseline) {
-    return { state: "filed", at: lastEchoAt };
+  const echo = account?.lastEchoAt;
+  if (echo && later(echo, since.echo)) return { state: "filed", at: echo };
+  const received = account?.lastReceivedAt;
+  if (received && later(received, since.received) && account.lastErrorClass) {
+    const processed = account.lastProcessedAt;
+    if (!processed || Date.parse(processed) < Date.parse(received)) {
+      return { state: "failed", at: received };
+    }
   }
   return waitedMs >= ECHO_WAIT_MS ? { state: "late" } : { state: "listening" };
 }

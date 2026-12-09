@@ -35541,7 +35541,7 @@ export interface components {
             readonly lastRefusedAt?: string | null;
             /**
              * Format: date-time
-             * @description When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. A message Margince sent is not one. Absent until one is filed. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
+             * @description When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
              */
             readonly lastEchoAt?: string | null;
             /** Format: uuid */
@@ -35758,7 +35758,7 @@ export interface components {
             readonly lastRefusedAt?: string | null;
             /**
              * Format: date-time
-             * @description When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. A reply Margince sent is not one. Absent until one is filed. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
+             * @description When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
              */
             readonly lastEchoAt?: string | null;
             /**

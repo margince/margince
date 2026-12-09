@@ -21,6 +21,7 @@ import {
 import {
   accountArrival,
   type ConnectedVia,
+  type EchoSince,
   replyEcho,
 } from "./connectors.addchannel.model";
 import {
@@ -34,6 +35,7 @@ import {
   WebhookCheckStep,
 } from "./connectors.addchannel.parts";
 import {
+  type BusinessAccount,
   type BusinessProvider,
   businessAccountsKey,
   type CreatedBusinessAccount,
@@ -336,31 +338,32 @@ export function AccountFirstMessage({
   // keeps the arrival that filed it.
   const filed = useBaseline(current.state === "filed", () => current);
   const arrival = filed ?? current;
+  const failure =
+    account &&
+    businessAccountProgress(
+      account,
+      t,
+      (instant) => formatDateTime(instant, locale, zone),
+      { now },
+    );
   return (
     <>
       <ArrivalSteps
         arrival={arrival}
         before={before}
         after={
-          filed &&
+          filed?.state === "filed" &&
           echoBaseline !== undefined && (
             <AppReply
               provider={provider}
-              lastEchoAt={account?.lastEchoAt}
-              baseline={echoBaseline}
+              account={account}
+              since={{ echo: echoBaseline, received: filed.at }}
+              failure={failure}
             />
           )
         }
         send={send(account?.name ?? "")}
-        failure={
-          account &&
-          businessAccountProgress(
-            account,
-            t,
-            (instant) => formatDateTime(instant, locale, zone),
-            { now },
-          )
-        }
+        failure={failure}
       />
       <ErrorLine error={query.isError && query.error} />
       <StepActions
@@ -389,26 +392,29 @@ const ECHO_COPY: Readonly<
 
 const ECHO_TICK_MS = 10_000;
 
-/** Waits for the account's echo time to move past `baseline`. The wait is
+/** Waits for the account's echo time to move past `since`. The wait is
  *  counted from when this line first showed, on the browser's own clock. */
 function AppReply({
   provider,
-  lastEchoAt,
-  baseline,
+  account,
+  since,
+  failure,
 }: Readonly<{
   provider: BusinessProvider;
-  lastEchoAt?: string | null;
-  baseline: string | null;
+  account: BusinessAccount | undefined;
+  since: EchoSince;
+  failure?: string;
 }>) {
   const t = useT();
   const now = useNow(ECHO_TICK_MS);
-  const since = useBaseline(true, () => now) ?? now;
+  const shown = useBaseline(true, () => now) ?? now;
   const copy = ECHO_COPY[provider];
   return (
     <ReplyEchoStep
-      echo={replyEcho(lastEchoAt, baseline, now - since)}
+      echo={replyEcho(account, since, now - shown)}
       ask={t(copy.ask)}
       missing={t(copy.missing)}
+      failure={failure}
     />
   );
 }

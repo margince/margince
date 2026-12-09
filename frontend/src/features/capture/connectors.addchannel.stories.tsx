@@ -339,7 +339,8 @@ export const FirstMessage: Story = {
 };
 
 /** After the test message is filed, the reply from the WhatsApp Business
- *  app: listening, past the wait with the reason, and filed. */
+ *  app: listening, past the wait with the reason, filed, and arrived but not
+ *  filed. */
 function AppReplyStates() {
   const t = useT();
   const send = t("addChannel.whatsapp.send", { number: "+1 555 000 1111" });
@@ -350,6 +351,7 @@ function AppReplyStates() {
     { state: "listening" },
     { state: "late" },
     { state: "filed", at: "2026-03-04T09:31:00Z" },
+    { state: "failed", at: "2026-03-04T09:31:00Z" },
   ];
   return (
     <>
@@ -358,7 +360,14 @@ function AppReplyStates() {
           key={echo.state}
           arrival={filed}
           send={send}
-          after={<ReplyEchoStep echo={echo} ask={ask} missing={missing} />}
+          after={
+            <ReplyEchoStep
+              echo={echo}
+              ask={ask}
+              missing={missing}
+              failure={t("captureActivity.outcome.fault")}
+            />
+          }
         />
       ))}
     </>
