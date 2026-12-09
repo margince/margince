@@ -60,11 +60,29 @@ func spokenDeliverySQL(activity string) string {
 }
 
 // undeliveredSQL holds for a mail on the activity alias that never reached
-// them: its answering send was parked before it went, or came back hard. A
-// soft bounce may still arrive, and mail logged by hand has no send at all.
+// them. Its answering send was parked before the provider took it, or it came
+// back hard from its only addressee. A transmitted park, a soft bounce and mail
+// logged by hand do not hold. Another addressee's copy still arrived.
 func undeliveredSQL(activity string) string {
 	return `EXISTS (SELECT 1 FROM (` + spokenDeliverySQL(activity) + `) undelivered
-	  WHERE (undelivered.status = 'parked' AND undelivered.sent_at IS NULL) OR undelivered.bounce_kind = 'hard')`
+	  WHERE (undelivered.status = 'parked' AND undelivered.sent_at IS NULL
+	         AND coalesce(undelivered.provider_message_id, '') = '')
+	     OR (undelivered.bounce_kind = 'hard' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(
+	          undelivered.recipients || coalesce(undelivered.cc, '[]') || coalesce(undelivered.bcc, '[]')) reached
+	          WHERE lower(btrim(reached)) IS DISTINCT FROM lower(btrim(undelivered.bounce_recipient)))))`
+}
+
+// bouncedFromContactSQL holds for a mail on the activity alias whose answering
+// send came back hard from the contact, at the only address of theirs it went to.
+func bouncedFromContactSQL(activity, contact string) string {
+	return `EXISTS (SELECT 1 FROM (` + spokenDeliverySQL(activity) + `) refused
+	  JOIN contact_email refusing ON refusing.contact_id = ` + contact + `
+	   AND refusing.email = lower(btrim(refused.bounce_recipient))
+	 WHERE refused.bounce_kind = 'hard'
+	   AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(
+	         refused.recipients || coalesce(refused.cc, '[]') || coalesce(refused.bcc, '[]')) reached
+	         JOIN contact_email held ON held.contact_id = ` + contact + ` AND held.email = lower(btrim(reached))
+	        WHERE held.email <> refusing.email))`
 }
 
 // applyEmailStates stamps onto the email rows of a page what happened to

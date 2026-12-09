@@ -12,6 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/comms"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -36,6 +37,24 @@ func (p *preflightEnv) contactMoment(t *testing.T) crmcontracts.ContactMomentRul
 		return ""
 	}
 	return page.Moment.Rule
+}
+
+// sendCopying sends the buyer an answer with cc on copy, and answers the
+// saved copy's id. A copied address is the buyer's own, so consent holds.
+func (p *preflightEnv) sendCopying(t *testing.T, cc []string) ids.UUID {
+	t.Helper()
+	var sent struct {
+		ID     string `json:"id"`
+		Code   string `json:"code"`
+		Detail string `json:"detail"`
+	}
+	if status := p.Call(t, "POST", "/v1/activities/"+p.activityID+"/send-email", AnyMap{
+		"subject": "Re: Inbound question", "body": "As discussed.", "to": []string{"buyer@preflight.test"},
+		"cc": cc, "consent_purpose": "transactional",
+	}, nil, &sent); status != http.StatusAccepted {
+		t.Fatalf("the send → %d %s %s, want 202", status, sent.Code, sent.Detail)
+	}
+	return ids.MustParse(sent.ID)
 }
 
 // A mail the delivery parked never left: here the contact objected while it
@@ -77,14 +96,17 @@ func TestAParkedMailReadsNotDeliveredAndWaitsForNoReply(t *testing.T) {
 
 // A mail the recipient's system handed back hard never reached them, so it
 // waits for no reply. A soft bounce may still arrive, and a mail still on its
-// way may too, so both wait.
+// way may too, so both wait. So does a mail whose other addressee got it.
 func TestOnlyAHardBounceStopsTheWait(t *testing.T) {
 	t.Parallel()
 	for name, c := range map[string]struct {
 		transmit bool
 		bounce   connector.BounceKind
+		cc       []string
 		want     crmcontracts.EmailSummaryMove
 	}{
+		"bounced hard, copy reached": {transmit: true, bounce: connector.BounceHard, cc: []string{"desk@preflight.test"},
+			want: crmcontracts.EmailSummaryMoveWaitingForThem},
 		"bounced hard": {transmit: true, bounce: connector.BounceHard, want: crmcontracts.EmailSummaryMoveNone},
 		"bounced soft": {transmit: true, bounce: connector.BounceSoft, want: crmcontracts.EmailSummaryMoveWaitingForThem},
 		"on its way":   {want: crmcontracts.EmailSummaryMoveWaitingForThem},
@@ -94,8 +116,14 @@ func TestOnlyAHardBounceStopsTheWait(t *testing.T) {
 			p := setupPreflight(t)
 			p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 			p.stakeADeal(t)
+			for _, address := range c.cc {
+				if _, err := p.Owner.Exec(t.Context(), `INSERT INTO contact_email (contact_id, email, email_type, is_primary, source, captured_by)
+					VALUES ($1, $2, 'work', false, 'manual', 'human:x')`, p.contactID, address); err != nil {
+					t.Fatal(err)
+				}
+			}
 
-			sent := p.sendExpectingAcceptance(t, "transactional", "Re: Inbound question", "As discussed.")
+			sent := p.sendCopying(t, c.cc)
 			delivery, messageID := p.deliveryFor(t, sent)
 			if c.transmit {
 				p.transmit(t, delivery, "")
@@ -103,6 +131,10 @@ func TestOnlyAHardBounceStopsTheWait(t *testing.T) {
 			}
 			if move := p.presentedCopy(t, sent.String()).Move; move != c.want {
 				t.Errorf("the copy reads %q, want %q", move, c.want)
+			}
+			awaits := p.contactMoment(t) == crmcontracts.ContactMomentRuleAwaitingReply
+			if awaits != (c.want == crmcontracts.EmailSummaryMoveWaitingForThem) {
+				t.Errorf("the contact page awaits a reply: %v, want %v", awaits, !awaits)
 			}
 		})
 	}

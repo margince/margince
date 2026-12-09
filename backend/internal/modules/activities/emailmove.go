@@ -180,11 +180,11 @@ func MailThreadReadableSQL(ctx context.Context, candidates string, arg func(any)
 	return auth.ContentReadableActivitiesSQL(ctx, answerNeedSQL(candidates), arg)
 }
 
-// MailsAwaitingNothing says which mails wait on the contact for nothing: the
-// mail never reached them (undeliveredSQL), or the contact answered it by
-// accepting a later meeting, on the rule awaitingTheirAnswerSQL uses for each
-// addressee. A page about one contact asks this for that contact. The mail
-// itself keeps waiting while another addressee has not accepted.
+// MailsAwaitingNothing says which mails wait on the contact for nothing. The
+// mail never reached them (undeliveredSQL, or a hard bounce from one of their
+// addresses), or they accepted a later meeting, on the rule
+// awaitingTheirAnswerSQL uses for each addressee. The mail itself keeps
+// waiting while another addressee has not answered.
 func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, contact ids.ContactID) (map[ids.UUID]bool, error) {
 	out := make(map[ids.UUID]bool, len(mailIDs))
 	if len(mailIDs) == 0 {
@@ -199,7 +199,7 @@ func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, co
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT a.id FROM activity a
  WHERE a.id = ANY($%d) AND a.kind = 'email' AND a.archived_at IS NULL AND `, wanted)+
-		`(`+undeliveredSQL("a")+` OR `+recipientAddressedSQL("a", who, "'to'")+` AND `+contactAcceptedMeetingSQL(who, orUnbounded(laterContent))+`)`, args...)
+		`(`+undeliveredSQL("a")+` OR `+bouncedFromContactSQL("a", who)+` OR `+recipientAddressedSQL("a", who, "'to'")+` AND `+contactAcceptedMeetingSQL(who, orUnbounded(laterContent))+`)`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading which mails a meeting answered: %w", err)
 	}
