@@ -33,8 +33,8 @@ func TestThePagerRefusesASourceOrCredentialItCannotReadAndAFileThatIsGone(t *tes
 	}
 }
 
-// A stored file that is no data file ends the run for good: the refusal says
-// the source is refused, so the run is not retried.
+// A stored file that is no data file ends the run for good.
+// The refusal marks the source as refused, so the run is not retried.
 func TestThePagerEndsTheRunOnAStoredFileThatIsNoDataFile(t *testing.T) {
 	blobs := blobstore.NewMemory()
 	junk := bytes.Repeat([]byte("not a data file "), 100)
@@ -87,10 +87,15 @@ func TestFoldersOfTheFileReaderAreTheImportsFolders(t *testing.T) {
 	eq(t, []pstimport.Folder{{ID: 7, Path: "Top/Inbox", Messages: 3}}, got)
 }
 
-type failingCloser struct{}
+type failingCloser struct{ closed *bool }
 
-func (failingCloser) Close() error { return errors.New("close failed") }
+func (f failingCloser) Close() error {
+	*f.closed = true
+	return errors.New("close failed")
+}
 
 func TestAFailedCloseOfAReadStreamIsNotAnError(t *testing.T) {
-	closeQuietly(failingCloser{})
+	closed := false
+	closeQuietly(failingCloser{&closed})
+	isTrue(t, closed, "the stream must still be closed")
 }

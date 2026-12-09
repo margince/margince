@@ -13,10 +13,9 @@ import (
 
 // heapPage lays out one heap page from its allocations: the 12 byte header,
 // the allocations back to back, then the page map that bounds them.
-func heapPage(clientSig byte, userRoot uint32, allocs ...[]byte) []byte {
+func heapPage(allocs ...[]byte) []byte {
 	page := make([]byte, 12)
-	page[2], page[3] = heapSig, clientSig
-	binary.LittleEndian.PutUint32(page[4:], userRoot)
+	page[2], page[3] = heapSig, sigPC
 	offs := []uint16{12}
 	for _, a := range allocs {
 		page = append(page, a...)
@@ -43,7 +42,7 @@ func bthHeader(key, ent, levels byte, root uint32) []byte {
 }
 
 func TestAHeapIdThatPointsNowhereIsDamaged(t *testing.T) {
-	h := heapOf(heapPage(sigPC, 0, []byte("abcd")))
+	h := heapOf(heapPage([]byte("abcd")))
 	if got, err := h.item(hid(1)); err != nil || string(got) != "abcd" {
 		t.Fatalf("item = %q, %v", got, err)
 	}
@@ -61,7 +60,7 @@ func TestAHeapIdThatPointsNowhereIsDamaged(t *testing.T) {
 }
 
 func TestAHeapPageWithABrokenMapIsDamaged(t *testing.T) {
-	good := heapPage(sigPC, 0, []byte("abcd"))
+	good := heapPage([]byte("abcd"))
 	short := []byte{1}
 	mapOutside := append([]byte(nil), good...)
 	binary.LittleEndian.PutUint16(mapOutside, 0xFFF0)
@@ -88,7 +87,7 @@ func collectBTH(h *heap, root uint32, limit int) (n int, err error) {
 func TestBTHWalkRefusesWhatDoesNotMatchItsHeader(t *testing.T) {
 	leaf := []byte{1, 0, 9, 9, 2, 0, 8, 8}
 	hdr := func(key, ent, levels byte, root uint32) *heap {
-		return heapOf(heapPage(sigPC, 0, bthHeader(key, ent, levels, root), leaf))
+		return heapOf(heapPage(bthHeader(key, ent, levels, root), leaf))
 	}
 	if n, err := collectBTH(hdr(2, 2, 0, hid(2)), hid(1), 10); err != nil || n != 2 {
 		t.Fatalf("a good table: %d records, %v", n, err)
@@ -97,7 +96,7 @@ func TestBTHWalkRefusesWhatDoesNotMatchItsHeader(t *testing.T) {
 		"another key size":   hdr(3, 2, 0, hid(2)),
 		"another entry size": hdr(2, 3, 0, hid(2)),
 		"too many levels":    hdr(2, 2, maxBTHLevels+1, hid(2)),
-		"not a BTH":          heapOf(heapPage(sigPC, 0, []byte{0, 2, 2, 0, 0, 0, 0, 0})),
+		"not a BTH":          heapOf(heapPage([]byte{0, 2, 2, 0, 0, 0, 0, 0})),
 	} {
 		if _, err := collectBTH(h, hid(1), 10); !errors.Is(err, ErrDamaged) {
 			t.Errorf("%s: err = %v", name, err)
@@ -124,10 +123,10 @@ func TestBTHWalkRefusesWhatDoesNotMatchItsHeader(t *testing.T) {
 func TestBTHWalkAcceptsPaddingButNotACutOffRecord(t *testing.T) {
 	padded := []byte{1, 0, 9, 9, 0, 0}
 	cut := []byte{1, 0, 9, 9, 7, 0}
-	if n, err := collectBTH(heapOf(heapPage(sigPC, 0, bthHeader(2, 2, 0, hid(2)), padded)), hid(1), 10); err != nil || n != 1 {
+	if n, err := collectBTH(heapOf(heapPage(bthHeader(2, 2, 0, hid(2)), padded)), hid(1), 10); err != nil || n != 1 {
 		t.Errorf("zero padding: %d records, %v", n, err)
 	}
-	if _, err := collectBTH(heapOf(heapPage(sigPC, 0, bthHeader(2, 2, 0, hid(2)), cut)), hid(1), 10); !errors.Is(err, ErrDamaged) {
+	if _, err := collectBTH(heapOf(heapPage(bthHeader(2, 2, 0, hid(2)), cut)), hid(1), 10); !errors.Is(err, ErrDamaged) {
 		t.Errorf("a partial record: err = %v", err)
 	}
 }
@@ -135,14 +134,14 @@ func TestBTHWalkAcceptsPaddingButNotACutOffRecord(t *testing.T) {
 func TestBTHWalkFollowsAnIndexAndBoundsItsWork(t *testing.T) {
 	leaf := []byte{1, 0, 9, 9}
 	entry := func(to uint32) []byte { return binary.LittleEndian.AppendUint32([]byte{1, 0}, to) }
-	h := heapOf(heapPage(sigPC, 0, bthHeader(2, 2, 1, hid(3)), leaf, entry(hid(2))))
+	h := heapOf(heapPage(bthHeader(2, 2, 1, hid(3)), leaf, entry(hid(2))))
 	if n, err := collectBTH(h, hid(1), 10); err != nil || n != 1 {
 		t.Errorf("one index level: %d records, %v", n, err)
 	}
 	// 300 entries that all name the same 300-entry node reach 90,000 index entries.
 	level1 := bytes.Repeat(entry(hid(2)), 300)
 	level2 := bytes.Repeat(entry(hid(3)), 300)
-	h = heapOf(heapPage(sigPC, 0, bthHeader(2, 2, 2, hid(4)), leaf, level1, level2))
+	h = heapOf(heapPage(bthHeader(2, 2, 2, hid(4)), leaf, level1, level2))
 	if _, err := collectBTH(h, hid(1), 1_000_000); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("an index that fans out over itself: err = %v", err)
 	}
