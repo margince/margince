@@ -416,7 +416,7 @@ test-uncached: composition
 
 # The gates a few added lines turn red, asked alone: they answer in the time
 # the gates package takes to link, where the full package takes minutes.
-PREFLIGHT_GATE_TESTS := TestTheRootComposePackageDoesNotGrow
+PREFLIGHT_GATE_TESTS := TestTheRootComposePackageDoesNotGrow|TestTheRootComposePackageGrowsOnlyByItsOwnRaise
 preflight-gates: composition ## The size gates a small diff trips, in seconds; `make check` still runs them
 	GOMEMLIMIT=$(GATES_GOMEMLIMIT) $(GOWORK_COMPOSED) $(GO) test -count=1 -run '^($(PREFLIGHT_GATE_TESTS))$$' ./gates
 

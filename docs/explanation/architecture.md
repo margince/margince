@@ -62,8 +62,9 @@ What each directory owns, and the rule that goes with it:
     approvals). Groups that work across modules each sit in a subpackage under the same rule
     (`compose/briefs`). A compose subpackage never owns a business record for good.
   - The root package may not grow past its recorded limits, because every lint and test run reads all of it.
-    `backend/gates/composeroot_test.go` holds its file and line counts. The limits carry a small margin, and
-    a change that moves code out should lower them. New feature code goes in a subpackage.
+    `backend/gates/composeroot_test.go` holds its file and line counts. A branch that grows a count raises
+    its limit by that growth, so two such branches meet in a merge conflict and not on `main`. A change that
+    moves code out should lower them. New feature code goes in a subpackage.
   - How it boots, and where every edge is wired: [composition-layer.md](composition-layer.md).
 - `cmd/{api,worker,migrate}`: small process roles (see below).
 - `internal/contracts/`: generated from `backend/api/crm.yaml`. Never edit.
