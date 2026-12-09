@@ -140,6 +140,10 @@ func TestARouteThatIsNotOfferedHereSaysSoAndAServerFaultDoesNot(t *testing.T) {
 	if _, classified := httperr.Classify(err); classified {
 		t.Fatalf("a 500 answered %v as a classified refusal, want a fault of the server", err)
 	}
+	_, err = routeAnswer(verb, recorded(http.StatusServiceUnavailable, "application/problem+json", "", []byte(`{"code":"write_contention","detail":"the table is busy"}`)))
+	if fault, _ := httperr.Classify(err); !fault.Transient() {
+		t.Fatalf("a routed write contention answered %v, want a refusal the caller sends again", err)
+	}
 	_, err = routeAnswer(verb, answered(http.StatusForbidden))
 	if fault, _ := httperr.Classify(err); fault.Status != http.StatusForbidden || fault.Details["missing_grant"] != "deal.update" {
 		t.Fatalf("a routed 403 answered %+v, want a 403 that keeps missing_grant", fault)
