@@ -135,7 +135,7 @@ export function SchedulePanel({
  * Whether the reader has no calendar. Every meeting the panel shows is then
  * one booked, logged or imported in Margince, and the panel says so.
  */
-function withoutCalendar(day: Worklist): boolean {
+export function withoutCalendar(day: Worklist): boolean {
   return (
     day.calendar === "not_connected" && calendarDay(day).state !== "unread"
   );
@@ -271,6 +271,18 @@ function CalendarRow({
   sentence,
   verb,
 }: Readonly<{ sentence: string; verb: string }>) {
+  return (
+    <PanelRow>
+      <CalendarNotice sentence={sentence} verb={verb} />
+    </PanelRow>
+  );
+}
+
+/** What the calendar's state means here, and the way to connect one. */
+export function CalendarNotice({
+  sentence,
+  verb,
+}: Readonly<{ sentence: string; verb: string }>) {
   const t = useT();
   // A seat or role that may not capture connects nothing: it is told why, and
   // never sent to a setting it cannot change. An unanswered roster has not said
@@ -278,7 +290,7 @@ function CalendarRow({
   const roster = useConnectors().data;
   const refusal = captureRefusalOf(roster);
   return (
-    <PanelRow>
+    <>
       {sentence}
       {refusal !== null && ` ${t(refusal)}`}
       {roster !== undefined && refusal === null && (
@@ -292,7 +304,7 @@ function CalendarRow({
           </AppLink>
         </>
       )}
-    </PanelRow>
+    </>
   );
 }
 

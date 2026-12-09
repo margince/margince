@@ -16,14 +16,21 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import { isUnprepared } from "../../lib/meetingreadiness";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
-import { byStart, MEETING, MeetingTitle, rowsFrom } from "./brief.schedule";
+import {
+  byStart,
+  CalendarNotice,
+  MEETING,
+  MeetingTitle,
+  rowsFrom,
+  withoutCalendar,
+} from "./brief.schedule";
 
 const DAY_MS = 86_400_000;
 // The line always spans a working day, and widens for a meeting outside it.
 const FIRST_HOUR = 8;
 const LAST_HOUR = 18;
-// The stretch of the day a meeting's name may take on the line at its
-// narrowest. Names closer than this never share a row.
+// The stretch of the day a meeting's name may take on the line. Names closer
+// than this never share a row, and a longer name is cut to fit it.
 const NAME_MINUTES = 300;
 // Past this share of the line a pill opens leftward, so it stays inside the card.
 const END_SHARE = 0.7;
@@ -73,10 +80,17 @@ function inRows(
   });
 }
 
-/** Whether the day holds a meeting with a start the line can place. */
-export function hasTimedMeetings(day: Worklist): boolean {
-  return rowsFrom(day, MEETING).some(
-    (item) => item.occurred_precision !== "day" && Boolean(item.due_at),
+/**
+ * Whether the line can place every meeting of the day. A meeting known only
+ * by its day has no start, so a day holding one keeps the list.
+ */
+export function allMeetingsTimed(day: Worklist): boolean {
+  const meetings = rowsFrom(day, MEETING);
+  return (
+    meetings.length > 0 &&
+    meetings.every(
+      (item) => item.occurred_precision !== "day" && Boolean(item.due_at),
+    )
   );
 }
 
@@ -120,6 +134,7 @@ export function DayLine({
   const nowMinute = minuteOfDay(at, zone);
   const ahead = placed.filter(({ start }) => start > at);
   const next = ahead[0]?.item;
+  const midnight = at - minuteOfDay(at, zone) * 60_000;
   const hours = [];
   for (let hour = first; hour <= last; hour += 2) hours.push(hour);
   return (
@@ -138,6 +153,14 @@ export function DayLine({
         {next && (
           <NextMeeting item={next} at={at} onPrepare={onPrepareMeeting} />
         )}
+        {withoutCalendar(day) && (
+          <p className="t-caption">
+            <CalendarNotice
+              sentence={t("brief.schedule.notConnected")}
+              verb={t("brief.schedule.connect")}
+            />
+          </p>
+        )}
       </div>
       <div className="hz-day-scroll">
         <div
@@ -146,13 +169,18 @@ export function DayLine({
             {
               "--now": x(nowMinute),
               "--rows": Math.max(...placed.map(({ lane }) => lane)) + 1,
+              "--name": `${(NAME_MINUTES / span) * 100}%`,
             } as CSSProperties
           }
         >
           <div className="hz-day-hours t-caption t-num" aria-hidden="true">
             {hours.map((hour) => (
               <span key={hour} style={{ "--x": x(hour * 60) } as CSSProperties}>
-                {String(hour).padStart(2, "0")}
+                {formatTimeOfDay(
+                  new Date(midnight + hour * 3_600_000).toISOString(),
+                  locale,
+                  zone,
+                )}
               </span>
             ))}
           </div>

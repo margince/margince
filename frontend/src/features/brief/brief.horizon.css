@@ -24,7 +24,8 @@
 }
 
 /* ── The card ─────────────────────────────────────────────────────────────── */
-/* The card keeps the ladder's ground; the orb's light is a tint over it. */
+/* The card keeps the ladder's ground under a soft green tint; indigo stays
+   in the orb, the one part an agent drives. */
 .card.hz-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 15rem;
@@ -35,7 +36,7 @@
   padding: var(--space-8) var(--space-10) var(--space-6); /* ds:ignore the Home hero card breathes wider than a plain card */
   background-image: radial-gradient(
     120% 90% at 100% 20%,
-    color-mix(in srgb, var(--aiLight) 70%, transparent),
+    color-mix(in srgb, var(--accentLight) 60%, transparent),
     transparent 60%
   );
 }
@@ -229,6 +230,7 @@
   align-items: start;
   gap: var(--space-2);
   inline-size: max-content;
+  max-inline-size: var(--name);
 }
 .hz-day-meeting[data-edge="end"] {
   align-items: end;
@@ -256,12 +258,18 @@
   white-space: nowrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
+  max-inline-size: 100%;
   translate: calc(var(--space-3) * -1) 0;
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--borderSubtle);
   border-radius: var(--r-full);
 }
+/* A name longer than its stretch of the line is cut, so it never runs into
+   the next name on its row. */
 .hz-day-event .btn-valuelabel {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
 }

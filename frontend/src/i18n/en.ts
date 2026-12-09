@@ -8056,7 +8056,7 @@ export const en = {
   // have and stood over a standing line of apology for it.
   "brief.rail.quietSchedule": "Nothing booked",
   "brief.deals.title": "Open deals",
-  "brief.deals.all": "All deals",
+  "brief.deals.all": "View deals",
   "brief.deals.needsYou": "Needs you",
   "brief.panel.schedule": "External meetings",
   // The same reading where the page cannot name a quarter: the read has not

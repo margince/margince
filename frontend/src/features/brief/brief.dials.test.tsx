@@ -106,6 +106,7 @@ describe("the Brief's dials", () => {
   // Today reads nothing from the weekly review, so it must not ask for one;
   // the Weekly view asks when it opens.
   it("asks for the weekly review only once the Weekly view is chosen", async () => {
+    const user = userEvent.setup();
     const calls = stubBrief(["mine"]);
     const weeklyReads = () =>
       calls.filter((call) => call.path === "/weekly-reviews/latest").length;
@@ -114,7 +115,7 @@ describe("the Brief's dials", () => {
     await screen.findByTestId("brief-glance");
     expect(weeklyReads()).toBe(0);
 
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: en["brief.view.weekly"] }),
     );
     await waitFor(() => expect(weeklyReads()).toBeGreaterThan(0));
@@ -122,10 +123,11 @@ describe("the Brief's dials", () => {
 
   // The dial writes the address, so a reader can send what they are looking at.
   it("puts the chosen view in the address", async () => {
+    const user = userEvent.setup();
     stubBrief(["mine"]);
     render(<BriefScreen />);
 
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: en["brief.view.weekly"] }),
     );
 
@@ -146,17 +148,18 @@ describe("the Brief's dials", () => {
   // location.hash directly would satisfy every other assertion in this file
   // while quietly pushing an entry per press.
   it("turns a dial without adding a history entry to press Back through", async () => {
+    const user = userEvent.setup();
     stubBrief(["mine", "team"]);
     render(<BriefScreen />);
 
     const before = globalThis.history.length;
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: en["brief.view.weekly"] }),
     );
     await waitFor(() =>
       expect(globalThis.location.hash).toContain("view=weekly"),
     );
-    await userEvent.click(
+    await user.click(
       screen.getByRole("button", { name: en["brief.view.morning"] }),
     );
     await waitFor(() =>

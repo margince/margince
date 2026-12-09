@@ -439,11 +439,10 @@ test.describe("§3.8: 390px mobile", () => {
       });
       expect(narrow).toEqual([]);
 
-      // Every control this screen is FOR is a real target: the queue's rows and
-      // Home's top card with the head row above it, whose controls open the
-      // Worklist and add a task.
+      // Every control this screen is for is a real target. That covers the
+      // queue's rows, Home's top card and the head row that opens the Worklist.
       //
-      // TWO censuses, not one list, and each reports what it FOUND before it
+      // Two censuses, not one list. Each reports what it found before it
       // reports what was too small. A selector that matches nothing returns an
       // empty list of offenders, the same value a clean screen returns. So a
       // renamed class would leave this sweep measuring half the page and still

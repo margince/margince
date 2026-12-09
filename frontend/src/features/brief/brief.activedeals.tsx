@@ -14,7 +14,7 @@ import { Eyebrow } from "../../design-system/eyebrow";
 import { useT } from "../../i18n";
 import { useHealthScope } from "../../lib/healthscope";
 import { stageNames, usePipelines } from "../../lib/pipelines.queries";
-import { unwrap } from "../../lib/problem";
+import { problemFieldErrorsOf, unwrap } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
 import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -49,20 +49,28 @@ function useOpenDeals(ownerId: string | undefined, enabled: boolean) {
   return useQuery({
     queryKey: ["deals", "home-open", readerScope ?? "", ownerId],
     enabled: enabled && ownerId !== undefined && readerScope !== undefined,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/deals", {
-          params: {
-            query: {
-              owner_id: ownerId,
-              status: "open",
-              sort: "-amount_minor",
-              limit: READ,
+    queryFn: async ({ signal }) => {
+      const read = async (sort?: string) =>
+        unwrap(
+          await api.GET("/deals", {
+            params: {
+              query: { owner_id: ownerId, status: "open", sort, limit: READ },
             },
-          },
-          signal,
-        }),
-      ).data,
+            signal,
+          }),
+        ).data;
+      try {
+        return await read("-amount_minor");
+      } catch (error) {
+        // A role that masks a deal's value may not order by it; it reads the
+        // same deals in the list's own order instead.
+        const masked = problemFieldErrorsOf(error).some(
+          (fault) => fault.code === "field_masked",
+        );
+        if (!masked) throw error;
+        return read();
+      }
+    },
   });
 }
 

@@ -14,7 +14,7 @@ import {
   stubApi,
 } from "../../testing/brief.testkit";
 import { ActiveDeals } from "./brief.activedeals";
-import { DayLine, hasTimedMeetings } from "./brief.dayline";
+import { allMeetingsTimed, DayLine } from "./brief.dayline";
 import { HorizonCard } from "./brief.horizon";
 
 afterEach(() => {
@@ -79,8 +79,21 @@ describe("DayLine", () => {
     const day = readingsDay({}, [untimed]);
     const { container } = render(<DayLine day={day} now={at(12)} />);
 
-    expect(hasTimedMeetings(day)).toBe(false);
+    expect(allMeetingsTimed(day)).toBe(false);
     expect(container.querySelector(".hz-day")).toBeNull();
+  });
+
+  it("keeps the list for a day that mixes timed and untimed meetings", () => {
+    const untimed = {
+      ...meetingAt("m-day", 9),
+      occurred_precision: "day" as const,
+    };
+    expect(
+      allMeetingsTimed(readingsDay({}, [meetingAt("m-10", 10), untimed])),
+    ).toBe(false);
+    expect(allMeetingsTimed(readingsDay({}, [meetingAt("m-10", 10)]))).toBe(
+      true,
+    );
   });
 });
 
@@ -140,5 +153,30 @@ describe("ActiveDeals", () => {
     const first = container.querySelector(".hz-deals-row > li");
     expect(first?.textContent).toContain("Deal d-5");
     expect(screen.getAllByText("Needs you")).toHaveLength(1);
+  });
+
+  it("reads the deals unordered for a role that may not order by value", async () => {
+    stubApi({
+      "GET /deals": (_body, query) =>
+        query.has("sort")
+          ? jsonResponse(
+              {
+                code: "validation_error",
+                details: {
+                  errors: [
+                    { field: "sort", code: "field_masked", message: "" },
+                  ],
+                },
+              },
+              422,
+            )
+          : jsonResponse({ data: [fleetDeal], page: { next_cursor: null } }),
+      "GET /records/references": () => jsonResponse({ data: [] }),
+    });
+    const { container } = render(<SignedInDeals day={readingsDay({}, [])} />);
+
+    await waitFor(() =>
+      expect(container.querySelectorAll(".hz-deals-row > li")).toHaveLength(1),
+    );
   });
 });

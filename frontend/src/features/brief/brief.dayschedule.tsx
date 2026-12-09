@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ComponentProps, useState } from "react";
-import { DayLine, hasTimedMeetings } from "./brief.dayline";
+import { allMeetingsTimed, DayLine } from "./brief.dayline";
 import { MeetingBriefDrawer } from "./brief.deferred";
 import { SchedulePanel } from "./brief.schedule";
 
@@ -24,7 +24,7 @@ export function DaySchedule({
     <>
       {/* A day with timed meetings lays them on a line; any other day says
           what the calendar holds in the panel's words. */}
-      {day && hasTimedMeetings(day) ? (
+      {day && allMeetingsTimed(day) ? (
         <DayLine
           day={day}
           onOpenMeeting={onOpenMeeting}

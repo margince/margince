@@ -8096,7 +8096,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.panel.decisions": "Freigaben",
   "brief.rail.quietSchedule": "Nichts gebucht",
   "brief.deals.title": "Offene Deals",
-  "brief.deals.all": "Alle Deals",
+  "brief.deals.all": "Deals ansehen",
   "brief.deals.needsYou": "Braucht dich",
   "brief.panel.schedule": "Externe Termine",
   "brief.snooze.done": "Zurückgestellt bis {at}",
