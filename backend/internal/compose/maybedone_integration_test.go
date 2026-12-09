@@ -76,8 +76,10 @@ func TestAnEmailNeverMakesAColleaguesTaskTheReadersToComplete(t *testing.T) {
 		if got.MayBeDone != nil {
 			t.Fatalf("a later email generated completion advice: %+v", got)
 		}
-		if got.Headline != "Your team owes them: Send the pricing sheet" {
-			t.Fatalf("a reader was assigned the contact owner's task: %s", got.Headline)
+		for _, evidence := range got.Evidence {
+			if evidence.Id != nil && ids.UUID(*evidence.Id) == task {
+				t.Fatalf("a reader was shown the contact owner's task as theirs: %s", got.Headline)
+			}
 		}
 	}
 }

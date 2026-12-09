@@ -129,3 +129,17 @@ export function showCommitment(key: string): void {
   row?.scrollIntoView({ block: "center", behavior: "smooth" });
   row?.focus({ preventScroll: true });
 }
+
+/**
+ * Leads the reader to the open work on the Commitments card, where each row
+ * names who holds it. That is the first open task, else our first promise.
+ */
+export function showOpenWork(view: Contact360): void {
+  const promise = (view.claims ?? []).find(
+    (claim) => claim.kind === "commitment_ours" && claim.status === "open",
+  );
+  const key = owedTasks(view)[0]?.id ?? promise?.id;
+  if (key) {
+    showCommitment(key);
+  }
+}

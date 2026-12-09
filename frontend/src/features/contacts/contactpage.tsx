@@ -38,6 +38,7 @@ import { ContactFollowState } from "./contactfollowstate";
 import { ContactImpersonationWarning } from "./contactimpersonation";
 import { ContactOpening } from "./contactopening";
 import { ContactOverview } from "./contactoverview";
+import { showOpenWork } from "./contactpromises";
 import { ContactRail } from "./contactrail";
 import { ContactSubtitle } from "./contactsubtitle";
 import { ContactLatestInbound } from "./contacttabs";
@@ -201,6 +202,7 @@ export function ContactPageV2({
       openComposer,
       setDrawer,
       openBrief,
+      openTasks: () => showOpenWork(view.data),
       nextMeetingId: view.data.next_meeting?.activity_id ?? null,
     });
 
