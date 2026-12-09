@@ -52,6 +52,12 @@ const (
 
 func setupZalo(t *testing.T) *telegramEnv {
 	t.Helper()
+	return setupZaloWith(t)
+}
+
+// setupZaloWith composes extra after the channel's own options.
+func setupZaloWith(t *testing.T, extra ...compose.Option) *telegramEnv {
+	t.Helper()
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	pool := apptest.EarlyPool(t)
 	key := make([]byte, 32)
@@ -67,11 +73,12 @@ func setupZalo(t *testing.T) *telegramEnv {
 		t.Fatalf("jobs.NewInserter: %v", err)
 	}
 	grants, checks := zalotest.New(t)
-	e := apptest.SetupAppWithOptions(t,
+	e := apptest.SetupAppWithOptions(t, append([]compose.Option{
 		compose.WithChannelSurface(),
 		compose.WithChatProviderAPIsForTest(nil, checks),
 		compose.WithKeyvault(vault),
 		compose.WithZaloOAEdge(inserter),
+	}, extra...)...,
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Admin")
 	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, zaloAPI: newZaloProfiles(t), zaloGrants: grants}

@@ -19,6 +19,7 @@ func TestASessionLifetimeLongerThanTheAbsoluteOneIsRefused(t *testing.T) {
 		"idle equal to absolute":            {SessionLifetimes{Idle: 7 * day, Absolute: 7 * day}, false},
 		"idle above absolute":               {SessionLifetimes{Idle: 14 * day, Absolute: 7 * day}, true},
 		"admin idle above absolute":         {SessionLifetimes{Idle: day, Absolute: 7 * day, AdminIdle: 8 * day}, true},
+		"admin idle above idle":             {SessionLifetimes{Idle: 5 * time.Minute, Absolute: day, AdminIdle: time.Hour}, true},
 		"no absolute lifetime":              {SessionLifetimes{Idle: day}, true},
 		"an idle window under five minutes": {SessionLifetimes{Idle: time.Minute, Absolute: 7 * day}, true},
 		"a negative admin window":           {SessionLifetimes{Idle: day, Absolute: 7 * day, AdminIdle: -time.Hour}, true},

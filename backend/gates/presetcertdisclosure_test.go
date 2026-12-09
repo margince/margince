@@ -45,12 +45,12 @@ func TestAPresetBindingAnUncertifiedTaskPointsAtTheRecords(t *testing.T) {
 	}
 	for _, preset := range presets {
 		path := filepath.Join("..", "config", "presets", preset)
-		body, err := gatekit.ReadFile(path) //#nosec G304 -- a path this gate derived from the committed payload
+		body, err := gatekit.ReadText(path) //#nosec G304 -- a path this gate derived from the committed payload
 		if err != nil {
 			t.Errorf("reading %s: %v", preset, err)
 			continue
 		}
-		if !strings.Contains(string(body), certificationReference) {
+		if !strings.Contains(body, certificationReference) {
 			t.Errorf("%s binds a model the records do not certify for some task, and points nowhere: "+
 				"name %s in a comment, so an operator choosing this preset can read which tasks those are",
 				preset, certificationReference)

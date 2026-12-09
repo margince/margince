@@ -145,13 +145,13 @@ test("AC-meeting-brief-1: a rep opens the brief and meets the ask before the det
     page.getByRole("heading", { name: copy("contact.meeting.title") }),
   ).toBeVisible();
 
-  // What the meeting is about, then its goal, then the detail. A reader who
-  // stops after the first screen has still met what the buyer wants.
-  const about = await headingBox(page, "contact.meeting.about");
+  // The goal as the headline, then what the meeting is about, then the detail.
+  // A reader who stops after the first screen has met both.
   const goal = await headingBox(page, "contact.meeting.goal");
+  const about = await headingBox(page, "contact.meeting.about");
   const detail = await headingBox(page, "contact.meeting.what_changed");
-  expect(about.y).toBeLessThan(goal.y);
-  expect(goal.y).toBeLessThan(detail.y);
+  expect(goal.y).toBeLessThan(about.y);
+  expect(about.y).toBeLessThan(detail.y);
   await expect(
     page.getByRole("heading", { name: copy("contact.meeting.about") }),
   ).toBeInViewport();
@@ -211,7 +211,7 @@ test.describe("with a preparation plan", () => {
     const about = await headingBox(page, "contact.meeting.about");
     const objective = await headingBox(page, "contact.meeting.objective");
     const commitments = await headingBox(page, "contact.meeting.commitments");
-    expect(about.y).toBeLessThan(objective.y);
+    expect(objective.y).toBeLessThan(about.y);
     // An outline plan ADDS to the brief. The sections a reader already had
     // stay on the page, under the plan rather than in place of it.
     expect(objective.y).toBeLessThan(commitments.y);
@@ -219,7 +219,6 @@ test.describe("with a preparation plan", () => {
     await page.getByText(copy("contact.meeting.background")).click();
     await expect(page.locator(".mb-background")).toBeVisible();
   });
-
 });
 
 test.describe("for a lead reading a teammate's meeting", () => {
@@ -271,10 +270,9 @@ test.describe("on a phone", () => {
   }) => {
     await openBrief(page, { meetingBrief: "plan" });
     const drawer = await boxOf(page, DRAWER);
-    const objective = await boxOf(page, ".mb-objective");
-    const arc = await boxOf(page, ".mb-arc-row");
-    // The plan's two grids, the objective beside its icon and a moment beside
-    // its date, stay inside the 390px sheet.
+    const objective = await boxOf(page, ".mb-headline");
+    const arc = await boxOf(page, ".mb-line");
+    // The headline and the history line stay inside the 390px sheet.
     for (const box of [objective, arc]) {
       expect(box.x).toBeGreaterThanOrEqual(drawer.x);
       expect(box.x + box.width).toBeLessThanOrEqual(drawer.x + drawer.width);

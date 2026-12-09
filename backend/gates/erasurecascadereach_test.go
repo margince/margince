@@ -197,11 +197,11 @@ func filesReachableFrom(t *testing.T, dir, entry string) map[string]bool {
 // census has anything to say about.
 func executesSQL(t *testing.T, path string) bool {
 	t.Helper()
-	body, err := gatekit.ReadFile(path)
+	body, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	text := string(body)
+	text := body
 	for _, call := range []string{".Exec(", ".Query(", ".QueryRow(", ".SendBatch(", ".CopyFrom("} {
 		if strings.Contains(text, call) {
 			return true

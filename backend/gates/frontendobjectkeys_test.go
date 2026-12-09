@@ -25,11 +25,11 @@ import (
 // spread is kept under "..." plus the spread name.
 func tsObjectEntries(t *testing.T, path, marker string) map[string]string {
 	t.Helper()
-	source, err := gatekit.ReadFile(path)
+	source, err := gatekit.ReadText(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	body, problem := tsDeclaredObject(string(source), marker)
+	body, problem := tsDeclaredObject(source, marker)
 	if problem != "" {
 		t.Fatalf("%s: %s", path, problem)
 	}

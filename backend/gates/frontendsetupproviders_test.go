@@ -47,13 +47,13 @@ var providerEntry = regexp.MustCompile(
 
 func readSetupOffers(t *testing.T) []setupOffer {
 	t.Helper()
-	raw, err := gatekit.ReadFile(setupProvidersFile)
+	raw, err := gatekit.ReadText(setupProvidersFile)
 	if err != nil {
 		t.Fatalf("read %s: %v", setupProvidersFile, err)
 	}
 	// Only the table, never the doc comment above it: the prose names models as
 	// examples, and matching those would have this gate check sentences.
-	body := string(raw)
+	body := raw
 	if i := strings.Index(body, "const PRESETS"); i >= 0 {
 		body = body[i:]
 	}
@@ -160,11 +160,11 @@ const presetsDir = "../config/presets"
 // the product parses from the file.
 func readSetupPresets(t *testing.T) map[string]ai.RoutingConfig {
 	t.Helper()
-	raw, err := gatekit.ReadFile(setupProvidersFile)
+	raw, err := gatekit.ReadText(setupProvidersFile)
 	if err != nil {
 		t.Fatalf("read %s: %v", setupProvidersFile, err)
 	}
-	body := string(raw)
+	body := raw
 	if i := strings.Index(body, "const PRESETS"); i >= 0 {
 		body = body[i:]
 	}

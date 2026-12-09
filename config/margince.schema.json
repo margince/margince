@@ -492,7 +492,7 @@
               "default": "720h0m0s"
             },
             "admin_idle_lifetime": {
-              "description": "How long a browser session lives without use for a member whose roles may change roles, members, teams or connections; from 5m up to auth.session.absolute_lifetime. Zero uses auth.session.idle_lifetime.",
+              "description": "How long a browser session lives without use for a member whose roles may change roles, members, teams or connections; from 5m up to auth.session.idle_lifetime. Zero uses auth.session.idle_lifetime.",
               "type": [
                 "string",
                 "null"

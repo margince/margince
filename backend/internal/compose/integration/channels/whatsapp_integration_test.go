@@ -49,6 +49,12 @@ import (
 
 func setupWhatsApp(t *testing.T) *telegramEnv {
 	t.Helper()
+	return setupWhatsAppWith(t)
+}
+
+// setupWhatsAppWith composes extra after the channel's own options.
+func setupWhatsAppWith(t *testing.T, extra ...compose.Option) *telegramEnv {
+	t.Helper()
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	pool := apptest.EarlyPool(t)
 	key := make([]byte, 32)
@@ -64,11 +70,12 @@ func setupWhatsApp(t *testing.T) *telegramEnv {
 		t.Fatalf("jobs.NewInserter: %v", err)
 	}
 	graph, client := whatsapptest.New(t)
-	e := apptest.SetupAppWithOptions(t,
+	e := apptest.SetupAppWithOptions(t, append([]compose.Option{
 		compose.WithChannelSurface(),
 		compose.WithChatProviderAPIsForTest(client, nil),
 		compose.WithKeyvault(vault),
 		compose.WithWhatsAppEdge(inserter),
+	}, extra...)...,
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Admin")
 	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, graph: graph}

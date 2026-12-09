@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -225,8 +226,14 @@ func TestAnAdminMayReleaseAMembersAppPassport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := e.svc.RevokePassport(e.wsCtx(e.member), e.member, agent.PassportID); err != nil {
-		t.Fatal(err)
+	// Ending a colleague's passport takes access away and needs no recent sign-in.
+	// Releasing its chat user gives access back, so it does.
+	stale := auth.WithSessionProof(e.wsCtx(e.admin), false)
+	if err := e.svc.RevokePassport(stale, e.admin, agent.PassportID); err != nil {
+		t.Fatalf("an admin with a stale sign-in revoking a member's app passport: %v", err)
+	}
+	if err := e.svc.ReleaseAppBinding(stale, e.admin, agent.PassportID); !errors.As(err, new(auth.RecentSignInRequiredError)) {
+		t.Fatalf("an admin with a stale sign-in releasing it = %v, want a recent sign-in required", err)
 	}
 	if err := e.svc.ReleaseAppBinding(e.wsCtx(e.admin), e.admin, agent.PassportID); err != nil {
 		t.Fatalf("an admin releasing a member's revoked app passport: %v", err)

@@ -32,14 +32,14 @@ var nginxServerHeader = regexp.MustCompile(`(?m)^    add_header (\S+) "([^"]*)" 
 
 func TestTheWebTierSendsTheApisBrowserFacingHeaders(t *testing.T) {
 	t.Parallel()
-	raw, err := gatekit.ReadFile(filepath.Join("..", "frontend", "nginx.conf"))
+	raw, err := gatekit.ReadText(filepath.Join("..", "frontend", "nginx.conf"))
 	if err != nil {
 		t.Fatalf("reading nginx.conf: %v", err)
 	}
 	// Four-space indent is the server block; a location's own copies sit
 	// deeper and are held to these by the frontend's own test.
 	web := map[string]string{}
-	for _, m := range nginxServerHeader.FindAllStringSubmatch(string(raw), -1) {
+	for _, m := range nginxServerHeader.FindAllStringSubmatch(raw, -1) {
 		web[m[1]] = m[2]
 	}
 	if len(web) == 0 {

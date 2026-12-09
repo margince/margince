@@ -218,7 +218,7 @@ Payload for activity.captured. This event replaces activity.created. Manual logg
 | `data.import_run_id` | string (uuid) | no | The import run that wrote the event. Present when `imported` is true. |
 | `data.imported` | boolean | no | True when a data import wrote the event. Absent otherwise. |
 | `data.kind` | string | yes | The activity kind (email \| call \| meeting \| note \| task \| message). Decoded by automation/handlers_event.go's post_meeting_recap trigger, this field's JSON key is a binding contract, not just documentation. Since ADR-0107/A158 the kind no longer names a messaging transport: every channel message is `message`, and channel_provider says what carried it. |
-| `data.source_system` | string | no | The originating source system for capture ingestion or a trusted website note; absent on other direct logs. |
+| `data.source_system` | string | no | The originating source system for capture ingestion, a trusted website note or a business chat's reply task; absent on other direct logs. |
 | `data.website_submission_key` | string | no | Canonical accepted website submission key, carried only by a website note. Consumers verify its stored provenance before routing. Contains no submission content. |
 
 ### `activity.disposition_recorded`

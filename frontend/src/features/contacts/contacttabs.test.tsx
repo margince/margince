@@ -521,7 +521,9 @@ describe("the deals tab", () => {
       },
     };
     withProviders(<ContactDealsTab view={withCommercial} />);
-    expect(await screen.findByText(/€420k/i)).toBeTruthy();
+    expect(
+      await screen.findByText("€420,000", { selector: ".deal-value" }),
+    ).toBeTruthy();
     expect(screen.getByText(/closes/i)).toBeTruthy();
     expect(screen.getByText(/straight\. GmbH/)).toBeTruthy();
     expect(screen.getByText("Sam Ops")).toBeTruthy();

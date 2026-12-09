@@ -3,7 +3,8 @@
 
 package compose
 
-// Immediate notice emails for approvals and accepted website submissions.
+// Immediate notice emails for approvals, accepted website submissions and
+// guest bookings.
 // The recipient chooses whether each class reaches them by mail.
 //
 // Its own file rather than a rung in approvalnotify.go, for the reason the two
@@ -31,6 +32,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/bookingnotice"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -108,6 +110,15 @@ func notificationMailOpts() *river.InsertOpts {
 	return jobs.QueuedAs[SendNotificationEmailArgs](&river.InsertOpts{
 		MaxAttempts: notificationMailJobAttempts, ScheduledAt: time.Now().Add(approvalMailDelay),
 	})
+}
+
+// stageNoticeMailTx queues one notice's mail in the transaction that wrote it.
+func stageNoticeMailTx(ctx context.Context, tx pgx.Tx, notice ids.UUID) error {
+	queue, err := callerTxJobs()
+	if err != nil {
+		return err
+	}
+	return queue.EnqueueTx(ctx, tx, SendNotificationEmailArgs{NoticeID: notice.String()}, notificationMailOpts())
 }
 
 // notificationMailWorker mails one claimed notice.
@@ -239,23 +250,8 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		return nil
 	}
 	words := recipientMailCopy(seatCtx, w.pool)
-	if attempt.Notice.Kind == notices.KindWebsiteLead {
-		current, err := websiteNoticeStillOwned(seatCtx, w.db, attempt.Notice.Target, attempt.Recipient.UUID)
-		if err != nil {
-			w.recordMailFailure(ctx, attempt.Notice.ID, "website lead could not be read")
-			return nil
-		}
-		if !current {
-			return nil
-		}
-		if attempt.WebsiteActivityID == nil {
-			w.recordMailFailure(ctx, attempt.Notice.ID, "website notice has no accepted post")
-			return nil
-		}
-		if _, err := activities.NewStore(w.db).GetActivity(seatCtx, *attempt.WebsiteActivityID, storekit.LiveOnly); err != nil {
-			if !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrArchived) {
-				w.recordMailFailure(ctx, attempt.Notice.ID, "website post could not be read")
-			}
+	if attempt.Notice.Kind == notices.KindWebsiteLead || bookingnotice.Mailed(attempt.Notice.Kind) {
+		if !w.singleNoticeStands(ctx, seatCtx, attempt) {
 			return nil
 		}
 		notice := attempt.Notice.InLanguage(textlang.Lang(words.Language))
@@ -291,6 +287,37 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		return w.answerRelayFailure(ctx, claimed, sent, err, lastRung)
 	}
 	return nil
+}
+
+// singleNoticeStands says the record a notice mailed on its own names is still
+// one its reader may open. A failed read is recorded on the notice.
+func (w *notificationMailWorker) singleNoticeStands(ctx, seatCtx context.Context, attempt notices.EmailAttempt) bool {
+	if bookingnotice.Mailed(attempt.Notice.Kind) {
+		readable, err := bookingnotice.GuestReadable(seatCtx, w.db, attempt.Notice.Target)
+		if err != nil {
+			w.recordMailFailure(ctx, attempt.Notice.ID, "the guest could not be read")
+		}
+		return readable
+	}
+	current, err := websiteNoticeStillOwned(seatCtx, w.db, attempt.Notice.Target, attempt.Recipient.UUID)
+	if err != nil {
+		w.recordMailFailure(ctx, attempt.Notice.ID, "website lead could not be read")
+		return false
+	}
+	if !current {
+		return false
+	}
+	if attempt.WebsiteActivityID == nil {
+		w.recordMailFailure(ctx, attempt.Notice.ID, "website notice has no accepted post")
+		return false
+	}
+	if _, err := activities.NewStore(w.db).GetActivity(seatCtx, *attempt.WebsiteActivityID, storekit.LiveOnly); err != nil {
+		if !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrArchived) {
+			w.recordMailFailure(ctx, attempt.Notice.ID, "website post could not be read")
+		}
+		return false
+	}
+	return true
 }
 
 // recipient answers where this notice goes, and whether it should go at all.
@@ -386,7 +413,7 @@ func notificationMessage(notice notices.Notice, facts approvalMailFacts, base st
 
 // noticeMailFragment is where the message's button answers the notice.
 func noticeMailFragment(notice notices.Notice) string {
-	if notice.Kind == notices.KindWebsiteLead {
+	if notice.Kind == notices.KindWebsiteLead || bookingnotice.Mailed(notice.Kind) {
 		return mailcopy.RecordFragment(notice.Target.Type, notice.Target.ID.String())
 	}
 	if notice.Kind == notices.KindMeetingTeamRequest {

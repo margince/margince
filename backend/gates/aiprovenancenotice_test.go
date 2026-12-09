@@ -86,11 +86,11 @@ func TestTheAIProvenanceNoticeHasOneSpelling(t *testing.T) {
 		if filepath.ToSlash(rel) == noticeHome {
 			return nil
 		}
-		raw, readErr := gatekit.ReadFile(path)
+		raw, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}
-		source := string(raw)
+		source := raw
 		for _, stem := range stems {
 			if !strings.Contains(source, stem) {
 				continue

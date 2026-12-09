@@ -106,16 +106,15 @@ func stringValuesOf(t *testing.T, gen *ast.GenDecl) map[string]bool {
 // quoted entries and commas are gone is an entry this parser cannot see.
 func tsAcquisitionKinds(t *testing.T) map[string]bool {
 	t.Helper()
-	source, err := gatekit.ReadFile(frontendAcquisitionKinds)
+	source, err := gatekit.ReadText(frontendAcquisitionKinds)
 	if err != nil {
 		t.Fatalf("reading the frontend acquisition kinds: %v", err)
 	}
 	const opener = "export const ACQUISITION_KINDS = ["
-	start := strings.Index(string(source), opener)
-	if start < 0 {
+	_, body, found := strings.Cut(source, opener)
+	if !found {
 		t.Fatalf("%s no longer declares %s: this gate is reading a shape that is gone", frontendAcquisitionKinds, opener)
 	}
-	body := string(source)[start+len(opener):]
 	end := strings.Index(body, "] as const")
 	if end < 0 {
 		t.Fatalf("%s: ACQUISITION_KINDS is not closed by `] as const`", frontendAcquisitionKinds)

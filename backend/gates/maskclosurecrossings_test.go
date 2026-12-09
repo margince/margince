@@ -52,12 +52,12 @@ func catalogPairs(t *testing.T) []offeredPair {
 }
 
 func catalogPairsIn(catalog string) ([]offeredPair, error) {
-	body, err := gatekit.ReadFile(catalog) // #nosec G304 -- a fixture path this package spells itself
+	body, err := gatekit.ReadText(catalog) // #nosec G304 -- a fixture path this package spells itself
 	if err != nil {
 		return nil, fmt.Errorf("reading %s: %w", catalog, err)
 	}
 	var offered []offeredPair
-	for number, line := range strings.Split(string(body), "\n") {
+	for number, line := range strings.Split(body, "\n") {
 		object, field, lineErr := catalogPair(line)
 		if lineErr != nil {
 			return nil, fmt.Errorf("%s line %d: %w", catalog, number+1, lineErr)

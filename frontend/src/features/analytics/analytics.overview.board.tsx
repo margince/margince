@@ -3,8 +3,6 @@
 
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { QueryGate } from "../../design-system/querystates";
-import { useT } from "../../i18n";
 import { ChartPanel } from "./reporting.chartpanel";
 import type {
   ReportingBlockKind,
@@ -109,59 +107,5 @@ export function BoardChart({
       evaluation={evaluation}
       onEvidence={onEvidence}
     />
-  );
-}
-
-/**
- * Today's stock by stage beside the permitted sales by owner, from the chart
- * read. Each is a panel of its own, with any breakdown under the pair. While it is
- * read, or when it failed, it says so in its own place and the figures above
- * it stand.
- */
-export function StockCharts({
-  charts,
-  stageMeta,
-  stageNote,
-  onEvidence,
-}: Readonly<{
-  charts: UseQueryResult<ReportingEvaluation>;
-  // Said in the stage chart's head, and above its bars.
-  stageMeta?: ReactNode;
-  stageNote?: ReactNode;
-  onEvidence: (
-    reference: ReportingEvidenceRef,
-    from?: ReportingEvaluation,
-  ) => void;
-}>) {
-  const t = useT();
-  return (
-    <QueryGate query={charts} pendingLabel={t("analytics.overview.charts")}>
-      {(read) => (
-        <>
-          <div className="analytics-duo">
-            <BoardChart
-              evaluation={read}
-              kind="stage_distribution"
-              onEvidence={(reference) => onEvidence(reference, read)}
-              section
-              meta={stageMeta}
-              note={stageNote}
-            />
-            <BoardChart
-              evaluation={read}
-              kind="owner_attainment"
-              onEvidence={(reference) => onEvidence(reference, read)}
-              section
-            />
-          </div>
-          <BoardChart
-            evaluation={read}
-            kind="breakdown"
-            onEvidence={(reference) => onEvidence(reference, read)}
-            section
-          />
-        </>
-      )}
-    </QueryGate>
   );
 }

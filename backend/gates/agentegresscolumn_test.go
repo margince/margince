@@ -56,12 +56,12 @@ var guideToolRow = regexp.MustCompile("^\\| `([a-z_]+)` \\| [^|]+ \\| [^|]+ \\| 
 
 func TestTheGuidesEgressColumnIsTheServedOne(t *testing.T) {
 	t.Parallel()
-	page, err := gatekit.ReadFile(catalogPage)
+	page, err := gatekit.ReadText(catalogPage)
 	if err != nil {
 		t.Fatalf("reading %s: %v", catalogPage, err)
 	}
 	specs, compared := servedSpecs(), 0
-	for line := range strings.SplitSeq(string(page), "\n") {
+	for line := range strings.SplitSeq(page, "\n") {
 		row := guideToolRow.FindStringSubmatch(line)
 		if row == nil {
 			continue

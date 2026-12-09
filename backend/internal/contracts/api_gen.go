@@ -19862,6 +19862,7 @@ const (
 	NotificationClassCapture         NotificationClass = "capture"
 	NotificationClassCoach           NotificationClass = "coach"
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
+	NotificationClassMeetingBooking  NotificationClass = "meeting_booking"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
 	NotificationClassSystem          NotificationClass = "system"
 	NotificationClassWebsiteLead     NotificationClass = "website_lead"
@@ -19879,6 +19880,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassCoach:
 		return true
 	case NotificationClassLeadSla:
+		return true
+	case NotificationClassMeetingBooking:
 		return true
 	case NotificationClassProjectHealth:
 		return true
@@ -42596,7 +42599,7 @@ type ChannelConnection struct {
 	// LegalEntityId The legal entity the bot speaks for: the one an admin chose with `setChannelConnectionLegalEntity`, else the default entity. Messages it files are recorded for this entity, and a reply through it goes out for it.
 	LegalEntityId *openapi_types.UUID `json:"legalEntityId,omitempty"`
 
-	// PollingStopped Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.
+	// PollingStopped Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider.
 	PollingStopped *bool                     `json:"pollingStopped,omitempty"`
 	Provider       ChannelConnectionProvider `json:"provider"`
 
@@ -42895,6 +42898,48 @@ type ChannelVerbosity string
 type ChatCaptureRetryResponse struct {
 	// Retried Events queued for another attempt.
 	Retried int `json:"retried" minimum:"0"`
+}
+
+// ChatConversationHandling defines model for ChatConversationHandling.
+type ChatConversationHandling struct {
+	// Automation A configured automation instance (feedback/14).
+	Automation *Automation `json:"automation,omitempty"`
+
+	// ReaderIds The live members of the account's reader team who can hold work, the only colleagues a plan can name.
+	ReaderIds []openapi_types.UUID `json:"reader_ids"`
+}
+
+// ChatConversationHandlingRequest defines model for ChatConversationHandlingRequest.
+type ChatConversationHandlingRequest struct {
+	AutomationId *openapi_types.UUID `json:"automation_id,omitempty"`
+
+	// AutomationVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	AutomationVersion *RowVersion            `json:"automation_version,omitempty" minimum:"1"`
+	Enabled           bool                   `json:"enabled"`
+	Name              string                 `json:"name" singleline:"true"`
+	Policy            ChatConversationPolicy `json:"policy"`
+}
+
+// ChatConversationPolicy defines model for ChatConversationPolicy.
+type ChatConversationPolicy struct {
+	// ChatAccountId The Telegram Business, WhatsApp or Zalo OA account the plan belongs to.
+	ChatAccountId openapi_types.UUID `json:"chat_account_id"`
+
+	// CoordinatorId Reader-team member who gets the reply task when no colleague of the plan can take it.
+	CoordinatorId openapi_types.UUID `json:"coordinator_id"`
+
+	// DueInDays Calendar days after the message; due at the end of that day in timezone.
+	DueInDays int `json:"due_in_days" maximum:"30" minimum:"1"`
+
+	// Mode Keep an eligible existing owner; otherwise route through selected colleagues or coordinator review.
+	Mode    WebsiteInquiryMode `json:"mode"`
+	Routing LeadRoutingConfig  `json:"routing"`
+
+	// Timezone Saved IANA timezone for calendar-day deadlines.
+	Timezone string `json:"timezone"`
 }
 
 // ChatEpisode The source metadata of a channel recap. Source URLs are withheld from ordinary activity reads;
@@ -51004,6 +51049,9 @@ type Deal struct {
 	// LostReasonCode The key from `/loss-reasons` this loss counts under. Set at the close, or later by an administrator's reviewed mapping of the note. Null on a deal that is not lost, and on a lost deal with only a note nobody has mapped yet.
 	LostReasonCode *string `json:"lost_reason_code,omitempty"`
 
+	// MainContact The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader may not read contacts or relationships.
+	MainContact *DealMainContact `json:"main_contact,omitempty"`
+
 	// MaskedFields The fields of THIS row withheld from the caller (a field mask, for example `amount_minor` for a rep on a deal they may read but not change), or pointing at a record they may not open. A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. Every withheld field is named, including one withheld only because another was: masking either money figure withholds both and the currency with them, and a withheld partner takes its attribution along. Sorting or filtering the list by any of them is refused (422).
 	MaskedFields *[]string `json:"masked_fields,omitempty"`
 
@@ -51185,6 +51233,9 @@ type DealAdvanced struct {
 
 	// LostReasonCode The key from `/loss-reasons` this loss counts under. Set at the close, or later by an administrator's reviewed mapping of the note. Null on a deal that is not lost, and on a lost deal with only a note nobody has mapped yet.
 	LostReasonCode *string `json:"lost_reason_code,omitempty"`
+
+	// MainContact The one stakeholder a board card names: the best-ranked buying role on the deal's current committee (champion first, then economic buyer), and how many other contacts on it the reader may see. A hidden seat is neither named nor counted. Absent when the deal has no visible stakeholder or the reader may not read contacts or relationships.
+	MainContact *DealMainContact `json:"main_contact,omitempty"`
 
 	// MaskedFields The fields of THIS row withheld from the caller (a field mask, for example `amount_minor` for a rep on a deal they may read but not change), or pointing at a record they may not open. A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. Every withheld field is named, including one withheld only because another was: masking either money figure withholds both and the currency with them, and a withheld partner takes its attribution along. Sorting or filtering the list by any of them is refused (422).
 	MaskedFields *[]string `json:"masked_fields,omitempty"`
@@ -51647,6 +51698,20 @@ type DealLineTaxCategory string
 type DealListResponse struct {
 	Data []Deal   `json:"data"`
 	Page PageInfo `json:"page"`
+}
+
+// DealMainContact The stakeholder `Deal.main_contact` names.
+type DealMainContact struct {
+	ContactId openapi_types.UUID `json:"contact_id"`
+
+	// Name The contact's full name; empty when none is recorded.
+	Name string `json:"name"`
+
+	// Others Other contacts on the committee the reader may see; a contact holding two roles counts once.
+	Others int `json:"others" minimum:"0"`
+
+	// Role The seat's buying role, as `Relationship.role` stores it. Null when the seat records none.
+	Role *string `json:"role,omitempty"`
 }
 
 // DealMarginceChanges defines model for DealMarginceChanges.
@@ -62748,7 +62813,11 @@ type NotificationClass string
 // NotificationDelivery Where a class of notification reaches its reader.
 //
 // `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-// sends a message as each one lands for `approval_pending` and `website_lead`.
+// sends a message as each one lands for `approval_pending`, `website_lead` and
+// `meeting_booking`.
+// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+// checked when it is written and again when it is sent; one written for a reader who may
+// not is kept in the app without the guest and is never mailed on its own.
 // Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 // following morning, and is accepted for every class.
 //
@@ -62855,7 +62924,11 @@ type NotificationPreference struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// sends a message as each one lands for `approval_pending`, `website_lead` and
+	// `meeting_booking`.
+	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+	// checked when it is written and again when it is sent; one written for a reader who may
+	// not is kept in the app without the guest and is never mailed on its own.
 	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
@@ -73512,8 +73585,11 @@ type TelegramBusinessConnection struct {
 	CaptureEnabled *bool `json:"captureEnabled,omitempty"`
 
 	// ConnectedAt When the owner first linked the bot.
-	ConnectedAt time.Time          `json:"connectedAt"`
-	Id          openapi_types.UUID `json:"id"`
+	ConnectedAt time.Time `json:"connectedAt"`
+
+	// HeldForApproval New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved.
+	HeldForApproval *int               `json:"heldForApproval,omitempty" minimum:"0"`
+	Id              openapi_types.UUID `json:"id"`
 
 	// LastErrorClass Class of a processing failure or retained failed work.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
@@ -73523,6 +73599,9 @@ type TelegramBusinessConnection struct {
 
 	// LastReceivedAt Most recent admitted business event.
 	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
+
+	// LinkChangedAt When Margince recorded that an account approved before waits for approval again, after Telegram reported a change to its link. Absent while approved, and for an account never approved.
+	LinkChangedAt *time.Time `json:"linkChangedAt,omitempty"`
 
 	// MailVisibility What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.
 	MailVisibility *TelegramBusinessConnectionMailVisibility `json:"mailVisibility,omitempty"`
@@ -77398,6 +77477,9 @@ type WhatsAppConnection struct {
 
 	// WebhookUrl Configured public webhook URL. Absent until the operator configures a public API origin.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
+
+	// WebhookVerifiedAt When a verification request with this number's verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
+	WebhookVerifiedAt *time.Time `json:"webhookVerifiedAt,omitempty"`
 }
 
 // WhatsAppConnectionMailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
@@ -79534,6 +79616,12 @@ type ZaloOAConnectionStatus string
 // ZaloOAConnectionListResponse defines model for ZaloOAConnectionListResponse.
 type ZaloOAConnectionListResponse struct {
 	Data []ZaloOAConnection `json:"data"`
+
+	// WebhookReachedAt When an unsigned empty request or Zalo's unsigned registration sample, the checks a URL gets when it is saved, last reached Margince's Zalo webhook route. The route does not check which host the request was sent to, and anyone can send an empty request, so this says a request reached the route, not that `webhookUrl` is reachable or who called it. The route serves every Official Account, so this is one moment for the installation. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
+	WebhookReachedAt *time.Time `json:"webhookReachedAt,omitempty"`
+
+	// WebhookReachedUnread True when the moment could not be read for this answer, so an absent `webhookReachedAt` says nothing about whether a check came. Absent when it was read.
+	WebhookReachedUnread *bool `json:"webhookReachedUnread,omitempty"`
 
 	// WebhookUrl Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
@@ -86139,7 +86227,11 @@ type SaveNotificationPreferenceJSONBody struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// sends a message as each one lands for `approval_pending`, `website_lead` and
+	// `meeting_booking`.
+	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
+	// checked when it is written and again when it is sent; one written for a reader who may
+	// not is kept in the app without the guest and is never mailed on its own.
 	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
@@ -90072,6 +90164,9 @@ type ReplaceChannelTokenJSONRequestBody = ReplaceChannelTokenRequest
 
 // UpdateBusinessChatCaptureJSONRequestBody defines body for UpdateBusinessChatCapture for application/json ContentType.
 type UpdateBusinessChatCaptureJSONRequestBody = UpdateBusinessChatCaptureRequest
+
+// SaveChatConversationHandlingJSONRequestBody defines body for SaveChatConversationHandling for application/json ContentType.
+type SaveChatConversationHandlingJSONRequestBody = ChatConversationHandlingRequest
 
 // SetChannelConnectionLegalEntityJSONRequestBody defines body for SetChannelConnectionLegalEntity for application/json ContentType.
 type SetChannelConnectionLegalEntityJSONRequestBody = SetChannelConnectionLegalEntityRequest
@@ -97399,6 +97494,14 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "lost_reason_code")
 	}
 
+	if raw, found := object["main_contact"]; found {
+		err = json.Unmarshal(raw, &a.MainContact)
+		if err != nil {
+			return fmt.Errorf("error reading 'main_contact': %w", err)
+		}
+		delete(object, "main_contact")
+	}
+
 	if raw, found := object["masked_fields"]; found {
 		err = json.Unmarshal(raw, &a.MaskedFields)
 		if err != nil {
@@ -97843,6 +97946,13 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["lost_reason_code"], err = json.Marshal(a.LostReasonCode)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'lost_reason_code': %w", err)
+		}
+	}
+
+	if a.MainContact != nil {
+		object["main_contact"], err = json.Marshal(a.MainContact)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'main_contact': %w", err)
 		}
 	}
 
@@ -98304,6 +98414,14 @@ func (a *DealAdvanced) UnmarshalJSON(b []byte) error {
 		delete(object, "lost_reason_code")
 	}
 
+	if raw, found := object["main_contact"]; found {
+		err = json.Unmarshal(raw, &a.MainContact)
+		if err != nil {
+			return fmt.Errorf("error reading 'main_contact': %w", err)
+		}
+		delete(object, "main_contact")
+	}
+
 	if raw, found := object["masked_fields"]; found {
 		err = json.Unmarshal(raw, &a.MaskedFields)
 		if err != nil {
@@ -98756,6 +98874,13 @@ func (a DealAdvanced) MarshalJSON() ([]byte, error) {
 		object["lost_reason_code"], err = json.Marshal(a.LostReasonCode)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'lost_reason_code': %w", err)
+		}
+	}
+
+	if a.MainContact != nil {
+		object["main_contact"], err = json.Marshal(a.MainContact)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'main_contact': %w", err)
 		}
 	}
 
@@ -106089,6 +106214,12 @@ type ServerInterface interface {
 	// Turn capture off or on for a connected business messaging account.
 	// (PATCH /channel-connections/{id}/capture)
 	UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id)
+	// Read how a business messaging account hands out new conversations.
+	// (GET /channel-connections/{id}/conversation-handling)
+	GetChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id)
+	// Save who handles new conversations of a business messaging account.
+	// (PUT /channel-connections/{id}/conversation-handling)
+	SaveChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id)
 	// Choose the legal entity a bot connection speaks for.
 	// (PUT /channel-connections/{id}/legal-entity)
 	SetChannelConnectionLegalEntity(w http.ResponseWriter, r *http.Request, id Id)
@@ -110694,6 +110825,18 @@ func (_ Unimplemented) ReplaceChannelToken(w http.ResponseWriter, r *http.Reques
 // Turn capture off or on for a connected business messaging account.
 // (PATCH /channel-connections/{id}/capture)
 func (_ Unimplemented) UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Read how a business messaging account hands out new conversations.
+// (GET /channel-connections/{id}/conversation-handling)
+func (_ Unimplemented) GetChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Save who handles new conversations of a business messaging account.
+// (PUT /channel-connections/{id}/conversation-handling)
+func (_ Unimplemented) SaveChatConversationHandling(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129644,6 +129787,70 @@ func (siw *ServerInterfaceWrapper) UpdateBusinessChatCapture(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateBusinessChatCapture(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChatConversationHandling operation middleware
+func (siw *ServerInterfaceWrapper) GetChatConversationHandling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChatConversationHandling(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveChatConversationHandling operation middleware
+func (siw *ServerInterfaceWrapper) SaveChatConversationHandling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveChatConversationHandling(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -171008,6 +171215,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/{id}/capture", wrapper.UpdateBusinessChatCapture)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/{id}/conversation-handling", wrapper.GetChatConversationHandling)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/channel-connections/{id}/conversation-handling", wrapper.SaveChatConversationHandling)
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/channel-connections/{id}/legal-entity", wrapper.SetChannelConnectionLegalEntity)

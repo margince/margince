@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -87,36 +88,45 @@ type paramRef struct {
 }
 
 type emittedCensus struct {
+	*emittedIndex
 	fieldCodes    bool
 	fieldBindings map[*ast.Object]fieldCodeExpr //nolint:staticcheck // Parser objects bind local assignments in this syntax-only census.
 	fieldDepth    int
-	units         []*goUnit
 	consts        map[string]map[string]string
-	structs       map[string]map[string]*ast.StructType
-	structAt      map[*ast.StructType]*goUnit
-	named         map[string]namedDecl
+	codes         map[string]string
+	faults        []string
+	followed      map[paramRef]bool
+	fieldsRead    map[string]bool
+	decls         map[string]map[string]constDecl
+	t             *testing.T
+}
+
+// emittedIndex is what index records of the units. Nothing changes it once it
+// is built, so the censuses of one set of units share it.
+type emittedIndex struct {
+	units    []*goUnit
+	structs  map[string]map[string]*ast.StructType
+	structAt map[*ast.StructType]*goUnit
+	named    map[string]namedDecl
 	// problemDir holds each package a file of which imports httperr: only
 	// there may a Code this census cannot type be a carrier's.
 	problemDir map[string]bool
 	calls      map[codeFuncKey][]codeCallSite
 	asValue    map[codeFuncKey][]string
 	composite  map[string][]fieldSet
-	codes      map[string]string
-	faults     []string
-	followed   map[paramRef]bool
-	fieldsRead map[string]bool
 	funcs      map[codeFuncKey]*ast.FuncDecl
 	owner      map[*ast.FuncDecl]*goUnit
-	decls      map[string]map[string]constDecl
 	assigns    []codeAssign
-	t          *testing.T
 }
+
+// internalEmittedIndex is the index of internal/, built once for every gate.
+var internalEmittedIndex = onceForTheRun(func(t testing.TB) *emittedIndex { return newEmittedIndex(readGoUnits(t, "internal")) })
 
 // emittedProblemCodes reads the module's codes, keyed by code, valued by one
 // file:line that sends it, and fails on a site whose code it cannot read.
 func emittedProblemCodes(t *testing.T) map[string]string {
 	t.Helper()
-	census := newEmittedCensus(t, readGoUnits(t, "internal"))
+	census := censusOver(t, internalEmittedIndex(t))
 	census.readSources()
 	for _, fault := range census.faults {
 		t.Error(fault)
@@ -165,18 +175,20 @@ func selectedName(expr ast.Expr) string {
 }
 
 // httpStatusNames maps net/http's status constant names to their numbers,
-// spelled from the status text the way the constants are.
-func httpStatusNames() map[string]int {
+// spelled from the status text the way the constants are. It is built once,
+// because a status reader asks it of every expression.
+var httpStatusNames = sync.OnceValue(func() map[string]int {
 	names := map[string]int{}
+	spaced := strings.NewReplacer(" ", "", "-", "", "'", "")
 	for code := 100; code < 600; code++ {
 		if text := http.StatusText(code); text != "" {
-			names["Status"+strings.NewReplacer(" ", "", "-", "", "'", "").Replace(text)] = code
+			names["Status"+spaced.Replace(text)] = code
 		}
 	}
 	return names
-}
+})
 
-func readGoUnits(t *testing.T, root string) []*goUnit {
+func readGoUnits(t testing.TB, root string) []*goUnit {
 	t.Helper()
 	var units []*goUnit
 	err := gatekit.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
@@ -220,21 +232,31 @@ func localImports(file *ast.File) map[string]string {
 
 func newEmittedCensus(t *testing.T, units []*goUnit) *emittedCensus {
 	t.Helper()
-	census := &emittedCensus{
-		t: t, units: units, consts: map[string]map[string]string{},
-		structs: map[string]map[string]*ast.StructType{}, calls: map[codeFuncKey][]codeCallSite{},
-		asValue: map[codeFuncKey][]string{}, composite: map[string][]fieldSet{},
-		codes: map[string]string{}, followed: map[paramRef]bool{}, fieldsRead: map[string]bool{},
-		funcs: map[codeFuncKey]*ast.FuncDecl{}, owner: map[*ast.FuncDecl]*goUnit{}, decls: map[string]map[string]constDecl{},
-		structAt: map[*ast.StructType]*goUnit{}, named: map[string]namedDecl{}, problemDir: map[string]bool{problemWriterDir: true},
+	return censusOver(t, newEmittedIndex(units))
+}
+
+// censusOver starts a census on an index already built.
+func censusOver(t *testing.T, index *emittedIndex) *emittedCensus {
+	return &emittedCensus{
+		t: t, emittedIndex: index, consts: map[string]map[string]string{}, codes: map[string]string{},
+		followed: map[paramRef]bool{}, fieldsRead: map[string]bool{}, decls: map[string]map[string]constDecl{},
 	}
+}
+
+func newEmittedIndex(units []*goUnit) *emittedIndex {
+	census := &emittedCensus{emittedIndex: &emittedIndex{
+		units: units, structs: map[string]map[string]*ast.StructType{}, calls: map[codeFuncKey][]codeCallSite{},
+		asValue: map[codeFuncKey][]string{}, composite: map[string][]fieldSet{}, funcs: map[codeFuncKey]*ast.FuncDecl{},
+		owner: map[*ast.FuncDecl]*goUnit{}, structAt: map[*ast.StructType]*goUnit{}, named: map[string]namedDecl{},
+		problemDir: map[string]bool{problemWriterDir: true},
+	}}
 	for _, unit := range units {
 		census.index(unit)
 		if slices.Contains(slices.Collect(maps.Values(unit.imports)), problemWriterDir) {
 			census.problemDir[unit.dir] = true
 		}
 	}
-	return census
+	return census.emittedIndex
 }
 
 // index records the unit's struct declarations, its calls and the composite

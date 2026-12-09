@@ -80,12 +80,12 @@ func dealMaskedColumns(t testing.TB) *regexp.Regexp {
 // otherwise leave a pattern short of the columns it names, and the census would
 // sweep the same tree and report PASS over every one it dropped.
 func maskedColumnsIn(catalog, object string, answeredElsewhere func(string) bool) (*regexp.Regexp, error) {
-	body, err := gatekit.ReadFile(catalog)
+	body, err := gatekit.ReadText(catalog)
 	if err != nil {
 		return nil, fmt.Errorf("reading %s: %w", catalog, err)
 	}
 	columns := []string{dealBaseAmount}
-	for number, line := range strings.Split(string(body), "\n") {
+	for number, line := range strings.Split(body, "\n") {
 		named, field, lineErr := catalogPair(line)
 		if lineErr != nil {
 			return nil, fmt.Errorf("%s line %d: %w", catalog, number+1, lineErr)

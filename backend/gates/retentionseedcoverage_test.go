@@ -57,12 +57,12 @@ var selectorKeyRE = regexp.MustCompile("(?m)^\\t\"([a-z_]+/[a-z_]*)\": `")
 // loudly, because a reader that finds nothing passes over everything.
 func actionableScopes(t *testing.T) []string {
 	t.Helper()
-	src, err := gatekit.ReadFile("internal/modules/privacy/retentionselectors.go")
+	src, err := gatekit.ReadText("internal/modules/privacy/retentionselectors.go")
 	if err != nil {
 		t.Fatalf("reading the selector table: %v", err)
 	}
 	var out []string
-	for _, m := range selectorKeyRE.FindAllStringSubmatch(string(src), -1) {
+	for _, m := range selectorKeyRE.FindAllStringSubmatch(src, -1) {
 		out = append(out, m[1])
 	}
 	if len(out) == 0 {
@@ -75,12 +75,12 @@ func actionableScopes(t *testing.T) []string {
 // `object_type/category` with an empty category for a NULL.
 func seededScopes(t *testing.T) map[string]bool {
 	t.Helper()
-	src, err := gatekit.ReadFile("internal/modules/consent/retention.go")
+	src, err := gatekit.ReadText("internal/modules/consent/retention.go")
 	if err != nil {
 		t.Fatalf("reading the seed: %v", err)
 	}
 	out := map[string]bool{}
-	for _, m := range seedRowRE.FindAllStringSubmatch(string(src), -1) {
+	for _, m := range seedRowRE.FindAllStringSubmatch(src, -1) {
 		out[m[1]+"/"+m[2]] = true
 	}
 	if len(out) == 0 {

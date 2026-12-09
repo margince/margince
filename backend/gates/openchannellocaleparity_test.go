@@ -46,11 +46,11 @@ var localeErrorKey = regexp.MustCompile(`"extOpenchannel\.error\.([a-zA-Z0-9_]+)
 func TestOpenchannelLocalesNameExactlyTheDeclaredFailureClasses(t *testing.T) {
 	t.Parallel()
 
-	source, err := gatekit.ReadFile(openchannelFailureClasses)
+	source, err := gatekit.ReadText(openchannelFailureClasses)
 	if err != nil {
 		t.Fatalf("reading %s: %v", openchannelFailureClasses, err)
 	}
-	matches := declaredClass.FindAllStringSubmatch(string(source), -1)
+	matches := declaredClass.FindAllStringSubmatch(source, -1)
 	if len(matches) == 0 {
 		t.Fatalf("%s: no FailureClass.Class entries parsed — a gate that reads nothing agrees with everything", openchannelFailureClasses)
 	}
@@ -70,12 +70,12 @@ func TestOpenchannelLocalesNameExactlyTheDeclaredFailureClasses(t *testing.T) {
 		}
 		found++
 		path := filepath.Join(openchannelLocaleDir, entry.Name())
-		body, readErr := gatekit.ReadFile(path)
+		body, readErr := gatekit.ReadText(path)
 		if readErr != nil {
 			t.Fatalf("reading %s: %v", path, readErr)
 		}
 		present := map[string]bool{}
-		for _, m := range localeErrorKey.FindAllStringSubmatch(string(body), -1) {
+		for _, m := range localeErrorKey.FindAllStringSubmatch(body, -1) {
 			present[m[1]] = true
 		}
 

@@ -4,21 +4,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../../api/schema";
 import { installFetchStub, StoryProviders } from "../../../testing/story-utils";
-import { briefModelPlan, briefWithPlan, briefWithRequest } from "./fixtures";
 import {
-  AboutPanel,
-  CompanyArc,
-  LikelyAsks,
-  ObjectivePanel,
-  Questions,
-  TopRisk,
-} from "./plan";
+  briefModelPlan,
+  briefPrepared,
+  briefWithPlan,
+  briefWithRequest,
+  preparedFor,
+} from "./fixtures";
+import { About, CompanyArc, Headline, LikelyAsks, PlanRun } from "./plan";
 import "./meetingbrief.css";
 
-// The preparation plan's panels, out of the drawer, in the drawer's order.
+// The preparation plan's parts, out of the drawer, in the drawer's order.
 //
-// A plan the model wrote is indigo on every panel, with the disclosure said
-// once on the lead. The deterministic plan keeps the accent on the lead alone.
+// A plan the model wrote carries the ✦ and indigo ink on its labels and step
+// numbers. A composed plan keeps them neutral, its watch-out in warning ink.
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type MeetingPlan = NonNullable<MeetingBrief["plan"]>;
@@ -33,29 +32,33 @@ function planOf(brief: MeetingBrief): MeetingPlan {
   return plan;
 }
 
-const meta: Meta<typeof ObjectivePanel> = {
+const meta: Meta<typeof Headline> = {
   title: "Records/Record 360/Meeting brief/Plan",
-  component: ObjectivePanel,
+  component: Headline,
 };
 export default meta;
-type Story = StoryObj<typeof ObjectivePanel>;
+type Story = StoryObj<typeof Headline>;
 
 function plan(brief: MeetingBrief) {
   return () => {
-    // The panels take their plan as a prop and fetch nothing; the stub keeps a
+    // The parts take their plan as a prop and fetch nothing; the stub keeps a
     // stray read from leaving the iframe.
     installFetchStub({});
     const it = planOf(brief);
     return (
       <StoryProviders>
-        <div className="mb-stack" style={{ maxWidth: 665 }}>
-          <AboutPanel brief={brief} />
-          <ObjectivePanel plan={it} onOpenRecord={() => {}} />
-          <TopRisk plan={it} onOpenRecord={() => {}} />
-          <Questions plan={it} onOpenRecord={() => {}} />
-          <LikelyAsks plan={it} onOpenRecord={() => {}} />
+        <div className="mb-sheet" style={{ maxWidth: 800 }}>
+          <Headline brief={brief} onOpenRecord={() => {}} />
+          <About brief={brief} />
+          <PlanRun plan={it} onOpenRecord={() => {}} />
+          <LikelyAsks
+            plan={it}
+            name={preparedFor.name}
+            onOpenRecord={() => {}}
+          />
           <CompanyArc
             plan={it}
+            company={preparedFor.companyName}
             onOpenRecord={() => {}}
             // A fixed day, never a formatted clock: `make fe-clock-drift` runs
             // the suite at +200 days and requires the same verdict.
@@ -67,15 +70,15 @@ function plan(brief: MeetingBrief) {
   };
 }
 
-/** The deterministic plan: the objective and the close in the accent, the arc,
- *  the asks, the branches and the gaps plain. */
+/** The deterministic plan: neutral labels, the objective as the headline, the
+ *  opening as the run's one step, and the history ending at this meeting. */
 export const Composed: Story = { render: plan(briefWithPlan) };
 
-/** The model's own plan: indigo throughout, disclosed once on the objective. */
+/** The model's own plan: ✦ labels and indigo step numbers, nothing tinted. */
 export const ModelWritten: Story = { render: plan(briefModelPlan) };
 
-/** The model's plan in the dark theme — the indigo head band and the opener's
- *  recessed quotation are two elevations a darker palette compresses. */
+/** The model's plan in the dark theme, where `--aiText` and `--aiMed` on the
+ *  page ground are the pair the dark accent lift moves first. */
 export const ModelWrittenDark: Story = {
   globals: { theme: "dark" },
   render: plan(briefModelPlan),
@@ -89,4 +92,15 @@ export const BuyerRequest: Story = { render: plan(briefWithRequest) };
 export const BuyerRequestDark: Story = {
   globals: { theme: "dark" },
   render: plan(briefWithRequest),
+};
+
+/** Every part a model plan can carry: the request, the questions, the watch-out
+ *  with say, show and avoid, what they may ask, and a four-stop history. */
+export const Full: Story = { render: plan(briefPrepared) };
+
+/** The full plan in the dark theme: the avoid column's danger ink and the
+ *  timeline's accent stop on the dark ground. */
+export const FullDark: Story = {
+  globals: { theme: "dark" },
+  render: plan(briefPrepared),
 };

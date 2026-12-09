@@ -65,12 +65,12 @@ func TestAnAgentVerbThatAlwaysCallsAModelSpendsEnrich(t *testing.T) {
 				t.Errorf("%s spends %v, and its reason here holds only for scope %s", op, tool["scope"], named.scope)
 				continue
 			}
-			source, err := gatekit.ReadFile(named.file)
+			source, err := gatekit.ReadText(named.file)
 			if err != nil {
 				t.Errorf("%s: reading why it spends no enrich: %v", op, err)
 				continue
 			}
-			if !strings.Contains(string(source), named.proof) {
+			if !strings.Contains(source, named.proof) {
 				t.Errorf("%s spends no enrich because %s holds %q, and it no longer does", op, named.file, named.proof)
 			}
 		}

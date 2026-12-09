@@ -129,10 +129,13 @@ func (in UpdateActivityInput) admitBusinessReplyPatch(ctx context.Context, tx pg
 	if held || !isBusinessReply(task) || in.takesUnassigned {
 		return nil
 	}
+	actor, _ := principal.Actor(ctx)
+	if in.handsOutReply && actor.Type == principal.PrincipalSystem {
+		return nil
+	}
 	if !in.isReplyTaskPatch() {
 		return errReplyTaskPatchRefused
 	}
-	actor, _ := principal.Actor(ctx)
 	if actor.Type == principal.PrincipalSystem {
 		return nil
 	}

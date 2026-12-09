@@ -69,9 +69,8 @@ func registerZaloTokenRenew(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	return periodicFor(cfg, ZaloTokenRenewArgs{})
 }
 
-// WithZaloOAEdge composes Zalo's webhook for Official Accounts. An event stores
-// its message and queues its ingest through inserter. The vault is read per
-// call, so this option may come before WithKeyvault.
+// WithZaloOAEdge composes Zalo's webhook for Official Accounts: an event stores its message
+// and queues its ingest through inserter. The vault is read per call, so it may precede WithKeyvault.
 func WithZaloOAEdge(inserter *jobs.Runner) Option {
 	return func(s *Server, pool *pgxpool.Pool) {
 		s.channelHandlers = s.WithChatRetry(chatEventRetry(inserter))
@@ -85,6 +84,6 @@ func WithZaloOAEdge(inserter *jobs.Runner) Option {
 			},
 			MaxAttempts: oneOffJobMaxAttempts,
 			Log:         s.log,
-		}))
+		}).WithSetupChecks(s.setupMarks.Checks(s.log)))
 	}
 }

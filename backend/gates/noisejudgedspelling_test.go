@@ -85,11 +85,11 @@ func TestTheNoiseJudgedPredicateHasOneSpelling(t *testing.T) {
 		if err != nil || path == noiseStandsOwner || !strings.HasSuffix(path, ".go") {
 			return err
 		}
-		body, err := gatekit.ReadFile(path)
+		body, err := gatekit.ReadText(path)
 		if err != nil {
 			return err
 		}
-		if strings.Contains(string(body), needle) {
+		if strings.Contains(body, needle) {
 			rel, relErr := filepath.Rel(root, path)
 			if relErr != nil {
 				rel = path

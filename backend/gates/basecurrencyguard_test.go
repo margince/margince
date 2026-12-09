@@ -121,11 +121,11 @@ func tablesPassedNoArchiveColumn(t *testing.T) map[string]string {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return err
 		}
-		raw, err := gatekit.ReadFile(path) // #nosec G304 G122 -- a *.go file from walking the trusted source tree
+		raw, err := gatekit.ReadText(path) // #nosec G304 G122 -- a *.go file from walking the trusted source tree
 		if err != nil {
 			return err
 		}
-		for _, m := range noArchiveColumnCall.FindAllStringSubmatch(string(raw), -1) {
+		for _, m := range noArchiveColumnCall.FindAllStringSubmatch(raw, -1) {
 			found[m[1]] = path
 		}
 		return nil

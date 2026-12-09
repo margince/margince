@@ -48,12 +48,12 @@ func TestTableOwnershipCommentsPointAtTheEntityModel(t *testing.T) {
 			if strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, "_gen.go") {
 				continue
 			}
-			raw, err := gatekit.ReadFile(path)
+			raw, err := gatekit.ReadText(path)
 			if err != nil {
 				t.Fatalf("read %s: %v", path, err)
 			}
 			pkg := filepath.ToSlash(filepath.Dir(path))
-			for i, line := range strings.Split(string(raw), "\n") {
+			for i, line := range strings.Split(raw, "\n") {
 				comment, isComment := strings.CutPrefix(strings.TrimSpace(line), "//")
 				if !isComment || !tableListPhrase.MatchString(comment) {
 					continue

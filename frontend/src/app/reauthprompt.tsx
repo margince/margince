@@ -55,19 +55,24 @@ export function ReauthenticationPrompt() {
     hide: t("auth.hidePassword"),
   });
 
-  useEffect(
-    () =>
-      onReauthentication(
-        () =>
-          new Promise<boolean>((resolve) => {
-            settle.current = resolve;
-            setValue("");
-            setRefusal(null);
-            setOpen(true);
-          }),
-      ),
-    [],
-  );
+  useEffect(() => {
+    const stop = onReauthentication(
+      () =>
+        new Promise<boolean>((resolve) => {
+          settle.current = resolve;
+          setValue("");
+          setRefusal(null);
+          setOpen(true);
+        }),
+    );
+    // A prompt that goes away unanswered, such as on sign-out, refuses the
+    // act. Left pending, the shared question would block every later one.
+    return () => {
+      stop();
+      settle.current?.(false);
+      settle.current = null;
+    };
+  }, []);
 
   const finish = (proved: boolean) => {
     settle.current?.(proved);

@@ -143,11 +143,11 @@ func TestEveryPathAnIntegrationTestReadsTriggersTheDatabaseLanes(t *testing.T) {
 		if !onlyIntegration {
 			continue
 		}
-		body, err := gatekit.ReadFile(onDisk)
+		body, err := gatekit.ReadText(onDisk)
 		if err != nil {
 			t.Fatalf("reading %s: %v", file.path, err)
 		}
-		for _, outside := range integrationReads(file.path, string(body)) {
+		for _, outside := range integrationReads(file.path, body) {
 			for _, reached := range trackedUnder(files, outside) {
 				read++
 				if !scopeClaims(reached, scope) {

@@ -229,6 +229,13 @@ export function DealBoardBody({
               ownerPhotos,
               cardReason,
             )}
+            // The stage totals follow the stalled dial, so the band says whose
+            // money it now sums.
+            valueLabel={
+              dealFilters.filters.stalled === "true"
+                ? t("board.needsAttention")
+                : undefined
+            }
             onOpen={openDeal}
             cardDragHandlers={cardDragHandlers}
             columnDropHandlers={columnDropHandlers}

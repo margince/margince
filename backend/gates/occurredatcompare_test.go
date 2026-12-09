@@ -495,8 +495,8 @@ func TestNoMigrationBodyAsksWhetherAnActivityHappenedRaw(t *testing.T) {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".sql") || strings.HasSuffix(path, ".down.sql") {
 			return err
 		}
-		raw, err := gatekit.ReadFile(path) // #nosec G304 G122 -- a .sql file from walking the trusted module tree
-		byDir[filepath.Dir(path)] = append(byDir[filepath.Dir(path)], sqlFile{path: path, text: string(raw)})
+		raw, err := gatekit.ReadText(path) // #nosec G304 G122 -- a .sql file from walking the trusted module tree
+		byDir[filepath.Dir(path)] = append(byDir[filepath.Dir(path)], sqlFile{path: path, text: raw})
 		return err
 	})
 	if err != nil {
