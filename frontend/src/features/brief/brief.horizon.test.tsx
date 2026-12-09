@@ -29,7 +29,7 @@ const meetingAt = (id: string, hour: number): WorklistItem =>
   meetingRow(id, true, new Date(at(hour)).toISOString());
 
 describe("DayLine", () => {
-  it("places each meeting at its start, moving a crowded one to the second row", () => {
+  it("places each meeting at its start, moving a crowded one to a row of its own", () => {
     const day = readingsDay({}, [
       meetingAt("m-9", 9),
       meetingAt("m-10", 10),
@@ -37,11 +37,13 @@ describe("DayLine", () => {
     ]);
     const { container } = render(<DayLine day={day} now={at(12)} />);
 
-    const meetings = [...container.querySelectorAll(".hz-day-meeting")];
-    expect(meetings.map((li) => li.getAttribute("data-lane"))).toEqual([
+    const meetings = [
+      ...container.querySelectorAll<HTMLElement>(".hz-day-meeting"),
+    ];
+    expect(meetings.map((li) => li.style.getPropertyValue("--lane"))).toEqual([
       "0",
       "1",
-      "0",
+      "2",
     ]);
     expect(meetings.map((li) => li.classList.contains("is-past"))).toEqual([
       true,
@@ -53,6 +55,19 @@ describe("DayLine", () => {
       null,
       null,
       "end",
+    ]);
+  });
+
+  it("moves a name that opens leftward off the row of the meeting before it", () => {
+    const day = readingsDay({}, [meetingAt("m-14", 14), meetingAt("m-16", 16)]);
+    const { container } = render(<DayLine day={day} now={at(12)} />);
+
+    const meetings = [
+      ...container.querySelectorAll<HTMLElement>(".hz-day-meeting"),
+    ];
+    expect(meetings.map((li) => li.style.getPropertyValue("--lane"))).toEqual([
+      "0",
+      "1",
     ]);
   });
 

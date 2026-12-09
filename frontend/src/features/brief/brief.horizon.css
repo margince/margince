@@ -170,7 +170,13 @@
 .hz-day-track {
   position: relative;
   min-inline-size: 36rem;
-  block-size: 9rem;
+  /* The hours, the axis, then one row of names per lane. */
+  block-size: calc(
+    var(--space-8) +
+    var(--rows, 1) *
+    var(--space-10) +
+    var(--space-4)
+  );
   margin-inline: var(--space-4);
 }
 .hz-day-hours > span {
@@ -241,8 +247,8 @@
   border-radius: var(--r-full);
   background: var(--accent);
 }
-.hz-day-meeting[data-lane="1"] .hz-day-event {
-  margin-block-start: var(--space-10);
+.hz-day-event {
+  margin-block-start: calc(var(--lane) * var(--space-10));
 }
 .hz-day-event {
   display: flex;
