@@ -70,6 +70,35 @@ export const Pick: Story = {
   ),
 };
 
+// A cost under one cent per 1,000 emails reads "under"; a total that rounded
+// to zero shows no rate, because it could hide any real one.
+export const RateUnderOneCent: Story = {
+  render: backreadStory(
+    { state: "none" },
+    {
+      "POST /connectors/gmail/backfill/preview": preview({
+        estimated_messages: 400000,
+        estimated_cost_minor: 1,
+        currency: "USD",
+        estimate_quality: "observed",
+      }),
+    },
+  ),
+};
+
+export const ZeroCostShowsNoRate: Story = {
+  render: backreadStory(
+    { state: "none" },
+    {
+      "POST /connectors/gmail/backfill/preview": preview({
+        estimated_cost_minor: 0,
+        currency: "USD",
+        estimate_quality: "observed",
+      }),
+    },
+  ),
+};
+
 // The count is still running. The scope says so and the read is offered
 // anyway: the window is what the reader picked and what bounds the run, so
 // nothing about the start is waiting on the number.
