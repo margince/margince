@@ -19,7 +19,7 @@ export type PaletteMode = "all" | "create";
  */
 export function usePaletteShortcuts(
   open: boolean,
-  show: (mode: PaletteMode) => void,
+  show: (mode: PaletteMode, words?: string) => void,
   hide: () => void,
   route: Route,
 ): void {
@@ -55,12 +55,14 @@ export function usePaletteShortcuts(
 export function useCommandPalette(route: Route, available = true) {
   const [open, setOpen] = useState<boolean | null>(null);
   const [mode, setMode] = useState<PaletteMode>("all");
+  const [seed, setSeed] = useState("");
   const show = useCallback(
-    (next: PaletteMode) => {
+    (next: PaletteMode, words = "") => {
       if (!available) {
         return;
       }
       setMode(next);
+      setSeed(words);
       setOpen(true);
     },
     [available],
@@ -72,5 +74,5 @@ export function useCommandPalette(route: Route, available = true) {
   }
   usePaletteShortcuts(open === true, show, hide, route);
   useClosesWithPage({ open: open === true, close: hide });
-  return { open, mode, show, hide };
+  return { open, mode, seed, show, hide };
 }

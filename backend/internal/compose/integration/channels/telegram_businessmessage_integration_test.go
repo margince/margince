@@ -300,7 +300,7 @@ func TestAReconnectedAccountKeepsItsKeys(t *testing.T) {
 	}
 }
 
-func TestABusinessThreadCannotBeRepliedToAndABotThreadCan(t *testing.T) {
+func TestABusinessThreadPastItsReplyWindowIsRefusedAndABotThreadIsNot(t *testing.T) {
 	t.Parallel()
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.sendRegistry()})

@@ -38,7 +38,7 @@ describe("NearMatches", () => {
       throw new Error("a contact has a route");
     }
     expect(
-      screen.getByRole("link", { name: "Anna Kowalczyk" }).getAttribute("href"),
+      screen.getByRole("link", { name: /Anna Kowalczyk/ }).getAttribute("href"),
     ).toBe(`/${routeHash(route)}`);
     expect(screen.getByText(/Brandtmeier/)).toBeTruthy();
   });

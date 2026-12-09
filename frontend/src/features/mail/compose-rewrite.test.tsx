@@ -8,7 +8,6 @@ import {
 } from "../../design-system/richtext-testing";
 import { en as englishCopy } from "../../i18n/en";
 import { REWRITE_MAX_CHARACTERS } from "../../lib/rewrites";
-import { draftButton } from "../../testing/composedraft.testkit";
 import {
   DISCLOSURE,
   emptyResponse,
@@ -19,7 +18,8 @@ import {
   rewrittenBody,
   stubRoutes,
   WHY_ASK,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { draftButton } from "../../testing/composedraft.testkit";
 import { ComposeWindow } from "./composewindow";
 
 afterEach(() => {

@@ -8050,6 +8050,15 @@ export interface paths {
          *     the human who opened it. A contact with no live channel identity, or one who blocked the
          *     company's bot, is refused with 422 before anything is staged.
          *
+         *     A conversation of a linked Telegram Business account is answered as that account, to
+         *     the customer of the chat, through the link. Only a human member of the account's reader
+         *     team sends it: an assistant drafts and is refused with `business_reply_needs_human`. The
+         *     other refusals, all 422 before anything is staged, are `business_reply_not_reader`,
+         *     `business_reply_account_offline`, `business_reply_no_reply_right` and
+         *     `business_reply_window_closed`; the row's `business_reply` names the same reason. A
+         *     WhatsApp or Zalo business conversation is only read here and is refused with
+         *     `conversation_capture_only`.
+         *
          *     Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4), exactly as
          *     for mail: the send is suppressed (409, `code: consent_not_granted`) unless an active,
          *     proven `granted` `contact_consent` row exists for the *purpose* this send falls under
@@ -29923,6 +29932,7 @@ export interface components {
              * @description A provider link to the exact customer when available.
              */
             native_url?: string;
+            reply?: components["schemas"]["ActivityBusinessReply"];
         };
         /** @description Inquiry facts under the current task and source content permissions. Missing source facts remain unknown. */
         WebsiteInquiryWork: {
@@ -35539,6 +35549,11 @@ export interface components {
              * @description Most recent recorded refusal naming this Official Account.
              */
             readonly lastRefusedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
+             */
+            readonly lastEchoAt?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Zalo's id of the Official Account, the key a webhook event is matched to its connection by. */
@@ -35751,6 +35766,11 @@ export interface components {
              * @description Most recent recorded refusal naming this number.
              */
             readonly lastRefusedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
+             */
+            readonly lastEchoAt?: string | null;
             /**
              * Format: date-time
              * @description When a verification request with this number's verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
@@ -46698,6 +46718,24 @@ export interface components {
              */
             refusal?: "archived" | "no_address" | "lead_closed";
         };
+        /** @description A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent. */
+        ActivityBusinessReply: {
+            /**
+             * Format: uuid
+             * @description The message a reply sent from this row answers, which `send-message` takes as its `{id}`.
+             */
+            anchor_id: string;
+            /**
+             * @description Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+             * @enum {string}
+             */
+            refusal?: "not_reader" | "needs_human" | "no_reply_right" | "window_closed" | "account_offline";
+            /**
+             * Format: date-time
+             * @description When the network stops taking a reply to the customer's last message; absent when the customer never wrote.
+             */
+            window_closes_at?: string;
+        };
         ActivityLink: {
             /** Format: uuid */
             id?: string;
@@ -47426,6 +47464,7 @@ export interface components {
              */
             readonly reply_channel?: "email" | "call" | "message" | null;
             email_target?: components["schemas"]["ActivityEmailTarget"];
+            business_reply?: components["schemas"]["ActivityBusinessReply"];
             /** @description The channel the row arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. `manual` is anything typed, by a member or by an assistant working for one, so it never says who typed it: `captured_by` and `recorded_by_agent` do. `source_system` names the connector or the product's own writer when there is one. An older row can show another value until the background correction reaches it. */
             source: string;
             /** @description Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied. */

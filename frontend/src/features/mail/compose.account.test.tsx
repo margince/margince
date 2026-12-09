@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messageText } from "../../design-system/richtext-testing";
 import { en as englishCopy } from "../../i18n/en";
-import { draftButton, pressDraft } from "../../testing/composedraft.testkit";
 import {
   type Activity,
   activity202,
@@ -18,7 +17,8 @@ import {
   render,
   stubRoutes,
   WHY_ASK,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { draftButton, pressDraft } from "../../testing/composedraft.testkit";
 import { ComposeWindow } from "./composewindow";
 
 beforeEach(installComposeClock);

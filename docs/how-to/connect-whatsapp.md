@@ -188,7 +188,12 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
    and makes the subscription when it is missing.
 5. Send a new message from a separate customer phone and look in **History** on the sender's contact. You can first
    try incoming capture using Meta's test number. For a Coexistence number, also reply from the WhatsApp Business
-   phone app and check that both messages appear once on that contact.
+   phone app and check that both messages appear once on that contact. In **Add customer channel**, the test
+   message step asks for that reply once the test message is filed. It ticks when the number's `lastEchoAt`, the
+   send time of the newest echo Margince filed through it, is later than the test message's `lastReceivedAt`. Any
+   echo on the number counts, not only one in the test conversation. While a newer receipt waits unfiled, the line
+   says a message arrived, with the filing error if the account has one. If nothing newer arrives 3 minutes after
+   the reply line appears, it names `smb_message_echoes` and keeps waiting.
 
 **Close** dismisses the guide. **Setup guide** in the account menu opens it again.
 

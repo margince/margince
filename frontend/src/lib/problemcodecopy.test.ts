@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { stable } from "../format/collate";
 import { de } from "../i18n/de";
 import { en, type MessageKey } from "../i18n/en";
 import { vi } from "../i18n/vi";
 import { problemMessage } from "./problem";
+import { PROBLEM_CODE_COPY } from "./problemcodecopy";
 
 const t = (key: MessageKey) => en[key];
 
@@ -258,3 +260,32 @@ it.each([en, de, vi])(
     ).toBe(catalog["common.attachAuthority"]);
   },
 );
+
+describe("a refused business reply reads as the composer's own sentence", () => {
+  const refusals = [...PROBLEM_CODE_COPY].filter(([code]) =>
+    code.startsWith("business_reply_"),
+  );
+  it("maps every refusal the contract names", () => {
+    expect(refusals.map(([code]) => code).sort(stable)).toEqual(
+      Object.keys(en)
+        .filter((key) => key.startsWith("compose.businessReply."))
+        .map((key) => key.replace("compose.businessReply.", "business_reply_"))
+        .sort(stable),
+    );
+  });
+  it.each(
+    refusals.flatMap(([code, key]) =>
+      Object.entries({ en, de, vi }).map(
+        ([locale, catalog]) => [code, locale, key, catalog] as const,
+      ),
+    ),
+  )("words %s in %s", (code, _locale, key, catalog) => {
+    const refused = {
+      code: "validation_error",
+      details: {
+        errors: [{ field: "id", code, message: "English server detail" }],
+      },
+    };
+    expect(problemMessage(refused, (k) => catalog[k])).toBe(catalog[key]);
+  });
+});

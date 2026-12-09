@@ -6,9 +6,11 @@ import {
   botArrival,
   CHANNEL_STEPS,
   CUSTOMER_CHANNELS,
+  ECHO_WAIT_MS,
   linkChoices,
   needsAccount,
   pendingLinks,
+  replyEcho,
   settledAnswer,
   skippedSteps,
   stepAfterConnect,
@@ -96,6 +98,77 @@ describe("an account's first message", () => {
         null,
       ),
     ).toEqual({ state: "failed", at: AFTER });
+  });
+});
+
+describe("the reply from the provider's app", () => {
+  // The test message was received at `BEFORE`.
+  const since = BEFORE;
+  const LATER = "2026-03-04T10:00:00Z";
+  const EARLIER = "2026-03-04T08:00:00Z";
+
+  it("is awaited while no echo was sent after the test message", () => {
+    expect(replyEcho({ lastEchoAt: BEFORE }, since, 0)).toEqual({
+      state: "listening",
+    });
+    expect(replyEcho({ lastEchoAt: null }, since, 0)).toEqual({
+      state: "listening",
+    });
+    expect(replyEcho(undefined, since, ECHO_WAIT_MS - 1)).toEqual({
+      state: "listening",
+    });
+  });
+
+  it("is filed by an echo sent after the test message", () => {
+    expect(replyEcho({ lastEchoAt: AFTER }, since, 0)).toEqual({
+      state: "filed",
+      at: AFTER,
+    });
+    expect(replyEcho({ lastEchoAt: AFTER }, since, ECHO_WAIT_MS * 2)).toEqual({
+      state: "filed",
+      at: AFTER,
+    });
+  });
+
+  it("is never filed by an echo sent before the test message", () => {
+    expect(replyEcho({ lastEchoAt: EARLIER }, since, 0)).toEqual({
+      state: "listening",
+    });
+  });
+
+  it("says a newer delivery arrived, and whether it failed, until it is filed", () => {
+    expect(replyEcho({ lastReceivedAt: AFTER }, since, ECHO_WAIT_MS)).toEqual({
+      state: "arrived",
+      at: AFTER,
+      failed: false,
+    });
+    const failing = { lastReceivedAt: AFTER, lastErrorClass: "provider_error" };
+    expect(replyEcho(failing, since, 0)).toEqual({
+      state: "arrived",
+      at: AFTER,
+      failed: true,
+    });
+  });
+
+  it("goes back to waiting once a newer delivery is filed and is no echo", () => {
+    const account = {
+      lastReceivedAt: AFTER,
+      lastProcessedAt: LATER,
+      lastErrorClass: "provider_error",
+    };
+    expect(replyEcho(account, since, 0)).toEqual({ state: "listening" });
+    expect(replyEcho({ lastReceivedAt: AFTER }, AFTER, 0)).toEqual({
+      state: "listening",
+    });
+  });
+
+  it("is late once the wait ran out with nothing new", () => {
+    expect(replyEcho({ lastEchoAt: BEFORE }, since, ECHO_WAIT_MS)).toEqual({
+      state: "late",
+    });
+    expect(replyEcho(undefined, since, ECHO_WAIT_MS)).toEqual({
+      state: "late",
+    });
   });
 });
 
