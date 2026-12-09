@@ -54,6 +54,9 @@ type StageChannelInput struct {
 	// mail's RFC822 anchor because both name the message being replied to, each
 	// in the vocabulary of its own transport.
 	ReplyTo string
+	// ConnectionID is the business account's seat a reply goes out as; zero
+	// sends from the workspace's own bot.
+	ConnectionID ids.UUID
 }
 
 // ErrNoChannelRecipient marks a channel delivery staged with nobody to reach.
@@ -99,13 +102,16 @@ func (s *Store) StageChannelTx(ctx context.Context, tx pgx.Tx, in StageChannelIn
 		  (id, activity_id, user_id, provider, channel_user_id,
 		   body, consent_purpose, in_reply_to,
 		   message_id, recipients, cc, subject, references_chain,
-		   status, created_at, attachments)
-		VALUES ($1, $2, $3, $4, $5,
-		        $6, $7, NULLIF($8,''),
+		   status, created_at, attachments, connection_id)
+		VALUES (@id, @activity, @user, @provider, @recipient,
+		        @body, @purpose, NULLIF(@reply_to, ''),
 		        NULL, NULL, NULL, NULL, NULL,
-		        'pending', $9, $10)`,
-		id, in.ActivityID, userID, in.Provider, in.Recipient.ChannelUserID,
-		in.Body, in.ConsentPurpose, in.ReplyTo, s.now().UTC(), files); err != nil {
+		        'pending', @created, @files, @connection)`,
+		pgx.StrictNamedArgs{
+			"id": id, "activity": in.ActivityID, "user": userID, "provider": in.Provider,
+			"recipient": in.Recipient.ChannelUserID, "body": in.Body, "purpose": in.ConsentPurpose,
+			"reply_to": in.ReplyTo, "created": s.now().UTC(), "files": files, "connection": nullableID(in.ConnectionID),
+		}); err != nil {
 		return ids.UUID{}, fmt.Errorf("comms: staging channel delivery: %w", err)
 	}
 	return id, nil
@@ -130,13 +136,28 @@ func (s *Store) StageChannelTx(ctx context.Context, tx pgx.Tx, in StageChannelIn
 // step further along: the message is out, this is the second attempt to write
 // that fact down, and a job deadline expiring must not be what turns it into no
 // record at all.
+//
+// A business reply parked here reached the customer, so its reply task is
+// settled as a recorded receipt settles it.
 func (s *Store) ParkTransmitted(ctx context.Context, id ids.UUID, reason, providerMessageID string) error {
 	ctx, cancel := detachedWrite(ctx)
 	defer cancel()
-	return s.update(ctx, `
-		UPDATE comms_outbound
-		   SET status = 'parked', reason = $2, provider_message_id = $3
-		 WHERE id = $1 AND status = 'pending'`, id, reason, providerMessageID)
+	parked := sentReceipt{sentAt: s.now().UTC()}
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			UPDATE comms_outbound
+			   SET status = 'parked', reason = $2, provider_message_id = $3
+			 WHERE id = $1 AND status = 'pending'
+			RETURNING activity_id, `+sentAsAccountSQL, id, reason, providerMessageID).Scan(&parked.activity, &parked.asAccount)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrTerminal
+	}
+	if err != nil {
+		return fmt.Errorf("comms: updating delivery: %w", err)
+	}
+	s.settleSentReply(ctx, parked)
+	return nil
 }
 
 // MarkInFlight records — DURABLY, before anything reaches the provider — that
