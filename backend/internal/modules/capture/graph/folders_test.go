@@ -289,7 +289,7 @@ func TestListFoldersReadsFiveLevelsBelowArchiveAndFlagsTheNext(t *testing.T) {
 		}
 	}
 	mux.HandleFunc("/me/mailFolders", level(0))
-	for n := 0; n < 8; n++ {
+	for n := range 8 {
 		mux.HandleFunc(fmt.Sprintf("/me/mailFolders/f%d/childFolders", n), level(n+1))
 	}
 	srv := httptest.NewServer(mux)
