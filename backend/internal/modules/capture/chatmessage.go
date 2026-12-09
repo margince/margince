@@ -78,7 +78,12 @@ func FileChatMessage(
 		return ref, err
 	}
 	if !route.held {
-		if settler, ok := sink.(businessChatSettler); ok && isBusinessReplyMessage(binding, route.msg) {
+		settler, ok := sink.(businessChatSettler)
+		switch adopted := adoptedBusinessReply(ctx); {
+		case !ok || !isBusinessReplyMessage(binding, route.msg):
+		case adopted.UUID == ref.ID:
+			err = settler.SettleSentBusinessReply(ctx, adopted, route.msg.OccurredAt)
+		default:
 			err = settler.SettleBusinessChat(ctx, binding.Connection, ref.ID)
 		}
 		return ref, err

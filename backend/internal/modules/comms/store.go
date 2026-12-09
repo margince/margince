@@ -98,7 +98,7 @@ type Store struct {
 	// sentEffect is the domain change a receipt releases (sendeffect.go).
 	sentEffect SentEffect
 	// sentReply settles the work a reply sent as a business account answered.
-	sentReply func(context.Context, ids.ActivityID) error
+	sentReply func(context.Context, ids.ActivityID, time.Time) error
 }
 
 // StoreOption adjusts a store after construction.
@@ -382,7 +382,7 @@ func (s *Store) commitReceipt(ctx context.Context, id ids.UUID, receipt connecto
 			       reason = NULL, inflight_at = NULL, from_address = coalesce(nullif(` + arg(receipt.FromAddress) + `, ''), from_address)
 			 WHERE id = ` + arg(id) + ` AND status = 'pending'
 			RETURNING activity_id, coalesce(message_id, ''), coalesce(user_id, '00000000-0000-0000-0000-000000000000'), provider, connection_id,
-			          channel_user_id IS NOT NULL AND connection_id IS NOT NULL`
+			          ` + sentAsAccountSQL
 		return tx.QueryRow(ctx, query, args...).Scan(&sent.activity, &sent.staged, &sent.seat, &sent.provider, &sent.connection, &sent.asAccount)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

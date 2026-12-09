@@ -10,12 +10,15 @@ package comms
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -46,15 +49,15 @@ func TestACopysNumberFindsTheReplyOfItsSeatAndConversationOnly(t *testing.T) {
 		{"another conversation", "990002", "501", seat, BusinessReplySend{}},
 		{"another seat", "990001", "501", otherSeat, BusinessReplySend{}},
 	} {
-		if got := e.businessReplySent(t, tc.seat, tc.conversation, tc.message, businessReplyBody, now); got != tc.want {
+		if got := e.businessReplySent(t, tc.seat, tc.conversation, tc.message, businessReplyBody, now, now); got != tc.want {
 			t.Errorf("%s: the copy finds %+v, want %+v", tc.name, got, tc.want)
 		}
 	}
 }
 
 // A send still in flight holds the copy back for five minutes. After that, or
-// once parked, a send that recorded no number is the copy's reply when the
-// words match.
+// once parked, a send that recorded no number is the copy's reply. The words
+// must match, and the copy must have gone close to the send.
 func TestACopyWaitsForASendInFlightThenTakesTheOneWithItsWords(t *testing.T) {
 	t.Parallel()
 	e := setupStore(t)
@@ -63,25 +66,60 @@ func TestACopyWaitsForASendInFlightThenTakesTheOneWithItsWords(t *testing.T) {
 	e.mustAdvance(t, e.store.MarkInFlight(e.ctx, lost))
 	e.businessReply(t, seat, "990004")
 	early, late := e.clockValue.Add(time.Minute), e.clockValue.Add(businessReplyInFlightFor+time.Minute)
+	daysLater := e.clockValue.Add(48 * time.Hour)
+	found := BusinessReplySend{Activity: lostActivity, Unnumbered: lost}
 
 	for _, tc := range []struct {
 		name, conversation, body string
-		now                      time.Time
+		copied, now              time.Time
 		want                     BusinessReplySend
 	}{
-		{"in flight", "990003", businessReplyBody, early, BusinessReplySend{InFlight: true}},
-		{"past the window", "990003", "  " + businessReplyBody + "\n", late, BusinessReplySend{Activity: lostActivity}},
-		{"other words", "990003", "Something else.", late, BusinessReplySend{}},
-		{"never in flight", "990004", businessReplyBody, late, BusinessReplySend{}},
+		{"in flight", "990003", businessReplyBody, early, early, BusinessReplySend{InFlight: true}},
+		{"past the window", "990003", "  " + businessReplyBody + "\n", early, late, found},
+		{"other words", "990003", "Something else.", early, late, BusinessReplySend{}},
+		{"typed days later", "990003", businessReplyBody, daysLater, daysLater, BusinessReplySend{}},
+		{"never in flight", "990004", businessReplyBody, early, late, BusinessReplySend{}},
 	} {
-		if got := e.businessReplySent(t, seat, tc.conversation, "777", tc.body, tc.now); got != tc.want {
+		if got := e.businessReplySent(t, seat, tc.conversation, "777", tc.body, tc.copied, tc.now); got != tc.want {
 			t.Errorf("%s: the copy finds %+v, want %+v", tc.name, got, tc.want)
 		}
 	}
 
 	e.mustAdvance(t, e.store.Park(e.ctx, lost, unknownOutcomeReason))
-	if got := e.businessReplySent(t, seat, "990003", "777", businessReplyBody, early); got != (BusinessReplySend{Activity: lostActivity}) {
+	if got := e.businessReplySent(t, seat, "990003", "777", businessReplyBody, early, early); got != found {
 		t.Errorf("a parked send with no number: the copy finds %+v, want the reply", got)
+	}
+}
+
+// Two lost sends with the same words each take one copy. The first copy's
+// number is written onto the delivery it found, so the second finds the other.
+func TestTwoLostRepliesWithTheSameWordsTakeOneCopyEach(t *testing.T) {
+	t.Parallel()
+	e := setupStore(t)
+	seat := e.businessSeat(t)
+	first, firstActivity := e.businessReply(t, seat, "990005")
+	e.mustAdvance(t, e.store.MarkInFlight(e.ctx, first))
+	e.mustAdvance(t, e.store.Park(e.ctx, first, unknownOutcomeReason))
+	e.clockValue = e.clockValue.Add(time.Minute)
+	second, secondActivity := e.businessReply(t, seat, "990005")
+	e.mustAdvance(t, e.store.MarkInFlight(e.ctx, second))
+	e.mustAdvance(t, e.store.Park(e.ctx, second, unknownOutcomeReason))
+	at := e.clockValue
+
+	if got := e.businessReplySent(t, seat, "990005", "801", businessReplyBody, at, at); got != (BusinessReplySend{Activity: firstActivity, Unnumbered: first}) {
+		t.Fatalf("the first copy finds %+v, want the older lost reply", got)
+	}
+	if err := e.numberBusinessReply(first, "801"); err != nil {
+		t.Fatalf("numbering the first reply from its copy: %v", err)
+	}
+	if err := e.numberBusinessReply(first, "802"); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("a second copy numbering the same reply got %v, want ErrConflict", err)
+	}
+	if got := e.businessReplySent(t, seat, "990005", "802", businessReplyBody, at, at); got != (BusinessReplySend{Activity: secondActivity, Unnumbered: second}) {
+		t.Fatalf("the second copy finds %+v, want the other lost reply", got)
+	}
+	if got := e.businessReplySent(t, seat, "990005", "801", businessReplyBody, at, at); got != (BusinessReplySend{Activity: firstActivity}) {
+		t.Errorf("the first copy again finds %+v, want its numbered reply", got)
 	}
 }
 
@@ -106,12 +144,12 @@ func (e *storeEnv) businessReply(t *testing.T, seat ids.UUID, conversation strin
 	return delivery, activity
 }
 
-func (e *storeEnv) businessReplySent(t *testing.T, seat ids.UUID, conversation, message, body string, now time.Time) BusinessReplySend {
+func (e *storeEnv) businessReplySent(t *testing.T, seat ids.UUID, conversation, message, body string, copied, now time.Time) BusinessReplySend {
 	t.Helper()
 	var found BusinessReplySend
 	if err := database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
 		var err error
-		found, err = BusinessReplySentTx(e.ctx, tx, seat, "telegram", conversation, message, body, now)
+		found, err = BusinessReplySentTx(e.ctx, tx, seat, "telegram", conversation, message, body, copied, now)
 		return err
 	}); err != nil {
 		t.Fatalf("finding the reply a copy belongs to: %v", err)
@@ -119,9 +157,46 @@ func (e *storeEnv) businessReplySent(t *testing.T, seat ids.UUID, conversation, 
 	return found
 }
 
+func (e *storeEnv) numberBusinessReply(delivery ids.UUID, message string) error {
+	return database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
+		return NumberBusinessReplyTx(e.ctx, tx, delivery, message)
+	})
+}
+
 func (e *storeEnv) mustAdvance(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatalf("moving the delivery on: %v", err)
+	}
+}
+
+// A business reply the provider took settles its task whether the receipt was
+// recorded or the delivery parked keeping the provider's number. One that
+// never went does not.
+func TestEveryBusinessReplyThatReachedTheCustomerSettlesItsTask(t *testing.T) {
+	t.Parallel()
+	e := setupStore(t)
+	var settled []ids.ActivityID
+	e.store = NewStore(e.store.db, func() time.Time { return e.clockValue }, honouredIdentity{},
+		WithSentReplySettlement(func(_ context.Context, reply ids.ActivityID, sentAt time.Time) error {
+			if !sentAt.Equal(e.clockValue) {
+				t.Errorf("reply %s settled as of %s, want the send time %s", reply, sentAt, e.clockValue)
+			}
+			settled = append(settled, reply)
+			return nil
+		}))
+	seat := e.businessSeat(t)
+	sent, sentActivity := e.businessReply(t, seat, "990006")
+	e.mustAdvance(t, e.store.MarkInFlight(e.ctx, sent))
+	e.mustAdvance(t, e.store.RecordSent(e.ctx, sent, connector.SendReceipt{ProviderMessageID: "901"}))
+	unrecorded, unrecordedActivity := e.businessReply(t, seat, "990006")
+	e.mustAdvance(t, e.store.MarkInFlight(e.ctx, unrecorded))
+	e.mustAdvance(t, e.store.ParkTransmitted(e.ctx, unrecorded, receiptUnrecordedReason, "902"))
+	lost, _ := e.businessReply(t, seat, "990006")
+	e.mustAdvance(t, e.store.MarkInFlight(e.ctx, lost))
+	e.mustAdvance(t, e.store.Park(e.ctx, lost, unknownOutcomeReason))
+
+	if want := []ids.ActivityID{sentActivity, unrecordedActivity}; !slices.Equal(settled, want) {
+		t.Errorf("settled %v, want the sent and the transmitted reply %v", settled, want)
 	}
 }

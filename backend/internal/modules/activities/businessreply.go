@@ -143,28 +143,32 @@ func (b *businessReply) seatID() ids.UUID {
 	return b.seat
 }
 
-// lockLinkTx holds the account's link connected while the reply is written:
-// a disconnect closes the account's work and waits for this transaction.
+// lockLinkTx holds the account's link while the reply is written, and asks
+// again what the offer asked of it. A disconnect closes the account's work and
+// waits for this transaction.
 func (b *businessReply) lockLinkTx(ctx context.Context, tx pgx.Tx) error {
 	if b == nil {
 		return nil
 	}
-	var live bool
-	err := tx.QueryRow(ctx, `SELECT `+storekit.BusinessLinkLiveSQL("account")+` FROM channel_connection account
-		WHERE account.id = @chat_link FOR SHARE`, pgx.StrictNamedArgs{businessChatLinkArg: b.link}).Scan(&live)
+	var live, mayReply bool
+	err := tx.QueryRow(ctx, `SELECT `+storekit.BusinessLinkLiveSQL("account")+`, `+storekit.BusinessLinkMayReplySQL("account")+`
+		FROM channel_connection account WHERE account.id = @chat_link FOR SHARE`,
+		pgx.StrictNamedArgs{businessChatLinkArg: b.link}).Scan(&live, &mayReply)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("activities: locking the business account a reply goes out as: %w", err)
 	}
-	if !live {
+	switch {
+	case !live:
 		return &connector.BusinessReplyRefusedError{Reason: connector.BusinessReplyAccountOffline}
+	case !mayReply:
+		return &connector.BusinessReplyRefusedError{Reason: connector.BusinessReplyNoReplyRight}
 	}
 	return nil
 }
 
-// SettleSentBusinessReply closes the reply task a business reply answered,
-// once the network took the reply. A reply that parks leaves the task open.
-// The account's copy of the reply settles through SettleBusinessChat too.
-func (s *Store) SettleSentBusinessReply(ctx context.Context, reply ids.ActivityID) error {
+// SettleSentBusinessReply closes, as of sentAt, the reply task of a business
+// reply the network took. A reply that never went leaves the task open.
+func (s *Store) SettleSentBusinessReply(ctx context.Context, reply ids.ActivityID, sentAt time.Time) error {
 	var link *ids.UUID
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT business_chat_link_id FROM activity
@@ -177,7 +181,7 @@ func (s *Store) SettleSentBusinessReply(ctx context.Context, reply ids.ActivityI
 	if err != nil {
 		return fmt.Errorf("activities: reading the business account a sent reply answered: %w", err)
 	}
-	return s.SettleBusinessChat(ctx, *link, reply.UUID)
+	return s.settleBusinessChat(ctx, *link, reply.UUID, sentAt)
 }
 
 // AdoptBusinessReplyEchoTx files a sent business reply under the natural key

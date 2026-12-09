@@ -136,13 +136,28 @@ func (s *Store) StageChannelTx(ctx context.Context, tx pgx.Tx, in StageChannelIn
 // step further along: the message is out, this is the second attempt to write
 // that fact down, and a job deadline expiring must not be what turns it into no
 // record at all.
+//
+// A business reply parked here reached the customer, so its reply task is
+// settled as a recorded receipt settles it.
 func (s *Store) ParkTransmitted(ctx context.Context, id ids.UUID, reason, providerMessageID string) error {
 	ctx, cancel := detachedWrite(ctx)
 	defer cancel()
-	return s.update(ctx, `
-		UPDATE comms_outbound
-		   SET status = 'parked', reason = $2, provider_message_id = $3
-		 WHERE id = $1 AND status = 'pending'`, id, reason, providerMessageID)
+	parked := sentReceipt{sentAt: s.now().UTC()}
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			UPDATE comms_outbound
+			   SET status = 'parked', reason = $2, provider_message_id = $3
+			 WHERE id = $1 AND status = 'pending'
+			RETURNING activity_id, `+sentAsAccountSQL, id, reason, providerMessageID).Scan(&parked.activity, &parked.asAccount)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrTerminal
+	}
+	if err != nil {
+		return fmt.Errorf("comms: updating delivery: %w", err)
+	}
+	s.settleSentReply(ctx, parked)
+	return nil
 }
 
 // MarkInFlight records — DURABLY, before anything reaches the provider — that

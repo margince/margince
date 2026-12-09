@@ -95,7 +95,7 @@ To change a business account's reader team, open **Settings → Integrations →
 Also called: transfer WhatsApp to another team, change Zalo readers.
 
 ### Can I reply from Margince?
-A member of a Telegram Business account's reader team can. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat. Once it is sent, it closes the reply task. It shows once in **History**, also after Telegram reports it back, and the team that reads the account reads it, as it reads the chat. The send checks consent as a bot reply does.
+A member of a Telegram Business account's reader team can. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat. Once it is sent, it closes the reply task. It shows once in **History**, also after Telegram reports it back, and the team that reads the account reads it, as it reads the chat. You keep reading a reply you sent after you leave that team. The send checks consent as a bot reply does.
 
 **Reply** stays visible but is off when the reply cannot go, and it says why:
 

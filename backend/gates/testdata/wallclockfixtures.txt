@@ -110,7 +110,6 @@ internal/compose/integration/capture/gmail_connector_integration_test.go 1
 internal/compose/integration/capture/gmail_watch_integration_test.go 2
 internal/compose/integration/capture/perfcapture_bench_test.go 1
 internal/compose/integration/channels/telegram_businessreply_integration_test.go 3
-internal/compose/integration/channels/telegram_businessreplysend_integration_test.go 2
 internal/compose/integration/channels/telegram_roundtrip_integration_test.go 1
 internal/compose/integration/channels/telegram_sinkerasure_integration_test.go 1
 internal/compose/integration/collections/listlive_integration_test.go 1

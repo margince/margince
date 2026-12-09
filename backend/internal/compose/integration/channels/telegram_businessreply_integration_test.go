@@ -54,6 +54,10 @@ func TestAReadersReplyGoesOutAsTheAccountAndItsCopyIsStoredOnce(t *testing.T) {
 	}
 	awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind())
 	c.assertNativeReplyWork(t, true)
+	if n := c.count(t, `SELECT count(*) FROM activity task JOIN comms_outbound o ON o.activity_id = $1
+		WHERE task.source_system = 'business_chat_reply' AND task.done_at = o.sent_at`, sent.Id); n != 1 {
+		t.Error("the reply task is done at another time than the reply was sent")
+	}
 
 	wire := c.api.sentMessages()
 	if len(wire) != 1 || wire[0].BusinessConnectionID != "bc-reply" || wire[0].ChatID != 990051 || wire[0].Text != "Yes, until noon." {
