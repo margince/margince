@@ -217,7 +217,7 @@ func (s *Service) dealStageMoves(ctx context.Context, tx pgx.Tx, companyID ids.C
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos, sincePos := arg(companyID), arg(since)
-	dealScope, err := scopeClause(ctx, "deal", "d", arg)
+	dealScope, err := companyDealScope(ctx, tx, arg)
 	if err != nil {
 		return 0, false, err
 	}

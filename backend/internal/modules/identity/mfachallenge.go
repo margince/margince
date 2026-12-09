@@ -109,13 +109,19 @@ func (s *Service) credentialEpoch(ctx context.Context, tx pgx.Tx, userID ids.Use
 // between this check and the code check. It reports whether the challenge
 // still stands. Deactivation and factor removal take the same rows, so they
 // wait for this attempt to commit.
-func (s *Service) lockChallengedFactor(ctx context.Context, tx pgx.Tx, userID ids.UserID, challenge MFAChallenge) (lockoutState, lockedFactor, bool, error) {
+func (s *Service) lockChallengedFactor(ctx context.Context, tx pgx.Tx, userID ids.UserID, challenge MFAChallenge, device string) (lockoutState, lockedFactor, bool, error) {
 	lock, err := lockSecondFactorStreak(ctx, tx, userID)
 	if err != nil {
 		return lockoutState{}, lockedFactor{}, false, err
 	}
 	if lock.locked(s.now()) {
-		return lockoutState{}, lockedFactor{}, false, errAccountLocked
+		vouched, vouchErr := s.deviceVouches(ctx, tx, userID, device)
+		if vouchErr != nil {
+			return lockoutState{}, lockedFactor{}, false, vouchErr
+		}
+		if !vouched {
+			return lockoutState{}, lockedFactor{}, false, errAccountLocked
+		}
 	}
 	factor, err := lockFactor(ctx, tx, userID)
 	if err != nil {
@@ -192,30 +198,31 @@ func (s *Service) admission(ctx context.Context, tx pgx.Tx) (AdmissionSettings, 
 // before it. So neither parallel requests nor a pile of fresh challenges buys
 // more than the lockout threshold. A wrong code leaves the nonce unspent, so the
 // member can retype a mistyped code on the same challenge.
-func (s *Service) CompleteMFAChallenge(ctx context.Context, userID ids.UserID, challenge MFAChallenge, code string) (Identity, string, error) {
+func (s *Service) CompleteMFAChallenge(ctx context.Context, userID ids.UserID, challenge MFAChallenge, code, device string) (Identity, LoginSession, error) {
 	jti := challenge.Jti
 	wsID, live, err := s.liveCompany(ctx)
 	if err != nil {
-		return Identity{}, "", err
+		return Identity{}, LoginSession{}, err
 	}
 	if !live {
-		return Identity{}, "", ErrBadCredentials
+		return Identity{}, LoginSession{}, ErrBadCredentials
 	}
 	if jti == "" {
 		// A signer that mints no nonce cannot make its challenges single-use;
 		// refuse rather than admit an infinitely replayable token.
-		return Identity{}, "", errBadMFACode
+		return Identity{}, LoginSession{}, errBadMFACode
 	}
 	token, tokenHash, err := mintSessionToken()
 	if err != nil {
-		return Identity{}, "", err
+		return Identity{}, LoginSession{}, err
 	}
 	var id Identity
+	var deviceProof string
 	// A wrong code is a refusal the transaction must commit, because the
 	// failure it counts has to land. It travels out beside the nil return.
 	var wrongCode error
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		lock, factor, stands, err := s.lockChallengedFactor(ctx, tx, userID, challenge)
+		lock, factor, stands, err := s.lockChallengedFactor(ctx, tx, userID, challenge, device)
 		if err != nil {
 			return err
 		}
@@ -239,6 +246,11 @@ func (s *Service) CompleteMFAChallenge(ctx context.Context, userID ids.UserID, c
 		if err := auditLogin(ctx, tx, userID, "password + second factor login"); err != nil {
 			return err
 		}
+		var proofErr error
+		deviceProof, proofErr = s.issueDeviceProof(ctx, tx, userID)
+		if proofErr != nil {
+			return proofErr
+		}
 		var idErr error
 		id, idErr = signedInIdentity(ctx, tx, s.rbac, wsID, userID)
 		return idErr
@@ -247,9 +259,9 @@ func (s *Service) CompleteMFAChallenge(ctx context.Context, userID ids.UserID, c
 		err = wrongCode
 	}
 	if err != nil {
-		return Identity{}, "", err
+		return Identity{}, LoginSession{}, err
 	}
-	return id, token, nil
+	return id, LoginSession{Token: token, DeviceProof: deviceProof}, nil
 }
 
 // lockSecondFactorStreak reads the member's lockout streak under the app_user row
