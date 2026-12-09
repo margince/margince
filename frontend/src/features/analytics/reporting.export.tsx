@@ -30,8 +30,8 @@ type ExportRead = {
   editionId?: string;
 };
 
-// The verb and what went wrong with it, apart: a verb inside a menu that
-// closes on the press keeps its failure on the page, outside the menu.
+// The verb and its failure, apart. A verb inside a menu that closes on the
+// press keeps its failure on the page, outside the menu.
 export function useReportingExport({
   evaluation,
   charts,

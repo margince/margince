@@ -9,8 +9,8 @@ import { PartialFootnote, withPartial } from "./analytics.moneygap";
 import { OverviewActions } from "./analytics.overviewactions";
 import "./analytics.css";
 
-// The quiet marks of a calm Analytics page: a star on a short figure with
-// one note under its table, and the outlook's doors as one row of links.
+// The quiet marks of a calm Analytics page. A short figure carries a star and
+// its table one note; the outlook's doors are one row of links.
 const meta: Meta = {
   title: "Records/Reports/Analytics/Quiet marks",
   parameters: { layout: "padded" },
