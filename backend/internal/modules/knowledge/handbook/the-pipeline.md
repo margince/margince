@@ -11,7 +11,7 @@ That screen lists them as a **Table**, or shows them as a **Board** with one col
 To move a deal to another stage in Margince, open the deal from **Deals** and press its stage under its name. That opens its **Stage** ladder; click the stage you want. Or use the **…** menu on its card on the **Board** view, or drag the card to another column.
 1. Open **Deals** in the sidebar and open the deal, or switch the list to **Board**.
 2. Press the stage under the deal's name, and click the stage you want on the ladder that opens.
-3. On the board, open the card's **…** menu. Choose **Move to** the next stage, or **Move to stage** and pick one. You can also drag the card onto that stage's column. A grey gap shows where it lands, and the card stays there while Margince saves the move. If the move is refused, the card goes back.
+3. On the board, open the card's **…** menu. Choose **Move to** the next stage, or **Move to stage** and pick one. Or drag the card onto that stage's column, where a marked place shows where it lands. The card stays there while Margince saves the move. If it is refused, the card goes back. A move to Won or Lost may ask for a reason first, and cancelling sends the card back.
 4. A move to a won or lost stage asks **Move to {stage}?**. Press **Confirm**, or **Cancel**.
 
 The move is saved at once, with no save button. The note names the stage and the probability the deal now has ("Moved to Proposal · probability now 40%"). **Undo** on the note moves the deal back to the stage it came from. The menu works with the keyboard and on a touch screen. Also called: advance a deal, change deal stage, progress an opportunity.
