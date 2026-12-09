@@ -6900,6 +6900,7 @@ export const en = {
   "deal.committee.card": "Committee",
   "deal.committee.added":
     "Added by Margince: this deal’s description, calls or mails name them",
+  "deal.committee.addColleague": "Add colleague",
   "deal.committee.takeOff": "Take {name} off the deal",
   "deal.committee.editRole": "Edit role: {role}",
   "deal.committee.removeRole": "Take {name} off the deal as {role}",

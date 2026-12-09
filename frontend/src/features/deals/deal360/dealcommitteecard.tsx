@@ -3,11 +3,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
+import { useState } from "react";
 import type { components } from "../../../api/schema";
 import {
   useArchiveRecordAssignment,
   useRecordAssignments,
 } from "../../../components/recordassignments.queries";
+import { RecordTeamAssign } from "../../../components/recordteamassign";
 import {
   AddRelationshipAction,
   fetchRelationships,
@@ -19,6 +21,7 @@ import {
   EditRelationshipAction,
   useRelationshipRemoval,
 } from "../../../components/relationshipverbs";
+import { Button } from "../../../design-system/atoms";
 import { IconAction } from "../../../design-system/iconaction";
 import { OverviewCard } from "../../../design-system/overviewcard";
 import { activityDay } from "../../../format/activitywhen";
@@ -77,6 +80,7 @@ export function DealCommitteeCard({
   roleLabel: (role: string) => string;
 }>) {
   const t = useT();
+  const [naming, setNaming] = useState(false);
   const canCreate = useCanWrite("relationship", "create") && canWrite;
   const canChange = canWrite;
   const { locale } = useLocale();
@@ -122,7 +126,7 @@ export function DealCommitteeCard({
           scope={{ deal_id: dealId }}
           refusedReasonId={refusedReasonId}
           variant="link"
-          seatRole={gap.role}
+          seatRole={gap?.role}
           describedBy={describedBy}
         />
       )
@@ -130,15 +134,6 @@ export function DealCommitteeCard({
   return (
     <OverviewCard
       title={t("deal.committee.card")}
-      action={
-        canCreate ? (
-          <AddRelationshipAction
-            scope={{ deal_id: dealId }}
-            refusedReasonId={refusedReasonId}
-            variant="link"
-          />
-        ) : undefined
-      }
       foot={foot?.text}
       footTone={foot?.warn ? "warn" : undefined}
     >
@@ -154,6 +149,23 @@ export function DealCommitteeCard({
         addSeat={addSeat}
         seatExtras={seatExtras.of}
         colleagueVerbs={colleagueVerbs}
+        addColleague={
+          canChange && !assignments.isPending && !assignments.isError ? (
+            <Button
+              variant="link"
+              reasonId={refusedReasonId}
+              onClick={() => setNaming(true)}
+            >
+              {t("deal.committee.addColleague")}
+            </Button>
+          ) : undefined
+        }
+      />
+      <RecordTeamAssign
+        open={naming}
+        onClose={() => setNaming(false)}
+        recordType="deal"
+        recordId={dealId}
       />
       {drawn && (
         <CommitteeLines lines={drawn.lines} unreached={drawn.unreached} />

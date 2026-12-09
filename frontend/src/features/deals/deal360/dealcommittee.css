@@ -74,6 +74,7 @@
 .dc-row-text {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -118,15 +119,28 @@
   box-shadow: 0 0 0 2px var(--bgElevated);
 }
 
-/* A missing seat is the shape of a face with nobody in it, as wide as the
-   `sm` avatar beside it. */
-.dc-face-gap {
+/* An open seat is the shape of a face with nobody in it, as wide as the
+   `sm` avatar beside it. A missing seat draws it in warning ink. */
+.dc-face-open {
   inline-size: 28px;
   block-size: 28px;
   box-sizing: border-box;
-  border: 1.5px dashed var(--warning);
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--borderStrong);
   border-radius: var(--r-full);
+  color: var(--textSecondary);
+}
+
+.dc-face-open svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.dc-row-gap .dc-face-open {
+  border-color: var(--warning);
   background: var(--warningBg);
+  color: var(--warningText);
 }
 
 .dc-added {

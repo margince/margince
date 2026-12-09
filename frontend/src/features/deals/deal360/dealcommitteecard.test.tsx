@@ -252,7 +252,11 @@ describe("the deal's committee card", () => {
       }),
     );
     await ours.findByText("Noah Weber");
-    expect(ours.getAllByRole("listitem")).toHaveLength(6);
+    expect(
+      ours
+        .getAllByRole("listitem")
+        .filter((row) => !row.classList.contains("dc-row-add")),
+    ).toHaveLength(6);
     expect(ours.getByText("Owner, Sales owner")).toBeInTheDocument();
     const badge = ours.getByText(
       translate("en", "deal.committee.carriesContact"),
@@ -349,6 +353,41 @@ describe("the deal's committee card", () => {
     expect(
       screen.queryByText(translate("en", "deal.standing.committee.none")),
     ).toBeNull();
+  });
+
+  // Both teams end on one add row, in the same place and style, and the
+  // card's header carries no second Add.
+  it("ends each team on its own add row", async () => {
+    stubFetch();
+    draw(coverage());
+    const ours = within(
+      await screen.findByRole("region", {
+        name: translate("en", "deal.committee.ourTeam"),
+      }),
+    );
+    const theirs = within(
+      screen.getByRole("region", {
+        name: translate("en", "deal.committee.theirTeam"),
+      }),
+    );
+    expect(
+      await ours.findByRole("button", {
+        name: translate("en", "deal.committee.addColleague"),
+      }),
+    ).toBeInTheDocument();
+    expect(theirs.getAllByTestId("add-relationship")).toHaveLength(1);
+    expect(screen.getAllByTestId("add-relationship")).toHaveLength(1);
+  });
+
+  it("lets a missing seat's row stand in for the add row", async () => {
+    stubFetch();
+    draw(
+      coverage({
+        risks: [{ kind: "coverage_gap", summary: "no engaged champion" }],
+      }),
+    );
+    await screen.findByText(translate("en", "deal.committee.missing.champion"));
+    expect(await screen.findAllByTestId("add-relationship")).toHaveLength(1);
   });
 
   it("offers no way to add a seat to a reader whose role holds no grant", async () => {

@@ -5,7 +5,7 @@
 // face, a name and one line of facts. A seat Margince added carries its mark.
 // A row's verbs show while the row is hovered or holds focus.
 
-import { Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../../../api/schema";
 import { Avatar } from "../../../design-system/avatar";
@@ -73,7 +73,10 @@ export type SeatExtras = Readonly<{
 }>;
 
 /** Seats a stakeholder for one gap; `describedBy` names the gap's words. */
-export type AddSeat = (gap: CommitteeGapRow, describedBy: string) => ReactNode;
+export type AddSeat = (
+  gap?: CommitteeGapRow,
+  describedBy?: string,
+) => ReactNode;
 
 /**
  * CommitteeReading draws our team, then their team, as one list. `addSeat` is
@@ -92,6 +95,7 @@ export function CommitteeReading({
   addSeat,
   seatExtras,
   colleagueVerbs,
+  addColleague,
 }: Readonly<{
   coverage?: DealCoverage;
   withheld: boolean;
@@ -104,6 +108,9 @@ export function CommitteeReading({
   wroteOn?: SeatWroteOn;
   addSeat?: AddSeat;
   seatExtras?: (contactId: string, name: string) => SeatExtras;
+  // The verb that names a colleague on the deal; absent for a reader who may
+  // not.
+  addColleague?: ReactNode;
   colleagueVerbs?: (colleague: CommitteeColleague) => ReactNode;
 }>) {
   const t = useT();
@@ -152,6 +159,7 @@ export function CommitteeReading({
               <RowVerbs>{colleagueVerbs?.(colleague)}</RowVerbs>
             </li>
           ))}
+          {addColleague && <AddRow>{addColleague}</AddRow>}
         </ul>
         {teamUnread && (
           <p className="t-caption">{t("deal.committee.teamUnread")}</p>
@@ -199,6 +207,7 @@ export function CommitteeReading({
             {gaps.map((gap) => (
               <GapRow key={gap.key} gap={gap} addSeat={addSeat} />
             ))}
+            {addSeat && gaps.length === 0 && <AddRow>{addSeat()}</AddRow>}
           </ul>
         </SurfaceState>
       </section>
@@ -214,14 +223,31 @@ function GapRow({
   return (
     <li className="dc-row dc-row-gap">
       <span className="dc-seat">
-        <span className="dc-face dc-face-gap" aria-hidden="true" />
+        <span className="dc-face dc-face-open" aria-hidden="true">
+          <Plus />
+        </span>
         <span className="dc-row-text">
           <span className="dc-row-name" id={titleId}>
             {gap.title}
           </span>
+          {addSeat?.(gap, titleId)}
         </span>
       </span>
-      {addSeat?.(gap, titleId)}
+    </li>
+  );
+}
+
+// Each team ends on the same row that adds to it: an open face, then the verb
+// where a name would stand. A missing seat is that row with the gap named.
+function AddRow({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <li className="dc-row dc-row-add">
+      <span className="dc-seat">
+        <span className="dc-face dc-face-open" aria-hidden="true">
+          <Plus />
+        </span>
+        <span className="dc-row-text">{children}</span>
+      </span>
     </li>
   );
 }

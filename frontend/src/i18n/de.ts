@@ -23300,6 +23300,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.committee.card": "Gremium",
   "deal.committee.added":
     "Von Margince hinzugefügt, weil die Beschreibung, Anrufe oder Mails dieses Deals den Namen nennen",
+  "deal.committee.addColleague": "Teammitglied hinzufügen",
   "deal.committee.takeOff": "{name} vom Deal nehmen",
   "deal.committee.editRole": "Rolle bearbeiten: {role}",
   "deal.committee.removeRole": "{name} als {role} vom Deal nehmen",

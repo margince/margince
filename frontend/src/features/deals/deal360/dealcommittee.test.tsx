@@ -164,7 +164,7 @@ describe("the buying committee, drawn", () => {
       withheld: false,
       pending: false,
       addSeat: (gap, describedBy) => {
-        offered.push(gap.role ?? "");
+        offered.push(gap?.role ?? "");
         return (
           <button type="button" aria-describedby={describedBy}>
             Add
