@@ -72,9 +72,16 @@ func TestVerifyAndConnectSubscribesOnceForTwoNumbersOfOneAccount(t *testing.T) {
 		t.Errorf("first number: subscribed now %v, display %q, verify token %q; want a new subscription and Meta's display number",
 			first.SubscribedNow, conn.DisplayPhone, verify)
 	}
+	if first.Platform != capture.PlatformNeither {
+		t.Errorf("a number Meta lists on no platform reads as %q, want %q", first.Platform, capture.PlatformNeither)
+	}
+	graph.Numbers["w1"][0].PlatformType, graph.Numbers["w1"][0].IsOnBizApp = "CLOUD_API", true
 	_, _, second, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p1", "tok"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if second.Platform != capture.PlatformCoexistence {
+		t.Errorf("a Cloud API number in the WhatsApp Business app reads as %q, want %q", second.Platform, capture.PlatformCoexistence)
 	}
 	if second.SubscribedNow || graph.Subscriptions("w1") != 1 {
 		t.Errorf("second number: subscribed now %v after %d subscription calls, want the first subscription reused",

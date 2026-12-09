@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.channelrows.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessmedia.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.channelrows.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go -->
 # Fix business messaging
 
 A saved business account needs provider setup and a running worker before messages reach **History**. Receiving an event and filing it are separate facts; neither proves that every message was sent to Margince.
@@ -22,6 +22,12 @@ A count alone does not prove the saved secret wrong, because anyone can send a d
 
 If it does not arrive, a higher count still does not prove the secret wrong, because a delivery from somewhere else counts too. Check the provider's delivery result for the test message before you replace the secret.
 Also called: signature did not match, wrong app secret, webhook refused.
+
+### Why does an account say files could not be downloaded?
+The row says how many photos and files in messages Margince could not download, and since when. The provider refused the file, sent a broken one or an empty one, or no longer had it. Margince may also have failed to reach it through every try. Each message was filed without its file, with a note beside it.
+
+If you may read the last such message, the row links its record; open its **History** to see the message. Ask the customer to send the file again. The count goes back to zero once a later message keeps all its files.
+Also called: missing photo, file not downloaded, failed downloads.
 
 ### Why does an account say Capturing?
 **Capturing** means an event reached the account, and nothing on the row needs a fix. **Last event received** on the row says when the newest event arrived. That event may not be a message: a WhatsApp reaction moves the date too, and Margince files nothing for it. Check the customer conversation in **History** too.

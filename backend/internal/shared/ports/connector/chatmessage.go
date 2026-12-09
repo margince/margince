@@ -186,6 +186,19 @@ type ChatMessage struct {
 	// source refused, already bounded and typed as the mail parser's are.
 	Parts     []Part
 	PartDrops []PartDrop
+	// Downloads is what became of the files the source fetched for the message.
+	// Nil when it fetched none.
+	Downloads *ChatDownloads
+}
+
+// ChatDownloads tells an account's failed downloads apart from the files a
+// bound refused, which no download lost.
+type ChatDownloads struct {
+	// Failed counts the files whose download failed: refused, damaged, empty or
+	// unreachable through every retry.
+	Failed int
+	// AllKept is a message whose every file was kept.
+	AllKept bool
 }
 
 // ChatForward is what a provider says about a message that was forwarded into

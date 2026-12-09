@@ -726,17 +726,20 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_sync_state
 
-13 columns · primary key `(connection_id)` · referenced by 0 foreign keys
+16 columns · primary key `(connection_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `connection_id` | `uuid` | yes | Points at `capture_connection.id`. |
 | `consecutive_failures` | `integer`, default `0` | yes |  |
+| `failed_media_downloads` | `integer`, default `0` | yes |  |
+| `failed_media_since` | `timestamp with time zone` |  |  |
 | `failing_since` | `timestamp with time zone` |  |  |
 | `held_for_approval` | `integer` |  |  |
 | `last_delivery_at` | `timestamp with time zone` |  |  |
 | `last_echo_at` | `timestamp with time zone` |  |  |
 | `last_error_class` | `text` |  | One of `rate_limited`, `unreachable`, `auth`, `history_gone`, `forbidden`, `internal`. |
+| `last_failed_media_activity_id` | `uuid` |  | Points at `activity.id`. |
 | `last_refused_at` | `timestamp with time zone` |  |  |
 | `last_success_at` | `timestamp with time zone` |  |  |
 | `last_synced_at` | `timestamp with time zone` |  |  |
@@ -749,6 +752,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | Columns | Table | When the parent goes |
 |---|---|---|
 | `connection_id` | `capture_connection` | deleting the parent deletes this row |
+| `last_failed_media_activity_id` | `activity` | deleting the parent keeps this row and clears the link |
 
 **Rules**
 
@@ -758,6 +762,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 - `capture_sync_state_pkey`: `unique, btree (connection_id)`
 - `idx_capture_sync_due`: `btree (next_sync_at)`
+- `idx_capture_sync_state_last_failed_media_activity`: `btree (last_failed_media_activity_id) WHERE (last_failed_media_activity_id IS NOT NULL)`
 
 **Triggers**
 

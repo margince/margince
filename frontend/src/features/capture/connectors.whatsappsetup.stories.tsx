@@ -26,11 +26,21 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const SubscribedNow: Story = {
-  args: { setup: { subscribedNow: true, number } },
+  args: { setup: { subscribedNow: true, number, platform: "cloud_api" } },
 };
 
 export const SubscribedAlready: Story = {
-  args: { setup: { subscribedNow: false, number } },
+  args: { setup: { subscribedNow: false, number, platform: "cloud_api" } },
+};
+
+/** The number stays in use in the WhatsApp Business app. */
+export const OnCoexistence: Story = {
+  args: { setup: { subscribedNow: false, number, platform: "coexistence" } },
+};
+
+/** Meta lists the number on neither platform: the step stays open with what to do. */
+export const OnNeitherPlatform: Story = {
+  args: { setup: { subscribedNow: false, number, platform: "neither" } },
 };
 
 export const Dark: Story = {
