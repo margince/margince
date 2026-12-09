@@ -250,9 +250,9 @@ so the list never repeats it. The list has two sources: the suggestions (or the 
 then the moves made by hand. One rule stops the page disagreeing with itself:
 
 - **The quiet card claims only what it read.** It says *"Nothing is owed to this company"*, never "nothing needs you today", a claim
-  about work it did not look at. Every client reads it, so the bound sits on the server. The card ranks only the reader's own promises
-  (`owedwork.Whose`, which the contact card shares). When only colleagues hold open work, it opens `task_list` and names the one
-  holder, as "A colleague" once they have left. With several holders it counts them and their tasks (`momentaction.colleagueHeadline`).
+  about work it did not look at. Every client reads it, so the bound sits on the server. It ranks only the reader's own promises
+  (`owedwork.Whose`). When only colleagues hold open work, it names the one holder or counts them (`momentaction.colleagueHeadline`).
+  It opens `task_list`, or for commitments alone, which the Tasks tab lacks, the contact the first one came from.
 
 The 360 is also a **live read**: every 60 seconds while the tab has focus. A page read once when it
 opens goes stale without any sign, and a stale "what needs you" looks like a current one. It is a poll on

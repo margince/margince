@@ -108,19 +108,38 @@ func (f ownWork) headlinesOwn(reader context.Context, t *testing.T, who string, 
 	}
 }
 
+// opening is where a card's action leads: a surface and the record it opens.
+type opening struct {
+	surface crmcontracts.ContactMomentDestinationSurface
+	record  ids.UUID
+}
+
+// taskLists is each page opening its own task list.
+func (f ownWork) taskLists() map[string]opening {
+	return map[string]opening{
+		"company": {crmcontracts.ContactMomentDestinationSurfaceTaskList, f.company.UUID},
+		"contact": {crmcontracts.ContactMomentDestinationSurfaceTaskList, f.contact.UUID},
+	}
+}
+
 // saysColleaguesOwe fails unless every card the reader gets is the quiet card
 // with the given line and an action opening that page's task list.
 func (f ownWork) saysColleaguesOwe(reader context.Context, t *testing.T, line string) {
 	t.Helper()
-	records := map[string]ids.UUID{"company": f.company.UUID, "contact": f.contact.UUID}
+	f.saysColleaguesOweOpening(reader, t, line, f.taskLists())
+}
+
+// saysColleaguesOweOpening is saysColleaguesOwe with the place each page's
+// action leads.
+func (f ownWork) saysColleaguesOweOpening(reader context.Context, t *testing.T, line string, opens map[string]opening) {
+	t.Helper()
 	for page, card := range f.cards(reader, t) {
-		to := card.RecommendedAction.Destination
+		to, want := card.RecommendedAction.Destination, opens[page]
 		if card.Rule != crmcontracts.ContactMomentRuleNothingNeeded || card.Headline != line {
 			t.Errorf("the %s card = %q (%s), want the quiet card saying %q", page, card.Headline, card.Rule, line)
 		}
-		if to == nil || to.Surface != crmcontracts.ContactMomentDestinationSurfaceTaskList ||
-			to.EntityId == nil || ids.UUID(*to.EntityId) != records[page] {
-			t.Errorf("the %s card action = %+v, want the %s's task list", page, card.RecommendedAction, page)
+		if to == nil || to.Surface != want.surface || to.EntityId == nil || ids.UUID(*to.EntityId) != want.record {
+			t.Errorf("the %s card action = %+v, want %s of %s", page, card.RecommendedAction, want.surface, want.record)
 		}
 	}
 }
@@ -174,7 +193,10 @@ func TestAnUntakenPromiseIsTheRecordOwners(t *testing.T) {
 			t.Errorf("the owner's %s card does not headline the untaken promise: %+v", page, card)
 		}
 	}
-	f.saysColleaguesOwe(f.sam, t, "Priya Raman has 1 open task here")
+	// The company's Tasks tab lists no commitment, so its line opens the contact.
+	opens := f.taskLists()
+	opens["company"] = opening{crmcontracts.ContactMomentDestinationSurfaceRecord, f.contact.UUID}
+	f.saysColleaguesOweOpening(f.sam, t, "Priya Raman has 1 open task here", opens)
 }
 
 // The reader's own promise leads even when a colleague's slipped more recently,

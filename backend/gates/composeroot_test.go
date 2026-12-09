@@ -236,7 +236,9 @@ const (
 	// handover, which both add wiring here, first meet.
 	// Raised by 13 for the frozen forecast deal's withheld money and the account
 	// coverage population, which both read the deal field masks.
-	composeRootProductionLines = 234_460
+	// Raised by 27 for the take-over refusal's reasons, which read the source
+	// mail beside the extractor rule.
+	composeRootProductionLines = 234_487
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -315,7 +317,9 @@ const (
 	// Raised by 3 for two branches that each fit under the ceiling and meet
 	// above it when merged. Raised by 25 for the may-be-done case of a promise
 	// a colleague took over, which drives the unexported take-over handler.
-	composeRootTestLines = 369_932
+	// Raised by 54 for the take-over refusal that names why the mail is not
+	// read, which drives the unexported take-over handler and refusal.
+	composeRootTestLines = 369_986
 )
 
 // A read under these floors stopped early or read the wrong place, and would

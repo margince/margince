@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -127,5 +128,25 @@ func TestTheExtractorNameNeverWidensACaller(t *testing.T) {
 	pass := principal.SystemActing(context.Background(), "agent:pass")
 	if actor, _ := principal.Actor(extractorContext(pass, "agent:reader")); actor.Type != principal.PrincipalSystem || actor.ID != "agent:reader" {
 		t.Errorf("the product's pass is filed as %s %q, want the system under the reader's name", actor.Type, actor.ID)
+	}
+}
+
+// Mail recorded by hand or reaching two companies never met the rule, so only
+// the other refusals say the conversation changed since.
+func TestARefusedCommitmentNamesTheRealReason(t *testing.T) {
+	for _, tc := range []struct {
+		captured  bool
+		companies int
+		says      string
+	}{
+		{false, 0, "its mail was recorded by hand"},
+		{true, 2, "its mail reaches more than one company"},
+		{true, 1, "changed since"},
+		{true, 0, "changed since"},
+	} {
+		err := sourceRefusal(tc.captured, tc.companies)
+		if !errors.Is(err, apperrors.ErrConflict) || !strings.Contains(err.Error(), tc.says) {
+			t.Errorf("refusal for %+v = %v, want a conflict saying %q", tc, err, tc.says)
+		}
 	}
 }
