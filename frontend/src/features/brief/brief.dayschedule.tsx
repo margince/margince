@@ -11,6 +11,7 @@ export function DaySchedule({
   day,
   state,
   onOpenMeeting,
+  now,
 }: Readonly<Omit<ComponentProps<typeof SchedulePanel>, "onPrepareMeeting">>) {
   const [prepFor, setPrepFor] = useState<string | null>(null);
   // Mounted from the first open on, so closing the brief plays its exit.
@@ -28,6 +29,7 @@ export function DaySchedule({
           day={day}
           onOpenMeeting={onOpenMeeting}
           onPrepareMeeting={prepare}
+          now={now}
         />
       ) : (
         <SchedulePanel
@@ -35,6 +37,7 @@ export function DaySchedule({
           state={state}
           onOpenMeeting={onOpenMeeting}
           onPrepareMeeting={prepare}
+          now={now}
         />
       )}
       {/* Opening it is what has Margince write the brief. */}

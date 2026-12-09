@@ -13,6 +13,7 @@ import {
 } from "../../testing/story-utils";
 import { ActiveDeals } from "./brief.activedeals";
 import { DayLine } from "./brief.dayline";
+import { DaySchedule } from "./brief.dayschedule";
 import { HorizonCard } from "./brief.horizon";
 import { NewTask } from "./brief.newtask";
 
@@ -70,6 +71,24 @@ export const DayLineDark: Story = {
   render: () => (
     <StoryProviders>
       <DayLine day={day} now={at(12)} />
+    </StoryProviders>
+  ),
+};
+
+// The day's schedule: timed meetings lay on the line, a day without them
+// keeps the schedule panel's own words.
+export const ScheduleTimed: Story = {
+  render: () => (
+    <StoryProviders>
+      <DaySchedule day={day} state="ready" now={at(12)} />
+    </StoryProviders>
+  ),
+};
+
+export const ScheduleClearDay: Story = {
+  render: () => (
+    <StoryProviders>
+      <DaySchedule day={readingsDay({}, [])} state="empty" now={at(12)} />
     </StoryProviders>
   ),
 };
