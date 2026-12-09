@@ -219,3 +219,29 @@ func TestOnlyAParkedMessageItsHumanSenderWroteIsASourceToSendAgain(t *testing.T)
 		})
 	}
 }
+
+func TestSendAgainAndDiscardAtOnceNeverBothWin(t *testing.T) {
+	t.Parallel()
+	p := newParkedFixture(t)
+	var sendErr, discardErr error
+	var wg sync.WaitGroup
+	wg.Go(func() { _, sendErr = p.svc.SendScheduledAgain(p.rep, p.scheduled) })
+	wg.Go(func() { discardErr = p.svc.Sends.CancelScheduledSend(p.rep, p.scheduled) })
+	wg.Wait()
+	switch {
+	case sendErr == nil && discardErr == nil:
+		t.Fatal("both Send again and Discard were accepted: a discarded message went out")
+	case sendErr == nil:
+		if !errors.Is(discardErr, apperrors.ErrVersionSkew) {
+			t.Fatalf("Discard after the repeat = %v, want a conflict", discardErr)
+		}
+		assertDelivered(t, p.e, 2, "the parked send and its repeat")
+	case discardErr == nil:
+		if !errors.Is(sendErr, apperrors.ErrNotFound) {
+			t.Fatalf("Send again after Discard = %v, want not found", sendErr)
+		}
+		assertDelivered(t, p.e, 1, "a discard that won")
+	default:
+		t.Fatalf("neither was accepted: send %v, discard %v", sendErr, discardErr)
+	}
+}

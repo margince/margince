@@ -44,6 +44,7 @@ func (s Service) SendScheduledAgain(ctx context.Context, scheduledID ids.UUID) (
 	if err != nil {
 		return activities.ScheduledSend{}, err
 	}
+	in.Repeats = scheduledID
 	origin := activities.FromActivity(ids.From[ids.ActivityKind](source.ActivityID))
 	if _, err := s.Sends.SendEmail(ctx, origin, in, s.Gate, s.Delivery); err != nil {
 		return activities.ScheduledSend{}, err

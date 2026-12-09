@@ -47,6 +47,12 @@ func (s *Store) CancelInTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 }
 
 func (s *Store) cancelTx(ctx context.Context, tx pgx.Tx, id ids.UUID, closable string) error {
+	// Locked in a statement of its own, so the update below reads with a
+	// snapshot taken after the lock: a repeat that committed while this
+	// waited (lockRepeatedTx) then counts, and the discard answers 409.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM scheduled_send WHERE id = $1 FOR UPDATE`, id); err != nil {
+		return fmt.Errorf("scheduled send: locking before cancelling: %w", err)
+	}
 	tag, err := tx.Exec(ctx, `
 		UPDATE scheduled_send
 		   SET status = 'cancelled', held_reason = NULL,
