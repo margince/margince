@@ -15,9 +15,11 @@ import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { leadIdentityName } from "../../lib/leadname";
 import { ACTION_PARAM, QUALIFY_ACTION } from "../../lib/leads.address";
+import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { unwrap } from "../../lib/problem";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
+import { MeetingBriefDrawer } from "../brief/meetingbrief";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { leadBand } from "./leadband";
 import { LeadDetails } from "./leaddetails";
@@ -125,6 +127,7 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
   // hidden emails would be false.
   const threadQuery = useRecordTimeline("lead", id);
   const [openEmail, setOpenEmail] = useOpenEmail();
+  const [briefedMeeting, openBrief] = useBriefedMeeting();
   // A link from a surface that met this lead while creating a contact opens
   // the Qualify dialog, so the reader converts in one step.
   const [params] = useUrlParams();
@@ -289,6 +292,13 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
         activityId={openEmail}
         zone={readerZone}
         onClose={() => setOpenEmail(null)}
+      />
+      {/* The contact page's meeting brief, opened by the same address. */}
+      <MeetingBriefDrawer
+        activityId={briefedMeeting}
+        open={briefedMeeting !== null}
+        onClose={() => openBrief(null)}
+        onOpenEmail={setOpenEmail}
       />
     </RecordView>
   );

@@ -22,7 +22,7 @@ import { refreshSuggestedMoves, useCurrentMove } from "../../lib/currentmove";
 import { useOpenEmail } from "../../lib/openemail";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ContactMeetingBrief } from "../brief/meetingbrief";
+import { MeetingBriefDrawer } from "../brief/meetingbrief";
 import { ComposeModal } from "../mail/compose";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { TaskDetailModal } from "../worklist/taskdetailmodal";
@@ -258,7 +258,7 @@ export function MoveButton({
             {t("deal360.openBrief")}
           </Button>
           <ErrorLine error={openBrief.error} />
-          <ContactMeetingBrief
+          <MeetingBriefDrawer
             activityId={briefId ?? activityId}
             open={briefId !== null}
             onClose={() => setBriefId(null)}

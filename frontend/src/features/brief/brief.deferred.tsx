@@ -54,8 +54,8 @@ export function warmWhenIdle(loads: readonly (() => Promise<unknown>)[]): void {
   else setTimeout(all, 0);
 }
 
-export const ContactMeetingBrief = lazy(
-  async () => ({ default: (await loadMeetingBrief()).ContactMeetingBrief }),
+export const MeetingBriefDrawer = lazy(
+  async () => ({ default: (await loadMeetingBrief()).MeetingBriefDrawer }),
   "complete",
   Quiet,
 );

@@ -31,7 +31,7 @@ import {
 import { problemCodeOf, throwProblem } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ContactMeetingBrief } from "../brief/meetingbrief/drawer";
+import { MeetingBriefDrawer } from "../brief/meetingbrief/drawer";
 import { useBookingTitle } from "./booking-common";
 import { BookingReschedule } from "./booking-reschedule";
 import "./booking-meeting.css";
@@ -206,7 +206,7 @@ export function BookingMeetingScreen({
           }}
         </QueryGate>
         {host && id && brief && (
-          <ContactMeetingBrief
+          <MeetingBriefDrawer
             activityId={id}
             open
             onClose={() => setBrief(false)}

@@ -64,10 +64,9 @@ func (s *Service) readPriorMeetings(ctx context.Context, tx pgx.Tx, room meeting
 	// room.Room, not room.Attendees: the latter is the DISPLAY list and stops
 	// at eight, so matching on it would lose history shared only with the ninth
 	// contact in a large room.
-	if len(room.Room) == 0 {
+	if len(room.Room) == 0 && len(room.Leads) == 0 {
 		return nil, nil
 	}
-	attendees := room.Room
 
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
@@ -77,7 +76,8 @@ func (s *Service) readPriorMeetings(ctx context.Context, tx pgx.Tx, room meeting
 	// met" about one happening next Tuesday — a room that has not met yet.
 	startsPos := arg(room.Opens)
 	nowPos := arg(now)
-	attendeePos := arg(attendees)
+	attendeePos := arg(room.Room)
+	leadsPos := arg(room.Leads)
 	// CONTENT, not discover. This section prints an earlier meeting's SUBJECT,
 	// and ActivityDiscoverClause is documented as covering the safe markers
 	// alone — a last-touch date, an open-task count. A reader who may know
@@ -107,7 +107,7 @@ func (s *Service) readPriorMeetings(ctx context.Context, tx pgx.Tx, room meeting
 	}
 
 	rows, err := tx.Query(ctx, fmt.Sprintf(priorMeetingsQuery, scope, within, roomPos, occurredday.BeforeSQL("m", fmt.Sprintf("$%d", startsPos)),
-		occurredday.MeetingTookPlaceSQL("m", fmt.Sprintf("$%d", nowPos)), attendeePos, priorMeetingCap), args...)
+		occurredday.MeetingTookPlaceSQL("m", fmt.Sprintf("$%d", nowPos)), attendeePos, priorMeetingCap, leadLinkedSQL("m", leadsPos)), args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the earlier meetings: %w", err)
 	}
@@ -130,21 +130,22 @@ func (s *Service) readPriorMeetings(ctx context.Context, tx pgx.Tx, room meeting
 }
 
 // priorMeetingsQuery reads the newest meetings before this one sharing a contact
-// with it. DISTINCT because a meeting with three of the same attendees is one
-// meeting, not three.
+// or lead with it. EXISTS rather than a join, because a meeting with three of
+// the same attendees is one meeting, not three.
 //
 // A prior meeting is one with a recorded held outcome (meetingoutcome.HeldSQL)
 // that took place, so a day entry dated today is not yet
 // (occurredday.MeetingTookPlaceSQL). One awaiting its outcome is left out.
 var priorMeetingsQuery = `
-	SELECT DISTINCT m.id, m.subject, m.occurred_at, m.occurred_precision = 'day'
+	SELECT m.id, m.subject, m.occurred_at, m.occurred_precision = 'day'
 	FROM activity m
-	JOIN activity_participant mp ON mp.activity_id = m.id
 	WHERE m.kind = 'meeting' AND m.archived_at IS NULL
 	  AND m.id <> $%[3]d AND %[5]s
 	  AND %[4]s
 	  AND ` + meetingoutcome.HeldSQL("m") + `
-	  AND mp.contact_id = ANY($%[6]d)
+	  AND (EXISTS (SELECT 1 FROM activity_participant mp
+	               WHERE mp.activity_id = m.id AND mp.contact_id = ANY($%[6]d))
+	       OR %[8]s)
 	  AND %[1]s
 	  AND %[2]s
 	ORDER BY m.occurred_at DESC

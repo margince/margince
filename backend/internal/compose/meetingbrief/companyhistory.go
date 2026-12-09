@@ -123,7 +123,7 @@ func (s *Service) readCompanyHistory(
 	for _, c := range colleagues {
 		contactIDs = append(contactIDs, c.ID)
 	}
-	rows, err := s.readHistoryOf(ctx, tx, room, project, now, contactIDs, companyHistoryReadCap)
+	rows, err := s.readHistoryOf(ctx, tx, room, project, now, roomPeople{contacts: contactIDs}, companyHistoryReadCap)
 	if err != nil {
 		return nil, nil, err
 	}

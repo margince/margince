@@ -8,7 +8,7 @@ import { liveProjects } from "../../design-system/projectpicker";
 import type { useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
 import type { CompanyTab } from "../../lib/companytab";
-import { ContactMeetingBrief } from "../brief/meetingbrief";
+import { MeetingBriefDrawer } from "../brief/meetingbrief";
 import { ComposeModal } from "../mail/compose";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { BillingContactsPanel } from "../projects/billingcontacts";
@@ -188,7 +188,7 @@ export function CompanyRecordBody({
           </CompanyLatestInbound>
         </div>
       )}
-      <ContactMeetingBrief
+      <MeetingBriefDrawer
         activityId={preparing}
         open={preparing !== null}
         onClose={() => setPreparing(null)}

@@ -19,7 +19,9 @@ package integration
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 )
@@ -96,5 +98,66 @@ func TestTheMeetingBriefServesItsPlanOverHTTP(t *testing.T) {
 	// rather than inventing preparation.
 	if body.Plan.GeneratedBy == nil || *body.Plan.GeneratedBy == "" {
 		t.Error("the plan does not name its writer")
+	}
+}
+
+// A meeting booked with a lead is briefed from the lead. The room names them,
+// cites their record and says when we last spoke. The header names their
+// company.
+func TestTheMeetingBriefNamesALeadInTheRoom(t *testing.T) {
+	t.Parallel()
+	e := apptest.SetupApp(t)
+	apptest.BootstrapWorkspaceSession(t, e, "Lead brief", "leadbrief@fable.test", "Admin")
+
+	lead := createdRecord(t, e, "/v1/leads", AnyMap{
+		"source": "manual", "full_name": "Lena Lead", "email": "lena@lumen.test",
+		"title": "Head of Operations", "company_name": "Lumen Labs",
+	})
+	leadLink := []AnyMap{{"entity_type": "lead", "entity_id": lead}}
+	now := time.Now().UTC()
+	createdRecord(t, e, "/v1/activities", AnyMap{
+		"kind": "call", "subject": "Intro call", "links": leadLink,
+		"occurred_at": now.Add(-72 * time.Hour).Format(time.RFC3339),
+	})
+	meeting := createdRecord(t, e, "/v1/activities", AnyMap{
+		"kind": "meeting", "subject": "First meeting", "links": leadLink,
+		"occurred_at": now.Add(48 * time.Hour).Format(time.RFC3339),
+	})
+
+	var body struct {
+		Sections []struct {
+			Kind      string `json:"kind"`
+			Sentences []struct {
+				Text     string `json:"text"`
+				Evidence []struct {
+					EntityType string `json:"entity_type"`
+					EntityID   string `json:"entity_id"`
+				} `json:"evidence"`
+			} `json:"sentences"`
+		} `json:"sections"`
+	}
+	if status := e.Call(t, "GET", "/v1/activities/"+meeting+"/meeting-brief?without_model=true", nil, nil, &body); status != http.StatusOK {
+		t.Fatalf("GET meeting-brief → %d, want 200", status)
+	}
+	texts := map[string][]string{}
+	var named string
+	for _, section := range body.Sections {
+		for _, sentence := range section.Sentences {
+			texts[section.Kind] = append(texts[section.Kind], sentence.Text)
+			for _, cited := range sentence.Evidence {
+				if section.Kind == "attendees" && cited.EntityType == "lead" && cited.EntityID == lead {
+					named = sentence.Text
+				}
+			}
+		}
+	}
+	if !strings.Contains(named, "Lena Lead") || !strings.Contains(named, "Head of Operations") {
+		t.Fatalf("no attendee line cites the lead by name and title; sections: %v", texts)
+	}
+	if !strings.Contains(named, "3 days") {
+		t.Errorf("the lead's line %q does not count the call three days ago as the last touch", named)
+	}
+	if !strings.Contains(strings.Join(texts["header"], " "), "Lumen Labs") {
+		t.Errorf("the header %v does not name the lead's company", texts["header"])
 	}
 }

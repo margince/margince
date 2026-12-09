@@ -13,7 +13,7 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
-import { ContactMeetingBrief } from "../brief/meetingbrief";
+import { MeetingBriefDrawer } from "../brief/meetingbrief";
 import { CompanyScreen } from "../companies/companies";
 import { AskSection } from "../companies/company360";
 
@@ -331,7 +331,7 @@ describe("the meeting brief, scoped to a project", () => {
         ),
     });
     render(
-      <ContactMeetingBrief
+      <MeetingBriefDrawer
         activityId="a-1"
         open
         onClose={() => {}}
@@ -357,7 +357,7 @@ describe("the meeting brief, scoped to a project", () => {
         jsonResponse(meetingBrief({ ...erpScope, in_scope: 3, total: 9 })),
     });
     render(
-      <ContactMeetingBrief
+      <MeetingBriefDrawer
         activityId="a-1"
         open
         onClose={() => {}}
@@ -378,7 +378,7 @@ describe("the meeting brief, scoped to a project", () => {
           meetingBrief({ project_id: "p-erp", name: "ERP rollout", key: null }),
         ),
     });
-    render(<ContactMeetingBrief activityId="a-1" open onClose={() => {}} />);
+    render(<MeetingBriefDrawer activityId="a-1" open onClose={() => {}} />);
     expect(await screen.findByText("Scoped to ERP rollout")).toBeTruthy();
   });
 });

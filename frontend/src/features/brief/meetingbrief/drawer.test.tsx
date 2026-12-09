@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../../i18n/en";
 import { jsonResponse, StoryProviders } from "../../../testing/story-utils";
-import { ContactMeetingBrief } from "./drawer";
+import { MeetingBriefDrawer } from "./drawer";
 import { briefModel, briefReady } from "./fixtures";
 
 // What the DRAWER owns, as against the view: which URL goes out, and what the
@@ -60,7 +60,7 @@ describe("the meeting brief drawer", () => {
     });
     render(
       <StoryProviders>
-        <ContactMeetingBrief activityId="a-1" open onClose={() => {}} />
+        <MeetingBriefDrawer activityId="a-1" open onClose={() => {}} />
       </StoryProviders>,
     );
     await waitFor(() => expect(urls).toHaveLength(1));
@@ -73,7 +73,7 @@ describe("the meeting brief drawer", () => {
     });
     render(
       <StoryProviders>
-        <ContactMeetingBrief activityId="a-1" open onClose={() => {}} />
+        <MeetingBriefDrawer activityId="a-1" open onClose={() => {}} />
       </StoryProviders>,
     );
     const dialog = within(await screen.findByRole("dialog"));
@@ -90,7 +90,7 @@ describe("the meeting brief drawer", () => {
     });
     render(
       <StoryProviders>
-        <ContactMeetingBrief activityId="a-1" open={false} onClose={() => {}} />
+        <MeetingBriefDrawer activityId="a-1" open={false} onClose={() => {}} />
       </StoryProviders>,
     );
     expect(urls).toHaveLength(0);
@@ -111,7 +111,7 @@ describe("the meeting brief drawer", () => {
     ];
     const view = render(
       <StoryProviders>
-        <ContactMeetingBrief
+        <MeetingBriefDrawer
           activityId="a-1"
           open
           onClose={() => {}}
@@ -130,7 +130,7 @@ describe("the meeting brief drawer", () => {
     // same drawer is reused for the next meeting on the page.
     view.rerender(
       <StoryProviders>
-        <ContactMeetingBrief
+        <MeetingBriefDrawer
           activityId="a-2"
           open
           onClose={() => {}}
@@ -154,7 +154,7 @@ describe("the meeting brief drawer", () => {
     });
     render(
       <StoryProviders>
-        <ContactMeetingBrief activityId="a-1" open onClose={() => {}} />
+        <MeetingBriefDrawer activityId="a-1" open onClose={() => {}} />
       </StoryProviders>,
     );
     const user = userEvent.setup();
@@ -192,7 +192,7 @@ describe("the meeting brief drawer", () => {
     ];
     render(
       <StoryProviders>
-        <ContactMeetingBrief
+        <MeetingBriefDrawer
           activityId="a-1"
           open
           onClose={() => {}}
@@ -228,7 +228,7 @@ describe("the meeting brief drawer", () => {
       });
       render(
         <StoryProviders>
-          <ContactMeetingBrief activityId="a-1" open onClose={() => {}} />
+          <MeetingBriefDrawer activityId="a-1" open onClose={() => {}} />
         </StoryProviders>,
       );
       expect(
@@ -255,7 +255,7 @@ describe("the meeting brief drawer", () => {
     );
     render(
       <StoryProviders>
-        <ContactMeetingBrief activityId="a-1" open onClose={() => {}} />
+        <MeetingBriefDrawer activityId="a-1" open onClose={() => {}} />
       </StoryProviders>,
     );
     expect(

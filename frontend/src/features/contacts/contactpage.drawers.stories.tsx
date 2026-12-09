@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
-import { ContactMeetingBrief } from "../brief/meetingbrief";
+import { MeetingBriefDrawer } from "../brief/meetingbrief";
 import { ProviderCard } from "../capture/integrations-provider";
 import { ContactResearchDrawer } from "./contactdrawers";
 import {
@@ -250,7 +250,7 @@ export const MeetingBrief: Story = {
     });
     return (
       <StoryProviders>
-        <ContactMeetingBrief activityId="a-2" open onClose={() => {}} />
+        <MeetingBriefDrawer activityId="a-2" open onClose={() => {}} />
       </StoryProviders>
     );
   },

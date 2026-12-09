@@ -20,13 +20,12 @@ import {
   contactQuery,
   openingIdentity,
 } from "../../lib/contact.queries";
-import { BRIEF_PARAM } from "../../lib/contactpage.address";
 import type { ContactTab } from "../../lib/contacttab";
+import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
-import { useUrlParams } from "../../lib/urlstate";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
 import { BriefQueue } from "../brief/brief.queue";
-import { ContactMeetingBrief } from "../brief/meetingbrief";
+import { MeetingBriefDrawer } from "../brief/meetingbrief";
 import { useWaitingDraftBand } from "../mail/composewaitingdraft";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { useContact360 } from "./contact360";
@@ -368,7 +367,7 @@ export function ContactPageV2({
               open={drawer === "research"}
               onClose={() => setDrawer(null)}
             />
-            <ContactMeetingBrief
+            <MeetingBriefDrawer
               activityId={briefedMeeting}
               open={briefedMeeting !== null}
               onClose={() => openBrief(null)}
@@ -389,38 +388,6 @@ export function ContactPageV2({
       </ContactWriteTo>
     </div>
   );
-}
-
-/**
- * Which meeting the address says to brief, and how to change it.
- *
- * The meeting brief is the one drawer on this page with an address, because
- * another screen sends a reader to it. The other three open by pressing
- * something here, and need no name.
- *
- * Derived from the query rather than seeded from it, and the difference shows
- * on Back. A drawer held in useState stays open when the reader navigates back
- * out of it, since nothing tells it the address changed. Deriving makes Back
- * close it, which is what a reader pressing Back means.
- *
- * A hook rather than four lines in the page: the page is at its complexity
- * ceiling (the lint says so). This is one idea a reader takes in on its own.
- */
-function useBriefedMeeting(): [
-  string | null,
-  (activityId: string | null) => void,
-] {
-  const [params, setParams] = useUrlParams();
-  const setBriefed = (activityId: string | null) => {
-    const out = new Map(params);
-    if (activityId) {
-      out.set(BRIEF_PARAM, activityId);
-    } else {
-      out.delete(BRIEF_PARAM);
-    }
-    setParams(out);
-  };
-  return [params.get(BRIEF_PARAM) ?? null, setBriefed];
 }
 
 // The record renamed from its heading, through the details' own edit.
