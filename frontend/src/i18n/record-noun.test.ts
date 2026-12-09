@@ -389,7 +389,6 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "reporting.owner",
     "contact.attachRefused",
     "record.attachRefused",
-    "roomtab.noneReadOnly",
     "companyReach.none",
     "vcardImport.whichFile",
     "analytics.overview.targetWho",
