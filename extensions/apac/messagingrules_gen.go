@@ -749,8 +749,8 @@ func messagingRules() []messaging.Rules {
 			Name:          "Advertising Law 16/2012/QH13, as amended by Law 75/2025/QH15",
 			EffectiveFrom: time.Date(2013, time.January, 1, 0, 0, 0, 0, time.UTC),
 			SourceURL:     "https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=163008",
-			TextURL:       "https://datafiles.chinhphu.vn/cpp/files/vbpq/2012/08/16_qcao.doc",
-			TextDigest:    "78ac094432a40777032f28aa9c68a79b55a857ce192329dc2c8d1584acfb1a8e",
+			TextURL:       "https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/8/45976/58538-1-20251243-124488-vbhn-vpqh.pdf",
+			TextDigest:    "3e99b0c3b679f94177f7612ab7cab0e7d0088fadd49a3b05729e17bc1ca96676",
 			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
@@ -859,6 +859,6 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Advertising Law 16/2012/QH13, as amended by Law 75/2025/QH15",
 			Provision:  "Art. 39(2)",
 		}},
-		Digest: "ad84b6360eb004100ff1f7500694a62f9bc2a7f00a5069d3b665aff8f45404b7",
+		Digest: "df1bb75bc33de12e4ff94164ac13909f4a928a91d79c20ba05fbe6292f44f611",
 	}}
 }

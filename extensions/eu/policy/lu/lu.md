@@ -6,9 +6,9 @@ source-checked: 2026-12-09
 instruments:
   - name: "Loi du 30 mai 2005 concernant la protection de la vie privée dans le secteur des communications électroniques"
     provision: "art. 11"
-    source-url: https://legilux.public.lu/eli/etat/leg/loi/2005/05/30/n4/jo
-    text-url: https://data.legilux.public.lu/file/eli-etat-leg-loi-2005-05-30-n4-jo-fr-html.html
-    text-digest: f89fd8a5ae616d83f90cb2e562a543f0fbce70dd08c5cd609d55d74dc91aa5bb
+    source-url: https://legilux.public.lu/eli/etat/leg/loi/2005/05/30/n4/consolide/20201225
+    text-url: https://data.legilux.public.lu/filestore/eli/etat/leg/loi/2005/05/30/n4/consolide/20201225/fr/html/eli-etat-leg-loi-2005-05-30-n4-consolide-20201225-fr-html.html
+    text-digest: ecf2baa22299a864e3743c93b2d9b70ae1cf9b1822f74e044a3d51e3bdfcf096
     text-fetched: 2026-12-09
 fixtures:
   - finding: objection_route

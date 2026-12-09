@@ -23,8 +23,8 @@ instruments:
   - name: "Advertising Law 16/2012/QH13, as amended by Law 75/2025/QH15"
     effective: 2013-01-01
     source-url: https://vanban.chinhphu.vn/default.aspx?pageid=27160&docid=163008
-    text-url: https://datafiles.chinhphu.vn/cpp/files/vbpq/2012/08/16_qcao.doc
-    text-digest: 78ac094432a40777032f28aa9c68a79b55a857ce192329dc2c8d1584acfb1a8e
+    text-url: https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/8/45976/58538-1-20251243-124488-vbhn-vpqh.pdf
+    text-digest: 3e99b0c3b679f94177f7612ab7cab0e7d0088fadd49a3b05729e17bc1ca96676
     text-fetched: 2026-12-09
 reply-window: 8760h
 deal-follow-up-window: 4368h

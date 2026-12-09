@@ -1962,9 +1962,9 @@ func messagingRules() []messaging.Rules {
 		}, {
 			Name:          "Loi du 30 mai 2005 concernant la protection de la vie privée dans le secteur des communications électroniques",
 			Provision:     "art. 11",
-			SourceURL:     "https://legilux.public.lu/eli/etat/leg/loi/2005/05/30/n4/jo",
-			TextURL:       "https://data.legilux.public.lu/file/eli-etat-leg-loi-2005-05-30-n4-jo-fr-html.html",
-			TextDigest:    "f89fd8a5ae616d83f90cb2e562a543f0fbce70dd08c5cd609d55d74dc91aa5bb",
+			SourceURL:     "https://legilux.public.lu/eli/etat/leg/loi/2005/05/30/n4/consolide/20201225",
+			TextURL:       "https://data.legilux.public.lu/filestore/eli/etat/leg/loi/2005/05/30/n4/consolide/20201225/fr/html/eli-etat-leg-loi-2005-05-30-n4-consolide-20201225-fr-html.html",
+			TextDigest:    "ecf2baa22299a864e3743c93b2d9b70ae1cf9b1822f74e044a3d51e3bdfcf096",
 			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}},
 		ReplyWindow:        8760 * time.Hour,
@@ -2054,7 +2054,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Loi du 30 mai 2005 concernant la protection de la vie privée dans le secteur des communications électroniques",
 			Provision:  "art. 11, paragraphe 4",
 		}},
-		Digest: "3b902b2815b43d76b14ff3c05aa43760c0dfbe415a5ac9480c6d51052c2b56ef",
+		Digest: "d62cdc2e54f9f66addbfb314944a77c897b821316ac52d8325e489907d0e1997",
 	}, {
 		Jurisdiction: "lv",
 		Version:      1,
