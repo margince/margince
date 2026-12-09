@@ -1,7 +1,9 @@
 /* The header's stage chip: a pill that reads as the status pills beside it
    and opens the ladder. Tokens only. */
-.stage-chip {
-  cursor: pointer;
+/* The caret carries its own side bearing, so the pill's end inset is trimmed
+   as the access chip's is. */
+.chip.stage-chip {
+  padding-inline-end: var(--space-1);
 }
 
 .stage-chip .chip-label {
@@ -14,11 +16,6 @@
   inline-size: 12px;
   block-size: 12px;
   color: var(--textSecondary);
-}
-
-.stage-chip:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
 }
 
 /* The ladder's bars need the room of a row of rungs, past the prose width. */

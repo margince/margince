@@ -6,7 +6,11 @@
 // for speed-to-lead or intent replaces one branch here and nothing in the card.
 
 import type { components } from "../../api/schema";
-import type { FocusSignal, FocusStatus } from "../../design-system/focuscard";
+import type {
+  FocusSignal,
+  FocusStatus,
+  FocusStep,
+} from "../../design-system/focuscard";
 import type { ReadingTone } from "../../design-system/readingtone";
 import {
   calendarDaysBetween,
@@ -249,7 +253,7 @@ export type LeadFocusMove =
   | Readonly<{
       kind: "qualify" | "task" | "firstTouch";
       title: string;
-      late?: Readonly<{ label: string; tone: ReadingTone }>;
+      late?: FocusStep["late"];
       sub?: string;
       // The move is due now and outranks what just came in.
       urgent: boolean;

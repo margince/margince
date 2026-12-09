@@ -169,11 +169,12 @@
   flex-direction: column;
   gap: var(--focus-step-gap);
 }
+/* The verbs stand level with the move's words, one line or several. */
 .focus-card-move-body,
 .focus-card-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--space-2) var(--space-4);
 }
 .focus-card-move-text {
@@ -201,6 +202,10 @@
 .focus-card-row-title {
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
+}
+/* The day in "Overdue 3 Dec", lighter than the word, as the timeline sets it. */
+.focus-card-late-on {
+  font-weight: var(--fontWeightRegular);
 }
 /* The task's own words, cut at one line; the title attribute keeps the rest. */
 .focus-card-detail {
@@ -422,8 +427,8 @@
   font-variant-numeric: tabular-nums;
   hyphens: manual;
 }
-/* A value is one line; the tile's title holds what the dots cut. A word that
-   names something is read as a value, in the primary ink. */
+/* A value is one line; the tile's title holds what the dots cut. Every value
+   untoned is in the primary ink, a word too, save one that says nothing. */
 .focus-card
   .stat-strip[data-density="plate"]
   .focus-card-signal
@@ -431,24 +436,25 @@
   white-space: nowrap;
 }
 .focus-card
-  .focus-card-signal:not([data-absent])
-  .stat-card-value[data-word]:not(
+  .stat-strip[data-density="plate"]
+  .focus-card-signal
+  .stat-card-value:not(
     .stat-card-success,
     .stat-card-info,
     .stat-card-warning,
     .stat-card-danger
   ) {
-  color: var(--textPrimary);
+  color: var(--focus-value-ink, var(--textPrimary));
 }
-/* A value that says nothing is there is no figure: body size, padded to the
-   figure's line so the lines under it stay level across the row. */
+/* A value that says nothing is there keeps the figures' face, its ink a step
+   back; its words are the whole reading, so they wrap rather than end cut. */
 .focus-card
   .stat-strip[data-density="plate"]
   .focus-card-signal[data-absent]
   .stat-card-value {
-  padding-block: var(--space-1);
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
+  --focus-value-ink: var(--textSecondary);
+  white-space: normal;
+  text-wrap: balance;
 }
 @container (max-width: 520px) {
   .focus-card .focus-card-pane .stat-strip[data-density="plate"] {

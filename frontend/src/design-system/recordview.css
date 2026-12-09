@@ -1,8 +1,7 @@
 /* RecordView: two columns in a row, drawn as cards on a phone. The details
-   column is a fixed 340px and scrolls with the page; the sheet takes the
-   rest and may shrink to nothing, so the row never scrolls
-   sideways. Under 900px of row the details card takes the full width above
-   the sheet. */
+   column is a fixed 340px; the sheet takes the rest and may shrink to nothing,
+   so the row never scrolls sideways. Under 900px of row the details card takes
+   the full width above the sheet. */
 
 .record-split {
   container-type: inline-size;
@@ -25,6 +24,19 @@
 .record-split-sheet {
   flex: 1 1 0;
   overflow: hidden;
+}
+/* Beside the feed the details hold still while a tab scrolls; a column taller
+   than the scroller's view (--scrollerH) holds by its bottom edge instead. */
+@container (min-width: 901px) {
+  .record-split-details {
+    --detailsRoom: calc(
+      var(--scrollerH) -
+      var(--scrollPadTop) -
+      var(--space-5)
+    );
+    position: sticky;
+    inset-block-start: min(0px, var(--detailsRoom) - var(--detailsH, 0px));
+  }
 }
 
 /* Above a phone the record lies open on the content card. Its panes rest on no

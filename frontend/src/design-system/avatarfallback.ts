@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // What a chip draws when no picture stands for the record: a solid tone picked
-// by the record's key, the silhouette of its kind, and its initials.
+// by the record's key and its initials, in the outline of the record's kind.
 
 /**
  * The tones, in the order a key picks from. Each is a ground, a figure and an
@@ -21,7 +21,7 @@ export const AVATAR_TONES = [
 
 export type AvatarTone = (typeof AVATAR_TONES)[number];
 
-/** The records a chip stands for. The kind picks the silhouette, never the tone. */
+/** The records a chip stands for. The kind picks the outline, never the tone. */
 export const AVATAR_KINDS = [
   "human",
   "company",
@@ -42,10 +42,27 @@ const KIND_OF_RECORD: ReadonlyMap<string, AvatarKind> = new Map<
   ["project", "project"],
 ]);
 
-/** The silhouette for a record type as the API names it. A contact, a seat and
- *  any type with no silhouette of its own draw the human. */
+/** The kind for a record type as the API names it. A contact, a seat and any
+ *  type with no kind of its own draw the human. */
 export function avatarKindOf(recordType: string): AvatarKind {
   return KIND_OF_RECORD.get(recordType) ?? "human";
+}
+
+/** A chip's outline: a circle, or a square with a quarter-side corner. */
+export type AvatarShape = "circle" | "square";
+
+// The one map from kind to outline; avatar.css draws each outline. A person is
+// round and an organisation square. A lead is a person not yet a contact.
+const SHAPE_OF_KIND: Readonly<Record<AvatarKind, AvatarShape>> = {
+  human: "circle",
+  company: "square",
+  lead: "circle",
+  deal: "circle",
+  project: "circle",
+};
+
+export function avatarShapeOf(kind: AvatarKind): AvatarShape {
+  return SHAPE_OF_KIND[kind];
 }
 
 /**

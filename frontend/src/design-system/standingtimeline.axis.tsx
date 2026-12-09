@@ -43,7 +43,7 @@ export function Axis({
   axis,
   nowPct,
   gap,
-  overduePct,
+  overdue,
   todayCrowded,
   stretches,
   record,
@@ -54,8 +54,9 @@ export function Axis({
   axis: TimelineAxis;
   nowPct: number;
   gap?: TimelineGap;
-  // Where the longest-owed slipped date stands: from it to today is overdue.
-  overduePct?: number;
+  // The longest-owed slipped date and where its marker stands: from there to
+  // today is overdue.
+  overdue?: Readonly<{ key: string; pct: number }>;
   todayCrowded: boolean;
   stretches: readonly TimelineStretch[];
   record: string;
@@ -80,15 +81,14 @@ export function Axis({
   // Today's word is centred on its bar, held inside the canvas at either end.
   const todayLeft = within(todayPx - todayWidth / 2, todayWidth, canvasPx);
   const todayRoom = todayPx - todayLeft + WORD_AIR_PX;
-  const lateFrom =
-    overduePct !== undefined && nowPct > overduePct ? overduePct : undefined;
+  const lateFrom = overdue && nowPct > overdue.pct ? overdue.pct : undefined;
   // The silence's words and the overdue's stand beside the line that opens
   // their stretch; a silence older than the range names itself at the start.
   const lineOf = (stop: Stop) => {
     if (stop.tone === "gap") {
       return gapLine;
     }
-    return stop.tone === "late" && lateFrom === pctOf(stop.at)
+    return stop.tone === "late" && stop.key === overdue?.key
       ? lateFrom
       : undefined;
   };

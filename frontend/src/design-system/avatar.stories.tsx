@@ -5,11 +5,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
 import { PORTRAIT, WHITE_PORTRAIT } from "../testing/seatphotos";
 import { Avatar } from "./atoms";
-import { AVATAR_KINDS, type AvatarKind } from "./avatarfallback";
+import { AVATAR_KINDS, type AvatarKind, avatarShapeOf } from "./avatarfallback";
 import { CellStack } from "./cellstack";
 import { Heading } from "./heading";
 
-// Most records never get a photo or a logo, so the tone, the silhouette and the
+// Most records never get a photo or a logo, so the tone, the outline and the
 // initials are what a reader learns them by. This gallery is the review surface
 // for it: many records side by side, at every rung, in the places a chip sits.
 const meta: Meta<typeof Avatar> = {
@@ -183,24 +183,27 @@ export const Gallery: Story = {
       <section style={column}>
         <span className="t-label">
           A logo draws no tone: a square mark and a wide wordmark sit inside the
-          circle, and only a logo that fails falls back to the tone
+          company's square, and only a logo that fails falls back to the tone
         </span>
         <div style={wall}>
           <Avatar
             name="Northwind Handel"
             identity="record-logo-square"
+            kind="company"
             size="xl"
             src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='10' fill='%230b7a53'/%3E%3C/svg%3E"
           />
           <Avatar
             name="Northwind Handel"
             identity="record-logo-wide"
+            kind="company"
             size="xl"
             src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 40'%3E%3Crect width='160' height='40' rx='6' fill='%230e7490'/%3E%3C/svg%3E"
           />
           <Avatar
             name="Northwind Handel"
             identity="record-logo-broken"
+            kind="company"
             size="xl"
             src="data:image/png;base64,AAAA"
           />
@@ -210,8 +213,8 @@ export const Gallery: Story = {
   ),
 };
 
-// The kind is the silhouette and the tone stays the record's: one name drawn
-// as every kind keeps its colour, so only the figure tells them apart.
+// The kind is the outline and the tone stays the record's: one name drawn as
+// every kind keeps its colour, so only the outline tells them apart.
 const KIND_NAMES = [
   "Mia Wolf",
   "Internationale Fahrzeugtechnik",
@@ -223,7 +226,9 @@ export const Kinds: Story = {
     <div style={column}>
       {AVATAR_KINDS.map((kind) => (
         <section key={kind} style={column}>
-          <span className="t-label">{kind}</span>
+          <span className="t-label">
+            {kind}: {avatarShapeOf(kind)}
+          </span>
           <div style={wall}>
             {KIND_NAMES.flatMap((name) =>
               SIZES.map((size) => (
@@ -289,5 +294,93 @@ export const SeatPhoto: Story = {
 
 export const SeatPhotoDark: Story = {
   ...SeatPhoto,
+  globals: { theme: "dark" },
+};
+
+// A proposal for the owner, not a shipped outline: each kind at 16, 24, 40 and
+// 96px in the shape the plan gives it. Only the circle and the square ship;
+// adopting another is its line in avatarfallback.ts and its corner in avatar.css.
+const PROPOSED: readonly {
+  kind: AvatarKind;
+  name: string;
+  shape: string;
+  corners?: string;
+}[] = [
+  { kind: "human", name: "Mareike Kessler", shape: "circle" },
+  { kind: "lead", name: "Lena Fischer", shape: "circle" },
+  { kind: "company", name: "Contentsquare", shape: "square" },
+  {
+    kind: "deal",
+    name: "Contentsquare Rollout",
+    shape: "leaf",
+    corners: "50% 12%",
+  },
+  {
+    kind: "project",
+    name: "Contentsquare Onboarding",
+    shape: "arch",
+    corners: "50% 50% 12% 12%",
+  },
+];
+
+const PROPOSED_SIZES = [16, 24, 40, 96] as const;
+
+const proposalSheet = [
+  ...PROPOSED.flatMap(({ kind, corners }) =>
+    corners
+      ? [`[data-proposal="${kind}"] .avatar { border-radius: ${corners}; }`]
+      : [],
+  ),
+  ...PROPOSED_SIZES.map(
+    (px) =>
+      `[data-px="${px}"] > .avatar { inline-size: ${px}px; block-size: ${px}px; }`,
+  ),
+  '[data-px="96"] > .avatar { font: var(--fontHeadingLarge); }',
+].join("\n");
+
+const proposalRow: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "180px repeat(4, 104px)",
+  alignItems: "center",
+};
+
+export const ProposedShapes: Story = {
+  render: () => (
+    <div style={column}>
+      <style>{proposalSheet}</style>
+      {PROPOSED.map(({ kind, name, shape }) => (
+        <div key={kind} style={proposalRow} data-proposal={kind}>
+          <span className="t-label">
+            {kind}: {shape}
+          </span>
+          {PROPOSED_SIZES.map((px) => (
+            <span key={px} data-px={px} style={wall}>
+              <Avatar name={name} identity={`proposal-${kind}`} kind={kind} />
+            </span>
+          ))}
+        </div>
+      ))}
+      <section style={column}>
+        <span className="t-label">Mixed, as search lists them</span>
+        <div style={column}>
+          {PROPOSED.map(({ kind, name }) => (
+            <span key={kind} className="avatar-row" data-proposal={kind}>
+              <span data-px={24} style={wall}>
+                <Avatar name={name} identity={`proposal-${kind}`} kind={kind} />
+              </span>
+              <CellStack>
+                <span className="t-name">{name}</span>
+                <span className="t-caption">{kind}</span>
+              </CellStack>
+            </span>
+          ))}
+        </div>
+      </section>
+    </div>
+  ),
+};
+
+export const ProposedShapesDark: Story = {
+  ...ProposedShapes,
   globals: { theme: "dark" },
 };

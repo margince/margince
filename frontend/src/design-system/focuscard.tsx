@@ -6,7 +6,10 @@ import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Badge, Button } from "./atoms";
 import { ExpanderChevron } from "./disclosure";
+import { EvidenceLine } from "./focuscard.evidence";
 import { useFoldBody } from "./focuscard.fold";
+import { useFirstReveal, usePointerLight } from "./focuscard.motion";
+import { FocusCardGhost } from "./focuscard.skeleton";
 import {
   FOCUS_SIGNAL_LIMIT,
   type FocusEvidence,
@@ -18,9 +21,6 @@ import {
   quotedAlready,
   rankFocusSteps,
 } from "./focuscard.steps";
-import { EvidenceLine } from "./focuscard.evidence";
-import { useFirstReveal, usePointerLight } from "./focuscard.motion";
-import { FocusCardGhost } from "./focuscard.skeleton";
 import { Heading } from "./heading";
 import { Panel } from "./panel";
 import { usePeek } from "./peek";
@@ -31,8 +31,8 @@ import {
   readingColours,
   statTone,
 } from "./readingtone";
-import { StatCard } from "./statcard";
 import { TimelineBuild } from "./standingtimeline.build";
+import { StatCard } from "./statcard";
 import { StatStrip } from "./statstrip";
 import { useTooltip } from "./tooltip";
 import "./focuscard.css";
@@ -356,6 +356,9 @@ function StepBody({
           {step.late && (
             <Badge job="status" tone={badgeTone(step.late.tone)}>
               {step.late.label}
+              {step.late.on && (
+                <span className="focus-card-late-on"> {step.late.on}</span>
+              )}
             </Badge>
           )}
         </p>

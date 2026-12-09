@@ -29,11 +29,11 @@ export function lastTouchSignal(
 ): FocusSignal {
   const base = { key: "lastContact", label: t("co.strip.lastTouch") };
   if (withheld) {
-    return { ...base, value: t("record.notShown") };
+    return { ...base, value: t("record.notShown"), absent: true };
   }
   const last = view.last_contact;
   if (!last) {
-    return { ...base, value: t("co.strip.lastTouch.never") };
+    return { ...base, value: t("co.strip.lastTouch.never"), absent: true };
   }
   const at = last.at;
   const precision = last.occurred_precision;

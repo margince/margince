@@ -17,7 +17,7 @@ export function ContactMarks({
   const viewOnly = useViewOnlyShown("contact", view.contact);
   return (
     <>
-      {role && <Badge>{role}</Badge>}
+      {role && <Badge job="category">{role}</Badge>}
       {!viewOnly && (
         <RecordAccess
           key={view.contact.id}

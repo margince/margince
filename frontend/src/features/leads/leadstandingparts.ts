@@ -4,6 +4,7 @@
 // says one thing, and a test can fix that instant.
 
 import type { components } from "../../api/schema";
+import type { FocusStep } from "../../design-system/focuscard";
 import type { PeekContent } from "../../design-system/peek";
 import type { ReadingTone } from "../../design-system/readingtone";
 import type { StandingDim } from "../../design-system/standingdims";
@@ -430,7 +431,7 @@ export function nextBookedMeeting(
 
 export type LeadNext = Readonly<{
   title?: string;
-  late?: Readonly<{ label: string; tone: ReadingTone }>;
+  late?: FocusStep["late"];
   sub?: string;
   // The move is to qualify, so the bar carries the Qualify verb.
   qualify: boolean;
@@ -480,12 +481,19 @@ export function leadNext(lead: Lead, ctx: ReadingContext): LeadNext {
   const late = due
     ? daysPast(Date.parse(due), Date.parse(ctx.asOf)).late
     : false;
+  const day = due ? formatDayMonth(due, locale, dueZone) : undefined;
+  // A late task's badge names the day it fell due, so no line says it again.
+  if (late) {
+    return {
+      title: lead.next_task_subject,
+      late: { label: t("co.next.overdue"), tone: "danger", on: day },
+      qualify: false,
+      more: Math.max(0, tasks - 1),
+    };
+  }
   return {
     title: lead.next_task_subject,
-    late: late ? { label: t("co.next.overdue"), tone: "danger" } : undefined,
-    sub: due
-      ? t("co.next.due", { when: formatDayMonth(due, locale, dueZone) })
-      : t("co.next.undated"),
+    sub: day ? t("co.next.due", { when: day }) : t("co.next.undated"),
     qualify: false,
     more: Math.max(0, tasks - 1),
   };

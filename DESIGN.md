@@ -245,15 +245,15 @@ then `[data-theme="dark"]`.
   with a dashed `--aiLine` edge until a human accepts it. Nothing else is indigo.
 - **States are soft badges first**. A column of states is a column of soft badges, one weight down
   the page. The solid fill is for a count and the one state a reader must not miss.
-- **A chip with no picture shows a tone and a figure**. Most records never get a logo or a picture.
-  So the initials sit on one of the solid tones, keyed on the record's id, over a darker figure of
-  the record's kind: a head for a contact or a colleague, a building for a company, two hands for a
-  deal, a head with a plus for a lead, a case for a project. A chip's tone is the one colour that
-  names a record and not a state. It is never indigo or danger red, and it never says the kind; the
-  figure does.
-- **Every chip is round**, a company's included. A reader tells records apart by their names, and the tone is
-  what makes one easy to find again. A logo takes the place of the tone in full: it waits on the neutral card
-  ground.
+- **A chip with no picture shows a tone**. Most records never get a logo or a picture. So the
+  initials sit on one of the solid tones, keyed on the record's id. A chip's tone is the one colour
+  that names a record and not a state. It is never indigo or danger red, and it never says the kind.
+- **A chip's outline says its kind**. A person is round: a contact, a lead, a colleague. A company is
+  a square whose corner is a quarter of its side, as the rail's workspace mark is, at every size. A
+  deal and a project are round. A logo or a photo takes its kind's outline, and the name beside the
+  chip still says what it is, so the outline is never the only sign. A reader tells records apart by
+  their names, and the tone is what makes one easy to find again. A logo takes the place of the tone
+  in full: it waits on the neutral card ground.
 
 ## 4. Type
 

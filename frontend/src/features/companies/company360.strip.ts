@@ -62,11 +62,11 @@ export function pipelineSignal(
   // reader's boundary, not an account with nothing running. "No open deals"
   // here would be a conclusion a rep acts on, made up from a permission.
   if (!commercial) {
-    return { ...base, value: t("record.notShown") };
+    return { ...base, value: t("record.notShown"), absent: true };
   }
   // No open deals is not an unpriced one: nothing is running.
   if (commercial.open_count === 0) {
-    return { ...base, value: t("co.strip.noOpenDeals") };
+    return { ...base, value: t("co.strip.noOpenDeals"), absent: true };
   }
   const { open_pipeline_minor_base: value, base_currency: currency } =
     commercial;

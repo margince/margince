@@ -148,14 +148,17 @@ export const DenseQuarter: Story = {
   },
 };
 
-/** The rows are older than a month: on Month the line says nothing is dated
- *  in that range rather than drawing a bare axis. */
+/** A decided record whose rows are older than a month: on Month the line
+ *  says nothing is dated in that range rather than drawing a bare axis. An
+ *  open one names its silence there instead (`SilenceBeforeRange`). */
 export const EmptyRange: Story = {
   args: {
     label: "Brandt Automotive over time",
     asOf: "2026-08-13T09:00:00Z",
     record: UTC_ZONE,
-    events: [],
+    events: [
+      { key: "w", at: "2026-04-03", title: "Won", kind: "end", outcome: "won" },
+    ],
     marks: [mail("1", "2026-04-02T09:00:00Z", "2 Apr", "theirs")],
   },
   play: async ({ canvasElement }) => {

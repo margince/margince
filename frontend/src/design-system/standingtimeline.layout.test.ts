@@ -198,6 +198,17 @@ describe("the events that share a marker", () => {
     expect(group?.lead).toBe(1);
   });
 
+  it("lead with the longest-owed of late promises, which opens the overdue stretch", () => {
+    const [group] = clusterEvents(
+      [
+        { pct: 50, kind: "late" },
+        { pct: 51, kind: "late" },
+      ],
+      CANVAS,
+    );
+    expect(group?.lead).toBe(0);
+  });
+
   it("lead with a deal's outcome over a late promise or the last contact", () => {
     const [group] = clusterEvents(
       [

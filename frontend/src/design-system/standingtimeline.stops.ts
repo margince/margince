@@ -45,12 +45,14 @@ export function stopsOf(
   gap: TimelineGap | undefined,
   { t, locale, record }: StopWords,
 ): Stop[] {
-  const named = (event: TimelineEvent, kindWord?: string): Stop => {
-    const day = formatDayMonth(
+  const dayOf = (event: TimelineEvent) =>
+    formatDayMonth(
       event.at,
       locale,
       event.at.length === 10 ? UTC_ZONE : record,
     );
+  const named = (event: TimelineEvent, kindWord?: string): Stop => {
+    const day = dayOf(event);
     const own: [string, string][] =
       event.title.length <= STOP_TITLE_CHARS ? [[event.title, day]] : [];
     const noun = kindWord ?? event.noun;
@@ -90,7 +92,18 @@ export function stopsOf(
     : [];
   const telling = [
     ...shown.filter((event) => event.outcome).map((event) => named(event)),
-    ...(late ? [named(late, t("standing.timeline.stop.late"))] : []),
+    // Overdue is named by its state, as the step's badge is, in every locale
+    // and whatever the task's title; the title is in its marker's card.
+    ...(late
+      ? [
+          {
+            ...named(late),
+            wordings: [
+              [t("standing.timeline.stop.late"), dayOf(late)],
+            ] as const,
+          },
+        ]
+      : []),
     ...silence,
     ...(end ? [named(end)] : []),
     ...(ahead

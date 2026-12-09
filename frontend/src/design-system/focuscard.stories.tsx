@@ -310,6 +310,54 @@ export const NoticesRanked: Story = {
   },
 };
 
+/** A task past its day: the badge names the day it fell due, as the
+ *  timeline's own label does, so no line under the title says it again. The
+ *  first touch not made yet drives the status: an absence, in the figures'
+ *  face and the state's ink. */
+export const OverdueOnItsDay: Story = {
+  args: {
+    status: {
+      word: "No first touch",
+      tone: "warning",
+      driver: "Added 7 days ago",
+    },
+    steps: [
+      {
+        key: "task",
+        kind: "urgent",
+        title: "Follow up with the new lead",
+        late: { label: "Overdue", tone: "danger", on: "3 Dec" },
+        action: <Button onClick={noop}>Log call</Button>,
+      },
+    ],
+    signals: [
+      { key: "touch", label: "First touch", value: "None yet", absent: true },
+      {
+        key: "score",
+        label: "Score",
+        value: "15",
+        detail: "Decision-maker title",
+      },
+      {
+        key: "meeting",
+        label: "Next meeting",
+        value: "None booked",
+        absent: true,
+      },
+    ],
+    driving: "touch",
+  },
+  play: async ({ canvasElement }) => {
+    const badge = canvasElement.querySelector(".focus-card-move .badge");
+    await expect(badge).toHaveTextContent("Overdue 3 Dec");
+    await expect(canvasElement.querySelector(".focus-card-sub")).toBeNull();
+    const sizes = [
+      ...canvasElement.querySelectorAll(".focus-card-signal .stat-card-value"),
+    ].map((value) => getComputedStyle(value).fontSize);
+    await expect(new Set(sizes).size).toBe(1);
+  },
+};
+
 /** The rows a written driver rests on follow it on the status line. */
 export const WithReceipts: Story = {
   args: {

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowLeft } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { problemMessageOf } from "../lib/problem";
 import { AppLink } from "./applink";
@@ -115,8 +115,8 @@ export type RecordViewProps = Readonly<{
  * open tab's feed. The DOM runs in the order the cards are drawn, so the
  * page's one `h1` is read before the feed.
  *
- * The details sit beside the feed and scroll with the page, and fold above it
- * once the row has no room for both cards.
+ * The details sit beside the feed and hold still while a long tab scrolls, and
+ * fold above it once the row has no room for both cards.
  */
 export function RecordView({
   aside,
@@ -134,10 +134,11 @@ export function RecordView({
   ...head
 }: RecordViewProps) {
   const t = useT();
+  const details = usePublishedColumnHeight();
   return (
     <div className="record-split">
       <div className="record-split-row">
-        <div className="page-pane record-split-details">
+        <div className="page-pane record-split-details" ref={details}>
           <RecordHead {...head} />
           {aside && (
             <aside className="record-aside" aria-label={t("record.context")}>
@@ -173,6 +174,25 @@ export function RecordView({
       </div>
     </div>
   );
+}
+
+// The details column's height as `--detailsH`, which its sticky offset reads
+// to hold a column taller than the scroller by its bottom edge (recordview.css).
+function usePublishedColumnHeight() {
+  const column = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = column.current;
+    if (element === null || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const publish = () =>
+      element.style.setProperty("--detailsH", `${element.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return column;
 }
 
 function RecordHead({

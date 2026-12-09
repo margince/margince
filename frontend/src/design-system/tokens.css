@@ -121,31 +121,23 @@
    * carries a mark on a dark card. */
   --teal: #0e7490;
   --tealText: #0d6882;
-  /* A chip with no picture: tone (identity, not state), silhouette figure, and
-   * an ink at 4.5:1 on both (avatarfallback.test.ts). */
+  /* A chip with no picture: tone (identity, not state) and an ink at 4.5:1 on
+   * it (avatarfallback.test.ts). */
   --avatarLilacGround: #e8c9f2;
-  --avatarLilacFigure: #d4aee0;
   --avatarLilacInk: #55325f;
   --avatarRoseGround: #fcc3d8;
-  --avatarRoseFigure: #eaa7c0;
   --avatarRoseInk: #662b45;
   --avatarPeachGround: #fecfa7;
-  --avatarPeachFigure: #ebb484;
   --avatarPeachInk: #653400;
   --avatarButterGround: #fae69d;
-  --avatarButterFigure: #e4cd77;
   --avatarButterInk: #534000;
   --avatarSageGround: #cde7ae;
-  --avatarSageFigure: #b2d08d;
   --avatarSageInk: #334c00;
   --avatarMintGround: #abe9cd;
-  --avatarMintFigure: #87d4b3;
   --avatarMintInk: #005135;
   --avatarSkyGround: #b2dffa;
-  --avatarSkyFigure: #8fc8e9;
   --avatarSkyInk: #014867;
   --avatarStoneGround: #d4dbd8;
-  --avatarStoneFigure: #b4c6bd;
   --avatarStoneInk: #34473f;
   --bgInkField: #13231d;
   /* The dark ink field: the one dark-green plate, the same in BOTH themes, for
@@ -894,28 +886,20 @@
   /* Dark: lower, muted grounds that sit on the pane without glowing, in the
      light hue order. */
   --avatarLilacGround: #553d5d;
-  --avatarLilacFigure: #472b4f;
   --avatarLilacInk: #f3e0fa;
   --avatarRoseGround: #633849;
-  --avatarRoseFigure: #55263a;
   --avatarRoseInk: #ffdde9;
   --avatarPeachGround: #654529;
-  --avatarPeachFigure: #573410;
   --avatarPeachInk: #fce3cd;
   --avatarButterGround: #5e5225;
-  --avatarButterFigure: #4f4105;
   --avatarButterInk: #f0e8ca;
   --avatarSageGround: #43532f;
-  --avatarSageFigure: #324419;
   --avatarSageInk: #e0edd1;
   --avatarMintGround: #275542;
-  --avatarMintFigure: #074631;
   --avatarMintInk: #d0f1e1;
   --avatarSkyGround: #234d63;
-  --avatarSkyFigure: #033d57;
   --avatarSkyInk: #cfedff;
   --avatarStoneGround: #444947;
-  --avatarStoneFigure: #303b36;
   --avatarStoneInk: #e2eae6;
 
   --textPrimary: #e1e8e6;
@@ -1064,28 +1048,20 @@
     --textOnStatusControl: #04240f;
 
     --avatarLilacGround: #553d5d;
-    --avatarLilacFigure: #472b4f;
     --avatarLilacInk: #f3e0fa;
     --avatarRoseGround: #633849;
-    --avatarRoseFigure: #55263a;
     --avatarRoseInk: #ffdde9;
     --avatarPeachGround: #654529;
-    --avatarPeachFigure: #573410;
     --avatarPeachInk: #fce3cd;
     --avatarButterGround: #5e5225;
-    --avatarButterFigure: #4f4105;
     --avatarButterInk: #f0e8ca;
     --avatarSageGround: #43532f;
-    --avatarSageFigure: #324419;
     --avatarSageInk: #e0edd1;
     --avatarMintGround: #275542;
-    --avatarMintFigure: #074631;
     --avatarMintInk: #d0f1e1;
     --avatarSkyGround: #234d63;
-    --avatarSkyFigure: #033d57;
     --avatarSkyInk: #cfedff;
     --avatarStoneGround: #444947;
-    --avatarStoneFigure: #303b36;
     --avatarStoneInk: #e2eae6;
 
     --textPrimary: #e1e8e6;

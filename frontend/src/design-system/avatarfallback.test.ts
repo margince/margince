@@ -1,11 +1,13 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { stable } from "../format/collate";
 import {
   AVATAR_KINDS,
   AVATAR_TONES,
   avatarKindOf,
+  avatarShapeOf,
   hashOf,
   monogramOf,
   toneOf,
@@ -18,7 +20,7 @@ const sheet = readFileSync(join(here, "avatar.css"), "utf8").replace(
   "",
 );
 
-const tokenOf = (tone: string, part: "Ground" | "Figure" | "Ink") =>
+const tokenOf = (tone: string, part: "Ground" | "Ink") =>
   `--avatar${tone.charAt(0).toUpperCase()}${tone.slice(1)}${part}`;
 
 function hueOf(value: string): { hue: number; chroma: number } {
@@ -59,22 +61,32 @@ describe("the kind", () => {
     expect(avatarKindOf("constructor")).toBe("human");
   });
 
-  // Each kind's silhouette is one vendored file the sheet masks with.
-  it.each(AVATAR_KINDS)("draws a %s from a file that exists", (kind) => {
-    const rule = new RegExp(
-      `\\[data-kind="${kind}"\\]::before\\s*\\{[^}]*mask-image:\\s*url\\("\\./([^"]+)"\\)`,
-    ).exec(sheet);
-    expect(rule, `avatar.css draws no ${kind}`).not.toBeNull();
-    expect(existsSync(join(here, rule?.[1] ?? "missing"))).toBe(true);
+  it("draws a person round and an organisation square", () => {
+    expect(avatarShapeOf("human")).toBe("circle");
+    expect(avatarShapeOf("lead")).toBe("circle");
+    expect(avatarShapeOf("company")).toBe("square");
+  });
+
+  // The base rule is the circle; every other outline a kind takes needs its own.
+  it.each(AVATAR_KINDS)("takes an outline the sheet draws, as a %s", (kind) => {
+    const shape = avatarShapeOf(kind);
+    const drawn =
+      shape === "circle" ||
+      new RegExp(`\\[data-shape="${shape}"\\][^{]*\\{[^}]*border-radius`).test(
+        sheet,
+      );
+    expect(drawn, `avatar.css draws no ${shape}`).toBe(true);
   });
 });
 
 describe("the tones", () => {
   it("are each painted by the sheet, and the sheet paints no other", () => {
     const painted = [...sheet.matchAll(/\[data-tone="(\w+)"\]/g)].map(
-      (m) => m[1],
+      (m) => m[1] ?? "",
     );
-    expect([...new Set(painted)].sort()).toEqual([...AVATAR_TONES].sort());
+    expect([...new Set(painted)].sort(stable)).toEqual(
+      [...AVATAR_TONES].sort(stable),
+    );
   });
 
   // Indigo claims an agent wrote something and red claims danger, so a tone
@@ -104,15 +116,11 @@ describe("the tones", () => {
 });
 
 describe.each(["light", "dark"] as const)("the %s tones", (theme) => {
-  // The initials sit on the ground and, where the silhouette runs under them,
-  // on the figure: both are text grounds.
   it.each(AVATAR_TONES)("carry %s's initials at 4.5:1", (tone) => {
     const ink = themes[theme][tokenOf(tone, "Ink")];
-    for (const part of ["Ground", "Figure"] as const) {
-      const ground = themes[theme][tokenOf(tone, part)];
-      expect(ground, `${tokenOf(tone, part)} in ${theme}`).toBeTruthy();
-      expect(contrastOf(ink, ground)).toBeGreaterThanOrEqual(4.5);
-    }
+    const ground = themes[theme][tokenOf(tone, "Ground")];
+    expect(ground, `${tokenOf(tone, "Ground")} in ${theme}`).toBeTruthy();
+    expect(contrastOf(ink, ground)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

@@ -47,7 +47,7 @@ import { type LogDrawer, ProjectLogVerbs } from "./projectlogverbs";
 import { ProjectNewDeal } from "./projectnewdeal";
 import { AssignProjectOwnerAction } from "./projectowner";
 import { AdvanceProjectModal } from "./projectphase";
-import { ProjectKeyChip } from "./projects";
+import { ProjectKeyTag } from "./projects";
 import type { Project, ProjectPhase } from "./projects.form";
 import type { Commitment, Project360 } from "./projectsections";
 import { ProjectStageChip } from "./projectstagechip";
@@ -159,7 +159,7 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
             refusedReasonId={archivedReasonId}
             onMove={mayChange ? setMoveTo : undefined}
           />
-          {project.key && <ProjectKeyChip projectKey={project.key} dense />}
+          {project.key && <ProjectKeyTag projectKey={project.key} />}
           <ProjectSharedPill projectId={project.id} />
           <ViewOnly
             kind="project"

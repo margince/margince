@@ -427,9 +427,9 @@ describe("leadNext for a next task with only a date and no chosen clock", () => 
       },
     );
     expect(next).toMatchObject({
-      sub: `co.next.due:{"when":"3 Dec"}`,
-      late: { label: "co.next.overdue", tone: "danger" },
+      late: { label: "co.next.overdue", tone: "danger", on: "3 Dec" },
     });
+    expect(next.sub).toBeUndefined();
   });
 });
 

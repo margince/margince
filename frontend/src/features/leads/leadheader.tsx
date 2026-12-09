@@ -6,7 +6,6 @@
 // how it reached its status, are rows of its details.
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { CompanyPeekLink } from "../../components/companypeek";
@@ -16,6 +15,7 @@ import { OwnerPick } from "../../components/ownerpick";
 import type { SectionFlow } from "../../components/sectionedit";
 import { fetchGrants } from "../../components/share.parts";
 import { Badge } from "../../design-system/atoms";
+import { VisibilityBadge } from "../../design-system/visibility";
 import { leadStatusLabel } from "../../format/leadstatus";
 import { useT } from "../../i18n";
 import { useCan, useCanWrite } from "../../lib/capability";
@@ -50,7 +50,8 @@ export function LeadSubtitle({ lead }: Readonly<{ lead: Lead }>): ReactNode {
 
 // Who else may open the lead, read off its grants: "Shared" once one exists,
 // "Not shared" before. A reader the grants are not shown to gets no pill,
-// rather than a guess. Pressing it opens the share screen.
+// rather than a guess. Pressing it opens the share screen, from the access
+// chip a contact's and a company's head draw.
 function LeadSharePill({ lead }: Readonly<{ lead: Lead }>): ReactNode {
   const t = useT();
   const grants = useQuery({
@@ -60,14 +61,14 @@ function LeadSharePill({ lead }: Readonly<{ lead: Lead }>): ReactNode {
   if (!grants.isSuccess) {
     return null;
   }
-  const label =
-    (grants.data?.length ?? 0) > 0
-      ? t("visibility.workspace")
-      : t("record.details.notShared");
+  const shared = (grants.data?.length ?? 0) > 0;
+  const label = shared
+    ? t("visibility.workspace")
+    : t("record.details.notShared");
   // A lead nobody may change cannot be shared further, the same refusal the
   // menu's Share verb states. So its pill is a fact and not a door.
   if (lead.archived_at || lead.writable === false) {
-    return <Badge>{label}</Badge>;
+    return <Badge job="category">{label}</Badge>;
   }
   return (
     <button
@@ -75,8 +76,11 @@ function LeadSharePill({ lead }: Readonly<{ lead: Lead }>): ReactNode {
       className="lead-share-pill"
       onClick={() => navigate({ screen: "share", id: "lead", id2: lead.id })}
     >
-      <Badge>{label}</Badge>
-      <ChevronDown aria-hidden="true" />
+      <VisibilityBadge
+        state={shared ? "selected" : "private"}
+        label={label}
+        opens
+      />
     </button>
   );
 }
@@ -92,9 +96,9 @@ export function LeadPulse({
   // Bare pills, as the contact's marks are: the head's pill row spaces them.
   return (
     <>
-      {/* Plain, not a state colour: that this is a lead is a kind, not a
-          reading. */}
-      <Badge>{t("lead.marker")}</Badge>
+      {/* A kind, not a reading: a tag with no state colour, unlike the
+          pills beside it that open. */}
+      <Badge job="category">{t("lead.marker")}</Badge>
       {stage ?? (
         <LeadStatusBadge
           status={lead.status}

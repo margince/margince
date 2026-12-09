@@ -37,6 +37,40 @@ export const laneOf = (mark: TimelineMark): Lane => mark.side ?? "axis";
 
 type Placed = Readonly<{ px: number; node: ReactNode }>;
 
+export type MarkerSpot = Readonly<{
+  lead: number;
+  members: readonly number[];
+  px: number;
+}>;
+
+/**
+ * The markers the dated events share and where each stands: at its lead's
+ * day, kept whole on the canvas at either end. The overdue line stands on the
+ * same spot as the marker holding its event.
+ */
+export function markerSpots(
+  events: readonly TimelineEvent[],
+  eventPcts: readonly number[],
+  canvasPx: number,
+): MarkerSpot[] {
+  const clusters = clusterEvents(
+    events.map((event, index) => ({
+      pct: eventPcts[index] ?? 0,
+      kind: event.kind,
+      decided: event.outcome !== undefined,
+    })),
+    canvasPx,
+  );
+  return clusters.map(({ lead, members }) => ({
+    lead,
+    members,
+    px: Math.min(
+      Math.max(((eventPcts[lead] ?? 0) / 100) * canvasPx, MARK_PX / 2),
+      canvasPx - MARK_PX / 2,
+    ),
+  }));
+}
+
 /**
  * The line's controls in time order, so Tab walks the line as it reads: the
  * logged items as chips, each lane grouped on its own so a busy side never
@@ -47,7 +81,7 @@ export function TimelineControls({
   marks,
   markPcts,
   events,
-  eventPcts,
+  spots,
   canvasPx,
   nowPct,
   today,
@@ -56,28 +90,15 @@ export function TimelineControls({
   marks: readonly TimelineMark[];
   markPcts: readonly number[];
   events: readonly TimelineEvent[];
-  eventPcts: readonly number[];
+  spots: readonly MarkerSpot[];
   canvasPx: number;
   nowPct: number;
   // The read instant and the record zone, which count an event's days away.
   today: number;
   record: string;
 }>) {
-  const clusters = clusterEvents(
-    events.map((event, index) => ({
-      pct: eventPcts[index] ?? 0,
-      kind: event.kind,
-      decided: event.outcome !== undefined,
-    })),
-    canvasPx,
-  );
-  const markers = clusters.flatMap(({ lead, members }): Placed[] => {
+  const markers = spots.flatMap(({ lead, members, px }): Placed[] => {
     const event = events[lead];
-    // A marker at either end of the axis stays whole on the canvas.
-    const px = Math.min(
-      Math.max(((eventPcts[lead] ?? 0) / 100) * canvasPx, MARK_PX / 2),
-      canvasPx - MARK_PX / 2,
-    );
     return event
       ? [
           {
@@ -141,7 +162,9 @@ export function TimelineControls({
 /** Which lane is whose, one entry per lane the record has a mark on: a small
  *  chip of the shape its marks take, filled on a stem down for what came in,
  *  hollow on a stem up for what went out, and hollow on the line for the rest. */
-export function SidesKey({ marks }: Readonly<{ marks: readonly TimelineMark[] }>) {
+export function SidesKey({
+  marks,
+}: Readonly<{ marks: readonly TimelineMark[] }>) {
   const t = useT();
   const present = new Set(marks.map(laneOf));
   if (present.size === 0) {
@@ -152,7 +175,11 @@ export function SidesKey({ marks }: Readonly<{ marks: readonly TimelineMark[] }>
       {LANES.filter((lane) => present.has(lane)).map((lane) => {
         const Glyph = TIMELINE_ICON[lane === "axis" ? "meeting" : "email"];
         return (
-          <span key={lane} className="standing-timeline-key-item" data-side={lane}>
+          <span
+            key={lane}
+            className="standing-timeline-key-item"
+            data-side={lane}
+          >
             <span className="standing-timeline-key-chip" aria-hidden="true">
               <Glyph />
             </span>

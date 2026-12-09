@@ -50,37 +50,20 @@
 }
 
 /* The visibility pill under the name: a badge that opens the share screen. */
-/* The button draws the badge's box, so its caret sits inside the pill as the
-   stage chip's does. */
+/* The button draws nothing of its own: the access mark inside is the face, and
+   it draws the hover edge and the focus ring (visibility.css). */
 .lead-share-pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  box-sizing: border-box;
-  min-block-size: 20px;
-  padding: 0 6px 0 0;
-  border: 1px solid var(--groundEdge);
-  border-radius: var(--r-full);
-  background: var(--bgChip);
-  color: var(--textSecondary);
-  cursor: pointer;
-  transition: border-color var(--dur-state) var(--ease-out);
-}
-.lead-share-pill > .badge {
-  min-block-size: 0;
-  padding-inline-end: 0;
+  padding: 0;
   border: 0;
-  background: transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
-
-.lead-share-pill > svg {
-  inline-size: 12px;
-  block-size: 12px;
-}
-
-.lead-share-pill:hover:where(:not(:disabled, [aria-disabled="true"])) {
-  border-color: var(--accent);
-  color: var(--textPrimary);
+.lead-share-pill:focus-visible {
+  outline: none;
 }
 
 .lead-company-guidance {

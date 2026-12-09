@@ -47,8 +47,9 @@ export type FocusStep = Readonly<{
   key: string;
   kind: FocusStepKind;
   title: ReactNode;
-  // How late, or what makes it due ("19 days late", "New email").
-  late?: Readonly<{ label: string; tone: ReadingTone }>;
+  // How late, or what makes it due ("19 days late", "New email"); `on` is the
+  // day a bare "Overdue" fell due, read in the badge as the timeline reads it.
+  late?: Readonly<{ label: string; tone: ReadingTone; on?: string }>;
   // The task's own words, one line cut at the edge.
   detail?: string;
   // Why it is next.
@@ -83,7 +84,8 @@ export type FocusSignal = Readonly<{
   label: string;
   value: string;
   detail?: string;
-  // The value says nothing is there ("None booked"), so it is no figure.
+  // The value says nothing is there ("None booked"): the figures' face in a
+  // quieter ink, unless the tile carries the state.
   absent?: boolean;
   tone?: ReadingTone;
   // The tab its rows are on, or the one record it names, as the tile's door.

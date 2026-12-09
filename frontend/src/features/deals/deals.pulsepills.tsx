@@ -23,7 +23,7 @@ export function DealPulsePills({
         />
       )}
       <DealStatusBadge status={status} />
-      {archived && <Badge>{t("deal.archived")}</Badge>}
+      {archived && <Badge tone="warning">{t("deal.archived")}</Badge>}
     </>
   );
 }

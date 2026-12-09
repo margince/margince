@@ -289,8 +289,9 @@ function outranks(
   if (KIND_RANK[kindA] !== KIND_RANK[kindB]) {
     return KIND_RANK[kindA] < KIND_RANK[kindB];
   }
-  // Ahead, the nearest date matters most; behind, the latest.
-  return kindA === "ahead" ? a < b : a > b;
+  // Ahead the nearest date matters most, and of slipped ones the longest owed,
+  // which opens the overdue stretch; behind, the latest.
+  return kindA === "ahead" || kindA === "late" ? a < b : a > b;
 }
 
 type Span = readonly [number, number];

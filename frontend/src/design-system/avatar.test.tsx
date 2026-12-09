@@ -157,17 +157,17 @@ describe("Avatar", () => {
     });
   });
 
-  // The silhouette tells a company from a human; the tone stays the record's.
+  // The outline tells a company from a person; the tone stays the record's.
   describe("the kind", () => {
-    it("is a human unless the caller names another", () => {
+    it("is a round human unless the caller names another", () => {
       const { container } = render(
         <Avatar name="Lena Hoffmann" identity="contact_1" />,
       );
       const chip = container.querySelector(".avatar");
-      expect(chip?.getAttribute("data-kind")).toBe("human");
+      expect(chip?.getAttribute("data-shape")).toBe("circle");
     });
 
-    it("draws the named kind and never moves the tone", () => {
+    it("draws the named kind's outline and never moves the tone", () => {
       const { container: human } = render(
         <Avatar name="Voltaq Systems" identity={ID} />,
       );
@@ -177,8 +177,21 @@ describe("Avatar", () => {
         <Avatar name="Voltaq Systems" identity={ID} kind="company" />,
       );
       const chip = container.querySelector(".avatar");
-      expect(chip?.getAttribute("data-kind")).toBe("company");
+      expect(chip?.getAttribute("data-shape")).toBe("square");
       expect(toneOf(container)).toBe(tone);
+    });
+
+    it("keeps the outline when a logo stands in for the tone", () => {
+      const { container } = render(
+        <Avatar
+          name="Voltaq Systems"
+          identity={ID}
+          src={LOGO}
+          kind="company"
+        />,
+      );
+      const chip = container.querySelector(".avatar");
+      expect(chip?.getAttribute("data-shape")).toBe("square");
     });
   });
 

@@ -20,6 +20,7 @@
 
 import {
   type AvatarKind,
+  avatarShapeOf,
   monogramOf,
   toneOf,
 } from "../design-system/avatarfallback";
@@ -67,7 +68,7 @@ export function panelBody(): HTMLElement {
 }
 
 /**
- * avatar mirrors `Avatar`: the initials over the kind's silhouette, on the tone
+ * avatar mirrors `Avatar`: the initials in the kind's outline, on the tone
  * keyed by the record's own id, so a colleague is one chip in the app and in a
  * host's panel — `sm` in a
  * list row, `md` in a record's head. Hidden from assistive technology, because
@@ -79,11 +80,14 @@ export function avatar(
   size: "sm" | "md" = "sm",
   kind: AvatarKind = "human",
 ): HTMLElement {
-  const node = el("span", `avatar avatar-fallback avatar-${size}`);
+  const node = el(
+    "span",
+    `avatar avatar-fallback avatar-${size}`,
+    monogramOf(name),
+  );
   node.dataset.tone = toneOf(identity || name);
-  node.dataset.kind = kind;
+  node.dataset.shape = avatarShapeOf(kind);
   node.setAttribute("aria-hidden", "true");
-  node.appendChild(el("span", "avatar-initials", monogramOf(name)));
   return node;
 }
 

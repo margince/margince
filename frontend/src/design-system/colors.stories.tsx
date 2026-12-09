@@ -199,28 +199,20 @@ const TAGS: readonly Entry[] = [
 
 const AVATARS: readonly Entry[] = [
   { token: "--avatarLilacGround" },
-  { token: "--avatarLilacFigure", on: "--avatarLilacGround" },
   { token: "--avatarLilacInk", kind: "ink", on: "--avatarLilacGround" },
   { token: "--avatarRoseGround" },
-  { token: "--avatarRoseFigure", on: "--avatarRoseGround" },
   { token: "--avatarRoseInk", kind: "ink", on: "--avatarRoseGround" },
   { token: "--avatarPeachGround" },
-  { token: "--avatarPeachFigure", on: "--avatarPeachGround" },
   { token: "--avatarPeachInk", kind: "ink", on: "--avatarPeachGround" },
   { token: "--avatarButterGround" },
-  { token: "--avatarButterFigure", on: "--avatarButterGround" },
   { token: "--avatarButterInk", kind: "ink", on: "--avatarButterGround" },
   { token: "--avatarSageGround" },
-  { token: "--avatarSageFigure", on: "--avatarSageGround" },
   { token: "--avatarSageInk", kind: "ink", on: "--avatarSageGround" },
   { token: "--avatarMintGround" },
-  { token: "--avatarMintFigure", on: "--avatarMintGround" },
   { token: "--avatarMintInk", kind: "ink", on: "--avatarMintGround" },
   { token: "--avatarSkyGround" },
-  { token: "--avatarSkyFigure", on: "--avatarSkyGround" },
   { token: "--avatarSkyInk", kind: "ink", on: "--avatarSkyGround" },
   { token: "--avatarStoneGround" },
-  { token: "--avatarStoneFigure", on: "--avatarStoneGround" },
   { token: "--avatarStoneInk", kind: "ink", on: "--avatarStoneGround" },
 ];
 
@@ -757,7 +749,7 @@ export const Tags: Story = {
 export const Avatars: Story = {
   render: () => (
     <Rows
-      intro="A record with no picture wears one of eight tones, picked by its id and never by its kind: a solid ground, a deeper figure for its kind's silhouette, and an ink for its initials at 4.5:1 on both. Never indigo, never danger red. Dark keeps the hue order at a lower, muted ground."
+      intro="A record with no picture wears one of eight tones, picked by its id and never by its kind: a solid ground and an ink for its initials at 4.5:1 on it. Never indigo, never danger red. Dark keeps the hue order at a lower, muted ground."
       entries={AVATARS}
     />
   ),

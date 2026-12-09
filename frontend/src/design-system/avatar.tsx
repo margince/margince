@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { type AvatarKind, monogramOf, toneOf } from "./avatarfallback";
+import {
+  type AvatarKind,
+  avatarShapeOf,
+  monogramOf,
+  toneOf,
+} from "./avatarfallback";
 import "./avatar.css";
 
 export function Avatar({
@@ -37,8 +42,8 @@ export function Avatar({
   /** The linked company's logo, as a small mark at the bottom end of the chip.
    *  The company is named beside the chip, so the mark is not read out. */
   badge?: string | null;
-  /** What the record is, drawn as a silhouette under the initials when no
-   *  picture stands for it. A contact and a seat are both a human. */
+  /** What the record is, which picks the chip's outline for its tone, logo
+   *  and photo alike. A contact and a seat are both a human. */
   kind?: AvatarKind;
 }>) {
   const picture = photo || src;
@@ -74,7 +79,7 @@ export function Avatar({
     <span
       className={classes}
       data-tone={fallback ? toneOf(identity || name) : undefined}
-      data-kind={kind}
+      data-shape={avatarShapeOf(kind)}
     >
       {logo ? (
         // The monogram stays underneath: it is what the chip shows until the
@@ -88,7 +93,7 @@ export function Avatar({
           onLoad={() => setPaintedSrc(picture ?? null)}
         />
       ) : null}
-      {!painted && <span className="avatar-initials">{initials}</span>}
+      {!painted && initials}
       {badge && <AvatarBadge src={badge} />}
     </span>
   );

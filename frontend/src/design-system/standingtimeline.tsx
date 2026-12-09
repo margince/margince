@@ -29,7 +29,12 @@ import {
   instant,
   type TimelineKind,
 } from "./standingtimeline.layout";
-import { laneOf, SidesKey, TimelineControls } from "./standingtimeline.marks";
+import {
+  laneOf,
+  markerSpots,
+  SidesKey,
+  TimelineControls,
+} from "./standingtimeline.marks";
 import { useMeasureCaption } from "./standingtimeline.measure";
 import { quietGap, stopsOf } from "./standingtimeline.stops";
 import type { TimelineStretch } from "./standingtimeline.stretches";
@@ -257,6 +262,22 @@ export function StandingTimeline({
   const overdue = shown.find(
     (event) => event.kind === "late" && instant(event.at) <= today,
   );
+  const spots = markerSpots(
+    markers,
+    markers.map((event) => pctOf(event.at)),
+    canvasPx,
+  );
+  // The overdue line stands where the marker holding its event does.
+  const overdueSpot = spots.find(({ members }) =>
+    members.some((index) => markers[index] === overdue),
+  );
+  const overdueAt = overdue && {
+    key: overdue.key,
+    pct:
+      overdueSpot && canvasPx > 0
+        ? (overdueSpot.px / canvasPx) * 100
+        : pctOf(overdue.at),
+  };
   // A marker on today's day takes the axis there; Today's hairline still marks it.
   const crowded = markers.some(
     (event) =>
@@ -308,7 +329,7 @@ export function StandingTimeline({
                 axis={axis}
                 nowPct={nowPct}
                 gap={silence}
-                overduePct={overdue ? pctOf(overdue.at) : undefined}
+                overdue={overdueAt}
                 todayCrowded={crowded}
                 stretches={stretches}
                 record={record}
@@ -332,7 +353,7 @@ export function StandingTimeline({
                   marks={lane}
                   markPcts={lane.map((mark) => pctOf(mark.at))}
                   events={markers}
-                  eventPcts={markers.map((event) => pctOf(event.at))}
+                  spots={spots}
                   canvasPx={canvasPx}
                   nowPct={nowPct}
                   today={today}

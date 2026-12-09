@@ -1,4 +1,4 @@
-/* Avatar — a record's round chip and its fallback. A COMPONENT sheet: avatar.tsx
+/* Avatar — a record's chip and its fallback. A COMPONENT sheet: avatar.tsx
  * imports it for `Avatar`, and the standalone MCP App views import it through
  * mcp-apps/view.css, so a colleague is the same chip in a host's panel. */
 
@@ -48,13 +48,12 @@
 /* The mark of a record PAGE: the one picture in the head, beside a name set
    at the record rung. Sized to the reference's 72, which reads as the page's
    own mark rather than as a large list avatar — at 56 beside a 44px name it
-   was the smaller of the two things naming the record. Round like every other
-   rung: a company and a contact are one kind of chip. */
+   was the smaller of the two things naming the record. */
 .avatar-xl {
   width: 72px;
   height: 72px;
   /* The one rung whose letters step up: at 12px two letters floated in a
-     72px circle like a missing picture. */
+     72px chip like a missing picture. */
   font: var(--fontHeadingMedium);
 }
 /* The company's mark on a page mark stays a mark, not a second picture. */
@@ -76,113 +75,55 @@
   min-width: 0;
 }
 
-/* The tone is the record and the silhouette its kind, so colour never names a
-   kind. After the base rule, which it overrides at the same specificity. */
+/* The tone is the record; the outline (avatarfallback.ts) is its kind. After
+   the base rule, which it overrides at the same specificity. */
 .avatar-fallback {
-  position: relative;
   background: var(--avatarGround);
   color: var(--avatarInk);
-  container-type: inline-size;
 }
 .avatar-fallback[data-tone="lilac"] {
   --avatarGround: var(--avatarLilacGround);
-  --avatarFigure: var(--avatarLilacFigure);
   --avatarInk: var(--avatarLilacInk);
 }
 .avatar-fallback[data-tone="rose"] {
   --avatarGround: var(--avatarRoseGround);
-  --avatarFigure: var(--avatarRoseFigure);
   --avatarInk: var(--avatarRoseInk);
 }
 .avatar-fallback[data-tone="peach"] {
   --avatarGround: var(--avatarPeachGround);
-  --avatarFigure: var(--avatarPeachFigure);
   --avatarInk: var(--avatarPeachInk);
 }
 .avatar-fallback[data-tone="butter"] {
   --avatarGround: var(--avatarButterGround);
-  --avatarFigure: var(--avatarButterFigure);
   --avatarInk: var(--avatarButterInk);
 }
 .avatar-fallback[data-tone="sage"] {
   --avatarGround: var(--avatarSageGround);
-  --avatarFigure: var(--avatarSageFigure);
   --avatarInk: var(--avatarSageInk);
 }
 .avatar-fallback[data-tone="mint"] {
   --avatarGround: var(--avatarMintGround);
-  --avatarFigure: var(--avatarMintFigure);
   --avatarInk: var(--avatarMintInk);
 }
 .avatar-fallback[data-tone="sky"] {
   --avatarGround: var(--avatarSkyGround);
-  --avatarFigure: var(--avatarSkyFigure);
   --avatarInk: var(--avatarSkyInk);
 }
 .avatar-fallback[data-tone="stone"] {
   --avatarGround: var(--avatarStoneGround);
-  --avatarFigure: var(--avatarStoneFigure);
   --avatarInk: var(--avatarStoneInk);
 }
-.avatar-fallback::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--avatarFigure);
-  mask-repeat: no-repeat;
-}
-/* Sized by height, so a wide logo slot keeps the scale. The human overflows
-   and is cropped, as a profile placeholder is: shoulders leave by the bottom. */
-.avatar-fallback[data-kind="human"]::before {
-  mask-image: url("./material-symbols/human-fill.svg");
-  mask-size: auto 125%;
-  mask-position: 50% 10%;
-}
-/* Raised a little so the case's body, not its handle, sits at the centre. */
-.avatar-fallback[data-kind="company"]::before {
-  mask-image: url("./material-symbols/enterprise-fill.svg");
-  mask-size: auto 72%;
-  mask-position: 50% 42%;
-}
-/* The lead's plus sits up by the head, clear of the initials band, and away
-   from the bottom-end corner a company badge takes. */
-.avatar-fallback[data-kind="lead"]::before {
-  mask-image:
-    url("./material-symbols/human-fill.svg"),
-    url("./material-symbols/add-fill.svg");
-  mask-size:
-    auto 118%,
-    auto 33%;
-  mask-position:
-    70% 10%,
-    95% 11%;
-}
-.avatar-fallback[data-kind="deal"]::before {
-  mask-image: url("./material-symbols/handshake-fill.svg");
-  mask-size: auto 85%;
-  mask-position: 50% 50%;
-}
-/* Sized as the company's; 46% because the open folder's front leans right. */
-.avatar-fallback[data-kind="project"]::before {
-  mask-image: url("./material-symbols/folder_open-fill.svg");
-  mask-size: auto 72%;
-  mask-position: 46% 50%;
-}
-/* Below 24px the 12px initials fill the chip and a figure under them is only
-   noise; the column or line it sits in names the kind there. */
-@container (inline-size < 24px) {
-  .avatar-fallback::before {
-    display: none;
-  }
-}
-.avatar-initials {
-  position: relative;
+
+/* An organisation is a square whose corner is a quarter of its side: the
+   rail's workspace mark (8 of 32), at every size. The company badge is one. */
+.avatar[data-shape="square"],
+.avatar-badge {
+  border-radius: 25%; /* ds:ignore a mark's corner grows with its side, unlike the ladder's fixed rungs */
 }
 
 /* A resolved logo sits ON the chip, on a neutral ground and never on a tone:
    the initials wait there until the logo paints, and a wide wordmark then
-   letterboxes inside the same circle — `contain` plus the inset keeps the mark
+   letterboxes inside the same outline — `contain` plus the inset keeps the mark
    padded and never stretched. */
 .avatar-has-logo {
   position: relative;
@@ -198,7 +139,8 @@
   width: calc(100% - 4px);
   height: calc(100% - 4px);
   object-fit: contain;
-  border-radius: var(--r-full);
+  /* The chip's outline, so a logo letterboxes inside the company's square. */
+  border-radius: inherit;
 }
 
 /* A seat's own picture fills the circle inside a control's edge, the hairline
@@ -214,8 +156,8 @@
   object-fit: cover;
 }
 
-/* The linked company's logo on a person's or deal's chip: a small round mark at
-   the bottom end, ringed in the ground it sits on so it reads as laid over the
+/* The linked company's logo on a person's or deal's chip: a small mark at the
+   bottom end, ringed in the ground it sits on so it reads as laid over the
    chip, never as part of the monogram. */
 .avatar-badged {
   position: relative;
@@ -228,7 +170,6 @@
   block-size: 40%;
   min-inline-size: 14px;
   min-block-size: 14px;
-  border-radius: var(--r-full);
   background: var(--bgInset);
   box-shadow: 0 0 0 2px var(--ground);
   overflow: hidden;

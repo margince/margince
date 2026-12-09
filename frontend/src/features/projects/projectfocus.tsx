@@ -32,7 +32,14 @@ import { StandingCitations } from "../../design-system/standingcitations";
 import { StandingDims } from "../../design-system/standingdims";
 import { formatNumber } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
-import { useLocale, usePlural, useT } from "../../i18n";
+import {
+  type Locale,
+  type PluralTranslator,
+  type Translator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useSourceOpener } from "../../lib/opensource";
 import { reveal } from "../../lib/reveal";
@@ -264,6 +271,30 @@ function AIReadingUndo({
   );
 }
 
+// How late the task is. A bare "Overdue" names the day it fell due, so the
+// line under it does not say it again.
+function taskLateness(
+  next: NonNullable<ReturnType<typeof nextCommitment>>,
+  day: string | undefined,
+  {
+    t,
+    plural,
+    locale,
+  }: Readonly<{ t: Translator; plural: PluralTranslator; locale: Locale }>,
+): FocusStep["late"] {
+  if (!next.overdue) {
+    return undefined;
+  }
+  if (next.daysLate > 0) {
+    const count = formatNumber(next.daysLate, locale);
+    return {
+      label: plural("project.standing.daysLate", next.daysLate, { count }),
+      tone: "danger",
+    };
+  }
+  return { label: t("project.commitments.overdue"), tone: "danger", on: day };
+}
+
 /**
  * The soonest open task as the card's step: its subject opens it, its verbs
  * are the task's own (Done, Snooze), and the tasks behind it wait as "+N".
@@ -295,11 +326,10 @@ function useNextTaskStep(
       next.dueHasTime,
       next.dueIntent,
     );
+  const day = due ? formatDayMonth(due.at, locale, due.zone) : undefined;
+  const late = taskLateness(next, day, { t, plural, locale });
   const sub = [
-    due &&
-      t("project.standing.nextDue", {
-        date: formatDayMonth(due.at, locale, due.zone),
-      }),
+    !late?.on && day && t("project.standing.nextDue", { date: day }),
     mine
       ? t("project.standing.assignedYou")
       : next.assigneeName &&
@@ -317,17 +347,7 @@ function useNextTaskStep(
         {next.subject}
       </button>
     ),
-    late: next.overdue
-      ? {
-          label:
-            next.daysLate > 0
-              ? plural("project.standing.daysLate", next.daysLate, {
-                  count: formatNumber(next.daysLate, locale),
-                })
-              : t("project.commitments.overdue"),
-          tone: "danger",
-        }
-      : undefined,
+    late,
     sub: sub.length > 0 ? sub.join(" · ") : undefined,
     action: canUpdate ? (
       <>

@@ -19,7 +19,6 @@ import { useOwnerChips } from "../../components/ownerdials";
 import { lastActivityColumn, ownerColumn } from "../../components/recordlist";
 import { Badge, EmptyState } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
-import { Chip } from "../../design-system/readings";
 import { ABSENT } from "../../format/absent";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -120,29 +119,23 @@ export function PhaseBadge({ phase }: Readonly<{ phase: ProjectPhase }>) {
 }
 
 /**
- * The key as a fact chip. A key is the handle a human writes in a subject
- * line, so it draws as a fact beside the name rather than as a status.
+ * The key as a tag. A key is the handle a human writes in a subject line: a
+ * fact beside the name, not a status and not a control, so it takes no edge.
  */
-export function ProjectKeyChip({
+export function ProjectKeyTag({
   projectKey,
-  dense,
-}: Readonly<{
-  projectKey: string;
-  // The chip's badge geometry, for the list's name column: the key sits beside
-  // the archived badge there. See `Chip`.
-  dense?: boolean;
-}>) {
+}: Readonly<{ projectKey: string }>) {
   const t = useT();
   return (
-    <Chip icon={Hash} dense={dense}>
-      {/* What the key is FOR, on the chip rather than as a line of its own.
+    <Badge job="category" icon={Hash}>
+      {/* What the key is FOR, on the tag rather than as a line of its own.
         A reader learns it once by hovering the code they are already looking
         at; a permanent sentence under the title pays every day for a lesson
         taught once, which is what it was doing. */}
       <span title={t("project.keyMinted", { key: projectKey })}>
         {projectKey}
       </span>
-    </Chip>
+    </Badge>
   );
 }
 
@@ -246,9 +239,7 @@ export function ProjectsScreen({
             cell: (project: Project) => (
               <span className="project-name-cell">
                 <strong>{project.name}</strong>
-                {project.key && (
-                  <ProjectKeyChip projectKey={project.key} dense />
-                )}
+                {project.key && <ProjectKeyTag projectKey={project.key} />}
                 {project.archived_at && (
                   <Badge tone="warning">{t("record.archived")}</Badge>
                 )}

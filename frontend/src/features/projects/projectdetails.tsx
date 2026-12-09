@@ -121,7 +121,7 @@ export function ProjectSharedPill({
 }: Readonly<{ projectId: string }>) {
   const t = useT();
   const grants = useProjectGrants(projectId).data;
-  return grants ? <Badge>{t("project.shared")}</Badge> : null;
+  return grants ? <Badge job="category">{t("project.shared")}</Badge> : null;
 }
 
 /** The details column: the key facts, the owner, and how it was recorded. */

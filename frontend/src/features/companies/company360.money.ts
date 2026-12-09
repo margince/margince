@@ -141,6 +141,7 @@ export function moneySignal(
     return {
       ...base,
       value: t("co.strip.fin.neverInvoiced"),
+      absent: true,
       detail: t(labelFor(LIFECYCLE_LABELS, lifecycle)),
     };
   }
@@ -163,6 +164,7 @@ export function moneySignal(
     return {
       ...base,
       value: t(absence.value),
+      absent: true,
       detail: owed ?? (absence.detail ? t(absence.detail) : undefined),
       tone: owed ? "danger" : undefined,
     };
