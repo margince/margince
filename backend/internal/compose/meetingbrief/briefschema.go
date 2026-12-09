@@ -36,7 +36,7 @@ func briefSchema() json.RawMessage {
 // citations is the evidence list both meeting replies carry.
 func citations() schema.Node {
 	return schema.Array(schema.Record(
-		schema.Field("entity_type", schema.Enum(citeActivity, citeDeal, citeContact)),
+		schema.Field("entity_type", schema.Enum(citeActivity, citeDeal, citeContact, citeLead)),
 		schema.Field("entity_id", schema.String()),
 	))
 }

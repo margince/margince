@@ -186,9 +186,10 @@ type ProjectIn struct {
 	TargetEndDate *time.Time
 }
 
-// AttendeeIn is one contact in the room.
+// AttendeeIn is one contact or lead in the room; one of the two IDs is set.
 type AttendeeIn struct {
-	ContactID string
+	ContactID string `json:",omitempty"` //nolint:tagliatelle // the prompt keys every attendee field by its Go name
+	LeadID    string `json:",omitempty"` //nolint:tagliatelle // the prompt keys every attendee field by its Go name
 	FullName  string
 	Title     string
 	DealRole  string
@@ -275,7 +276,8 @@ func FromMeeting(room meeting, perAttendee map[ids.UUID][]crmcontracts.Conversat
 	}
 	for _, attendee := range room.Attendees {
 		in.Attendees = append(in.Attendees, AttendeeIn{
-			ContactID: attendee.ContactID.String(),
+			ContactID: idOrEmpty(attendee.ContactID),
+			LeadID:    idOrEmpty(attendee.LeadID),
 			FullName:  attendee.FullName,
 			Title:     attendee.Title,
 			DealRole:  dealrole.Recorded(attendee.DealRole),
