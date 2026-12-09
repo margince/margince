@@ -32,6 +32,7 @@ import {
 import { TimelineDays } from "./scheduledsends.days";
 import { EditComposer } from "./scheduledsends.edit";
 import { QueueSkewNotice } from "./scheduledsends.notices";
+import { isParkedRelease } from "./scheduledsends.parked";
 import { SendRow } from "./scheduledsends.row";
 import { useQueueWrites } from "./scheduledsends.writes";
 import { dayGroups, readQueue } from "./scheduledtimeline";
@@ -119,6 +120,8 @@ export function ScheduledSendsScreen() {
   // own zone unless the send names another (see Moment).
   const readerZone = useViewerZone();
   const [deleting, setDeleting] = useState<ScheduledSend | null>(null);
+  // A parked message is discarded rather than deleted: it already fired.
+  const discarding = deleting !== null && isParkedRelease(deleting);
   const [editing, setEditing] = useState<ScheduledSend | null>(null);
   const [view, setView] = useState<View>("upcoming");
   // Re-read each minute so "today" and the presets stay true on a page left open.
@@ -244,8 +247,10 @@ export function ScheduledSendsScreen() {
       <ConfirmModal
         open={deleting !== null}
         onClose={() => setDeleting(null)}
-        title={t("sched.deleteTitle")}
-        confirmLabel={t("sched.deleteConfirm")}
+        title={t(discarding ? "sched.discardTitle" : "sched.deleteTitle")}
+        confirmLabel={t(
+          discarding ? "sched.discardConfirm" : "sched.deleteConfirm",
+        )}
         confirmVariant="danger"
         pending={remove.isPending}
         error={remove.isError ? problemMessageOf(remove.error, t) : null}
@@ -255,7 +260,7 @@ export function ScheduledSendsScreen() {
           }
         }}
       >
-        <p>{t("sched.deleteBody")}</p>
+        <p>{t(discarding ? "sched.discardBody" : "sched.deleteBody")}</p>
       </ConfirmModal>
     </div>
   );

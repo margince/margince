@@ -26,8 +26,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
-// scheduledSendColumns is the read shape, spelled once so the list and the
-// detail read cannot drift into scanning different rows.
 // scheduledSendStatusExpr is the status a REP sees, spelled once because the
 // projection and the filter must agree: rendering a derived state while
 // filtering the raw column makes `?status=sent` return nothing and
@@ -35,10 +33,14 @@ import (
 const scheduledSendStatusExpr = `
 	CASE WHEN status = 'released'
 	       AND EXISTS (SELECT 1 FROM comms_outbound o
-	                    WHERE o.id = scheduled_send.delivery_id AND o.status = 'sent')
+	                    WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'sent')
 	     THEN 'sent' ELSE status END`
 
-const scheduledSendColumns = `
+// scheduledSendColumns is the read shape, spelled once so the list and the
+// detail read cannot drift into scanning different rows. sendAgain is a
+// boolean expression: the caller may send the parked delivery again.
+func scheduledSendColumns(sendAgain string) string {
+	return `
 	id,
 	-- 'released' is where the fire transaction leaves the row: the message has
 	-- been handed to the delivery machinery and the provider has not been called
@@ -52,11 +54,13 @@ const scheduledSendColumns = `
 	-- the delivery's own status cannot drift from it.
 	` + scheduledSendStatusExpr + ` AS status,
 	` + scheduleInstantSQL + ` AS scheduled_at, scheduled_tz, scheduled_wall, origin_kind,
-	anchor_activity_id, payload, scheduled_by, activity_id,
+	anchor_activity_id, payload, scheduled_by, ` + deliveryActivityExpr + `,
 	held_reason, version, created_at, updated_at, origin_links, also_links, payload_version, principal_kind,
 	` + deliveryStateExpr + `,
 	` + deliveryOutcomeExpr + `,
-	` + deliverySentAtExpr
+	` + deliverySentAtExpr + `,
+	` + sendAgain + ` AS can_send_again, delivery_id`
+}
 
 // ListScheduledSends returns the caller's pending and held messages.
 func (s *Store) ListScheduledSends(ctx context.Context, status string) ([]ScheduledSend, error) {
@@ -72,10 +76,12 @@ func (s *Store) ListScheduledSends(ctx context.Context, status string) ([]Schedu
 		return nil, err
 	}
 	statusAt := arg(status)
+	sendAgain := sendAgainSQL(ctx, arg)
 	var out []ScheduledSend
 	err = s.tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, fmt.Sprintf(`
-			SELECT`+scheduledSendColumns+`
+		// The columns go outside Sprintf: the send-again rule holds a LIKE '%'.
+		rows, err := tx.Query(ctx, `
+			SELECT`+scheduledSendColumns(sendAgain)+fmt.Sprintf(`
 			  FROM scheduled_send
 			 WHERE %s AND ($%[2]d = '' OR `+scheduledSendStatusExpr+` = $%[2]d)
 			 ORDER BY scheduled_at ASC`, own, statusAt),
@@ -189,8 +195,8 @@ func readScheduledSendTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (Scheduled
 	if err != nil {
 		return ScheduledSend{}, err
 	}
-	query := fmt.Sprintf(`
-		SELECT`+scheduledSendColumns+`
+	query := `
+		SELECT` + scheduledSendColumns(sendAgainSQL(ctx, arg)) + fmt.Sprintf(`
 		  FROM scheduled_send
 		 WHERE id = $%d AND %s`, arg(id), own)
 	rows, err := tx.Query(ctx, query, args...)
@@ -345,93 +351,6 @@ func scheduleUnmoved(ctx context.Context, tx pgx.Tx, id ids.UUID, sched SendSche
 	return unmoved, nil
 }
 
-// CancelScheduledSend withdraws a message before it fires, or gives up on one
-// already held.
-//
-// It does not touch the timer. The job wakes, reads a row that is no longer
-// scheduled, and does nothing — which is also what happens if the process dies
-// between this write and any attempt to cancel the job, so there is one
-// behaviour rather than two.
-func (s *Store) CancelScheduledSend(ctx context.Context, id ids.UUID) error {
-	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
-		return err
-	}
-	if _, err := s.GetScheduledSend(ctx, id); err != nil {
-		return err
-	}
-	return s.tx(ctx, func(tx pgx.Tx) error {
-		return s.CancelInTx(ctx, tx, id)
-	})
-}
-
-// CancelInTx is CancelScheduledSend's write, in the CALLER's transaction — the
-// same reason RescheduleInTx exists.
-func (s *Store) CancelInTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
-	{
-		tag, err := tx.Exec(ctx, `
-			UPDATE scheduled_send
-			   SET status = 'cancelled', held_reason = NULL,
-			       version = version + 1, updated_at = now()
-			 WHERE id = $1 AND status IN ('scheduled','held')`, id)
-		if err != nil {
-			return fmt.Errorf("scheduled send: cancelling: %w", err)
-		}
-		if tag.RowsAffected() == 0 {
-			return apperrors.ErrVersionSkew
-		}
-		if _, err := storekit.Audit(ctx, tx, "cancel", "scheduled_send", id, nil, nil); err != nil {
-			return err
-		}
-		// Answered, like the reschedule above: a cancelled message needs no
-		// decision, so its card must not outlive it.
-		if err := s.resolveHeld(ctx, tx, id, HeldResolvedByRep); err != nil {
-			return err
-		}
-		// AND THE REVIEW, if this message was one a refusal froze. Cancelling
-		// answers the question that review asks — not by sending, but by
-		// deciding not to — and one left live shows a decider work about a
-		// message that is already dead.
-		//
-		// AFTER the message row, which is the lock order every other path
-		// takes: the resume claims the scheduled_send FOR UPDATE and then
-		// resolves its review. Closing the review first here would take the two
-		// locks in the opposite order, and a cancel racing a resume would
-		// deadlock — Postgres would abort one of them with a fault neither
-		// caller could act on.
-		return s.closeReview(ctx, tx, id, ReviewOutcomeCancelled)
-	}
-}
-
-// closeReview ends the review this message left behind, if a review surface is
-// wired and this message had one.
-//
-// ONE HELPER rather than the same nil check at three call sites, because the
-// check is not the interesting part — the OUTCOME is, and a reader comparing
-// the three sites should see only that difference between them.
-//
-// ALWAYS AFTER THE MESSAGE ROW HAS MOVED. That is the lock order every other
-// path takes: the resume claims the scheduled_send FOR UPDATE and then reaches
-// for its review. Closing the review first would take the two locks in the
-// opposite order, and a cancel racing a resume would deadlock — Postgres aborts
-// one of them with a fault neither caller can act on.
-func (s *Store) closeReview(
-	ctx context.Context, tx pgx.Tx, id ids.UUID, outcome ReviewOutcome,
-) error {
-	if s.reviewCloser == nil {
-		return nil
-	}
-	return s.reviewCloser.CloseReviewForIntentTx(ctx, tx, id, outcome)
-}
-
-// resolveHeld clears the inbox card a hold raised, once the rep has acted on
-// the message. A surface with no notifier wired has nothing to clear.
-func (s *Store) resolveHeld(ctx context.Context, tx pgx.Tx, id ids.UUID, how HeldResolution) error {
-	if s.heldNotifier == nil {
-		return nil
-	}
-	return s.heldNotifier.ResolveHeldInTx(ctx, tx, id, how)
-}
-
 // scanScheduledSend reads one row, thawing the payload for the fields the
 // list and detail surfaces show.
 func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
@@ -444,6 +363,7 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 		delivery   *string
 		outcome    *string
 		sentAt     *time.Time
+		deliveryID *ids.UUID
 		// SQL NULL on a reply row, which the origin-shape CHECK requires: a
 		// reply's records come from its anchor, and the ones it adds beyond
 		// those travel in also_links, which the fire reads and this does not.
@@ -454,7 +374,7 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 		&row.ID, &row.Status, &row.ScheduledAt, &row.ScheduledTZ, &row.ScheduledWall, &row.OriginKind,
 		&anchor, &payloadRaw, &row.ScheduledBy, &activityID,
 		&heldReason, &row.Version, &row.CreatedAt, &row.UpdatedAt, &originLinks, &additionalLinks, &row.PayloadVersion, &row.PrincipalKind,
-		&delivery, &outcome, &sentAt,
+		&delivery, &outcome, &sentAt, &row.CanSendAgain, &deliveryID,
 	); err != nil {
 		return ScheduledSend{}, fmt.Errorf("scheduled send: reading a row: %w", err)
 	}
@@ -488,6 +408,9 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 	}
 	row.DeliveryStatus, row.DeliveryOutcome = derefString(delivery), derefString(outcome)
 	row.SentAt = sentAt
+	if deliveryID != nil {
+		row.DeliveryID = *deliveryID
+	}
 	row.Subject = payload.Subject
 	row.Recipients = payload.Recipients
 	row.Cc = payload.Cc

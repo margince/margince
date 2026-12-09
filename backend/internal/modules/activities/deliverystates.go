@@ -19,6 +19,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -121,8 +122,10 @@ func contractDelivery(state DeliveryState, known bool) *crmcontracts.EmailDelive
 	case state.BouncedAt != nil:
 		out.State = crmcontracts.EmailDeliveryStateBounced
 		out.Reason = state.BounceReason
+		out.ReasonCode = ptrOrNil(deliveryreason.Bounced)
 	case out.State == crmcontracts.EmailDeliveryStateParked:
 		out.Reason = state.Reason
+		out.ReasonCode = ptrOrNil(deliveryreason.Code(derefString(state.Reason)))
 	case out.State == crmcontracts.EmailDeliveryStateSent:
 		out.DeliveredAt = state.SentAt
 	}

@@ -12,6 +12,7 @@ import {
 import { zoneNameAndOffset } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { deliveryReasonSentence } from "../../lib/deliveryreason";
 import { labelFor, valueFor } from "../../lib/labelfor";
 import { useOpenSource } from "../../lib/opensource";
 import { logUnexpectedError } from "../../lib/problem";
@@ -23,6 +24,7 @@ import { ReviewRefusals, useHeldReview } from "./reviewrefusals";
 import { dropsOperatorReason, isEditable } from "./schedulededit";
 import { messageZone } from "./scheduledmoment";
 import type { ScheduledSend, Status } from "./scheduledqueue";
+import { isParkedRelease, ParkedVerbs } from "./scheduledsends.parked";
 import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
 import { heldSendReview, isCommunicationReview } from "./sendreview";
 
@@ -298,9 +300,9 @@ function DeliveryLine({
       )}
       {send.delivery_status === "parked" && (
         <p className="scheduledsends-held">
-          {send.delivery_outcome
-            ? t("sched.parked", { outcome: send.delivery_outcome })
-            : t("sched.parkedNoReason")}
+          {t("sched.parked", {
+            outcome: deliveryReasonSentence(t, send.delivery_reason_code),
+          })}
         </p>
       )}
       {copyId && openSource && (
@@ -319,6 +321,26 @@ function previewOf(body: string | undefined): string | null {
     .split("\n")
     .map((part) => part.trim())[0];
   return line ? line : null;
+}
+
+/**
+ * What became of a message that is no longer waiting. A parked delivery reads
+ * "Not delivered" until the sender discards it, and "Not sent" after.
+ */
+function StatusBadge({ send }: Readonly<{ send: ScheduledSend }>) {
+  const t = useT();
+  if (send.delivery_status !== "parked") {
+    return (
+      <Badge tone={STATUS_TONE[send.status]}>
+        {t(labelFor(STATUS_LABEL, send.status))}
+      </Badge>
+    );
+  }
+  return send.status === "cancelled" ? (
+    <Badge>{t("sched.status.notSent")}</Badge>
+  ) : (
+    <Badge tone="warning">{t("sched.status.parked")}</Badge>
+  );
 }
 
 /** The badge and the verbs a row offers, which depend on whether it still waits for the sender. */
@@ -342,19 +364,19 @@ function RowSide({
   onDelete: (send: ScheduledSend) => void;
 }>) {
   const t = useT();
-  const notDelivered = send.delivery_status === "parked";
   return (
     <div className="scheduledsends-side">
       {isNext ? (
         <Badge tone="accent">{t("sched.nextBadge")}</Badge>
       ) : (
-        send.status !== "scheduled" && (
-          <Badge tone={notDelivered ? "warning" : STATUS_TONE[send.status]}>
-            {notDelivered
-              ? t("sched.status.parked")
-              : t(labelFor(STATUS_LABEL, send.status))}
-          </Badge>
-        )
+        send.status !== "scheduled" && <StatusBadge send={send} />
+      )}
+      {isParkedRelease(send) && (
+        <ParkedVerbs
+          send={send}
+          subject={sendTitle(send, t)}
+          onDiscard={onDelete}
+        />
       )}
       {STILL_MOVABLE.has(send.status) && (
         <div className="scheduledsends-verbs">
