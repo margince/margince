@@ -226,7 +226,7 @@ func splitVCardLine(line string) (name string, params []string, value string) {
 	head, value := line[:colon], line[colon+1:]
 	// One past the cap, so the caller can tell "too many" from "at the cap"
 	// without allocating a part per semicolon of a hostile line.
-	parts := strings.SplitN(head, ";", vcardMaxParams+2)
+	parts := splitUnquoted(head, ';', vcardMaxParams+2)
 	name = parts[0]
 	if dot := strings.LastIndex(name, "."); dot >= 0 {
 		name = name[dot+1:]
@@ -248,6 +248,23 @@ func indexUnquoted(s string, sep byte) int {
 		}
 	}
 	return -1
+}
+
+// splitUnquoted is strings.SplitN outside quoted parameter values, which may
+// hold the separator.
+func splitUnquoted(s string, sep byte, limit int) []string {
+	parts := make([]string, 0, limit)
+	quoted, start := false, 0
+	for i := 0; i < len(s) && len(parts) < limit-1; i++ {
+		switch {
+		case s[i] == '"':
+			quoted = !quoted
+		case s[i] == sep && !quoted:
+			parts = append(parts, s[start:i])
+			start = i + 1
+		}
+	}
+	return append(parts, s[start:])
 }
 
 func applyVCardProperty(entry *VCardEntry, name string, params []string, raw string) {

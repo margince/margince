@@ -428,6 +428,15 @@ func TestParseVCardsRefusesAPropertyWithMoreParametersThanACardCarries(t *testin
 	}
 }
 
+// A semicolon inside a quoted parameter value separates nothing, so it is not
+// counted against the cap.
+func TestParseVCardsCountsOnlyTheParametersOutsideQuotes(t *testing.T) {
+	card := "BEGIN:VCARD\nFN;X-NOTE=\"" + strings.Repeat("x;", vcardMaxParams+1) + "x\":Ada\nEND:VCARD\n"
+	if entry := parseOneCard(t, card); entry.FullName != "Ada" {
+		t.Fatalf("FullName = %q, want a card whose quoted parameter holds many semicolons read", entry.FullName)
+	}
+}
+
 func TestParseVCardsReadsOnlyTheComponentsAStructuredValueCanHold(t *testing.T) {
 	card := "BEGIN:VCARD\nN:Lovelace;Ada" + strings.Repeat(";x", 1<<20) + "\nEND:VCARD\n"
 	entry := parseOneCard(t, card)
