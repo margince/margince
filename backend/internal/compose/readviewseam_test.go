@@ -97,9 +97,8 @@ func TestAViewArgumentStaysInItsPlace(t *testing.T) {
 // A route's refusal keeps its kind through the tool.
 func TestAViewRefusalKeepsItsKind(t *testing.T) {
 	for status, want := range map[int]error{
-		http.StatusUnauthorized: apperrors.ErrPermissionDenied, http.StatusForbidden: apperrors.ErrPermissionDenied,
-		http.StatusNotFound: apperrors.ErrNotFound, http.StatusConflict: apperrors.ErrConflict,
-		http.StatusPreconditionFailed: apperrors.ErrVersionSkew, http.StatusTooManyRequests: apperrors.ErrBudgetExceeded,
+		http.StatusUnauthorized: apperrors.ErrPermissionDenied, http.StatusForbidden: apperrors.ErrPermissionDenied, http.StatusNotFound: apperrors.ErrNotFound,
+		http.StatusConflict: apperrors.ErrConflict, http.StatusPreconditionFailed: apperrors.ErrVersionSkew, http.StatusTooManyRequests: apperrors.ErrBudgetExceeded,
 		http.StatusBadRequest: apperrors.ErrInvalidArgument,
 	} {
 		door := &viewDoor{api: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(status) })}
@@ -108,17 +107,12 @@ func TestAViewRefusalKeepsItsKind(t *testing.T) {
 			t.Errorf("a route answering %d surfaced as %v, want %v", status, err, want)
 		}
 	}
-	failing := &viewDoor{api: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusInternalServerError)
-	})}
-	_, err := readViewThrough(failing)(context.Background(), agents.ReadView{Pattern: "/v1/x"}, nil, nil)
-	var detailed *httperr.DetailedError
-	if err == nil || errors.As(err, &detailed) {
-		t.Errorf("a route failing with 500 surfaced as %v, want a server fault, not the caller's bad argument", err)
-	}
-	busy := &viewDoor{api: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { httperr.Write(w, r, httperr.WriteContention("busy")) })}
-	if _, err := readViewThrough(busy)(context.Background(), agents.ReadView{Pattern: "/v1/x"}, nil, nil); !errors.As(err, &detailed) || detailed.Code != httperr.WriteContentionCode {
-		t.Errorf("a busy route surfaced as %v, want its write_contention, which the caller sends again", err)
+	for sent, want := range map[error]string{errors.New("the driver lost its connection"): "", httperr.WriteContention("busy"): httperr.WriteContentionCode} {
+		door := &viewDoor{api: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { httperr.Write(w, r, sent) })}
+		_, err := readViewThrough(door)(context.Background(), agents.ReadView{Pattern: "/v1/x"}, nil, nil)
+		if fault, _ := httperr.Classify(err); err == nil || fault.Code != want {
+			t.Errorf("a route answering %v surfaced as %v, want code %q: a server fault stays one, a busy route keeps its code", sent, err, want)
+		}
 	}
 }
 
