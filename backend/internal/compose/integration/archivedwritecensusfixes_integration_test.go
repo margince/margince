@@ -134,10 +134,16 @@ func policyOfPathForm(b *requestBuilder, req *censusRequest) {
 	policy["routing"] = AnyMap{"owners": []string{b.me}}
 }
 
-// worklistLanes are the lanes whose rows carry the census record's kind.
-//
-// gatekit:fixture the Worklist lane of each kind of record a row id names
-var worklistLanes = map[string]string{"activity": "customer_waiting", "deal": "deal_at_risk", "contact": "relationship_decay"}
+// worklistLane is the Worklist lane whose rows carry a record of kind.
+func worklistLane(kind string) string {
+	switch kind {
+	case "deal":
+		return "deal_at_risk"
+	case "contact":
+		return "relationship_decay"
+	}
+	return "customer_waiting"
+}
 
 // worklistRowSource names the Worklist lane whose rows carry the census
 // record's kind.
@@ -148,7 +154,7 @@ func worklistRowSource(b *requestBuilder, req *censusRequest) {
 	}
 	for _, row := range rows {
 		if fields, ok := row.(map[string]any); ok {
-			fields["source"] = worklistLanes[b.kind]
+			fields["source"] = worklistLane(b.kind)
 		}
 	}
 }
