@@ -36,6 +36,7 @@ const (
 	// Ceiling adds the form's framing to the file cap, so a file at
 	// the cap fits.
 	Ceiling = pstimport.MaxFileBytes + Spill
+	// Mailbox is the only mail provider a file can be imported into.
 	Mailbox = "graph"
 )
 

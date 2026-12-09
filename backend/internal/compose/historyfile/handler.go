@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+// Package historyfile takes an Outlook data file as past email: it receives the
+// upload, offers its folders, and starts the import that reads it.
 package historyfile
 
 import (
