@@ -44,6 +44,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -107,6 +108,7 @@ func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.C
 	}
 	said := momentCopyFor(string(identity.ReaderLanguageForRecord(ctx, tx)))
 	said.zone = zone
+	said.whose = momentaction.WhoseFor(ctx, out.Contact.OwnerId)
 	if said.lastMailAnswered, err = lastMailAnsweredByMeeting(ctx, tx, out, contactID); err != nil {
 		return err
 	}
@@ -115,6 +117,14 @@ func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.C
 		return err
 	}
 	moment := said.deriveMomentPast(ctx, now, out, dismissed, said.proposer(out, asks, dismissed))
+	if moment.Rule == crmcontracts.ContactMomentRuleNothingNeeded {
+		_, theirs := said.whose.Split(owedPromises(out, zone))
+		err = momentaction.ColleagueWork(ctx, tx, said.Spoken, theirs,
+			crmcontracts.ContactMomentDestinationEntityTypeContact, openapi_types.UUID(contactID.UUID), &moment)
+		if err != nil {
+			return err
+		}
+	}
 	momentaction.WithholdContact(ctx, string(said.Lang()), &moment, out.Contact.Attachable != nil && *out.Contact.Attachable)
 	offerDone(&moment, ourLast, out)
 	out.Moment = &moment

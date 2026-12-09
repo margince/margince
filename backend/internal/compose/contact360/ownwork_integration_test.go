@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package contact360_test
+
+// The Next card on a company and on a contact headlines only the reader's own
+// work. Open work that falls to colleagues is one line naming who holds it.
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/compose/company360"
+	"github.com/margince/margince/backend/internal/compose/contact360"
+	"github.com/margince/margince/backend/internal/compose/integration"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+)
+
+// ownWork is an account and its contact, both owned by Priya (Rep1). Sam
+// (Rep2) is a colleague who may read both.
+type ownWork struct {
+	e         *integration.Env
+	company   ids.CompanyID
+	contact   ids.ContactID
+	now       time.Time
+	accounts  *company360.Service
+	pages     *contact360.Service
+	priya     context.Context
+	sam       context.Context
+	samsAgent context.Context
+}
+
+func setupOwnWork(t *testing.T) ownWork {
+	t.Helper()
+	e := integration.Setup(t)
+	e.WsExec(t, `UPDATE app_user SET display_name = 'Priya Raman' WHERE id = $1`, e.Rep1)
+	contact := ids.From[ids.ContactKind](e.SeedContact(t, "Frau Adler", &e.Rep1))
+	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Kunde GmbH", &e.Rep1))
+	if _, err := e.Contacts.CreateRelationship(e.Admin(), contacts.CreateRelationshipInput{
+		Kind: "employment", ContactID: &contact, CompanyID: &company, IsCurrentPrimary: new(true), Source: "manual",
+	}); err != nil {
+		t.Fatalf("employing the contact: %v", err)
+	}
+	now := clocktest.Now(t)
+	return ownWork{
+		e: e, company: company, contact: contact, now: now,
+		accounts:  accountPageAsOf(e, now),
+		pages:     contactPageAsOf(e, now),
+		priya:     e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms),
+		sam:       e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms),
+		samsAgent: e.AgentFor(t, e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms),
+	}
+}
+
+// task files a task on the contact, held by holder and due daysLate days ago.
+func (f ownWork) task(t *testing.T, subject string, holder ids.UUID, daysLate int) ids.UUID {
+	t.Helper()
+	due := f.now.AddDate(0, 0, -daysLate)
+	task, _, err := f.e.Activities.LogActivity(f.e.Admin(), activities.LogActivityInput{
+		Kind: "task", Subject: &subject, SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, "")},
+		Source: "manual", AssigneeID: new(ids.From[ids.UserKind](holder)), DueAt: &due,
+		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: f.contact.UUID}},
+	})
+	if err != nil {
+		t.Fatalf("filing the task %q: %v", subject, err)
+	}
+	return ids.UUID(task.Id)
+}
+
+// cards reads the Next card of both pages as one reader.
+func (f ownWork) cards(reader context.Context, t *testing.T) map[string]crmcontracts.ContactMoment {
+	t.Helper()
+	account, err := f.accounts.Assemble(reader, f.company)
+	if err != nil || account.Moment == nil {
+		t.Fatalf("assembling the company page: %v (moment %v)", err, account.Moment)
+	}
+	return map[string]crmcontracts.ContactMoment{
+		"company": *account.Moment,
+		"contact": contactMoment(reader, t, f.pages, f.contact),
+	}
+}
+
+func cardCites(moment crmcontracts.ContactMoment, id ids.UUID) bool {
+	for _, evidence := range moment.Evidence {
+		if evidence.Id != nil && ids.UUID(*evidence.Id) == id {
+			return true
+		}
+	}
+	return false
+}
+
+// headlinesOwn fails unless every card the reader gets is a promise card
+// citing the given record.
+func (f ownWork) headlinesOwn(reader context.Context, t *testing.T, who string, cited ids.UUID) {
+	t.Helper()
+	for page, card := range f.cards(reader, t) {
+		if card.Rule == crmcontracts.ContactMomentRuleNothingNeeded || !cardCites(card, cited) {
+			t.Errorf("%s's %s card does not headline their promise %s: %+v", who, page, cited, card)
+		}
+	}
+}
+
+// saysColleaguesOwe fails unless every card the reader gets is the quiet card
+// with the given line and an action opening that page's task list.
+func (f ownWork) saysColleaguesOwe(reader context.Context, t *testing.T, line string) {
+	t.Helper()
+	records := map[string]ids.UUID{"company": f.company.UUID, "contact": f.contact.UUID}
+	for page, card := range f.cards(reader, t) {
+		to := card.RecommendedAction.Destination
+		if card.Rule != crmcontracts.ContactMomentRuleNothingNeeded || card.Headline != line {
+			t.Errorf("the %s card = %q (%s), want the quiet card saying %q", page, card.Headline, card.Rule, line)
+		}
+		if to == nil || to.Surface != crmcontracts.ContactMomentDestinationSurfaceTaskList ||
+			to.EntityId == nil || ids.UUID(*to.EntityId) != records[page] {
+			t.Errorf("the %s card action = %+v, want the %s's task list", page, card.RecommendedAction, page)
+		}
+	}
+}
+
+func TestAColleaguesLateTaskIsOneLineOnTheReadersCard(t *testing.T) {
+	t.Parallel()
+	f := setupOwnWork(t)
+	late := f.task(t, "Send the revised quote", f.e.Rep1, 1)
+
+	f.headlinesOwn(f.priya, t, "Priya", late)
+	f.saysColleaguesOwe(f.sam, t, "Priya Raman has 1 open task here")
+
+	f.task(t, "Book the site visit", f.e.AdminUser, 2)
+	f.saysColleaguesOwe(f.sam, t, "2 colleagues have 2 open tasks here")
+}
+
+// A task nobody holds falls to the record's owner. Automatic work leaves such a
+// task. The writer gives a human's task a holder, so the test clears it.
+func TestAnUnheldTaskFallsToTheRecordOwner(t *testing.T) {
+	t.Parallel()
+	f := setupOwnWork(t)
+	unheld := f.task(t, "Call back about the invoice", f.e.Rep2, 1)
+	f.e.WsExec(t, `UPDATE activity SET assignee_id = NULL WHERE id = $1`, unheld)
+
+	f.headlinesOwn(f.priya, t, "Priya", unheld)
+	f.saysColleaguesOwe(f.sam, t, "Priya Raman has 1 open task here")
+}
+
+// A promise read out of a conversation that nobody took over is the record
+// owner's. Taking one over files a task held by the taker, which the task
+// cases above cover.
+func TestAnUntakenPromiseIsTheRecordOwners(t *testing.T) {
+	t.Parallel()
+	f := setupOwnWork(t)
+	subject, body := "Questions about the offer", "Send the signed contract by Friday"
+	message, _, err := f.e.Activities.LogActivity(f.e.Admin(), activities.LogActivityInput{
+		Kind: "email", Subject: &subject, Body: &body, Source: "manual",
+		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: f.contact.UUID}},
+	})
+	if err != nil {
+		t.Fatalf("logging the message the promise was made in: %v", err)
+	}
+	due := f.now.Add(time.Hour)
+	f.e.RecordClaim(f.e.Admin(), t, contacts.ClaimInput{
+		ContactID: f.contact, Kind: "commitment_ours", Body: body, ActivityID: ids.UUID(message.Id),
+		Quote: body, DueAt: &due, Source: "manual",
+	})
+
+	for page, card := range f.cards(f.priya, t) {
+		if card.Rule != crmcontracts.ContactMomentRuleOpenPromise {
+			t.Errorf("the owner's %s card does not headline the untaken promise: %+v", page, card)
+		}
+	}
+	f.saysColleaguesOwe(f.sam, t, "Priya Raman has 1 open task here")
+}
+
+// The reader's own promise leads even when a colleague's slipped more recently,
+// and an agent acting for the reader is given the same card.
+func TestTheReadersOwnPromiseLeadsOverAColleaguesLaterSlip(t *testing.T) {
+	t.Parallel()
+	f := setupOwnWork(t)
+	f.task(t, "Send the revised quote", f.e.Rep1, 1)
+	sams := f.task(t, "Confirm the delivery date", f.e.Rep2, 5)
+
+	f.headlinesOwn(f.sam, t, "Sam", sams)
+	f.headlinesOwn(f.samsAgent, t, "Sam's agent", sams)
+}
