@@ -266,7 +266,7 @@ func owedPromises(page *crmcontracts.Contact360, zone *time.Location) []owedwork
 			items = append(items, owedwork.Item{
 				Ref: claim, Source: owedwork.FromClaim,
 				DueAt: claim.DueAt, FiledAt: claimFiledAt(claim),
-				Holder: holder(claim.TakenByUserId),
+				Holder: claimHolder(claim),
 			})
 		}
 	}
@@ -278,6 +278,15 @@ func owedPromises(page *crmcontracts.Contact360, zone *time.Location) []owedwork
 func (said momentCopy) ownPromises(page *crmcontracts.Contact360) []owedwork.Item {
 	mine, _ := said.whose.Split(owedPromises(page, said.zone))
 	return mine
+}
+
+// claimHolder is who keeps a claim: its task's assignee, else the colleague who
+// took it over. A claim with a task stands alone only past the next_steps cap.
+func claimHolder(claim crmcontracts.ConversationClaim) ids.UUID {
+	if claim.TaskActivityId != nil {
+		return holder(claim.TaskAssigneeId)
+	}
+	return holder(claim.TakenByUserId)
 }
 
 func holder(user *openapi_types.UUID) ids.UUID {

@@ -13,7 +13,6 @@ package contact360
 import (
 	"context"
 	"fmt"
-	"slices"
 
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -51,13 +50,11 @@ func (s *Service) claimsSection(ctx context.Context, tx pgx.Tx, contactID ids.Co
 	return nil
 }
 
-// withTaskOpen sets task_open on each claim that names a task. The flag asks
-// the predicate next_steps lists open work under, without its cap. A claim
-// whose task sorts past the cap then still counts as owed. One whose task is
-// done or hidden from this reader does not.
-//
-// Held by: TestALinkedTaskPastTheCapLeavesItsPromiseOwed
-// (internal/compose/integration/contact360_taskopen_integration_test.go)
+// withTaskOpen sets task_open on each claim that names a task, by the
+// predicate next_steps lists open work under, without its cap. So a claim
+// whose task sorts past the cap still counts as owed, held by the task's
+// assignee (task_assignee_id). Held by TestALinkedTaskPastTheCapLeavesItsPromiseOwed
+// and TestAPromiseTaskPastTheCapFallsToItsAssignee.
 func (s *Service) withTaskOpen(
 	ctx context.Context, tx pgx.Tx, contactID ids.ContactID, opts AssembleOptions, claims []crmcontracts.ConversationClaim,
 ) error {
@@ -77,20 +74,35 @@ func (s *Service) withTaskOpen(
 	if err != nil {
 		return err
 	}
-	rows, err := tx.Query(ctx, `SELECT a.id FROM activity a WHERE `+candidates, args...)
+	rows, err := tx.Query(ctx, `SELECT a.id, a.assignee_id FROM activity a WHERE `+candidates, args...)
 	if err != nil {
 		return fmt.Errorf("read which claimed tasks are open: %w", err)
 	}
-	open, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	open, err := pgx.CollectRows(rows, pgx.RowToStructByPos[openTask])
 	if err != nil {
 		return fmt.Errorf("read which claimed tasks are open: %w", err)
+	}
+	assignees := make(map[ids.UUID]*ids.UUID, len(open))
+	for _, task := range open {
+		assignees[task.ID] = task.Assignee
 	}
 	for i := range claims {
-		if claims[i].TaskActivityId != nil {
-			claims[i].TaskOpen = new(slices.Contains(open, ids.UUID(*claims[i].TaskActivityId)))
+		if claims[i].TaskActivityId == nil {
+			continue
+		}
+		assignee, isOpen := assignees[ids.UUID(*claims[i].TaskActivityId)]
+		claims[i].TaskOpen = new(isOpen)
+		if assignee != nil {
+			claims[i].TaskAssigneeId = new(openapi_types.UUID(*assignee))
 		}
 	}
 	return nil
+}
+
+// openTask is one claimed task the reader may see open, and who it is assigned to.
+type openTask struct {
+	ID       ids.UUID
+	Assignee *ids.UUID
 }
 
 // withOpenCommitments returns the display page with any open promise it did

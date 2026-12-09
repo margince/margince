@@ -41382,6 +41382,11 @@ export interface components {
             task_open?: boolean;
             /**
              * Format: uuid
+             * @description Who the open task `task_activity_id` names is assigned to. A promise whose task is past the `next_steps` cap is held by them. Set only by the contact 360 read, and only when `task_open` is true and the task has an assignee.
+             */
+            task_assignee_id?: string | null;
+            /**
+             * Format: uuid
              * @description The colleague who took over this commitment when nobody was asked to keep it. Null when nobody took it over, and after that colleague's account was deleted.
              */
             taken_by_user_id?: string | null;
@@ -41566,7 +41571,7 @@ export interface components {
              */
             generated_at: string;
             generated_by: components["schemas"]["WrittenBy"];
-            /** @description The project this was narrowed to, when the request named one. */
+            /** @description The project this was narrowed to: the one the meeting is filed under, else the one the request named. Absent when the brief was read unscoped. */
             scope?: components["schemas"]["ProjectScope"];
             /** @description The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty. */
             sections: components["schemas"]["MeetingBriefSection"][];

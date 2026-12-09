@@ -59048,6 +59048,13 @@ components:
             only by the contact 360 read; absent elsewhere and when the claim names no task.
             `next_steps` is capped, so a claim whose task is past the cap still counts as owed,
             and one whose task is done or hidden does not.
+        task_assignee_id:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Who the open task `task_activity_id` names is assigned to. A promise whose task is past
+            the `next_steps` cap is held by them. Set only by the contact 360 read, and only when
+            `task_open` is true and the task has an assignee.
         taken_by_user_id:
           type: [string, 'null']
           format: uuid
@@ -59287,7 +59294,9 @@ components:
         generated_by: { $ref: '#/components/schemas/WrittenBy' }
         scope:
           $ref: '#/components/schemas/ProjectScope'
-          description: The project this was narrowed to, when the request named one.
+          description: >-
+            The project this was narrowed to: the one the meeting is filed under, else the one
+            the request named. Absent when the brief was read unscoped.
         sections:
           type: array
           description: >-
