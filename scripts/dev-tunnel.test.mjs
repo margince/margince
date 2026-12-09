@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdtempSync,
@@ -10,7 +11,10 @@ import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
+  answerHeaders,
+  apiPort,
   envValue,
   openTunnel,
   passes,
@@ -33,6 +37,12 @@ async function stack(t) {
       res.writeHead(200, { "content-type": "text/plain" });
       res.write("half an answer");
       setTimeout(() => res.socket.destroy(), 10);
+      return;
+    }
+    if (req.url === "/v1/channel-events/redirects") {
+      res
+        .writeHead(302, { location: "/v1/me", "set-cookie": "session=s" })
+        .end();
       return;
     }
     let body = "";
@@ -130,6 +140,53 @@ test("with no stack recorded the proxy says to start one", async (t) => {
   const [status, body] = await call("POST", "/v1/channel-events/zalo-oa", "{}");
   assert.equal(status, 503);
   assert.match(body, /make dev/);
+});
+
+test("a redirect or cookie from the stack does not leave through the tunnel", async (t) => {
+  const { proxy } = await stack(t);
+  const answer = await fetch(
+    `http://127.0.0.1:${proxy.address().port}/v1/channel-events/redirects`,
+    { redirect: "manual" },
+  );
+  assert.equal(answer.status, 302);
+  assert.equal(answer.headers.get("location"), null);
+  assert.equal(answer.headers.get("set-cookie"), null);
+  assert.deepEqual(
+    answerHeaders({ "content-type": "text/html", location: "/", "x-a": "1" }),
+    { "content-type": "text/html" },
+  );
+});
+
+test("a recorded port that is not a port counts as no stack", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "margince-dev-tunnel-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const stateFile = join(dir, "env");
+  for (const [value, port] of [
+    ["8081", 8081],
+    ["", null],
+    ["0", null],
+    ["70000", null],
+    ["80;x", null],
+  ]) {
+    writeFileSync(stateFile, `API_PORT=${value}\n`);
+    assert.equal(apiPort(stateFile), port, value);
+  }
+  assert.equal(apiPort(join(dir, "missing")), null);
+});
+
+test("a stack name that make dev could not have made is refused before anything starts", () => {
+  const run = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL("./dev-tunnel.mjs", import.meta.url)),
+      "env",
+      "a;b",
+      "cloudflared",
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /a;b is not a stack name/);
 });
 
 test("the address is read from what cloudflared prints", () => {

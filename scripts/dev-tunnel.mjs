@@ -21,6 +21,24 @@ const passedPaths = [
 
 export const baseUrlSetting = "MARGINCE_API_BASE_URL";
 
+// Only what a webhook or Zalo's file check reads goes back out: a Location or a
+// Set-Cookie from the stack stays behind the tunnel.
+const answeredHeaders = ["content-type", "content-length", "cache-control"];
+
+export function answerHeaders(headers) {
+  const kept = {};
+  for (const name of answeredHeaders) {
+    if (headers[name] !== undefined) kept[name] = headers[name];
+  }
+  return kept;
+}
+
+export function apiPort(stateFile) {
+  if (!existsSync(stateFile)) return null;
+  const port = Number(envValue(readFileSync(stateFile, "utf8"), "API_PORT"));
+  return Number.isInteger(port) && port > 0 && port < 65536 ? port : null;
+}
+
 export function passes(target) {
   const path = target.split("?")[0];
   return passedPaths.some((route) => route.test(path));
@@ -57,9 +75,7 @@ export function startProxy(stateFile) {
       res.writeHead(404).end();
       return;
     }
-    const port = existsSync(stateFile)
-      ? envValue(readFileSync(stateFile, "utf8"), "API_PORT")
-      : null;
+    const port = apiPort(stateFile);
     if (!port) {
       res
         .writeHead(503, { "content-type": "text/plain" })
@@ -69,13 +85,13 @@ export function startProxy(stateFile) {
     const upstream = http.request(
       {
         host: "127.0.0.1",
-        port: Number(port),
+        port,
         path: req.url,
         method: req.method,
         headers: req.headers,
       },
       (answer) => {
-        res.writeHead(answer.statusCode ?? 502, answer.headers);
+        res.writeHead(answer.statusCode ?? 502, answerHeaders(answer.headers));
         answer.on("error", () => res.destroy());
         answer.pipe(res);
       },
@@ -127,7 +143,7 @@ function setBaseUrl(envFile, value) {
 
 function restartStack(root, slug) {
   return new Promise((done, fail) => {
-    spawn("bash", ["scripts/dev.sh", "up", slug], {
+    spawn(join(root, "scripts", "dev.sh"), ["up", slug], {
       cwd: root,
       stdio: "inherit",
     }).once("exit", (code) =>
@@ -143,12 +159,7 @@ function restartStack(root, slug) {
 // openTunnel leaves nothing behind when it fails: the tunnel and the proxy stop,
 // and .env.local holds what it held before, or is gone again if there was none.
 // close() does the same after success.
-export async function openTunnel({
-  root,
-  stateFile,
-  cloudflared = "cloudflared",
-  restart,
-}) {
+export async function openTunnel({ root, stateFile, cloudflared, restart }) {
   const envFile = join(root, ".env.local");
   const existed = existsSync(envFile);
   if (!existed && existsSync(join(root, ".env.example")))
@@ -202,13 +213,18 @@ dev-tunnel: ${address} reaches this stack's webhooks and Zalo's domain file, and
 Ctrl-C closes the tunnel and takes ${baseUrlSetting} back out of .env.local.\n`);
 }
 
-async function main(stateFile, slug) {
+async function main(stateFile, slug, cloudflared) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  if (!/^[a-z0-9-]*$/.test(slug)) {
+    process.stderr.write(`dev-tunnel: ${slug} is not a stack name.\n`);
+    process.exit(1);
+  }
   let tunnel;
   try {
     tunnel = await openTunnel({
       root,
       stateFile,
+      cloudflared,
       restart: () => restartStack(root, slug),
     });
   } catch (error) {
@@ -229,7 +245,7 @@ async function main(stateFile, slug) {
   };
   process.once("SIGINT", () => close(0));
   process.once("SIGTERM", () => close(0));
-  tunnel.stopped.then(() =>
+  void tunnel.stopped.then(() =>
     close(1, "cloudflared stopped, so the address no longer works."),
   );
 }
@@ -238,5 +254,5 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  await main(process.argv[2], process.argv[3] ?? "");
+  await main(process.argv[2], process.argv[3] ?? "", process.argv[4]);
 }

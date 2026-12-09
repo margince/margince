@@ -16,4 +16,4 @@ for tool in node cloudflared; do
     exit 1
   fi
 done
-exec node scripts/dev-tunnel.mjs "$(dev_state_dir "$slug")/env" "$slug"
+exec node scripts/dev-tunnel.mjs "$(dev_state_dir "$slug")/env" "$slug" "$(command -v cloudflared)"
