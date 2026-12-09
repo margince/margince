@@ -38,7 +38,7 @@ export type HitClock = Readonly<{
   companyZone: string;
 }>;
 
-type Reading = HitClock &
+export type HitReading = HitClock &
   Readonly<{
     t: Translator;
     plural: PluralTranslator;
@@ -61,7 +61,7 @@ function isLeadStatus(value: string): value is Lead["status"] {
  */
 function lastContactOf(
   standing: NonNullable<SearchResult["standing"]>,
-  { t, locale, now }: Reading,
+  { t, locale, now }: HitReading,
 ): string | undefined {
   const at = standing.last_activity_at;
   if (!at) return undefined;
@@ -81,7 +81,7 @@ function lastContactOf(
 export function describeHit(
   hit: SearchResult,
   fallback: string | undefined,
-  reading: Reading,
+  reading: HitReading,
 ): HitDescription {
   // A message cites its own subject and date, so its context would say it twice.
   if (hit.activity && searchHitGroup(hit) !== "email") {
@@ -94,7 +94,7 @@ export function describeHit(
 function describeRecord(
   hit: SearchResult,
   fallback: string | undefined,
-  reading: Reading,
+  reading: HitReading,
 ): HitDescription {
   const standing = hit.standing;
   if (!standing) return { subtitle: fallback };
@@ -147,7 +147,7 @@ function describeRecord(
 
 function describeDeal(
   standing: components["schemas"]["SearchHitStanding"],
-  { t, locale }: Reading,
+  { t, locale }: HitReading,
   day: (date: string) => string,
 ): HitDescription {
   const money =
@@ -172,7 +172,7 @@ function describeDeal(
  */
 function describeActivity(
   activity: NonNullable<SearchResult["activity"]>,
-  reading: Reading,
+  reading: HitReading,
 ): HitDescription {
   const { t, locale, zone, now, companyZone } = reading;
   const kind = valueFor(ACTIVITY_KIND_LABEL, activity.kind, undefined);

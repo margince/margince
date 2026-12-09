@@ -19,13 +19,13 @@ import {
 import { useT } from "../i18n";
 import { lazy } from "../i18n/lazy";
 import { grants } from "../lib/accessgrants";
+import type { Command } from "../lib/palettecommand";
 import { problemMessageOf } from "../lib/problem";
 import { looksLikeDataQuestion, looksLikeQuestion } from "../lib/question";
 import { navigate } from "../lib/router";
 import { useMe } from "../lib/session";
 import type { SettingsPageId } from "../lib/settingscatalog";
 import { settingsHref } from "../lib/settingsrouting";
-import type { Command } from "./palette";
 
 import {
   askPaletteQuestion,
