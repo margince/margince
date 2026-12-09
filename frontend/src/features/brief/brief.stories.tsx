@@ -206,13 +206,16 @@ const openDealRoutes = (named: Deal[]) => ({
           name: "Sales",
           is_default: true,
           stages: [
-            {
-              id: "018f3a1b-0000-7000-8000-000000000s02",
-              name: "Proposal",
-              semantic: "open",
-              position: 2,
-            },
-          ],
+            ["s01", "Qualify", 1],
+            ["s02", "Proposal", 2],
+            ["s03", "Negotiation", 3],
+            ["s04", "Contract", 4],
+          ].map(([id, name, position]) => ({
+            id: `018f3a1b-0000-7000-8000-000000000${id}`,
+            name,
+            semantic: "open",
+            position,
+          })),
         },
       ],
       page: { next_cursor: null },

@@ -56,7 +56,7 @@ import {
   rowByKey,
   useStaleFocusCleared,
 } from "./brief.focuslink";
-import { BriefGlance } from "./brief.glance";
+import { BriefGlance, GlanceFactsLine } from "./brief.glance";
 import {
   useDealReads,
   useQueueFigure,
@@ -141,6 +141,7 @@ export function BriefScreen() {
       briefedAt={morning ? brief.data?.generated_at : undefined}
       controls={morning ? undefined : dials}
       titleAside={morning || address.team ? undefined : <WeekStepper />}
+      factsApart={morning}
     />
   );
   return (
@@ -152,6 +153,13 @@ export function BriefScreen() {
       <div className="brief-frame arrive-stack">
         {morning ? (
           <div className="hz-head">
+            <GlanceFactsLine
+              view={address.view}
+              now={new Date(nowMs)}
+              week={undefined}
+              day={day}
+              briefedAt={brief.data?.generated_at}
+            />
             {dials}
             {queueToggle}
             <NewTask />

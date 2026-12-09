@@ -4,73 +4,66 @@
 import type { ReactNode } from "react";
 import { Card } from "../../design-system/atoms";
 import { MarginceCoreScene } from "../../design-system/margince-core";
+import { formatNumber } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
 import type { Worklist } from "../../lib/worklisttypes";
 import "./brief.horizon.css";
 
-// The ring is drawn as arcs of one circle, a gap between each, so the share
-// each kind of work takes reads at a glance.
-const RING_R = 47;
-const GAP = 1.6;
+// The ring is one segment per open item, up to a dozen, shaded by how pressing
+// each is. Past a dozen each segment stands for a share of the day.
+const RING_R = 96;
+const RING_C = 2 * Math.PI * RING_R;
+const MOST_SEGMENTS = 12;
+// The round caps reach past each dash, so the gap holds a stroke width more.
+const SEGMENT_GAP = 15;
 
-type Arc = Readonly<{
-  kind: "urgent" | "due" | "planned";
-  share: number;
-  /** Where the arc starts, as a share of the ring already drawn. */
-  from: number;
-}>;
+type Pressure = "urgent" | "due" | "planned";
 
-/** The day's open work by how pressing it is, as shares of the whole. */
-function arcsOf(day: Worklist | undefined): Arc[] {
+/** The kind each segment stands for, in the order the day is worked. */
+function segmentsOf(day: Worklist | undefined): Pressure[] {
   const buckets = day?.summary.buckets;
   if (!buckets) return [];
-  const parts = [
-    { kind: "urgent", count: buckets.urgent },
-    { kind: "due", count: buckets.due_today },
-    { kind: "planned", count: buckets.planned },
-  ] as const;
-  const total = parts.reduce((sum, part) => sum + part.count, 0);
-  if (total === 0) return [];
-  const shown = parts.filter((part) => part.count > 0);
-  return shown.map((part, index) => ({
-    kind: part.kind,
-    share: part.count / total,
-    from:
-      shown.slice(0, index).reduce((sum, before) => sum + before.count, 0) /
-      total,
-  }));
+  const parts: readonly [Pressure, number][] = [
+    ["urgent", buckets.urgent],
+    ["due", buckets.due_today],
+    ["planned", buckets.planned],
+  ];
+  const total = parts.reduce((sum, [, count]) => sum + count, 0);
+  const shown = Math.min(total, MOST_SEGMENTS);
+  return Array.from({ length: shown }, (_, index) => {
+    // Each segment takes the kind found at its middle, so shares stay fair.
+    let at = ((index + 0.5) / shown) * total;
+    for (const [kind, count] of parts) {
+      if (at < count) return kind;
+      at -= count;
+    }
+    return "planned";
+  });
 }
 
-/** The orb inside a ring split by the day's urgent, due and planned work. */
+/** The orb inside a ring of the day's open work, with room left round it. */
 function DayOrb({ day }: Readonly<{ day: Worklist | undefined }>) {
-  const arcs = arcsOf(day);
+  const segments = segmentsOf(day);
+  const step = RING_C / Math.max(segments.length, 1);
+  const length = segments.length > 1 ? step - SEGMENT_GAP : RING_C;
   return (
     <div className="hz-orb">
-      <svg className="hz-ring" viewBox="0 0 100 100" aria-hidden="true">
-        <circle
-          className="hz-ring-track"
-          cx="50"
-          cy="50"
-          r={RING_R}
-          pathLength="100"
-        />
-        {arcs.map((arc) => {
-          const length = Math.max(
-            0.5,
-            arc.share * 100 - (arcs.length > 1 ? GAP : 0),
-          );
-          return (
-            <circle
-              key={arc.kind}
-              className={`hz-ring-arc is-${arc.kind}`}
-              cx="50"
-              cy="50"
-              r={RING_R}
-              pathLength="100"
-              strokeDasharray={`${length} ${100 - length}`}
-              strokeDashoffset={-arc.from * 100}
-            />
-          );
-        })}
+      <svg className="hz-ring" viewBox="0 0 220 220" aria-hidden="true">
+        {segments.length === 0 && (
+          <circle className="hz-ring-track" cx="110" cy="110" r={RING_R} />
+        )}
+        {segments.map((kind, index) => (
+          <circle
+            // biome-ignore lint/suspicious/noArrayIndexKey: a segment is its place on the ring
+            key={index}
+            className={`hz-ring-seg is-${kind}`}
+            cx="110"
+            cy="110"
+            r={RING_R}
+            strokeDasharray={`${length} ${RING_C - length}`}
+            strokeDashoffset={-index * step}
+          />
+        ))}
       </svg>
       <MarginceCoreScene size="md" className="hz-core" />
     </div>
@@ -98,6 +91,9 @@ export function HorizonCard({
   /** The day's meetings, on one line. */
   foot?: ReactNode;
 }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const buckets = day?.summary.buckets;
   return (
     <Card as="div" className="hz-card">
       <div className="hz-main">
@@ -107,6 +103,15 @@ export function HorizonCard({
       <div className="hz-side">
         <DayOrb day={day} />
         {figure && <p className="hz-figure">{figure}</p>}
+        {buckets && segmentsOf(day).length > 0 && (
+          <p className="t-caption hz-split">
+            {t("brief.horizon.split", {
+              urgent: formatNumber(buckets.urgent, locale),
+              due: formatNumber(buckets.due_today, locale),
+              planned: formatNumber(buckets.planned, locale),
+            })}
+          </p>
+        )}
       </div>
       {foot && <div className="hz-foot">{foot}</div>}
     </Card>

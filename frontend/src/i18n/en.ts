@@ -2367,7 +2367,11 @@ export const en = {
   "worklist.bandCount_other": "{count} items",
   "brief.focus.context": "View details",
   "brief.focus.next": "Next task",
+  "brief.focus.then": "then {task}.",
+  "brief.horizon.split":
+    "{urgent} urgent · {due} due today · {planned} planned",
   "brief.queue.back": "Back to Worklist",
+  "brief.queue.lead": "Everything on your plate, not just today.",
   "brief.queue.title": "Worklist",
   "brief.queue.show": "Show Worklist",
   "brief.queue.count_one": "{count} item in the Worklist",

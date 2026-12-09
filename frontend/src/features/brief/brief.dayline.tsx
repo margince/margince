@@ -9,7 +9,11 @@ import {
   activityStartsIn,
   activityTimeOfDay,
 } from "../../format/activitywhen";
-import { formatNumber, formatTimeOfDay } from "../../format/format";
+import {
+  formatHourOfDay,
+  formatNumber,
+  formatTimeOfDay,
+} from "../../format/format";
 import { useNow } from "../../format/now";
 import { zoneOffsetMs } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -176,7 +180,7 @@ export function DayLine({
           <div className="hz-day-hours t-caption t-num" aria-hidden="true">
             {hours.map((hour) => (
               <span key={hour} style={{ "--x": x(hour * 60) } as CSSProperties}>
-                {formatTimeOfDay(
+                {formatHourOfDay(
                   new Date(midnight + hour * 3_600_000).toISOString(),
                   locale,
                   zone,

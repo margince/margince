@@ -15,6 +15,7 @@ import {
   formatDayMonthNearYear,
   formatDayRange,
   formatDuration,
+  formatHourOfDay,
   formatHours,
   formatMoney,
   formatMoneyCompact,
@@ -372,6 +373,11 @@ describe("date/time formatting (B-EP09.17/19)", () => {
   it("renders a time of day in the zone it is given", () => {
     expect(formatTimeOfDay(instant, "en", "Europe/Berlin")).toBe("23:30");
     expect(formatTimeOfDay(instant, "en", "Pacific/Auckland")).toBe("09:30");
+  });
+
+  it("renders the hour alone, without a locale's word for o'clock", () => {
+    expect(formatHourOfDay(instant, "de", "Pacific/Auckland")).toBe("09");
+    expect(formatHourOfDay(instant, "vi", "Pacific/Auckland")).toBe("09");
   });
 
   it("refuses a fixed offset from the day-month and time renderings as well", () => {

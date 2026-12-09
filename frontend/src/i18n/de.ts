@@ -2465,7 +2465,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.bandCount_other": "{count} Einträge",
   "brief.focus.context": "Details anzeigen",
   "brief.focus.next": "Nächste Aufgabe",
+  "brief.focus.then": "danach {task}.",
+  "brief.horizon.split":
+    "{urgent} dringend · {due} heute fällig · {planned} geplant",
   "brief.queue.back": "Zurück zur Worklist",
+  "brief.queue.lead": "Alles, was ansteht, nicht nur heute.",
   "brief.queue.title": "Worklist",
   "brief.queue.show": "Worklist einblenden",
   "brief.queue.count_one": "{count} Eintrag in der Worklist",

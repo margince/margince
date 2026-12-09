@@ -15,6 +15,13 @@
 .hz-head > * {
   flex: none;
 }
+/* The day's date opens the head, the controls at its end. */
+.hz-head > .glance-facts {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--textSecondary);
+}
 
 .brief-morning {
   display: flex;
@@ -24,27 +31,79 @@
 }
 
 /* ── The card ─────────────────────────────────────────────────────────────── */
-/* The card keeps the ladder's ground under a soft green tint; indigo stays
-   in the orb, the one part an agent drives. */
+/* White into a soft periwinkle toward the orb, the Writing voice ground: the
+   card is where Margince speaks, so its tint is the agent's. */
 .card.hz-card {
+  position: relative;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 15rem;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "main side"
     "foot foot";
-  gap: var(--space-6) var(--space-10);
-  padding: var(--space-8) var(--space-10) var(--space-6); /* ds:ignore the Home hero card breathes wider than a plain card */
+  align-items: center;
+  gap: var(--space-8) var(--space-10);
+  padding: var(--space-12) var(--space-12) var(--space-6); /* ds:ignore the Home hero card breathes wider than a plain card */
+  border: 1px solid color-mix(in srgb, var(--aiText) 22%, var(--borderSubtle));
+  background-image:
+    radial-gradient(
+      55% 90% at 85% 40%,
+      color-mix(in srgb, var(--aiText) 11%, transparent),
+      transparent 75%
+    ),
+    linear-gradient(
+      100deg,
+      transparent 40%,
+      color-mix(in srgb, var(--aiText) 6%, transparent)
+    );
+  box-shadow: var(--shadow-rest);
+}
+:root[data-theme="dark"] .card.hz-card {
   background-image: radial-gradient(
-    120% 90% at 100% 20%,
-    color-mix(in srgb, var(--accentLight) 60%, transparent),
-    transparent 60%
+    55% 90% at 85% 40%,
+    color-mix(in srgb, var(--aiText) 14%, transparent),
+    transparent 75%
   );
+}
+/* A field of fine dots fading out from the orb, under everything else. */
+.card.hz-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--aiText) 22%, transparent) 1px,
+    transparent 1.2px
+  );
+  background-size: 18px 18px;
+  mask-image: radial-gradient(40% 70% at 85% 45%, black, transparent 75%);
+  opacity: 0.6;
+}
+/* A hairline of light along the top edge. */
+.card.hz-card::after {
+  content: "";
+  position: absolute;
+  inset-inline: 10%;
+  inset-block-start: 0;
+  block-size: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--aiText) 45%, transparent),
+    transparent
+  );
+}
+.hz-main,
+.hz-side,
+.hz-foot {
+  position: relative;
 }
 .hz-main {
   grid-area: main;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
 }
 .hz-side {
@@ -52,8 +111,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-1);
+  padding-inline-end: var(--space-4);
+  text-align: center;
 }
 .hz-foot {
   grid-area: foot;
@@ -64,21 +124,41 @@
   border-block-start: 1px solid var(--borderSubtle);
 }
 
-/* The greeting heads the card; the date and sentence stay quiet around it. */
+/* The greeting is a quiet line over the work, not the card's title. */
 .hz-main .glance {
   align-items: start;
 }
 .hz-main .glance-greeting {
-  font: var(--fontHeadingXLarge);
+  font: var(--fontHeadingLarge);
+  font-weight: var(--fontWeightRegular);
+  color: var(--textSecondary);
+}
+.hz-main .glance-greeting-name {
+  font-weight: inherit;
+}
+/* An unwritten opening sentence holds no line here: the title follows. */
+.hz-main .glance-sentence-hold:empty {
+  display: none;
 }
 
-/* The work in hand sits on the card's own ground, not on a card of its own:
-   its label is a quiet line and its frame draws no ring. */
+/* The work in hand is the card's title: it sits on the card's own ground. */
+.hz-main .brief-first {
+  margin: 0;
+}
 .hz-main .brief-first-head {
-  margin-block-end: var(--space-2);
+  margin: 0;
   padding: 0;
   border: 0;
   background: none;
+}
+/* The label stays for a screen reader; the title says the same. */
+.hz-main .brief-first-head:has(> .heading:only-child) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .hz-main .brief-triage-frame {
   animation: none;
@@ -90,45 +170,131 @@
   margin: 0;
 }
 .hz-main .brief-triage-lead {
+  grid-template-columns: minmax(0, 1fr);
   padding: 0;
   background: none;
   box-shadow: none;
 }
-.hz-main .brief-triage-lead .brief-triage-title h3,
-.hz-main .brief-triage-lead .worklist-row-title {
-  font: var(--fontHeadingLarge);
+/* Done stands with the verbs, so the tick is not drawn twice. */
+.hz-main .brief-triage-lead > .brief-task-tick {
+  display: none;
+}
+.hz-main .brief-triage-body {
+  gap: var(--space-4);
+  padding: 0;
+}
+/* Where it came from and when it is due lead, over the title. */
+.hz-main .brief-triage-lead-head > .task-meta {
+  order: 0;
+}
+.hz-main .brief-triage-lead p.worklist-row-title,
+.hz-main .brief-triage-title,
+.hz-main .brief-triage-title > .heading {
+  display: block;
+  font: var(--fontDisplayLarge);
+  color: var(--textPrimary);
   text-wrap: balance;
+}
+.hz-main .brief-triage-lead .worklist-row-title > .btn-valuelabel {
+  display: inline;
+  block-size: auto;
+  padding: 0;
+  color: inherit;
+  white-space: normal;
+}
+.hz-main .brief-triage-lead .worklist-row-title > :first-child {
+  display: inline;
+}
+.hz-main
+  .brief-triage-lead
+  .worklist-row-title:has(.brief-triage-then)
+  > :first-child::after {
+  content: ",";
+}
+/* What comes after it, as the title's second, quieter clause. */
+.hz-main .brief-triage-lead .btn.btn-link.brief-triage-then {
+  display: block;
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  font: var(--fontDisplayMedium);
+  color: var(--textSecondary);
+  white-space: normal;
+}
+.hz-main
+  .brief-triage-lead
+  .btn.btn-link.brief-triage-then:hover:not(:disabled, [aria-disabled="true"]) {
+  color: var(--textPrimary);
+}
+.hz-main
+  .brief-triage-lead
+  :is(.worklist-row-ask, .worklist-row-context, .worklist-row-detail) {
+  max-inline-size: 34rem;
+  font: var(--fontBodyLarge);
+  color: var(--textSecondary);
+}
+/* The answer first, then the way into why, then the rest. */
+.hz-main .brief-triage-lead .worklist-row-acts {
+  justify-content: start;
+  padding: 0;
+  border: 0;
+}
+.hz-main .brief-triage-lead .worklist-row-acts > * {
+  order: 2;
+}
+.hz-main .brief-triage-lead .worklist-row-acts > :is(.btn-primary, .btn-ai) {
+  order: 0;
+}
+.hz-main .brief-triage-lead .brief-triage-details {
+  order: 1;
+  margin: 0;
+  color: inherit;
+}
+.hz-main .brief-triage-lead .worklist-row-acts > .overflow-menu {
+  order: 3;
 }
 
 /* ── The orb and its ring ─────────────────────────────────────────────────── */
+/* The ring stands clear of the orb, so the orb keeps its own air. */
 .hz-orb {
   position: relative;
   display: grid;
   place-items: center;
   inline-size: 13.75rem;
   aspect-ratio: 1;
+  margin-block-end: var(--space-3);
+}
+.hz-orb::before {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border-radius: var(--r-full);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--aiText) 22%, transparent),
+    transparent 70%
+  );
+  filter: blur(18px);
 }
 .hz-ring {
   position: absolute;
   inset: 0;
-  transform: rotate(-90deg);
+  rotate: -90deg;
 }
 .hz-ring circle {
   fill: none;
-  stroke-width: 2.4;
+  stroke-width: 8;
   stroke-linecap: round;
 }
-.hz-ring-track {
+.hz-ring-track,
+.hz-ring-seg.is-planned {
   stroke: color-mix(in srgb, var(--aiText) 14%, transparent);
 }
-.hz-ring-arc.is-urgent {
-  stroke: var(--warning);
+.hz-ring-seg.is-urgent {
+  stroke: var(--aiText);
 }
-.hz-ring-arc.is-due {
-  stroke: var(--accent);
-}
-.hz-ring-arc.is-planned {
-  stroke: color-mix(in srgb, var(--accent) 40%, transparent);
+.hz-ring-seg.is-due {
+  stroke: color-mix(in srgb, var(--aiText) 45%, transparent);
 }
 .hz-orb .hz-core {
   --coreSize: 13.75rem;
@@ -138,9 +304,12 @@
 }
 .hz-figure {
   margin: 0;
-  font: var(--fontBodySmall);
+  font: var(--fontBody);
+  color: var(--textPrimary);
+}
+.hz-split {
+  margin: 0;
   color: var(--textSecondary);
-  text-align: center;
 }
 
 /* ── The day's meetings on one line ───────────────────────────────────────── */
@@ -191,22 +360,24 @@
   position: absolute;
   inset-inline: 0;
   inset-block-start: var(--space-8);
-  block-size: 1px;
-  background: var(--borderStrong);
+  block-size: 2px;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--aiText) 14%, var(--borderSubtle));
 }
 /* What has passed of the day, drawn over the axis up to now. */
 .hz-day-axis::before {
   content: "";
   position: absolute;
-  inset-block: -1px;
+  inset-block: 0;
   inset-inline-start: 0;
   inline-size: var(--now);
-  background: var(--textSecondary);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--textSecondary) 45%, transparent);
 }
 .hz-day-now {
   position: absolute;
   z-index: 2;
-  inset-block-start: var(--space-8);
+  inset-block-start: calc(var(--space-8) + 1px);
   inset-inline-start: var(--now);
   translate: -50% -50%;
   padding: 0 var(--space-2);
@@ -237,15 +408,17 @@
   translate: -100% 0;
 }
 .hz-day-meeting[data-edge="end"] .hz-day-dot {
-  translate: 4px 0;
+  translate: 7px -2px;
 }
 .hz-day-meeting[data-edge="end"] .hz-day-event {
   translate: var(--space-3) 0;
 }
 .hz-day-dot {
-  inline-size: 9px;
-  block-size: 9px;
-  translate: -4px 0;
+  inline-size: 8px;
+  block-size: 8px;
+  box-sizing: content-box;
+  translate: -7px -2px;
+  border: 3px solid var(--ground);
   border-radius: var(--r-full);
   background: var(--accent);
 }
@@ -259,10 +432,14 @@
   align-items: center;
   gap: var(--space-1) var(--space-2);
   max-inline-size: 100%;
-  translate: calc(var(--space-3) * -1) 0;
-  padding: var(--space-1) var(--space-3);
+  translate: calc(var(--space-2) * -1) 0;
+  padding: 2px var(--space-3) 2px var(--space-2); /* ds:ignore a pill on the line, as tight as a chip */
   border: 1px solid var(--borderSubtle);
   border-radius: var(--r-full);
+  background: var(--ground);
+}
+.hz-day-event > .t-num {
+  color: var(--textSecondary);
 }
 /* A name longer than its stretch of the line is cut, so it never runs into
    the next name on its row. */
@@ -272,12 +449,13 @@
   text-overflow: ellipsis;
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
 }
 .hz-day-meeting.is-past .hz-day-dot {
   background: var(--textSecondary);
 }
 .hz-day-meeting.is-past .hz-day-event {
-  opacity: 0.65;
+  opacity: 0.55;
 }
 
 /* With no timed meeting the panel's own words stand in the foot, flat. */
@@ -304,7 +482,7 @@
   position: relative;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(14rem, 1fr);
+  grid-auto-columns: minmax(11rem, 1fr);
   gap: var(--gapCards);
   margin: 0;
   padding: 0;
@@ -319,6 +497,51 @@
 .hz-deals-row .deal-card {
   flex: 1;
 }
+/* On Home a card leads with the company and its figure; the board keeps the
+   rest of the card's chrome. */
+.hz-deals-row .deal-card .deal-head > .avatar {
+  display: none;
+}
+.hz-deals-row .deal-card .deal-value {
+  font: var(--fontHeadingLarge);
+}
+.hz-deals-row .deal-card .deal-standing {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+/* One segment per open stage, filled up to the deal's. */
+.hz-deal-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-1);
+}
+.hz-deal-steps > span {
+  block-size: 3px;
+  border-radius: var(--r-full);
+  background: var(--borderSubtle);
+}
+.hz-deal-steps > .hz-deal-step-on {
+  background-image: linear-gradient(var(--accent), var(--accent));
+}
+/* A deal the day's work names carries a dot before its company, as a row of
+   the board that waits on the reader does. */
+.hz-deals-row li:has(.hz-deal-why) .deal-company-name::before {
+  content: "";
+  display: inline-block;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-end: var(--space-2);
+  vertical-align: middle;
+  border-radius: var(--r-full);
+  background: var(--warning);
+}
+/* Why the day's work names this deal, in the waiting ink. */
+.hz-deal-why {
+  font: var(--fontBodySmall);
+  color: var(--warningText);
+}
 
 /* ── Narrower widths ──────────────────────────────────────────────────────── */
 @media (max-width: 1000px) {
@@ -327,11 +550,11 @@
     padding: var(--space-6); /* ds:ignore hero inset, tablet */
   }
   .hz-orb {
-    inline-size: 6rem;
+    inline-size: 8rem;
   }
   .hz-orb .hz-core {
-    --coreSize: 6rem;
-    --coreGlass: 5.25rem;
+    --coreSize: 5.5rem;
+    --coreGlass: 4.5rem;
   }
   .hz-day {
     grid-template-columns: minmax(0, 1fr);
@@ -347,19 +570,35 @@
       "foot";
     padding: var(--space-5); /* ds:ignore hero inset, phone */
   }
+  /* The orb beside its two lines of figures, not over them. */
   .hz-side {
-    flex-direction: row;
-    justify-content: start;
-  }
-  .hz-figure {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: var(--space-4);
+    justify-items: start;
+    padding: 0;
     text-align: start;
   }
-  .hz-main .glance-greeting {
-    font: var(--fontHeadingLarge);
+  .hz-orb {
+    grid-row: 1 / 3;
+    inline-size: 6rem;
+    margin: 0;
   }
-  .hz-main .brief-triage-lead .brief-triage-title h3,
-  .hz-main .brief-triage-lead .worklist-row-title {
-    font: var(--fontHeadingMedium);
+  .hz-figure {
+    align-self: end;
+  }
+  .hz-split {
+    align-self: start;
+  }
+  .hz-orb .hz-core {
+    --coreSize: 4rem;
+    --coreGlass: 3.25rem;
+  }
+  .hz-main .brief-triage-lead p.worklist-row-title,
+  .hz-main .brief-triage-title,
+  .hz-main .brief-triage-title > .heading {
+    font: var(--fontDisplayMedium);
   }
   /* The line keeps its real scale and scrolls; mask its cut edges. */
   .hz-day-scroll {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useMe } from "../../lib/session";
 import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
@@ -98,7 +98,7 @@ describe("DayLine", () => {
 });
 
 describe("HorizonCard", () => {
-  it("splits the ring by the day's urgent, due and planned work", () => {
+  it("draws one segment per open item, the most pressing first", () => {
     const day = {
       ...readingsDay({}, []),
       summary: {
@@ -113,11 +113,34 @@ describe("HorizonCard", () => {
       <HorizonCard day={day} head={null} focus={null} />,
     );
 
-    const arcs = [...container.querySelectorAll(".hz-ring-arc")];
-    expect(arcs.map((arc) => arc.getAttribute("class"))).toEqual([
-      "hz-ring-arc is-urgent",
-      "hz-ring-arc is-due",
+    const segments = [...container.querySelectorAll(".hz-ring-seg")];
+    expect(segments.map((segment) => segment.getAttribute("class"))).toEqual([
+      "hz-ring-seg is-urgent",
+      "hz-ring-seg is-due",
+      "hz-ring-seg is-due",
     ]);
+  });
+
+  it("stands each of a dozen segments for a share of a fuller day", () => {
+    const day = {
+      ...readingsDay({}, []),
+      summary: {
+        urgent: 12,
+        due: 0,
+        lower_priority: 0,
+        total: 24,
+        buckets: { urgent: 12, due_today: 0, planned: 12, review: 0 },
+      },
+    };
+    const { container } = render(
+      <HorizonCard day={day} head={null} focus={null} />,
+    );
+
+    const kinds = [...container.querySelectorAll(".hz-ring-seg")].map(
+      (segment) => segment.getAttribute("class"),
+    );
+    expect(kinds).toHaveLength(12);
+    expect(kinds.filter((kind) => kind?.endsWith("is-urgent"))).toHaveLength(6);
   });
 });
 
@@ -129,7 +152,7 @@ function SignedInDeals({ day }: Readonly<{ day: Worklist }>) {
 
 describe("ActiveDeals", () => {
   it("leads with the deal the day's work names and shows one row of cards", async () => {
-    const deals = ["d-1", "d-2", "d-3", "d-4", "d-5"].map((id) => ({
+    const deals = ["d-1", "d-2", "d-3", "d-4", "d-5", "d-6"].map((id) => ({
       ...fleetDeal,
       id,
       name: `Deal ${id}`,
@@ -142,17 +165,19 @@ describe("ActiveDeals", () => {
     const day = readingsDay({}, [
       {
         ...meetingAt("m-9", 9),
-        subject: { type: "deal", id: "d-5", label: "Deal d-5" },
+        subject: { type: "deal", id: "d-6", label: "Deal d-6" },
       },
     ]);
     const { container } = render(<SignedInDeals day={day} />);
 
     await waitFor(() =>
-      expect(container.querySelectorAll(".hz-deals-row > li")).toHaveLength(4),
+      expect(container.querySelectorAll(".hz-deals-row > li")).toHaveLength(5),
     );
     const first = container.querySelector(".hz-deals-row > li");
-    expect(first?.textContent).toContain("Deal d-5");
-    expect(screen.getAllByText("Needs you")).toHaveLength(1);
+    expect(first?.textContent).toContain("Deal d-6");
+    // The one the day names says why, under its stage.
+    expect(container.querySelectorAll(".hz-deal-why")).toHaveLength(1);
+    expect(first?.querySelector(".hz-deal-why")).not.toBeNull();
   });
 
   it("reads the deals unordered for a role that may not order by value", async () => {

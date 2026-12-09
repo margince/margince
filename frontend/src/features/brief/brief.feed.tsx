@@ -174,7 +174,7 @@ function ShownOf({
 }: Readonly<{
   shown: number;
   total: number | undefined;
-  /** One card is drawn, and Next task walks the rest: no count to state. */
+  /** One card is drawn, and its "then …" link walks the rest: no count to state. */
   alone: boolean;
 }>) {
   const t = useT();

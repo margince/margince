@@ -276,6 +276,25 @@ export function formatTimeOfDay(
   }).format(new Date(utcIso));
 }
 
+/** The hour alone, as a clock face's mark: "09", or "09 AM" on a 12-hour clock. */
+export function formatHourOfDay(
+  utcIso: string,
+  locale: Locale,
+  zone: string,
+): string {
+  assertIanaZone(zone);
+  // A locale's own word for "o'clock" is dropped; the day period is kept.
+  return dateTimeFormat(locale, {
+    timeZone: zone,
+    hour: "2-digit",
+    hourCycle: hourCycle(),
+  })
+    .formatToParts(new Date(utcIso))
+    .filter((part) => part.type === "hour" || part.type === "dayPeriod")
+    .map((part) => part.value)
+    .join(" ");
+}
+
 export function formatDateTime(
   utcIso: string,
   locale: Locale,

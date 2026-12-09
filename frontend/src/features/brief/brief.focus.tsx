@@ -44,7 +44,7 @@ export function Triage({
   onChoose: (item: WorklistItem) => void;
   onOpenEmail: (id: string) => void;
   onContext?: (item: WorklistItem) => void;
-  /** Draws the card in hand alone; Next task walks the rest. */
+  /** Draws the card in hand alone; its "then …" link walks the rest. */
   leadOnly?: boolean;
 }>) {
   const t = useT();
@@ -81,18 +81,27 @@ export function Triage({
   // place is held rather than drawn filled and then quieted.
   const weighing = taskPending || step.pending;
   // Next steps past a task without answering it; past the last it wraps.
-  // It sits at the title's end, apart from the verbs that answer the task.
+  // On Home it names the task it moves to, as the title's second clause.
   const next = rows.length > 1 ? rows[(at + 1) % rows.length] : undefined;
   const nextLink = next && (
     <Button
       variant="link"
-      className="brief-triage-next"
+      align={leadOnly ? "start" : undefined}
+      className={
+        leadOnly ? "brief-triage-next brief-triage-then" : "brief-triage-next"
+      }
       onClick={() => {
         pressed.current = true;
         onChoose(next);
       }}
     >
-      {t("brief.focus.next")} <ArrowRight aria-hidden />
+      {leadOnly ? (
+        t("brief.focus.then", { task: taskName(next, viewer, t, locale) })
+      ) : (
+        <>
+          {t("brief.focus.next")} <ArrowRight aria-hidden />
+        </>
+      )}
     </Button>
   );
   // Every row opens on what it asks and why it is here, first on the line.
@@ -177,6 +186,7 @@ export function Triage({
                       verbs={cardVerbs}
                       menu={step.others}
                       titleEnd={emailNamesRow(lead) ? undefined : nextLink}
+                      titleMarks={!leadOnly}
                       underTitle={emailNamesRow(lead) ? undefined : head}
                       quiet={step.fills}
                       answerPending={weighing}

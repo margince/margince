@@ -25,6 +25,7 @@ export {
   formatDayRange,
   formatDue,
   formatDueCompact,
+  formatHourOfDay,
   formatTimeOfDay,
   fullDayName,
   hourInZone,

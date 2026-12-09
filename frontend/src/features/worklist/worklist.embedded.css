@@ -88,7 +88,8 @@
 }
 
 /* The verbs sit under the work, so the title and its chips keep the card's
-   width; from 70rem, as in worklist.row.css, they stand beside it. */
+   width. Once the drawer has room they stand beside it, centred on the row:
+   one line of work and its answer, as Home's design draws the list. */
 .worklist-embedded .worklist-list > li > .worklist-row {
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--space-3);
@@ -97,13 +98,24 @@
 .worklist-embedded .worklist-list > li > .worklist-row > :nth-child(n + 4) {
   grid-column: 2 / -1;
 }
-@container (min-width: 70rem) {
+@container (min-width: 36rem) {
   .worklist-embedded .worklist-list > li > .worklist-row {
-    grid-template-columns:
-      auto minmax(min(24rem, 100%), 1fr)
-      fit-content(var(--worklist-acts-w, 32rem));
+    grid-template-columns: minmax(0, 1fr) fit-content(
+        var(--worklist-acts-w, 32rem)
+      );
+    align-items: center;
+  }
+  /* The order is the list's own; the number adds nothing beside it. */
+  .worklist-embedded .worklist-list > li > .worklist-row > .worklist-rank {
+    display: none;
+  }
+  .worklist-embedded .worklist-list > li > .worklist-row > .worklist-row-text,
+  .worklist-embedded .worklist-list > li > .worklist-row > :nth-child(n + 4) {
+    grid-column: 1;
   }
   .worklist-embedded .worklist-list > li > .worklist-row > .worklist-row-acts {
-    grid-column: 3;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
   }
 }

@@ -41,6 +41,7 @@ export function RowText({
   titleEnd,
   underTitle,
   chipped = false,
+  marks = true,
 }: Readonly<{
   readings: RowReadings;
   /** Opens a waiting message. Its presence is what names the row. */
@@ -54,6 +55,8 @@ export function RowText({
   underTitle?: ReactNode;
   /** Whether the row says when and with whom in Home's chip line. */
   chipped?: boolean;
+  /** Whether the title line draws its marks after the name. */
+  marks?: boolean;
 }>) {
   const {
     item,
@@ -109,7 +112,7 @@ export function RowText({
         ) : (
           <p className="t-body worklist-row-title">
             {name}
-            {badges}
+            {marks && badges}
             {titleEnd}
           </p>
         ))}

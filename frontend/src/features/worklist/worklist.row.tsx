@@ -132,6 +132,7 @@ export function WorklistRow({
   pick,
   titleEnd,
   underTitle,
+  titleMarks = true,
 }: Readonly<{
   item: WorklistItem;
   /** The row's selection checkbox, drawn beside its rank where the list
@@ -152,6 +153,9 @@ export function WorklistRow({
   titleEnd?: ReactNode;
   /** Drawn under the title's own lines, so it follows them in reading order. */
   underTitle?: ReactNode;
+  /** Whether the title line carries its marks; a title set as a headline
+   *  leaves them to the chips under it. */
+  titleMarks?: boolean;
   /** A CARD around this row says whose it is, why it is here and where it
    *  stands, so the row withholds those captions and the verb that only
    *  reaches its record. The Brief's card is the only frame there is. */
@@ -341,6 +345,7 @@ export function WorklistRow({
               titleEnd={titleEnd}
               underTitle={underTitle}
               chipped={chipped}
+              marks={titleMarks}
             />
           )}
           <BusinessReplyLine item={item} href={href} density={density} />
