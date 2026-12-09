@@ -95,5 +95,5 @@ func (s *Store) ScheduledSendWire(ctx context.Context, id ids.UUID) (crmcontract
 	if err != nil {
 		return crmcontracts.ScheduledSend{}, err
 	}
-	return scheduledSendResponse(row), nil
+	return ScheduledSendResponse(row), nil
 }

@@ -22408,9 +22408,64 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.openSent": "M\u1edf b\u1ea3n \u0111\u00e3 g\u1eedi",
   "sched.sending":
     "\u0110\u00e3 chuy\u1ec3n cho kh\u00e2u g\u1eedi. Nh\u00e0 cung c\u1ea5p ch\u01b0a x\u00e1c nh\u1eadn.",
-  "sched.parked": "G\u1eedi kh\u00f4ng th\u00e0nh c\u00f4ng: {outcome}",
-  "sched.parkedNoReason":
-    "G\u1eedi kh\u00f4ng th\u00e0nh c\u00f4ng. Tin nh\u1eafn ch\u01b0a \u0111\u01b0\u1ee3c g\u1eedi \u0111i.",
+  "sched.parked": "Ch\u01b0a g\u1eedi. {outcome}",
+  "sched.status.notSent": "Ch\u01b0a g\u1eedi",
+  "sched.sendAgain": "G\u1eedi l\u1ea1i",
+  "sched.sendAgainFor": "G\u1eedi l\u1ea1i: {subject}",
+  "sched.sentAgain":
+    "\u0110\u00e3 g\u1eedi l\u1ea1i. D\u00f2ng n\u00e0y cho bi\u1ebft k\u1ebft qu\u1ea3.",
+  "sched.sentAgainOnce":
+    "Email n\u00e0y \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi l\u1ea1i m\u1ed9t l\u1ea7n. H\u00e3y b\u1ecf n\u00f3 ho\u1eb7c vi\u1ebft l\u1ea1i.",
+  "sched.discard": "B\u1ecf",
+  "sched.discardFor": "B\u1ecf: {subject}",
+  "sched.discardTitle": "B\u1ecf email n\u00e0y?",
+  "sched.discardBody":
+    "Email chuy\u1ec3n v\u00e0o L\u1ecbch s\u1eed \u1edf tr\u1ea1ng th\u00e1i ch\u01b0a g\u1eedi. Kh\u00f4ng c\u00f3 g\u00ec \u0111\u01b0\u1ee3c g\u1eedi \u0111i.",
+  "sched.discardConfirm": "B\u1ecf email",
+  "deliveryReason.footer":
+    "Ch\u00e2n email c\u1ee7a c\u00f4ng ty b\u1ea1n thi\u1ebfu m\u1ed9t th\u00f4ng tin b\u1eaft bu\u1ed9c. Qu\u1ea3n tr\u1ecb vi\u00ean b\u1ed5 sung trong th\u00f4ng tin c\u00f4ng ty.",
+  "deliveryReason.legal":
+    "Email thi\u1ebfu th\u00f4ng tin m\u00e0 qu\u1ed1c gia c\u1ee7a ng\u01b0\u1eddi nh\u1eadn y\u00eau c\u1ea7u. Qu\u1ea3n tr\u1ecb vi\u00ean b\u1ed5 sung trong th\u00f4ng tin c\u00f4ng ty.",
+  "deliveryReason.objected":
+    "M\u1ed9t ng\u01b0\u1eddi nh\u1eadn \u0111\u00e3 y\u00eau c\u1ea7u kh\u00f4ng nh\u1eadn lo\u1ea1i email n\u00e0y. Ch\u1ec9 ng\u01b0\u1eddi nh\u1eadn m\u1edbi thay \u0111\u1ed5i \u0111\u01b0\u1ee3c.",
+  "deliveryReason.restricted":
+    "Vi\u1ec7c d\u00f9ng d\u1eef li\u1ec7u c\u1ee7a m\u1ed9t ng\u01b0\u1eddi nh\u1eadn \u0111ang b\u1ecb h\u1ea1n ch\u1ebf. B\u1ed9 ph\u1eadn quy\u1ec1n ri\u00eang t\u01b0 quy\u1ebft \u0111\u1ecbnh khi n\u00e0o k\u1ebft th\u00fac.",
+  "deliveryReason.noPermission":
+    "Ch\u01b0a c\u00f3 s\u1ef1 \u0111\u1ed3ng \u00fd nh\u1eadn ti\u1ebfp th\u1ecb c\u1ee7a m\u1ed9t ng\u01b0\u1eddi nh\u1eadn. H\u00e3y ghi nh\u1eadn tr\u00ean li\u00ean h\u1ec7 r\u1ed3i g\u1eedi l\u1ea1i.",
+  "deliveryReason.noReason":
+    "Ch\u01b0a c\u00f3 l\u00fd do n\u00e0o \u0111\u01b0\u1ee3c ghi nh\u1eadn \u0111\u1ec3 g\u1eedi email n\u00e0y cho m\u1ed9t ng\u01b0\u1eddi nh\u1eadn. H\u00e3y ghi l\u00fd do tr\u00ean li\u00ean h\u1ec7 r\u1ed3i g\u1eedi l\u1ea1i.",
+  "deliveryReason.tooMany":
+    "M\u1ed9t ng\u01b0\u1eddi nh\u1eadn \u0111\u00e3 nh\u1eadn \u0111\u1ee7 s\u1ed1 email ti\u1ebfp th\u1ecb cho ph\u00e9p trong l\u00fac n\u00e0y. H\u00e3y g\u1eedi l\u1ea1i sau.",
+  "deliveryReason.noSingleContact":
+    "\u0110\u1ecba ch\u1ec9 c\u1ee7a m\u1ed9t ng\u01b0\u1eddi nh\u1eadn kh\u00f4ng kh\u1edbp v\u1edbi \u0111\u00fang m\u1ed9t li\u00ean h\u1ec7. H\u00e3y s\u1eeda \u0111\u1ecba ch\u1ec9 tr\u00ean li\u00ean h\u1ec7 r\u1ed3i g\u1eedi l\u1ea1i.",
+  "deliveryReason.label":
+    "Ti\u00eau \u0111\u1ec1 thi\u1ebfu nh\u00e3n qu\u1ea3ng c\u00e1o m\u00e0 qu\u1ed1c gia c\u1ee7a ng\u01b0\u1eddi nh\u1eadn y\u00eau c\u1ea7u. H\u00e3y vi\u1ebft l\u1ea1i email c\u00f3 nh\u00e3n n\u00e0y.",
+  "deliveryReason.bounced":
+    "M\u00e1y ch\u1ee7 th\u01b0 c\u1ee7a ng\u01b0\u1eddi nh\u1eadn \u0111\u00e3 tr\u1ea3 l\u1ea1i email. H\u00e3y ki\u1ec3m tra \u0111\u1ecba ch\u1ec9 tr\u00ean li\u00ean h\u1ec7.",
+  "deliveryReason.sendScope":
+    "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 c\u1ee7a b\u1ea1n kh\u00f4ng \u0111\u01b0\u1ee3c ph\u00e9p g\u1eedi email. H\u00e3y k\u1ebft n\u1ed1i l\u1ea1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
+  "deliveryReason.noMailbox":
+    "Ch\u01b0a c\u00f3 h\u1ed9p th\u01b0 n\u00e0o \u0111\u01b0\u1ee3c k\u1ebft n\u1ed1i \u0111\u1ec3 g\u1eedi. H\u00e3y k\u1ebft n\u1ed1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
+  "deliveryReason.cannotSend":
+    "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 n\u00e0y kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. H\u00e3y k\u1ebft n\u1ed1i m\u1ed9t h\u1ed9p th\u01b0 g\u1eedi \u0111\u01b0\u1ee3c trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
+  "deliveryReason.sharedMailbox":
+    "B\u1ea1n kh\u00f4ng c\u00f2n \u0111\u1ecdc h\u1ed9p th\u01b0 chung m\u00e0 email tr\u1ea3 l\u1eddi n\u00e0y thu\u1ed9c v\u1ec1. H\u00e3y xin qu\u1ea3n tr\u1ecb vi\u00ean quy\u1ec1n truy c\u1eadp.",
+  "deliveryReason.senderInactive":
+    "T\u00e0i kho\u1ea3n ng\u01b0\u1eddi g\u1eedi kh\u00f4ng c\u00f2n \u0111\u01b0\u1ee3c g\u1eedi email. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 kh\u00f4i ph\u1ee5c.",
+  "deliveryReason.fileGone":
+    "M\u1ed9t t\u1ec7p \u0111\u00ednh k\u00e8m kh\u00f4ng c\u00f2n d\u00f9ng \u0111\u01b0\u1ee3c. H\u00e3y vi\u1ebft l\u1ea1i email v\u1edbi t\u1ec7p \u0111\u00f3.",
+  "deliveryReason.filesNotCarried":
+    "K\u00eanh n\u00e0y kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c c\u00e1c t\u1ec7p \u0111\u00ednh k\u00e8m. H\u00e3y g\u1eedi t\u1ec7p theo c\u00e1ch kh\u00e1c.",
+  "deliveryReason.retries":
+    "M\u00e1y ch\u1ee7 th\u01b0 kh\u00f4ng nh\u1eadn email sau nhi\u1ec1u l\u1ea7n th\u1eed. H\u00e3y g\u1eedi l\u1ea1i sau.",
+  "deliveryReason.waitedTooLong":
+    "Email \u0111\u00e3 ch\u1edd g\u1eedi qu\u00e1 l\u00e2u. H\u00e3y g\u1eedi l\u1ea1i.",
+  "deliveryReason.setup":
+    "Thi\u1ebft l\u1eadp g\u1eedi email ch\u01b0a ho\u00e0n t\u1ea5t. Qu\u1ea3n tr\u1ecb vi\u00ean s\u1ebd ho\u00e0n t\u1ea5t.",
+  "deliveryReason.refused":
+    "B\u01b0\u1edbc ki\u1ec3m tra tr\u01b0\u1edbc khi g\u1eedi \u0111\u00e3 t\u1eeb ch\u1ed1i email n\u00e0y. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
+  "deliveryReason.other":
+    "Kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
   "sched.retryNote":
     "\u0110\u1ed5i gi\u1edd g\u1eedi ch\u1ec9 ch\u1ea1y l\u1ea1i c\u00f9ng l\u1ea7n ki\u1ec3m tra. V\u1ea5n \u0111\u1ec1 \u1edf tr\u00ean v\u1eabn c\u1ea7n \u0111\u01b0\u1ee3c x\u1eed l\u00fd.",
   "sched.fromEntry":
