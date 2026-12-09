@@ -14,7 +14,7 @@ import { dealRoleLabel } from "../../lib/recordlabels";
 import type { AutoKept, LooksKept } from "./claimlookskept";
 import type { TakenOver } from "./claimtakeover";
 import { omitted } from "./contact360";
-import { claimStandsAlone, listedTaskIds } from "./contactpromises";
+import { claimHasRow, listedTaskIds } from "./contactpromises";
 
 type Contact360 = components["schemas"]["Contact360"];
 
@@ -89,21 +89,7 @@ function openLoops(view: Contact360): readonly OpenLoop[] {
   const listed = listedTaskIds(view);
   return LOOPS.flatMap((loop) =>
     claims
-      .filter(
-        (claim) =>
-          claim.kind === loop.kind &&
-          claim.status !== "dismissed" &&
-          !claim.needs_review &&
-          // The listed task's row carries an open claim, taken over or not.
-          !(
-            claim.status === "open" && listed.has(claim.task_activity_id ?? "")
-          ) &&
-          (claimStandsAlone(claim, listed) ||
-            claim.taken_at ||
-            claim.auto_kept ||
-            (claim.status === "done" &&
-              !listed.has(claim.task_activity_id ?? ""))),
-      )
+      .filter((claim) => claim.kind === loop.kind && claimHasRow(claim, listed))
       .map(
         (claim): OpenLoop => ({
           key: claim.id,
