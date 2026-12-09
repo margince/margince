@@ -247,14 +247,14 @@ then `[data-theme="dark"]`.
   the page. The solid fill is for a count and the one state a reader must not miss.
 - **A chip with no picture shows a tone**. Most records never get a logo or a picture. So the
   initials sit on one of the solid tones, keyed on the record's id. A chip's tone is the one colour
-  that names a record and not a state. It is never indigo or danger red, and it never says the kind.
-- **A chip's outline says its kind**. A person is round: a contact, a lead, a colleague. A company,
-  a partner included, is a square whose corner is a quarter of its side, as the rail's workspace mark
-  is, at every size. A deal is a plus of four round lobes, and a project a rounded hexagon, pointy
-  at the top. A logo or a photo takes its kind's outline, and the name beside the chip still says
-  what it is, so the outline is never the only sign. A reader tells records apart by
-  their names, and the tone is what makes one easy to find again. A logo takes the place of the tone
-  in full: it waits on the neutral card ground.
+  that names a record and not a state, and it makes the record easy to find again. It is never indigo or
+  danger red, and it never says the kind. A logo takes the place of the tone in full: it waits on
+  the neutral card ground.
+- **A chip's outline says its kind**. A contact, a lead and a colleague are round. A company, a
+  partner included, is a square whose corner is a fourth of its side, as the rail's workspace mark
+  is, at every size. A deal is a plus of four round arms, and a project has six sides, round
+  corners and a point at the top. A logo or a picture takes its kind's outline. A reader
+  still tells records apart by the names beside the chips, so the outline is never the only sign.
 
 ## 4. Type
 
@@ -427,9 +427,9 @@ and `min-width: 0`. A page never scrolls to the side; the thing that is too wide
   field (`⌘K`), then the actions and the reader's monogram, pushed to the right. The bar's side padding is half the page gutter. The field's own padding is the full gutter, so its icon lines up with the page content. It is the app's one bar, and
   every screen has it, settings included. Nothing of a record sits in it: the record's head and details are in
   the page.
-- **Record head**: a profile panel at the top of the details column: a 72px mark, the name in the
-  display face, one line of facts, the pills, then the verbs as a row of round icon buttons under a
-  hairline. The verbs are the record type's base actions,
+- **Record head**: a profile panel at the top of the details column. It holds a 72px mark, the name
+  in the display face, one line of facts and the pills. Under a hairline the verbs follow as a row
+  of round icon buttons. The verbs are the record type's base actions,
   never the task of the day:
   - a company: Write email · Log activity · Add task · more;
   - a contact: Write email · Call · Add task · more;
@@ -493,9 +493,9 @@ takes the product's own features back in small form: each one there, and none at
   facts line that wraps never breaks the head. Then the facts with the live dot
   (`In conversation · Hamburg · Freight forwarding · 240 employees · Owner`), and three verbs. No
   badges past the standing, and no second line.
-- **A quiet tab row** heads the record's column (no pane; one hairline across the column, on
-  the panes' edges, with a 2px accent line on it under the current tab; it stays at the top of the
-  work area on a long tab). So every tab page (History, Contacts, Deals, Tasks, Finance, Documents,
+- **A quiet tab row** heads the record's column. It has no pane: one hairline runs across the
+  column on the panes' edges, with a 2px accent line on it under the current tab. On a long tab the
+  row stays at the top of the work column. So every tab page (History, Contacts, Deals, Tasks, Finance, Documents,
   Profile, Partner) is one click away. The links inside the panes ("All deals", "Full history")
   open the same tabs.
 - **Five readings as cards with room**: 138px tall, with an upper-case label. Each has one figure at
@@ -574,21 +574,25 @@ time goes to the depth.
    - a foot that says who wrote it.
 
    Its ground is the page's own pane in either theme. The state is light on it, never paint: a 2px
-   top edge in the state's hue that rounds both corners and fades down the sides, and a glow from
-   that edge on the same falloff, gone a third of the way down and a little stronger in dark. The
-   quote rule under the step takes a little of that hue. Healthy and won light in the brand accent, so the card never shows two
-   greens; attention is amber, risk and lost red. A closed, archived or unjudged record has no light
-   and no edge. The status word keeps its own state ink, and the signal the status rests on is the
-   one tile tinted in the state's hue (`--focusCauseTint`).
+   top edge in the state's hue that rounds both corners and fades down the sides. A glow from that
+   edge fades the same way, gone a third of the way down and a little stronger in dark. A good or
+   won record lights in the brand accent, so the card never shows two greens. A record that needs
+   action is amber, and risk and lost are red. A closed or archived record, or one with no rating,
+   has no light and no edge.
+
+   The status word keeps its own state ink, and the signal the status rests on is the one tile
+   tinted in the state's hue (`--focusCauseTint`). The quote rule under the step takes a little of
+   that hue.
 
    On its timeline the conversation is a wave behind the chips, in the accent: theirs filled above
-   the axis, ours an outline below. Each mark adds one smooth hill, so a busy week stands tall and a
-   silence lies flat. The spine is ink. Only the stretch that went wrong takes a state colour: a hairline
-   in amber or red marks the day the silence began, its length in words beside it on a short tick,
-   and an overdue stretch runs red from the day it fell due, its hairline and words drawn the same. Today is a
-   ringed point. The wave draws in once when the page arrives, and not under reduced
-   motion. You can hover every claim in it: a source chip opens the quote it rests on, and where the
-   quote is from.
+   the axis, ours an outline below. Each mark adds one soft rise, so a week with many marks stands
+   tall and a silence stays flat. The spine is ink, and Today is a ringed point. The wave draws in
+   once when the page arrives, and not under reduced motion.
+
+   Only the part that went wrong takes a state colour. An amber or red hairline marks the day the
+   silence started, with its length in words beside it on a short tick. An overdue part runs red
+   from its due day, its hairline and words drawn the same way. You can hover every claim on the
+   timeline: a source chip opens the quote it rests on, and where the quote is from.
 3. **What needs you**. One list. The move the call names is its lead row.
 
    The agent's finds, staged approvals, the reply that is owed, late and due tasks, and the next
@@ -639,7 +643,7 @@ draws its panes from them, and the tab pages carry the rest, one more click in.
    The facts are site · industry · size · owner · way in. Then one quiet line (last contact ·
    date added · captured by), and the verbs: Write email, Log activity, Add task, more.
 2. **Where this account stands**. Health carries the call: the standing word, whose move it is, and
-   the three rated measures behind its Breakdown.
+   the three rated measures behind its **Breakdown**.
 
    Beside it sit Open pipeline, Invoiced and Conversation, each a door into its tab. The glance
    draws five readings (see the table above), with the call of Health in the 360. `Not shown` and
@@ -946,10 +950,10 @@ The primitives in the catalog keep their names and `props`; this is how each one
 
 ## 9. Motion
 
-The current times and curves stay (`--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200ms,
-`--dur-enter` 360ms with a 40ms stagger, `--dur-draw` 400ms for a line drawn across a card,
-`--dur-sheen` 2400ms for a skeleton's sheen, `--ease-out`, `--ease-spring`). What this language adds is
-where motion is *spent*:
+The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200ms, and
+`--dur-enter` 360ms with a 40ms stagger. `--dur-draw` 400ms draws a line across a card, and
+`--dur-sheen` 2400ms is the slow light over a card that loads. The curves `--ease-out` and
+`--ease-spring` stay too. What this language adds is where motion is *spent*:
 
 - A page's sections come in with the stagger, from a resting state you can see (an 8px move up and a
   fade), never from `opacity: 0`. Home's sections rise without fading, and its first decision
@@ -957,10 +961,10 @@ where motion is *spent*:
 - A row lights up on hover in `--dur-state`; nothing else on a row moves.
 - The agent's card, when it arrives, draws its dashed edge in over `--dur-enter`. That is the one
   show of motion, and it reports a fact: a proposal just landed.
-- The Focus card holds its place with a skeleton of its own blocks under one slow sheen. On a
-  record's first read its edge grows from the centre, its blocks arrive with the stagger and its
-  timeline draws left to right with Today last; a fine pointer lights the edge and a faint pool in
-  the state's hue, and nothing moves for it.
+- While it loads, the Focus card holds its place with grey copies of its own blocks under one slow
+  light. On a record's first read its edge grows from the centre, and its blocks arrive with the
+  stagger. Its timeline draws left to right, with Today last. A fine pointer lights the edge and a
+  soft glow in the state's hue, and nothing moves for it.
 - A reading whose value changed counts to the new figure over `--dur-move`. A row just saved lights
   `--accentWash` once and fades over `--dur-enter`.
 - Only `transform` and `opacity` move, with one case apart: a page column that arrives or leaves

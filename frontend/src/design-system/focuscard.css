@@ -352,7 +352,7 @@
   block-size: 1em;
   color: var(--accentText);
 }
-.focus-card-evidence-open:hover {
+.focus-card-evidence-open:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--textPrimary);
   text-decoration: underline;
 }

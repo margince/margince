@@ -152,7 +152,7 @@ over it.
 
 ## Who did what: the trust marks
 
-Where Margince can say who put a value there, it does. On a contact, company, lead, deal or project, the **Added by** row says who or what added the record, and how: "You, typed in", "{colleague}, by import", "Web form" or "Capture from Gmail". When there is more to say, such as the import it came from, choose the value to read it. On other values, the trust marks are:
+Where Margince can say who put a value there, it does. On a contact, company, lead, deal or project, the **Added by** row says who or what added the record. It also says how: "You, typed in", "{colleague}, by import", "Web form" or "Capture from Gmail". When there is more to say, such as the import it came from, choose the value to read it. On other values, the trust marks are:
 
 - "Typed by a person", "Typed by you", "Typed by a buyer", or the colleague's
   name

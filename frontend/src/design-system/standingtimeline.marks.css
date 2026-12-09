@@ -8,7 +8,10 @@
 .standing-timeline-mark {
   --standing-timeline-stem: var(--borderStrong);
   position: absolute;
-  inset-block-start: calc(var(--standing-timeline-axis) + var(--standing-timeline-stem-px));
+  inset-block-start: calc(
+    var(--standing-timeline-axis) +
+    var(--standing-timeline-stem-px)
+  );
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
@@ -28,7 +31,9 @@
 .standing-timeline-mark[data-side="theirs"] {
   --standing-timeline-stem: var(--accent);
   inset-block-start: calc(
-    var(--standing-timeline-axis) - var(--standing-timeline-stem-px) - 20px
+    var(--standing-timeline-axis) -
+    var(--standing-timeline-stem-px) -
+    20px
   );
   border-color: var(--accent);
   background: var(--accent);
@@ -53,12 +58,14 @@
 .standing-timeline-mark[data-side="axis"]::after {
   content: none;
 }
-.standing-timeline-mark:hover,
+.standing-timeline-mark:hover:where(:not(:disabled, [aria-disabled="true"])),
 .standing-timeline-mark[aria-expanded="true"] {
   border-color: var(--textPrimary);
   color: var(--textPrimary);
 }
-.standing-timeline-mark[data-side="theirs"]:hover,
+.standing-timeline-mark[data-side="theirs"]:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+),
 .standing-timeline-mark[data-side="theirs"][aria-expanded="true"] {
   border-color: var(--textPrimary);
   color: var(--textOnAccentControl);
@@ -108,7 +115,12 @@
   box-shadow: 0 0 0 2px var(--pane);
   transition: transform var(--dur-state) var(--ease-out);
 }
-.standing-timeline-marker:is([data-kind="last"], [data-kind="ahead"], [data-kind="late"], [data-kind="end"])::before {
+.standing-timeline-marker:is(
+  [data-kind="last"],
+  [data-kind="ahead"],
+  [data-kind="late"],
+  [data-kind="end"]
+)::before {
   inset: 6px;
   background: var(--pane);
   box-shadow: inset 0 0 0 2px var(--standing-timeline-face);
@@ -122,7 +134,9 @@
 .standing-timeline-marker[data-kind="end"] {
   --standing-timeline-face: var(--textPrimary);
 }
-.standing-timeline-marker:hover::before,
+.standing-timeline-marker:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+)::before,
 .standing-timeline-marker[aria-expanded="true"]::before {
   transform: scale(1.3);
 }
@@ -151,7 +165,9 @@
   background: var(--standing-timeline-face);
   clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
 }
-.standing-timeline-marker[data-outcome]:hover::before {
+.standing-timeline-marker[data-outcome]:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+)::before {
   transform: none;
 }
 @media (prefers-reduced-motion: reduce) {

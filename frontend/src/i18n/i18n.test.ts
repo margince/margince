@@ -63,6 +63,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "contact.chapter.withDetail",
   "merge.recordDetail",
   "explain.col.inCurrency",
+  "table.rowVerb",
   // The promiser and stored summary are values separated by punctuation.
   "magic.action.approval_commitment_task_named",
   "magic.action.approval_commitment_task_summary",

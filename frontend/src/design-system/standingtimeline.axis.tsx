@@ -331,9 +331,18 @@ function tickText(
 const TICK_GAP_PX = 8;
 const TICK_INSET_PX = 8;
 
+type TickLabel = Readonly<{
+  at: number;
+  pct: number;
+  text: string;
+  namesYear: boolean;
+  width: number;
+  left: number;
+}>;
+
 // The month (or week, or year) names along the foot. A name that would run
-// into Today's word or a stage name is left off; its date still reads from
-// the names either side.
+// into Today's word or a stage name is left off, and the next name kept says
+// the year it opens.
 function Ticks({
   axis,
   locale,
@@ -351,9 +360,21 @@ function Ticks({
   names: readonly StretchName[];
   measure: MeasureCaption;
 }>) {
-  const ticks = ticksOf(axis.range).map((tick, index, all) => {
+  const taken: (readonly [number, number])[] = [
+    today,
+    ...names.map((name) => [name.left, name.left + name.width] as const),
+  ];
+  const clear = (left: number, end: number) =>
+    left >= 0 &&
+    end <= canvasPx &&
+    taken.every(
+      ([start, stop]) =>
+        end + TICK_GAP_PX <= start || left >= stop + TICK_GAP_PX,
+    );
+  const ticks: TickLabel[] = [];
+  for (const tick of ticksOf(axis.range)) {
     const day = new Date(tick.at);
-    const prior = new Date(all[index - 1]?.at ?? axis.range.end);
+    const prior = new Date(ticks.at(-1)?.at ?? axis.range.end);
     const namesYear = prior.getUTCFullYear() !== day.getUTCFullYear();
     const text = tickText(
       axis.range,
@@ -366,8 +387,10 @@ function Ticks({
     const at = (pct / 100) * canvasPx;
     const left =
       pct > RIGHT_ALIGN_AFTER ? at - TICK_INSET_PX - width : at + TICK_INSET_PX;
-    return { at: tick.at, pct, text, namesYear, width, left };
-  });
+    if (clear(left, left + width)) {
+      ticks.push({ at: tick.at, pct, text, namesYear, width, left });
+    }
+  }
   const shown = tickLabelsShown(
     ticks.map(({ pct, text, namesYear, width }) => ({
       pct,
@@ -377,20 +400,8 @@ function Ticks({
     })),
     canvasPx,
   );
-  const taken: (readonly [number, number])[] = [
-    today,
-    ...names.map((name) => [name.left, name.left + name.width] as const),
-  ];
-  return ticks.map((tick, index) => {
-    const end = tick.left + tick.width;
-    const clear =
-      tick.left >= 0 &&
-      end <= canvasPx &&
-      taken.every(
-        ([start, stop]) =>
-          end + TICK_GAP_PX <= start || tick.left >= stop + TICK_GAP_PX,
-      );
-    return shown[index] && clear ? (
+  return ticks.map((tick, index) =>
+    shown[index] ? (
       <span
         key={tick.at}
         className="standing-timeline-tick-label"
@@ -398,6 +409,6 @@ function Ticks({
       >
         {tick.text}
       </span>
-    ) : null;
-  });
+    ) : null,
+  );
 }

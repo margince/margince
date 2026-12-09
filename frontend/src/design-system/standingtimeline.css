@@ -114,7 +114,9 @@
   color: var(--textSecondary);
   cursor: pointer;
 }
-.standing-timeline-zoom-option:hover {
+.standing-timeline-zoom-option:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+) {
   color: var(--textPrimary);
 }
 /* A zoom that would show what a narrower one does: still named, not pressable. */

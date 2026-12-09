@@ -16,7 +16,7 @@ Archived records keep their separate read-only page.
 
 The newest thing the contact sent in the last 7 days that nobody has answered is "Just in". The server reads it (`GET /activities/latest-inbound`, `backend/internal/modules/activities/latestinbound.go`). Mail and messages come from the `waiting_reply` read. A website form counts until a later sent mail or message, a call or a held meeting answers it. An item a task stands for is left out.
 
-`useJustInStep` (`frontend/src/components/latestinbound.tsx`) hands the item to the Focus card on every record type, as a step of kind `inbound`. The card puts it in the step slot unless a step the page marks urgent (a late task, a moment, a deal's move) outranks it (`rankFocusSteps`); then it waits under "+1 more". A step that already cites the item leaves it out.
+`useJustInStep` (`frontend/src/components/latestinbound.tsx`) hands the item to the Focus card on every record type, as a step of kind `inbound`. The card puts it in the step slot unless an urgent step outranks it (`rankFocusSteps`): a late task, a moment or a deal's move. Then it waits under "+1 more". A step that already cites the item leaves it out.
 
 On a deal, lead or project, `useLastExchange` gives the record's last exchange (`last_exchange` on the same read) as the card's evidence. The contact and company cards quote the newest thing said instead, and "What was said" and the "Last contact" signal show that exchange there. The exchange is never the step, because a past meeting is history and not a next step. A `whose_move` of `neither` adds nothing to the line, because a missing reply direction does not show that no work is left.
 
@@ -81,9 +81,9 @@ come from `contact360.LastTouchFor` in `backend/internal/compose/contact360/last
 the messages whose content the caller may open: the activity content gate, contact reach, project
 narrowing and the human-message rules. `last_touch_basis` says so on the wire. The page's moment,
 its relationship changes and the contact rows on the Worklist read the same function. So they agree
-with the History the caller can open. The company page's clocks ask the same two rules,
-`relstrength.HeardFromSQL` and `relstrength.ExchangeSQL`, so a contact and the company it works for
-never name two different last messages from them.
+with the History the caller can open. The company page's clocks ask the same two rules
+(`relstrength.HeardFromSQL`, `relstrength.ExchangeSQL`), so a contact and its company never name two
+different last messages.
 
 The query also returns the id of each picked row
 (`last_inbound_activity_id`, `last_outbound_activity_id`, `last_live_inbound_activity_id`). A

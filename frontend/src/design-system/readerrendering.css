@@ -43,7 +43,8 @@
   cursor: pointer;
 }
 
-.readerrendering__toggle > button:hover:where(:not([aria-disabled="true"])) {
+.readerrendering__toggle
+  > button:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }

@@ -12,7 +12,7 @@ act on the mail by itself.
   such as an Outlook `winmail.dat` file. Only the From and To lines are stored.
 - **This message has no text.** The mail holds no words, only its From and
   To lines. **Translate** is not offered, because there is nothing to
-  translate.
+  read.
 - **Part of the text could not be read.** Only the first part of the text could
   be read, or the mail was too long to store whole.
 - **The text is the forwarded mail.** A forward that adds no words of its own

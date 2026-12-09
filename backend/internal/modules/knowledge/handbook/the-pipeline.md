@@ -197,8 +197,8 @@ The **How was it won?** list offers these answers:
 
 This lets you answer "how many of our wins have no paper, and why". A win with a
 contract carries no reason at all, so your reports can tell the two apart.
-The card at the top of the deal's **Overview** shows the reason beside the day
-the deal closed, with the details you typed for Other under it.
+The top card on the deal's **Overview** shows the reason beside the day the
+deal closed, with what you typed for Other under it.
 
 One thing missing today: the contract form has no deal field. So attaching a contract to
 the deal you are winning takes a step the form does not offer. Many wins go

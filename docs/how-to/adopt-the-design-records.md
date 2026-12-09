@@ -28,7 +28,7 @@ later page copies what it decides. Files: `companies.tsx` (over the limit: new z
 
 | Zone (mock) | Built from | Data | States it must keep |
 |---|---|---|---|
-| Focus card | `CompanyFocus` on `FocusCard`: the worst rating with its reason, else the dormancy rung, as the status line. The step slot ranks the moment's task (`useCompanyNext`), what just came in and the overdue invoice (which leaves the band on this tab). The signals are open pipeline, last contact, revenue with what is overdue, and engaged contacts (`companyfocusmap.ts`). Behind **Details**: `HealthRing` beside `StandingDims` (**Relationship**, **Commercial**, **Payment**) and `StandingTimeline` (`CompanyStandingDetails`). The thread lives on the History tab (`useChronologySlots`) | 360 sections, `state_strip`, `useFinanceSummary`, `payment` health | The card holds its place without a word while the 360 loads, and says `co.section.unavailable` when the read fails. A refused or row-scoped money read says `record.notShown`, never a failed load. A new account with no activity reads **New**, never **Inactive** |
+| Focus card | `CompanyFocus` on `FocusCard`: the rating most at risk with its reason, else the silence rung, as the status line. The step slot ranks the moment's task (`useCompanyNext`), what is new from them and the invoice past its due date (which leaves the band on this tab). The signals are open pipeline, last contact, invoiced money with what is past due, and **Engaged contacts** (`companyfocusmap.ts`). Behind **Details**: `HealthRing` beside `StandingDims` (**Relationship**, **Commercial**, **Payment**) and `StandingTimeline` (`CompanyStandingDetails`). The thread lives on the History tab (`useChronologySlots`) | 360 sections, `state_strip`, `useFinanceSummary`, `payment` health | The card holds its place without a word while the 360 loads, and says `co.section.unavailable` when the read fails. A refused or row-scoped money read says `record.notShown`, never a failed load. A new account with no activity reads **New**, never **Inactive** |
 | Deep-read offer | `DeepReadPanel` **leads the column** in place of the 360 when `nothingOnFile(view)` | | the two scan phases; `SiteReadPanel` pages read or skipped, and why; 422 no site; 501 seam not wired; `SiteReadDeferral` |
 | What needs you | one list. The moment is the lead row. Then the `co.suggest.*` rows (`draftReply / openDeal / addTask` verbs; `add_task` has no surface, so it can only be dismissed). Then tasks from the source of `CompanyTasksTab`, and the next meeting (`onPrepareMeeting`) | 360 suggestions, tasks, meetings | `co.next.empty`; `co.suggest.more` on the limit. A withheld suggestion removes the row, not the verb. The `DecisionsChip` count stays in the menu |
 | Commercial (the money) | One pane, the `DESIGN.md` zone. First `CompanyContractState` and won or lost on one line. Then the open deals of `CompanyWorkCard`, with their status line (`workVerbs`). Then the project. `CompanyLastOffer` and the full table live on the Deals tab; the details panel shows the contract line too | `view.deals`, `view.projects` | `contracts.state.none`; `co.work.statusesWithheld`; `co.work.countAtLeast`; `leadingDeal` refuses to pick on a page with more rows than it shows, or with more than one currency |
@@ -86,12 +86,12 @@ Files: `contactpage.tsx`, `contact360.ts`, `contactrail.tsx`, `contacttoday.tsx`
 
   **Add to `more` what is missing today**: Archive, Share, Research, Full history. Facts: title · employer ·
   email · phone · the way in (from the lead route of the network).
-- **Focus card.** `ContactFocusCard` on `FocusCard`: the moment's word and its reason as the status line, the
-  moment's move or the most urgent task (`useContactNext`) in the step slot beside what just came in and a draft
-  waiting, and the newest thing said as evidence. The signals are last from them, what we owe, the open deal and
-  the next meeting (`contactfocusmap.ts`); `record.notShown` on a withheld slot. Behind **Details**:
+- **Focus card.** `ContactFocusCard` on `FocusCard`, with the moment's word and its reason as the status line. The
+  step slot ranks the moment's move or the task that most needs action (`useContactNext`) with what is new from
+  them and a draft. The evidence is the newest thing said. The signals are **They last wrote**, **You owe**,
+  **Open deal** and **Next meeting** (`contactfocusmap.ts`); `record.notShown` on a withheld slot. Behind **Details**:
   `StrengthRing` beside `StandingDims` (promises, `exchange`, reach) and `StandingTimeline`
-  (`ContactStandingDetails`). The thread stays on the History tab.
+  (`ContactStandingDetails`), while the thread stays on the History tab.
 - **What needs you.** The moment's actions (`readiness()` on the button, and the reason when it is blocked), the
   `ContactCommitmentsCard` rows, open loops, the next task. `runContactMomentAction` still opens nothing for an
   action with no route.

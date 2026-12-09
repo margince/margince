@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useState,
-} from "react";
+import { type RefObject, useEffect, useLayoutEffect, useState } from "react";
 import { useRoute } from "../lib/router";
 import { ends, settled } from "./presence";
 
@@ -31,6 +26,9 @@ export function tokenMs(name: string): number {
     name,
   );
   const ms = Number.parseFloat(value);
+  if (!Number.isFinite(ms)) {
+    return 0;
+  }
   return value.trim().endsWith("ms") ? ms : ms * 1000;
 }
 

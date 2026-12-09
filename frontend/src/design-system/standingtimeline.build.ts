@@ -93,6 +93,10 @@ function drawStage(stage: HTMLElement, at: number): void {
   const enter = tokenMs("--dur-enter");
   const ease = easeOut();
   const box = stage.getBoundingClientRect();
+  // A stage not laid out, as in a closed fold, has no places to time the draw by.
+  if (box.width === 0) {
+    return;
+  }
   const span = (node: Element) => {
     const place = node.getBoundingClientRect();
     return [

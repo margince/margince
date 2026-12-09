@@ -273,7 +273,7 @@ describe("the status line", () => {
     expect(heading).toHaveTextContent("Slipping");
     expect(heading).toHaveTextContent("No meeting");
     expect(screen.getByRole("region")).toHaveAccessibleName(
-      heading.textContent ?? "",
+      "Slipping No meeting",
     );
   });
 
@@ -338,7 +338,7 @@ describe("the signals", () => {
     expect(onOpen).toHaveBeenCalledOnce();
     expect(screen.getByRole("link", { name: en["stat.open"] })).toHaveAttribute(
       "href",
-      "#/deals/d-1",
+      "/#/deals/d-1",
     );
   });
 
