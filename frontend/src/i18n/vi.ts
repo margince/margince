@@ -14101,6 +14101,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.filedHelp": "Mở liên hệ đã gửi tin và kiểm tra Lịch sử.",
   "addChannel.notFiled": "Đã nhận lúc {time}, chưa lưu",
   "addChannel.waitMessage": "Xong khi tin nhắn thử đã được lưu",
+  "addChannel.echo.title": "Trả lời từ ứng dụng",
+  "addChannel.echo.filed": "Đã gửi trả lời lúc {time} và đã lưu",
+  "addChannel.echo.filedHelp":
+    "Tin trả lời nhân viên gửi từ ứng dụng sẽ vào Lịch sử của khách hàng, trong cùng cuộc trò chuyện.",
+  "addChannel.echo.notFiled": "Chưa lưu trả lời nào từ ứng dụng",
+  "addChannel.echo.arrived":
+    "Có tin nhắn đến lúc {time}, chưa lưu trả lời nào từ ứng dụng",
+  "addChannel.whatsapp.echoAsk":
+    "Trong ứng dụng WhatsApp Business, hãy trả lời tin nhắn thử. Bỏ qua bước này nếu số không có trong ứng dụng.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta chỉ gửi tin trả lời từ ứng dụng khi webhook của ứng dụng Meta đăng ký smb_message_echoes. Hãy đăng ký trong App Dashboard tại WhatsApp, Configuration, rồi trả lời lại.",
+  "addChannel.zalo.echoAsk": "Trong OA Admin chat, hãy trả lời tin nhắn thử.",
+  "addChannel.zalo.echoMissing":
+    "Zalo chỉ gửi tin trả lời từ OA Admin khi webhook của ứng dụng Zalo bật các sự kiện cho tin nhắn OA gửi, như oa_send_text. Hãy bật chúng tại Webhook trong Zalo for Developers, rồi trả lời lại.",
   "addChannel.bot.choice":
     "Khách hàng nhắn đến bot Telegram của công ty. Đồng nghiệp mở được liên hệ sẽ đọc tin nhắn và trả lời trong Margince.",
   "addChannel.bot.tokenHelp":
