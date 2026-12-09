@@ -495,10 +495,10 @@ describe("an account whose messages lost files to failed downloads", () => {
 
   it("counts the lost files since when, and says their messages were filed", () => {
     expect(reason(lost)).toBe(
-      "Since 2026-11-02T09:00:00Z, 3 files in customers’ messages could not be downloaded. Their messages were filed without them.",
+      "Since 2026-11-02T09:00:00Z, 3 files in messages could not be downloaded. Their messages were filed without them.",
     );
     expect(reason({ ...lost, failedMediaDownloads: 1 })).toBe(
-      "Since 2026-11-02T09:00:00Z, 1 file in customers’ messages could not be downloaded. Its message was filed without it.",
+      "Since 2026-11-02T09:00:00Z, 1 file in messages could not be downloaded. Its message was filed without it.",
     );
   });
 

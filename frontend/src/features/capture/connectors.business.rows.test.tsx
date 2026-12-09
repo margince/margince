@@ -123,7 +123,7 @@ describe("an account whose files failed to download", () => {
   };
   function note() {
     return screen.findByText(
-      /2 files in customers’ messages could not be downloaded/,
+      /2 files in messages could not be downloaded/,
     );
   }
 
