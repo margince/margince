@@ -34,8 +34,8 @@ type folderInfo struct {
 	messages int
 }
 
-// tableNID derives the nid of a folder's table from the folder nid: the
-// format reuses the folder's index with another type in the low five bits.
+// tableNID derives a folder's table nid. The format reuses the folder's index
+// with another type in the low five bits.
 func tableNID(folder, kind uint32) uint32 { return folder&^0x1F | kind }
 
 const (
@@ -44,8 +44,8 @@ const (
 )
 
 // checkStore refuses password-protected files and finds the top of the mail
-// folder tree. The password is only a CRC the format keeps for the client, but
-// an owner who protected the file did not mean it to be read elsewhere.
+// folder tree. The format keeps only a CRC of the password. An owner who
+// protected the file did not mean it to be read elsewhere.
 func (r *Reader) checkStore() error {
 	n, err := r.nodeByNID(nidMessageStore)
 	if err != nil {

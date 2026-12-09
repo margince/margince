@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // Package pstfile reads Outlook Unicode (64-bit, 512-byte page) PST files
-// without loading them: every block is fetched through an io.ReaderAt, and
+// without loading them. Every block is fetched through an io.ReaderAt, and
 // every offset and size read from the file is bounds-checked before use. It
 // turns each mail message into a complete RFC 5322 message.
 //
@@ -37,9 +37,8 @@ const (
 )
 
 // Limits bounds one reader. A zero field takes the package default above.
-// MaxMessageBytes caps one assembled message: attachments that do not fit are
-// replaced by a note, and a message whose text alone does not fit is refused
-// with ErrTooLarge. MemoryBudget caps what is held in memory at once: the
+// MaxMessageBytes caps one assembled message. Attachments that do not fit
+// become a note, and a message whose text alone does not fit gets ErrTooLarge. MemoryBudget caps what is held in memory at once: the
 // page cache and any single node's data.
 type Limits struct {
 	MaxFolders, MaxMessages, MaxDepth int

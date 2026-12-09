@@ -14,8 +14,8 @@ const (
 	maxHeapBlocks = 64
 )
 
-// heap is a heap-on-node: each data block of the node is one heap page, and a
-// page map at its end delimits the allocations that a heap id points to.
+// heap is a heap-on-node: each data block is one heap page. A page map at the
+// end of the page delimits the allocations that a heap id points to.
 type heap struct {
 	d        *dataTree
 	cache    map[int][]byte

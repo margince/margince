@@ -32,6 +32,9 @@ func (o wopts) withDefaults() wopts {
 	if o.version == 0 {
 		o.version = 23
 	}
+	if o.bthFan == 0 {
+		o.bthFan = 400 // a BTH node must fit one heap page
+	}
 	if o.treeFan == 0 {
 		o.treeFan = 1021
 	}
@@ -126,8 +129,8 @@ func chunk(data []byte, size int) [][]byte {
 	return append(out, data)
 }
 
-// tree stores chunks as a data tree: a bare block, an XBLOCK, or an XXBLOCK
-// when there are more chunks than one extended block may hold.
+// tree stores chunks as a data tree: a bare block or an XBLOCK. It uses an
+// XXBLOCK when one extended block cannot hold all the chunks.
 func (w *pstWriter) tree(chunks [][]byte) uint64 {
 	if len(chunks) == 0 || (len(chunks) == 1 && len(chunks[0]) == 0) {
 		return 0
@@ -281,9 +284,6 @@ func (w *pstWriter) bth(h *heapBuilder, keySize, entSize int, recs [][]byte) uin
 	sort.Slice(recs, func(i, j int) bool { return leNum(recs[i][:keySize]) < leNum(recs[j][:keySize]) })
 	var nodes []bthNode
 	fan := w.o.bthFan
-	if fan == 0 {
-		fan = 1 << 30
-	}
 	for i := 0; i < len(recs); i += fan {
 		group := recs[i:min(i+fan, len(recs))]
 		nodes = append(nodes, bthNode{group[0][:keySize], h.alloc(concat(group...))})

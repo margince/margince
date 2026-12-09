@@ -20,8 +20,8 @@ type colDesc struct {
 
 type rowRef struct{ id, index uint32 }
 
-// tc is a table context: a row matrix with fixed-width cells, a bitmap per
-// row saying which cells exist, and a B-tree from row id to matrix position.
+// tc is a table context: a row matrix with fixed-width cells and a bitmap per
+// row saying which cells exist. A B-tree maps row id to matrix position.
 type tc struct {
 	n        *node
 	h        *heap

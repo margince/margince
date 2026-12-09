@@ -117,24 +117,24 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	} else if v, ok := p.u32(propMsgCodepage); ok {
 		cpid = int(v)
 	}
-	text := r.lim.MaxMessageBytes
+	bud := &budget{left: r.lim.MaxMessageBytes}
 	m := &parts{seed: nid}
-	m.subject = cleanSubject(p.str(propSubject, cpid))
-	m.messageID = strings.TrimSpace(p.str(propMessageID, cpid))
-	m.headers = p.text(propTransportHdrs, cpid, text)
-	m.plain = p.text(propBody, cpid, text)
-	m.html = p.text(propHTML, cpid, text)
-	m.sender = pickAddress(p, cpid, propSenderName, propSenderEmail, propSenderSMTP)
-	m.from = pickAddress(p, cpid, propRepName, propRepEmail, propRepSMTP)
+	m.subject = cleanSubject(bud.text(p, propSubject, cpid))
+	m.messageID = strings.TrimSpace(bud.text(p, propMessageID, cpid))
+	m.headers = bud.text(p, propTransportHdrs, cpid)
+	m.plain = bud.text(p, propBody, cpid)
+	m.html = bud.text(p, propHTML, cpid)
+	m.sender = pickAddress(p, bud, cpid, propSenderName, propSenderEmail, propSenderSMTP)
+	m.from = pickAddress(p, bud, cpid, propRepName, propRepEmail, propRepSMTP)
 	m.received = firstTime(p.time(propDeliveryTime), p.time(propSubmitTime), p.time(propModified), p.time(propCreation))
 	m.date = firstTime(p.time(propSubmitTime), m.received)
 	if p.err != nil {
 		return Message{}, p.err
 	}
-	if m.rcpts, err = r.recipients(n, cpid); err != nil {
+	if m.rcpts, err = r.recipients(n, cpid, bud); err != nil {
 		return Message{}, err
 	}
-	if err := r.attachments(n, m, cpid); err != nil {
+	if err := r.attachments(n, m, cpid, bud); err != nil {
 		return Message{}, err
 	}
 	raw, err := m.build(r.lim.MaxMessageBytes)
@@ -143,6 +143,35 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	}
 	return Message{FolderID: uint64(f.id), FolderPath: f.path, ReceivedAt: m.received, MIME: raw}, nil
 }
+
+// budget is the one running byte allowance of a message. Every decoded string
+// is charged to it, so many small fields cannot add up past MaxMessageBytes.
+type budget struct{ left int64 }
+
+func (b *budget) take(n int64) error {
+	if n > b.left {
+		return fmt.Errorf("%w: message text is over the message size limit", ErrTooLarge)
+	}
+	b.left -= n
+	return nil
+}
+
+// text reads one string property with at most the remaining budget and
+// charges its decoded size. A failure is kept in the property context.
+func (b *budget) text(p *pc, id uint16, cpid int) string {
+	s := p.text(id, cpid, b.left)
+	if p.err == nil {
+		p.err = b.take(int64(len(s)))
+	}
+	return s
+}
+
+// Row caps keep a table of tiny rows from costing more than the message's
+// byte budget can show: real mail has far fewer recipients and attachments.
+const (
+	maxRecipients  = 2048
+	maxAttachments = 512
+)
 
 func firstTime(ts ...time.Time) time.Time {
 	for _, t := range ts {
@@ -172,9 +201,9 @@ func usableAddress(a string) bool {
 
 // pickAddress prefers the explicit SMTP property, then the stored address
 // when it already looks like one.
-func pickAddress(p *pc, cpid int, name, email, smtp uint16) addr {
-	a := addr{name: strings.TrimSpace(p.str(name, cpid))}
-	for _, c := range []string{p.str(smtp, cpid), p.str(email, cpid)} {
+func pickAddress(p *pc, bud *budget, cpid int, name, email, smtp uint16) addr {
+	a := addr{name: strings.TrimSpace(bud.text(p, name, cpid))}
+	for _, c := range []string{bud.text(p, smtp, cpid), bud.text(p, email, cpid)} {
 		if usableAddress(c) {
 			a.email = strings.TrimSpace(c)
 			break
@@ -183,7 +212,7 @@ func pickAddress(p *pc, cpid int, name, email, smtp uint16) addr {
 	return a
 }
 
-func (r *Reader) recipients(n *node, cpid int) ([]recipient, error) {
+func (r *Reader) recipients(n *node, cpid int, bud *budget) ([]recipient, error) {
 	s, err := n.sub(nidRecipientTable)
 	if err != nil || s == nil {
 		return nil, err
@@ -191,6 +220,9 @@ func (r *Reader) recipients(n *node, cpid int) ([]recipient, error) {
 	t, err := r.openTC(s)
 	if err != nil {
 		return nil, err
+	}
+	if t.count() > maxRecipients {
+		return nil, fmt.Errorf("%w: message has more than %d recipients", ErrTooLarge, maxRecipients)
 	}
 	var out []recipient
 	err = t.each(func(_ uint32, row []byte) error {
@@ -204,12 +236,16 @@ func (r *Reader) recipients(n *node, cpid int) ([]recipient, error) {
 			id  uint16
 			dst *string
 		}{{propDisplayName, &rc.name}, {propRecipSMTP, &rc.smtp}, {propEmailAddress, &rc.email}} {
+			t.max = bud.left / 2
 			b, typ, ok, err := t.cell(row, c.id)
 			if err != nil {
 				return err
 			}
 			if ok {
 				*c.dst = strings.TrimSpace(decodeText(typ, b, cpid))
+				if err := bud.take(int64(len(*c.dst))); err != nil {
+					return err
+				}
 			}
 		}
 		out = append(out, rc)
@@ -221,7 +257,7 @@ func (r *Reader) recipients(n *node, cpid int) ([]recipient, error) {
 // attachments appends the attachment parts. Embedded messages, OLE objects,
 // references and anything past the size budget become a text note, so one
 // unsupported attachment never fails the whole message.
-func (r *Reader) attachments(n *node, m *parts, cpid int) error {
+func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
 	s, err := n.sub(nidAttachmentTable)
 	if err != nil || s == nil {
 		return err
@@ -230,7 +266,9 @@ func (r *Reader) attachments(n *node, m *parts, cpid int) error {
 	if err != nil {
 		return err
 	}
-	budget := r.lim.MaxMessageBytes - int64(len(m.plain)+len(m.html)+len(m.headers)) - 8192
+	if t.count() > maxAttachments {
+		return fmt.Errorf("%w: message has more than %d attachments", ErrTooLarge, maxAttachments)
+	}
 	return t.each(func(id uint32, _ []byte) error {
 		an, err := n.sub(id)
 		if err != nil {
@@ -243,19 +281,27 @@ func (r *Reader) attachments(n *node, m *parts, cpid int) error {
 		if err != nil {
 			return err
 		}
-		a := attachment{name: attachName(ap, cpid)}
-		a.ctype = strings.TrimSpace(ap.str(propAttachMime, cpid))
-		a.cid = strings.TrimSpace(ap.str(propAttachContent, cpid))
+		a := attachment{name: attachName(ap, bud, cpid)}
+		a.ctype = strings.TrimSpace(bud.text(ap, propAttachMime, cpid))
+		a.cid = strings.TrimSpace(bud.text(ap, propAttachContent, cpid))
+		if ap.err != nil {
+			return ap.err
+		}
 		if method, _ := ap.u32(propAttachMethod); method != attachByValue {
 			a.note = fmt.Sprintf(attachNote, a.name+", not a file attachment")
-		} else if limit := min(budget*3/4, r.lim.MemoryBudget); limit <= 0 {
+		} else if limit := min((bud.left-8192)*3/4, r.lim.MemoryBudget); limit <= 0 {
 			a.note = fmt.Sprintf(attachNote, a.name+", message size limit")
 		} else {
 			a.data, _ = ap.bytes(propAttachData, limit)
 			if errors.Is(ap.err, ErrTooLarge) {
 				ap.err, a.note = nil, fmt.Sprintf(attachNote, a.name+", too large")
 			}
-			budget -= int64(len(a.data))*4/3 + 512
+			if err := bud.take(int64(len(a.data))*4/3 + 512); err != nil {
+				return err
+			}
+		}
+		if ap.err == nil {
+			ap.err = bud.take(int64(len(a.note)))
 		}
 		if ap.err != nil {
 			return ap.err
@@ -265,9 +311,9 @@ func (r *Reader) attachments(n *node, m *parts, cpid int) error {
 	})
 }
 
-func attachName(p *pc, cpid int) string {
+func attachName(p *pc, bud *budget, cpid int) string {
 	for _, id := range []uint16{propAttachLong, propAttachShort, propDisplayName} {
-		if s := strings.TrimSpace(p.str(id, cpid)); s != "" {
+		if s := strings.TrimSpace(bud.text(p, id, cpid)); s != "" {
 			return s
 		}
 	}

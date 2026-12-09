@@ -33,8 +33,8 @@ type prop struct {
 }
 
 // pc is a property context: a B-tree-on-heap of property id to value. Getters
-// keep the first error in err and return zero values after it, so a reader of
-// many properties checks once at the end instead of after every call.
+// keep the first error in err and return zero values after it. A caller reading
+// many properties then checks once at the end.
 type pc struct {
 	n     *node
 	h     *heap
@@ -116,10 +116,15 @@ func (p *pc) bytes(id uint16, max int64) ([]byte, bool) {
 	return b, ok
 }
 
-func (p *pc) str(id uint16, cpid int) string { return p.text(id, cpid, p.max) }
+// maxShortText bounds names and classes, which are never legitimately long.
+const maxShortText = 64 << 10
 
+func (p *pc) str(id uint16, cpid int) string { return p.text(id, cpid, maxShortText) }
+
+// text decodes a string property whose UTF-8 form is at most max bytes. The raw
+// read is capped at half of that because Latin-1 can double in size.
 func (p *pc) text(id uint16, cpid int, max int64) string {
-	b, typ, ok := p.raw(id, max)
+	b, typ, ok := p.raw(id, max/2)
 	if !ok {
 		return ""
 	}
@@ -142,9 +147,8 @@ func (p *pc) time(id uint16) time.Time {
 	return filetime(b)
 }
 
-// filetime converts 100ns ticks since 1601 to UTC. Zero and the all-ones
-// "no time" value mean unset; times outside 1970..2200 are treated as unset
-// so a garbage property cannot produce a nonsense date header.
+// filetime converts 100ns ticks since 1601 to UTC. Zero means unset. Times
+// outside 1970..2200 count as unset, so garbage cannot make a nonsense date.
 func filetime(b []byte) time.Time {
 	if len(b) < 8 {
 		return time.Time{}
@@ -162,11 +166,20 @@ func filetime(b []byte) time.Time {
 // UTF-8 first because many writers store it despite the declared code page.
 func decodeText(typ uint16, b []byte, cpid int) string {
 	if typ == ptUnicode {
-		u := make([]uint16, len(b)/2)
-		for i := range u {
-			u[i] = uint16(b[2*i]) | uint16(b[2*i+1])<<8
+		var sb strings.Builder
+		sb.Grow(len(b) / 2 * 3)
+		for i := 0; i+1 < len(b); i += 2 {
+			c := rune(b[i]) | rune(b[i+1])<<8
+			if utf16.IsSurrogate(c) && i+3 < len(b) {
+				if d := utf16.DecodeRune(c, rune(b[i+2])|rune(b[i+3])<<8); d != utf8.RuneError {
+					sb.WriteRune(d)
+					i += 2
+					continue
+				}
+			}
+			sb.WriteRune(c)
 		}
-		return strings.TrimRight(string(utf16.Decode(u)), "\x00")
+		return strings.TrimRight(sb.String(), "\x00")
 	}
 	return strings.TrimRight(decode8(b, cpid), "\x00")
 }
@@ -178,9 +191,10 @@ func decode8(b []byte, cpid int) string {
 	if s, ok := decodeCodepage(b, cpid); ok {
 		return s
 	}
-	r := make([]rune, len(b))
-	for i, c := range b {
-		r[i] = rune(c)
+	var sb strings.Builder
+	sb.Grow(2 * len(b))
+	for _, c := range b {
+		sb.WriteRune(rune(c))
 	}
-	return string(r)
+	return sb.String()
 }
