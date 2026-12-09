@@ -48,6 +48,25 @@ type DeliveryState struct {
 	CanSendAgain bool
 }
 
+// spokenDeliverySQL selects the send that answers for the mail on the activity
+// alias: a delivered Send again of it when one exists, otherwise its own send.
+// A repeat still on its way, or refused too, leaves the first send answering.
+func spokenDeliverySQL(activity string) string {
+	return `SELECT spoken.* FROM comms_outbound own
+	  JOIN comms_outbound spoken ON spoken.id = own.id
+	    OR (spoken.resent_from = own.id AND spoken.status = 'sent' AND spoken.bounced_at IS NULL)
+	 WHERE own.activity_id = ` + activity + `.id
+	 ORDER BY spoken.id = own.id LIMIT 1`
+}
+
+// undeliveredSQL holds for a mail on the activity alias that never reached
+// them: its answering send was parked before it went, or came back hard. A
+// soft bounce may still arrive, and mail logged by hand has no send at all.
+func undeliveredSQL(activity string) string {
+	return `EXISTS (SELECT 1 FROM (` + spokenDeliverySQL(activity) + `) undelivered
+	  WHERE (undelivered.status = 'parked' AND undelivered.sent_at IS NULL) OR undelivered.bounce_kind = 'hard')`
+}
+
 // applyEmailStates stamps onto the email rows of a page what happened to
 // each message.
 //

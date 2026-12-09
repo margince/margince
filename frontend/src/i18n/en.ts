@@ -5716,6 +5716,7 @@ export const en = {
   "email.sending": "Sending",
   "email.notSentTo": "Not sent to {who}",
   "email.notSent": "Not sent",
+  "email.notDelivered": "Not delivered",
   "email.bouncedFrom": "Did not reach {who}",
   "email.bounced": "Did not arrive",
   "email.access.sentence.workspace": "Everyone in the company can read this.",
@@ -22786,6 +22787,7 @@ export const en = {
   "sched.retryNote":
     "Rescheduling only runs the same check again. The problem above still needs fixing.",
   "sched.fromEntry": "Sent from the scheduled email for {when}",
+  "sched.notSentFromEntry": "Not sent: scheduled for {when}",
   "sched.openQueue": "Open scheduled messages",
   "sched.willSend": "Will send {when}",
   "outbox.name": "Scheduled messages",

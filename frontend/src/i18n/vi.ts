@@ -5644,6 +5644,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "email.sending": "Đang gửi",
   "email.notSentTo": "Chưa gửi tới {who}",
   "email.notSent": "Chưa gửi",
+  "email.notDelivered": "Ch\u01b0a g\u1eedi \u0111\u01b0\u1ee3c",
   "email.bouncedFrom": "Không thể gửi tới {who}",
   "email.bounced": "Bị trả về",
   "email.access.sentence.workspace":
@@ -22471,6 +22472,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "\u0110\u1ed5i gi\u1edd g\u1eedi ch\u1ec9 ch\u1ea1y l\u1ea1i c\u00f9ng l\u1ea7n ki\u1ec3m tra. V\u1ea5n \u0111\u1ec1 \u1edf tr\u00ean v\u1eabn c\u1ea7n \u0111\u01b0\u1ee3c x\u1eed l\u00fd.",
   "sched.fromEntry":
     "\u0110\u01b0\u1ee3c g\u1eedi t\u1eeb email \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
+  "sched.notSentFromEntry":
+    "Ch\u01b0a g\u1eedi: \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
   "sched.openQueue": "M\u1edf tin nh\u1eafn \u0111\u00e3 h\u1eb9n gi\u1edd",
   "sched.willSend": "G\u1eedi l\u00fac {when}",
   "outbox.name": "Tin nhắn hẹn giờ gửi",
