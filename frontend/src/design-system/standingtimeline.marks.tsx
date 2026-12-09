@@ -2,33 +2,46 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { activityDaysAway } from "../format/activitywhen";
 import { formatNumber } from "../format/format";
-import { useLocale, usePlural, useT } from "../i18n";
+import { relativeTimeFormat } from "../format/formatters";
+import {
+  type Locale,
+  type PluralTranslator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../i18n";
 import { type PeekContent, type PeekItem, usePeek } from "./peek";
 import type { TimelineEvent, TimelineMark } from "./standingtimeline";
-import { clusterEvents, groupMarks, MARK_PX } from "./standingtimeline.layout";
+import {
+  clearOf,
+  clusterEvents,
+  groupMarks,
+  MARK_PX,
+} from "./standingtimeline.layout";
 import { TIMELINE_ICON } from "./timelineentry";
+import "./standingtimeline.marks.css";
 
 // The marks' and markers' own layers, beside the canvas rather than inside
 // it. The canvas is drawn for the eye and hidden from assistive technology;
 // a chip or a marker is a control a reader must be able to reach.
 
-type Side = "theirs" | "ours";
+/** Where a mark's chip stands: above the axis when it came in, below when it
+ *  went out, on the axis when it went neither way (a meeting, a note). */
+export type Lane = "theirs" | "ours" | "axis";
 
-const SIDES: readonly Side[] = ["theirs", "ours"];
+const LANES: readonly Lane[] = ["theirs", "ours", "axis"];
 
-// A mark nobody's side is known for (a note, a meeting held) is ours to have
-// logged, so it sits on our lane.
-export const sideOf = (mark: TimelineMark): Side =>
-  mark.side === "theirs" ? "theirs" : "ours";
+export const laneOf = (mark: TimelineMark): Lane => mark.side ?? "axis";
 
 type Placed = Readonly<{ px: number; node: ReactNode }>;
 
 /**
  * The line's controls in time order, so Tab walks the line as it reads: the
- * logged items as chips, theirs on the lane above the axis and ours below, each
- * lane grouped on its own so a busy side never swallows the other; and the
- * dated events no chip stands for, as markers on the axis.
+ * logged items as chips, each lane grouped on its own so a busy side never
+ * swallows the other, and the dated events no chip stands for, as markers on
+ * the axis. A chip on the axis steps aside for a marker, which keeps its day.
  */
 export function TimelineControls({
   marks,
@@ -37,6 +50,8 @@ export function TimelineControls({
   eventPcts,
   canvasPx,
   nowPct,
+  today,
+  record,
 }: Readonly<{
   marks: readonly TimelineMark[];
   markPcts: readonly number[];
@@ -44,33 +59,10 @@ export function TimelineControls({
   eventPcts: readonly number[];
   canvasPx: number;
   nowPct: number;
+  // The read instant and the record zone, which count an event's days away.
+  today: number;
+  record: string;
 }>) {
-  const chips = SIDES.flatMap((side): Placed[] => {
-    const onSide = marks.flatMap((mark, index) =>
-      sideOf(mark) === side ? [index] : [],
-    );
-    const groups = groupMarks(
-      onSide.map((index) => markPcts[index] ?? 0),
-      canvasPx,
-      nowPct,
-    );
-    return groups.map((group) => {
-      const members = group.members.flatMap(
-        (at) => marks[onSide[at] ?? -1] ?? [],
-      );
-      return {
-        px: group.px,
-        node: (
-          <MarkChip
-            key={members[0]?.key}
-            side={side}
-            px={group.px}
-            members={members}
-          />
-        ),
-      };
-    });
-  });
   const clusters = clusterEvents(
     events.map((event, index) => ({
       pct: eventPcts[index] ?? 0,
@@ -96,11 +88,46 @@ export function TimelineControls({
                 lead={event}
                 px={px}
                 members={members.flatMap((index) => events[index] ?? [])}
+                today={today}
+                record={record}
               />
             ),
           },
         ]
       : [];
+  });
+  const chips = LANES.flatMap((lane): Placed[] => {
+    const onLane = marks.flatMap((mark, index) =>
+      laneOf(mark) === lane ? [index] : [],
+    );
+    const grouped = groupMarks(
+      onLane.map((index) => markPcts[index] ?? 0),
+      canvasPx,
+      nowPct,
+    );
+    const groups =
+      lane === "axis"
+        ? clearOf(
+            grouped,
+            markers.map((marker) => marker.px),
+          )
+        : grouped;
+    return groups.map((group) => {
+      const members = group.members.flatMap(
+        (at) => marks[onLane[at] ?? -1] ?? [],
+      );
+      return {
+        px: group.px,
+        node: (
+          <MarkChip
+            key={members[0]?.key}
+            lane={lane}
+            px={group.px}
+            members={members}
+          />
+        ),
+      };
+    });
   });
   return (
     <div className="standing-timeline-marks">
@@ -111,37 +138,48 @@ export function TimelineControls({
   );
 }
 
-/** Which lane is whose, shown only while the line holds a chip: each side
- *  as a small chip of the shape its marks take, filled on a stem down for
- *  theirs and hollow on a stem up for ours, so the key reads as the marks do. */
+/** Which lane is whose, one entry per lane the record has a mark on: a small
+ *  chip of the shape its marks take, filled on a stem down for what came in,
+ *  hollow on a stem up for what went out, and hollow on the line for the rest. */
 export function SidesKey({ marks }: Readonly<{ marks: readonly TimelineMark[] }>) {
   const t = useT();
-  if (marks.length === 0) {
+  const present = new Set(marks.map(laneOf));
+  if (present.size === 0) {
     return null;
   }
-  const Glyph = TIMELINE_ICON.email;
   return (
     <span className="standing-timeline-key">
-      {SIDES.map((side) => (
-        <span key={side} className="standing-timeline-key-item" data-side={side}>
-          <span className="standing-timeline-key-chip" aria-hidden="true">
-            <Glyph />
+      {LANES.filter((lane) => present.has(lane)).map((lane) => {
+        const Glyph = TIMELINE_ICON[lane === "axis" ? "meeting" : "email"];
+        return (
+          <span key={lane} className="standing-timeline-key-item" data-side={lane}>
+            <span className="standing-timeline-key-chip" aria-hidden="true">
+              <Glyph />
+            </span>
+            {t(LANE_NAME[lane])}
           </span>
-          {t(`standing.timeline.${side}`)}
-        </span>
-      ))}
+        );
+      })}
     </span>
   );
 }
 
+const LANE_NAME = {
+  theirs: "standing.timeline.theirs",
+  ours: "standing.timeline.ours",
+  axis: "standing.timeline.logged",
+} as const satisfies Record<Lane, string>;
+
 // The most rows one card lists; the rest are named and left to History.
 const CARD_ROWS = 6;
+// Past this a chip's count reads "99+", so a crowded year keeps its width.
+const COUNT_CAP = 99;
 
 function MarkChip({
-  side,
+  lane,
   px,
   members,
-}: Readonly<{ side: Side; px: number; members: readonly TimelineMark[] }>) {
+}: Readonly<{ lane: Lane; px: number; members: readonly TimelineMark[] }>) {
   const plural = usePlural();
   const t = useT();
   const { locale } = useLocale();
@@ -194,9 +232,9 @@ function MarkChip({
         ref={peekRef}
         type="button"
         className="standing-timeline-mark"
-        data-side={side}
+        data-side={lane}
         style={{ left: `${px}px` }}
-        aria-label={`${name}, ${t(`standing.timeline.${side}`)}`}
+        aria-label={lane === "axis" ? name : `${name}, ${t(LANE_NAME[lane])}`}
         aria-haspopup="true"
         aria-expanded={peekOpen}
         {...peekProps}
@@ -204,7 +242,9 @@ function MarkChip({
         <Icon aria-hidden="true" />
         {members.length > 1 && (
           <span className="standing-timeline-mark-count">
-            {formatNumber(members.length, locale)}
+            {members.length > COUNT_CAP
+              ? `${formatNumber(COUNT_CAP, locale)}+`
+              : formatNumber(members.length, locale)}
           </span>
         )}
       </button>
@@ -224,33 +264,47 @@ function markRow(mark: TimelineMark): PeekItem {
 
 // A dated event as a marker: solid behind today, hollow ahead of it, a flag
 // for a deal's result. Markers closer than a press target share one, led by
-// its most telling event, and its card lists them all.
+// its most telling event, and its card lists them all. Each row says how far
+// from today it stands, which the label on the line cannot.
 function EventMarker({
   lead,
   px,
   members,
+  today,
+  record,
 }: Readonly<{
   lead: TimelineEvent;
   px: number;
   members: readonly TimelineEvent[];
+  today: number;
+  record: string;
 }>) {
   const plural = usePlural();
   const { locale } = useLocale();
+  const away = (event: TimelineEvent) =>
+    daysAway(event, today, record, locale, plural);
   const others = members.length - 1;
-  const head =
-    others > 0
-      ? `${lead.title}, ${plural("standing.timeline.more", others, {
-          count: formatNumber(others, locale),
-        })}`
-      : lead.title;
+  const rows = others === 0 ? lead.rows : undefined;
+  let head = lead.title;
+  if (others > 0) {
+    head = `${lead.title}, ${plural("standing.timeline.more", others, {
+      count: formatNumber(others, locale),
+    })}`;
+  } else if (rows) {
+    head = [lead.title, lead.sub, away(lead)].filter(Boolean).join(" · ");
+  }
   const content: PeekContent = {
     head,
-    headHidden: others === 0,
-    items: members.map((event) => ({
-      key: event.key,
-      title: event.title,
-      sub: event.sub,
-    })),
+    headHidden: others === 0 && !rows,
+    items:
+      rows ??
+      members.map((event) => ({
+        key: event.key,
+        title: event.title,
+        sub: event.sub,
+        right: away(event),
+        href: event.href,
+      })),
   };
   const { ref, props, panel, open } = usePeek<HTMLButtonElement>({
     content,
@@ -275,4 +329,28 @@ function EventMarker({
       {panel}
     </>
   );
+}
+
+// How far an event stands from today in the record's days: "in 37 days",
+// "yesterday", or for a slipped date how late it is.
+function daysAway(
+  event: TimelineEvent,
+  today: number,
+  record: string,
+  locale: Locale,
+  plural: PluralTranslator,
+): string {
+  const days = activityDaysAway(
+    event.at,
+    event.at.length === 10 ? "day" : "instant",
+    today,
+    record,
+    record,
+  );
+  if (event.kind === "late" && days < 0) {
+    return plural("standing.timeline.late", -days, {
+      count: formatNumber(-days, locale),
+    });
+  }
+  return relativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
 }

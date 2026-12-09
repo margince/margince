@@ -27,7 +27,8 @@ type StopWords = Readonly<{ t: Translator; locale: Locale; record: string }>;
 export type Stop = Readonly<{
   key: string;
   at: string;
-  tone: "late" | "gap" | "plain";
+  // A decided deal's stop stands over its flag rather than on the axis.
+  tone: "late" | "gap" | "decided" | "plain";
   wordings: readonly (readonly [string, string])[];
 }>;
 
@@ -56,7 +57,7 @@ export function stopsOf(
     return {
       key: event.key,
       at: event.at,
-      tone: event.kind === "late" ? "late" : "plain",
+      tone: stopTone(event),
       wordings: noun && noun !== event.title ? [...own, [noun, day]] : own,
     };
   };
@@ -106,6 +107,13 @@ export function stopsOf(
           .map((event) => named(event))
       : [];
   return [...telling, ...happened];
+}
+
+function stopTone(event: TimelineEvent): Stop["tone"] {
+  if (event.outcome) {
+    return "decided";
+  }
+  return event.kind === "late" ? "late" : "plain";
 }
 
 /**

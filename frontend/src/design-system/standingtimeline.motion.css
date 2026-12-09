@@ -5,8 +5,8 @@
 .standing-timeline-now::before {
   content: "";
   position: absolute;
-  inset-block-start: 7px;
-  inset-inline-start: -6px;
+  inset-block-start: 35px;
+  inset-inline-start: -5.5px;
   inline-size: 10px;
   block-size: 10px;
   border-radius: var(--r-full);

@@ -84,7 +84,7 @@
   block-size: 4px;
 }
 .focus-bone[data-type="dot"] {
-  inset-block-start: calc(var(--standing-timeline-axis) - 28px);
+  inset-block-start: calc(var(--standing-timeline-axis) - 34px);
   inline-size: 16px;
   block-size: 16px;
   margin-inline-start: -8px;

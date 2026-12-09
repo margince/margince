@@ -11,10 +11,12 @@ import {
   type OccurredPrecision,
 } from "../../format/activitywhen";
 import { formatMoneyCompact, formatNumber } from "../../format/format";
-import { formatDayMonth } from "../../format/format.dates";
+import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { companyTabRoute } from "../../lib/companytab";
 import { labelFor } from "../../lib/labelfor";
+import { routeHash } from "../../lib/router";
 import { readerOpens } from "../../lib/standingmarks";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { ENGAGEMENT_LABELS } from "./company360.strip";
@@ -194,10 +196,15 @@ function owedAhead(view: Company360, words: TimelineWords): TimelineEvent[] {
         key: `step-${step.activity_id}`,
         at,
         title: step.subject,
-        sub: step.overdue
-          ? `${dueDay(at)} · ${words.t("co.spine.overdue")}`
-          : dueDay(at),
+        // The card says how late it is beside this, so it names who owes it.
+        sub: [
+          words.t("co.next.due", { when: dueDay(at) }),
+          step.assignee_name,
+        ]
+          .filter(Boolean)
+          .join(" · "),
         kind: step.overdue ? "late" : "ahead",
+        href: routeHash(companyTabRoute(view.company.id, "tasks")),
       });
     }
   }
@@ -207,38 +214,84 @@ function owedAhead(view: Company360, words: TimelineWords): TimelineEvent[] {
       key: `meeting-${meeting.activity_id}`,
       at: meeting.starts_at,
       title: meeting.subject,
-      sub: `${activityStopDay(meeting.starts_at, meeting.occurred_precision, words)} · ${words.t("co.recent.kind.meeting")}`,
+      sub: meetingWhenWho(meeting, words),
       kind: "ahead",
+      href: routeHash(companyTabRoute(view.company.id, "meetings")),
     });
   }
   const close = view.state_strip?.commercial?.next_close_on;
   if (close) {
-    const amount = closingAmount(view, close, words.locale);
+    const rows = closingDeals(view, close, words);
     events.push({
       key: "close",
       at: close,
       title: words.t("co.spine.expectedClose"),
-      sub: amount ? `${day(close)} · ${amount}` : day(close),
+      sub: day(close),
       kind: "end",
+      rows: rows.length > 0 ? rows : undefined,
     });
   }
   return events;
 }
 
-// The amount of the one open deal that closes on the date the strip names.
-// Two deals on that day have no single amount, so none is shown.
-function closingAmount(
+// The booked meeting's day and time and who comes, for its card.
+function meetingWhenWho(
+  meeting: NonNullable<Company360["next_meeting"]>,
+  words: TimelineWords,
+): string {
+  const when = activityStopDay(
+    meeting.starts_at,
+    meeting.occurred_precision,
+    words,
+  );
+  const names = meeting.participants.map((who) => who.display_name);
+  const more =
+    (meeting.participants_more ?? 0) + Math.max(names.length - 2, 0);
+  const others =
+    more > 0
+      ? words.plural("standing.timeline.more", more, {
+          count: formatNumber(more, words.locale),
+        })
+      : undefined;
+  return [
+    meeting.occurred_precision === "day"
+      ? when
+      : `${when}, ${formatTimeOfDay(meeting.starts_at, words.locale, words.zone)}`,
+    [names.slice(0, 2).join(", "), others].filter(Boolean).join(" "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+// The open deals that close on the strip's date, each a door to the deal.
+function closingDeals(
   view: Company360,
   close: string,
-  locale: Locale,
-): string | undefined {
-  const closing = (view.deals?.data ?? []).filter(
-    (deal) => deal.status === "open" && deal.expected_close_date === close,
-  );
-  const amount = closing.length === 1 ? closing[0]?.amount : undefined;
-  return amount?.amount_minor != null && amount.currency
-    ? formatMoneyCompact(amount.amount_minor, amount.currency, locale)
-    : undefined;
+  words: TimelineWords,
+) {
+  return (view.deals?.data ?? [])
+    .filter(
+      (deal) => deal.status === "open" && deal.expected_close_date === close,
+    )
+    .map((deal) => ({
+      key: deal.deal_id,
+      title: deal.name,
+      sub: [
+        deal.stage_name,
+        deal.stalled ? words.t("deal.stalledBadge") : undefined,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      right:
+        deal.amount?.amount_minor != null && deal.amount.currency
+          ? formatMoneyCompact(
+              deal.amount.amount_minor,
+              deal.amount.currency,
+              words.locale,
+            )
+          : undefined,
+      href: routeHash({ screen: "deals", id: deal.deal_id }),
+    }));
 }
 
 // The wait since the last word, on the server's own reading of whose move it

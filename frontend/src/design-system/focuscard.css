@@ -455,11 +455,14 @@
 }
 
 /* The timeline runs across the card's foot under one hairline, straight
-   after the signals' own row. */
+   after the signals' own row. Its bands of time bleed to the hairline and the
+   card's foot, so they read as stretches of the record's time. */
 .focus-card-timeline {
+  --standing-timeline-bleed: 100vh;
   margin-inline: calc(-1 * var(--focus-inset));
-  padding: var(--space-3) var(--focus-inset);
+  padding: var(--space-4) var(--focus-inset) var(--space-3);
   border-block-start: 1px solid var(--borderSubtle);
+  overflow: clip;
 }
 .stat-strip-wrap + .focus-card-timeline {
   margin-block-start: calc(-1 * var(--focus-gap));

@@ -99,7 +99,7 @@ function drawStage(stage: HTMLElement, at: number): void {
   const each = (selector: string, play: (node: HTMLElement) => void) =>
     stage.querySelectorAll<HTMLElement>(selector).forEach(play);
   // The spine's runs make one line: each draws while the line crosses it.
-  each(".standing-timeline-spine", (run) => {
+  each(".standing-timeline-spine, .standing-timeline-overdue-run", (run) => {
     const [from, to] = span(run);
     run.animate(
       [
@@ -174,10 +174,12 @@ function drawStage(stage: HTMLElement, at: number): void {
   });
 }
 
-// The words on the line, each shown as the line reaches where it starts.
+// The words on the line and their leaders, each shown as the line reaches
+// where it starts.
 const WORDS = [
   ".standing-timeline-tick-label",
   ".standing-timeline-stop-label",
+  ".standing-timeline-leader",
   ".standing-timeline-stretch-name",
   ".standing-timeline-break",
   ".standing-timeline-break-label",

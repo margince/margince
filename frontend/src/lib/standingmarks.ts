@@ -77,8 +77,12 @@ export function activityMarks(
 }
 
 // sideOf is which side wrote the row: known authorship first, then the
-// transport direction the summary or the row records.
+// transport direction the summary or the row records. A meeting or a note
+// went neither way, whatever direction it was filed with.
 function sideOf(row: Activity): "ours" | "theirs" | undefined {
+  if (row.kind === "meeting" || row.kind === "note") {
+    return undefined;
+  }
   return correspondenceSide({
     ...row,
     direction: row.email_summary?.direction ?? row.direction,

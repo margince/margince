@@ -36,8 +36,6 @@ import {
   usePlural,
   useT,
 } from "../../../i18n";
-import type { MessageKey } from "../../../i18n/en";
-import { closeDayOf } from "../../../lib/closeday";
 import { taskDueClocks, useCompanyZone } from "../../../lib/companyzone";
 import { labelFor } from "../../../lib/labelfor";
 import { recordsAnotherMeeting } from "../../../lib/meetingrecord";
@@ -48,6 +46,7 @@ import { probabilityWords } from "../dealprobability";
 import { useDealStageHistory, useStageTimes } from "./dealstagehistory";
 import type { DealStandingInputs } from "./dealstanding";
 import { nextStepOf, stageEntries, standingOffer } from "./dealstanding";
+import { closeEvent } from "./dealcloseevent";
 import { daysWaiting, waitingSince } from "./dealwaiting";
 
 type Activity = components["schemas"]["Activity"];
@@ -340,7 +339,7 @@ function timelineGap(
  * out.
  */
 export function timelineEvents(
-  { deal, activities, asOf, lastInbound }: DealStandingInputs,
+  { deal, stages, activities, asOf, lastInbound }: DealStandingInputs,
   { t, locale, zone, companyZone }: Words,
 ): TimelineEvent[] {
   const now = Date.parse(asOf);
@@ -424,7 +423,7 @@ export function timelineEvents(
     ...lastWord(lastInbound, dayOf, t),
     ...ahead,
     ...tasks,
-    ...closeEvent(deal, day, t),
+    ...closeEvent(deal, stages, day, { t, locale }),
   ];
 }
 
@@ -457,36 +456,6 @@ function lastWord(
       sub: `${dayOf(row)} · ${t("deal.standing.timeline.lastContact")}`,
       kind: "last",
       activityIds: [row.id],
-    },
-  ];
-}
-
-// The close is the day the deal closed once it is won or lost, and the horizon
-// ahead while it is open.
-const CLOSE_TITLE: Record<DealStandingInputs["deal"]["status"], MessageKey> = {
-  open: "deals.close",
-  won: "deals.statusWon",
-  lost: "deals.statusLost",
-};
-
-function closeEvent(
-  deal: DealStandingInputs["deal"],
-  day: (iso: string) => string,
-  t: Translator,
-): TimelineEvent[] {
-  const closeDay = closeDayOf(deal);
-  if (!closeDay) {
-    return [];
-  }
-  return [
-    {
-      key: "close",
-      at: closeDay,
-      title: t(labelFor(CLOSE_TITLE, deal.status)),
-      sub: day(closeDay),
-      kind: "end",
-      noun: t("standing.timeline.stop.close"),
-      outcome: deal.status === "open" ? undefined : deal.status,
     },
   ];
 }

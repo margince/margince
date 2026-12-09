@@ -42,6 +42,8 @@ export function Axis({
   axis,
   nowPct,
   gap,
+  overduePct,
+  todayCrowded,
   stretches,
   record,
   canvasPx,
@@ -51,6 +53,9 @@ export function Axis({
   axis: TimelineAxis;
   nowPct: number;
   gap?: TimelineGap;
+  // Where the longest-owed slipped date stands: from it to today is overdue.
+  overduePct?: number;
+  todayCrowded: boolean;
   stretches: readonly TimelineStretch[];
   record: string;
   canvasPx: number;
@@ -100,12 +105,22 @@ export function Axis({
       ? undefined
       : monthAndYear(new Date(axis.far), locale, UTC_ZONE);
   const farPx = (BREAK_MARK_AT / 100) * canvasPx;
+  const lateFrom =
+    overduePct !== undefined && nowPct > overduePct ? overduePct : undefined;
+  // The silence's band already tints the time it shares with the overdue one.
+  const lateEnd = gap && nowPct > bandPct ? bandPct : nowPct;
   return (
     <div className="standing-timeline-canvas" aria-hidden="true" style={vars}>
       {gap && nowPct > bandPct && (
         <span
           className="standing-timeline-gap"
           style={{ left: `${bandPct}%`, width: `${nowPct - bandPct}%` }}
+        />
+      )}
+      {lateFrom !== undefined && lateEnd > lateFrom && (
+        <span
+          className="standing-timeline-overdue"
+          style={{ left: `${lateFrom}%`, width: `${lateEnd - lateFrom}%` }}
         />
       )}
       <Ticks
@@ -140,7 +155,17 @@ export function Axis({
           </span>
         </>
       )}
-      <span className="standing-timeline-now" style={{ left: `${nowPct}%` }} />
+      {lateFrom !== undefined && (
+        <span
+          className="standing-timeline-overdue-run"
+          style={{ left: `${lateFrom}%`, width: `${nowPct - lateFrom}%` }}
+        />
+      )}
+      <span
+        className="standing-timeline-now"
+        data-crowded={todayCrowded || undefined}
+        style={{ left: `${nowPct}%` }}
+      />
       <span className="standing-timeline-today" style={{ left: `${todayLeft}px` }}>
         {todayWord}
       </span>
@@ -165,12 +190,27 @@ export function Axis({
           {rest ? ` ${rest}` : null}
         </span>
       ))}
+      {named.map(({ stop }) =>
+        // The silence's words stand in its own band, which ties them to it.
+        stop.tone === "gap" ? null : (
+          <span
+            key={`${stop.key}-leader`}
+            className="standing-timeline-leader"
+            data-tone={stop.tone}
+            style={{
+              left: `${Math.min(Math.max(pxOf(stop), LEADER_END_PX), canvasPx - LEADER_END_PX)}px`,
+            }}
+          />
+        ),
+      )}
     </div>
   );
 }
 
 // The least width the silence's band is drawn at.
 const GAP_MIN_PX = 24;
+// A leader runs to its marker's centre, which stays this far inside the canvas.
+const LEADER_END_PX = 12;
 // The air a word on the foot keeps from Today's word.
 const WORD_AIR_PX = 8;
 

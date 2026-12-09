@@ -362,7 +362,7 @@ describe("contactDims", () => {
       sub: "of 1 open · Call Dana back",
     });
     expect(contactTimelineEvents(view, words)).toMatchObject([
-      { title: "Commitment due", kind: "late" },
+      { title: "Call Dana back", noun: "Commitment due", kind: "late" },
     ]);
   });
 
@@ -608,7 +608,7 @@ describe("the timeline", () => {
       words,
     );
     expect(events.map((event) => [event.title, event.kind])).toEqual([
-      ["Commitment due", "late"],
+      ["Promise c-1", "late"],
       ["Dana Buyer wrote", "last"],
       ["Walkthrough", "ahead"],
     ]);

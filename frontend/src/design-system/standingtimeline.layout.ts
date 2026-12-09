@@ -440,3 +440,37 @@ export function groupMarks(
   }
   return groups;
 }
+
+/**
+ * The axis lane's chips moved off the event markers at `blocked`, since a
+ * marker keeps its exact day and a chip only stands near its marks. A chip on
+ * a marker steps to its left, else its right, and joins the chip before it
+ * when neither side is clear.
+ */
+export function clearOf(
+  groups: readonly MarkGroup[],
+  blocked: readonly number[],
+): MarkGroup[] {
+  const half = (members: readonly number[]) =>
+    MARK_PX / 2 + (members.length > 1 ? COUNT_PX / 2 : 0);
+  const placed: { px: number; members: number[] }[] = [];
+  for (const group of groups) {
+    const reach = half(group.members);
+    const before = placed.at(-1);
+    const clear = (px: number) =>
+      px >= reach &&
+      blocked.every((at) => Math.abs(at - px) >= MARK_PX / 2 + reach) &&
+      (!before || px - before.px >= half(before.members) + reach);
+    const hit = blocked.find((at) => Math.abs(at - group.px) < MARK_PX / 2 + reach);
+    const px =
+      hit === undefined
+        ? group.px
+        : [hit - MARK_PX / 2 - reach, hit + MARK_PX / 2 + reach].find(clear);
+    if (px === undefined && before) {
+      before.members.push(...group.members);
+    } else {
+      placed.push({ px: px ?? group.px, members: [...group.members] });
+    }
+  }
+  return placed;
+}

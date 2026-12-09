@@ -111,7 +111,7 @@ function datedPromises(
   const { t, locale, zone } = words;
   const asOf = Date.parse(view.as_of);
   return (owedPromises(view, t, words) ?? []).flatMap(
-    ({ key, due, zone: dueZone }): TimelineEvent[] => {
+    ({ key, title, due, zone: dueZone }): TimelineEvent[] => {
       if (!due) {
         return [];
       }
@@ -121,8 +121,10 @@ function datedPromises(
         {
           key: `promise-${key}`,
           at: due,
-          title: t("contact.standing.event.promiseDue"),
-          sub: late ? `${day} · ${t("co.next.overdue").toLowerCase()}` : day,
+          // The card names what was promised; the line names it by its kind.
+          title,
+          noun: t("contact.standing.event.promiseDue"),
+          sub: t("co.next.due", { when: day }),
           kind: late ? "late" : "ahead",
         },
       ];

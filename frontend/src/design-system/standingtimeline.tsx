@@ -19,6 +19,7 @@ import {
   useBonesSheen,
 } from "./focuscard.skeleton";
 import { Panel, PanelBody } from "./panel";
+import type { PeekItem } from "./peek";
 import type { ReadingTone } from "./readingtone";
 import { Axis } from "./standingtimeline.axis";
 import { useTimelineBuild } from "./standingtimeline.build";
@@ -29,8 +30,8 @@ import {
   type TimelineKind,
 } from "./standingtimeline.layout";
 import {
+  laneOf,
   SidesKey,
-  sideOf,
   TimelineControls,
 } from "./standingtimeline.marks";
 import { useMeasureCaption } from "./standingtimeline.measure";
@@ -75,13 +76,18 @@ export type TimelineEvent = Readonly<{
   // What the event is in one or two words ("Close", "Meeting"): its name on
   // the line when the title is too long to stand there.
   noun?: string;
+  // Where pressing the event's title in its card goes.
+  href?: string;
+  // What the event stands for, listed in its card in place of its own line:
+  // the deals that close that day. The card's head then names the event.
+  rows?: readonly PeekItem[];
 }>;
 
 /**
  * One logged item or message on the line: what it was, who it was with and
- * when. Drawn as a small glyph chip, above the axis when they wrote it and
- * below when we did; marks close together share one chip that opens a card
- * of all of them.
+ * when. Drawn as a small glyph chip, above the axis when it came in and below
+ * when it went out; a meeting or note that went neither way sits on the axis.
+ * Marks close together share one chip that opens a card of all of them.
  */
 export type TimelineMark = Readonly<{
   // The activity's id, which `TimelineEvent.activityIds` names.
@@ -90,7 +96,7 @@ export type TimelineMark = Readonly<{
   precision: OccurredPrecision;
   kind: keyof typeof TIMELINE_ICON;
   // Which side wrote a message or made a call, by correspondenceSide
-  // (lib/messagevoice.ts), not the transport direction.
+  // (lib/messagevoice.ts), not the transport direction; absent, neither did.
   side?: "ours" | "theirs";
   // The kind in words ("Email"), the card's head for a lone mark.
   what: string;
@@ -141,10 +147,11 @@ export function StandingTimelinePanel(
  * The record's time on one dated axis: the past solid, cut into the stages it
  * passed through (`stretches`), the silence before today as a band (the
  * caller's `gap`, else the time since they last wrote once it is long), Today
- * as the anchor and what is dated ahead dotted, with hollow markers. Their
- * messages sit above the axis and ours below. At most three stops are named
- * in words; every marker and chip opens a card. A zoom picks how far back it
- * looks, opening wide enough for every event.
+ * as the anchor and what is dated ahead dotted, with hollow markers. What came
+ * in sits above the axis, what went out below, a meeting or note on it. At
+ * most three stops are named in words, each on a leader to its point; every
+ * marker and chip opens a card. A zoom picks how far back it looks, opening
+ * wide enough for every event.
  */
 export function StandingTimeline({
   events,
@@ -253,7 +260,12 @@ export function StandingTimeline({
   const overdue = shown.find(
     (event) => event.kind === "late" && instant(event.at) <= today,
   );
-  const overduePct = overdue ? pctOf(overdue.at) : nowPct;
+  // A marker on today's day takes the axis there; Today's hairline still marks it.
+  const crowded = markers.some(
+    (event) => (Math.abs(pctOf(event.at) - nowPct) / 100) * canvasPx < TODAY_DOT_PX,
+  );
+  // A zoom that holds nothing says so, rather than drawing a bare axis.
+  const blank = !empty && lane.length === 0 && shown.length === 0;
   useTimelineBuild(canvas, pending, zoom);
   useBonesSheen(root, sheen, pending);
   return (
@@ -272,7 +284,7 @@ export function StandingTimeline({
       ) : (
         !empty && (
           <div className="standing-timeline-head">
-            <SidesKey marks={lane} />
+            <SidesKey marks={marks} />
             <ZoomBar
               zoom={zoom}
               same={same}
@@ -298,6 +310,8 @@ export function StandingTimeline({
                 axis={axis}
                 nowPct={nowPct}
                 gap={silence}
+                overduePct={overdue ? pctOf(overdue.at) : undefined}
+                todayCrowded={crowded}
                 stretches={stretches}
                 record={record}
                 canvasPx={canvasPx}
@@ -306,21 +320,16 @@ export function StandingTimeline({
                 }
                 measure={measure}
               />
-              {nowPct > overduePct && (
-                <span
-                  className="standing-timeline-overdue"
-                  aria-hidden="true"
-                  style={{
-                    left: `${overduePct}%`,
-                    width: `${nowPct - overduePct}%`,
-                  }}
-                />
-              )}
-              {empty ? (
+              {(empty || blank) && (
                 <p className="standing-timeline-empty">
-                  {t("standing.timeline.empty")}
+                  {t(
+                    empty
+                      ? "standing.timeline.empty"
+                      : "standing.timeline.emptyRange",
+                  )}
                 </p>
-              ) : (
+              )}
+              {!empty && (
                 <TimelineControls
                   marks={lane}
                   markPcts={lane.map((mark) => pctOf(mark.at))}
@@ -328,6 +337,8 @@ export function StandingTimeline({
                   eventPcts={markers.map((event) => pctOf(event.at))}
                   canvasPx={canvasPx}
                   nowPct={nowPct}
+                  today={today}
+                  record={record}
                 />
               )}
             </>
@@ -342,10 +353,12 @@ export function StandingTimeline({
 }
 
 // The stage's own geometry, which standingtimeline.css sets: its height, the
-// axis across its middle, and how far a side's hill may reach toward its chips.
-const STAGE_PX = 100;
-const AXIS_PX = 50;
+// axis between the lanes, and how far a side's hill may reach toward its chips.
+const STAGE_PX = 132;
+const AXIS_PX = 66;
 const WAVE_PX = 30;
+// Nearer Today than this, a marker would sit on Today's point.
+const TODAY_DOT_PX = 14;
 
 // The conversation's shape behind the lanes, drawn for the eye: every mark is
 // also a chip a reader can reach, so the wave says nothing they cannot.
@@ -362,11 +375,14 @@ function Wave({
 }>) {
   // A fragment id may not carry the colons useId writes.
   const id = useId().replace(/[^\w-]/g, "");
+  // A meeting or note went neither way, so it adds to neither side's hill.
   const paths = wavePaths(
-    marks.map((mark, index) => ({
-      side: sideOf(mark),
-      px: ((markPcts[index] ?? 0) / 100) * canvasPx,
-    })),
+    marks.flatMap((mark, index) => {
+      const side = laneOf(mark);
+      return side === "axis"
+        ? []
+        : [{ side, px: ((markPcts[index] ?? 0) / 100) * canvasPx }];
+    }),
     canvasPx,
     (nowPct / 100) * canvasPx,
     AXIS_PX,
