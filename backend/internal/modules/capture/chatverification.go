@@ -86,5 +86,5 @@ func (h ChannelHandlers) GetWhatsAppConnectionVerification(w http.ResponseWriter
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppConnectionCreated{Connection: h.wireWhatsAppConnection(connection), VerifyToken: token})
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppConnectionCreated{Connection: h.wireWhatsAppConnection(r.Context(), connection), VerifyToken: token})
 }

@@ -44,24 +44,25 @@ type Receiver struct {
 	Log         *slog.Logger
 }
 
-// Challenge answers Meta's subscription check. Every connected number's verify
-// token is compared, so the time taken does not say which one matched.
-func (r *Receiver) Challenge(ctx context.Context, query url.Values) (string, error) {
+// Challenge answers Meta's subscription check with the number whose token
+// matched. Every connected number's verify token is compared, so the time
+// taken does not say which one matched.
+func (r *Receiver) Challenge(ctx context.Context, query url.Values) (string, ids.UUID, error) {
 	endpoints, err := r.Endpoints.LiveEndpoints(ctx)
 	if err != nil {
-		return "", fmt.Errorf("%w: %w", capture.ErrWhatsAppEventsUnavailable, err)
+		return "", ids.Nil, fmt.Errorf("%w: %w", capture.ErrWhatsAppEventsUnavailable, err)
 	}
 	var challenge string
-	matched := false
+	matched := ids.Nil
 	for _, endpoint := range endpoints {
 		if answer, err := whatsapp.VerifyChallenge(query, endpoint.VerifyToken); err == nil {
-			challenge, matched = answer, true
+			challenge, matched = answer, endpoint.ConnectionID
 		}
 	}
-	if !matched {
-		return "", capture.ErrWhatsAppEventRejected
+	if matched == ids.Nil {
+		return "", ids.Nil, capture.ErrWhatsAppEventRejected
 	}
-	return challenge, nil
+	return challenge, matched, nil
 }
 
 // Receive verifies one delivery and stores its items.

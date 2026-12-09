@@ -5,9 +5,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useId } from "react";
 import type { components } from "../../api/schema";
 import { Modal } from "../../design-system/atoms";
+import { Checklist } from "../../design-system/checklist";
 import { Heading } from "../../design-system/heading";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { hashWithParams, NO_URL_PARAMS } from "../../lib/urlstate";
 import {
   jsonResponse,
   StoryProviders,
@@ -15,11 +17,21 @@ import {
 } from "../../testing/story-utils";
 import { AddChannelDialog } from "./connectors.addchannel";
 import { AccountFlow } from "./connectors.addchannel.account";
+import { type FlowPlace, openedAt } from "./connectors.addchannel.address";
 import { AccountReadiness } from "./connectors.addchannel.before";
-import { ZaloFlow, ZaloValuesChecked } from "./connectors.addchannel.business";
+import {
+  ZALO_CHECK,
+  ZaloFlow,
+  ZaloValuesChecked,
+} from "./connectors.addchannel.business";
 import type { CustomerChannel } from "./connectors.addchannel.model";
-import { ArrivalSteps, type StepNav } from "./connectors.addchannel.parts";
+import {
+  ArrivalSteps,
+  type StepNav,
+  WebhookCheckStep,
+} from "./connectors.addchannel.parts";
 import { BotFlow } from "./connectors.addchannel.telegram";
+import { WHATSAPP_CHECK } from "./connectors.addchannel.whatsapp";
 
 const meta: Meta<typeof AddChannelDialog> = {
   title: "Settings/Data/Integrations/Add customer channel",
@@ -64,6 +76,7 @@ type Installation = Readonly<{
   links?: unknown[];
   zaloOff?: boolean;
   metaApp?: boolean;
+  numbers?: unknown[];
 }>;
 
 function stubInstallation(installation: Installation) {
@@ -81,7 +94,13 @@ function stubInstallation(installation: Installation) {
         }),
       "GET /channel-connections/telegram-business": () =>
         jsonResponse({ data: installation.links ?? [] }),
-      "GET /channel-connections/whatsapp": () => jsonResponse({ data: [] }),
+      "GET /channel-connections/whatsapp": () =>
+        jsonResponse({ data: installation.numbers ?? [] }),
+      [`GET /channel-connections/whatsapp/${NUMBER_ID}/verification`]: () =>
+        jsonResponse({
+          connection: installation.numbers?.[0],
+          verifyToken: "demo-verify-token",
+        }),
       "GET /channel-connections/zalo-oa": () =>
         installation.zaloOff
           ? notConfigured()
@@ -102,12 +121,24 @@ function stubInstallation(installation: Installation) {
   );
 }
 
-function flowStory(installation: Installation, startWith?: CustomerChannel) {
+/** The flow as the page address opens it: on `startWith`, or at a later
+ *  step a reload or Meta's return lands on. */
+function flowStory(
+  installation: Installation,
+  startWith?: CustomerChannel,
+  dials: Readonly<Record<string, string>> = {},
+) {
   return () => {
     stubInstallation(installation);
+    const opened = new Map(openedAt(NO_URL_PARAMS, "button", startWith));
+    for (const [dial, value] of Object.entries(dials)) opened.set(dial, value);
+    globalThis.location.hash = hashWithParams(
+      "#/settings/integrations/telegram",
+      opened,
+    );
     return (
       <StoryProviders>
-        <AddChannelDialog startWith={startWith} onClose={() => undefined} />
+        <AddChannelDialog />
       </StoryProviders>
     );
   };
@@ -116,9 +147,29 @@ function flowStory(installation: Installation, startWith?: CustomerChannel) {
 const nav: StepNav = {
   back: () => undefined,
   next: () => undefined,
+  connected: () => undefined,
+  lost: () => undefined,
   done: () => undefined,
   last: false,
 };
+
+const place: FlowPlace = { from: "button" };
+const onBot: FlowPlace = { ...place, account: bot.id };
+
+const NUMBER_ID = "018f3a1b-0000-7000-8000-0000000000a1";
+
+function number(webhookVerifiedAt: string | null) {
+  return {
+    id: NUMBER_ID,
+    displayPhoneNumber: "+49 30 1234567",
+    status: "connected",
+    connectedAt: "2026-03-04T09:00:00Z",
+    captureEnabled: true,
+    webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
+    lastReceivedAt: null,
+    webhookVerifiedAt,
+  };
+}
 
 /** One later step of a flow on its own, which the dialog reaches only by
  *  walking the steps before it. It sits in a dialog, as it ships, so a locked
@@ -183,7 +234,7 @@ export const Dark: Story = {
 
 export const BotChecks: Story = {
   render: stepStory({ bots: [bot] }, "connectors.telegramTitle", () => (
-    <BotFlow step={1} nav={nav} />
+    <BotFlow step={1} place={onBot} nav={nav} />
   )),
 };
 
@@ -192,7 +243,7 @@ const parkedBot = { ...bot, lastPolledAt: null, pollingStopped: true };
 
 export const BotNeverPolled: Story = {
   render: stepStory({ bots: [parkedBot] }, "connectors.telegramTitle", () => (
-    <BotFlow step={1} nav={nav} />
+    <BotFlow step={1} place={onBot} nav={nav} />
   )),
 };
 
@@ -204,7 +255,7 @@ export const BotWebhookSet: Story = {
   render: stepStory(
     { bots: [bot], webhook: true },
     "connectors.telegramTitle",
-    () => <BotFlow step={1} nav={nav} />,
+    () => <BotFlow step={1} place={onBot} nav={nav} />,
   ),
 };
 
@@ -227,19 +278,19 @@ export const AccountOwnerLinked: Story = {
   render: stepStory(
     { bots: [bot], links: [pendingLink] },
     "addChannel.account.name",
-    () => <AccountFlow step={1} nav={nav} />,
+    () => <AccountFlow step={1} place={place} nav={nav} />,
   ),
 };
 
 export const ZaloWebhook: Story = {
   render: stepStory({}, "connectors.business.zalo", () => (
-    <ZaloFlow step={1} nav={nav} />
+    <ZaloFlow step={1} place={place} nav={nav} />
   )),
 };
 
 export const ZaloValues: Story = {
   render: stepStory({}, "connectors.business.zalo", () => (
-    <ZaloFlow step={2} nav={nav} />
+    <ZaloFlow step={2} place={place} nav={nav} />
   )),
 };
 
@@ -280,4 +331,61 @@ export const FirstMessage: Story = {
   render: stepStory({}, "connectors.telegramTitle", () => (
     <FirstMessageStates />
   )),
+};
+
+/** A number entered by hand, reopened after its connect: the steps resume at
+ *  the webhook, and wait for Meta's check of the Callback URL. */
+export const WhatsAppWebhookWaiting: Story = {
+  render: flowStory({ numbers: [number(null)] }, "whatsapp", {
+    add_step: "webhook",
+    add_account: NUMBER_ID,
+  }),
+};
+
+/** Meta's check reached Margince with this number's verify token. */
+export const WhatsAppWebhookVerified: Story = {
+  render: flowStory({ numbers: [number(RECEIVED_AT)] }, "whatsapp", {
+    add_step: "webhook",
+    add_account: NUMBER_ID,
+  }),
+};
+
+/** A number Meta connected skips the webhook: the trail ticks it, and the
+ *  test message follows the connect. */
+export const WhatsAppSignupTestMessage: Story = {
+  render: flowStory({ numbers: [number(RECEIVED_AT)] }, "whatsapp", {
+    add_step: "message",
+    add_account: NUMBER_ID,
+    add_via: "meta",
+  }),
+};
+
+export const WhatsAppSignupTestMessageDark: Story = {
+  ...WhatsAppSignupTestMessage,
+  globals: { theme: "dark" },
+};
+
+function SetupCheckLines() {
+  return (
+    <>
+      <Checklist>
+        <WebhookCheckStep at={null} copy={WHATSAPP_CHECK} />
+        <WebhookCheckStep at={RECEIVED_AT} copy={WHATSAPP_CHECK} />
+      </Checklist>
+      <Checklist>
+        <WebhookCheckStep at={null} copy={ZALO_CHECK} />
+        <WebhookCheckStep at={RECEIVED_AT} copy={ZALO_CHECK} />
+      </Checklist>
+    </>
+  );
+}
+
+/** Meta's callback check and Zalo's webhook check, waiting and ticked. */
+export const SetupChecks: Story = {
+  render: stepStory({}, "addChannel.step.webhook", () => <SetupCheckLines />),
+};
+
+export const SetupChecksDark: Story = {
+  ...SetupChecks,
+  globals: { theme: "dark" },
 };
