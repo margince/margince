@@ -14688,7 +14688,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wähle Version 4 und OA Access Token, dann dein Zalo OA, und erlaube den Zugriff. Kopiere das Zugriffstoken und das Erneuerungstoken.",
   "addChannel.zalo.consoleCreate": "App erstellen und mit deinem OA verknüpfen",
   "addChannel.zalo.consoleCreateHelp":
-    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung ein und warte, bis Zalo sie freigibt. Dann kann Margince den Namen jeder Kundin und jedes Kunden lesen.",
+    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung ein und warte, bis Zalo sie freigibt. Dann kann Margince den Namen jedes Kontakts lesen.",
   "addChannel.zalo.consoleTokens": "Tokens im API Explorer abrufen",
   "addChannel.zalo.consoleDomain": "Diese Domain verifizieren",
   "addChannel.zalo.consoleDomainHelp":
