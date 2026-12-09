@@ -60406,8 +60406,9 @@ components:
             `research`: the deep-research drawer. `record`: another record page. `task`: the
             task sheet. `activity_log`: the log-activity form, for writing down a note or a
             meeting that happened off-system. `booking`: arrange a calendar invitation with this contact.
-            `privacy_notice`: open the disclosure case named by entity_id directly.
-          enum: [composer, meeting_brief, research, record, task, activity_log, booking, privacy_notice]
+            `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the
+            open tasks of the record named by entity_type and entity_id, each with who holds it.
+          enum: [composer, meeting_brief, research, record, task, activity_log, booking, privacy_notice, task_list]
           x-extensible-enum: true
         entity_type:
           type: [string, 'null']

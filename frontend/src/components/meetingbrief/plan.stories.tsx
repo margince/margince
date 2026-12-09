@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { components } from "../../../api/schema";
-import { installFetchStub, StoryProviders } from "../../../testing/story-utils";
+import type { components } from "../../api/schema";
+import { installFetchStub, StoryProviders } from "../../testing/story-utils";
 import {
   briefModelPlan,
   briefPrepared,

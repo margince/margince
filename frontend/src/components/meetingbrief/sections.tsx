@@ -6,12 +6,12 @@
 // section had nothing to say, and a heading over an empty space tells a reader
 // to look for something that is not there.
 
-import type { components } from "../../../api/schema";
-import { Disclosure } from "../../../design-system/atoms";
-import { Heading } from "../../../design-system/heading";
-import { SurfaceState } from "../../../design-system/surfacestate";
-import { useT } from "../../../i18n";
-import { SentenceList } from "../../records/record360";
+import type { components } from "../../api/schema";
+import { Disclosure } from "../../design-system/atoms";
+import { Heading } from "../../design-system/heading";
+import { SurfaceState } from "../../design-system/surfacestate";
+import { useT } from "../../i18n";
+import { SentenceList } from "../citations";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type BriefSection = components["schemas"]["MeetingBriefSection"];

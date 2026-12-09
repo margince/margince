@@ -7,6 +7,7 @@ import {
   LatestInboundLine,
   useLatestInbound,
 } from "../../components/latestinbound";
+import { MeetingBriefDrawer } from "../../components/meetingbrief";
 import { useRailRename } from "../../components/railfield";
 import { liveProjects } from "../../design-system/projectpicker";
 import {
@@ -20,13 +21,11 @@ import {
   contactQuery,
   openingIdentity,
 } from "../../lib/contact.queries";
-import { BRIEF_PARAM } from "../../lib/contactpage.address";
 import type { ContactTab } from "../../lib/contacttab";
+import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
-import { useUrlParams } from "../../lib/urlstate";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
 import { BriefQueue } from "../brief/brief.queue";
-import { ContactMeetingBrief } from "../brief/meetingbrief";
 import { useWaitingDraftBand } from "../mail/composewaitingdraft";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { useContact360 } from "./contact360";
@@ -39,6 +38,7 @@ import { ContactFollowState } from "./contactfollowstate";
 import { ContactImpersonationWarning } from "./contactimpersonation";
 import { ContactOpening } from "./contactopening";
 import { ContactOverview } from "./contactoverview";
+import { showOpenWork } from "./contactpromises";
 import { ContactRail } from "./contactrail";
 import { ContactSubtitle } from "./contactsubtitle";
 import { ContactLatestInbound } from "./contacttabs";
@@ -202,6 +202,7 @@ export function ContactPageV2({
       openComposer,
       setDrawer,
       openBrief,
+      openTasks: () => showOpenWork(view.data),
       nextMeetingId: view.data.next_meeting?.activity_id ?? null,
     });
 
@@ -368,7 +369,7 @@ export function ContactPageV2({
               open={drawer === "research"}
               onClose={() => setDrawer(null)}
             />
-            <ContactMeetingBrief
+            <MeetingBriefDrawer
               activityId={briefedMeeting}
               open={briefedMeeting !== null}
               onClose={() => openBrief(null)}
@@ -389,38 +390,6 @@ export function ContactPageV2({
       </ContactWriteTo>
     </div>
   );
-}
-
-/**
- * Which meeting the address says to brief, and how to change it.
- *
- * The meeting brief is the one drawer on this page with an address, because
- * another screen sends a reader to it. The other three open by pressing
- * something here, and need no name.
- *
- * Derived from the query rather than seeded from it, and the difference shows
- * on Back. A drawer held in useState stays open when the reader navigates back
- * out of it, since nothing tells it the address changed. Deriving makes Back
- * close it, which is what a reader pressing Back means.
- *
- * A hook rather than four lines in the page: the page is at its complexity
- * ceiling (the lint says so). This is one idea a reader takes in on its own.
- */
-function useBriefedMeeting(): [
-  string | null,
-  (activityId: string | null) => void,
-] {
-  const [params, setParams] = useUrlParams();
-  const setBriefed = (activityId: string | null) => {
-    const out = new Map(params);
-    if (activityId) {
-      out.set(BRIEF_PARAM, activityId);
-    } else {
-      out.delete(BRIEF_PARAM);
-    }
-    setParams(out);
-  };
-  return [params.get(BRIEF_PARAM) ?? null, setBriefed];
 }
 
 // The record renamed from its heading, through the details' own edit.

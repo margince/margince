@@ -1,6 +1,9 @@
 import type { components } from "../../api/schema";
 import { interactionIcon } from "../../components/interactionchrome";
-import { RecordNextBar } from "../../components/latestinbound";
+import {
+  ColleagueWorkBar,
+  RecordNextBar,
+} from "../../components/latestinbound";
 import { TaskTerms } from "../../components/taskassignee";
 import { TaskCallAction } from "../../components/tasknextsteps";
 import { Button } from "../../design-system/atoms";
@@ -9,6 +12,7 @@ import { SourceLink } from "../../design-system/sourcelink";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { daysPast } from "../../format/lateness";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { colleagueWork } from "../../lib/colleaguework";
 import { latePromise } from "../../lib/latepromise";
 import { useSourceOpener } from "../../lib/opensource";
 import { tasksPeek } from "../../lib/standingpeeks";
@@ -23,6 +27,7 @@ import {
 } from "./contactmaybedone";
 import { ActionVerb } from "./contactmomentverb";
 import { owedLateness, recordsTheMoveNames } from "./contactowed";
+import { showOpenWork } from "./contactpromises";
 import "../records/record360/record360.css";
 import { useCompanyZone, useTaskDueClocks } from "../../lib/companyzone";
 import {
@@ -58,7 +63,12 @@ function actionableMoment(moment: ContactMoment | undefined): boolean {
 export function nextBarChoice(
   moment: ContactMoment | undefined,
   view: Contact360,
-): Readonly<{ move?: ContactMoment; task?: Activity; rest: Activity[] }> {
+): Readonly<{
+  move?: ContactMoment;
+  task?: Activity;
+  colleagues?: ContactMoment;
+  rest: Activity[];
+}> {
   const move = moment && actionableMoment(moment) ? moment : undefined;
   const named = recordsTheMoveNames(move);
   const open = (view.next_steps?.data ?? []).filter(
@@ -66,6 +76,11 @@ export function nextBarChoice(
   );
   if (move) {
     return { move, rest: open };
+  }
+  // The open work is all colleagues': no task of theirs is the reader's next step.
+  const colleagues = colleagueWork(moment);
+  if (colleagues) {
+    return { colleagues, rest: open };
   }
   const [task, ...rest] = open;
   return { task, rest };
@@ -92,7 +107,7 @@ export function ContactToday({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const companyZone = useCompanyZone();
-  const { move, task, rest } = nextBarChoice(moment, view);
+  const { move, task, colleagues, rest } = nextBarChoice(moment, view);
   // The tasks behind "+N tasks": a row leads to the queue, which holds them all.
   const more = (rows: readonly Activity[]) =>
     onOpenTasks
@@ -133,6 +148,16 @@ export function ContactToday({
         view={view}
         onAction={onAction}
         onOpenEmail={onOpenEmail}
+        more={more(rest)}
+      />
+    );
+  }
+  if (colleagues) {
+    return (
+      <ColleagueWorkBar
+        moment={colleagues}
+        // The Commitments card below lists the work and who holds each row.
+        onOpenTasks={() => showOpenWork(view)}
         more={more(rest)}
       />
     );

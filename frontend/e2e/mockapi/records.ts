@@ -5,7 +5,7 @@ import {
   briefManager,
   briefReady,
   briefWithPlan,
-} from "../../src/features/brief/meetingbrief/fixtures";
+} from "../../src/components/meetingbrief/fixtures";
 import {
   anna,
   brandt,

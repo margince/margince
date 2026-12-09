@@ -5,16 +5,16 @@
 // answer here.
 
 import type { ReactNode } from "react";
-import type { components } from "../../../api/schema";
-import { Button } from "../../../design-system/atoms";
+import type { components } from "../../api/schema";
+import { Button } from "../../design-system/atoms";
 import {
   DrawerBody,
   DrawerFoot,
   DrawerHead,
-} from "../../../design-system/drawerbands";
-import { Heading } from "../../../design-system/heading";
-import { SurfaceState } from "../../../design-system/surfacestate";
-import { useT } from "../../../i18n";
+} from "../../design-system/drawerbands";
+import { Heading } from "../../design-system/heading";
+import { SurfaceState } from "../../design-system/surfacestate";
+import { useT } from "../../i18n";
 import { CoachPanel } from "./coaching";
 import {
   BriefRoom,
