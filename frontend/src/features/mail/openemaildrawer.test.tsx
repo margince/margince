@@ -459,3 +459,71 @@ it.each([false, undefined, "forbidden"])(
     ).toBeNull();
   },
 );
+
+// A message whose delivery parked is drawn as not delivered, with why. Its
+// scheduled entry is named as not sent, with the way back to the queue.
+describe("a message that did not arrive", () => {
+  const SCHEDULED = {
+    id: "01a05500-0000-7000-8000-0000000000e1",
+    activity_id: MESSAGE,
+    status: "sent",
+    scheduled_at: "2026-09-01T09:00:00Z",
+    scheduled_tz: browserZone(),
+    subject: "Angebot Q4",
+    to: ["ana@brandt.example"],
+    version: 2,
+    created_at: "2026-08-31T09:00:00Z",
+    updated_at: "2026-09-01T09:00:00Z",
+  };
+  const outbound = (
+    delivery: EmailPresentation["summary"]["delivery"],
+  ): EmailPresentation => ({
+    ...PRESENTATION,
+    summary: {
+      ...PRESENTATION.summary,
+      direction: "outbound",
+      move: "none",
+      delivery,
+    },
+  });
+
+  it("says it was not delivered and why, and that its scheduled entry was not sent", async () => {
+    drawer(
+      outbound({
+        state: "parked",
+        reason: "channel refused the file",
+        reason_code: "files_not_carried",
+      }),
+      {
+        "GET /scheduled-sends": () =>
+          jsonResponse([{ ...SCHEDULED, delivery_status: "parked" }]),
+      },
+    );
+    expect(
+      await screen.findByText(englishCopy["email.notDelivered"]),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["deliveryReason.filesNotCarried"]),
+    ).toBeTruthy();
+    expect(screen.queryByText("channel refused the file")).toBeNull();
+    expect(await screen.findByText(/^Not sent: scheduled for/)).toBeTruthy();
+    expect(screen.queryByText(/^Sent from the scheduled email/)).toBeNull();
+    expect(
+      screen.getByRole("link", { name: englishCopy["sched.openQueue"] }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(englishCopy["email.move.waitingForThem"]),
+    ).toBeNull();
+  });
+
+  it("reads as a sent message once its delivery went", async () => {
+    drawer(outbound({ state: "sent", delivered_at: "2026-09-01T09:00:05Z" }), {
+      "GET /scheduled-sends": () =>
+        jsonResponse([{ ...SCHEDULED, delivery_status: "sent" }]),
+    });
+    expect(
+      await screen.findByText(/^Sent from the scheduled email/),
+    ).toBeTruthy();
+    expect(screen.queryByText(englishCopy["email.notDelivered"])).toBeNull();
+  });
+});

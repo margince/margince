@@ -136,7 +136,7 @@ const OUTBOUND_PHRASE: Record<
 // Only for a state that HAS one. A sent message's reason would be the last
 // park it recovered from, and a pending one has not been attempted, so there
 // is nothing yet to say about why it stopped.
-function troubleReason(
+export function troubleReason(
   delivery: EmailSummary["delivery"],
   t: ReturnType<typeof useT>,
 ): string | null {

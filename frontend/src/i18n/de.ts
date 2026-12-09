@@ -5803,6 +5803,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "email.sending": "Wird gesendet",
   "email.notSentTo": "Nicht an {who} gesendet",
   "email.notSent": "Nicht gesendet",
+  "email.notDelivered": "Nicht zugestellt",
   "email.bouncedFrom": "Hat {who} nicht erreicht",
   "email.bounced": "Nicht angekommen",
   "email.access.sentence.workspace": "Alle im Unternehmen können das lesen.",
@@ -23078,6 +23079,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.retryNote":
     "Neu planen führt nur dieselbe Prüfung noch einmal aus. Das Problem oben musst du trotzdem beheben.",
   "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",
+  "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
   "sched.openQueue": "Geplante Nachrichten öffnen",
   "sched.willSend": "Versand: {when}",
   "outbox.name": "Geplante Nachrichten",
