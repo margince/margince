@@ -393,6 +393,39 @@ it("files a discarded message in History as not sent", async () => {
   expect(screen.queryByRole("button", { name: /^Discard/ })).toBeNull();
 });
 
+it("words a delivery the provider never confirmed as unconfirmed, never as not sent", async () => {
+  const user = userEvent.setup();
+  mount([
+    {
+      ...PARKED,
+      delivery_outcome: "the provider never confirmed",
+      delivery_reason_code: "outcome_unknown",
+    },
+  ]);
+  await openTab(user, /^Needs attention/);
+  expect(
+    screen.getByText(`Not confirmed. ${en["deliveryReason.outcomeUnknown"]}`),
+  ).toBeTruthy();
+  expect(screen.getByText(en["sched.status.unconfirmed"])).toBeTruthy();
+  expect(screen.queryByText(/^Not sent/)).toBeNull();
+  expect(screen.queryByText(en["sched.status.parked"])).toBeNull();
+});
+
+it("files a discarded unconfirmed message in History as not confirmed", async () => {
+  const user = userEvent.setup();
+  mount([
+    {
+      ...PARKED,
+      status: "cancelled",
+      can_send_again: false,
+      delivery_reason_code: "outcome_unknown",
+    },
+  ]);
+  await openTab(user, /^History.*1/);
+  expect(screen.getByText(en["sched.status.unconfirmed"])).toBeTruthy();
+  expect(screen.queryByText(en["sched.status.notSent"])).toBeNull();
+});
+
 it("labels the scheduled time and shows when a message was actually sent", async () => {
   const user = userEvent.setup();
   mount([{ ...SENT, sent_at: "2026-09-01T07:00:41Z" }]);

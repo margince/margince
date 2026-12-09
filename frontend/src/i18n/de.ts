@@ -5803,7 +5803,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "email.sending": "Wird gesendet",
   "email.notSentTo": "Nicht an {who} gesendet",
   "email.notSent": "Nicht gesendet",
+  "email.unconfirmedTo": "Unbestätigt an {who}",
+  "email.unconfirmed": "Unbestätigt",
   "email.notDelivered": "Nicht zugestellt",
+  "email.deliveryUnconfirmed": "Zustellung nicht bestätigt",
+  "email.sentBack": "Von einem Mailserver zurückgeschickt",
   "email.bouncedFrom": "Hat {who} nicht erreicht",
   "email.bounced": "Nicht angekommen",
   "email.access.sentence.workspace": "Alle im Unternehmen können das lesen.",
@@ -22982,6 +22986,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.status.sent": "Gesendet",
   "sched.status.cancelled": "Gelöscht",
   "sched.status.parked": "Nicht zugestellt",
+  "sched.status.unconfirmed": "Nicht bestätigt",
   "sched.status.held": "Zurückgehalten",
   "sched.held.consentWithdrawn":
     "Jemand unter den Empfangenden hat die Einwilligung widerrufen, nachdem du diese Nachricht geplant hast. Die Nachricht wird erst gesendet, wenn du an diese Adresse unter einem Zweck schreibst, für den ihre Einwilligung vorliegt.",
@@ -23057,6 +23062,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.sending":
     "An den Versand übergeben. Der Anbieter hat es noch nicht bestätigt.",
   "sched.parked": "Nicht gesendet. {outcome}",
+  "sched.unconfirmed": "Nicht bestätigt. {outcome}",
   "sched.status.notSent": "Nicht gesendet",
   "sched.sendAgain": "Erneut senden",
   "sched.sendAgainFor": "Erneut senden: {subject}",
@@ -23097,7 +23103,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.sendScope":
     "Deine Postfachverbindung darf keine E-Mails senden. Verbinde dein Postfach in den Einstellungen neu.",
   "deliveryReason.connectionRejected":
-    "Der Anbieter akzeptiert die Postfachverbindung nicht mehr. Verbinde das Postfach in den Einstellungen neu.",
+    "Der Anbieter akzeptiert die Verbindung nicht mehr, über die diese Nachricht rausgeht. Verbinde dieses Postfach oder diesen Kanal in den Einstellungen neu.",
   "deliveryReason.noMailbox":
     "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
   "deliveryReason.cannotSend":
@@ -23128,6 +23134,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Neu planen führt nur dieselbe Prüfung noch einmal aus. Das Problem oben musst du trotzdem beheben.",
   "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",
   "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
+  "sched.unconfirmedFromEntry": "Nicht bestätigt: geplant für {when}",
   "sched.openQueue": "Geplante Nachrichten öffnen",
   "sched.willSend": "Versand: {when}",
   "outbox.name": "Geplante Nachrichten",

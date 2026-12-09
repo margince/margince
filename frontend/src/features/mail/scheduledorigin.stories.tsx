@@ -54,3 +54,16 @@ export const NotSent: Story = {
   render: () =>
     render([{ ...entry, status: "released", delivery_status: "parked" }]),
 };
+
+/** The provider never reported the outcome, so the line claims no failure. */
+export const NotConfirmed: Story = {
+  render: () =>
+    render([
+      {
+        ...entry,
+        status: "released",
+        delivery_status: "parked",
+        delivery_reason_code: "outcome_unknown",
+      },
+    ]),
+};

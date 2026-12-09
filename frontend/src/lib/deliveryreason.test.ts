@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Locale, translate } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { deliveryReasonSentence } from "./deliveryreason";
+import { deliveryReasonSentence, deliveryUnconfirmed } from "./deliveryreason";
 
 const translatorFor =
   (locale: Locale) => (key: MessageKey, params?: Record<string, string>) =>
@@ -56,11 +56,45 @@ describe("deliveryReasonSentence", () => {
     );
   });
 
+  // The same code reaches it from a mailbox and from a channel connection.
+  it("names no mailbox alone for a rejected connection", () => {
+    for (const locale of ["en", "de", "vi"] as const) {
+      const sentence = deliveryReasonSentence(
+        translatorFor(locale),
+        "connection_rejected",
+      );
+      expect(sentence).toMatch(
+        {
+          en: /mailbox or channel/,
+          de: /Postfach oder diesen Kanal/,
+          vi: /hộp thư hoặc kênh/,
+        }[locale],
+      );
+    }
+  });
+
+  // A channel message reaches the same sentence, so Vietnamese says "message" as English does.
+  it("calls an unconfirmed message a message, not an email, in Vietnamese", () => {
+    const vi = translatorFor("vi");
+    expect(deliveryReasonSentence(vi, "outcome_unknown")).toContain("tin nhắn");
+    expect(deliveryReasonSentence(vi, "outcome_unknown")).not.toMatch(/email/i);
+    expect(vi("sched.noSendAgain")).toContain("tin nhắn");
+  });
+
   it("falls back to one neutral sentence for a code it does not know", () => {
     const neutral = translate("en", "deliveryReason.other");
     expect(deliveryReasonSentence(en, "a_code_from_a_newer_server")).toBe(
       neutral,
     );
     expect(deliveryReasonSentence(en, null)).toBe(neutral);
+  });
+});
+
+describe("deliveryUnconfirmed", () => {
+  it("holds only for a send whose outcome the provider never reported", () => {
+    expect(deliveryUnconfirmed("outcome_unknown")).toBe(true);
+    expect(deliveryUnconfirmed("bounced")).toBe(false);
+    expect(deliveryUnconfirmed("retries_exhausted")).toBe(false);
+    expect(deliveryUnconfirmed(null)).toBe(false);
   });
 });
