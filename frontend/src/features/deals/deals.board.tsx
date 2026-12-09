@@ -271,8 +271,8 @@ export function BoardReopenModal({
   );
 }
 
-// What the board asks of the screen when a card moves: the advance a carried
-// card requests, and the confirm or Reopen question it may raise first.
+// What the board asks of the screen when a card moves. A carried card requests
+// an advance, which may raise the confirm or Reopen question first.
 export function useBoardInteractions({
   stages,
   loadedDeals,

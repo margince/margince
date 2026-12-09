@@ -59,8 +59,8 @@ function stillHeld(
 }
 
 /**
- * The board's carried cards: the drag itself, the cards it holds in place
- * while their moves are saved, and the glide when the saved data arrives.
+ * The board's carried cards. It runs the drag and holds each dropped card in
+ * place while its move is saved. Cards glide when the saved data arrives.
  */
 export function useMoves<
   Record extends BoardRecord,
@@ -157,8 +157,8 @@ function glide(
 
 /**
  * Glides cards to where a re-render put them, while `watching`. A landed card
- * waits in its dropped place until the server answers; the answer may sort it
- * elsewhere, or send it back, and either should read as a move.
+ * waits where it was dropped until the server answers. The answer may sort it
+ * elsewhere or send it back, and either should read as a move.
  */
 function useCardGlide(
   board: RefObject<HTMLElement | null>,

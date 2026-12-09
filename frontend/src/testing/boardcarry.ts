@@ -3,8 +3,8 @@
 
 import { fireEvent } from "@testing-library/react";
 
-// The test DOM lays nothing out, so each column and card is given the box a
-// browser would draw: columns side by side, cards stacked down each one.
+// The test DOM lays nothing out, so each column and card gets a browser's box.
+// Columns stand side by side, and cards stack down each one.
 const COLUMN_WIDTH = 300;
 const CARD_HEIGHT = 100;
 const FIRST_CARD_TOP = 120;

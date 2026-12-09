@@ -13,9 +13,8 @@ import {
 } from "./boardaim";
 
 /**
- * Carrying a card from one board column to another, drawn by hand rather than
- * by the browser's drag and drop. A native drag shows a faint snapshot and
- * cannot animate the cards around it.
+ * Carrying a card between board columns, drawn by hand: a native drag shows a
+ * faint snapshot and cannot animate the cards around it.
  *
  * Layout is read once, when the card lifts. Every frame after that only writes
  * transforms, so a drag across a full board costs no layout work per move.
@@ -49,8 +48,8 @@ export function boardMotion(board: HTMLElement, reduced: boolean): BoardMotion {
 }
 /**
  * Lets a reader carry the board's movable cards between columns. `land` must
- * commit the move to the board synchronously: the carried copy is removed in
- * the same frame, so the card is never drawn in two places or none.
+ * commit the move synchronously. The carried copy goes in the same frame, so
+ * the card is never drawn in two places or none.
  */
 export function useBoardDrag(
   board: RefObject<HTMLElement | null>,

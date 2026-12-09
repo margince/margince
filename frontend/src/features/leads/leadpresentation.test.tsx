@@ -435,8 +435,8 @@ describe("lead work-board presentation", () => {
   // Every destination refuses it: UpdateLead reads live rows only, so a drop on
   // an open stage would 409, and the other terminal dialog's own mutation
   // rejects it too. Offering the gesture and then failing it is worse than not
-  // offering it — so the board does not carry the card AND the drop decision
-  // refuses a terminal source.
+  // offering it. So the board does not carry the card, and the drop decision
+  // refuses a terminal source too.
   it("neither drags a terminal lead nor acts on one that is dropped", async () => {
     const terminal: Lead = { ...lead, status: "disqualified" };
     const fetchMock = vi.fn(

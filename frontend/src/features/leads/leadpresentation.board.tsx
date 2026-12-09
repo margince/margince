@@ -270,10 +270,8 @@ export function LeadBoard({
   //
   // A terminal column is checked first, since neither of its transitions is a
   // status change. The server refuses a bare status PATCH into either. The drop
-  // opens the dialog that collects what the transition needs; only an open
-  // stage is a move.
-  // Answers whether the lead now stands in that column; a dialog it opens
-  // decides later, so the card goes back until it does.
+  // opens the dialog that collects what the transition needs. Only an open
+  // stage is a move, and only a saved move keeps the card where it landed.
   function dropLeadOn(stage: string, lead: Lead): Promise<boolean> | boolean {
     // The source has to be a live lead. The board refuses to carry a terminal
     // one, and this refuses to act on one too, so the guard sits with the
