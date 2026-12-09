@@ -10864,7 +10864,7 @@ public.scheduled_send.scheduled_send_origin_links_shape CHECK (((origin_links IS
 public.scheduled_send.scheduled_send_origin_shape CHECK ((((origin_kind = 'reply'::text) AND (anchor_activity_id IS NOT NULL) AND (origin_links IS NULL)) OR ((origin_kind = 'account'::text) AND (anchor_activity_id IS NULL) AND (origin_links IS NOT NULL))))
 public.scheduled_send.scheduled_send_pkey PRIMARY KEY (id)
 public.scheduled_send.scheduled_send_principal_kind CHECK ((principal_kind = ANY (ARRAY['human'::text, 'agent'::text])))
-public.scheduled_send.scheduled_send_released_shape CHECK ((((status = 'released'::text) AND (activity_id IS NOT NULL) AND (delivery_id IS NOT NULL)) OR ((status <> 'released'::text) AND (activity_id IS NULL) AND (delivery_id IS NULL))))
+public.scheduled_send.scheduled_send_released_shape CHECK (((((status = 'released'::text) OR (status = 'cancelled'::text)) AND (activity_id IS NOT NULL) AND (delivery_id IS NOT NULL)) OR ((status <> 'released'::text) AND (activity_id IS NULL) AND (delivery_id IS NULL))))
 public.scheduled_send.scheduled_send_scheduled_by_fkey FOREIGN KEY (scheduled_by) REFERENCES app_user(id) ON DELETE RESTRICT
 public.scheduled_send.scheduled_send_scheduled_by_retirement_guard CREATE TRIGGER scheduled_send_scheduled_by_retirement_guard BEFORE INSERT OR UPDATE ON public.scheduled_send FOR EACH ROW WHEN (((new.scheduled_by IS NOT NULL) AND (new.status = ANY (ARRAY['scheduled'::text, 'held'::text, 'sending'::text])))) EXECUTE FUNCTION refuse_retired_member_work('scheduled_by')
 public.scheduled_send.scheduled_send_status CHECK ((status = ANY (ARRAY['scheduled'::text, 'released'::text, 'cancelled'::text, 'held'::text])))

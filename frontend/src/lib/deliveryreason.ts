@@ -1,0 +1,55 @@
+import type { Translator } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+
+// One sentence per code a parked or bounced delivery carries
+// (`reason_code` on EmailDelivery, `delivery_reason_code` on ScheduledSend).
+// Each says what stopped the message and who can fix it. Consent codes are
+// the consent engine's own; the rest come from backend deliveryreason.
+const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
+  footer_incomplete: "deliveryReason.footer",
+  legal_requirements: "deliveryReason.legal",
+  marketing_objection: "deliveryReason.objected",
+  consent_withdrawn: "deliveryReason.objected",
+  subject_request: "deliveryReason.objected",
+  opted_out_after_request: "deliveryReason.objected",
+  processing_restricted: "deliveryReason.restricted",
+  no_marketing_consent: "deliveryReason.noPermission",
+  marketing_permission_required: "deliveryReason.noPermission",
+  marketing_consent_required: "deliveryReason.noPermission",
+  unconfirmed_double_opt_in: "deliveryReason.noPermission",
+  no_compatible_evidence: "deliveryReason.noReason",
+  deal_not_requested: "deliveryReason.noReason",
+  lawful_basis_unconfirmed: "deliveryReason.noReason",
+  legacy_transactional_unevidenced: "deliveryReason.noReason",
+  claim_contradicts_resolution: "deliveryReason.noReason",
+  unknown_purpose: "deliveryReason.noReason",
+  frequency_cap_reached: "deliveryReason.tooMany",
+  recipient_resolves_to_no_single_subject: "deliveryReason.noSingleContact",
+  subject_label_missing: "deliveryReason.label",
+  subject_labels_conflict: "deliveryReason.label",
+  hard_bounce: "deliveryReason.bounced",
+  bounced: "deliveryReason.bounced",
+  consent_refused: "deliveryReason.refused",
+  send_scope_missing: "deliveryReason.sendScope",
+  no_mailbox: "deliveryReason.noMailbox",
+  mailbox_cannot_send: "deliveryReason.cannotSend",
+  shared_mailbox_gone: "deliveryReason.sharedMailbox",
+  sender_inactive: "deliveryReason.senderInactive",
+  file_unavailable: "deliveryReason.fileGone",
+  files_not_carried: "deliveryReason.filesNotCarried",
+  retries_exhausted: "deliveryReason.retries",
+  deferred_too_long: "deliveryReason.waitedTooLong",
+  mail_setup_incomplete: "deliveryReason.setup",
+};
+
+/**
+ * Why a message did not arrive, as a plain sentence in the reader's language.
+ * An unknown or missing code gets one neutral sentence, never the stored text,
+ * which is written for an operator.
+ */
+export function deliveryReasonSentence(
+  t: Translator,
+  code: string | null | undefined,
+): string {
+  return t((code && REASON_KEYS[code]) || "deliveryReason.other");
+}

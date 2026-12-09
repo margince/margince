@@ -122,6 +122,9 @@ var notFrozen = map[string]bool{
 	// The scheduled message an edit replaces. The transaction that accepts the
 	// copy cancels it, so a thawed id would name a row already cancelled.
 	"Replaces": true,
+	// The fired message a repeat stands for. A repeat is sent now, never
+	// scheduled, so nothing frozen names it.
+	"Repeats": true,
 }
 
 // THE DROPPED FIELDS ARE ACTUALLY DROPPED. Without this the exemption above
@@ -136,6 +139,7 @@ func TestAFreezeCarriesNothingAboutTheCallThatMadeIt(t *testing.T) {
 		ResumingIntentID: ids.NewV7(),
 		MailDraftID:      ids.NewV7(),
 		Replaces:         ids.NewV7(),
+		Repeats:          ids.NewV7(),
 	}
 	out, err := freezePayload(in).thaw()
 	if err != nil {
@@ -151,6 +155,9 @@ func TestAFreezeCarriesNothingAboutTheCallThatMadeIt(t *testing.T) {
 	}
 	if !out.Replaces.IsZero() {
 		t.Error("a freeze carried the scheduled message it replaces, which the same transaction cancelled")
+	}
+	if !out.Repeats.IsZero() {
+		t.Error("a freeze carried the fired message a repeat stands for, which only a send now names")
 	}
 }
 

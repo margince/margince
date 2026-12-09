@@ -51,6 +51,9 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 		if err := s.replaceScheduledTx(ctx, tx, in.Replaces); err != nil {
 			return err
 		}
+		if err := lockRepeatedTx(ctx, tx, in.Repeats); err != nil {
+			return err
+		}
 		if replacing {
 			if err := s.fileTypedRecipientsTx(ctx, tx, origin, in.Recipients); err != nil {
 				return err

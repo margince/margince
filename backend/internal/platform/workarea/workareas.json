@@ -2007,6 +2007,7 @@
     "sendMessengerMessage": "connectors",
     "sendOffer": "offers",
     "sendPrivacyNotice": "consent",
+    "sendScheduledSendAgain": "activities",
     "setActivityAudience": "activities",
     "setActivityDealRelevance": "activities",
     "setActivityDisposition": "activities",
