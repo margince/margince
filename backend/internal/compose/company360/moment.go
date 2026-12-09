@@ -98,6 +98,7 @@ func (a *assembly) readMoment() error {
 		if err != nil {
 			return err
 		}
+		said.openColleagueCommitments(a.now, theirs, &moment)
 	}
 	momentaction.Withhold(a.ctx, string(said.Lang()), "company", &moment)
 	a.out.Moment = &moment
@@ -171,6 +172,21 @@ func (said momentCopy) momentOf(now time.Time, items []owedwork.Item) crmcontrac
 		return said.promiseCard(now, next, false)
 	}
 	return said.accountNothingNeeded()
+}
+
+// openColleagueCommitments points the colleague line at a contact when every
+// promise colleagues hold is a commitment with no task. The Tasks tab lists
+// only tasks, so the line opens the contact the first-ranked promise came from.
+func (said momentCopy) openColleagueCommitments(now time.Time, theirs owedwork.Colleagues, moment *crmcontracts.ContactMoment) {
+	if len(theirs.Work) == 0 {
+		return
+	}
+	for _, item := range theirs.Work {
+		if item.Source != owedwork.FromClaim {
+			return
+		}
+	}
+	moment.RecommendedAction = said.momentOf(now, theirs.Work).RecommendedAction
 }
 
 // accountPromises gathers the account's open promises, from both sources, in
