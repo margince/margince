@@ -276,13 +276,13 @@ func viewAnswer(res *http.Response) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
+	if fault := httperr.RouteFault("read_view", res, body); fault != nil {
+		return nil, fault
+	}
 	if refusal, known := viewRefusals[res.StatusCode]; known {
 		return nil, refusal
 	}
-	switch {
-	case res.StatusCode >= http.StatusInternalServerError && res.StatusCode != http.StatusNotImplemented:
-		return nil, fmt.Errorf("read_view: the route failed with %d", res.StatusCode)
-	case res.StatusCode >= http.StatusBadRequest:
+	if res.StatusCode >= http.StatusBadRequest {
 		var problem struct {
 			Detail string `json:"detail"`
 			Code   string `json:"code"`
