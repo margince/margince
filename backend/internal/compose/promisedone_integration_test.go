@@ -94,6 +94,11 @@ func TestDoneIsNotAskedOfTheHolderOverAReplyTheyMayNotOpen(t *testing.T) {
 	e := integration.Setup(t)
 	author, holder := e.As(e.AdminUser, nil, replyReader), e.As(e.Rep3, []ids.UUID{e.Team2}, replyReader)
 	p := e.SeedPromiseThread(t)
+	// Take-over reads the promise's thread through the extractor's rule, which
+	// reads only mailbox-captured mail on a thread that reaches one account.
+	promise := ids.UUID(p.Claim.SourceActivityId)
+	e.WsExec(t, `UPDATE activity SET captured_by = 'connector:gmail' WHERE id = $1`, promise)
+	integration.LinkActivity(t, integration.OwnerConn(t), promise, "company", e.SeedCompany(t, "Kunde GmbH", &e.AdminUser))
 	if _, err := newPromiseTakeOverHandlers(e.Pool).TakeOver(e.As(e.Rep3, []ids.UUID{e.Team2}, integration.AdminPerms), ids.UUID(p.Claim.Id)); err != nil {
 		t.Fatalf("taking the promise over: %v", err)
 	}

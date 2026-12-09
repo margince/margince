@@ -306,9 +306,9 @@ const (
 	// Raised by 10 test lines for the account coverage case under a masked
 	// company reference, which drives the unexported coverage read.
 	// Raised by 3 for two branches that each fit under the ceiling and meet
-	// above it when merged. Raised by 20 for the may-be-done case of a promise
+	// above it when merged. Raised by 25 for the may-be-done case of a promise
 	// a colleague took over, which drives the unexported take-over handler.
-	composeRootTestLines = 369_927
+	composeRootTestLines = 369_932
 )
 
 // A read under these floors stopped early or read the wrong place, and would
