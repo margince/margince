@@ -165,6 +165,24 @@ func TestForecastMovementShowsACallerOnlyWhatTheLiveForecastWould(t *testing.T) 
 		}
 	})
 
+	t.Run("a masked seat still reads a frozen deal whose owner was since cleared", func(t *testing.T) {
+		orphan := ids.NewV7()
+		e.WsExec(t, `INSERT INTO deal (id, name, amount_minor, currency, expected_close_date, pipeline_id,
+			stage_id, source, captured_by)
+			VALUES ($1, 'Orphan', 30000, 'EUR', '2038-02-20', $2, $3, 'manual', 'human:test')`,
+			orphan, pipeline, open)
+		later := freezeScope(admin, t, e, at.Add(4*time.Hour), owner, []forecasting.Contribution{
+			frozenDeal(mine, e.Rep1, 100_000), frozenDeal(orphan, e.Rep1, 30_000),
+		})
+		got, err := move(e.As(e.Rep1, nil, ownSeat(true)), opening, later)
+		if err != nil {
+			t.Fatalf("a masked seat was refused a snapshot holding an ownerless deal: %v", err)
+		}
+		if got.Data.OpeningMinor != 0 || got.Data.ClosingMinor != 0 {
+			t.Errorf("a masked seat read %+v, want zero totals", got.Data)
+		}
+	})
+
 	t.Run("a snapshot of a population the seat may not measure is not found", func(t *testing.T) {
 		_, err := move(e.As(e.Rep1, nil, ownSeat(false)), wsOpening, wsClosing)
 		if !errors.Is(err, apperrors.ErrNotFound) {

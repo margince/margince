@@ -147,7 +147,7 @@ func readableDeals(
 	}
 	withheldSQL := "FALSE"
 	if masked {
-		withheldSQL = "NOT (" + readableSQL + ")"
+		withheldSQL = "(" + readableSQL + ") IS NOT TRUE"
 	}
 	found, err := tx.Query(ctx, fmt.Sprintf(`
 		SELECT d.id, d.name, %s
