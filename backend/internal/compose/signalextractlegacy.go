@@ -262,8 +262,8 @@ func threadReaderNow(ctx context.Context, tx pgx.Tx, key string) (threadReader, 
 	return reader, nil
 }
 
-// unreadableSourceRefusal says why the rule does not read a commitment's source:
-// mail recorded by hand or reaching two companies never met it, whatever the private-mail switch.
+// unreadableSourceRefusal says why the rule does not read a commitment's source.
+// Only the source row's captured_by counts as "by hand"; the company count ignores the private-mail switch.
 func unreadableSourceRefusal(ctx context.Context, tx pgx.Tx, key string, captured bool) error {
 	companies := 0
 	if captured {
@@ -285,5 +285,7 @@ func sourceRefusal(captured bool, companies int) error {
 		return fmt.Errorf("this promise cannot become a task: its mail reaches more than one company, "+
 			"so it belongs to no single account: %w", apperrors.ErrConflict)
 	}
-	return fmt.Errorf("the conversation this commitment was read from changed since, and who may read it is no longer known — review conversation access before retrying: %w", apperrors.ErrConflict)
+	return fmt.Errorf("the conversation this commitment was read from changed since, "+
+		"and who may read it is no longer known — review conversation access before retrying: %w",
+		apperrors.ErrConflict)
 }

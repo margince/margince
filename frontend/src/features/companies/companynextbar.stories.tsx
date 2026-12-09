@@ -173,8 +173,8 @@ export const UnbrokenVerbLabelPhone: Story = {
 
 // The reader owes nothing on the account and a colleague does. The bar names
 // the colleague and the count in the server's line, and opens where the
-// server's action leads; the colleague's late task is no headline. The server writes the line in the
-// reader's language, so each language has its own story.
+// server's action leads. The colleague's late task is no headline.
+// The server writes the line in the reader's language, so each language has its own story.
 function colleagueWork(
   headline: string,
   whyNow: string,
