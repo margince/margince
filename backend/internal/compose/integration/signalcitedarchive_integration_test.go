@@ -10,7 +10,6 @@ import (
 	"errors"
 	"maps"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -18,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,7 +39,7 @@ func TestASignalCitingAnArchivedLimitedMailStaysHiddenFromOthers(t *testing.T) {
 		t.Fatalf("employing the buyer: %v", err)
 	}
 	e.ShareForWriting(t, "contact", buyer, "user", e.Rep1)
-	subject, inbound, at := "Next steps", "inbound", time.Now().AddDate(0, 0, -6)
+	subject, inbound, at := "Next steps", "inbound", clocktest.Now(t).AddDate(0, 0, -6)
 	mail, _, err := e.Activities.LogActivity(rep1, activities.LogActivityInput{
 		Kind: "email", Subject: &subject, Direction: &inbound, OccurredAt: &at, Source: "manual",
 		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: buyer}},
@@ -88,7 +88,7 @@ func recordCommitment(t *testing.T, e *Env, company, cited ids.UUID) ids.UUID {
 			Kind: "commitment_made", CompanyID: company, Summary: "A commitment on the account", Severity: "info",
 			Fingerprint: fingerprint,
 			Evidence:    []signals.DerivedEvidence{{Snippet: "commitment", ActivityID: cited}},
-		}, time.Now().AddDate(0, 0, -2))
+		}, clocktest.Now(t).AddDate(0, 0, -2))
 		return err
 	}); err != nil {
 		t.Fatalf("recording the signal: %v", err)
