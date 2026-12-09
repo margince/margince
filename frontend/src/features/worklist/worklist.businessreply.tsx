@@ -27,7 +27,7 @@ export function BusinessReplyLine({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const queryClient = useQueryClient();
-  const ChannelReply = useChannelReply();
+  const channelReply = useChannelReply();
   const reply = item.business_reply;
   if (!reply || density === "compact") return null;
   const customer =
@@ -44,20 +44,19 @@ export function BusinessReplyLine({
         · {when}
       </p>
       {reply.preview && <p>{reply.preview}</p>}
-      {ChannelReply && reply.reply && customer && (
+      {channelReply && reply.reply && customer && (
         <div>
-          <ChannelReply
-            activityId={reply.reply.anchor_id}
-            kind="message"
-            channelProvider={reply.provider}
-            entityType="contact"
-            entityId={customer}
-            contactId={customer}
-            businessReply={reply.reply}
-            onSent={() =>
-              void queryClient.invalidateQueries({ queryKey: worklistKey })
-            }
-          />
+          {channelReply({
+            activityId: reply.reply.anchor_id,
+            kind: "message",
+            channelProvider: reply.provider,
+            entityType: "contact",
+            entityId: customer,
+            contactId: customer,
+            businessReply: reply.reply,
+            onSent: () =>
+              void queryClient.invalidateQueries({ queryKey: worklistKey }),
+          })}
         </div>
       )}
       {href && (

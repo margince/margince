@@ -14,7 +14,9 @@ const ChannelReplyAction = lazy<ChannelReplyProps>(async () => ({
   default: (await import("../features/mail/compose")).ChannelReplyAction,
 }));
 
-function HostedReply(props: ChannelReplyProps) {
+// A render function the row calls, not a component it draws, so it holds no
+// hooks; the lazy Reply holds them.
+function hostedReply(props: ChannelReplyProps) {
   return (
     <Suspense fallback={null}>
       <ChannelReplyAction {...props} />
@@ -27,6 +29,6 @@ export function ChannelReplyHost({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <ChannelReplyProvider reply={HostedReply}>{children}</ChannelReplyProvider>
+    <ChannelReplyProvider reply={hostedReply}>{children}</ChannelReplyProvider>
   );
 }
