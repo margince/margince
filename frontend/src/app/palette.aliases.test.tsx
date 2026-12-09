@@ -21,6 +21,7 @@ import type { MessageKey } from "../i18n/en";
 import type { RbacAction } from "../lib/accessgrants";
 import { analyticsContextOptions } from "../lib/analyticscontext";
 import { companyContextCapabilitiesQueryKey } from "../lib/companycontextreach";
+import type { Command } from "../lib/palettecommand";
 import {
   type CapabilityExpression,
   SETTINGS_PAGES,
@@ -35,7 +36,6 @@ import {
 } from "../testing/mefixture";
 import { analyticsContextFixture } from "../testing/reporting.fixtures";
 import {
-  type Command,
   CommandPalette,
   matchingCommands,
   useBuiltinCommands,
