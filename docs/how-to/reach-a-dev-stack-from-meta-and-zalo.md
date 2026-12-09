@@ -33,7 +33,7 @@ would let that one win over `.env.local`.
 
 It stays in the foreground. Ctrl-C closes the tunnel and puts `MARGINCE_API_BASE_URL` in `.env.local` back as it
 was. Run `make dev` once more to put the stack back on that address. A Ctrl-C while the stack restarts also stops
-the restart, and the message says to run `make dev`.
+the restart, and the message says to run `make dev`. A second `make dev-tunnel` in the same worktree is refused while the first runs.
 
 A `429` at start means Cloudflare is throttling new quick tunnels: wait a minute and run it again. The address
 changes on every start, and a quick tunnel cannot be pointed elsewhere later. So the steps in Meta and Zalo are redone
@@ -67,8 +67,9 @@ edit, so use the HTML file method, which the API serves.
 
 Each new address is a new domain for Zalo, so these steps are redone with the file Zalo then gives. To keep the
 code out of the database, set `MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER` in `.env.local` to the part of the file name
-between `zalo_verifier` and `.html`. The running API does not read `.env.local` again, so run `make dev` in a second
-terminal and leave `make dev-tunnel` running. Reload the setup step, which then shows the file as set by the server,
+between `zalo_verifier` and `.html`. The running API does not read `.env.local` again, so run
+`env -u MARGINCE_API_BASE_URL make dev` in a second terminal and leave `make dev-tunnel` running. Without the
+`env -u`, a base URL your shell exports wins over the tunnel's. Reload the setup step, which then shows the file as set by the server,
 before you choose **Authentication** in Zalo.
 
 WhatsApp needs no file: Meta verifies the callback URL with a challenge that the API answers, so only the tunnel

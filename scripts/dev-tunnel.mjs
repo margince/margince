@@ -21,8 +21,15 @@ const passedPaths = [
 export const baseUrlSetting = "MARGINCE_API_BASE_URL";
 
 // Only what a webhook or Zalo's file check reads goes back out: a Location or a
-// Set-Cookie from the stack stays behind the tunnel.
-const answeredHeaders = ["content-type", "content-length", "cache-control"];
+// Set-Cookie from the stack stays behind the tunnel. The body passes as the API
+// encoded it, so its encoding goes with it.
+const answeredHeaders = [
+  "content-type",
+  "content-length",
+  "content-encoding",
+  "vary",
+  "cache-control",
+];
 
 export function answerHeaders(headers) {
   const kept = {};
@@ -187,6 +194,38 @@ function restartStack(root, slug, signal) {
   });
 }
 
+function running(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === "EPERM";
+  }
+}
+
+// Two tunnels on one .env.local would each put back what the other wrote, and the
+// last to close would leave a dead address. So the second is refused while the
+// first runs, and a claim whose process is gone is taken over.
+export function claimEnvFile(envFile) {
+  const claim = `${envFile}.tunnel`;
+  const take = () => writeFileSync(claim, String(process.pid), { flag: "wx" });
+  try {
+    take();
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    const holder = Number(readFileSync(claim, "utf8"));
+    if (running(holder)) {
+      throw new Error(
+        `make dev-tunnel is already running for this worktree (pid ${holder}); close it first`,
+      );
+    }
+    rmSync(claim, { force: true });
+    take();
+  }
+  return () => rmSync(claim, { force: true });
+}
+
 function readEnv(envFile) {
   return existsSync(envFile) ? readFileSync(envFile, "utf8") : null;
 }
@@ -210,7 +249,14 @@ export async function openTunnel({
   let assignments = [];
   let before = null;
 
-  const proxy = await startProxy(stateFile);
+  const release = claimEnvFile(envFile);
+  let proxy;
+  try {
+    proxy = await startProxy(stateFile);
+  } catch (error) {
+    release();
+    throw error;
+  }
   const tunnel = spawn(
     cloudflared,
     [
@@ -236,6 +282,7 @@ export async function openTunnel({
       if (created && now === written) rmSync(envFile, { force: true });
       else writeFileSync(envFile, restored);
     }
+    release();
     await stopped;
   };
   // A stop that came while the proxy started has already fired its event.

@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import {
   answerHeaders,
   apiPort,
+  claimEnvFile,
   envValue,
   restartEnv,
   openTunnel,
@@ -155,6 +156,10 @@ test("a redirect or cookie from the stack does not leave through the tunnel", as
   assert.deepEqual(
     answerHeaders({ "content-type": "text/html", location: "/", "x-a": "1" }),
     { "content-type": "text/html" },
+  );
+  assert.deepEqual(
+    answerHeaders({ "content-encoding": "gzip", vary: "Accept-Encoding" }),
+    { "content-encoding": "gzip", vary: "Accept-Encoding" },
   );
 });
 
@@ -515,4 +520,44 @@ test("a stop that came before openTunnel looked writes nothing and restarts noth
     readFileSync(join(root, ".env.local"), "utf8"),
     "GEMINI_API_KEY=k\n",
   );
+});
+
+test("a second tunnel on the same .env.local is refused until the first closes", async (t) => {
+  const root = fakeRoot(t, "MARGINCE_API_BASE_URL=https://mine.example\n");
+  const open = () =>
+    openTunnel({
+      root,
+      stateFile: join(root, "env"),
+      cloudflared: fakeCloudflared(root, printsAnAddress),
+      restart: async () => {},
+    });
+  const first = await open();
+
+  await assert.rejects(open(), /already running for this worktree/);
+  assert.equal(
+    envValue(readFileSync(join(root, ".env.local"), "utf8"), "MARGINCE_API_BASE_URL"),
+    first.address,
+  );
+  await first.close();
+  const second = await open();
+  await second.close();
+  assert.equal(
+    readFileSync(join(root, ".env.local"), "utf8"),
+    "MARGINCE_API_BASE_URL=https://mine.example\n",
+  );
+  assert.equal(existsSync(join(root, ".env.local.tunnel")), false);
+});
+
+test("a claim left by a tunnel whose process is gone is taken over", (t) => {
+  const root = fakeRoot(t, "");
+  const gone = spawnSync(process.execPath, ["-e", ""]).pid;
+  writeFileSync(join(root, ".env.local.tunnel"), String(gone));
+
+  const release = claimEnvFile(join(root, ".env.local"));
+  assert.equal(
+    readFileSync(join(root, ".env.local.tunnel"), "utf8"),
+    String(process.pid),
+  );
+  release();
+  assert.equal(existsSync(join(root, ".env.local.tunnel")), false);
 });
