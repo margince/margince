@@ -61,8 +61,8 @@ export const RenewsInDark: Story = {
   globals: { theme: "dark" },
 };
 
-// Zalo refused the refresh token on one OA, which now needs new credentials;
-// on the other Zalo did not answer the last renewal.
+// Zalo refused the refresh token on one OA, which now needs new credentials.
+// On the others Zalo did not answer the last renewal, or asked to wait.
 export const RenewalRefused: Story = {
   render: () =>
     zaloCard([
@@ -77,6 +77,13 @@ export const RenewalRefused: Story = {
         id: "oa-quiet",
         displayName: "Branch desk",
         tokenRenewalRefusal: "unreachable",
+        tokenRenewsAt: hours(-1),
+      },
+      {
+        ...connected,
+        id: "oa-busy",
+        displayName: "Online shop",
+        tokenRenewalRefusal: "rate_limited",
         tokenRenewsAt: hours(-1),
       },
     ]),

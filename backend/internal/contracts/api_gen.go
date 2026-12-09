@@ -30873,15 +30873,21 @@ func (e ZaloOAConnectionStatus) Valid() bool {
 
 // Defines values for ZaloOAConnectionTokenRenewalRefusal.
 const (
-	ZaloOAConnectionTokenRenewalRefusalGrantRefused ZaloOAConnectionTokenRenewalRefusal = "grant_refused"
-	ZaloOAConnectionTokenRenewalRefusalRenewalLost  ZaloOAConnectionTokenRenewalRefusal = "renewal_lost"
-	ZaloOAConnectionTokenRenewalRefusalUnreachable  ZaloOAConnectionTokenRenewalRefusal = "unreachable"
+	ZaloOAConnectionTokenRenewalRefusalGrantRefused  ZaloOAConnectionTokenRenewalRefusal = "grant_refused"
+	ZaloOAConnectionTokenRenewalRefusalRateLimited   ZaloOAConnectionTokenRenewalRefusal = "rate_limited"
+	ZaloOAConnectionTokenRenewalRefusalRenewalFailed ZaloOAConnectionTokenRenewalRefusal = "renewal_failed"
+	ZaloOAConnectionTokenRenewalRefusalRenewalLost   ZaloOAConnectionTokenRenewalRefusal = "renewal_lost"
+	ZaloOAConnectionTokenRenewalRefusalUnreachable   ZaloOAConnectionTokenRenewalRefusal = "unreachable"
 )
 
 // Valid indicates whether the value is a known member of the ZaloOAConnectionTokenRenewalRefusal enum.
 func (e ZaloOAConnectionTokenRenewalRefusal) Valid() bool {
 	switch e {
 	case ZaloOAConnectionTokenRenewalRefusalGrantRefused:
+		return true
+	case ZaloOAConnectionTokenRenewalRefusalRateLimited:
+		return true
+	case ZaloOAConnectionTokenRenewalRefusalRenewalFailed:
 		return true
 	case ZaloOAConnectionTokenRenewalRefusalRenewalLost:
 		return true
@@ -79638,10 +79644,10 @@ type ZaloOAConnection struct {
 	ConnectedAt    time.Time `json:"connectedAt"`
 	DisplayName    string    `json:"displayName"`
 
-	// ExpiredColleagueBatches Batches of held colleague forwards that the account never asked about before Zalo's reply window to the colleague closed, so it can no longer ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived.
+	// ExpiredColleagueBatches Batches of held colleague forwards that the account never asked about and can no longer ask about: Zalo's reply window to the colleague closed first, or Zalo refused every attempt to ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived.
 	ExpiredColleagueBatches *int `json:"expiredColleagueBatches,omitempty" minimum:"0"`
 
-	// HeldColleagueBatches Batches of colleague forwards through this Official Account that wait for the colleague to name the customer, and that the account asked about or can still ask about. A forward a colleague sent that names no author is held for that colleague; forwards of one colleague a short time apart form one batch, and the account asks about each batch once. Only the count is given, never who forwarded what.
+	// HeldColleagueBatches Batches of colleague forwards through this Official Account that wait for the colleague to name the customer, and that the account asked about (a question whose delivery is unknown counts as asked) or can still ask about. A forward a colleague sent that names no author is held for that colleague; forwards of one colleague a short time apart form one batch, and the account asks about each batch once. Only the count is given, never who forwarded what.
 	HeldColleagueBatches *int               `json:"heldColleagueBatches,omitempty" minimum:"0"`
 	Id                   openapi_types.UUID `json:"id"`
 
@@ -79690,7 +79696,7 @@ type ZaloOAConnection struct {
 	// TokenExpiresAt When the access token Margince holds stops working. Margince renews it on its own before then. Absent until the first renewal of an account connected before this field existed.
 	TokenExpiresAt *time.Time `json:"tokenExpiresAt,omitempty"`
 
-	// TokenRenewalRefusal Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer, and the next pass tries again. No token value is part of it.
+	// TokenRenewalRefusal Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer. `rate_limited`: Zalo asked Margince to wait. `renewal_failed`: Zalo turned the renewal away for another reason, or Margince failed before it asked Zalo. After the last three the account keeps its pair and the next pass tries again. No token value is part of it.
 	TokenRenewalRefusal *ZaloOAConnectionTokenRenewalRefusal `json:"tokenRenewalRefusal,omitempty"`
 
 	// TokenRenewsAt When the renewal of the access token becomes due: 6 hours before `tokenExpiresAt`. The renewal pass runs every half hour, so it renews the token within that time after this moment. Absent with `tokenExpiresAt`.
@@ -79706,7 +79712,7 @@ type ZaloOAConnectionMailVisibility string
 // ZaloOAConnectionStatus `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
 type ZaloOAConnectionStatus string
 
-// ZaloOAConnectionTokenRenewalRefusal Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer, and the next pass tries again. No token value is part of it.
+// ZaloOAConnectionTokenRenewalRefusal Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer. `rate_limited`: Zalo asked Margince to wait. `renewal_failed`: Zalo turned the renewal away for another reason, or Margince failed before it asked Zalo. After the last three the account keeps its pair and the next pass tries again. No token value is part of it.
 type ZaloOAConnectionTokenRenewalRefusal string
 
 // ZaloOAConnectionListResponse defines model for ZaloOAConnectionListResponse.
@@ -79723,15 +79729,18 @@ type ZaloOAConnectionListResponse struct {
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
 }
 
-// ZaloOASetupResult What Zalo confirmed when the setup was checked: Zalo renewed the token pair with the app id and app secret, and the renewed access token opens this Official Account. A check that cannot confirm both answers an error instead. No token value is part of it.
+// ZaloOASetupResult What Zalo confirmed when the setup was checked: Zalo accepted the token pair, and its access token opens this Official Account. A check that cannot confirm both answers an error instead. No token value is part of it.
 type ZaloOASetupResult struct {
-	// OaId Zalo's id of the Official Account the renewed access token opens.
+	// OaId Zalo's id of the Official Account the access token opens.
 	OaId string `json:"oaId"`
 
 	// OaName The name Zalo shows for that Official Account. Absent when Zalo answered none.
 	OaName *string `json:"oaName,omitempty"`
 
-	// TokenExpiresAt When the renewed access token stops working.
+	// Renewed True when this check renewed the pair. False when the pair was renewed minutes before, so the check read the Official Account with it instead of spending its refresh token.
+	Renewed bool `json:"renewed"`
+
+	// TokenExpiresAt When the access token stops working.
 	TokenExpiresAt time.Time `json:"tokenExpiresAt"`
 }
 

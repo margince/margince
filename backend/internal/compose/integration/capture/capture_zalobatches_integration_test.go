@@ -6,8 +6,8 @@
 package capture
 
 // The Zalo row counts its batches of held colleague forwards. A held batch was
-// asked about or still can be. An expired one cannot, because Zalo's reply
-// window to the colleague closed first.
+// asked about or still can be. An expired one cannot: Zalo's reply window to
+// the colleague closed first, or Zalo refused every question about it.
 
 import (
 	"context"
@@ -45,7 +45,7 @@ func (c *clarifyCase) zaloBatches() (held, expired int) {
 	}
 	for _, conn := range conns {
 		if conn.ID == c.n.connection {
-			return conn.HeldColleagueBatches, conn.ExpiredColleagueBatches
+			return conn.HeldColleagueBatches(), conn.ExpiredColleagueBatches()
 		}
 	}
 	c.t.Fatalf("the Zalo account %s is not listed", c.n.connection)
@@ -73,11 +73,19 @@ func TestTheZaloRowCountsItsHeldAndExpiredColleagueBatches(t *testing.T) {
 		if held, expired := c.zaloBatches(); held != 1 || expired != 1 {
 			t.Errorf("with one asked and one late batch: %d held, %d expired, want 1 and 1", held, expired)
 		}
+		refused := c.forwardAt("f3", "and this", clocktest.Now(t).Add(-time.Hour))
+		c.settle(refused)
+		c.n.provider2.fail = func(int) (int, string) { return c.n.refuse(0) }
+		c.sweep()
+		c.n.provider2.fail = nil
+		if held, expired := c.zaloBatches(); held != 1 || expired != 2 {
+			t.Errorf("with a batch whose question Zalo refused: %d held, %d expired, want 1 and 2", held, expired)
+		}
 		if err := c.reply("r1", c.n.askID(1), "[contacts]", c.n.card); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
 			t.Fatalf("filing the answer = %v, want it consumed", err)
 		}
-		if held, expired := c.zaloBatches(); held != 0 || expired != 1 {
-			t.Errorf("after the colleague answered the question: %d held, %d expired, want 0 and 1", held, expired)
+		if held, expired := c.zaloBatches(); held != 0 || expired != 2 {
+			t.Errorf("after the colleague answered the question: %d held, %d expired, want 0 and 2", held, expired)
 		}
 	}, "zalo")
 }

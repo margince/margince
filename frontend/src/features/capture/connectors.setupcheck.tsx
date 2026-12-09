@@ -32,18 +32,20 @@ export function SetupCheckDialog<Result>({
   const t = useT();
   const titleId = useId();
   // A query, so opening the dialog runs the check once; nothing keeps an
-  // answer for the next dialog.
+  // answer for the next dialog. A check can spend a token, so only a press
+  // runs it again.
   const check = useQuery({
     queryKey,
     queryFn: run,
     gcTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   return (
     <Modal open onClose={onClose} labelledBy={titleId} intent="form">
       <Heading size="large" className="t-h2 modal-title" id={titleId}>
-        {t("connectors.whatsapp.checkTitle", { name })}
+        {t("connectors.check.title", { name })}
       </Heading>
       <div className="form-stack">
         {check.isFetching && <p>{checking}</p>}
@@ -53,11 +55,12 @@ export function SetupCheckDialog<Result>({
         <div>
           <Button
             pending={check.isFetching}
+            busyLabel={checking}
             onClick={() => {
               void check.refetch();
             }}
           >
-            {t("connectors.whatsapp.checkAgain")}
+            {t("connectors.check.again")}
           </Button>
         </div>
       </div>

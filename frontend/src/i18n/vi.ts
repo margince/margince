@@ -13812,11 +13812,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.pairMatched":
     "Đã khớp mã và khóa: mã truy cập và khóa bí mật ứng dụng thuộc cùng một ứng dụng Meta.",
   "connectors.whatsapp.checkSetup": "Kiểm tra thiết lập",
-  "connectors.whatsapp.checkTitle": "Kiểm tra thiết lập của {name}",
+  "connectors.check.title": "Kiểm tra thiết lập của {name}",
   "connectors.whatsapp.checking": "Đang kiểm tra với Meta…",
   "connectors.whatsapp.checkWebhook":
     "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Lần kiểm tra thất bại không thay đổi gì trên kết nối.",
-  "connectors.whatsapp.checkAgain": "Kiểm tra lại",
+  "connectors.check.again": "Kiểm tra lại",
   "connectors.whatsapp.signup": "Kết nối với Meta",
   "connectors.whatsapp.signupTitle": "Kết nối WhatsApp với Meta",
   "connectors.whatsapp.signupHelp":
@@ -13911,6 +13911,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không thể kết nối Zalo, nên không lưu gì. Thử lại sau một phút.",
   "connectors.business.refused.zaloRefused":
     "Zalo từ chối việc kiểm tra, nên không lưu gì. Kiểm tra các giá trị đã nhập rồi thử lại.",
+  "connectors.business.refused.zaloCheckNeedsCredentials":
+    "Zalo không còn gia hạn cặp mã của tài khoản này, nên tài khoản cần thông tin xác thực mới. Hãy chọn “Thay thông tin xác thực” và dán cặp mã mới từ trang dành cho nhà phát triển của Zalo.",
+  "connectors.business.refused.zaloCheckOAMismatch":
+    "Zalo đã gia hạn cặp mã của tài khoản này, nhưng cặp mã mở một Official Account khác. Hãy chọn “Thay thông tin xác thực” và dán cặp mã của Official Account này.",
+  "connectors.business.refused.zaloCheckRenewalRunning":
+    "Margince đang gia hạn cặp mã của tài khoản này. Hãy kiểm tra lại sau một phút.",
+  "connectors.business.refused.zaloCheckNotRenewed":
+    "Zalo không trả lời hoặc yêu cầu Margince chờ, nên cặp mã chưa được gia hạn. Tài khoản vẫn giữ cặp mã cũ. Hãy kiểm tra lại sau vài phút.",
+  "connectors.business.refused.zaloCheckOAUnread":
+    "Margince giữ cặp mã của tài khoản này, nhưng Zalo không cho biết cặp mã mở Official Account nào. Hãy kiểm tra lại sau một phút.",
+  "connectors.business.refused.zaloCheckUnsettled":
+    "Zalo đã gia hạn cặp mã của tài khoản này, nhưng Margince không xác nhận được là đã giữ chúng. Hãy tải lại trang: nếu tài khoản cần xử lý, hãy chọn “Thay thông tin xác thực”.",
   "connectors.zalo.renewsIn": "Mã truy cập được gia hạn {when}",
   "connectors.zalo.renewalDue": "Đã đến lúc gia hạn mã truy cập",
   "connectors.zalo.lastRenewed": "Gia hạn mã truy cập gần nhất {date}",
@@ -13920,15 +13932,28 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Zalo đã gia hạn mã, nhưng Margince không lưu được cặp mã mới, và cặp mã cũ không còn dùng được. Hãy chọn “Thay thông tin xác thực” và dán cặp mã mới.",
   "connectors.zalo.renewal.unreachable":
     "Zalo không trả lời lần gia hạn mã truy cập gần nhất. Margince thử lại mỗi nửa giờ.",
+  "connectors.zalo.renewal.rateLimited":
+    "Zalo yêu cầu Margince chờ trước lần gia hạn mã truy cập tiếp theo. Margince thử lại mỗi nửa giờ.",
+  "connectors.zalo.renewal.renewalFailed":
+    "Lần gia hạn mã truy cập gần nhất thất bại trước khi Zalo gia hạn, nên cặp mã vẫn dùng được. Margince thử lại mỗi nửa giờ. Nếu lỗi vẫn còn, hãy liên hệ quản trị viên để xem nhật ký máy chủ.",
   "connectors.zalo.heldBatches_one":
     "{count} nhóm tin chuyển tiếp của đồng nghiệp đang chờ đồng nghiệp cho biết khách hàng là ai.",
   "connectors.zalo.heldBatches_other":
     "{count} nhóm tin chuyển tiếp của đồng nghiệp đang chờ đồng nghiệp cho biết khách hàng là ai.",
   "connectors.zalo.expiredBatches_one":
-    "{count} nhóm tin chuyển tiếp của đồng nghiệp chưa được hỏi trước khi khung thời gian trả lời của Zalo đóng lại. Đồng nghiệp có thể tự xếp chúng trong 7 ngày kể từ khi tin đến.",
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp không thể được hỏi nữa: khung thời gian trả lời của Zalo đã đóng, hoặc Zalo từ chối câu hỏi. Đồng nghiệp có thể tự xếp chúng trong 7 ngày kể từ khi tin đến.",
   "connectors.zalo.expiredBatches_other":
-    "{count} nhóm tin chuyển tiếp của đồng nghiệp chưa được hỏi trước khi khung thời gian trả lời của Zalo đóng lại. Đồng nghiệp có thể tự xếp chúng trong 7 ngày kể từ khi tin đến.",
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp không thể được hỏi nữa: khung thời gian trả lời của Zalo đã đóng, hoặc Zalo từ chối câu hỏi. Đồng nghiệp có thể tự xếp chúng trong 7 ngày kể từ khi tin đến.",
   "connectors.zalo.checking": "Đang kiểm tra với Zalo…",
+  "connectors.zalo.check.renewed": "Zalo đã gia hạn cặp mã",
+  "connectors.zalo.check.renewedHelp":
+    "Margince giữ cặp mã mới và sẽ gia hạn lại trước khi hết hạn.",
+  "connectors.zalo.check.fresh": "Zalo đã chấp nhận cặp mã",
+  "connectors.zalo.check.freshHelp":
+    "Cặp mã vừa được gia hạn vài phút trước, nên Margince kiểm tra mà không gia hạn lại.",
+  "connectors.zalo.check.account": "Tài khoản Official Account: {name}",
+  "connectors.zalo.check.accountHelp":
+    "Cặp mã Margince đang giữ mở tài khoản này.",
   "connectors.business.disconnectTitle": "Ngắt kết nối {name}?",
   "connectors.business.disconnectHelp":
     "Ngắt kết nối sẽ ngừng nhận tin nhắn mới và xóa thông tin truy cập đã lưu. Lịch sử hiện có vẫn được giữ. Kết nối mới bắt đầu ở chế độ Giữ riêng.",

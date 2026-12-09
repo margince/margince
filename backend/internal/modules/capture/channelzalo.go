@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,20 +36,21 @@ var zaloColumns = `id, account_id, channel_id, channel_label, status, created_at
 	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
 	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns + chatEchoColumn + zaloHealthColumns
 
-// zaloHealthColumns reads ZaloHealth after chatEchoColumn. A colleague batch is
-// expired when the account never asked about it. The provider's reply window to
-// the colleague has then closed since the newest forward of the batch.
-var zaloHealthColumns = `, token_expires_at, token_renewed_at, token_renewal_refusal,
- ` + colleagueBatchCount(`b.asked OR b.last_wrote >= now() - `+quoteInterval(replyWindowOf(zalo.Provider))) + `,
- ` + colleagueBatchCount(`NOT b.asked AND b.last_wrote < now() - `+quoteInterval(replyWindowOf(zalo.Provider)))
+// zaloHealthColumns reads ZaloHealth after chatEchoColumn.
+var zaloHealthColumns = `, token_expires_at, token_renewed_at, token_renewal_refusal, ` + colleagueBatchCounts(zalo.Provider)
 
-// colleagueBatchCount counts the connection's batches of held colleague
-// forwards that still hold a forward and meet where.
-func colleagueBatchCount(where string) string {
-	return `(SELECT count(*) FROM (SELECT bool_or(r.ask_sent_at IS NOT NULL) AS asked, max(a.occurred_at) AS last_wrote
+// colleagueBatchCounts reads the connection's batches of held colleague
+// forwards as [held, expired] in one pass. A batch is held while it was asked
+// about, or the asker can still ask. The asker can ask while attempts are
+// left (DueClarifyBatchesTx) and the reply window is open (pastReplyWindow). A claimed question whose
+// delivery is unknown counts as asked, as the answer's match does.
+func colleagueBatchCounts(provider string) string {
+	askable := `b.asked OR (b.attempts < ` + strconv.Itoa(clarifyMaxAttempts) + ` AND NOT ` + pastReplyWindowSQL(provider, "b.last_wrote") + `)`
+	return `(SELECT ARRAY[count(*) FILTER (WHERE ` + askable + `), count(*) FILTER (WHERE NOT (` + askable + `))]
+ FROM (SELECT bool_or(r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL) AS asked, max(r.ask_attempts) AS attempts, max(a.occurred_at) AS last_wrote
  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
- WHERE r.held_connection = channel_connection.id AND r.ask_batch_id IS NOT NULL AND ` + pendingforward.Predicate("a") + `
- GROUP BY r.ask_batch_id) b WHERE ` + where + `)`
+ WHERE r.held_by IS NOT NULL AND r.held_connection = channel_connection.id AND r.ask_batch_id IS NOT NULL AND ` + pendingforward.Predicate("a") + `
+ GROUP BY r.ask_batch_id) b)`
 }
 
 // ZaloOAConnection is one connected Official Account as an admin reads it.
@@ -79,9 +81,22 @@ type ZaloHealth struct {
 	TokenExpiresAt *time.Time
 	TokenRenewedAt *time.Time
 	// TokenRenewalRefusal is why the last renewal failed, nil after one kept a pair.
-	TokenRenewalRefusal     *string
-	HeldColleagueBatches    int
-	ExpiredColleagueBatches int
+	TokenRenewalRefusal *string
+	// ColleagueBatches is [held, expired], as colleagueBatchCounts reads them.
+	ColleagueBatches []int
+}
+
+// HeldColleagueBatches counts the batches that wait for the colleague.
+func (h ZaloHealth) HeldColleagueBatches() int { return h.batch(0) }
+
+// ExpiredColleagueBatches counts the batches no longer asked about.
+func (h ZaloHealth) ExpiredColleagueBatches() int { return h.batch(1) }
+
+func (h ZaloHealth) batch(i int) int {
+	if i < len(h.ColleagueBatches) {
+		return h.ColleagueBatches[i]
+	}
+	return 0
 }
 
 // ConnectZaloOARequest is what the admin pastes from the Zalo developer console.
@@ -110,7 +125,7 @@ type zaloSecrets struct {
 func scanZaloConnection(r pgx.Row) (ZaloOAConnection, error) {
 	var c ZaloOAConnection
 	targets := append([]any{&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, c.scanTargets()...)
-	targets = append(targets, &c.LastEchoAt, &c.TokenExpiresAt, &c.TokenRenewedAt, &c.TokenRenewalRefusal, &c.HeldColleagueBatches, &c.ExpiredColleagueBatches)
+	targets = append(targets, &c.LastEchoAt, &c.TokenExpiresAt, &c.TokenRenewedAt, &c.TokenRenewalRefusal, &c.ColleagueBatches)
 	err := r.Scan(targets...)
 	return c, err
 }

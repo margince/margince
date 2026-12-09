@@ -39,8 +39,7 @@ function check(answer: () => Response) {
   );
 }
 
-// Zalo renewed the tokens and they open this Official Account: the lines the
-// connect showed.
+// Zalo renewed the tokens and they open this Official Account.
 export const Confirmed: Story = {
   render: () =>
     check(() =>
@@ -48,6 +47,7 @@ export const Confirmed: Story = {
         oaId: "9990001",
         oaName: "Customer desk",
         tokenExpiresAt: "2026-11-02T10:00:00Z",
+        renewed: true,
       }),
     ),
 };
@@ -57,16 +57,34 @@ export const ConfirmedDark: Story = {
   globals: { theme: "dark" },
 };
 
-// Zalo refused the refresh token, so the account needs new credentials.
+// The pair was renewed minutes ago, so the check read the OA with it.
+export const Fresh: Story = {
+  render: () =>
+    check(() =>
+      jsonResponse({
+        oaId: "9990001",
+        oaName: "Customer desk",
+        tokenExpiresAt: "2026-11-02T10:00:00Z",
+        renewed: false,
+      }),
+    ),
+};
+
+export const FreshDark: Story = {
+  ...Fresh,
+  globals: { theme: "dark" },
+};
+
+// Zalo refused the refresh token, and the account now needs new credentials.
 export const Refused: Story = {
   render: () =>
     check(() =>
       jsonResponse(
         {
           status: 422,
-          code: "zalo_grant_refused",
+          code: "zalo_check_needs_credentials",
           title: "Unprocessable Entity",
-          detail: "Zalo refused the refresh token.",
+          detail: "Zalo no longer renews this account's tokens.",
         },
         422,
       ),

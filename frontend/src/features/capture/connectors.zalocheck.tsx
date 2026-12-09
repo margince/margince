@@ -2,18 +2,19 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
+import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { useT } from "../../i18n";
-import { ZaloValuesChecked } from "./connectors.addchannel.business";
 import {
   type BusinessAccount,
   businessAccountsKey,
   checkZaloSetup,
+  type ZaloSetup,
 } from "./connectors.businessapi";
 import { SetupCheckDialog } from "./connectors.setupcheck";
 
 /** Checks a connected Official Account as the connect did: Zalo renews its
- *  tokens and the renewed pair opens the OA. A check renews the pair, and a
- *  refused one parks the account, so the row's list is read again after it. */
+ *  tokens and the pair opens the OA. A check renews the pair, and a refused
+ *  one parks the account, so the row's list is read again after it. */
 export function ZaloCheckDialog({
   account,
   onClose,
@@ -34,10 +35,38 @@ export function ZaloCheckDialog({
           });
         }
       }}
-      facts={(setup) => (
-        <ZaloValuesChecked officialAccount={setup.oaName ?? setup.oaId} />
-      )}
+      facts={(setup) => <ZaloSetupChecked setup={setup} />}
       onClose={onClose}
     />
+  );
+}
+
+/** What the check proved, worded for an account already connected: whether
+ *  this check renewed the pair, and the OA the pair opens. */
+function ZaloSetupChecked({ setup }: Readonly<{ setup: ZaloSetup }>) {
+  const t = useT();
+  return (
+    <Checklist>
+      <ChecklistStep
+        state="done"
+        title={t(
+          setup.renewed
+            ? "connectors.zalo.check.renewed"
+            : "connectors.zalo.check.fresh",
+        )}
+        caption={t(
+          setup.renewed
+            ? "connectors.zalo.check.renewedHelp"
+            : "connectors.zalo.check.freshHelp",
+        )}
+      />
+      <ChecklistStep
+        state="done"
+        title={t("connectors.zalo.check.account", {
+          name: setup.oaName ?? setup.oaId,
+        })}
+        caption={t("connectors.zalo.check.accountHelp")}
+      />
+    </Checklist>
   );
 }

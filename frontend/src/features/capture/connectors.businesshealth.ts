@@ -216,7 +216,19 @@ export function businessAccountProgress(
   date: (instant: string) => string,
   context: BusinessHealthContext = {},
 ): string {
-  if (account.status === "disconnected") return t("connectors.tgbiz.offReason");
+  return businessAccountProgressLines(account, t, date, context).join(" ");
+}
+
+/** businessAccountProgress as two lines: why the row needs someone, then its
+ *  times. Either may be missing. */
+export function businessAccountProgressLines(
+  account: BusinessHealth,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+  context: BusinessHealthContext = {},
+): string[] {
+  if (account.status === "disconnected")
+    return [t("connectors.tgbiz.offReason")];
   const paused = account.captureEnabled === false;
   const explanation = progressExplanation(account, paused, context);
   const reapproval =
@@ -248,9 +260,10 @@ export function businessAccountProgress(
       : null,
     ...(context.times ?? []),
   ];
-  return [...sentences, times.filter(Boolean).join(" · ")]
-    .filter(Boolean)
-    .join(" ");
+  return [
+    sentences.filter(Boolean).join(" "),
+    times.filter(Boolean).join(" · "),
+  ].filter(Boolean);
 }
 
 // Each renewal refusal names what the admin does next. The contract's closed
@@ -261,6 +274,8 @@ const RENEWAL_REFUSAL: Readonly<
   grant_refused: "connectors.zalo.renewal.grantRefused",
   renewal_lost: "connectors.zalo.renewal.renewalLost",
   unreachable: "connectors.zalo.renewal.unreachable",
+  rate_limited: "connectors.zalo.renewal.rateLimited",
+  renewal_failed: "connectors.zalo.renewal.renewalFailed",
 };
 
 /** Why the last renewal of a Zalo OA's tokens failed, or null after one that

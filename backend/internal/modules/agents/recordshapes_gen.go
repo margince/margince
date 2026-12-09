@@ -1523,7 +1523,7 @@ var contractFieldEnums = map[string]contractFieldEnum{
 	"WorkspaceEmailDomain.source":                                       {Values: []string{"admin", "mailbox"}, ResponseOnly: []string{}, Description: "Who contributed the row. `mailbox` was observed from a connected account and is a candidate; `admin` was entered by a human."},
 	"ZaloOAConnection.mailVisibility":                                   {Values: []string{"held", "shared"}, ResponseOnly: []string{}, Description: "What the seat asks of the account's messages. Changed with `PATCH /channel-connections/zalo-oa/{id}/visibility`."},
 	"ZaloOAConnection.status":                                           {Values: []string{"connected", "reauth_required", "disconnected"}, ResponseOnly: []string{}, Description: "`reauth_required` when access needs repair. Replace credentials in place with a fresh grant."},
-	"ZaloOAConnection.tokenRenewalRefusal":                              {Values: []string{"grant_refused", "renewal_lost", "unreachable"}, ResponseOnly: []string{}, Description: "Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`)."},
+	"ZaloOAConnection.tokenRenewalRefusal":                              {Values: []string{"grant_refused", "renewal_lost", "unreachable", "rate_limited", "renewal_failed"}, ResponseOnly: []string{}, Description: "Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`)."},
 }
 
 // listRecordFilters is the CONTRACT half of what list_records may be asked to

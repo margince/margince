@@ -3,7 +3,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type LucideIcon, MessageCircle, MessagesSquare } from "lucide-react";
-import { type ComponentType, type ReactNode, useState } from "react";
+import { type ComponentType, Fragment, type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
@@ -45,7 +45,7 @@ import {
   DisconnectAccountDialog,
 } from "./connectors.businessdialogs";
 import {
-  businessAccountProgress,
+  businessAccountProgressLines,
   businessAccountState,
   colleagueBatchReasons,
   deliveriesRefused,
@@ -438,7 +438,9 @@ function BusinessAccountRow({
             labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
           ),
         })}
-        reason={businessAccountProgress(account, t, date, health)}
+        reason={progressReason(
+          businessAccountProgressLines(account, t, date, health),
+        )}
         action={action}
         menu={
           <OverflowMenu label={menuLabel} pending={writing}>
@@ -498,4 +500,14 @@ function BusinessAccountRow({
       </ProviderRow>
     </div>
   );
+}
+
+/** The row's reason, with its times on a line of their own under it. */
+function progressReason(lines: readonly string[]): ReactNode {
+  return lines.map((line, index) => (
+    <Fragment key={line}>
+      {index > 0 && <br />}
+      {line}
+    </Fragment>
+  ));
 }

@@ -22,6 +22,8 @@ describe("a Zalo OA whose last token renewal failed", () => {
     ["grant_refused", "connectors.zalo.renewal.grantRefused"],
     ["renewal_lost", "connectors.zalo.renewal.renewalLost"],
     ["unreachable", "connectors.zalo.renewal.unreachable"],
+    ["rate_limited", "connectors.zalo.renewal.rateLimited"],
+    ["renewal_failed", "connectors.zalo.renewal.renewalFailed"],
   ] as const)("says why for %s, with the next step", (refusal, key) => {
     expect(renewalRefusalReason({ tokenRenewalRefusal: refusal }, say)).toBe(
       en[key],
@@ -58,7 +60,7 @@ describe("the colleague batches of a Zalo OA", () => {
       ),
     ).toEqual([
       "1 batch of colleague forwards waits for the colleague to name the customer.",
-      "3 batches of colleague forwards were not asked about before Zalo’s reply window closed. The colleague can file them by hand for 7 days after they arrived.",
+      "3 batches of colleague forwards can no longer be asked about: Zalo’s reply window closed, or Zalo refused the question. The colleague can file them by hand for 7 days after they arrived.",
     ]);
   });
 

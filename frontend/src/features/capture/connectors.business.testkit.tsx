@@ -89,21 +89,30 @@ function fixedAnswer(path: string, options: ServerOptions) {
   return undefined;
 }
 
-/** Zalo's check renews the pair, so the list read after it shows the renewal. */
+/** Zalo's check renews the pair, so the list read after it shows the renewal.
+ *  A refused check parks the account, as the server's renewer does. */
 function zaloSetupAnswer(options: ServerOptions) {
-  if (options.setupRefused)
-    return problem(422, "zalo_grant_refused", {
-      detail: "Zalo refused the refresh token.",
-    });
+  const refused = options.setupRefused;
   options.accounts = options.accounts?.map((account) =>
     typeof account === "object" && account !== null
-      ? { ...account, lastRenewedAt: zaloRenewedAt }
+      ? refused
+        ? {
+            ...account,
+            status: "reauth_required",
+            tokenRenewalRefusal: "grant_refused",
+          }
+        : { ...account, lastRenewedAt: zaloRenewedAt }
       : account,
   );
+  if (refused)
+    return problem(422, "zalo_check_needs_credentials", {
+      detail: "Zalo no longer renews this account's tokens.",
+    });
   return json({
     oaId: "9990001",
     oaName: "Shop OA",
     tokenExpiresAt: "2026-11-02T10:00:00Z",
+    renewed: true,
   });
 }
 

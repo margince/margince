@@ -13,12 +13,15 @@ package zaloedge_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo/zalotest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // renewal is the row's renewal state, judged against the database clock.
@@ -97,6 +100,8 @@ func TestAFailedRenewalKeepsWhyItFailed(t *testing.T) {
 	for name, c := range map[string]struct {
 		answer     func(w http.ResponseWriter)
 		failedSeal bool
+		// unsealable names a sealed pair the vault no longer holds.
+		unsealable bool
 		// retried says the pass reports the failure, so the job runs again.
 		retried bool
 		status  string
@@ -117,7 +122,10 @@ func TestAFailedRenewalKeepsWhyItFailed(t *testing.T) {
 			},
 			retried: true,
 			status:  "connected",
-			refusal: "unreachable",
+			refusal: "rate_limited",
+		},
+		"the stored pair cannot be unsealed": {
+			unsealable: true, retried: true, status: "connected", refusal: "renewal_failed",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -130,6 +138,11 @@ func TestAFailedRenewalKeepsWhyItFailed(t *testing.T) {
 			}
 			vault := &failingPut{Vault: e.vault}
 			vault.fail.Store(c.failedSeal)
+			if c.unsealable {
+				if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET credential_ref = 'gone' WHERE id = $1`, a.conn.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
 			if err := e.renewer(f, vault).RenewWorkspace(context.Background(), e.ws); (err != nil) != c.retried {
 				t.Errorf("the pass answered %v, want an error only when it is to be retried (%v)", err, c.retried)
 			}
@@ -143,6 +156,21 @@ func TestAFailedRenewalKeepsWhyItFailed(t *testing.T) {
 	}
 }
 
+// aged moves the pair's last renewal back past the minutes in which Check
+// setup keeps a fresh pair instead of renewing it.
+func (e *env) aged(t *testing.T, connection ids.UUID) {
+	t.Helper()
+	if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET token_renewed_at = now() - interval '1 hour' WHERE id = $1`, connection); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// checkRenewals counts the audit rows of renewals an admin's check made.
+func (e *env) checkRenewals(t *testing.T, connection ids.UUID) int {
+	t.Helper()
+	return e.count(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'channel_connection' AND entity_id = $1 AND after->>'credentials_renewed' = 'true'`, connection)
+}
+
 func TestCheckSetupRenewsNowAndConfirmsTheOA(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
@@ -150,15 +178,30 @@ func TestCheckSetupRenewsNowAndConfirmsTheOA(t *testing.T) {
 	a := e.connect(t, "9993003", "k")
 	before := e.zalo.Refreshes()
 
-	if _, err := e.store.CheckZaloSetup(e.rep, a.conn.ID); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Fatalf("a rep's check got %v, want a permission denial", err)
+	agent := principal.WithActor(e.admin, principal.Principal{
+		Type: principal.PrincipalAgent, ID: "agent:" + ids.NewV7().String(),
+		Permissions: principal.Permissions{RowScope: principal.RowScopeAll, Objects: map[string]principal.ObjectGrant{"channel_connection": {Read: true, Update: true}}},
+	})
+	for who, ctx := range map[string]context.Context{"a rep": e.rep, "an agent": agent} {
+		if _, err := e.store.CheckZaloSetup(ctx, a.conn.ID); !errors.Is(err, apperrors.ErrPermissionDenied) {
+			t.Fatalf("%s's check got %v, want a permission denial", who, err)
+		}
 	}
+	fresh, err := e.store.CheckZaloSetup(e.admin, a.conn.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fresh.Renewed || fresh.OA.ID != a.oaID || e.zalo.Refreshes() != before {
+		t.Errorf("a check minutes after the connect answered %+v after %d renewals, want the OA read with the kept pair", fresh, e.zalo.Refreshes()-before)
+	}
+
+	e.aged(t, a.conn.ID)
 	checked, err := e.store.CheckZaloSetup(e.admin, a.conn.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if checked.OA.ID != a.oaID || checked.OA.Name != "OA "+a.oaID || checked.ExpiresAt.IsZero() {
-		t.Errorf("the check answered %+v, want OA %s by Zalo's name and the new expiry", checked, a.oaID)
+	if !checked.Renewed || checked.OA.ID != a.oaID || checked.OA.Name != "OA "+a.oaID || checked.ExpiresAt.IsZero() {
+		t.Errorf("the check answered %+v, want a renewal, OA %s by Zalo's name and the new expiry", checked, a.oaID)
 	}
 	if e.zalo.Refreshes() != before+1 {
 		t.Errorf("Zalo renewed %d pairs for the check, want 1 although the token was not due", e.zalo.Refreshes()-before)
@@ -166,6 +209,10 @@ func TestCheckSetupRenewsNowAndConfirmsTheOA(t *testing.T) {
 	if pair := e.sealedPair(t, a.conn.ID); pair["access_token"] != e.zalo.Issued(a.oaID) {
 		t.Errorf("sealed access token %v, want the one the check's renewal issued", pair["access_token"])
 	}
+	if got := e.checkRenewals(t, a.conn.ID); got != 1 {
+		t.Errorf("audit rows of a check's renewal = %d, want 1", got)
+	}
+	e.aged(t, a.conn.ID)
 	if _, err := e.store.CheckZaloSetup(e.admin, ids.NewV7()); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("checking no connection got %v, want not found", err)
 	}
@@ -175,10 +222,11 @@ func TestACheckSetupZaloRefusesParksTheOAAsAPassDoes(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9993004", "k")
+	e.aged(t, a.conn.ID)
 
 	e.zalo.RefreshDown = true
-	if _, err := e.store.CheckZaloSetup(e.admin, a.conn.ID); zaloCode(err) != capture.ZaloUnreachable {
-		t.Fatalf("a check Zalo never answered got %v, want %s", err, capture.ZaloUnreachable)
+	if _, err := e.store.CheckZaloSetup(e.admin, a.conn.ID); zaloCode(err) != capture.ZaloCheckNotRenewed {
+		t.Fatalf("a check Zalo never answered got %v, want %s", err, capture.ZaloCheckNotRenewed)
 	}
 	if got := e.renewal(t, a.conn.ID); e.status(t, a.conn.ID) != "connected" || got.refusal != "unreachable" {
 		t.Errorf("after an unanswered check: %s with %+v, want connected with refusal unreachable", e.status(t, a.conn.ID), got)
@@ -186,14 +234,100 @@ func TestACheckSetupZaloRefusesParksTheOAAsAPassDoes(t *testing.T) {
 
 	e.zalo.RefreshDown = false
 	e.zalo.Refresh = nil
-	if _, err := e.store.CheckZaloSetup(e.admin, a.conn.ID); zaloCode(err) != capture.ZaloGrantRefused {
-		t.Fatalf("a check Zalo refused got %v, want %s", err, capture.ZaloGrantRefused)
+	if _, err := e.store.CheckZaloSetup(e.admin, a.conn.ID); zaloCode(err) != capture.ZaloCheckNeedsCredentials {
+		t.Fatalf("a check Zalo refused got %v, want %s", err, capture.ZaloCheckNeedsCredentials)
 	}
 	if got := e.renewal(t, a.conn.ID); e.status(t, a.conn.ID) != "reauth_required" || got.refusal != "grant_refused" {
 		t.Errorf("after a refused check: %s with %+v, want reauth_required with refusal grant_refused", e.status(t, a.conn.ID), got)
 	}
 	asked := e.zalo.Requests()
-	if _, err := e.store.CheckZaloSetup(e.admin, a.conn.ID); zaloCode(err) != capture.ZaloGrantRefused || e.zalo.Requests() != asked {
-		t.Errorf("a check of a parked OA got %v after %d calls to Zalo, want %s without asking Zalo", err, e.zalo.Requests()-asked, capture.ZaloGrantRefused)
+	if _, err := e.store.CheckZaloSetup(e.admin, a.conn.ID); zaloCode(err) != capture.ZaloCheckNeedsCredentials || e.zalo.Requests() != asked {
+		t.Errorf("a check of a parked OA got %v after %d calls to Zalo, want %s without asking Zalo", err, e.zalo.Requests()-asked, capture.ZaloCheckNeedsCredentials)
+	}
+	if got := e.checkRenewals(t, a.conn.ID); got != 0 {
+		t.Errorf("audit rows of renewals = %d, want none when nothing was renewed", got)
+	}
+
+	e.zalo.Refresh = map[string]zalotest.Grant{}
+	b := e.connect(t, "9993010", "k")
+	e.aged(t, b.conn.ID)
+	if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET credential_ref = 'gone' WHERE id = $1`, b.conn.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.store.CheckZaloSetup(e.admin, b.conn.ID); err == nil || zaloCode(err) != "" {
+		t.Errorf("a check of a pair Margince cannot unseal got %v, want its own failure, not a Zalo refusal", err)
+	}
+	if got := e.renewal(t, b.conn.ID); e.status(t, b.conn.ID) != "connected" || got.refusal != "renewal_failed" {
+		t.Errorf("after an unsealable check: %s with %+v, want connected with refusal renewal_failed", e.status(t, b.conn.ID), got)
+	}
+}
+
+func TestACheckSetupKeepsAPairZaloRenewedAfterTheRequestEnded(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	a := e.connect(t, "9993005", "k")
+	e.aged(t, a.conn.ID)
+
+	request, cancel := context.WithCancel(e.admin)
+	// The admin closes the tab after Zalo answered, before the new pair is sealed.
+	e.hook.beforePut = cancel
+	if _, err := e.store.CheckZaloSetup(request, a.conn.ID); zaloCode(err) != capture.ZaloCheckOAUnread {
+		t.Fatalf("a check whose request ended got %v, want %s once the pair is kept", err, capture.ZaloCheckOAUnread)
+	}
+	if pair := e.sealedPair(t, a.conn.ID); pair["access_token"] != e.zalo.Issued(a.oaID) || e.status(t, a.conn.ID) != "connected" {
+		t.Errorf("sealed access token %v with status %s, want the renewed one, still connected", pair["access_token"], e.status(t, a.conn.ID))
+	}
+}
+
+func TestACheckSetupDoesNotWaitForARenewalUnderWay(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	a := e.connect(t, "9993006", "k")
+	e.aged(t, a.conn.ID)
+
+	pass, err := e.owner.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := pass.Rollback(context.Background()); err != nil {
+			t.Errorf("ending the held lock: %v", err)
+		}
+	})
+	if _, err := pass.Exec(context.Background(), `SELECT 1 FROM channel_connection WHERE id = $1 FOR UPDATE`, a.conn.ID); err != nil {
+		t.Fatal(err)
+	}
+	asked := e.zalo.Requests()
+	if _, err := e.store.CheckZaloSetup(e.admin, a.conn.ID); zaloCode(err) != capture.ZaloCheckRenewalRunning || e.zalo.Requests() != asked {
+		t.Errorf("a check of a held pair got %v after %d calls to Zalo, want %s without asking Zalo", err, e.zalo.Requests()-asked, capture.ZaloCheckRenewalRunning)
+	}
+	if got := e.renewal(t, a.conn.ID); got.refusal != "" {
+		t.Errorf("a check that met a running renewal recorded refusal %q, want none", got.refusal)
+	}
+}
+
+func TestACheckSetupSaysWhatBecameOfAPairItCouldNotUse(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+
+	other := e.connect(t, "9993007", "k")
+	e.aged(t, other.conn.ID)
+	// Zalo renews this account's refresh token into a pair of another OA.
+	stored := e.sealedPair(t, other.conn.ID)
+	e.grant("9993999", "app-secret-9993007", "unused", fmt.Sprint(stored["refresh_token"]))
+	if _, err := e.store.CheckZaloSetup(e.admin, other.conn.ID); zaloCode(err) != capture.ZaloCheckOAMismatch {
+		t.Errorf("a renewed pair of another OA got %v, want %s", err, capture.ZaloCheckOAMismatch)
+	}
+
+	lost := e.connect(t, "9993008", "k")
+	e.aged(t, lost.conn.ID)
+	e.hook.putErr = errors.New("vault is down")
+	_, err := e.store.CheckZaloSetup(e.admin, lost.conn.ID)
+	e.hook.putErr = nil
+	if zaloCode(err) != capture.ZaloCheckNeedsCredentials {
+		t.Errorf("a renewed pair that could not be sealed got %v, want %s", err, capture.ZaloCheckNeedsCredentials)
+	}
+	if got := e.renewal(t, lost.conn.ID); e.status(t, lost.conn.ID) != "reauth_required" || got.refusal != "renewal_lost" {
+		t.Errorf("after the lost pair: %s with %+v, want reauth_required with refusal renewal_lost", e.status(t, lost.conn.ID), got)
 	}
 }

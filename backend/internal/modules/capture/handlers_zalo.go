@@ -191,7 +191,7 @@ func (h ChannelHandlers) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *ht
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOASetupResult{
-		OaId: setup.OA.ID, OaName: optionalString(setup.OA.Name), TokenExpiresAt: setup.ExpiresAt,
+		OaId: setup.OA.ID, OaName: optionalString(setup.OA.Name), TokenExpiresAt: setup.ExpiresAt, Renewed: setup.Renewed,
 	})
 }
 
@@ -210,7 +210,7 @@ func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.Z
 		SeatId:         optionalUUID(c.SeatID),
 		ReaderTeamId:   optionalUUID(c.ReaderTeam),
 		TokenExpiresAt: c.TokenExpiresAt, LastRenewedAt: c.TokenRenewedAt,
-		HeldColleagueBatches: &c.HeldColleagueBatches, ExpiredColleagueBatches: &c.ExpiredColleagueBatches,
+		HeldColleagueBatches: new(c.HeldColleagueBatches()), ExpiredColleagueBatches: new(c.ExpiredColleagueBatches()),
 	}
 	if c.TokenExpiresAt != nil {
 		due := c.TokenExpiresAt.Add(-ZaloRenewWithin)

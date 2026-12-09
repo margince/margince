@@ -61,11 +61,14 @@ Margince renews a Zalo account's token pair by itself once the access token expi
 When the last renewal failed, the row says why and what to do next:
 - Zalo refused to renew the access token. The row shows **Needs attention**; choose **Replace credentials** and enter a new token pair.
 - Zalo renewed the tokens, but Margince could not keep the new pair. Choose **Replace credentials** and enter a new token pair.
-- Zalo did not answer. Margince tries again every half hour; nothing is needed from you.
+- Zalo did not answer, or asked Margince to wait. Margince tries again every half hour; nothing is needed from you.
+- The renewal failed before Zalo renewed the tokens, so they still work. Margince tries again every half hour. If the message stays, ask whoever runs Margince to check the server log.
 
-To check now, an admin chooses **Check setup** in the **…** menu on a connected Zalo row. Margince renews the token pair at once and asks Zalo which account it opens. It shows the same ticked lines as **Add customer channel**. If Zalo refuses, the row then shows **Needs attention**.
+To check now, an admin chooses **Check setup** in the **…** menu on a connected Zalo row. Margince renews the token pair at once and asks Zalo which account it opens. A pair renewed in the last 10 minutes is not renewed again; Margince checks it as it is. If Zalo refuses the tokens, the row then shows **Needs attention**, and the check says to choose **Replace credentials**. If a renewal is already running, check again in a minute.
 
-The row also counts the sets of colleague forwards on this account. One count is the sets that wait for the colleague to name the customer. The other is the sets Margince could not ask about, because Zalo allows a question for 48 hours only. The colleague can still file those by hand until they are deleted after 7 days. See [Your chat accounts](chat-accounts.md).
+The row also counts the sets of colleague forwards on this account. One count is the sets that wait for the colleague to name the customer. The other is the sets Margince can no longer ask about.
+
+Zalo allows a question for 48 hours only, and it may refuse the question. The colleague can still file those by hand until they are deleted after 7 days. See [Your chat accounts](chat-accounts.md).
 Also called: Zalo token renewal, Zalo check setup, colleague forwards waiting.
 
 ### How do I retry failed events?

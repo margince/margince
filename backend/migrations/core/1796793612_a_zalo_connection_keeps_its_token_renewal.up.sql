@@ -13,4 +13,4 @@ ALTER TABLE channel_connection
     ADD COLUMN token_renewed_at timestamptz,
     ADD COLUMN token_renewal_refusal text,
     ADD CONSTRAINT channel_connection_token_renewal_refusal_check
-        CHECK (token_renewal_refusal IN ('grant_refused', 'renewal_lost', 'unreachable')) NOT VALID;
+        CHECK (token_renewal_refusal IN ('grant_refused', 'renewal_lost', 'unreachable', 'rate_limited', 'renewal_failed')) NOT VALID;

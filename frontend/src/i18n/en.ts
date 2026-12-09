@@ -14087,11 +14087,11 @@ export const en = {
   "connectors.whatsapp.pairMatched":
     "Token and secret matched: the access token and the app secret belong to the same Meta app.",
   "connectors.whatsapp.checkSetup": "Check setup",
-  "connectors.whatsapp.checkTitle": "Check setup of {name}",
+  "connectors.check.title": "Check setup of {name}",
   "connectors.whatsapp.checking": "Checking with Meta…",
   "connectors.whatsapp.checkWebhook":
     "The account row shows whether an event has arrived and whether it was processed. A failed check changes nothing on the connection.",
-  "connectors.whatsapp.checkAgain": "Check again",
+  "connectors.check.again": "Check again",
   "connectors.whatsapp.signup": "Connect with Meta",
   "connectors.whatsapp.signupTitle": "Connect WhatsApp with Meta",
   "connectors.whatsapp.signupHelp":
@@ -14186,6 +14186,18 @@ export const en = {
     "Zalo could not be reached, and nothing was saved. Try again in a minute.",
   "connectors.business.refused.zaloRefused":
     "Zalo refused the check, and nothing was saved. Check the values you entered, then try again.",
+  "connectors.business.refused.zaloCheckNeedsCredentials":
+    "Zalo no longer renews this account’s tokens, so it needs new credentials. Choose Replace credentials and paste a new token pair from the Zalo developer console.",
+  "connectors.business.refused.zaloCheckOAMismatch":
+    "Zalo renewed this account’s tokens, but they open another Official Account. Choose Replace credentials and paste a token pair for this Official Account.",
+  "connectors.business.refused.zaloCheckRenewalRunning":
+    "Margince is renewing this account’s tokens right now. Check again in a minute.",
+  "connectors.business.refused.zaloCheckNotRenewed":
+    "Zalo did not answer or asked Margince to wait, so the tokens were not renewed. The account keeps its tokens. Check again in a few minutes.",
+  "connectors.business.refused.zaloCheckOAUnread":
+    "Margince keeps this account’s tokens, but Zalo did not say which Official Account they open. Check again in a minute.",
+  "connectors.business.refused.zaloCheckUnsettled":
+    "Zalo renewed this account’s tokens, and Margince could not confirm that it kept them. Open the page again: if the account needs attention, choose Replace credentials.",
   "connectors.zalo.renewsIn": "Token renews {when}",
   "connectors.zalo.renewalDue": "Token renewal is due",
   "connectors.zalo.lastRenewed": "Token last renewed {date}",
@@ -14195,15 +14207,28 @@ export const en = {
     "Zalo renewed the tokens, but Margince could not keep the new pair, and the old one no longer works. Choose Replace credentials and paste a new token pair.",
   "connectors.zalo.renewal.unreachable":
     "Zalo did not answer the last token renewal. Margince tries again every half hour.",
+  "connectors.zalo.renewal.rateLimited":
+    "Zalo asked Margince to wait before the next token renewal. Margince tries again every half hour.",
+  "connectors.zalo.renewal.renewalFailed":
+    "The last token renewal failed before Zalo renewed the tokens, so they still work. Margince tries again every half hour. If this stays, ask whoever runs Margince to check the server log.",
   "connectors.zalo.heldBatches_one":
     "{count} batch of colleague forwards waits for the colleague to name the customer.",
   "connectors.zalo.heldBatches_other":
     "{count} batches of colleague forwards wait for the colleague to name the customer.",
   "connectors.zalo.expiredBatches_one":
-    "{count} batch of colleague forwards was not asked about before Zalo’s reply window closed. The colleague can file it by hand for 7 days after it arrived.",
+    "{count} batch of colleague forwards can no longer be asked about: Zalo’s reply window closed, or Zalo refused the question. The colleague can file it by hand for 7 days after it arrived.",
   "connectors.zalo.expiredBatches_other":
-    "{count} batches of colleague forwards were not asked about before Zalo’s reply window closed. The colleague can file them by hand for 7 days after they arrived.",
+    "{count} batches of colleague forwards can no longer be asked about: Zalo’s reply window closed, or Zalo refused the question. The colleague can file them by hand for 7 days after they arrived.",
   "connectors.zalo.checking": "Checking with Zalo…",
+  "connectors.zalo.check.renewed": "Zalo renewed the tokens",
+  "connectors.zalo.check.renewedHelp":
+    "Margince keeps the new pair and renews it again before it expires.",
+  "connectors.zalo.check.fresh": "Zalo accepted the tokens",
+  "connectors.zalo.check.freshHelp":
+    "They were renewed minutes ago, so Margince checked them without renewing them again.",
+  "connectors.zalo.check.account": "Official Account: {name}",
+  "connectors.zalo.check.accountHelp":
+    "The tokens Margince holds open this account.",
   "connectors.business.disconnectTitle": "Disconnect {name}?",
   "connectors.business.disconnectHelp":
     "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",

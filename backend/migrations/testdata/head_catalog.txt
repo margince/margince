@@ -2917,7 +2917,7 @@ public.channel_connection.channel_connection_pkey PRIMARY KEY (id)
 public.channel_connection.channel_connection_provider_check CHECK ((provider = ANY (ARRAY['telegram'::text, 'telegram_business'::text, 'dispact'::text, 'whatsapp'::text, 'zalo_oa'::text, 'slack'::text, 'teams'::text])))
 public.channel_connection.channel_connection_seat_id_fkey FOREIGN KEY (seat_id) REFERENCES capture_connection(id) ON DELETE RESTRICT
 public.channel_connection.channel_connection_status_check CHECK ((status = ANY (ARRAY['connected'::text, 'disconnected'::text, 'error'::text, 'reauth_required'::text, 'pending_approval'::text])))
-public.channel_connection.channel_connection_token_renewal_refusal_check CHECK ((token_renewal_refusal = ANY (ARRAY['grant_refused'::text, 'renewal_lost'::text, 'unreachable'::text])))
+public.channel_connection.channel_connection_token_renewal_refusal_check CHECK ((token_renewal_refusal = ANY (ARRAY['grant_refused'::text, 'renewal_lost'::text, 'unreachable'::text, 'rate_limited'::text, 'renewal_failed'::text])))
 public.channel_connection.channel_connection_version_js_safe CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))
 public.channel_connection.channel_id text NOT NULL gen=- def=-
 public.channel_connection.channel_label text NOT NULL gen=- def=-

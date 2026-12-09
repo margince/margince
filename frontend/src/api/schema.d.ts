@@ -12459,11 +12459,20 @@ export interface paths {
          * Check a connected Official Account with Zalo by renewing its tokens now.
          * @description Runs the check the connect runs, on the pair Margince holds: renews the token pair with the
          *     app id and app secret, keeps the new pair as a renewal pass does, and reads the Official
-         *     Account the new access token opens. Admin only, in a signed-in session, on a `connected`
-         *     account; an account that needs new credentials answers `422` with `zalo_grant_refused`.
-         *     A refusal answers with the connect's `code`s. When Zalo refuses the refresh token, the
-         *     account becomes `reauth_required` with `tokenRenewalRefusal: grant_refused`, as after a
-         *     refused renewal pass. Repeating the check is safe: each one renews the pair once more.
+         *     Account the new access token opens. A pair renewed in the last 10 minutes is not renewed
+         *     again; the check reads the Official Account with it (`renewed: false`). Admin only, in a
+         *     signed-in session. The audit log records a renewal made by a check.
+         *
+         *     Each refusal's `code` says what happened to this account:
+         *     `zalo_check_needs_credentials` (422): the pair no longer renews, because the account was not
+         *     `connected`, or Zalo refused the refresh token now and the account became `reauth_required`
+         *     with `tokenRenewalRefusal: grant_refused`, or the account lost a pair Zalo renewed.
+         *     `zalo_check_oa_mismatch` (422): the kept pair opens another Official Account.
+         *     `zalo_check_renewal_running` (409): a renewal pass holds the pair; check again in a minute.
+         *     `zalo_check_not_renewed` (502): Zalo did not answer or asked Margince to wait; the account
+         *     keeps its pair. `zalo_check_oa_unread` (502): the pair was kept, but Zalo did not name the
+         *     Official Account. `zalo_check_unsettled` (502): Zalo renewed the pair and Margince could not
+         *     confirm it kept it; read the account again.
          */
         post: operations["checkZaloOAConnectionSetup"];
         delete?: never;
@@ -35599,13 +35608,13 @@ export interface components {
              */
             readonly lastRenewedAt?: string | null;
             /**
-             * @description Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer, and the next pass tries again. No token value is part of it.
+             * @description Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer. `rate_limited`: Zalo asked Margince to wait. `renewal_failed`: Zalo turned the renewal away for another reason, or Margince failed before it asked Zalo. After the last three the account keeps its pair and the next pass tries again. No token value is part of it.
              * @enum {string|null}
              */
-            readonly tokenRenewalRefusal?: "grant_refused" | "renewal_lost" | "unreachable" | null;
-            /** @description Batches of colleague forwards through this Official Account that wait for the colleague to name the customer, and that the account asked about or can still ask about. A forward a colleague sent that names no author is held for that colleague; forwards of one colleague a short time apart form one batch, and the account asks about each batch once. Only the count is given, never who forwarded what. */
+            readonly tokenRenewalRefusal?: "grant_refused" | "renewal_lost" | "unreachable" | "rate_limited" | "renewal_failed" | null;
+            /** @description Batches of colleague forwards through this Official Account that wait for the colleague to name the customer, and that the account asked about (a question whose delivery is unknown counts as asked) or can still ask about. A forward a colleague sent that names no author is held for that colleague; forwards of one colleague a short time apart form one batch, and the account asks about each batch once. Only the count is given, never who forwarded what. */
             readonly heldColleagueBatches?: number;
-            /** @description Batches of held colleague forwards that the account never asked about before Zalo's reply window to the colleague closed, so it can no longer ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived. */
+            /** @description Batches of held colleague forwards that the account never asked about and can no longer ask about: Zalo's reply window to the colleague closed first, or Zalo refused every attempt to ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived. */
             readonly expiredColleagueBatches?: number;
             /** Format: uuid */
             id: string;
@@ -35782,17 +35791,19 @@ export interface components {
             appSecret: string;
             oaSecretKey: string;
         };
-        /** @description What Zalo confirmed when the setup was checked: Zalo renewed the token pair with the app id and app secret, and the renewed access token opens this Official Account. A check that cannot confirm both answers an error instead. No token value is part of it. */
+        /** @description What Zalo confirmed when the setup was checked: Zalo accepted the token pair, and its access token opens this Official Account. A check that cannot confirm both answers an error instead. No token value is part of it. */
         ZaloOASetupResult: {
-            /** @description Zalo's id of the Official Account the renewed access token opens. */
+            /** @description Zalo's id of the Official Account the access token opens. */
             oaId: string;
             /** @description The name Zalo shows for that Official Account. Absent when Zalo answered none. */
             oaName?: string;
             /**
              * Format: date-time
-             * @description When the renewed access token stops working.
+             * @description When the access token stops working.
              */
             tokenExpiresAt: string;
+            /** @description True when this check renewed the pair. False when the pair was renewed minutes before, so the check read the Official Account with it instead of spending its refresh token. */
+            renewed: boolean;
         };
         ChatCaptureRetryResponse: {
             /** @description Events queued for another attempt. */
@@ -90524,8 +90535,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
-            /** @description Zalo could not be reached (`zalo_unreachable`), or Zalo renewed the pair and Margince could not keep it (`zalo_token_spent`); after `zalo_token_spent` the account needs a new token pair. */
+            /** @description Zalo did not answer, did not name the Official Account, or renewed a pair Margince could not confirm it kept; the `code` says which. */
             502: {
                 headers: {
                     [name: string]: unknown;
