@@ -12135,8 +12135,15 @@ export interface paths {
          *     nonce cookie, which the callback clears, so a state works once. The admin it names must
          *     still be an admin. The server trades the code for the business's token and reads which
          *     WhatsApp Business Accounts the token may manage. It holds the token, sealed, in a
-         *     short-lived cookie that only this admin's session can use, and returns the browser to the
-         *     WhatsApp settings with `whatsapp_signup` set to `ready`, `denied` or `failed`.
+         *     short-lived cookie that only this admin's session can use. Every return, the ones that
+         *     connect nothing included, goes back to the Messaging accounts page with `whatsapp_signup`
+         *     naming what happened: `ready`; `expired` (the state ran out or does not verify);
+         *     `other_browser` (this browser did not start the signup); `denied` (the admin canceled
+         *     Meta's login); `no_code`; `no_access` (the admin may no longer connect channels);
+         *     `read_only_seat`; `no_app` (no Meta app with an Embedded Signup configuration id);
+         *     `code_refused` (the code ran out or was used); `app_refused` (Meta refused the Meta app's
+         *     secret, redirect address or token); `meta_unreachable`; `no_account` (the login granted no
+         *     WhatsApp Business Account); or `failed` (a fault of this installation).
          */
         get: operations["whatsAppSignupCallback"];
         put?: never;
@@ -35549,6 +35556,18 @@ export interface components {
              * @description Most recent recorded refusal naming this Official Account.
              */
             readonly lastRefusedAt?: string | null;
+            /** @description Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted. */
+            readonly failedMediaDownloads?: number;
+            /**
+             * Format: date-time
+             * @description First failed download counted in `failedMediaDownloads`.
+             */
+            readonly failedMediaSince?: string | null;
+            /**
+             * Format: uuid
+             * @description The message that most recently lost a file this way. Null when the caller may not read that message.
+             */
+            readonly lastFailedMediaActivityId?: string | null;
             /**
              * Format: date-time
              * @description When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
@@ -35766,6 +35785,18 @@ export interface components {
              * @description Most recent recorded refusal naming this number.
              */
             readonly lastRefusedAt?: string | null;
+            /** @description Files in messages filed through this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted. */
+            readonly failedMediaDownloads?: number;
+            /**
+             * Format: date-time
+             * @description First failed download counted in `failedMediaDownloads`.
+             */
+            readonly failedMediaSince?: string | null;
+            /**
+             * Format: uuid
+             * @description The message that most recently lost a file this way. Null when the caller may not read that message.
+             */
+            readonly lastFailedMediaActivityId?: string | null;
             /**
              * Format: date-time
              * @description When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
@@ -35840,6 +35871,8 @@ export interface components {
             codeVerificationStatus?: string;
             /** @description Meta's `platform_type`. `CLOUD_API` means the number is registered for the Cloud API. */
             platformType?: string;
+            /** @description Meta's `is_on_biz_app`. True means the number is also in use in the WhatsApp Business app (Coexistence). */
+            isOnBizApp?: boolean;
             /** @description Meta's status of the number, such as `CONNECTED`. */
             status?: string;
         };
@@ -35877,6 +35910,11 @@ export interface components {
             /** @description This check made the subscription. False when it was already in place, as for a second number of the same account. */
             subscribedNow: boolean;
             number: components["schemas"]["WhatsAppPhoneNumber"];
+            /**
+             * @description Where Meta lists the number. `cloud_api`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is false. `coexistence`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is true, so the number stays in use in the WhatsApp Business app. `neither`: `platform_type` is not `CLOUD_API`, so no message of the number reaches this installation until it is registered for the Cloud API or onboarded with Coexistence. A signup that registered the number answers `cloud_api`, as Meta lists it before the registration.
+             * @enum {string}
+             */
+            platform: "cloud_api" | "coexistence" | "neither";
         };
         /** @description One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here. */
         WhatsAppWebhookDelivery: {
@@ -89933,21 +89971,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Return to the WhatsApp settings with the signup result. */
+            /** @description Return to the Messaging accounts page with the signup result. */
             302: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description The callback cannot be authenticated. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
             };
             422: components["responses"]["ValidationError"];
         };

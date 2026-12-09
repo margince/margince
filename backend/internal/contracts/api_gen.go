@@ -29596,6 +29596,27 @@ func (e WhatsAppConnectionStatus) Valid() bool {
 	}
 }
 
+// Defines values for WhatsAppSetupResultPlatform.
+const (
+	WhatsAppSetupResultPlatformCloudApi    WhatsAppSetupResultPlatform = "cloud_api"
+	WhatsAppSetupResultPlatformCoexistence WhatsAppSetupResultPlatform = "coexistence"
+	WhatsAppSetupResultPlatformNeither     WhatsAppSetupResultPlatform = "neither"
+)
+
+// Valid indicates whether the value is a known member of the WhatsAppSetupResultPlatform enum.
+func (e WhatsAppSetupResultPlatform) Valid() bool {
+	switch e {
+	case WhatsAppSetupResultPlatformCloudApi:
+		return true
+	case WhatsAppSetupResultPlatformCoexistence:
+		return true
+	case WhatsAppSetupResultPlatformNeither:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkArea.
 const (
 	WorkAreaAdminSettings     WorkArea = "admin_settings"
@@ -77492,14 +77513,23 @@ type WhatsAppConnection struct {
 	ConnectedAt    time.Time `json:"connectedAt"`
 
 	// DisplayPhoneNumber The number in the form WhatsApp shows it. Display only.
-	DisplayPhoneNumber string             `json:"displayPhoneNumber"`
-	Id                 openapi_types.UUID `json:"id"`
+	DisplayPhoneNumber string `json:"displayPhoneNumber"`
+
+	// FailedMediaDownloads Files in messages filed through this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
+	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
+
+	// FailedMediaSince First failed download counted in `failedMediaDownloads`.
+	FailedMediaSince *time.Time         `json:"failedMediaSince,omitempty"`
+	Id               openapi_types.UUID `json:"id"`
 
 	// LastEchoAt When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
 	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
 
 	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastFailedMediaActivityId The message that most recently lost a file this way. Null when the caller may not read that message.
+	LastFailedMediaActivityId *openapi_types.UUID `json:"lastFailedMediaActivityId,omitempty"`
 
 	// LastProcessedAt Most recent event processed successfully. This does not attest a complete capture interval.
 	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`
@@ -77571,6 +77601,9 @@ type WhatsAppPhoneNumber struct {
 	// Id The phone number id.
 	Id string `json:"id"`
 
+	// IsOnBizApp Meta's `is_on_biz_app`. True means the number is also in use in the WhatsApp Business app (Coexistence).
+	IsOnBizApp *bool `json:"isOnBizApp,omitempty"`
+
 	// PlatformType Meta's `platform_type`. `CLOUD_API` means the number is registered for the Cloud API.
 	PlatformType *string `json:"platformType,omitempty"`
 
@@ -77591,9 +77624,15 @@ type WhatsAppSetupResult struct {
 	// Number One number of a WhatsApp Business Account, as Meta lists it.
 	Number WhatsAppPhoneNumber `json:"number"`
 
+	// Platform Where Meta lists the number. `cloud_api`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is false. `coexistence`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is true, so the number stays in use in the WhatsApp Business app. `neither`: `platform_type` is not `CLOUD_API`, so no message of the number reaches this installation until it is registered for the Cloud API or onboarded with Coexistence. A signup that registered the number answers `cloud_api`, as Meta lists it before the registration.
+	Platform WhatsAppSetupResultPlatform `json:"platform"`
+
 	// SubscribedNow This check made the subscription. False when it was already in place, as for a second number of the same account.
 	SubscribedNow bool `json:"subscribedNow"`
 }
+
+// WhatsAppSetupResultPlatform Where Meta lists the number. `cloud_api`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is false. `coexistence`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is true, so the number stays in use in the WhatsApp Business app. `neither`: `platform_type` is not `CLOUD_API`, so no message of the number reaches this installation until it is registered for the Cloud API or onboarded with Coexistence. A signup that registered the number answers `cloud_api`, as Meta lists it before the registration.
+type WhatsAppSetupResultPlatform string
 
 // WhatsAppSignupNumber defines model for WhatsAppSignupNumber.
 type WhatsAppSignupNumber struct {
@@ -79619,16 +79658,25 @@ type ZaloOAConnection struct {
 	AppId string `json:"appId"`
 
 	// CaptureEnabled Whether this account captures new messages.
-	CaptureEnabled *bool              `json:"captureEnabled,omitempty"`
-	ConnectedAt    time.Time          `json:"connectedAt"`
-	DisplayName    string             `json:"displayName"`
-	Id             openapi_types.UUID `json:"id"`
+	CaptureEnabled *bool     `json:"captureEnabled,omitempty"`
+	ConnectedAt    time.Time `json:"connectedAt"`
+	DisplayName    string    `json:"displayName"`
+
+	// FailedMediaDownloads Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
+	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
+
+	// FailedMediaSince First failed download counted in `failedMediaDownloads`.
+	FailedMediaSince *time.Time         `json:"failedMediaSince,omitempty"`
+	Id               openapi_types.UUID `json:"id"`
 
 	// LastEchoAt When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
 	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
 
 	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastFailedMediaActivityId The message that most recently lost a file this way. Null when the caller may not read that message.
+	LastFailedMediaActivityId *openapi_types.UUID `json:"lastFailedMediaActivityId,omitempty"`
 
 	// LastProcessedAt Most recent event processed successfully. This does not attest a complete capture interval.
 	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`

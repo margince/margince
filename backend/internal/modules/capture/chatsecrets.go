@@ -130,7 +130,10 @@ func (s *ChannelStore) liveZaloOA(ctx context.Context, id ids.UUID) (ZaloOAConne
 		var err error
 		out, err = scanZaloConnection(tx.QueryRow(ctx, `SELECT `+zaloColumns+` FROM channel_connection
 			 WHERE `+zaloRow+` AND id = $2 AND archived_at IS NULL`, zalo.Provider, id))
-		return err
+		if err != nil {
+			return err
+		}
+		return hideUnseenFailedMedia(ctx, tx, &out.ChatHealth)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ZaloOAConnection{}, apperrors.ErrNotFound
