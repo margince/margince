@@ -134,6 +134,9 @@ type SendEmailInput struct {
 	// for, cancelled in the transaction that accepts this one. Zero on every
 	// ordinary send.
 	Replaces ids.UUID
+	// Repeats names the caller's own fired message whose parked delivery this
+	// send repeats. Its row is locked in the transaction that stages the repeat.
+	Repeats ids.UUID
 	// ResentFrom names the bounced delivery this message repeats, zero on every
 	// other send. bounceresend.Service sets it when it resends a bounce, and it
 	// reaches the delivery row so a bounce cannot be sent again twice.

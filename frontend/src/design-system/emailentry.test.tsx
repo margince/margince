@@ -64,6 +64,7 @@ const PARKED: EmailSummary = {
   delivery: {
     state: "parked",
     reason: "the channel refused the attachment",
+    reason_code: "files_not_carried",
     files: [],
   },
 };
@@ -369,10 +370,14 @@ describe("EmailEntry", () => {
     );
     expect(screen.getByText("Not sent to Ana Sommer")).toBeInTheDocument();
     expect(screen.queryByText("Sent to Ana Sommer")).not.toBeInTheDocument();
-    // And the part a rep can act on, in the words the park was recorded with.
+    // And the part a rep can act on, as a sentence rather than the operator
+    // text the park was recorded with.
     expect(
-      screen.getByText("the channel refused the attachment"),
+      screen.getByText(englishCopy["deliveryReason.filesNotCarried"]),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText("the channel refused the attachment"),
+    ).not.toBeInTheDocument();
   });
 
   it("says a confirmed message went, and says nothing about trouble", () => {
@@ -400,6 +405,7 @@ describe("EmailEntry", () => {
           delivery: {
             state: "bounced",
             reason: "550 5.1.1 user unknown",
+            reason_code: "bounced",
             files: [],
           },
         }}
@@ -408,7 +414,9 @@ describe("EmailEntry", () => {
       />,
     );
     expect(screen.getByText("Did not reach Ana Sommer")).toBeInTheDocument();
-    expect(screen.getByText("550 5.1.1 user unknown")).toBeInTheDocument();
+    expect(
+      screen.getByText(englishCopy["deliveryReason.bounced"]),
+    ).toBeInTheDocument();
   });
 
   // A message somebody LOGGED rather than sent through the product has no
@@ -465,7 +473,7 @@ describe("EmailEntry", () => {
       />,
     );
     expect(
-      screen.queryByText("the channel refused the attachment"),
+      screen.queryByText(englishCopy["deliveryReason.filesNotCarried"]),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Not sent/)).not.toBeInTheDocument();
     // And it does not claim the opposite either: the row keeps the direction

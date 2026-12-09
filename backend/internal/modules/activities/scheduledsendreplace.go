@@ -5,6 +5,7 @@ package activities
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -36,4 +37,30 @@ func (s *Store) replaceScheduledTx(ctx context.Context, tx pgx.Tx, id ids.UUID) 
 		return apperrors.ErrVersionSkew
 	}
 	return s.CancelInTx(ctx, tx, id)
+}
+
+// lockRepeatedTx locks the fired message a repeat stands for, in the
+// transaction that stages the repeat. A discard locks the same row, so one
+// waits for the other. A discarded message answers 404 here. A discard after
+// the repeat finds a delivery in flight and answers 409.
+func lockRepeatedTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
+	if id.IsZero() {
+		return nil
+	}
+	old, err := readScheduledSendTx(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM scheduled_send WHERE id = $1 AND status = 'released' FOR UPDATE`, id); err != nil {
+		return fmt.Errorf("scheduled send: locking the message a repeat stands for: %w", err)
+	}
+	// Read again under the lock: a discard that committed while this waited
+	// shows here, and the first read above had not seen it.
+	if old, err = readScheduledSendTx(ctx, tx, id); err != nil {
+		return err
+	}
+	if !old.CanSendAgain {
+		return apperrors.ErrNotFound
+	}
+	return nil
 }

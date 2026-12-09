@@ -1763,6 +1763,14 @@ func (stubs) StartConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request
 	httperr.NotImplemented(w, r, "StartConnectorBackfill")
 }
 
+func (stubs) UploadConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.UploadConnectorHistoryFileParams) {
+	httperr.NotImplemented(w, r, "UploadConnectorHistoryFile")
+}
+
+func (stubs) StartConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.StartConnectorHistoryFileParams) {
+	httperr.NotImplemented(w, r, "StartConnectorHistoryFile")
+}
+
 func (stubs) PreviewConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.PreviewConnectorBackfillParams) {
 	httperr.NotImplemented(w, r, "PreviewConnectorBackfill")
 }
@@ -4245,6 +4253,10 @@ func (stubs) RescheduleScheduledSend(w nethttp.ResponseWriter, r *nethttp.Reques
 
 func (stubs) CancelScheduledSend(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "CancelScheduledSend")
+}
+
+func (stubs) SendScheduledSendAgain(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "SendScheduledSendAgain")
 }
 
 func (stubs) GetSchedulingCalendars(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.GetSchedulingCalendarsParams) {

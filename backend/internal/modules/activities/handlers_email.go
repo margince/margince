@@ -373,7 +373,7 @@ func writeSendOutcome(w http.ResponseWriter, out SendOutcome) {
 	if out.Scheduled != nil {
 		// 201: a new scheduled-send resource exists. Nothing is on the
 		// timeline and nothing has reached a provider.
-		httperr.WriteJSON(w, http.StatusCreated, scheduledSendResponse(*out.Scheduled))
+		httperr.WriteJSON(w, http.StatusCreated, ScheduledSendResponse(*out.Scheduled))
 		return
 	}
 	// 202: accepted for delivery, the activity is the durable fact.
