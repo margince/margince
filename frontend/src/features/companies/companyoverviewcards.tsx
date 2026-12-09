@@ -26,7 +26,7 @@ type TaskUpdate = ReturnType<typeof useTaskUpdate>;
 type Section = Company360["sections_omitted"][number];
 
 /**
- * The cards under the Focus card, in the design's two columns: the other open
+ * The cards under the Focus card, in two columns: the other open
  * tasks beside who is on file. What is in flight and the newest exchanges are
  * the card's own signals and evidence, so they have no card here. Each card's
  * link opens the tab that holds the whole list.

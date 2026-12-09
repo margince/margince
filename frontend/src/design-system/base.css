@@ -405,17 +405,11 @@
   background: var(--bgInset);
 }
 
-/* Both ways a button refuses a press share one fade: barred (`:disabled`) and
-   busy (`aria-busy`, which stays focusable). The cursor and the turning mark
-   are what tell the two apart. */
-.btn[aria-busy="true"],
 .btn:disabled {
   opacity: 0.5;
+  cursor: not-allowed;
   transform: none;
   filter: none;
-}
-.btn:disabled {
-  cursor: not-allowed;
 }
 /* `waiting` (`aria-disabled` without `aria-busy`) fades the paint, not the box:
    opacity would fade the focus ring this state keeps. */
@@ -502,17 +496,20 @@
   background: var(--bgControl);
   color: var(--textPrimary);
 }
-/* A busy button takes the refused fade above, because it refuses a second
-   press and must look it. What it must not share with a refused one is the
-   barred cursor, which says "your seat may not do this" or "fill the form in
-   first": a busy button takes the cursor that means wait, and the mark beside
-   the label says something is happening.
+/* A busy button refuses a second press, so it fades like a refused one, but
+   in its paint: it keeps focus, and opacity would fade the ring. It takes the
+   cursor that means wait, never the barred one that says "your seat may not do
+   this", and the mark beside the label says something is happening.
 
    Keyed on `aria-busy` rather than on a class of its own, because that
    attribute IS the state: a class can be set without it, and then what the
    button looks like and what it announces disagree. */
 .btn[aria-busy="true"] {
+  background-color: color-mix(in srgb, var(--btnFill) 50%, transparent);
+  color: color-mix(in srgb, var(--btnInk) 50%, transparent);
   cursor: progress;
+  transform: none;
+  filter: none;
 }
 /* An icon-only button is one control's width, and two 16px marks do not fit in
    it. The GLYPH gives way, in CSS rather than by dropping the button's children

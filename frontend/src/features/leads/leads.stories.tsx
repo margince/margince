@@ -279,7 +279,7 @@ export const LeadScoreSourcesNamed: Story = {
   },
 };
 
-// An engaged lead as the design draws it. It shows the Focus card with its
+// An engaged lead with a meeting booked. It shows the Focus card with its
 // dated ladder, the score's readings, the timeline to a booked meeting, and
 // the cards under it. Dates are set from the moment the story opens, because
 // the page reads "ahead" and "days since" against its own clock.

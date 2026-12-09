@@ -1,13 +1,5 @@
-/* FocusCard: the record page's one expressive surface. The status line heads
-   it with the Breakdown button at its end, the next step is its largest words,
-   then the evidence, the signals and the timeline across its foot.
-
-   The card's ground is the page's own pane in either theme. Its state is light
-   on it, never paint: a 2px edge in the state's hue (focuscard.motion.css) and
-   a glow from that edge that is gone a third of the way down. Healthy and won light in the
-   brand accent, so the card never shows two greens; attention is amber, risk
-   and lost red; a closed, archived or unjudged record has no light. The word
-   keeps its own state ink (--focus-ink), never a dot. */
+/* The card's state is light on the page's own pane, never paint. Healthy and
+   won light in the brand accent, so the card never shows two greens. */
 .focus-card {
   container-type: inline-size;
   --focus-glow: 14%;

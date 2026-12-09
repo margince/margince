@@ -9,8 +9,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { OccurredPrecision } from "../format/activitywhen";
-import { useLocale, usePlural, useT } from "../i18n";
+import type { ActivityMoment, OccurredPrecision } from "../format/activitywhen";
+import { useLocale, useT } from "../i18n";
 import {
   TimelineHeadBones,
   TimelineStageBones,
@@ -36,7 +36,7 @@ import {
   type LineWindow,
   lineWindow,
   overdueLine,
-  ownSilence,
+  placed,
   saysNothing,
   unchipped,
 } from "./standingtimeline.window";
@@ -148,8 +148,8 @@ export function StandingTimelinePanel(
 
 /**
  * The record's time on one dated axis. The past is solid, cut into its
- * `stretches`. The silence before today is a hairline where it began (`gap`,
- * else the time since they last wrote). Today anchors it, and what lies ahead
+ * `stretches`. The silence before today is a hairline where it began
+ * (`gap`, the caller's own rule). Today anchors it, and what lies ahead
  * is dotted. What came in sits above the axis and what went out below. At most
  * three stops are named; every marker and chip opens a card.
  */
@@ -180,18 +180,17 @@ export function StandingTimeline({
   label: string;
 }>) {
   const t = useT();
-  const plural = usePlural();
   const { locale } = useLocale();
   const canvas = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const sheen = useRef<HTMLSpanElement>(null);
   const pending = history?.isPending === true;
   const canvasPx = useWidth(canvas);
-  const measure = useMeasureCaption(canvas);
+  const measure = useMeasureCaption(canvas, !pending);
   const [chosen, setChosen] = useState<TimelineZoom>();
   const today = instant(asOf);
   const begun = [
-    ...marks.map((mark) => instant(mark.at)),
+    ...marks.map((mark) => placed(mark, record)),
     ...stretches.map((stretch) => instant(stretch.from)),
   ];
   const whole = !history?.hasNextPage;
@@ -209,7 +208,7 @@ export function StandingTimeline({
     defaultZoom(
       today,
       // With no event, the logged items are all the line holds, so it opens on them.
-      (events.length > 0 ? events : marks).map((e) => instant(e.at)),
+      (events.length > 0 ? events : marks).map((e) => placed(e, record)),
       begun,
       whole,
     );
@@ -219,26 +218,26 @@ export function StandingTimeline({
   const older = useOlderHistory(history, zoom === "all" ? null : from);
   const nowPct = axisPct(today, axis);
   const markers = unchipped(shown, lane);
-  const pctOf = (at: string) => axisPct(instant(at), axis);
+  const pctOf = (moment: ActivityMoment) =>
+    axisPct(placed(moment, record), axis);
   const empty = events.length === 0 && marks.length === 0;
-  const silence =
-    gap ?? ownSilence(events, marks, today, { t, plural, locale, record });
   const spots = markerSpots(
     markers,
-    markers.map((event) => pctOf(event.at)),
+    markers.map((event) => pctOf(event)),
     canvasPx,
   );
   const overdueAt = overdueLine(shown, markers, spots, {
     today,
+    record,
     canvasPx,
     pctOf,
   });
   // A marker on today's day takes the axis there; Today's hairline still marks it.
   const crowded = markers.some(
     (event) =>
-      (Math.abs(pctOf(event.at) - nowPct) / 100) * canvasPx < TODAY_DOT_PX,
+      (Math.abs(pctOf(event) - nowPct) / 100) * canvasPx < TODAY_DOT_PX,
   );
-  const blank = !empty && saysNothing(shown, lane, silence, axis.range.start);
+  const blank = !empty && saysNothing(shown, lane, gap, axis.range.start);
   useTimelineBuild(canvas, pending, zoom);
   useBonesSheen(root, sheen, pending);
   return (
@@ -268,29 +267,27 @@ export function StandingTimeline({
             <>
               <Wave
                 marks={lane}
-                markPcts={lane.map((mark) => pctOf(mark.at))}
+                markPcts={lane.map((mark) => pctOf(mark))}
                 canvasPx={canvasPx}
                 nowPct={nowPct}
               />
               <Axis
                 axis={axis}
                 nowPct={nowPct}
-                gap={silence}
+                gap={gap}
                 overdue={overdueAt}
                 todayCrowded={crowded}
                 stretches={stretches}
                 record={record}
                 canvasPx={canvasPx}
-                stops={
-                  empty ? [] : stopsOf(shown, silence, { t, locale, record })
-                }
+                stops={empty ? [] : stopsOf(shown, gap, { t, locale, record })}
                 measure={measure}
               />
               <BlankNote empty={empty} blank={blank} />
               {!empty && (
                 <TimelineControls
                   marks={lane}
-                  markPcts={lane.map((mark) => pctOf(mark.at))}
+                  markPcts={lane.map((mark) => pctOf(mark))}
                   events={markers}
                   spots={spots}
                   canvasPx={canvasPx}
@@ -427,9 +424,8 @@ function Wave({
   );
 }
 
-// The canvas's drawn width, which is its box's. The line always fits its box,
-// and stops and chips are measured against the room they have. Until the
-// first layout it is 760px, the design's canvas.
+// Stops and chips are measured against the room they have, so the line keeps
+// its box's width; 760px stands in until the first layout.
 function useWidth(target: RefObject<HTMLDivElement | null>): number {
   const [width, setWidth] = useState(760);
   useLayoutEffect(() => {

@@ -142,9 +142,9 @@ export function OffersPanel({
   );
 }
 
-// The deal's Overview: the Focus card, then the cards in the design's two
-// columns. Apart from DealScreen so the tab switch does not push
-// the screen's render closure over the cognitive-complexity budget.
+// The deal's Overview: the Focus card, then the cards in two columns. Apart
+// from DealScreen so the tab switch does not push the screen's render closure
+// over the cognitive-complexity budget.
 export function DealOverviewPane({
   inputs,
   creatingOffer,

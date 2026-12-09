@@ -4,7 +4,11 @@
 import type { components } from "../api/schema";
 import type { TimelineMark } from "../design-system/standingtimeline";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
-import { activityDay, activityHasHappened } from "../format/activitywhen";
+import {
+  activityDay,
+  activityHasHappened,
+  activityIsAhead,
+} from "../format/activitywhen";
 import { formatDayMonth } from "../format/format.dates";
 import type { Locale, Translator } from "../i18n";
 import { labelFor } from "./labelfor";
@@ -19,6 +23,24 @@ export const NOT_HELD = new Set(["booked", "canceled", "no_show"]);
  *  a row withheld from them exists, yet moves no mark, stop, tile or silence. */
 export function readerOpens(row: Pick<Activity, "content_state">): boolean {
   return row.content_state !== "withheld";
+}
+
+/** The soonest meeting booked ahead of `asOf`, if the page holds one. */
+export function nextBookedMeeting(
+  activities: readonly Activity[],
+  asOf: string,
+  record: string,
+): Activity | undefined {
+  const now = Date.parse(asOf);
+  return activities
+    .filter(
+      (row) =>
+        row.kind === "meeting" &&
+        row.meeting_status === "booked" &&
+        readerOpens(row) &&
+        activityIsAhead(row.occurred_at, row.occurred_precision, now, record),
+    )
+    .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];
 }
 
 /**

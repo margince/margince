@@ -233,11 +233,13 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     // Qualify is gone rather than disabled: a disqualified lead is not a
     // qualifiable one, and the header's primary action is for live leads.
     expect(screen.queryByRole("button", { name: "Qualify" })).toBeNull();
-    // The owner reads as text with no edit, the page's one reason beside it.
+    // The owner reads as text with no edit; the Focus card says why, in sight.
     expect(screen.getByText("Unassigned").closest("button")).toBeNull();
     expect(
       screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     ).toBeNull();
+    const closure = screen.getByText(en["lead.standing.closedUnreasoned"]);
+    expect(closure.closest(".focus-card")).not.toBeNull();
   });
 
   it("shows an 'overridden' badge when the score is human-overridden", async () => {

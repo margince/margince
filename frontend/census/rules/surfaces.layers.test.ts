@@ -62,6 +62,10 @@ describe("the layer detectors", () => {
       `${UNDERLAY_HOSTS[0]} is in UNDERLAY_HOSTS and stacks no layer`,
     ]);
   });
+
+  it("fails a read that found no layer at all", () => {
+    expect(hostFindings([])).toEqual(["no layer under a pane was read"]);
+  });
 });
 
 describe("the surfaces.layers rule", () => {

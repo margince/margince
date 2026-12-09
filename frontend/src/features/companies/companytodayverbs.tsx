@@ -130,7 +130,7 @@ export function momentVerb({
 }
 
 // A record this reader cannot read would open on a refusal, so its verb is
-// not offered. The accent, not indigo: a fixed rule ladder picked the moment.
+// not offered. A fixed rule ladder picked the moment, so it wears no indigo.
 function OpenRecordVerb({
   type,
   id,

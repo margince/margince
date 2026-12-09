@@ -104,6 +104,12 @@
     transform var(--dur-move) var(--ease-in-out),
     color var(--dur-state) var(--ease-out);
 }
+/* Outranks the chevron's own reduced-motion rule, so it states the same drop. */
+@media (prefers-reduced-motion: reduce) {
+  .recorddetails-fold .disclosure-summary > .expander-chevron {
+    transition: color var(--dur-state) var(--ease-out);
+  }
+}
 .recorddetails-fold .disclosure-summary:hover > .expander-chevron {
   color: var(--textPrimary);
 }

@@ -473,17 +473,30 @@ test.describe("§3.8: 390px mobile", () => {
           const visible = Array.from(new Set(found)).filter(
             (element) => element.getBoundingClientRect().height > 0,
           );
+          // A control drawn short under a thumb takes the press on an empty
+          // ::before that paints nothing; a ::before that draws is no target.
+          const pressLayerHeight = (element: Element) => {
+            const layer = getComputedStyle(element, "::before");
+            const unseen = [
+              ["content", '""'],
+              ["position", "absolute"],
+              ["background-color", "rgba(0, 0, 0, 0)"],
+              ["background-image", "none"],
+              ["border-top-width", "0px"],
+              ["border-bottom-width", "0px"],
+              ["box-shadow", "none"],
+            ].every(([name, value]) => layer.getPropertyValue(name) === value);
+            return unseen && layer.pointerEvents !== "none"
+              ? Number.parseFloat(layer.height) || 0
+              : 0;
+          };
           return {
             counted: visible.length,
             small: visible
               .map((element) => ({
-                // A control drawn short under a thumb takes the press on a
-                // ::before layer that reaches the floor; that layer is its target.
                 height: Math.max(
                   element.getBoundingClientRect().height,
-                  Number.parseFloat(
-                    getComputedStyle(element, "::before").height,
-                  ) || 0,
+                  pressLayerHeight(element),
                 ),
                 // A glyph button has no text, so its name is its aria-label.
                 label: (

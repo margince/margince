@@ -149,6 +149,9 @@ const ELSEWHERE = new Map([[".auth-surface", ":has(> .ambient-waves)"]]);
 
 /** Where the derived hosts and UNDERLAY_HOSTS disagree. */
 export function hostFindings(derived: readonly string[]): string[] {
+  if (derived.length === 0) {
+    return ["no layer under a pane was read"];
+  }
   const declared = new Set<string>(UNDERLAY_HOSTS);
   return [
     ...derived

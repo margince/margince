@@ -3,7 +3,16 @@
 
 import { QueryClientContext } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
-import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { type Locale, useLocale, useT } from "../i18n";
@@ -202,6 +211,14 @@ export function ReaderRendering({
       };
   return (
     <div className="readerrendering">
+      {/* The mark and its tip reach a pointer; this tells a screen reader, when
+          the rendering arrives and wherever it reads the text from. Mounted at
+          the press, so it is in place before the words it announces. */}
+      {press.state !== "idle" && (
+        <span className="sr-only" role="status">
+          {showing ? t("readerRendering.disclaimer") : null}
+        </span>
+      )}
       {children(view)}
       {!showing && answer?.unchanged && (
         <p className="readerrendering__note t-caption">
@@ -256,6 +273,56 @@ export function TranslateToggle({
       {shown && disclaimer.tip}
     </span>
   );
+}
+
+const PRESS = ".readerrendering__toggle > button";
+
+/**
+ * Keeps keyboard focus on a text's press when its surface redraws the press
+ * somewhere else. An answer that ends in another paragraph does that, and so
+ * does a fold that moves it to another line. Spread on the surface's outer
+ * element.
+ */
+export function usePressFocus() {
+  const root = useRef<HTMLElement | null>(null);
+  const held = useRef(false);
+  useLayoutEffect(() => {
+    const box = root.current;
+    if (!held.current || !box) {
+      return;
+    }
+    const active = document.activeElement;
+    const lost =
+      !active ||
+      active === document.body ||
+      (box.contains(active) && active.closest("[inert]") !== null);
+    if (lost) {
+      [...box.querySelectorAll<HTMLElement>(PRESS)]
+        .find((press) => !press.closest("[inert]"))
+        ?.focus();
+    }
+  });
+  const ref = useCallback((element: HTMLElement | null) => {
+    root.current = element;
+  }, []);
+  return {
+    ref,
+    onFocus: (event: FocusEvent<HTMLElement>) => {
+      held.current =
+        event.target instanceof Element && event.target.matches(PRESS);
+    },
+    onBlur: (event: FocusEvent<HTMLElement>) => {
+      // A press the redraw took away or made inert still holds the place.
+      const left = event.target;
+      if (
+        left instanceof Element &&
+        left.isConnected &&
+        !left.closest("[inert]")
+      ) {
+        held.current = false;
+      }
+    },
+  };
 }
 
 function RenderingFailure({ error }: Readonly<{ error: unknown }>) {

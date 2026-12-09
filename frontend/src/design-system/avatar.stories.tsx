@@ -9,9 +9,8 @@ import { AVATAR_KINDS, type AvatarKind, avatarShapeOf } from "./avatarfallback";
 import { CellStack } from "./cellstack";
 import { Heading } from "./heading";
 
-// Most records never get a photo or a logo, so the tone, the outline and the
-// initials are what a reader learns them by. This gallery is the review surface
-// for it: many records side by side, at every rung, in the places a chip sits.
+// Most records never get a photo or a logo. A reader learns them by the tone,
+// the outline and the initials, so many records stand side by side here.
 const meta: Meta<typeof Avatar> = {
   title: "Components/Images and icons/Avatar",
   component: Avatar,

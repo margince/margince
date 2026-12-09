@@ -120,6 +120,17 @@ describe("the evidence", () => {
     );
     expect(onOpen).toHaveBeenCalledOnce();
   });
+
+  it("offers no door when the page cannot open it", () => {
+    render(
+      <FocusCard
+        status={status}
+        evidence={{ head: "Email · 25 Nov", quote: "Hallo" }}
+      />,
+    );
+    expect(screen.getByText(/Email · 25 Nov/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Email · 25 Nov/ })).toBeNull();
+  });
 });
 
 describe("the Focus card's step slot", () => {
@@ -404,6 +415,16 @@ describe("the card's light", () => {
     expect(container.querySelector(".focus-card")).toHaveAttribute(
       "data-light",
       "danger",
+    );
+  });
+
+  it("leaves a neutral status unlit", () => {
+    const { container } = render(
+      <FocusCard status={{ ...status, tone: "neutral" }} />,
+    );
+    expect(container.querySelector(".focus-card")).toHaveAttribute(
+      "data-light",
+      "neutral",
     );
   });
 });

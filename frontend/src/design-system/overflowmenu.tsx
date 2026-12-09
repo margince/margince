@@ -364,7 +364,14 @@ export function OverflowMenu({
         // The glyph is the whole face, so its name shows as IconAction's
         // does; the tip portals out, so the button stays the wrapper's child.
         <>
-          <Button iconOnly {...triggerProps} {...tipTrigger} title={undefined}>
+          <Button
+            iconOnly
+            {...triggerProps}
+            {...tipTrigger}
+            // The tip shows the name the label already gives, so it describes nothing.
+            aria-describedby={undefined}
+            title={undefined}
+          >
             {icon}
             {word && (
               <span className="verb-word" aria-hidden="true">

@@ -71,11 +71,12 @@ export function useFirstReveal(card: RefObject<HTMLElement | null>): Reveal {
       return STILL;
     }
     const shown = bonesAt.get(key);
+    // The bones wait --dur-state and fade in over --dur-enter
+    // (focuscard.skeleton.css); a ghost of bones not yet whole would flash them.
+    const bonesWhole = tokenMs("--dur-state") + tokenMs("--dur-enter");
     return {
       revealing: true,
-      ghost:
-        shown !== undefined &&
-        performance.now() - shown >= tokenMs("--dur-state"),
+      ghost: shown !== undefined && performance.now() - shown >= bonesWhole,
       // The timeline is the eighth block to arrive; it builds two steps later.
       buildAt: 9 * tokenMs("--stagger-enter"),
     };

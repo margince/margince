@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useEffectEvent } from "react";
+import { Fragment, useEffect, useEffectEvent, useId } from "react";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { RecordTimeline } from "./recordtimeline";
@@ -86,6 +86,7 @@ export function ZoomBar({
   older: OlderHistory;
 }>) {
   const t = useT();
+  const reasonId = useId();
   return (
     <div className="standing-timeline-range">
       {older !== "done" && (
@@ -97,28 +98,32 @@ export function ZoomBar({
         <legend className="sr-only">{t("standing.timeline.zoom")}</legend>
         {TIMELINE_ZOOMS.map((option) => {
           const match = same[option];
+          const reason = match
+            ? t("standing.timeline.zoom.same", { range: t(ZOOM_LABEL[match]) })
+            : undefined;
           return (
-            <button
-              key={option}
-              type="button"
-              className="standing-timeline-zoom-option"
-              aria-pressed={option === zoom}
-              aria-disabled={match ? true : undefined}
-              title={
-                match
-                  ? t("standing.timeline.zoom.same", {
-                      range: t(ZOOM_LABEL[match]),
-                    })
-                  : undefined
-              }
-              onClick={() => {
-                if (!match) {
-                  onZoom(option);
-                }
-              }}
-            >
-              {t(ZOOM_LABEL[option])}
-            </button>
+            <Fragment key={option}>
+              <button
+                type="button"
+                className="standing-timeline-zoom-option"
+                aria-pressed={option === zoom}
+                aria-disabled={match ? true : undefined}
+                aria-describedby={reason ? `${reasonId}-${option}` : undefined}
+                title={reason}
+                onClick={() => {
+                  if (!match) {
+                    onZoom(option);
+                  }
+                }}
+              >
+                {t(ZOOM_LABEL[option])}
+              </button>
+              {reason && (
+                <span id={`${reasonId}-${option}`} hidden>
+                  {reason}
+                </span>
+              )}
+            </Fragment>
           );
         })}
       </fieldset>

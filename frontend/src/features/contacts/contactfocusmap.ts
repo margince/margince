@@ -26,6 +26,7 @@ import type { ContactVerdict } from "./contactstanding";
 import {
   daysAgo,
   lastInbound,
+  lastInboundRow,
   type StandingWords,
 } from "./contactstandingfigures";
 
@@ -113,10 +114,7 @@ function lastFromSignal(view: Contact360, words: StandingWords): FocusSignal {
       absent: true,
     };
   }
-  const row = view.activities?.data.find(
-    (candidate) =>
-      readerOpens(candidate) && candidate.occurred_at === inbound.at,
-  );
+  const row = lastInboundRow(view);
   return {
     ...base,
     value: activityDay(

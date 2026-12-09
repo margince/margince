@@ -84,6 +84,34 @@ describe("a project's signals", () => {
     );
   });
 
+  it("counts the won deals the total leaves out for want of a price", () => {
+    const view = project360();
+    const partial = project360({
+      rollups: view.rollups && { ...view.rollups, won_deals_unpriced: 2 },
+    });
+    expect(projectFocusSignals(partial, undefined, ctx)).toContainEqual(
+      expect.objectContaining({
+        key: "won",
+        value: "€4,500",
+        detail: "2 deals not priced · excluded",
+      }),
+    );
+    const unpriced = project360({
+      rollups: view.rollups && {
+        ...view.rollups,
+        won_deal_value: { amount_minor: null, currency: "EUR" },
+        won_deals_unpriced: 1,
+      },
+    });
+    expect(projectFocusSignals(unpriced, undefined, ctx)).toContainEqual(
+      expect.objectContaining({
+        key: "won",
+        value: "Not priced",
+        detail: "1 deal not priced · excluded",
+      }),
+    );
+  });
+
   it("draws the planned end, overdue tasks and the customer's last word", () => {
     const signals = projectFocusSignals(
       deliveringProject360(),

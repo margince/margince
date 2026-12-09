@@ -293,12 +293,30 @@ function wonSignal(view: Project360, ctx: Ctx): FocusSignal | undefined {
     };
   }
   const won = totals.won_deal_value;
+  const unpriced = totals.won_deals_unpriced ?? 0;
+  // A won deal with no base-currency price is left out of the sum. The tile
+  // says how many, or the total would read as the whole.
+  const shortfall =
+    unpriced > 0
+      ? ctx.plural("brief.readings.unpricedCount", unpriced, {
+          count: formatNumber(unpriced, ctx.locale),
+        })
+      : undefined;
   if (!won?.currency || !won.amount_minor) {
-    return undefined;
+    return shortfall
+      ? {
+          key: "won",
+          label,
+          value: ctx.t("brief.readings.unpriced"),
+          detail: shortfall,
+          absent: true,
+        }
+      : undefined;
   }
   return {
     key: "won",
     label,
     value: formatMoneyWhole(won.amount_minor, won.currency, ctx.locale),
+    detail: shortfall,
   };
 }

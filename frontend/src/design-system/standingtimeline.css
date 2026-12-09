@@ -1,8 +1,5 @@
-/* StandingTimeline: a dated stage 132px tall. The stop names run on its top
-   row, each on a leader to its point; what came in sits on the lane above the
-   axis (at 66px), what went out on the lane under it, and the month names and
-   Today stand on its foot, 14px clear of the lower lane. Every x is a share of
-   the axis, set inline by the component. */
+/* StandingTimeline. Every x is a share of the axis, set inline by the
+   component, so nothing here places a mark. */
 
 .standing-timeline {
   --standing-timeline-axis-chip: color-mix(

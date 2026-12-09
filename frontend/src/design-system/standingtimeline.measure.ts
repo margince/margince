@@ -12,14 +12,19 @@ const STRONG_WEIGHT = 500;
 
 /**
  * Measures captions in the type the line draws them in, read off its Today
- * word. A label gets the room it takes, never more than the canvas has. Where
- * nothing can measure (a test DOM), it estimates by length.
+ * word once `drawn` puts it on the canvas. A label gets the room it takes,
+ * never more than the canvas has. Where nothing can measure (a test DOM), it
+ * estimates by length.
  */
 export function useMeasureCaption(
   canvas: RefObject<HTMLElement | null>,
+  drawn: boolean,
 ): MeasureCaption {
   const [font, setFont] = useState<string>();
   useLayoutEffect(() => {
+    if (!drawn) {
+      return;
+    }
     const read = () => {
       const word = canvas.current?.querySelector(".standing-timeline-today");
       if (word) {
@@ -30,7 +35,7 @@ export function useMeasureCaption(
     read();
     // A web font that arrives later sets the words wider or narrower.
     document.fonts?.ready.then(read, read);
-  }, [canvas]);
+  }, [canvas, drawn]);
   return useMemo(() => (font ? measureIn(font) : estimate), [font]);
 }
 

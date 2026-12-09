@@ -4625,7 +4625,6 @@ export const en = {
   "standing.timeline.stop.targetEnd": "Target end",
   "standing.timeline.stop.started": "Started",
   "standing.timeline.since": "{name} since {date}",
-  "standing.timeline.quiet": "since they last wrote",
   "standing.timeline.loadingOlder": "Loading earlier items…",
   "standing.timeline.olderOnHistory": "Earlier items are in History.",
   "standing.timeline.olderFailed":
@@ -6933,12 +6932,6 @@ export const en = {
   "deal.standing.baseValue": "Value in base currency",
   "deal.winProbability": "Probability",
   "deal.winProbability.hint": "Leave empty to use the stage’s probability.",
-  "deal.winProbability.source.stage": "from the stage",
-  "deal.winProbability.source.human": "set by hand",
-  "deal.winProbability.source.you": "set by you",
-  "deal.winProbability.source.colleague": "set by {name}",
-  "deal.winProbability.source.margince": "lowered by Margince",
-  "deal.winProbability.stageValue": "stage {percent}",
   "deal.winProbability.why": "Why this probability",
   "deal.winProbability.reason.stage": "This is the figure {stage} gives.",
   "deal.winProbability.reason.closed":

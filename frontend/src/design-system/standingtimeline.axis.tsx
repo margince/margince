@@ -34,6 +34,7 @@ import {
   stretchNames,
   type TimelineStretch,
 } from "./standingtimeline.stretches";
+import { placed } from "./standingtimeline.window";
 
 type Pos = CSSProperties & Record<`--${string}`, string>;
 
@@ -93,7 +94,9 @@ export function Axis({
       : undefined;
   };
   const pxOf = (stop: Stop) =>
-    ((lineOf(stop) ?? (stop.tone === "gap" ? 0 : pctOf(stop.at))) / 100) *
+    ((lineOf(stop) ??
+      (stop.tone === "gap" ? 0 : axisPct(placed(stop, record), axis))) /
+      100) *
     canvasPx;
   const named = nameStops(
     stops,

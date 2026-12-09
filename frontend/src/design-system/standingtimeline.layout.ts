@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-const DAY_MS = 86_400_000;
+import { DAY_MS } from "../format/timezone";
+
 const WEEKLY_SPAN_MS = 42 * DAY_MS;
 // Past two years a line per month is too dense to name; the axis counts years.
 const YEARLY_SPAN_MS = 2 * 366 * DAY_MS;
@@ -463,8 +464,8 @@ export function groupMarks(
 }
 
 /**
- * The axis lane's chips moved off the event markers at `blocked`, since a
- * marker keeps its exact day and a chip only stands near its marks. A chip on
+ * The axis lane's chips kept clear of the event markers at `blocked`. A marker
+ * keeps its exact day, and a chip only stands near its marks. A chip on
  * a marker steps to its left, else its right, and joins the chip before it
  * when neither side is clear.
  */

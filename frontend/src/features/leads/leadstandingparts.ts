@@ -1,24 +1,19 @@
 // The readings of a lead's Focus card and status ladder, as plain data. They
-// hold the date under each rung, the score's rows and the move. Every reading takes the page's one `asOf`, so a test can fix it.
+// hold the date under each rung, the score's rows and the move. Every reading
+// takes the page's one `asOf`, so a test can fix it.
 
 import type { components } from "../../api/schema";
 import type { FocusStep } from "../../design-system/focuscard";
 import type { StandingDim } from "../../design-system/standingdims";
-import {
-  activityDay,
-  activityIsAhead,
-  type OccurredPrecision,
-} from "../../format/activitywhen";
+import { activityDay, type OccurredPrecision } from "../../format/activitywhen";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatDayMonth, formatSignedNumber } from "../../format/format";
 import { daysPast } from "../../format/lateness";
 import type { Locale, Translator } from "../../i18n";
-import { readerOpens } from "../../lib/standingmarks";
 import { promoteEligible, scoreFactorLabel } from "./leadpresentation";
 import type { LadderOpenStep } from "./leads.stepper";
 
 type Lead = components["schemas"]["Lead"];
-type Activity = components["schemas"]["Activity"];
 type ScoreFactor = components["schemas"]["LeadScoreFactor"];
 type StatusChange = Pick<
   components["schemas"]["FieldHistoryEntry"],
@@ -184,24 +179,6 @@ function factorDim(
       })),
     },
   };
-}
-
-/** The soonest meeting booked ahead of `asOf`, if the page holds one. */
-export function nextBookedMeeting(
-  activities: readonly Activity[],
-  asOf: string,
-  record: string,
-): Activity | undefined {
-  const now = Date.parse(asOf);
-  return activities
-    .filter(
-      (row) =>
-        row.kind === "meeting" &&
-        row.meeting_status === "booked" &&
-        readerOpens(row) &&
-        activityIsAhead(row.occurred_at, row.occurred_precision, now, record),
-    )
-    .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];
 }
 
 type LeadNext = Readonly<{

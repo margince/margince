@@ -314,4 +314,18 @@ describe("a closed deal's signals", () => {
     );
     expect(signals.some((signal) => signal.key === "project")).toBe(false);
   });
+
+  it("states no run for a deal closed before its recorded start", () => {
+    const imported = deal({
+      status: "won",
+      created_at: "2026-05-21T09:00:00Z",
+      closed_at: "2026-05-01T09:00:00Z",
+    });
+    const signals = closedDealSignals(
+      { deal: imported, asOf: AS_OF },
+      { withheld: false },
+      words,
+    );
+    expect(signals.map((signal) => signal.key)).toEqual(["value", "closed"]);
+  });
 });

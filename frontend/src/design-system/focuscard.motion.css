@@ -1,8 +1,5 @@
-/* FocusCard light and motion: the lit edge, the reveal on a record's first
-   read, the skeleton's bones fading out under it, the light that follows a
-   fine pointer and the "+N more" fold. The reveal reuses the product's arrival
-   (enter.css): fade over --dur-enter, rise over --dur-move, --stagger-enter
-   apart, in reading order. */
+/* The reveal reuses the product's arrival (enter.css), so a card arrives the
+   way every other surface does. */
 
 .focus-card {
   position: relative;

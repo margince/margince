@@ -25,11 +25,9 @@ type ConfirmedSource = components["schemas"]["ContactConfirmedSource"];
 type Attribution = components["schemas"]["PrincipalAttribution"];
 
 /**
- * The contact's source as a note under its Added by value: the one a reviewer
- * confirmed, and any source still waiting for confirmation. A reader who may
- * assess it answers the question in a drawer over the record. Any other reader
- * is told who confirms it, and gets no button that would lead nowhere. One
- * line per part, inline only, because a note is phrasing content.
+ * The contact's source as a note under its Added by value. A reader who may
+ * not assess it gets no button that would lead nowhere. Inline only, because
+ * a note is phrasing content.
  */
 export function ContactSourceReview({
   reviews,

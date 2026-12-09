@@ -6,12 +6,10 @@ import {
   ladderDates,
   leadDims,
   leadNext,
-  nextBookedMeeting,
   type ReadingContext,
 } from "./leadstandingparts";
 
 type Lead = components["schemas"]["Lead"];
-type Activity = components["schemas"]["Activity"];
 
 // Each reading names the fact it is read from, so the fake translator echoes
 // the key and its parameters rather than catalog copy.
@@ -36,22 +34,6 @@ function lead(extra: Partial<Lead> = {}): Lead {
     captured_by: "human:u1",
     created_at: "2026-08-02T08:00:00Z",
     updated_at: "2026-08-09T08:00:00Z",
-    ...extra,
-  };
-}
-
-function activity(extra: Partial<Activity>): Activity {
-  return {
-    occurred_precision: "instant",
-    offers_email: false,
-    id: "a1",
-    kind: "email",
-    occurred_at: "2026-08-09T09:00:00Z",
-    is_done: true,
-    source: "manual",
-    captured_by: "human:u1",
-    created_at: "2026-08-09T09:00:00Z",
-    updated_at: "2026-08-09T09:00:00Z",
     ...extra,
   };
 }
@@ -156,38 +138,6 @@ describe("leadDims", () => {
       value: "lead.dims.noneCounted",
       tone: "neutral",
     });
-  });
-});
-
-describe("nextBookedMeeting", () => {
-  it("takes the soonest booked meeting ahead, never one held or called off", () => {
-    const rows = [
-      activity({
-        id: "late",
-        kind: "meeting",
-        meeting_status: "booked",
-        occurred_at: "2026-08-20T09:00:00Z",
-      }),
-      activity({
-        id: "soon",
-        kind: "meeting",
-        meeting_status: "booked",
-        occurred_at: "2026-08-15T09:00:00Z",
-      }),
-      activity({
-        id: "gone",
-        kind: "meeting",
-        meeting_status: "canceled",
-        occurred_at: "2026-08-14T09:00:00Z",
-      }),
-      activity({
-        id: "past",
-        kind: "meeting",
-        meeting_status: "booked",
-        occurred_at: "2026-08-10T09:00:00Z",
-      }),
-    ];
-    expect(nextBookedMeeting(rows, ctx.asOf, ctx.record)?.id).toBe("soon");
   });
 });
 

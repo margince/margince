@@ -6,6 +6,7 @@ import {
   ReaderRendering,
   type TranslatePress,
   TranslateToggle,
+  usePressFocus,
 } from "./readerrendering";
 import "./emailtext.css";
 
@@ -30,8 +31,9 @@ export function EmailText({
   const signed = parts.tail === "signature";
   // The press follows the sender's last own words; quoted history is not theirs.
   const toggle = press && <TranslateToggle {...press} />;
+  const pressFocus = usePressFocus();
   return (
-    <div className="emailtext">
+    <div className="emailtext" {...pressFocus}>
       {renderedSubject && renderedSubject !== subject && (
         <p className="readerrendering__subject">{renderedSubject}</p>
       )}

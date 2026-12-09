@@ -18,7 +18,6 @@ import {
 import { useLocale, useT } from "../../../i18n";
 import { useCanWrite } from "../../../lib/capability";
 import { useLossReasons } from "../../../lib/lossreasons.queries";
-import { useViewerId } from "../../../lib/session";
 import {
   latestEvidence,
   latestWord,
@@ -76,8 +75,7 @@ export function DealFocusCard({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const viewerId = useViewerId();
-  const words: DealFocusWords = { t, locale, zone, viewerId };
+  const words: DealFocusWords = { t, locale, zone };
   const { deal } = inputs;
   const closed = deal.status !== "open";
   const reasons = useLossReasons(deal.status === "lost").data;

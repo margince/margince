@@ -10,6 +10,7 @@ import {
   ReaderRendering,
   type TranslatePress,
   TranslateToggle,
+  usePressFocus,
 } from "./readerrendering";
 import "./composed.css";
 
@@ -90,6 +91,7 @@ export function TimelineText({
 
   // The clamp is three visual lines at the column's width.
   const [setEl, clipped] = useLineClamped(open, trimmed);
+  const pressFocus = usePressFocus();
 
   if (!trimmed) {
     return null;
@@ -106,7 +108,7 @@ export function TimelineText({
     </button>
   );
   return (
-    <Block className="tl-text">
+    <Block className="tl-text" {...pressFocus}>
       <RenderedSubject subject={renderedSubject} original={entry.subject} />
       <Block ref={setEl} className={open ? "tl-text-full" : "tl-text-clamp"}>
         <ClampedWords
@@ -116,19 +118,26 @@ export function TimelineText({
           folded={folded}
         />
       </Block>
-      {folded && press ? (
-        <span className="tl-text-toggle-row">
-          {more}
-          <span aria-hidden="true">·</span>
-          <TranslateToggle
-            {...press}
-            placement="line"
-            className="tl-text-toggle"
-          />
-        </span>
-      ) : (
-        (clipped || open) && more
-      )}
+      {/* One row whenever a press rides it, so Show more keeps its element, and
+          its focus, as the text folds and opens. */}
+      {(clipped || open) &&
+        (press ? (
+          <span className="tl-text-toggle-row">
+            {more}
+            {folded && (
+              <>
+                <span aria-hidden="true">·</span>
+                <TranslateToggle
+                  {...press}
+                  placement="line"
+                  className="tl-text-toggle"
+                />
+              </>
+            )}
+          </span>
+        ) : (
+          more
+        ))}
       {/* Offered whenever something was folded away, not only once the message
           is expanded: a mail short enough never to clip still has a signature,
           and gating this on the clamp would put that text out of reach. */}

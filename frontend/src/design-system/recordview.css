@@ -376,6 +376,20 @@
     block-size: var(--scrollPadTop);
     background-color: var(--pageCard);
   }
+  /* A control the keyboard reaches scrolls clear of the strip: its tab face
+     and the band under it that holds the open tab's rule (recordtabs.css). */
+  .scroll:has(.record-split-tabs) {
+    scroll-padding-block-start: calc(
+      var(--controlHeight) +
+      var(--space-1) +
+      2px
+    );
+  }
+}
+@media (width > 700px) and (pointer: coarse) {
+  .scroll:has(.record-split-tabs) {
+    scroll-padding-block-start: 44px;
+  }
 }
 /* The strip is as wide as the sheet it sits in. The page's breakout (a strip
    as wide as the work column) would run it past the sheet's edge, where the

@@ -20,8 +20,8 @@ import {
   formatNumber,
 } from "../../format/format";
 import { leadIdentityName } from "../../lib/leadname";
+import { nextBookedMeeting } from "../../lib/standingmarks";
 import type { ReadingContext } from "./leadstandingparts";
-import { nextBookedMeeting } from "./leadstandingparts";
 
 type Lead = components["schemas"]["Lead"];
 type Activity = components["schemas"]["Activity"];

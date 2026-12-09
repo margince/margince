@@ -4561,7 +4561,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "standing.timeline.stop.targetEnd": "Hạn kết thúc",
   "standing.timeline.stop.started": "Bắt đầu",
   "standing.timeline.since": "{name} từ {date}",
-  "standing.timeline.quiet": "kể từ lần cuối họ viết",
   "standing.timeline.loadingOlder": "Đang tải các mục trước đó…",
   "standing.timeline.olderOnHistory": "Các mục trước đó nằm trong Lịch sử.",
   "standing.timeline.olderFailed":
@@ -6791,12 +6790,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.standing.baseValue": "Giá trị theo tiền tệ gốc",
   "deal.winProbability": "Xác suất",
   "deal.winProbability.hint": "Để trống để dùng xác suất của giai đoạn.",
-  "deal.winProbability.source.stage": "theo giai đoạn",
-  "deal.winProbability.source.human": "đặt thủ công",
-  "deal.winProbability.source.you": "do bạn đặt",
-  "deal.winProbability.source.colleague": "do {name} đặt",
-  "deal.winProbability.source.margince": "do Margince hạ xuống",
-  "deal.winProbability.stageValue": "giai đoạn {percent}",
   "deal.winProbability.why": "Vì sao có xác suất này",
   "deal.winProbability.reason.stage": "Đây là con số {stage} đưa ra.",
   "deal.winProbability.reason.closed":

@@ -114,8 +114,19 @@ describe("LeadScreen — edit with If-Match (P-1)", () => {
     const origin = await screen.findByText("Origin");
     expect(origin.closest("div")).toHaveTextContent("Referral");
     expect(screen.getByText("Berlin summit")).toBeTruthy();
-    const added = screen.getByText(englishCopy["trust.addedBy"]);
-    expect(added.closest("div")).toHaveTextContent(/, by import/);
+    const added = await detailValue(englishCopy["trust.addedBy"]);
+    expect(added).toHaveTextContent(/, by import/);
+    // The import's own name is one press behind the value.
+    await userEvent
+      .setup()
+      .click(within(added).getByRole("button", { name: /, by import/ }));
+    expect(
+      await screen.findByText(
+        translate("en", "trust.addedByFromImport", {
+          name: "pipedrive-export",
+        }),
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText(/mirror:csv/)).toBeNull();
   });
 

@@ -4706,7 +4706,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "standing.timeline.stop.targetEnd": "Geplantes Ende",
   "standing.timeline.stop.started": "Gestartet",
   "standing.timeline.since": "{name} seit {date}",
-  "standing.timeline.quiet": "seit ihrer letzten Nachricht",
   "standing.timeline.loadingOlder": "Frühere Einträge werden geladen…",
   "standing.timeline.olderOnHistory": "Frühere Einträge stehen im Verlauf.",
   "standing.timeline.olderFailed":
@@ -6983,12 +6982,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability": "Abschlusschance",
   "deal.winProbability.hint":
     "Leer lassen, um die Abschlusschance der Phase zu verwenden.",
-  "deal.winProbability.source.stage": "aus der Phase",
-  "deal.winProbability.source.human": "von Hand gesetzt",
-  "deal.winProbability.source.you": "von dir gesetzt",
-  "deal.winProbability.source.colleague": "von {name} gesetzt",
-  "deal.winProbability.source.margince": "von Margince gesenkt",
-  "deal.winProbability.stageValue": "Phase {percent}",
   "deal.winProbability.why": "Warum diese Abschlusschance",
   "deal.winProbability.reason.stage": "Das ist der Wert, den {stage} vorgibt.",
   "deal.winProbability.reason.closed":

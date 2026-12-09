@@ -11,12 +11,13 @@ import type {
   FocusSignal,
   FocusStatus,
 } from "../../../design-system/focuscard";
-import { activityDay, activityIsAhead } from "../../../format/activitywhen";
+import { activityDay } from "../../../format/activitywhen";
 import {
   calendarDaysBetween,
   formatDayMonth,
   formatMoneyCompact,
   formatNumber,
+  formatPercent,
 } from "../../../format/format";
 import { formatDayMonthNearYear } from "../../../format/format.dates";
 import {
@@ -25,10 +26,10 @@ import {
   type Translator,
   translatePlural,
 } from "../../../i18n";
-import type { MessageKey } from "../../../i18n/en";
-import { readerOpens } from "../../../lib/standingmarks";
+import { valueFor } from "../../../lib/labelfor";
+import { nextBookedMeeting } from "../../../lib/standingmarks";
 import type { StandingVerdict } from "../../../lib/standingverdict";
-import { probabilityWords } from "../dealprobability";
+import { RISK_LABELS } from "../dealsignals";
 import { committeeContacts } from "./dealcommittee";
 import { closeWords } from "./dealheaderfacts";
 import type { DealStandingHead } from "./dealhowitstands";
@@ -45,7 +46,6 @@ export type DealFocusWords = Readonly<{
   t: Translator;
   locale: Locale;
   zone: string;
-  viewerId?: string;
 }>;
 
 // A sentence ends where a stop is followed by a space and a capital letter.
@@ -143,17 +143,6 @@ export function openDealStatus(
   };
 }
 
-// The coverage kinds are the coverage reading's own findings, so they keep
-// its words.
-const COVERAGE_DRIVERS: Readonly<Partial<Record<string, MessageKey>>> = {
-  champion_left: "coverage.risk.champion_left",
-  coverage_gap: "coverage.risk.coverage_gap",
-  single_threaded_theirs: "coverage.risk.single_threaded_theirs",
-  single_threaded_ours: "coverage.risk.single_threaded_ours",
-  stakeholder_left: "coverage.risk.stakeholder_left",
-  going_cold: "coverage.risk.going_cold",
-};
-
 /**
  * The server's driver in words. A kind this build does not know yet has
  * none, so the line falls back on the call's own sentence.
@@ -165,7 +154,9 @@ export function driverWords(
   const { kind, days, count } = driver;
   const counted = (key: PluralBase, n: number) =>
     translatePlural(locale, key, n, { count: formatNumber(n, locale) });
-  const coverage = COVERAGE_DRIVERS[kind];
+  // The coverage kinds are the coverage reading's own findings, so they keep
+  // its words.
+  const coverage = valueFor(RISK_LABELS, kind, undefined);
   if (coverage) {
     return t(coverage);
   }
@@ -221,7 +212,7 @@ export function driverSignal(kind: string): DealSignalKey | undefined {
     case "no_activity":
       return "stage";
     default:
-      return COVERAGE_DRIVERS[kind] ? "committee" : undefined;
+      return Object.hasOwn(RISK_LABELS, kind) ? "committee" : undefined;
   }
 }
 
@@ -249,7 +240,7 @@ function staleSince(
 // passed close date on the value tile.
 function recordedSignal(
   deal: DealStandingInputs["deal"],
-  { t, locale, zone }: Omit<DealFocusWords, "viewerId">,
+  { t, locale, zone }: DealFocusWords,
 ): DealSignalKey | undefined {
   if (deal.stalled || !deal.last_activity_at) {
     return "stage";
@@ -263,9 +254,9 @@ function recordedSignal(
 export function openDealSignals(
   { deal, stages, activities, asOf, coverage }: DealStandingInputs,
   stageTime: StageTime | undefined,
-  { t, locale, zone, viewerId }: DealFocusWords,
+  { t, locale, zone }: DealFocusWords,
 ): FocusSignal[] {
-  const value = valueSignal(deal, { t, locale, zone, viewerId });
+  const value = valueSignal(deal, { t, locale, zone });
   const stage = stages.find((each) => each.id === deal.stage_id);
   return [
     ...(value ? [value] : []),
@@ -298,7 +289,7 @@ export function openDealSignals(
 
 function valueSignal(
   deal: DealStandingInputs["deal"],
-  { t, locale, zone, viewerId }: DealFocusWords,
+  { t, locale, zone }: DealFocusWords,
 ): FocusSignal | undefined {
   // A closed deal's close day has a tile of its own.
   const close = closeWords(deal, locale, zone, t);
@@ -320,8 +311,8 @@ function valueSignal(
       ? formatMoneyCompact(deal.amount_minor, deal.currency, locale)
       : undefined;
   const probability =
-    deal.status === "open"
-      ? probabilityWords(deal, t, locale, viewerId)?.value
+    deal.status === "open" && deal.win_probability != null
+      ? formatPercent(deal.win_probability / 100, locale)
       : undefined;
   if (!money && !probability && !closeLine) {
     return undefined;
@@ -343,18 +334,9 @@ function valueSignal(
 function meetingSignal(
   activities: DealStandingInputs["activities"],
   asOf: string,
-  { t, locale, zone }: Omit<DealFocusWords, "viewerId">,
+  { t, locale, zone }: DealFocusWords,
 ): FocusSignal {
-  const now = Date.parse(asOf);
-  const next = activities
-    .filter(
-      (row) =>
-        row.kind === "meeting" &&
-        row.meeting_status === "booked" &&
-        readerOpens(row) &&
-        activityIsAhead(row.occurred_at, row.occurred_precision, now, zone),
-    )
-    .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];
+  const next = nextBookedMeeting(activities, asOf, zone);
   const label = t("deal.focus.meeting");
   if (!next) {
     return {
@@ -384,7 +366,7 @@ function meetingSignal(
 function committeeSignal(
   committee: Committee,
   { coverage, withheld }: DealStandingInputs["coverage"],
-  { t, locale }: Omit<DealFocusWords, "viewerId">,
+  { t, locale }: DealFocusWords,
 ): FocusSignal[] {
   const label = t("deal.focus.engaged");
   if (committee.state === "unknown") {

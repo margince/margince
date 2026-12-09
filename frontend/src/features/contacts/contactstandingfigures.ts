@@ -20,6 +20,7 @@ import { contactFirstName } from "./contactfirstname";
 import { owedPromises } from "./contactpromises";
 
 type Contact360 = components["schemas"]["Contact360"];
+type Activity = components["schemas"]["Activity"];
 
 /** How dates and counts are worded on this read. */
 export type StandingWords = Readonly<{
@@ -42,6 +43,14 @@ function daysSince(
 ): number {
   const asOf = Date.parse(view.as_of);
   return -activityDaysAway(at, precision, asOf, words.zone, words.zone);
+}
+
+/** The row behind their last word, by the id the 360 cites for it. */
+export function lastInboundRow(view: Contact360): Activity | undefined {
+  const id = view.last_inbound_activity_id;
+  return id
+    ? view.activities?.data.find((row) => row.id === id && readerOpens(row))
+    : undefined;
 }
 
 /** When they last wrote, read the way the wire says it is known. */
@@ -145,9 +154,7 @@ function lastWrote(view: Contact360, words: StandingWords): TimelineEvent[] {
     return [];
   }
   const { at, precision } = inbound;
-  const row = (view.activities?.data ?? []).find(
-    (candidate) => readerOpens(candidate) && candidate.occurred_at === at,
-  );
+  const row = lastInboundRow(view);
   return [
     {
       key: "last-inbound",

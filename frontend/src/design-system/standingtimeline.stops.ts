@@ -1,24 +1,21 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { activityDay, activityDaysAgo } from "../format/activitywhen";
-import { formatNumber } from "../format/format";
+import { activityDay, type OccurredPrecision } from "../format/activitywhen";
 import { formatDayMonth } from "../format/format.dates";
-import type { Locale, PluralTranslator, Translator } from "../i18n";
-import type {
-  TimelineEvent,
-  TimelineGap,
-  TimelineMark,
-} from "./standingtimeline";
+import { DAY_MS } from "../format/timezone";
+import type { Locale, Translator } from "../i18n";
+import type { TimelineEvent, TimelineGap } from "./standingtimeline";
 import { instant } from "./standingtimeline.layout";
+import { placed } from "./standingtimeline.window";
 
 /** The most stops the line names in words; every other one is a marker. */
 export const STOPS_NAMED = 3;
+// Naming tries every place for every stop, so its cost climbs steeply with
+// their count. A stop past these would be named only if none before it fit.
+const STOPS_TRIED = 3 * STOPS_NAMED;
 // A title longer than this names its stop by its kind instead of being cut.
 const STOP_TITLE_CHARS = 24;
-// Fewer days than this since they last wrote is no silence worth marking.
-const QUIET_DAYS = 14;
-const DAY_MS = 86_400_000;
 
 type StopWords = Readonly<{ t: Translator; locale: Locale; record: string }>;
 
@@ -27,6 +24,7 @@ type StopWords = Readonly<{ t: Translator; locale: Locale; record: string }>;
 export type Stop = Readonly<{
   key: string;
   at: string;
+  precision: OccurredPrecision;
   // A decided deal's stop stands over its flag rather than on the axis.
   tone: "late" | "gap" | "decided" | "plain";
   wordings: readonly (readonly [string, string])[];
@@ -54,6 +52,7 @@ export function stopsOf(
     return {
       key: event.key,
       at: event.at,
+      precision: event.precision,
       tone: stopTone(event),
       wordings: noun && noun !== event.title ? [...own, [noun, day]] : own,
     };
@@ -68,7 +67,7 @@ export function stopsOf(
     .filter(
       (event) =>
         event.kind === "last" &&
-        !(gap && Math.abs(instant(event.at) - instant(gap.from)) < DAY_MS),
+        !(gap && Math.abs(placed(event, record) - instant(gap.from)) < DAY_MS),
     )
     .at(-1);
   const end = pending.find((event) => event.kind === "end");
@@ -77,6 +76,7 @@ export function stopsOf(
         {
           key: "gap",
           at: gap.from,
+          precision: "instant",
           tone: "gap",
           wordings: [
             [gap.title, gap.sub ?? ""],
@@ -120,7 +120,7 @@ export function stopsOf(
           .reverse()
           .map((event) => named(event))
       : [];
-  return [...telling, ...happened];
+  return [...telling, ...happened].slice(0, STOPS_TRIED);
 }
 
 function stopTone(event: TimelineEvent): Stop["tone"] {
@@ -128,45 +128,4 @@ function stopTone(event: TimelineEvent): Stop["tone"] {
     return "decided";
   }
   return event.kind === "late" ? "late" : "plain";
-}
-
-/**
- * The time since they last wrote, as the line's silence, for a caller that
- * names none of its own. Under two weeks it is no silence, and a record they
- * never wrote on has nothing to count from.
- */
-export function quietGap(
-  marks: readonly TimelineMark[],
-  today: number,
-  {
-    t,
-    plural,
-    locale,
-    record,
-  }: Readonly<{
-    t: Translator;
-    plural: PluralTranslator;
-    locale: Locale;
-    record: string;
-  }>,
-): TimelineGap | undefined {
-  const newest = marks
-    .filter((mark) => mark.side === "theirs")
-    .reduce<TimelineMark | undefined>(
-      (latest, mark) =>
-        latest && instant(latest.at) >= instant(mark.at) ? latest : mark,
-      undefined,
-    );
-  if (!newest) {
-    return undefined;
-  }
-  const days = activityDaysAgo(newest, today, record);
-  if (days < QUIET_DAYS) {
-    return undefined;
-  }
-  return {
-    from: newest.at,
-    title: plural("standing.days", days, { count: formatNumber(days, locale) }),
-    sub: t("standing.timeline.quiet"),
-  };
 }

@@ -78,7 +78,7 @@ export function ViewOnly({
 
 /**
  * Whether the head shows the View only chip, so a caller drops the chips the
- * chip's panel now speaks for.
+ * chip's panel speaks for.
  */
 export function useViewOnlyShown(
   kind: EditAccessRecordType,

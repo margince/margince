@@ -63,9 +63,7 @@ function standingText(view: Contact360): string {
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  const parts = container.querySelectorAll(
-    ".focus-card-driver, .pe-standing-caption",
-  );
+  const parts = container.querySelectorAll(".focus-card-driver");
   return Array.from(parts, (part) => part.textContent ?? "").join("\n");
 }
 

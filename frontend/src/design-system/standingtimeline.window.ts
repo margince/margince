@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { activityHasBegun } from "../format/activitywhen";
+import {
+  type ActivityMoment,
+  activityHasBegun,
+  activityPlacedAt,
+} from "../format/activitywhen";
 import type {
   TimelineEvent,
   TimelineGap,
@@ -9,21 +13,12 @@ import type {
 } from "./standingtimeline";
 import { axisOf, instant } from "./standingtimeline.layout";
 import type { markerSpots } from "./standingtimeline.marks";
-import { quietGap } from "./standingtimeline.stops";
 import { type TimelineZoom, zoomStart } from "./standingtimeline.zoom";
 
-// The silence a record draws when its caller names none: a decided record
-// waits on nobody, so it has none of its own.
-export function ownSilence(
-  events: readonly TimelineEvent[],
-  marks: readonly TimelineMark[],
-  today: number,
-  words: Parameters<typeof quietGap>[2],
-): TimelineGap | undefined {
-  if (events.some((event) => event.outcome !== undefined)) {
-    return undefined;
-  }
-  return quietGap(marks, today, words);
+/** Where an event or mark stands on the axis: an instant at its time, a day
+ *  at its start in the record zone, the rule its callers place theirs by. */
+export function placed(moment: ActivityMoment, record: string): number {
+  return Date.parse(activityPlacedAt(moment, record));
 }
 
 // Whether a zoom shows nothing at all. A silence that began before it already
@@ -61,16 +56,18 @@ export function overdueLine(
   spots: ReturnType<typeof markerSpots>,
   {
     today,
+    record,
     canvasPx,
     pctOf,
   }: Readonly<{
     today: number;
+    record: string;
     canvasPx: number;
-    pctOf: (at: string) => number;
+    pctOf: (moment: ActivityMoment) => number;
   }>,
 ) {
   const overdue = shown.find(
-    (event) => event.kind === "late" && instant(event.at) <= today,
+    (event) => event.kind === "late" && placed(event, record) <= today,
   );
   if (!overdue) {
     return undefined;
@@ -80,7 +77,7 @@ export function overdueLine(
   );
   return {
     key: overdue.key,
-    pct: spot && canvasPx > 0 ? (spot.px / canvasPx) * 100 : pctOf(overdue.at),
+    pct: spot && canvasPx > 0 ? (spot.px / canvasPx) * 100 : pctOf(overdue),
   };
 }
 
@@ -105,25 +102,19 @@ export function lineWindow(
     whole: boolean;
   }>,
 ) {
-  const from = zoomStart(zoom, today, [
-    ...events.map((event) => instant(event.at)),
-    ...begun,
-  ]);
+  const at = (moment: ActivityMoment) => placed(moment, record);
+  const from = zoomStart(zoom, today, [...events.map(at), ...begun]);
   const shown = events
-    .filter((event) => instant(event.at) >= from)
-    .sort((a, b) => instant(a.at) - instant(b.at));
+    .filter((event) => at(event) >= from)
+    .sort((a, b) => at(a) - at(b));
   const lane = marks
     .filter(
       (mark) =>
-        instant(mark.at) >= from &&
+        at(mark) >= from &&
         activityHasBegun(mark.at, mark.precision, today, record),
     )
-    .sort((a, b) => instant(a.at) - instant(b.at));
-  const axis = axisOf(
-    today,
-    shown.map((event) => instant(event.at)),
-    from,
-  );
+    .sort((a, b) => at(a) - at(b));
+  const axis = axisOf(today, shown.map(at), from);
   // All time still pages older rows in until the history is whole, so it
   // differs from every narrower zoom until then.
   const reach =

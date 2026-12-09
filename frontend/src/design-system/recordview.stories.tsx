@@ -91,10 +91,8 @@ const details = (
   />
 );
 
-// The record every page draws: the profile over its details on the left, the
-// tabs over the feed on the right. Its facts share one line under the name, and
-// the best way in is the quiet line under the pills. The pane in the feed rests on its hairline alone;
-// only the two cards carry a shadow.
+// The record every page draws. Its facts share one line under the name, and
+// the best way in is the quiet line under the pills.
 export const Default: Story = {
   args: {
     name: "Brandt Automotive GmbH",

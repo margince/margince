@@ -102,6 +102,24 @@ describe("ReaderRendering", () => {
     expect(screen.queryByText(rendered.body)).toBeNull();
   });
 
+  it("tells a screen reader the words shown are machine-made, and is silent over the original", async () => {
+    answer(200, rendered);
+    draw("en", "de");
+    expect(screen.queryByRole("status")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: en["readerRendering.show"] }),
+    );
+
+    const notice = screen.getByRole("status");
+    expect(await screen.findByText(rendered.body)).toBeTruthy();
+    expect(notice.textContent).toBe(en["readerRendering.disclaimer"]);
+    fireEvent.click(
+      screen.getByRole("button", { name: en["readerRendering.showOriginal"] }),
+    );
+    expect(notice.textContent).toBe("");
+  });
+
   it("says a text is already in the reader's language and keeps the original", async () => {
     answer(200, {
       ...rendered,

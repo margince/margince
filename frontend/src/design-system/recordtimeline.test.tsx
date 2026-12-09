@@ -294,6 +294,27 @@ describe("a record timeline you can work in", () => {
     expect(feed.calls).toHaveLength(1);
   });
 
+  it("switched off from the start, is not pending, so no line waits on it", () => {
+    const feed = activityFeed({});
+    vi.stubGlobal("fetch", feed.fetcher);
+    const client = newQueryClient();
+    const { result } = renderHook(
+      () => useRecordTimeline("contact", "p-1", { enabled: false }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>
+            <ViewerZoneProvider zone={INSTALLATION_ZONE}>
+              {children}
+            </ViewerZoneProvider>
+          </QueryClientProvider>
+        ),
+      },
+    );
+    expect(result.current.isPending).toBe(false);
+    expect(result.current.activities).toEqual([]);
+    expect(feed.calls).toHaveLength(0);
+  });
+
   it("seeded from the 360's own page, fetches nothing on open and continues from that page's cursor", async () => {
     const user = userEvent.setup();
     const feed = activityFeed({

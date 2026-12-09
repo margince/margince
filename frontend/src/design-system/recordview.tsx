@@ -110,13 +110,8 @@ export type RecordViewProps = Readonly<{
 }>;
 
 /**
- * The record as two cards. On the left, who the record is, over its details:
- * a profile panel of its mark, name, lines, pills and verbs. On the right, the
- * tabs over the open tab's feed. The DOM runs in the order the cards are
- * drawn, so the page's one `h1` is read before the feed.
- *
- * The details sit beside the feed and hold still while a long tab scrolls.
- * They fold above it once the row has no room for both cards.
+ * The record as two cards, its details beside the tabs' feed. The DOM runs in
+ * the order they are drawn, so the page's one `h1` is read before the feed.
  */
 export function RecordView({
   aside,

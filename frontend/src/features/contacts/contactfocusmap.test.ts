@@ -131,6 +131,7 @@ describe("contactFocusSignals", () => {
       {
         ...VIEW,
         last_inbound_at: "2026-08-01T09:00:00Z",
+        last_inbound_activity_id: mail.id,
         strength: {
           ...strength("weak"),
           last_interaction: "2026-08-12T09:00:00Z",
@@ -146,6 +147,20 @@ describe("contactFocusSignals", () => {
       value: "1 Aug",
       detail: `${t("timeline.kind.email")} · 12 days ago`,
     });
+  });
+
+  it("names the kind of the row the read cites, not one that shares its time", () => {
+    const [lastFrom] = contactFocusSignals(
+      {
+        ...VIEW,
+        last_inbound_at: mail.occurred_at,
+        last_inbound_activity_id: "a-cited",
+        activities: { data: [mail], page: { has_more: false } },
+      },
+      words,
+      0,
+    );
+    expect(lastFrom?.detail).toBe("12 days ago");
   });
 
   it("says no message is visible rather than that nobody wrote", () => {
