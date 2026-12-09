@@ -24,7 +24,6 @@ import {
 import { type AnalyticsSelection, writableScope } from "./analytics.context";
 import { ForecastAnswer } from "./analytics.forecast.answer";
 import { ForecastBoard } from "./analytics.forecast.board";
-import { ForecastShareSlot } from "./reporting.forecast";
 import { ForecastCallEditor } from "./analytics.forecast.calleditor";
 import { forecastFit, periodDial } from "./analytics.forecast.fit";
 import { actualsThrough, PeriodCaption } from "./analytics.period";
@@ -34,6 +33,7 @@ import {
   type ForecastPeriod,
   useForecastReadings,
 } from "./forecast.queries";
+import { ForecastShareSlot } from "./reporting.forecast";
 import "./analytics.css";
 
 type Readings = components["schemas"]["ForecastReadings"];

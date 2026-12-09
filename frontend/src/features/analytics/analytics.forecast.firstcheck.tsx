@@ -132,7 +132,10 @@ function FirstCheckOffer({ preview }: Readonly<{ preview: Preview }>) {
         <>
           <p>{t("review.firstCheck.body")}</p>
           {couldNotLook ? (
-            <Disclosure summary={t("review.firstCheck.gaps")}>
+            <Disclosure
+              className="report-chart-data"
+              summary={t("review.firstCheck.gaps")}
+            >
               <p>{t("review.firstCheck.cannotLook")}</p>
               <CoverageLine sources={preview.sources} />
             </Disclosure>

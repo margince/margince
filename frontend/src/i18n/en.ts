@@ -1903,6 +1903,7 @@ export const en = {
   "reporting.cohortLinkedRate": "Share linked",
   "reporting.cohortEntry.repeat": "Back in this stage",
   "reporting.cohortEntry.reopened": "Reopened after a close",
+  "reporting.cohortNotes": "How to read this table",
   "reporting.cohortStillOpenNote":
     "Still open means no outcome yet when these figures were read. These are not counted as lost and stay out of the rate.",
   "reporting.cohortPartialNote":
@@ -8114,6 +8115,7 @@ export const en = {
   "brief.rail.numbers": "Numbers",
   "extensionReports.withheld": "Withheld: too few records to show",
   "extensionReports.unavailable": "This report could not be loaded.",
+  "extensionReports.empty": "Nothing to show yet.",
   "extensionReports.noValue": "No value",
   "extensionReports.excluded_one":
     "{count} record is hidden from you by a field permission.",

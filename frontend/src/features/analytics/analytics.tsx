@@ -342,13 +342,15 @@ function SectionBody({
     default:
       return (
         <>
-          {section === "delivery" && (
-            <p className="sub">{t("analytics.deliveryCoversAll")}</p>
-          )}
           <ReportBoard
             reports={SECTION_REPORTS[section]}
             stages={stages}
             locale={locale}
+            note={
+              section === "delivery"
+                ? t("analytics.deliveryCoversAll")
+                : undefined
+            }
           />
         </>
       );

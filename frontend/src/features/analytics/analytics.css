@@ -503,3 +503,40 @@
 .analytics-share-slot {
   display: contents;
 }
+
+/* A panel's one line of context reads as a caption under its title, so the
+   figures stay the loudest text in the panel. */
+.analytics-body .panel-intro {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+/* The one note a panel's starred figures point to, under the table. */
+.analytics-footnote {
+  margin: var(--space-3) 0 0;
+}
+/* When the whole board was read, said once above it. */
+.analytics-board-stamp {
+  margin: 0;
+}
+/* The opening readings as one landmark that adds no box of its own. */
+.analytics-readings {
+  display: contents;
+}
+/* A tray tab's report under the tray: the tab already names it, so a head
+   that holds only the hidden title takes no room. */
+.analytics-tray-tabbed .panel .panel-head:has(> .panel-title:only-child) {
+  display: none;
+}
+/* An absent reading standing in a row of figures reads at a label's weight,
+   not as a page heading. */
+.analytics-body .stat-strip .empty-title {
+  font: var(--fontHeadingXXSmall);
+}
+/* With its title hidden, the chart's explain action keeps the head's far end. */
+.analytics-tray-tabbed .panel-head {
+  justify-content: flex-end;
+}
+/* The check's verb keeps a step of air under the fold above it. */
+.analytics-body .disclosure.report-chart-data + .actions {
+  margin-top: var(--space-3);
+}

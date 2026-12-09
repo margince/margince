@@ -33,7 +33,10 @@ import { applyDimensions } from "./reporting.dimensions";
 import { useSelectionEvidence } from "./reporting.evidenceselection";
 import { ReportingExportButton } from "./reporting.export";
 import { ReportingFilters } from "./reporting.filters";
-import type { ReportingSelection } from "./reporting.model";
+import type {
+  ReportingEvaluation,
+  ReportingSelection,
+} from "./reporting.model";
 import {
   useReportingCatalog,
   useReportingEvaluation,
@@ -107,6 +110,42 @@ function NothingToShow({
   if (noViews) return <EmptyState>{t("reporting.noViews")}</EmptyState>;
   if (noDates) return <EmptyState>{t("reporting.chooseDates")}</EmptyState>;
   return null;
+}
+
+// One filled verb; export and customize wait one click away under ⋯.
+function OverviewVerbs({
+  evaluation,
+  ready,
+  canSave,
+  onCustomize,
+  onSave,
+}: Readonly<{
+  evaluation: ReportingEvaluation | undefined;
+  ready: boolean;
+  canSave: boolean;
+  onCustomize: () => void;
+  onSave: () => void;
+}>) {
+  const t = useT();
+  return (
+    <>
+      {(evaluation || canSave) && (
+        <OverflowMenu label={t("list.headActions")}>
+          {evaluation && <ReportingExportButton evaluation={evaluation} />}
+          {canSave && (
+            <Button onClick={onCustomize} disabled={!ready}>
+              {t("reporting.customize")}
+            </Button>
+          )}
+        </OverflowMenu>
+      )}
+      {canSave && (
+        <Button onClick={onSave} disabled={!ready}>
+          {t("reporting.save")}
+        </Button>
+      )}
+    </>
+  );
 }
 
 function OverviewBody({
@@ -198,32 +237,13 @@ function OverviewBody({
         quiet
         labels="inside"
         actions={
-          <>
-            {/* One filled verb; export and customize wait one click away. */}
-            {(query.data || canSave) && (
-              <OverflowMenu label={t("list.headActions")}>
-                {query.data && (
-                  <ReportingExportButton evaluation={query.data} />
-                )}
-                {canSave && (
-                  <Button
-                    onClick={() => setCustomizing(true)}
-                    disabled={!query.isSuccess}
-                  >
-                    {t("reporting.customize")}
-                  </Button>
-                )}
-              </OverflowMenu>
-            )}
-            {canSave && (
-              <Button
-                onClick={() => setSaving(true)}
-                disabled={!query.isSuccess}
-              >
-                {t("reporting.save")}
-              </Button>
-            )}
-          </>
+          <OverviewVerbs
+            evaluation={query.data}
+            ready={query.isSuccess}
+            canSave={canSave}
+            onCustomize={() => setCustomizing(true)}
+            onSave={() => setSaving(true)}
+          />
         }
         caption={validDates ? periodCaption(query.data, locale, t) : undefined}
       >

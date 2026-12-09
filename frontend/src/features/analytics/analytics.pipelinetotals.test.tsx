@@ -59,23 +59,21 @@ it("totals the whole pipeline above its stages and says which deals it leaves ou
   render(<AnalyticsScreen />);
   await openPipeline();
 
-  // Both header figures carry the Partial mark, and so does the stage whose
-  // sums leave deals out, in its raw and its weighted cell.
+  // Both header figures carry the star, and so does the stage whose sums
+  // leave deals out, in its raw and its weighted cell.
   expect(
-    await screen.findByText(
-      `${formatAnalyticsMoney(150_000, "EUR", "en")} Partial`,
-    ),
+    await screen.findByText(`${formatAnalyticsMoney(150_000, "EUR", "en")}*`),
   ).toBeTruthy();
   expect(
-    screen.getByText(`${formatAnalyticsMoney(30_000, "EUR", "en")} Partial`),
+    screen.getByText(`${formatAnalyticsMoney(30_000, "EUR", "en")}*`),
   ).toBeTruthy();
   expect(screen.getAllByText("Partial")).toHaveLength(2);
   expect(screen.getByText("5")).toBeTruthy();
-  // Under both money totals: the weighted one is short the same deals.
+  // One footnote under the table says what every star stands for.
   expect(screen.getAllByText("1 deal has no exchange rate (JPY)")).toHaveLength(
-    3,
+    1,
   );
-  expect(screen.getAllByText(/1 deal has no value/)).toHaveLength(3);
+  expect(screen.getAllByText(/1 deal has no value/)).toHaveLength(1);
 });
 
 it("withholds the pipeline totals when a stage with deals states no coverage", async () => {
@@ -333,9 +331,8 @@ it("says when a month's total leaves out deals, and why", async () => {
   const table = await screen.findByRole("table", {
     name: englishCopy["analytics.reportPipelineByCloseMonth"],
   });
-  expect(
-    within(table).getByText("1 deal has no exchange rate (SEK)"),
-  ).toBeTruthy();
-  // The raw and the weighted figure of the month both carry the mark.
+  // The raw and the weighted figure of the month both carry the star, and
+  // the note under the table says why.
   expect(within(table).getAllByText("Partial")).toHaveLength(2);
+  expect(screen.getByText("1 deal has no exchange rate (SEK)")).toBeTruthy();
 });
