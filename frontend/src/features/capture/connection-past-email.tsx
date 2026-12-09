@@ -67,7 +67,7 @@ function pastStatus(kind: StatusKind, label: string, live?: boolean) {
 
 function pastEmailName(
   t: Translator,
-  window: string | null,
+  window: string | null | undefined,
   fileName: string | undefined | null,
 ) {
   if (isImportWindow(window)) {

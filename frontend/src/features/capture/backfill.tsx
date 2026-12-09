@@ -113,7 +113,7 @@ function internalHistoryOffer(
 ) {
   const internalOffer =
     !preview.isPending && preview.data?.window === window
-      ? preview.data.internal_mail
+      ? preview.data?.internal_mail
       : undefined;
   const includeInternal =
     internalOffer !== undefined && consent === internalOffer.preview_token;
