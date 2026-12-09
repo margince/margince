@@ -7,11 +7,11 @@
 // to look for something that is not there.
 
 import type { components } from "../../../api/schema";
+import { SentenceList } from "../../../components/citations";
 import { Disclosure } from "../../../design-system/atoms";
 import { Heading } from "../../../design-system/heading";
 import { SurfaceState } from "../../../design-system/surfacestate";
 import { useT } from "../../../i18n";
-import { SentenceList } from "../../records/record360";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type BriefSection = components["schemas"]["MeetingBriefSection"];

@@ -6,11 +6,11 @@
 import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../../api/schema";
+import { firstCitations, SentenceList } from "../../../components/citations";
 import { Badge } from "../../../design-system/atoms";
 import { Heading, type HeadingElement } from "../../../design-system/heading";
 import { formatNumber } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
-import { firstCitations, SentenceList } from "../../records/record360";
 import { GlanceLine, sectionOf } from "./sections";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
