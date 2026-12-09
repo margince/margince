@@ -56,7 +56,7 @@ var sealsWithoutAsking = map[string]string{
 	"internal/modules/capture/channelbotrefresh.go Registry.LiveBotUsing":       "a provider renewed a bot token in the background",
 	"internal/modules/capture/credentialbackfill.go Registry.backfillWorkspace": "moves a stored credential into the vault at boot",
 	"internal/modules/capture/registry_rotation.go rotationSink.Rotated":        "a provider rotated a mailbox credential during a pull",
-	"internal/modules/capture/zalotokens.go ZaloRenewer.renewLocked":            "a background renewal of a Zalo token pair",
+	"internal/modules/capture/zalotokens.go ZaloRenewer.storeRenewedPair":       "a renewal of the Zalo token pair the account holds, in the background or on Check setup; Zalo issues the pair, no caller types it",
 	"internal/modules/chatlinks/memberrefresh.go Store.memberSecret":            "a background refresh of a member's chat grant",
 
 	// A random value the server makes to check a provider's notifications.

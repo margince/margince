@@ -14071,6 +14071,11 @@ export const en = {
     "Since {date}, {count} event naming this account was refused: its signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
   "connectors.business.refusedZalo_other":
     "Since {date}, {count} events naming this account were refused: their signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
+  "connectors.business.mediaFailed_one":
+    "Since {date}, {count} file in messages could not be downloaded. Its message was filed without it.",
+  "connectors.business.mediaFailed_other":
+    "Since {date}, {count} files in messages could not be downloaded. Their messages were filed without them.",
+  "connectors.business.mediaFailedLatest": "Latest message on",
   "connectors.business.delayed": "Delayed",
   "connectors.business.delayedHelp":
     "New messages are not being filed. Check in System health that the background worker runs. Received messages wait until it does.",
@@ -14090,11 +14095,11 @@ export const en = {
   "connectors.whatsapp.pairMatched":
     "Token and secret matched: the access token and the app secret belong to the same Meta app.",
   "connectors.whatsapp.checkSetup": "Check setup",
-  "connectors.whatsapp.checkTitle": "Check setup of {name}",
+  "connectors.check.title": "Check setup of {name}",
   "connectors.whatsapp.checking": "Checking with Meta…",
   "connectors.whatsapp.checkWebhook":
     "The account row shows whether an event has arrived and whether it was processed. A failed check changes nothing on the connection.",
-  "connectors.whatsapp.checkAgain": "Check again",
+  "connectors.check.again": "Check again",
   "connectors.whatsapp.signup": "Connect with Meta",
   "connectors.whatsapp.signupTitle": "Connect WhatsApp with Meta",
   "connectors.whatsapp.signupHelp":
@@ -14114,10 +14119,38 @@ export const en = {
     "Meta’s login for these numbers has run out. Connect with Meta again to pick a number.",
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
+  "connectors.whatsapp.signupStateExpired":
+    "The signup ran out after ten minutes, or Margince could not verify Meta’s return. Nothing was connected. Start Connect with Meta again. If Meta asks you to create a business account or verify a number, have that ready first.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Margince could not match Meta’s return to a signup this browser started: Meta came back to another browser, a second signup started here since, or the browser blocks cookies. Nothing was connected. Allow cookies for Margince, start Connect with Meta once, and finish it in the same browser.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta refused the signup for a reason other than an expired code. Nothing was connected, and a new attempt most likely fails the same way. Common causes are a wrong app secret in Meta app for WhatsApp, a callback address missing from the app’s Valid OAuth Redirect URIs, or a token another Meta app issued. Whoever runs Margince finds Meta’s reason in the server log.",
   "connectors.whatsapp.signupDenied":
     "The Meta login was canceled. Nothing was connected.",
   "connectors.whatsapp.signupFailed":
-    "Meta did not finish the signup, or it expired. Nothing was connected. Start Connect with Meta again.",
+    "Margince could not finish the signup. Nothing was connected. Start Connect with Meta again. If it fails again, whoever runs Margince finds the cause in the server log.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta returned before the signup was finished. Nothing was connected. Start Connect with Meta again and finish every step in Meta’s window.",
+  "connectors.whatsapp.signupNoAccess":
+    "Your role no longer lets you connect channels. Nothing was connected. Ask an admin to connect the number.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Your seat is read-only, so it cannot connect channels. Nothing was connected. Ask an admin for a full seat, or to connect the number.",
+  "connectors.whatsapp.signupNoApp":
+    "The Meta app for WhatsApp is no longer set up. Nothing was connected. Set it up with its configuration ID on the WhatsApp Business card, then start Connect with Meta again.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Meta’s signup code ran out or was already used. Nothing was connected. Start Connect with Meta again and finish it without reloading the page.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Meta could not be reached. Nothing was connected. Start Connect with Meta again in a minute.",
+  "connectors.whatsapp.signupNoAccount":
+    "The Meta login gave Margince no WhatsApp Business Account. Nothing was connected. Start Connect with Meta again, and in Meta’s window pick the business account and allow access to it.",
+  "connectors.whatsapp.platformCloudApi":
+    "Platform: Cloud API. Meta lists this number for the Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Platform: Coexistence. The number stays in use in the WhatsApp Business app, and the Cloud API reaches it too.",
+  "connectors.whatsapp.platformNeither":
+    "Platform: neither the Cloud API nor Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "No message of this number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, then check again. To let Connect with Meta register it instead, disconnect the number first, then connect it with Connect with Meta. For a number that stays in the WhatsApp Business app, choose that kind there.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
@@ -14189,6 +14222,49 @@ export const en = {
     "Zalo could not be reached, and nothing was saved. Try again in a minute.",
   "connectors.business.refused.zaloRefused":
     "Zalo refused the check, and nothing was saved. Check the values you entered, then try again.",
+  "connectors.business.refused.zaloCheckNeedsCredentials":
+    "Zalo no longer renews this account’s tokens, so it needs new credentials. Choose Replace credentials and paste a new token pair from the Zalo developer console.",
+  "connectors.business.refused.zaloCheckOAMismatch":
+    "Zalo renewed this account’s tokens, but they open another Official Account. Choose Replace credentials and paste a token pair for this Official Account.",
+  "connectors.business.refused.zaloCheckRenewalRunning":
+    "Margince is renewing this account’s tokens right now. Check again in a minute.",
+  "connectors.business.refused.zaloCheckNotRenewed":
+    "Zalo did not answer or asked Margince to wait, so the tokens were not renewed. The account keeps its tokens. Check again in a few minutes.",
+  "connectors.business.refused.zaloCheckOAUnread":
+    "Margince keeps this account’s tokens, but Zalo did not say which Official Account they open. Check again in a minute.",
+  "connectors.business.refused.zaloCheckUnsettled":
+    "Zalo renewed this account’s tokens, and Margince could not confirm that it kept them. Open the page again: if the account needs attention, choose Replace credentials.",
+  "connectors.zalo.renewsIn": "Token renews {when}",
+  "connectors.zalo.renewalDue": "Token renewal is due",
+  "connectors.zalo.lastRenewed": "Token last renewed {date}",
+  "connectors.zalo.renewal.grantRefused":
+    "Zalo refused to renew the access token. Choose Replace credentials and paste a new token pair from the Zalo developer console.",
+  "connectors.zalo.renewal.renewalLost":
+    "Zalo renewed the tokens, but Margince could not keep the new pair, and the old one no longer works. Choose Replace credentials and paste a new token pair.",
+  "connectors.zalo.renewal.unreachable":
+    "Zalo did not answer the last token renewal. Margince tries again every half hour.",
+  "connectors.zalo.renewal.rateLimited":
+    "Zalo asked Margince to wait before the next token renewal. Margince tries again every half hour.",
+  "connectors.zalo.renewal.renewalFailed":
+    "The last token renewal failed before Zalo renewed the tokens, so they still work. Margince tries again every half hour. If this stays, ask whoever runs Margince to check the server log.",
+  "connectors.zalo.heldBatches_one":
+    "{count} batch of colleague forwards waits for the colleague to name the customer.",
+  "connectors.zalo.heldBatches_other":
+    "{count} batches of colleague forwards wait for the colleague to name the customer.",
+  "connectors.zalo.expiredBatches_one":
+    "{count} batch of colleague forwards can no longer be asked about: Zalo’s reply window closed, or Zalo refused the question. The colleague can file it by hand for 7 days after it arrived.",
+  "connectors.zalo.expiredBatches_other":
+    "{count} batches of colleague forwards can no longer be asked about: Zalo’s reply window closed, or Zalo refused the question. The colleague can file them by hand for 7 days after they arrived.",
+  "connectors.zalo.checking": "Checking with Zalo…",
+  "connectors.zalo.check.renewed": "Zalo renewed the tokens",
+  "connectors.zalo.check.renewedHelp":
+    "Margince keeps the new pair and renews it again before it expires.",
+  "connectors.zalo.check.fresh": "Zalo accepted the tokens",
+  "connectors.zalo.check.freshHelp":
+    "They were renewed minutes ago, so Margince checked them without renewing them again.",
+  "connectors.zalo.check.account": "Official Account: {name}",
+  "connectors.zalo.check.accountHelp":
+    "The tokens Margince holds open this account.",
   "connectors.business.disconnectTitle": "Disconnect {name}?",
   "connectors.business.disconnectHelp":
     "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",

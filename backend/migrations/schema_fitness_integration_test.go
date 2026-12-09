@@ -444,6 +444,7 @@ var rowScopedFKDecisions = gatekit.Waive(map[string]string{
 	"contact_signature_enrich_state.contact_id":        "server-derived: stamped by the enrich pass from its own candidate query, as the system principal — no caller, so no scope clause to apply",
 	"contact_signature_enrich_state.activity_id":       "server-derived: stamped by the enrich pass from the activity that candidate query returned",
 	"contact_signature_enrich_state.retry_activity_id": "server-derived: stamped by the enrich pass from the activity that candidate query returned, when the pass rejected its read",
+	"capture_sync_state.last_failed_media_activity_id": "server-derived: the capture stamps the message it filed in the same transaction, and no request carries the id. hideUnseenFailedMedia drops the link for a reader who may not see that message. ON DELETE SET NULL, so an erased message unlinks",
 	// The interaction participants (ACT-DDL-3): neither id is ever carried on
 	// a request body. Capture mints the activity in the same transaction and
 	// resolves the counterparty through the ensure chokepoint's own lookup — which

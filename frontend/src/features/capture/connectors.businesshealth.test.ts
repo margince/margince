@@ -7,6 +7,7 @@ import {
   businessAccountState,
   deliveriesRefused,
   filingDelayed,
+  mediaFailureReason,
   notPolledReason,
   polledRecently,
   pollStopped,
@@ -474,5 +475,40 @@ describe("an account approved before that waits for approval again", () => {
         { reapproval: "stale" },
       ),
     ).not.toContain("stale");
+  });
+});
+
+describe("an account whose messages lost files to failed downloads", () => {
+  const plural = (
+    base: Parameters<typeof translatePlural>[1],
+    count: number,
+    params?: Record<string, string>,
+  ) => translatePlural("en", base, count, params);
+  const lost = {
+    status: "connected",
+    lastReceivedAt: "2026-11-01T10:00:00Z",
+    failedMediaDownloads: 3,
+    failedMediaSince: "2026-11-02T09:00:00Z",
+  };
+  const reason = (account: Parameters<typeof mediaFailureReason>[0]) =>
+    mediaFailureReason(account, plural, String, (instant) => instant);
+
+  it("counts the lost files since when, and says their messages were filed", () => {
+    expect(reason(lost)).toBe(
+      "Since 2026-11-02T09:00:00Z, 3 files in messages could not be downloaded. Their messages were filed without them.",
+    );
+    expect(reason({ ...lost, failedMediaDownloads: 1 })).toBe(
+      "Since 2026-11-02T09:00:00Z, 1 file in messages could not be downloaded. Its message was filed without it.",
+    );
+  });
+
+  it("is quiet once a kept file set the count back to zero, and keeps the row's state", () => {
+    expect(
+      reason({ ...lost, failedMediaDownloads: 0, failedMediaSince: null }),
+    ).toBeNull();
+    expect(reason({ ...lost, failedMediaSince: null })).toBeNull();
+    expect(businessAccountState(lost).label).toBe(
+      "connectors.business.receiving",
+    );
   });
 });

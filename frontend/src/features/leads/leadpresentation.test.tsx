@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { carryCard, liftCard } from "../../testing/boardcarry";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
 import { UNNARROWED_LIST_QUERY } from "../../testing/listquery.fixture";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
@@ -56,15 +57,9 @@ function renderBoardWithClient(ui: ReactNode) {
   return { rendered, invalidated };
 }
 
-/** Drops the card for `leadId` on the column whose stage is `stage`. */
+/** Carries the card for `leadId` to the column whose stage is `stage`. */
 function dropOn(stage: string, leadId: string) {
-  const column = document.querySelector(`.board-col[data-stage="${stage}"]`);
-  if (column === null) {
-    throw new Error(`no board column for stage ${stage}`);
-  }
-  fireEvent.drop(column, {
-    dataTransfer: { getData: () => leadId },
-  });
+  carryCard(leadId, stage);
 }
 
 const lead: Lead = {
@@ -195,9 +190,10 @@ describe("lead work-board presentation", () => {
     const card = document.querySelector(`.deal-card[data-lead="${lead.id}"]`);
     if (card === null) throw new Error("the board drew no card for the lead");
     for (const from of [card, link]) {
-      const setData = vi.fn();
-      fireEvent.dragStart(from, { dataTransfer: { setData } });
-      expect(setData).toHaveBeenCalledWith("text/plain", lead.id);
+      liftCard(lead.id, from);
+      expect(document.querySelector(".board-lift")).not.toBeNull();
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(document.querySelector(".board-lift")).toBeNull();
     }
   });
 
@@ -439,9 +435,8 @@ describe("lead work-board presentation", () => {
   // Every destination refuses it: UpdateLead reads live rows only, so a drop on
   // an open stage would 409, and the other terminal dialog's own mutation
   // rejects it too. Offering the gesture and then failing it is worse than not
-  // offering it — so the card carries no drag handlers AND the drop decision
-  // refuses a terminal source, because a drop carries an id through a
-  // dataTransfer string that no card had to originate.
+  // offering it. So the board does not carry the card, and the drop decision
+  // refuses a terminal source too.
   it("neither drags a terminal lead nor acts on one that is dropped", async () => {
     const terminal: Lead = { ...lead, status: "disqualified" };
     const fetchMock = vi.fn(
@@ -483,7 +478,7 @@ describe("lead work-board presentation", () => {
       if (found === null) throw new Error("the opened column drew no card");
       return found;
     });
-    expect(card.getAttribute("draggable")).not.toBe("true");
+    expect(card.parentElement?.hasAttribute("data-movable")).toBe(false);
 
     // And a drop naming it anyway moves nothing: no PATCH, no dialog.
     dropOn("contacted", terminal.id);

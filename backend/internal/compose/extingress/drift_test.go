@@ -158,6 +158,8 @@ var waivedActivityFields = gatekit.Waive(map[string]string{
 		"path stamps when a message is edited. A unit hands over each record as captured, so it has no edit to date",
 	"sourceRevisionSeq": "unexported, and zero for a unit, for the reason sourceRevision's is: it orders two edits the " +
 		"provider reported at one time, and a unit reports none",
+	"downloads": "unexported, and nil for a unit. It counts a chat message's failed downloads on the " +
+		"channel_connection named in through, and a unit files through none, so the count has no account to land on",
 	"businessChatLink": "zero for an extension. Only a core business adapter can name the approved connection " +
 		"that routes its authenticated conversation to a reader team",
 	"businessChatCustomerKeys": "empty for an extension. The adapter derives these scoped keys from its " +

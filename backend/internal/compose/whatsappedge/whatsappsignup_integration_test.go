@@ -96,8 +96,8 @@ func TestEmbeddedSignupConnectsSubscribesToThisInstallationAndRegisters(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	if conn.DisplayPhone != "+49 30 2" || !setup.SubscribedNow {
-		t.Errorf("connected %q with setup %+v, want Meta's display number and a new subscription", conn.DisplayPhone, setup)
+	if conn.DisplayPhone != "+49 30 2" || !setup.SubscribedNow || setup.Platform != capture.PlatformCloudAPI {
+		t.Errorf("connected %q with setup %+v, want Meta's display number, a new subscription and the Cloud API it registered on", conn.DisplayPhone, setup)
 	}
 	if hook := graph.Overrides["w1"]; hook.CallbackURL != signupWebhook || hook.VerifyToken != verifyToken {
 		t.Errorf("the subscription sends w1's events to %+v, want this installation's address with the number's verify token", hook)
@@ -324,9 +324,14 @@ func TestACoexistenceSignupNeverRegistersTheNumber(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant,
-		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}, signupWebhook); err != nil {
+	graph.Numbers["w1"][0].PlatformType, graph.Numbers["w1"][0].IsOnBizApp = "CLOUD_API", true
+	_, _, setup, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant,
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}, signupWebhook)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if setup.Platform != capture.PlatformCoexistence {
+		t.Errorf("the number reads as %q, want %q from Meta's is_on_biz_app", setup.Platform, capture.PlatformCoexistence)
 	}
 	if _, registered := graph.Registration("p1"); registered {
 		t.Error("a number kept in the WhatsApp Business app was registered for the Cloud API")

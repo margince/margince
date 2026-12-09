@@ -42,6 +42,8 @@ type ServerOptions = {
   children?: ReactNode;
   /** The reader's `channel_connection` grants; every verb when unset. */
   grants?: ("read" | "create" | "update" | "delete")[];
+  /** The message read by its activity id: its links, or refused when unset. */
+  message?: { links: { entity_type: "contact"; entity_id: string }[] };
 };
 
 function json(body: unknown, status = 200) {
@@ -53,6 +55,23 @@ function json(body: unknown, status = 200) {
 
 function problem(status: number, code: string, extra: object = {}) {
   return json({ status, code, title: "Refused", ...extra }, status);
+}
+
+/** The message an account's row links, and the name of its record. */
+function messageAnswer(path: string, options: ServerOptions) {
+  if (path.includes("/activities/"))
+    return options.message
+      ? json({ id: path.split("/").at(-1), ...options.message })
+      : problem(404, "not_found");
+  if (path.endsWith("/records/references"))
+    return json({
+      data: (options.message?.links ?? []).map((link) => ({
+        id: link.entity_id,
+        name: "Linh Tran",
+        archived: false,
+      })),
+    });
+  return undefined;
 }
 
 /** What the server answers before a request reaches the account routes. */
@@ -67,6 +86,7 @@ function fixedAnswer(path: string, options: ServerOptions) {
             "update",
             "delete",
           ],
+          ...(options.message ? { contact: ["read"] } : {}),
         },
       }),
     );
@@ -78,14 +98,50 @@ function fixedAnswer(path: string, options: ServerOptions) {
     return json({
       data: [metaNumber, { id: "p2", displayPhoneNumber: "+49 30 2" }],
     });
+  if (path.endsWith("/setup") && path.includes("/zalo-oa/"))
+    return zaloSetupAnswer(options);
   if (path.endsWith("/setup"))
     return options.setupRefused
       ? problem(422, "whatsapp_token_rejected", {
           detail: "Meta rejected the access token.",
         })
-      : json({ subscribedNow: false, number: metaNumber });
+      : json({
+          subscribedNow: false,
+          number: metaNumber,
+          platform: "cloud_api",
+        });
   return undefined;
 }
+
+/** Zalo's check renews the pair, so the list read after it shows the renewal.
+ *  A refused check parks the account, as the server's renewer does. */
+function zaloSetupAnswer(options: ServerOptions) {
+  const refused = options.setupRefused;
+  options.accounts = options.accounts?.map((account) =>
+    typeof account === "object" && account !== null
+      ? refused
+        ? {
+            ...account,
+            status: "reauth_required",
+            tokenRenewalRefusal: "grant_refused",
+          }
+        : { ...account, lastRenewedAt: zaloRenewedAt }
+      : account,
+  );
+  if (refused)
+    return problem(422, "zalo_check_needs_credentials", {
+      detail: "Zalo no longer renews this account's tokens.",
+    });
+  return json({
+    oaId: "9990001",
+    oaName: "Shop OA",
+    tokenExpiresAt: "2026-11-02T10:00:00Z",
+    renewed: true,
+  });
+}
+
+/** When the fake's Zalo check renewed the pair. */
+export const zaloRenewedAt = "2026-11-01T09:00:00Z";
 
 function listAnswer(path: string, options: ServerOptions) {
   if (options.notConfigured)
@@ -149,7 +205,11 @@ function writeAnswer(
             webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
           },
           verifyToken: "demo-verification-once",
-          setup: { subscribedNow: true, number: metaNumber },
+          setup: {
+            subscribedNow: true,
+            number: metaNumber,
+            platform: "cloud_api",
+          },
         }
       : { id: "demo-oa" },
     201,
@@ -173,7 +233,7 @@ export function mount(provider: BusinessProvider, options: ServerOptions = {}) {
     "fetch",
     vi.fn(async (request: Request) => {
       const path = new URL(request.url).pathname;
-      const fixed = fixedAnswer(path, options);
+      const fixed = fixedAnswer(path, options) ?? messageAnswer(path, options);
       if (fixed) return fixed;
       if (request.method === "GET") return listAnswer(path, options);
       const body = request.body ? await request.json() : null;

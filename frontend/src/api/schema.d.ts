@@ -12135,8 +12135,15 @@ export interface paths {
          *     nonce cookie, which the callback clears, so a state works once. The admin it names must
          *     still be an admin. The server trades the code for the business's token and reads which
          *     WhatsApp Business Accounts the token may manage. It holds the token, sealed, in a
-         *     short-lived cookie that only this admin's session can use, and returns the browser to the
-         *     WhatsApp settings with `whatsapp_signup` set to `ready`, `denied` or `failed`.
+         *     short-lived cookie that only this admin's session can use. Every return, the ones that
+         *     connect nothing included, goes back to the Messaging accounts page with `whatsapp_signup`
+         *     naming what happened: `ready`; `expired` (the state ran out or does not verify);
+         *     `other_browser` (this browser did not start the signup); `denied` (the admin canceled
+         *     Meta's login); `no_code`; `no_access` (the admin may no longer connect channels);
+         *     `read_only_seat`; `no_app` (no Meta app with an Embedded Signup configuration id);
+         *     `code_refused` (the code ran out or was used); `app_refused` (Meta refused the Meta app's
+         *     secret, redirect address or token); `meta_unreachable`; `no_account` (the login granted no
+         *     WhatsApp Business Account); or `failed` (a fault of this installation).
          */
         get: operations["whatsAppSignupCallback"];
         put?: never;
@@ -12441,6 +12448,44 @@ export interface paths {
          *     Processing retries can use the new credentials.
          */
         patch: operations["updateZaloOAConnectionCredentials"];
+        trace?: never;
+    };
+    "/channel-connections/zalo-oa/{id}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a connected Official Account with Zalo by renewing its tokens now.
+         * @description Runs the check the connect runs, on the pair Margince holds: renews the token pair with the
+         *     app id and app secret, keeps the new pair as a renewal pass does, and reads the Official
+         *     Account the new access token opens. A pair renewed in the last 10 minutes is not renewed
+         *     again; the check reads the Official Account with it (`renewed: false`). Admin only, in a
+         *     signed-in session. The audit log records a renewal made by a check.
+         *
+         *     Each refusal's `code` says what happened to this account:
+         *     `zalo_check_needs_credentials` (422): the pair no longer renews, because the account was not
+         *     `connected`, or Zalo refused the refresh token now and the account became `reauth_required`
+         *     with `tokenRenewalRefusal: grant_refused`, or the account lost a pair Zalo renewed.
+         *     `zalo_check_oa_mismatch` (422): the kept pair opens another Official Account.
+         *     `zalo_check_renewal_running` (409): a renewal pass holds the pair; check again in a minute.
+         *     `zalo_check_not_renewed` (502): Zalo did not answer or asked Margince to wait; the account
+         *     keeps its pair. `zalo_check_oa_unread` (502): the pair was kept, but Zalo did not name the
+         *     Official Account. `zalo_check_unsettled` (502): Zalo renewed the pair and Margince could not
+         *     confirm it kept it; read the account again.
+         */
+        post: operations["checkZaloOAConnectionSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/channel-connections/zalo-oa/{id}": {
@@ -35549,11 +35594,47 @@ export interface components {
              * @description Most recent recorded refusal naming this Official Account.
              */
             readonly lastRefusedAt?: string | null;
+            /** @description Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted. */
+            readonly failedMediaDownloads?: number;
+            /**
+             * Format: date-time
+             * @description First failed download counted in `failedMediaDownloads`.
+             */
+            readonly failedMediaSince?: string | null;
+            /**
+             * Format: uuid
+             * @description The message that most recently lost a file this way. Null when the caller may not read that message.
+             */
+            readonly lastFailedMediaActivityId?: string | null;
             /**
              * Format: date-time
              * @description When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
              */
             readonly lastEchoAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the access token Margince holds stops working. Margince renews it on its own before then. Absent until the first renewal of an account connected before this field existed.
+             */
+            readonly tokenExpiresAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the renewal of the access token becomes due: 6 hours before `tokenExpiresAt`. The renewal pass runs every half hour, so it renews the token within that time after this moment. Absent with `tokenExpiresAt`.
+             */
+            readonly tokenRenewsAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When Margince last renewed the token pair and kept the new one: at the connect, a replacement of the credentials, **Check setup** or a renewal pass. Absent until the first renewal of an account connected before this field existed.
+             */
+            readonly lastRenewedAt?: string | null;
+            /**
+             * @description Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer. `rate_limited`: Zalo asked Margince to wait. `renewal_failed`: Zalo turned the renewal away for another reason, or Margince failed before it asked Zalo. After the last three the account keeps its pair and the next pass tries again. No token value is part of it.
+             * @enum {string|null}
+             */
+            readonly tokenRenewalRefusal?: "grant_refused" | "renewal_lost" | "unreachable" | "rate_limited" | "renewal_failed" | null;
+            /** @description Batches of colleague forwards through this Official Account that wait for the colleague to name the customer, and that the account asked about (a question whose delivery is unknown counts as asked) or can still ask about. A forward a colleague sent that names no author is held for that colleague; forwards of one colleague a short time apart form one batch, and the account asks about each batch once. Only the count is given, never who forwarded what. */
+            readonly heldColleagueBatches?: number;
+            /** @description Batches of held colleague forwards that the account never asked about and can no longer ask about: Zalo's reply window to the colleague closed first, or Zalo refused every attempt to ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived. */
+            readonly expiredColleagueBatches?: number;
             /** Format: uuid */
             id: string;
             /** @description Zalo's id of the Official Account, the key a webhook event is matched to its connection by. */
@@ -35729,6 +35810,20 @@ export interface components {
             appSecret: string;
             oaSecretKey: string;
         };
+        /** @description What Zalo confirmed when the setup was checked: Zalo accepted the token pair, and its access token opens this Official Account. A check that cannot confirm both answers an error instead. No token value is part of it. */
+        ZaloOASetupResult: {
+            /** @description Zalo's id of the Official Account the access token opens. */
+            oaId: string;
+            /** @description The name Zalo shows for that Official Account. Absent when Zalo answered none. */
+            oaName?: string;
+            /**
+             * Format: date-time
+             * @description When the access token stops working.
+             */
+            tokenExpiresAt: string;
+            /** @description True when this check renewed the pair. False when the pair was renewed minutes before, so the check read the Official Account with it instead of spending its refresh token. */
+            renewed: boolean;
+        };
         ChatCaptureRetryResponse: {
             /** @description Events queued for another attempt. */
             retried: number;
@@ -35766,6 +35861,18 @@ export interface components {
              * @description Most recent recorded refusal naming this number.
              */
             readonly lastRefusedAt?: string | null;
+            /** @description Files in messages filed through this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted. */
+            readonly failedMediaDownloads?: number;
+            /**
+             * Format: date-time
+             * @description First failed download counted in `failedMediaDownloads`.
+             */
+            readonly failedMediaSince?: string | null;
+            /**
+             * Format: uuid
+             * @description The message that most recently lost a file this way. Null when the caller may not read that message.
+             */
+            readonly lastFailedMediaActivityId?: string | null;
             /**
              * Format: date-time
              * @description When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
@@ -35840,6 +35947,8 @@ export interface components {
             codeVerificationStatus?: string;
             /** @description Meta's `platform_type`. `CLOUD_API` means the number is registered for the Cloud API. */
             platformType?: string;
+            /** @description Meta's `is_on_biz_app`. True means the number is also in use in the WhatsApp Business app (Coexistence). */
+            isOnBizApp?: boolean;
             /** @description Meta's status of the number, such as `CONNECTED`. */
             status?: string;
         };
@@ -35877,6 +35986,11 @@ export interface components {
             /** @description This check made the subscription. False when it was already in place, as for a second number of the same account. */
             subscribedNow: boolean;
             number: components["schemas"]["WhatsAppPhoneNumber"];
+            /**
+             * @description Where Meta lists the number. `cloud_api`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is false. `coexistence`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is true, so the number stays in use in the WhatsApp Business app. `neither`: `platform_type` is not `CLOUD_API`, so no message of the number reaches this installation until it is registered for the Cloud API or onboarded with Coexistence. A signup that registered the number answers `cloud_api`, as Meta lists it before the registration.
+             * @enum {string}
+             */
+            platform: "cloud_api" | "coexistence" | "neither";
         };
         /** @description One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here. */
         WhatsAppWebhookDelivery: {
@@ -41126,6 +41240,11 @@ export interface components {
             task_open?: boolean;
             /**
              * Format: uuid
+             * @description Who the open task `task_activity_id` names is assigned to. A promise whose task is past the `next_steps` cap is held by them. Set only by the contact 360 read, and only when `task_open` is true and the task has an assignee.
+             */
+            task_assignee_id?: string | null;
+            /**
+             * Format: uuid
              * @description The colleague who took over this commitment when nobody was asked to keep it. Null when nobody took it over, and after that colleague's account was deleted.
              */
             taken_by_user_id?: string | null;
@@ -41310,7 +41429,7 @@ export interface components {
              */
             generated_at: string;
             generated_by: components["schemas"]["WrittenBy"];
-            /** @description The project this was narrowed to, when the request named one. */
+            /** @description The project this was narrowed to: the one the meeting is filed under, else the one the request named. Absent when the brief was read unscoped. */
             scope?: components["schemas"]["ProjectScope"];
             /** @description The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty. */
             sections: components["schemas"]["MeetingBriefSection"][];
@@ -89928,21 +90047,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Return to the WhatsApp settings with the signup result. */
+            /** @description Return to the Messaging accounts page with the signup result. */
             302: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description The callback cannot be authenticated. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
             };
             422: components["responses"]["ValidationError"];
         };
@@ -90416,6 +90526,52 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             /** @description Zalo could not be reached (`zalo_unreachable`), or Zalo may have spent the refresh token before Margince finished (`zalo_token_spent`). Nothing was saved after `zalo_unreachable`; after `zalo_token_spent` the save may have finished. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The credential store or messaging surface is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkZaloOAConnectionSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Zalo confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloOASetupResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            /** @description Zalo did not answer, did not name the Official Account, or renewed a pair Margince could not confirm it kept; the `code` says which. */
             502: {
                 headers: {
                     [name: string]: unknown;

@@ -127,7 +127,11 @@ export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
     whatsapp: [],
     zalo: [],
     meta: { configured: false },
-    whatsappSetup: { subscribedNow: false, number: metaNumber },
+    whatsappSetup: {
+      subscribedNow: false,
+      number: metaNumber,
+      platform: "cloud_api",
+    },
     zaloOAName: ZALO_OA_NAME,
     zaloWebhook: `${WEBHOOK}/zalo-oa`,
     activity: [],
@@ -225,7 +229,11 @@ function writes(
       {
         connection,
         verifyToken: "demo-verification-once",
-        setup: { subscribedNow: true, number: metaNumber },
+        setup: {
+          subscribedNow: true,
+          number: metaNumber,
+          platform: "cloud_api",
+        },
       },
       201,
     );
