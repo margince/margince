@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // ZaloVerifierPrefix opens the name of every file Zalo's domain check fetches.
@@ -121,18 +122,25 @@ func (h ChannelHandlers) UpdateZaloDomainVerification(w http.ResponseWriter, r *
 	if !h.domainComposed(w, r) {
 		return
 	}
+	// The grant and the lock come before the value, so a caller who may not
+	// save it learns nothing from how the value reads.
+	ctx := r.Context()
+	if err := auth.RequireHuman(ctx); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	if err := auth.Require(ctx, channelConnectionObject, principal.ActionUpdate); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
 	var req crmcontracts.UpdateZaloDomainVerificationRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
 	code, err := ReadZaloVerifier(req.Value)
 	if err != nil {
-		httperr.Write(w, r, httperr.Validation("value", "zalo_verifier_unreadable",
-			"Paste the name of the HTML file Zalo gives, zalo_verifier<code>.html, or its meta tag."))
-		return
-	}
-	if err := auth.RequireHuman(r.Context()); err != nil {
-		httperr.Write(w, r, err)
+		httperr.Write(w, r, h.domain.Config.LockFirst(ctx, ZaloDomainVerifier.Key(), httperr.Validation("value", "zalo_verifier_unreadable",
+			"Paste the name of the HTML file Zalo gives, zalo_verifier<code>.html, or its meta tag.")))
 		return
 	}
 	if err := config.Save(r.Context(), h.domain.Config, ZaloDomainVerifier, code); err != nil {
@@ -146,7 +154,10 @@ func (h ChannelHandlers) domainComposed(w http.ResponseWriter, r *http.Request) 
 	if h.domain.Config != nil {
 		return true
 	}
-	httperr.NotImplementedBecause(w, r, "This deployment stores no settings, so it serves no Zalo verification file.")
+	httperr.Write(w, r, &httperr.DetailedError{
+		Status: http.StatusServiceUnavailable, Code: "zalo_domain_settings_not_configured",
+		Detail: "This deployment stores no settings, so it serves no Zalo domain file.",
+	})
 	return false
 }
 
@@ -171,41 +182,37 @@ func (h ChannelHandlers) wireZaloDomain(ctx context.Context, code string) crmcon
 // each ask that names one reads the database.
 const zaloFileCallsPerMinute = 60
 
-// ZaloDomainFile serves Zalo's verification file. Every path but the one file
-// the saved code names answers the mux's own 404, so a prober learns nothing.
+// ZaloDomainFile serves Zalo's verification file in front of the api's mux.
+// Any other request, and a caller over the limit, goes on to the mux, so it
+// gets the answer it would get were this not there. Only a failed read differs.
 type ZaloDomainFile struct {
 	code    func(context.Context) (string, error)
 	perPeer *ratelimit.Limiter
+	next    http.Handler
 }
 
-// NewZaloDomainFile serves the file for the code stored through db.
-func NewZaloDomainFile(db *database.DB) ZaloDomainFile {
+// NewZaloDomainFile serves the file for the code stored through db, and hands
+// every other request to next.
+func NewZaloDomainFile(db *database.DB, next http.Handler) ZaloDomainFile {
 	return zaloDomainFileOn(func(ctx context.Context) (code string, err error) {
 		err = db.Tx(ctx, func(tx pgx.Tx) error {
 			code, err = config.StoredApplyTx(ctx, tx, config.Bound(ctx), ZaloDomainVerifier)
 			return err
 		})
 		return code, err
-	}, ratelimit.New)
+	}, ratelimit.New, next)
 }
 
-func zaloDomainFileOn(code func(context.Context) (string, error), newLimiter func(string, ratelimit.Kind, int, time.Duration) *ratelimit.Limiter) ZaloDomainFile {
-	return ZaloDomainFile{code: code, perPeer: newLimiter("zalo-domain-file", ratelimit.FailClosed, zaloFileCallsPerMinute, time.Minute)}
+func zaloDomainFileOn(code func(context.Context) (string, error), newLimiter func(string, ratelimit.Kind, int, time.Duration) *ratelimit.Limiter, next http.Handler) ZaloDomainFile {
+	return ZaloDomainFile{code: code, perPeer: newLimiter("zalo-domain-file/per-ip", ratelimit.FailClosed, zaloFileCallsPerMinute, time.Minute), next: next}
 }
 
 func (f ZaloDomainFile) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	asked, named := strings.CutPrefix(r.URL.Path, ZaloVerifierPrefix)
 	asked, file := strings.CutSuffix(asked, zaloVerifierSuffix)
-	if !named || !file || !zaloVerifierCode.MatchString(asked) || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
-		http.NotFound(w, r)
-		return
-	}
-	if !f.perPeer.Allow(httpserver.ClientIP(r)) {
-		ratelimit.SetHeaders(w.Header(), f.perPeer.Limit(), f.perPeer.RetryAfterSeconds())
-		httperr.Write(w, r, &httperr.DetailedError{
-			Status: http.StatusTooManyRequests, Code: "rate_limited",
-			RetryAfterSeconds: f.perPeer.RetryAfterSeconds(), Detail: "Too many requests. Send it again after the wait.",
-		})
+	if !named || !file || !zaloVerifierCode.MatchString(asked) || (r.Method != http.MethodGet && r.Method != http.MethodHead) ||
+		!f.perPeer.Allow(httpserver.ClientIP(r)) {
+		f.next.ServeHTTP(w, r)
 		return
 	}
 	saved, err := f.code(r.Context())
@@ -217,7 +224,7 @@ func (f ZaloDomainFile) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if saved == "" || subtle.ConstantTimeCompare([]byte(saved), []byte(asked)) != 1 {
-		http.NotFound(w, r)
+		f.next.ServeHTTP(w, r)
 		return
 	}
 	header := w.Header()

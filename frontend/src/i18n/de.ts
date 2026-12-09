@@ -14599,7 +14599,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wähle Version 4 und OA Access Token, dann dein Zalo OA, und erlaube den Zugriff. Kopiere das Zugriffstoken und das Erneuerungstoken.",
   "addChannel.zalo.consoleCreate": "App erstellen und mit deinem OA verknüpfen",
   "addChannel.zalo.consoleCreateHelp":
-    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter Official Account API die Benutzerverwaltung ein und warte, bis Zalo sie freigibt. Dann liest Margince den Namen jeder Kundin und jedes Kunden.",
+    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung ein und warte, bis Zalo sie freigibt. Dann liest Margince den Namen jeder Kundin und jedes Kunden.",
   "addChannel.zalo.consoleTokens": "Tokens im API Explorer abrufen",
   "addChannel.zalo.consoleDomain": "Diese Domain verifizieren",
   "addChannel.zalo.consoleDomainHelp":
@@ -14611,7 +14611,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.zalo.verifierTitle": "Prüfdatei von Zalo",
   "addChannel.zalo.verifierLabel": "Dateiname oder Meta-Tag",
   "addChannel.zalo.verifierHint":
-    "Füge den Namen der HTML-Datei von Zalo ein, etwa zalo_verifier…html. Das Meta-Tag von Zalo geht auch. Lass das Feld leer, um die Datei nicht mehr bereitzustellen.",
+    "Füge den Namen der HTML-Datei von Zalo ein, etwa zalo_verifier…html. Das Meta-Tag von Zalo geht auch.",
+  "addChannel.zalo.verifierNeeded": "Füge zuerst den Dateinamen von Zalo ein.",
+  "addChannel.zalo.verifierStop": "Datei nicht mehr bereitstellen",
+  "addChannel.zalo.verifierStopTitle":
+    "Datei von Zalo nicht mehr bereitstellen?",
+  "addChannel.zalo.verifierStopBody":
+    "Margince stellt {file} nicht mehr bereit. Zalo kann diese Domain dann nicht mehr damit prüfen.",
+  "addChannel.zalo.verifierKeep": "Weiter bereitstellen",
   "addChannel.zalo.verifierSave": "Datei speichern",
   "addChannel.zalo.verifierFile": "Datei, die Zalo prüft",
   "addChannel.zalo.copyVerifierFile": "Adresse der Datei kopieren",

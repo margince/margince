@@ -78,26 +78,18 @@ func TestTheServerFrontRoutesEveryApiMountToTheApi(t *testing.T) {
 func apiMounts(t *testing.T) []string {
 	t.Helper()
 	routes := readRepoFile(t, filepath.Join("internal", "compose", "routes.go"))
-	var mounts, wildcards []string
+	var mounts []string
 	for _, m := range apiMount.FindAllStringSubmatch(routes, -1) {
-		switch {
-		case m[1] == "/":
-		case strings.Contains(m[1], "{"):
-			wildcards = append(wildcards, m[1])
-		default:
+		if m[1] != "/" {
 			mounts = append(mounts, m[1])
 		}
-	}
-	// A wildcard mount names no path nginx can route. Each one needs the sample
-	// of the files it serves added below, so a new one fails here first.
-	if !slices.Equal(wildcards, []string{"/{zaloVerifierFile}"}) {
-		t.Fatalf("routes.go mounts the wildcards %v; give each a sample path here", wildcards)
 	}
 	mounts = append(mounts,
 		declaredPath(t, securityTxt, filepath.Join("internal", "compose", "securitytxt.go")),
 		// Extension inbound edges mount at run time under this prefix, one per
 		// declared endpoint, so a path below it stands for all of them.
 		declaredPath(t, inboundPrefix, filepath.Join("internal", "compose", "extinbound.go"))+"unit/endpoint",
+		// Zalo's domain file is answered in front of the mux, so no mount names it.
 		declaredPath(t, zaloVerifier, filepath.Join("internal", "modules", "capture", "zalodomain.go"))+"0123456789.html")
 	if !slices.Contains(mounts, "/v1/") || len(mounts) < 10 {
 		t.Fatalf("read %d mounts from routes.go (%v); the pattern no longer sees how routes.go mounts", len(mounts), mounts)

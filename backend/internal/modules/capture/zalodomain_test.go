@@ -67,11 +67,22 @@ func TestABootSourceMustSetACodeOrNothing(t *testing.T) {
 	}
 }
 
+// zaloFile sits in front of an empty mux, whose answers are what a request the
+// file does not serve must get.
 func zaloFile(code func(context.Context) (string, error), perMinute int) ZaloDomainFile {
 	registry := ratelimit.NewRegistry()
 	return zaloDomainFileOn(code, func(name string, kind ratelimit.Kind, _ int, span time.Duration) *ratelimit.Limiter {
 		return registry.New(name, kind, perMinute, span)
-	})
+	}, http.NewServeMux())
+}
+
+func assertTheMuxsOwnAnswer(t *testing.T, rec *httptest.ResponseRecorder, method, path string) {
+	t.Helper()
+	want := httptest.NewRecorder()
+	http.NewServeMux().ServeHTTP(want, httptest.NewRequest(method, path, nil))
+	if rec.Code != want.Code || rec.Body.String() != want.Body.String() || rec.Header().Get("Content-Type") != want.Header().Get("Content-Type") {
+		t.Errorf("%s %s answered %d %q, want the mux's own %d %q", method, path, rec.Code, rec.Body, want.Code, want.Body)
+	}
 }
 
 func savedCode(code string) func(context.Context) (string, error) {
@@ -104,21 +115,19 @@ func TestAHeadRequestAnswersWithoutTheFile(t *testing.T) {
 	}
 }
 
-func TestEveryOtherRequestAnswersTheMuxsOwn404(t *testing.T) {
+func TestEveryOtherRequestGetsTheMuxsOwnAnswer(t *testing.T) {
 	read := 0
 	counting := func(context.Context) (string, error) { read++; return zaloTestCode, nil }
 	f := zaloFile(counting, 60)
 	for _, tc := range []struct{ method, path string }{
 		{http.MethodGet, "/zalo_verifierAnotherCode123.html"},
 		{http.MethodGet, "/favicon.ico"},
+		{http.MethodGet, "/zalo_verifier" + zaloTestCode + ".html/../x"},
 		{http.MethodGet, "/zalo_verifier" + zaloTestCode},
 		{http.MethodGet, "/zalo_verifierabc.html"},
 		{http.MethodPost, "/zalo_verifier" + zaloTestCode + ".html"},
 	} {
-		rec := serveFile(f, tc.method, tc.path)
-		if rec.Code != http.StatusNotFound || rec.Body.String() != "404 page not found\n" {
-			t.Errorf("%s %s answered %d %q, want the mux's own 404", tc.method, tc.path, rec.Code, rec.Body)
-		}
+		assertTheMuxsOwnAnswer(t, serveFile(f, tc.method, tc.path), tc.method, tc.path)
 	}
 	if read != 1 {
 		t.Errorf("read the saved code %d times; only a well-formed file name may cost a read", read)
@@ -126,10 +135,8 @@ func TestEveryOtherRequestAnswersTheMuxsOwn404(t *testing.T) {
 }
 
 func TestNoFileIsServedWhileNoCodeIsSaved(t *testing.T) {
-	rec := serveFile(zaloFile(savedCode(""), 60), http.MethodGet, "/zalo_verifier"+zaloTestCode+".html")
-	if rec.Code != http.StatusNotFound {
-		t.Errorf("answered %d with no code saved, want 404", rec.Code)
-	}
+	path := "/zalo_verifier" + zaloTestCode + ".html"
+	assertTheMuxsOwnAnswer(t, serveFile(zaloFile(savedCode(""), 60), http.MethodGet, path), http.MethodGet, path)
 }
 
 func TestAFailedReadIsNotAMissingFile(t *testing.T) {
@@ -140,14 +147,30 @@ func TestAFailedReadIsNotAMissingFile(t *testing.T) {
 	}
 }
 
-func TestOneCallerIsHeldToItsShareOfReads(t *testing.T) {
-	f := zaloFile(savedCode(zaloTestCode), 1)
+func TestACallerOverItsShareGetsTheMuxsAnswerWithoutARead(t *testing.T) {
+	read := 0
+	counting := func(context.Context) (string, error) { read++; return zaloTestCode, nil }
+	f := zaloFile(counting, 1)
 	path := "/zalo_verifier" + zaloTestCode + ".html"
 	if rec := serveFile(f, http.MethodGet, path); rec.Code != http.StatusOK {
 		t.Fatalf("first call answered %d", rec.Code)
 	}
-	if rec := serveFile(f, http.MethodGet, path); rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") == "" {
-		t.Errorf("second call answered %d with Retry-After %q, want 429 with a wait", rec.Code, rec.Header().Get("Retry-After"))
+	assertTheMuxsOwnAnswer(t, serveFile(f, http.MethodGet, path), http.MethodGet, path)
+	if read != 1 {
+		t.Errorf("read the saved code %d times; a throttled call may not cost a read", read)
+	}
+}
+
+func TestTheMuxsRedirectsStillAnswerBehindTheFile(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.Handle("/v1/", http.NotFoundHandler())
+	registry := ratelimit.NewRegistry()
+	f := zaloDomainFileOn(savedCode(zaloTestCode), registry.New, mux)
+	want := httptest.NewRecorder()
+	mux.ServeHTTP(want, httptest.NewRequest(http.MethodGet, "/v1", nil))
+	rec := serveFile(f, http.MethodGet, "/v1")
+	if rec.Code/100 != 3 || rec.Code != want.Code || rec.Header().Get("Location") != "/v1/" {
+		t.Errorf("GET /v1 answered %d to %q, want the mux's own %d to /v1/", rec.Code, rec.Header().Get("Location"), want.Code)
 	}
 }
 
@@ -163,7 +186,12 @@ func asChannelAdmin(grant principal.ObjectGrant) context.Context {
 
 func lockedDomainHandlers(t *testing.T, base string) ChannelHandlers {
 	t.Helper()
-	cfg := configtest.MustLoadEnv(t, []config.Any{ZaloDomainVerifier}, "MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER="+zaloTestCode)
+	return domainHandlers(t, base, "MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER="+zaloTestCode)
+}
+
+func domainHandlers(t *testing.T, base string, env ...string) ChannelHandlers {
+	t.Helper()
+	cfg := configtest.MustLoadEnv(t, []config.Any{ZaloDomainVerifier}, env...)
 	locks := func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock {
 		var out []crmcontracts.SettingLock
 		for _, s := range surface {
@@ -225,7 +253,7 @@ func TestOnlyAChannelAdminReadsTheCode(t *testing.T) {
 
 func TestAPastedValueWithNoCodeIsRefusedOnItsField(t *testing.T) {
 	writer := asChannelAdmin(principal.ObjectGrant{Read: true, Update: true})
-	status, _, body := callDomain(writer, t, lockedDomainHandlers(t, ""), http.MethodPut, `{"value":"zalo"}`)
+	status, _, body := callDomain(writer, t, domainHandlers(t, ""), http.MethodPut, `{"value":"zalo"}`)
 	if status != http.StatusUnprocessableEntity || !strings.Contains(body, `"zalo_verifier_unreadable"`) || !strings.Contains(body, `"value"`) {
 		t.Errorf("answered %d %s, want 422 zalo_verifier_unreadable on value", status, body)
 	}
@@ -239,17 +267,44 @@ func TestABootSetCodeRefusesAnotherFromTheScreen(t *testing.T) {
 	}
 }
 
+func TestABootSetCodeRefusesUnreadableTextAsLocked(t *testing.T) {
+	writer := asChannelAdmin(principal.ObjectGrant{Read: true, Update: true})
+	status, _, body := callDomain(writer, t, lockedDomainHandlers(t, ""), http.MethodPut, `{"value":"zalo"}`)
+	if status != http.StatusConflict || !strings.Contains(body, "setting_locked_by_boot_source") {
+		t.Errorf("answered %d %s, want the lock's 409 before the value is read", status, body)
+	}
+}
+
 func TestSavingTheCodeNeedsTheUpdateRight(t *testing.T) {
 	reader := asChannelAdmin(principal.ObjectGrant{Read: true})
-	status, _, _ := callDomain(reader, t, lockedDomainHandlers(t, ""), http.MethodPut, `{"value":"zalo_verifierAnotherCode123.html"}`)
+	for _, value := range []string{"zalo_verifierAnotherCode123.html", "zalo"} {
+		status, _, _ := callDomain(reader, t, domainHandlers(t, ""), http.MethodPut, `{"value":"`+value+`"}`)
+		if status != http.StatusForbidden {
+			t.Errorf("a reader without channel_connection.update saving %q got %d, want 403", value, status)
+		}
+	}
+}
+
+func TestAnAgentCannotSaveTheCode(t *testing.T) {
+	agent := principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalAgent, ID: "agent:helper",
+		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{
+			channelConnectionObject: {Read: true, Update: true},
+		}},
+	})
+	status, _, body := callDomain(agent, t, domainHandlers(t, ""), http.MethodPut, `{"value":"zalo"}`)
 	if status != http.StatusForbidden {
-		t.Errorf("a reader without channel_connection.update got %d, want 403", status)
+		t.Errorf("an agent with the update grant got %d %s, want the human-only 403", status, body)
 	}
 }
 
 func TestARoleWithNoStoredSettingsServesNoCode(t *testing.T) {
-	status, _, _ := callDomain(asChannelAdmin(principal.ObjectGrant{Read: true}), t, ChannelHandlers{}, http.MethodGet, "")
-	if status != http.StatusNotImplemented {
-		t.Errorf("answered %d, want 501", status)
+	status, _, _ := callDomain(asChannelAdmin(principal.ObjectGrant{Read: true, Update: true}), t, ChannelHandlers{}, http.MethodPut, `{"value":""}`)
+	if status != http.StatusServiceUnavailable {
+		t.Errorf("a save answered %d, want 503", status)
+	}
+	status, _, _ = callDomain(asChannelAdmin(principal.ObjectGrant{Read: true}), t, ChannelHandlers{}, http.MethodGet, "")
+	if status != http.StatusServiceUnavailable {
+		t.Errorf("answered %d, want 503", status)
 	}
 }

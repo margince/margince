@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
@@ -132,6 +132,67 @@ describe("Zalo's verification file", () => {
     expect(screen.getByRole("dialog")).toBeVisible();
   });
 
+  it("opens a change on the file served now and will not save an empty field", async () => {
+    const { user, sent } = mount(SERVED);
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["addChannel.zalo.verifierChange"],
+      }),
+    );
+    const field = screen.getByRole("textbox", {
+      name: en["addChannel.zalo.verifierLabel"],
+    });
+    expect(field).toHaveValue(SERVED.fileName);
+    await user.clear(field);
+    const save = screen.getByRole("button", {
+      name: en["addChannel.zalo.verifierSave"],
+    });
+    expect(save).toBeDisabled();
+    expect(
+      screen.getByText(en["addChannel.zalo.verifierNeeded"]),
+    ).toBeVisible();
+    await user.type(field, "{Enter}");
+    expect(sent).toEqual([]);
+  });
+
+  it("asks before it stops serving the file, and stops only on the confirm", async () => {
+    const { user, sent } = mount(SERVED, () => json({ locks: [] }));
+    const stop = await screen.findByRole("button", {
+      name: en["addChannel.zalo.verifierStop"],
+    });
+    await user.click(stop);
+    expect(
+      screen.getByText(
+        en["addChannel.zalo.verifierStopBody"].replace(
+          "{file}",
+          SERVED.fileName ?? "",
+        ),
+      ),
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: en["addChannel.zalo.verifierKeep"] }),
+    );
+    expect(sent).toEqual([]);
+
+    await user.click(stop);
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: en["addChannel.zalo.verifierStop"],
+      }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: en["addChannel.zalo.verifierEnter"],
+      }),
+    ).toBeVisible();
+    expect(sent).toEqual([""]);
+    expect(
+      screen.queryByRole("textbox", {
+        name: en["addChannel.zalo.verifierFile"],
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows a file the server configuration sets, and says why it cannot change here", async () => {
     mount({
       ...SERVED,
@@ -150,7 +211,10 @@ describe("Zalo's verification file", () => {
     });
     expect(change).toBeDisabled();
     expect(
-      screen.getByText(/MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER/),
+      screen.getByRole("button", { name: en["addChannel.zalo.verifierStop"] }),
+    ).toBeDisabled();
+    expect(
+      screen.getAllByText(/MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER/)[0],
     ).toBeVisible();
     expect(
       screen.getByRole("textbox", { name: en["addChannel.zalo.verifierFile"] }),

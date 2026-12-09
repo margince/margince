@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 )
 
@@ -70,5 +72,47 @@ func TestTheFileAnAdminSavesIsWhatZaloFetches(t *testing.T) {
 	}
 	if status, _ := fetchZaloFile(t, e, code); status != http.StatusNotFound {
 		t.Errorf("a cleared file answered %d, want 404", status)
+	}
+}
+
+func TestABootSetCodeIsServedAndLockedOnTheScreen(t *testing.T) {
+	const code = "BootSetZaloCode_42"
+	boot := apptest.LoadEnv(t, []string{"MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER=" + code})
+	e := setupZaloWith(t, compose.WithConfig(boot))
+
+	status, body := fetchZaloFile(t, e, code)
+	if status != http.StatusOK || !strings.Contains(body, `content="`+code+`"`) {
+		t.Fatalf("the boot-set file answered %d %q", status, body)
+	}
+	var read crmcontracts.ZaloDomainVerification
+	if status := e.Call(t, http.MethodGet, zaloDomainPath, nil, nil, &read); status != http.StatusOK || read.Locks == nil || len(*read.Locks) != 1 {
+		t.Fatalf("reading it answered %d %+v, want the boot source's lock", status, read)
+	}
+	if status := e.Call(t, http.MethodPut, zaloDomainPath, map[string]any{"value": "zalo"}, nil, nil); status != http.StatusConflict {
+		t.Errorf("unreadable text over a boot-set code answered %d, want the lock's 409", status)
+	}
+}
+
+// The file is answered in front of the mux, so the mux's own answers to every
+// other one-segment path are untouched.
+func TestTheMuxStillAnswersThePathsBesideTheFile(t *testing.T) {
+	e := setupZalo(t)
+	client := *e.TS.Client()
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	get := func(path string) *http.Response {
+		resp, err := client.Get(e.TS.URL + path)
+		if err != nil {
+			t.Fatalf("GET %s: %v", path, err)
+		}
+		if err := resp.Body.Close(); err != nil {
+			t.Errorf("closing %s: %v", path, err)
+		}
+		return resp
+	}
+	if resp := get("/v1"); resp.StatusCode/100 != 3 || resp.Header.Get("Location") != "/v1/" {
+		t.Errorf("GET /v1 answered %d to %q, want the mux's redirect to /v1/", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	if resp := get("/no-such-page"); resp.StatusCode != http.StatusNotFound {
+		t.Errorf("GET /no-such-page answered %d, want the mux's 404", resp.StatusCode)
 	}
 }

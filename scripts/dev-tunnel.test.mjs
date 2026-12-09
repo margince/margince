@@ -29,6 +29,12 @@ async function stack(t) {
   const dir = mkdtempSync(join(tmpdir(), "margince-dev-tunnel-"));
   const seen = [];
   const api = http.createServer((req, res) => {
+    if (req.url === "/v1/channel-events/cut-off") {
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.write("half an answer");
+      setTimeout(() => res.socket.destroy(), 10);
+      return;
+    }
     let body = "";
     req.on("data", (chunk) => {
       body += chunk;
@@ -247,6 +253,46 @@ test("a tunnel that prints no address leaves .env.local as it was", async (t) =>
 
 test("a stack that fails to restart closes the tunnel and takes the address back out", async (t) => {
   const root = fakeRoot(t, null);
+
+  await assert.rejects(
+    openTunnel({
+      root,
+      stateFile: join(root, "env"),
+      cloudflared: fakeCloudflared(root, printsAnAddress),
+      restart: async () => {
+        throw new Error("make dev failed with code 1; its log says why");
+      },
+    }),
+    /make dev failed/,
+  );
+  assert.equal(existsSync(join(root, ".env.local")), false);
+});
+
+test("an API that drops an answer halfway leaves the proxy serving", {
+  timeout: 5000,
+}, async (t) => {
+  const { call } = await stack(t);
+
+  await assert.rejects(call("GET", "/v1/channel-events/cut-off"));
+  assert.deepEqual(await call("POST", "/v1/channel-events/zalo-oa", "{}"), [
+    200,
+    "api /v1/channel-events/zalo-oa",
+  ]);
+});
+
+test("an API that is not listening answers 502", async (t) => {
+  const { call, stateFile } = await stack(t);
+  writeFileSync(stateFile, "API_PORT=1\n");
+
+  assert.equal(
+    (await call("POST", "/v1/channel-events/zalo-oa", "{}"))[0],
+    502,
+  );
+});
+
+test("a .env.local the tunnel had to make from the example is gone again after a failure", async (t) => {
+  const root = fakeRoot(t, null);
+  writeFileSync(join(root, ".env.example"), "# MARGINCE_API_BASE_URL=\n");
 
   await assert.rejects(
     openTunnel({

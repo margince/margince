@@ -10,6 +10,7 @@ import {
 import {
   ZaloDomainFileDialog,
   ZaloDomainFileStep,
+  ZaloDomainFileStop,
 } from "./connectors.zalodomain";
 
 type ZaloDomainFile = components["schemas"]["ZaloDomainVerification"];
@@ -76,7 +77,35 @@ export const Dialog: StoryObj<typeof ZaloDomainFileDialog> = {
     installFetchStub({});
     return (
       <StoryProviders>
-        <ZaloDomainFileDialog onClose={() => undefined} />
+        <ZaloDomainFileDialog current="" onClose={() => undefined} />
+      </StoryProviders>
+    );
+  },
+};
+
+export const ChangeDialog: StoryObj<typeof ZaloDomainFileDialog> = {
+  render: () => {
+    installFetchStub({});
+    return (
+      <StoryProviders>
+        <ZaloDomainFileDialog
+          current={SERVED.fileName ?? ""}
+          onClose={() => undefined}
+        />
+      </StoryProviders>
+    );
+  },
+};
+
+export const StopServing: StoryObj<typeof ZaloDomainFileStop> = {
+  render: () => {
+    installFetchStub({});
+    return (
+      <StoryProviders>
+        <ZaloDomainFileStop
+          fileName={SERVED.fileName ?? ""}
+          onClose={() => undefined}
+        />
       </StoryProviders>
     );
   },

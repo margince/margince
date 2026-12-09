@@ -76,10 +76,18 @@ export function startProxy(stateFile) {
       },
       (answer) => {
         res.writeHead(answer.statusCode ?? 502, answer.headers);
+        answer.on("error", () => res.destroy());
         answer.pipe(res);
       },
     );
-    upstream.on("error", () => res.writeHead(502).end());
+    // A stack restarting mid-answer must not take the proxy down with it: the
+    // tunnel would stay open, pointing .env.local at an address that answers nothing.
+    upstream.on("error", () => {
+      if (!res.headersSent) res.writeHead(502);
+      res.end();
+    });
+    req.on("error", () => upstream.destroy());
+    res.on("error", () => upstream.destroy());
     req.pipe(upstream);
   });
   return new Promise((done, fail) => {
@@ -133,7 +141,8 @@ function restartStack(root, slug) {
 }
 
 // openTunnel leaves nothing behind when it fails: the tunnel and the proxy stop,
-// and .env.local holds what it held before. close() does the same after success.
+// and .env.local holds what it held before, or is gone again if there was none.
+// close() does the same after success.
 export async function openTunnel({
   root,
   stateFile,
@@ -141,10 +150,10 @@ export async function openTunnel({
   restart,
 }) {
   const envFile = join(root, ".env.local");
-  if (!existsSync(envFile) && existsSync(join(root, ".env.example")))
-    copyFileSync(join(root, ".env.example"), envFile);
   const existed = existsSync(envFile);
-  const before = existed
+  if (!existed && existsSync(join(root, ".env.example")))
+    copyFileSync(join(root, ".env.example"), envFile);
+  const before = existsSync(envFile)
     ? envValue(readFileSync(envFile, "utf8"), baseUrlSetting)
     : null;
 

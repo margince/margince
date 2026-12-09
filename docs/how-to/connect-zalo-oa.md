@@ -49,13 +49,16 @@ only once the webhook URL is saved. So the webhook comes before the connect:
 3. Copy the OA secret key that the page now shows.
 
 The api answers `GET /zalo_verifier<code>.html` at the root of its host for the one code saved in
-`capture.zalo_domain_verifier`, with the page that holds Zalo's meta tag. Any other code, method or path is the same
-`404` as an unknown route, and the route allows 60 requests a minute from one address. The front server must send
-that path to the api even when `<api_base_url>` has a path of its own; the
-[deploy guide](deploy-margince.md) has the route. `PUT /v1/channel-connections/zalo-oa/domain-verification` saves the
-code and needs a human with `channel_connection.update`. `GET` on the same path returns the file name and its address
-and needs `channel_connection.read`. The installation holds one code, so a second Zalo app's file replaces the first.
-Setting `MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER` locks the value, and the save then answers `409`.
+`capture.zalo_domain_verifier`, with the page that holds Zalo's meta tag. The file is checked in front of the api's
+routes. Any other code, method or path goes on to them, as does a caller past 60 requests a minute from one address,
+so an unknown file gets the api's usual `404`. A failed read of the saved code answers `503`. The front server must
+send that path to the api even when `<api_base_url>` has a path of its own; the
+[deploy guide](deploy-margince.md) has the route.
+
+`PUT /v1/channel-connections/zalo-oa/domain-verification` saves the code and needs a human with
+`channel_connection.update`. `GET` on the same path returns the file name and its address and needs
+`channel_connection.read`. The installation holds one code, so a second Zalo app's file replaces the first. Setting
+`MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER` locks the value, and the save then answers `409`, whatever it sends.
 
 `GET /v1/channel-connections/zalo-oa` returns the webhook URL as `webhookUrl` before any OA is connected. Until the connect,
 there is no key to verify an event by. Zalo's registration test answers `200` and nothing of it is stored. It is the

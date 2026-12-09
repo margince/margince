@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { ActionRow } from "../../design-system/actionrow";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
@@ -45,19 +46,22 @@ export function ZaloDomainFileStep() {
     queryKey: zaloDomainFileKey,
     queryFn: readZaloDomainFile,
   });
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"edit" | "stop" | null>(null);
+  const enter = useRef<HTMLButtonElement>(null);
   if (query.isError) return <ErrorLine error={query.error} />;
   if (!query.data) return null;
   const file = query.data;
   const lock = lockFor(file.locks, ZALO_VERIFIER_SETTING, t);
+  const reason = lock.disabled ? lock.reason : undefined;
   return (
     <>
       <ZaloDomainFileServed file={file} />
-      <div>
+      <ActionRow>
         <Button
+          ref={enter}
           aria-haspopup="dialog"
-          reason={lock.disabled ? lock.reason : undefined}
-          onClick={() => setOpen(true)}
+          reason={reason}
+          onClick={() => setOpen("edit")}
         >
           {t(
             file.fileName
@@ -65,8 +69,29 @@ export function ZaloDomainFileStep() {
               : "addChannel.zalo.verifierEnter",
           )}
         </Button>
-      </div>
-      {open && <ZaloDomainFileDialog onClose={() => setOpen(false)} />}
+        {file.fileName && (
+          <Button
+            aria-haspopup="dialog"
+            reason={reason}
+            onClick={() => setOpen("stop")}
+          >
+            {t("addChannel.zalo.verifierStop")}
+          </Button>
+        )}
+      </ActionRow>
+      {open === "edit" && (
+        <ZaloDomainFileDialog
+          current={file.fileName ?? ""}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {open === "stop" && file.fileName && (
+        <ZaloDomainFileStop
+          fileName={file.fileName}
+          onClose={() => setOpen(null)}
+          returnFocusTo={() => enter.current}
+        />
+      )}
     </>
   );
 }
@@ -87,22 +112,28 @@ export function ZaloDomainFileServed({
   );
 }
 
-/** One field for what Zalo shows: the file's name, or its meta tag. The server
- *  reads either, so the screen sends the text as pasted. */
-export function ZaloDomainFileDialog({
-  onClose,
-}: Readonly<{ onClose: () => void }>) {
-  const t = useT();
+function useSaveZaloDomainFile(onSaved: () => void) {
   const qc = useQueryClient();
-  const [draft, setDraft] = useState("");
-  const label = t("addChannel.zalo.verifierLabel");
-  const save = useMutation({
+  return useMutation({
     mutationFn: (value: string) => saveZaloDomainFile(value),
     onSuccess: (file) => {
       qc.setQueryData(zaloDomainFileKey, file);
-      onClose();
+      onSaved();
     },
   });
+}
+
+/** One field for what Zalo shows: the file's name, or its meta tag. The server
+ *  reads either, so the screen sends the text as pasted. An empty field cannot
+ *  be saved; stopping the file is its own confirmed action. */
+export function ZaloDomainFileDialog({
+  current,
+  onClose,
+}: Readonly<{ current: string; onClose: () => void }>) {
+  const t = useT();
+  const [draft, setDraft] = useState(current);
+  const label = t("addChannel.zalo.verifierLabel");
+  const save = useSaveZaloDomainFile(onClose);
   const refusal = refusalSentences(save.error, t, { value: label });
   return (
     <ConfirmModal
@@ -111,7 +142,10 @@ export function ZaloDomainFileDialog({
       onClose={onClose}
       title={t("addChannel.zalo.verifierTitle")}
       confirmLabel={t("addChannel.zalo.verifierSave")}
-      unsaved={draft !== ""}
+      confirmReason={
+        draft.trim() === "" ? t("addChannel.zalo.verifierNeeded") : undefined
+      }
+      unsaved={draft !== current}
       pending={save.isPending}
       error={refusal.rest}
       onConfirm={() => save.mutate(draft)}
@@ -134,6 +168,37 @@ export function ZaloDomainFileDialog({
           />
         )}
       </Field>
+    </ConfirmModal>
+  );
+}
+
+/** Asks before the served file goes, since Zalo can then no longer check the
+ *  domain with it. */
+export function ZaloDomainFileStop({
+  fileName,
+  onClose,
+  returnFocusTo,
+}: Readonly<{
+  fileName: string;
+  onClose: () => void;
+  returnFocusTo?: () => HTMLElement | null;
+}>) {
+  const t = useT();
+  const stop = useSaveZaloDomainFile(onClose);
+  return (
+    <ConfirmModal
+      open
+      onClose={onClose}
+      title={t("addChannel.zalo.verifierStopTitle")}
+      confirmLabel={t("addChannel.zalo.verifierStop")}
+      cancelLabel={t("addChannel.zalo.verifierKeep")}
+      confirmVariant="danger"
+      pending={stop.isPending}
+      error={stop.isError ? refusalSentences(stop.error, t, {}).rest : null}
+      returnFocusTo={returnFocusTo}
+      onConfirm={() => stop.mutate("")}
+    >
+      <p>{t("addChannel.zalo.verifierStopBody", { file: fileName })}</p>
     </ConfirmModal>
   );
 }
