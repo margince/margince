@@ -122,9 +122,7 @@ describe("an account whose files failed to download", () => {
     lastFailedMediaActivityId: "018f3a1b-0000-7000-8000-0000000000a1",
   };
   function note() {
-    return screen.findByText(
-      /2 files in messages could not be downloaded/,
-    );
+    return screen.findByText(/2 files in messages could not be downloaded/);
   }
 
   it("counts the lost files under the row and links the latest message's record", async () => {
