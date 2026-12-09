@@ -53,7 +53,6 @@ package gates
 // touches the line.
 
 import (
-	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -219,19 +218,7 @@ var citationScanned = map[string]bool{
 
 func TestEveryTouchedFileExplainsWhatItCites(t *testing.T) {
 	t.Parallel()
-	changed, ok := changedFilesAgainstMain(t)
-	if !ok {
-		// A skip is the right answer on a checkout that genuinely has no base
-		// — somebody exploring a tarball — and the WRONG one in CI, where a
-		// missing base ref is a broken checkout and a skip would disarm this
-		// silently. The lane that must never skip says so, the way the
-		// contract-breaking and migration-version gates beside it do.
-		if os.Getenv("CITATION_SCOPE_REQUIRE_BASE") == "1" {
-			t.Fatalf("no %s to diff against, and CITATION_SCOPE_REQUIRE_BASE=1 — "+
-				"fetch the base ref (checkout fetch-depth) rather than letting this gate skip", citationBaseRef())
-		}
-		t.Skipf("no %s to diff against — this gate is diff-scoped by design", citationBaseRef())
-	}
+	changed := changedFilesAgainstMain(t, mergeBaseOrSkip(t))
 	docs := treeDocuments(t)
 	for rel, lines := range changed {
 		if !citationScanned[filepath.Ext(rel)] || generatedSource(rel) {
@@ -276,15 +263,6 @@ type touchedLine struct {
 	text string
 }
 
-// citationBaseRef is the branch a pull request merges into, which CI passes as
-// CHECK_BASE_REF; origin/main when it is unset.
-func citationBaseRef() string {
-	if ref := os.Getenv("CHECK_BASE_REF"); ref != "" {
-		return ref
-	}
-	return "origin/main"
-}
-
 // changedFilesAgainstMain lists the lines this branch adds, by path, from the
 // merge base rather than the tip.
 //
@@ -298,21 +276,17 @@ func citationBaseRef() string {
 // an edit is the file-scoped rule this replaced: the contract is forty thousand
 // lines, and owning all of them for one field is a bar that gets disabled
 // rather than met.
-func changedFilesAgainstMain(t *testing.T) (map[string][]touchedLine, bool) {
+func changedFilesAgainstMain(t *testing.T, base string) map[string][]touchedLine {
 	t.Helper()
-	base, err := exec.Command("git", "-C", "..", "merge-base", "HEAD", citationBaseRef()).Output()
-	if err != nil {
-		return nil, false
-	}
 	// --unified=0 so every hunk is exactly the lines that changed, with no
 	// context: context lines are somebody else's prose, and reporting them is
 	// the whole defect this shape corrects.
 	out, err := exec.Command("git", "-C", "..", "diff", "--unified=0",
-		"--no-color", strings.TrimSpace(string(base))).Output()
+		"--no-color", base).Output()
 	if err != nil {
 		t.Fatalf("reading the diff: %v", err)
 	}
-	return addedLines(string(out)), true
+	return addedLines(string(out))
 }
 
 // hunkHeader is the @@ line, whose second range is where the added lines land
