@@ -38,11 +38,13 @@ func TestAccountClaimTranslatesExplanationAndPreservesQuotedEvidence(t *testing.
 	}); err != nil {
 		t.Fatal(err)
 	}
+	// The account's owner reads: nobody took the promise on, so it is theirs to draw.
+	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 	for _, tc := range []struct{ lang, why string }{
 		{"de", "Seit einem Tag fällig und noch offen."}, {"vi", "Quá hạn một ngày và vẫn đang mở."},
 	} {
 		integration.SetBaseLanguage(ctx, t, e.Pool, tc.lang)
-		page, err := svc.Assemble(ctx, ids.From[ids.CompanyKind](company))
+		page, err := svc.Assemble(owner, ids.From[ids.CompanyKind](company))
 		if err != nil {
 			t.Fatal(err)
 		}

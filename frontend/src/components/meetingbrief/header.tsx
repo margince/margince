@@ -4,14 +4,14 @@
 // The start and length come from the brief, which reads them off the meeting
 // record. The subject and participants arrive as props from the opening page.
 
-import type { components } from "../../../api/schema";
-import { AvatarStack } from "../../../design-system/avatarstack";
-import { activityStartsIn } from "../../../format/activitywhen";
-import { formatNumber } from "../../../format/format";
-import { listFormat } from "../../../format/formatters";
-import { useNow } from "../../../format/now";
-import { useLocale, usePlural, useT } from "../../../i18n";
-import { WrittenBy } from "../../records/record360";
+import type { components } from "../../api/schema";
+import { AvatarStack } from "../../design-system/avatarstack";
+import { activityStartsIn } from "../../format/activitywhen";
+import { formatNumber } from "../../format/format";
+import { listFormat } from "../../format/formatters";
+import { useNow } from "../../format/now";
+import { useLocale, usePlural, useT } from "../../i18n";
+import { WrittenBy } from "../citations";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type OccurredPrecision = components["schemas"]["OccurredPrecision"];

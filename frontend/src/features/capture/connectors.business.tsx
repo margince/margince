@@ -46,10 +46,12 @@ import {
   businessAccountState,
   colleagueBatchReasons,
   deliveriesRefused,
+  mediaFailureReason,
   refusalReason,
   renewalRefusalReason,
   tokenRenewalTimes,
 } from "./connectors.businesshealth";
+import { FailedMediaNote } from "./connectors.businessmedia";
 import {
   type CheckDialog,
   PROVIDER_CARD,
@@ -349,6 +351,7 @@ function BusinessAccountRow({
       now,
     ),
   };
+  const mediaFailure = mediaFailureReason(account, plural, count, date);
   const status = businessAccountState(account, health);
   const writing = useConnectionWriting(account.id);
   const credentialsFirst =
@@ -448,6 +451,10 @@ function BusinessAccountRow({
         {checking && Check && (
           <Check account={account} onClose={() => setChecking(false)} />
         )}
+        <FailedMediaNote
+          sentence={mediaFailure}
+          latest={account.lastFailedMediaActivityId}
+        />
         {retryOutcome}
       </ProviderRow>
     </div>

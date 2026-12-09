@@ -41,7 +41,7 @@ import {
 } from "../worklist/worklist.queries";
 import { changedSinceBrief } from "./brief.changed";
 import {
-  ContactMeetingBrief,
+  MeetingBriefDrawer,
   Quiet,
   WeeklyPage,
   WeekStepper,
@@ -430,7 +430,7 @@ function ScheduleWithMeetings({
       />
       {/* Opening it is what has Margince write the brief. */}
       {briefAsked && (
-        <ContactMeetingBrief
+        <MeetingBriefDrawer
           activityId={prepFor}
           open={prepFor !== null}
           onClose={() => setPrepFor(null)}

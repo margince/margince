@@ -8,11 +8,11 @@
 // preparing to coach rather than to run the meeting — and it says plainly that
 // the rest of the page is the rep's own brief, unchanged.
 
-import type { components } from "../../../api/schema";
-import { Badge } from "../../../design-system/atoms";
-import { FactList } from "../../../design-system/factlist";
-import { Panel, PanelBody } from "../../../design-system/panel";
-import { useT } from "../../../i18n";
+import type { components } from "../../api/schema";
+import { Badge } from "../../design-system/atoms";
+import { FactList } from "../../design-system/factlist";
+import { Panel, PanelBody } from "../../design-system/panel";
+import { useT } from "../../i18n";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type MeetingPlan = NonNullable<MeetingBrief["plan"]>;

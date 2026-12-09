@@ -132,7 +132,11 @@ func scanZaloConnection(r pgx.Row) (ZaloOAConnection, error) {
 }
 
 func readZaloOA(ctx context.Context, tx pgx.Tx, id ids.UUID) (ZaloOAConnection, error) {
-	return scanZaloConnection(tx.QueryRow(ctx, `SELECT `+zaloColumns+` FROM channel_connection WHERE id = $1`, id))
+	c, err := scanZaloConnection(tx.QueryRow(ctx, `SELECT `+zaloColumns+` FROM channel_connection WHERE id = $1`, id))
+	if err != nil {
+		return c, err
+	}
+	return c, hideUnseenFailedMedia(ctx, tx, &c.ChatHealth)
 }
 
 func zaloAuditImage(c ZaloOAConnection) map[string]any {

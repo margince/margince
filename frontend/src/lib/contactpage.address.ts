@@ -8,9 +8,6 @@
 // string would pull the whole contact page into the worklist's chunk. One
 // spelling either way — two would be a link that opens nothing.
 
-/** Which meeting to brief, on arrival. */
-export const BRIEF_PARAM = "prep";
-
 /**
  * Asking the composer to open, and what it should be about.
  *

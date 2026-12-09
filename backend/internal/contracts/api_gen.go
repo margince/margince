@@ -9449,6 +9449,7 @@ const (
 	ContactMomentDestinationSurfaceRecord        ContactMomentDestinationSurface = "record"
 	ContactMomentDestinationSurfaceResearch      ContactMomentDestinationSurface = "research"
 	ContactMomentDestinationSurfaceTask          ContactMomentDestinationSurface = "task"
+	ContactMomentDestinationSurfaceTaskList      ContactMomentDestinationSurface = "task_list"
 )
 
 // Valid indicates whether the value is a known member of the ContactMomentDestinationSurface enum.
@@ -9469,6 +9470,8 @@ func (e ContactMomentDestinationSurface) Valid() bool {
 	case ContactMomentDestinationSurfaceResearch:
 		return true
 	case ContactMomentDestinationSurfaceTask:
+		return true
+	case ContactMomentDestinationSurfaceTaskList:
 		return true
 	default:
 		return false
@@ -29593,6 +29596,27 @@ func (e WhatsAppConnectionStatus) Valid() bool {
 	}
 }
 
+// Defines values for WhatsAppSetupResultPlatform.
+const (
+	WhatsAppSetupResultPlatformCloudApi    WhatsAppSetupResultPlatform = "cloud_api"
+	WhatsAppSetupResultPlatformCoexistence WhatsAppSetupResultPlatform = "coexistence"
+	WhatsAppSetupResultPlatformNeither     WhatsAppSetupResultPlatform = "neither"
+)
+
+// Valid indicates whether the value is a known member of the WhatsAppSetupResultPlatform enum.
+func (e WhatsAppSetupResultPlatform) Valid() bool {
+	switch e {
+	case WhatsAppSetupResultPlatformCloudApi:
+		return true
+	case WhatsAppSetupResultPlatformCoexistence:
+		return true
+	case WhatsAppSetupResultPlatformNeither:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkArea.
 const (
 	WorkAreaAdminSettings     WorkArea = "admin_settings"
@@ -48278,14 +48302,14 @@ type ContactMomentDestination struct {
 	// Prefill What the surface opens with: a draft intent, a subject, a task title. Strings only: a prefill is what a human is about to edit, never a structure the client must interpret.
 	Prefill *map[string]string `json:"prefill,omitempty"`
 
-	// Surface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly.
+	// Surface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
 	Surface ContactMomentDestinationSurface `json:"surface"`
 }
 
 // ContactMomentDestinationEntityType defines model for ContactMomentDestination.EntityType.
 type ContactMomentDestinationEntityType string
 
-// ContactMomentDestinationSurface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly.
+// ContactMomentDestinationSurface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
 type ContactMomentDestinationSurface string
 
 // ContactMomentDone Present on an `awaiting_reply` or `gone_quiet` moment when a Done would change something
@@ -77513,14 +77537,23 @@ type WhatsAppConnection struct {
 	ConnectedAt    time.Time `json:"connectedAt"`
 
 	// DisplayPhoneNumber The number in the form WhatsApp shows it. Display only.
-	DisplayPhoneNumber string             `json:"displayPhoneNumber"`
-	Id                 openapi_types.UUID `json:"id"`
+	DisplayPhoneNumber string `json:"displayPhoneNumber"`
+
+	// FailedMediaDownloads Files in messages filed through this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
+	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
+
+	// FailedMediaSince First failed download counted in `failedMediaDownloads`.
+	FailedMediaSince *time.Time         `json:"failedMediaSince,omitempty"`
+	Id               openapi_types.UUID `json:"id"`
 
 	// LastEchoAt When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
 	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
 
 	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastFailedMediaActivityId The message that most recently lost a file this way. Null when the caller may not read that message.
+	LastFailedMediaActivityId *openapi_types.UUID `json:"lastFailedMediaActivityId,omitempty"`
 
 	// LastProcessedAt Most recent event processed successfully. This does not attest a complete capture interval.
 	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`
@@ -77592,6 +77625,9 @@ type WhatsAppPhoneNumber struct {
 	// Id The phone number id.
 	Id string `json:"id"`
 
+	// IsOnBizApp Meta's `is_on_biz_app`. True means the number is also in use in the WhatsApp Business app (Coexistence).
+	IsOnBizApp *bool `json:"isOnBizApp,omitempty"`
+
 	// PlatformType Meta's `platform_type`. `CLOUD_API` means the number is registered for the Cloud API.
 	PlatformType *string `json:"platformType,omitempty"`
 
@@ -77612,9 +77648,15 @@ type WhatsAppSetupResult struct {
 	// Number One number of a WhatsApp Business Account, as Meta lists it.
 	Number WhatsAppPhoneNumber `json:"number"`
 
+	// Platform Where Meta lists the number. `cloud_api`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is false. `coexistence`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is true, so the number stays in use in the WhatsApp Business app. `neither`: `platform_type` is not `CLOUD_API`, so no message of the number reaches this installation until it is registered for the Cloud API or onboarded with Coexistence. A signup that registered the number answers `cloud_api`, as Meta lists it before the registration.
+	Platform WhatsAppSetupResultPlatform `json:"platform"`
+
 	// SubscribedNow This check made the subscription. False when it was already in place, as for a second number of the same account.
 	SubscribedNow bool `json:"subscribedNow"`
 }
+
+// WhatsAppSetupResultPlatform Where Meta lists the number. `cloud_api`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is false. `coexistence`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is true, so the number stays in use in the WhatsApp Business app. `neither`: `platform_type` is not `CLOUD_API`, so no message of the number reaches this installation until it is registered for the Cloud API or onboarded with Coexistence. A signup that registered the number answers `cloud_api`, as Meta lists it before the registration.
+type WhatsAppSetupResultPlatform string
 
 // WhatsAppSignupNumber defines model for WhatsAppSignupNumber.
 type WhatsAppSignupNumber struct {
@@ -79647,6 +79689,12 @@ type ZaloOAConnection struct {
 	// ExpiredColleagueBatches Batches of held colleague forwards that the account never asked about and can no longer ask about: Zalo's reply window to the colleague closed first, or Zalo refused every attempt to ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived.
 	ExpiredColleagueBatches *int `json:"expiredColleagueBatches,omitempty" minimum:"0"`
 
+	// FailedMediaDownloads Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
+	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
+
+	// FailedMediaSince First failed download counted in `failedMediaDownloads`.
+	FailedMediaSince *time.Time `json:"failedMediaSince,omitempty"`
+
 	// HeldColleagueBatches Batches of colleague forwards through this Official Account that wait for the colleague to name the customer, and that the account asked about (a question whose delivery is unknown counts as asked) or can still ask about. A forward a colleague sent that names no author is held for that colleague; forwards of one colleague a short time apart form one batch, and the account asks about each batch once. Only the count is given, never who forwarded what.
 	HeldColleagueBatches *int               `json:"heldColleagueBatches,omitempty" minimum:"0"`
 	Id                   openapi_types.UUID `json:"id"`
@@ -79656,6 +79704,9 @@ type ZaloOAConnection struct {
 
 	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastFailedMediaActivityId The message that most recently lost a file this way. Null when the caller may not read that message.
+	LastFailedMediaActivityId *openapi_types.UUID `json:"lastFailedMediaActivityId,omitempty"`
 
 	// LastProcessedAt Most recent event processed successfully. This does not attest a complete capture interval.
 	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`

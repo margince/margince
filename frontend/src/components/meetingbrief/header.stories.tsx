@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { components } from "../../../api/schema";
-import { DrawerHead } from "../../../design-system/drawerbands";
-import { Heading } from "../../../design-system/heading";
-import { StoryProviders } from "../../../testing/story-utils";
+import type { components } from "../../api/schema";
+import { DrawerHead } from "../../design-system/drawerbands";
+import { Heading } from "../../design-system/heading";
+import { StoryProviders } from "../../testing/story-utils";
 import {
   briefModel,
   briefReady,

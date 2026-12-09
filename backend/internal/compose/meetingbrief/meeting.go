@@ -61,6 +61,8 @@ type meeting struct {
 	// we name", and history shared only with the ninth contact is still this
 	// room's history.
 	Room []ids.UUID
+	// Leads holds the room's leads this caller may see, uncapped like Room.
+	Leads []ids.UUID
 }
 
 // dealRow is the deal this meeting is linked to, if the caller may read it.
@@ -89,14 +91,17 @@ type projectRow struct {
 	TargetEndDate *time.Time
 }
 
-// attendeeRow is one contact in the room, with what a reader needs to open a
-// conversation with them: what they do, what seat they hold on the deal, and
-// when we last spoke.
+// attendeeRow is one contact or lead in the room. It holds what a reader needs
+// to talk to them: what they do, their seat on the deal and when we last spoke.
 type attendeeRow struct {
 	ContactID ids.UUID `json:"contact_id"`
-	FullName  string   `json:"full_name"`
-	Title     string   `json:"title"`
-	DealRole  string   `json:"deal_role"`
+	// LeadID is set instead of ContactID for a lead in the room, and Employer
+	// is then the lead's own company field.
+	LeadID   ids.UUID `json:"lead_id"`
+	Employer string   `json:"employer"`
+	FullName string   `json:"full_name"`
+	Title    string   `json:"title"`
+	DealRole string   `json:"deal_role"`
 	// Organizer and AtDealCompany are what leadFirst picks the lead by.
 	Organizer     bool `json:"organizer"`
 	AtDealCompany bool `json:"at_deal_company"`
@@ -159,17 +164,17 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 	var deal dealRow
 	var dealID *ids.UUID
 	var stage, currency *string
-	var attendees []byte
+	var attendees, leads []byte
 	var project projectRow
 	var projectID *ids.UUID
 	// The brief's own language, as the sentences around the stage are.
 	stageName := labeltranslation.SQLIn(language, "s.name", "s.name_translations", arg)
 	err = tx.QueryRow(ctx, fmt.Sprintf(meetingQuery, clauses.deal, clauses.contact, idPos, clauses.touch, clauses.seat, clauses.project, requestedPos,
-		clauses.amount, happened, stageName, clauses.employer, clauses.currency), args...).
+		clauses.amount, happened, stageName, clauses.employer, clauses.currency, clauses.lead), args...).
 		Scan(&out.ID, &out.StartsAt, &out.DateOnly, &out.DurationSeconds, &subject,
 			&dealID, &deal.Name, &stage, &deal.AmountMinor, &currency, &deal.CloseDate, &deal.CompanyID,
 			&projectID, &project.Name, &project.Key, &project.Phase, &project.TargetEndDate,
-			&attendees)
+			&attendees, &leads)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The visibility probe passed, so the row exists and the caller may
 		// read it; failing HERE means it is not a booked meeting. Not-found is
@@ -201,6 +206,15 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 	for _, attendee := range full {
 		out.Room = append(out.Room, attendee.ContactID)
 	}
+	// After the contacts, so a room with a contact in it leads with them.
+	leadRows, err := decodeAttendees(leads)
+	if err != nil {
+		return meeting{}, err
+	}
+	for _, attendee := range leadRows {
+		out.Leads = append(out.Leads, attendee.LeadID)
+	}
+	full = append(full, leadRows...)
 	out.Attendees = full
 	if len(out.Attendees) > attendeeCap {
 		out.Attendees = out.Attendees[:attendeeCap]
@@ -232,42 +246,7 @@ var meetingQuery = `
 	                    WHERE e.contact_id = p.id AND e.company_id = d.company_id AND e.kind = 'employment'
 	                      AND ` + employment.IsCurrentSQL("e.ended_at") + ` AND e.archived_at IS NULL
 	                      AND %[11]s),
-	                  'last_touch', (
-	                    SELECT json_build_object('at', pa.occurred_at, 'date_only', pa.occurred_precision = 'day')
-	                    FROM activity pa
-	                    JOIN activity_participant pp ON pp.activity_id = pa.id
-	                    WHERE pp.contact_id = p.id AND pa.archived_at IS NULL
-	                      AND pa.id <> a.id AND pa.occurred_at <= a.occurred_at -- occurred_at raw: a touch before this meeting, an ordering of rows
-	                      AND %[9]s
-	                      AND ` + auth.WorkspaceAudienceSQL("pa") + `
-	                      AND %[4]s
-	                      -- Workspace-visible messages only. A brief is read by
-	                      -- colleagues who were not on the mail, and a last-touch
-	                      -- that moved when a held message arrived would tell
-	                      -- them it arrived — the timestamp is the disclosure,
-	                      -- without a word of the message.
-	                      --
-	                      -- Spelled here rather than through auth.AudienceWorkspaceOnly
-	                      -- because this statement is assembled with positional
-	                      -- format verbs and a concatenated fragment would land
-	                      -- inside one; the rule is the same and
-	                      -- TestEveryAggregateAsksTheAudience holds the pair.
-	                      --
-	                      -- Scoped with the rest of the brief. This is the number
-	                      -- a reader trusts most, and it is the one that leaks:
-	                      -- narrow the deal and leave this alone and the brief
-	                      -- says "last spoke 3 days ago" counting a conversation
-	                      -- about the other engagement entirely. The meeting's
-	                      -- own filing wins; a requested project narrows only a
-	                      -- meeting filed under none.
-	                      AND (COALESCE(pr.id, $%[7]d::uuid) IS NULL OR EXISTS (
-	                            SELECT 1 FROM activity_link tl
-	                            WHERE tl.activity_id = pa.id AND tl.project_id = COALESCE(pr.id, $%[7]d::uuid))
-	                          OR NOT EXISTS (
-	                            SELECT 1 FROM activity_link tf
-	                            WHERE tf.activity_id = pa.id AND tf.project_id IS NOT NULL))
-	                    ORDER BY pa.occurred_at DESC, pa.id DESC LIMIT 1
-	                  ))
+	                  'last_touch', (` + lastTouchSQL("JOIN activity_participant pp ON pp.activity_id = pa.id AND pp.contact_id = p.id") + `))
 	                ORDER BY p.full_name, p.id)
 	         FROM (SELECT ap.contact_id, bool_or(ap.role = 'organizer') AS organizer FROM activity_participant ap
 	                WHERE ap.activity_id = a.id AND ap.contact_id IS NOT NULL GROUP BY ap.contact_id) parts
@@ -276,7 +255,8 @@ var meetingQuery = `
 	              AND ` + dealseat.CurrentSQL("r") + `
 	              AND %[5]s
 	         WHERE %[2]s
-	       ), '[]'::json)
+	       ), '[]'::json),
+	       ` + leadAttendeesSQL + `
 	FROM activity a
 	LEFT JOIN LATERAL (
 	  SELECT prj.id, prj.name, prj.key, prj.phase, prj.target_end_date
@@ -312,7 +292,7 @@ var meetingQuery = `
 // roomScopes is every row-scope clause the meeting statement composes, each
 // deciding what the caller may be TOLD rather than filtering afterwards.
 type roomScopes struct {
-	deal, contact, project, touch, seat, employer string
+	deal, contact, lead, project, touch, seat, employer string
 	// amount is the deal's money rendered under the caller's field masks — a
 	// projection rather than a clause, because a masked figure withholds the
 	// NUMBER and keeps the deal. The brief is grounding for generated prose, so
@@ -345,6 +325,9 @@ func roomClauses(ctx context.Context, tx pgx.Tx, arg func(any) int) (roomScopes,
 		return roomScopes{}, err
 	}
 	if out.contact, err = scopeFor(ctx, "contact", "p", arg); err != nil {
+		return roomScopes{}, err
+	}
+	if out.lead, err = scopeFor(ctx, "lead", "l", arg); err != nil {
 		return roomScopes{}, err
 	}
 	if out.project, err = projectJoinPredicate(ctx, "prj", arg); err != nil {

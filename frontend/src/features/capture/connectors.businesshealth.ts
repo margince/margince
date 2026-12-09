@@ -15,6 +15,8 @@ type BusinessHealth = Readonly<{
   lastErrorClass?: string | null;
   refusedDeliveries?: number;
   refusedSince?: string | null;
+  failedMediaDownloads?: number;
+  failedMediaSince?: string | null;
   canAskColleagues?: boolean | null;
   readerTeamId?: string | null;
   linkChangedAt?: string | null;
@@ -147,6 +149,23 @@ export function refusalReason(
   return plural(base, count, {
     count: formatCount(count),
     date: date(account.refusedSince),
+  });
+}
+
+/** The sentence that counts the files the account's messages lost because
+ *  their download failed, or null when none did. A message whose files were
+ *  all kept sets the server's count back to zero. */
+export function mediaFailureReason(
+  account: BusinessHealth,
+  plural: PluralTranslator,
+  formatCount: (count: number) => string,
+  date: (instant: string) => string,
+): string | null {
+  const count = account.failedMediaDownloads ?? 0;
+  if (count === 0 || !account.failedMediaSince) return null;
+  return plural("connectors.business.mediaFailed", count, {
+    count: formatCount(count),
+    date: date(account.failedMediaSince),
   });
 }
 

@@ -7,21 +7,21 @@
 
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { components } from "../../../api/schema";
-import { Modal } from "../../../design-system/atoms";
+import type { components } from "../../api/schema";
+import { Modal } from "../../design-system/atoms";
 import {
   type PickableProject,
   ProjectPicker,
   ScopeLine,
-} from "../../../design-system/projectpicker";
-import { formatActivityWhen } from "../../../format/activitywhen";
-import { formatDate } from "../../../format/format";
-import { useLocale, useT } from "../../../i18n";
-import { ENTITY, isEntityKind } from "../../../lib/entity";
-import { meetingBriefQuery } from "../../../lib/meetingbriefquery";
-import { problemMessageOf, problemStatus } from "../../../lib/problem";
-import { navigate } from "../../../lib/router";
-import { useViewerZone } from "../../../lib/viewerzone";
+} from "../../design-system/projectpicker";
+import { formatActivityWhen } from "../../format/activitywhen";
+import { formatDate } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
+import { ENTITY, isEntityKind } from "../../lib/entity";
+import { meetingBriefQuery } from "../../lib/meetingbriefquery";
+import { problemMessageOf, problemStatus } from "../../lib/problem";
+import { navigate } from "../../lib/router";
+import { useViewerZone } from "../../lib/viewerzone";
 import type { MeetingFacts, PreparedFor } from "./header";
 import { type BriefViewState, MeetingBriefView } from "./view";
 
@@ -39,7 +39,7 @@ function openCitedRecord(entityType: string, entityId: string) {
   }
 }
 
-export function ContactMeetingBrief({
+export function MeetingBriefDrawer({
   activityId,
   open,
   onClose,
@@ -58,9 +58,9 @@ export function ContactMeetingBrief({
   // page with the outer one still holding focus. Every host that shows this
   // brief already mounts a drawer for its own timeline.
   onOpenEmail?: (activityId: string) => void;
-  // The contact's live projects, for a meeting filed under none: the brief
-  // scopes itself by the meeting's own filing, and only an unattributed
-  // meeting needs to be told which body of work to prepare for.
+  // The record's live projects, for a meeting filed under none. The brief
+  // scopes itself by the meeting's own filing. Only an unattributed meeting
+  // needs to be told which body of work to prepare for.
   projects?: readonly PickableProject[];
   // What the opening page already knows about the room: its subject and
   // participants. A caller that holds none passes none.
@@ -110,7 +110,7 @@ export function ContactMeetingBrief({
     <Modal
       open={open}
       onClose={onClose}
-      labelledBy="contact-meeting-title"
+      labelledBy="meeting-brief-title"
       intent="drawer-reading"
     >
       <MeetingBriefView
@@ -119,7 +119,7 @@ export function ContactMeetingBrief({
         preparedFor={preparedFor}
         onOpenRecord={openCitedRecord}
         onOpenEmail={onOpenEmail}
-        titleId="contact-meeting-title"
+        titleId="meeting-brief-title"
         onClose={onClose}
         formatDay={(utcIso) => formatDate(utcIso, locale, zone)}
         formatStart={(utcIso, precision) =>

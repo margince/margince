@@ -3,11 +3,19 @@
 
 package meetingbrief
 
-// The lead attendee: the contact the brief is about. Three readers take it
-// through lead(): the buyer's side, the contact page the brief reuses and the
-// account a question names. So they cannot name different people.
+// The lead attendee: the one the brief is about, a contact or else a lead
+// record. Three readers take it through lead(): the buyer's side, the contact
+// page the brief reuses and the account a question names. So they cannot name
+// different people.
 
-import "slices"
+import (
+	"context"
+	"slices"
+
+	"github.com/margince/margince/backend/internal/compose/contact360"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
 
 // leadFirst moves the lead to the front of the room, ahead of the display cap.
 // The lead is the first attendee who works now at the deal's company. With
@@ -41,4 +49,41 @@ func (in Input) lead() (AttendeeIn, bool) {
 		return AttendeeIn{}, false
 	}
 	return in.Attendees[0], true
+}
+
+// cite is the record an attendee line points at: their contact, or their lead.
+func (a AttendeeIn) cite() Evidence {
+	if a.LeadID != "" {
+		return Evidence{EntityType: citeLead, EntityID: a.LeadID}
+	}
+	return Evidence{EntityType: citeContact, EntityID: a.ContactID}
+}
+
+// idOrEmpty is an attendee's id as the input carries it, "" for the kind
+// they are not.
+func idOrEmpty(id ids.UUID) string {
+	if id.IsZero() {
+		return ""
+	}
+	return id.String()
+}
+
+// withLead adds what a lead attendee's own record says: their company, and
+// the room's own history as recent conversations, since a lead has no page.
+func withLead(in *Input, lead attendeeRow) {
+	in.Company = lead.Employer
+	leadRecent(in)
+}
+
+// withContact adds the contact attendee's page, read under the brief's scope.
+// A meeting on one engagement must not take the account's other engagement as
+// this room's recent history.
+func (s *Service) withContact(ctx context.Context, in *Input, lead attendeeRow, scope *ids.ProjectID) (*crmcontracts.ProjectScope, error) {
+	view, err := s.view.AssembleScoped(ctx, ids.From[ids.ContactKind](lead.ContactID),
+		contact360.AssembleOptions{ProjectID: scope})
+	if err != nil {
+		return nil, err
+	}
+	WithCounterpart(in, view)
+	return view.Scope, nil
 }

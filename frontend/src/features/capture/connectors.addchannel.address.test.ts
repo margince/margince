@@ -41,7 +41,20 @@ describe("the flow's place in the address", () => {
       step: "connect",
       signup: "denied",
     });
-    expect(readPlace(address({ [SIGNUP_DIAL]: "elsewhere" }))).toBeUndefined();
+    expect(readPlace(address({ [SIGNUP_DIAL]: "" }))).toBeUndefined();
+  });
+
+  it("reads an outcome this client does not know as the plain failure", () => {
+    // A newer server's outcome still connected nothing, so the step says so.
+    expect(readPlace(address({ [SIGNUP_DIAL]: "a_later_outcome" }))).toEqual({
+      from: "whatsapp",
+      channel: "whatsapp",
+      step: "connect",
+      signup: "failed",
+    });
+    expect(readPlace(address({ [SIGNUP_DIAL]: "no_account" }))?.signup).toBe(
+      "no_account",
+    );
   });
 
   it("opens a step that needs an account the address does not name on the step that makes one", () => {

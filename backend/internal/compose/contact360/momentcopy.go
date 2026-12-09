@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
 )
 
 type momentCopy struct {
@@ -16,6 +17,8 @@ type momentCopy struct {
 	// contact it went to accepted a later meeting. Nothing is awaited then, and
 	// the contact has not gone quiet.
 	lastMailAnswered bool
+	// whose keeps the promise rungs to the reader's own work.
+	whose owedwork.Whose
 }
 
 func momentCopyFor(language string) momentCopy {

@@ -137,6 +137,7 @@ describe("connecting a WhatsApp number", () => {
       ),
       expect.stringContaining(en["connectors.whatsapp.subscribedNow"]),
       expect.stringContaining(en["connectors.whatsapp.pairMatched"]),
+      expect.stringContaining(en["connectors.whatsapp.platformCloudApi"]),
     ]);
     expect(nextButton()).toBeEnabled();
     await user.click(button("connectors.check.again"));
