@@ -290,7 +290,7 @@ reporter that `frontend/playwright.config.ts` sets prints each test's time in th
 
 The `integration build` job is a call of its own, as a called workflow cannot wait for a job of its caller. It
 needs no database and no gate, so it starts with the run. The shards wait for the build, `deterministic-gates`
-and `backend-lint`. A red or cancelled build, gate or lint skips them; `ci` needs `integration-build` too, so
+and `backend-lint`, so the slowest of those runners sets their start. A red or cancelled build, gate or lint skips them; `ci` needs `integration-build` too, so
 each failure turns `ci` red. Other checks keep running so the verdict can report every failure.
 
 The build starts early as it sits in the middle of the longest path to `ci`, which saves about 11 minutes of the
