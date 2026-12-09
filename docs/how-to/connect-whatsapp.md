@@ -265,14 +265,14 @@ builds a chat record, writes its activity row or calls a provider's send API.
   company number, because any member of the team may delete there. A revoke that arrives before its message is noted,
   so a copy that arrives after it is not filed.
 - The worker keeps the files of a message. It downloads them from Meta over https, from allowed hosts only, and it
-  checks each redirect. The limits are 25 MiB for a file, 20 files and 50 MiB for a message. A file that is too
-  large, is refused, fails its checksum, or stays unavailable after retries is not kept. The message is still filed
-  with a note that the file was not kept, as for mail. A caption stays the message text. Each file that is refused,
-  fails its checksum, stays unavailable or arrives empty adds one to the number's `failedMediaDownloads`, which the
-  account's row shows with `failedMediaSince` and the latest such message, when the reader may read it. A file over
-  a limit does not count, and leaves the count as it is; a later message that keeps all its files sets it to zero.
-- A number disconnected between storing and filing, or a customer erased in that time, leaves nothing behind. The
-  stored item is destroyed.
+  checks each redirect. The limits are 25 MiB for a file, 20 files and 50 MiB for a message. A file that is too large,
+  is refused, fails its checksum, or stays unavailable after retries is not kept. The message is still filed with a
+  note that the file was not kept, as for mail. A caption stays the message text. Each file that is refused, fails its
+  checksum, stays unavailable or arrives empty adds one to the number's `failedMediaDownloads`, which the account's
+  row shows with `failedMediaSince` and the latest such message, when the reader may read it. A file over a limit does
+  not count, and leaves the count as it is; a later message that keeps all its files sets it to zero. A media token
+  Meta rejects files nothing and counts nothing: the number needs new credentials.
+- A number disconnected, or a customer erased, between storing and filing leaves nothing: the stored item is destroyed.
 - Erasing a contact destroys the raw originals of its messages. An erased phone or user id is not stored again, and
   an erased business-scoped id is erased only under its own account.
 - A job that runs twice, or at the same moment in two workers, files the message once. A job that fails after part of

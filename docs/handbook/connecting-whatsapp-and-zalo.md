@@ -76,7 +76,7 @@ On the next step, paste the **Callback URL** and **Verify token** into Meta. Cho
 
 If you load the page again during this step, choose **Show verification token** to see the token again. An admin can choose **Check setup** in the account's **…** menu. It asks Meta again and never disconnects the number. If the account is set to send its messages to another address, such as another Margince installation, the check says so.
 
-**Check setup** also says how Meta serves the number. **Cloud API** is a number registered for Margince. **Coexistence** is a number that stays in use in the WhatsApp Business app. If it shows **neither the Cloud API nor Coexistence**, no message of the number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, then check again. To have **Connect with Meta** register it, disconnect the number first, then connect it with **Connect with Meta**.
+**Check setup** also says how Meta serves the number. **Cloud API** means Meta lists the number on the Cloud API. **Coexistence** is a number that stays in use in the WhatsApp Business app. If it shows **neither the Cloud API nor Coexistence**, no message of the number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, then check again. To have **Connect with Meta** register it, disconnect the number first, then connect it with **Connect with Meta**.
 
 Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps. To return to it, choose **Setup guide** in the account's **…** menu and select **Show verification token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.
@@ -103,7 +103,7 @@ Repeat with a customer already in Margince. **Waiting for first message** means 
 
 **Deliveries refused** means events naming the account arrive, but Margince cannot check them with its saved secret. If the WhatsApp app secret or the Zalo OA secret key changed at the provider, choose **Replace credentials** on that account's row. Anyone can send such an event, so a count alone does not prove the setup is wrong.
 
-When a photo or file in a message could not be downloaded, the account's row counts those files and says since when. The message was filed without the file. If you may read that message, the row also links the record of the last one, so you can open its **History**. The count goes back to zero when a later message keeps all its files. A file left out because it is too large, or one too many, is not counted and does not set the count back to zero.
+When a photo or file in a message could not be downloaded, the account's row counts those files and says since when. The message was filed without the file. If Meta refuses the account's access instead, the message is not filed and nothing is counted. If you may read that message, the row also links the record of the last one, so you can open its **History**. The count goes back to zero when a later message keeps all its files. A file left out because it is too large, or one too many, is not counted and does not set the count back to zero.
 Also called: test WhatsApp capture, check Zalo setup, failed downloads.
 
 ### Who can read the messages?
