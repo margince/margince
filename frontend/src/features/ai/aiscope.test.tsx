@@ -10,10 +10,10 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { MeetingBriefDrawer } from "../../components/meetingbrief";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
-import { MeetingBriefDrawer } from "../brief/meetingbrief";
 import { CompanyScreen } from "../companies/companies";
 import { AskSection } from "../companies/company360";
 

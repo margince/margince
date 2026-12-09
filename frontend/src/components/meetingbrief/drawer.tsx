@@ -7,21 +7,21 @@
 
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { components } from "../../../api/schema";
-import { Modal } from "../../../design-system/atoms";
+import type { components } from "../../api/schema";
+import { Modal } from "../../design-system/atoms";
 import {
   type PickableProject,
   ProjectPicker,
   ScopeLine,
-} from "../../../design-system/projectpicker";
-import { formatActivityWhen } from "../../../format/activitywhen";
-import { formatDate } from "../../../format/format";
-import { useLocale, useT } from "../../../i18n";
-import { ENTITY, isEntityKind } from "../../../lib/entity";
-import { meetingBriefQuery } from "../../../lib/meetingbriefquery";
-import { problemMessageOf, problemStatus } from "../../../lib/problem";
-import { navigate } from "../../../lib/router";
-import { useViewerZone } from "../../../lib/viewerzone";
+} from "../../design-system/projectpicker";
+import { formatActivityWhen } from "../../format/activitywhen";
+import { formatDate } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
+import { ENTITY, isEntityKind } from "../../lib/entity";
+import { meetingBriefQuery } from "../../lib/meetingbriefquery";
+import { problemMessageOf, problemStatus } from "../../lib/problem";
+import { navigate } from "../../lib/router";
+import { useViewerZone } from "../../lib/viewerzone";
 import type { MeetingFacts, PreparedFor } from "./header";
 import { type BriefViewState, MeetingBriefView } from "./view";
 

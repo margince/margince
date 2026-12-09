@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StoryProviders } from "../../../testing/story-utils";
+import { StoryProviders } from "../../testing/story-utils";
 import {
   briefEmpty,
   briefPrepared,

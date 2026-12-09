@@ -9,7 +9,7 @@
 // Dates are fixed rather than relative: the suite runs at +200 days under
 // `make fe-clock-drift` and must reach the same verdict there.
 
-import type { components } from "../../../api/schema";
+import type { components } from "../../api/schema";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type BriefSection = components["schemas"]["MeetingBriefSection"];

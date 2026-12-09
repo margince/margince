@@ -3,7 +3,7 @@ import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
-} from "../../../testing/story-utils";
+} from "../../testing/story-utils";
 import { MeetingBriefDrawer } from "./drawer";
 import {
   briefEmpty,

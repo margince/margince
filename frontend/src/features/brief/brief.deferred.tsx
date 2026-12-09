@@ -23,7 +23,7 @@ export function Pending({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-const loadMeetingBrief = () => import("./meetingbrief/drawer");
+const loadMeetingBrief = () => import("../../components/meetingbrief/drawer");
 const loadWeeklyPage = () => import("./brief.weeklypage");
 const loadWeekly = () => import("./brief.weekly");
 

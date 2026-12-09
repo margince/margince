@@ -7,6 +7,7 @@ import {
   LatestInboundLine,
   useLatestInbound,
 } from "../../components/latestinbound";
+import { MeetingBriefDrawer } from "../../components/meetingbrief";
 import { useRailRename } from "../../components/railfield";
 import { liveProjects } from "../../design-system/projectpicker";
 import {
@@ -25,7 +26,6 @@ import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
 import { BriefQueue } from "../brief/brief.queue";
-import { MeetingBriefDrawer } from "../brief/meetingbrief";
 import { useWaitingDraftBand } from "../mail/composewaitingdraft";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { useContact360 } from "./contact360";

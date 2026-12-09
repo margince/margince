@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ExtensionPanels } from "../../components/extensionpanels";
 import type { JustIn } from "../../components/latestinbound";
+import { MeetingBriefDrawer } from "../../components/meetingbrief";
 import { RecordTeam } from "../../components/recordteam";
 import type { useTaskUpdate } from "../../components/taskactions";
 import { EmptyState } from "../../design-system/atoms";
@@ -8,7 +9,6 @@ import { liveProjects } from "../../design-system/projectpicker";
 import type { useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
 import type { CompanyTab } from "../../lib/companytab";
-import { MeetingBriefDrawer } from "../brief/meetingbrief";
 import { ComposeModal } from "../mail/compose";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { BillingContactsPanel } from "../projects/billingcontacts";

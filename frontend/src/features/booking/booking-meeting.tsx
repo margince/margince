@@ -10,6 +10,7 @@ import {
   openCalendarLabel,
 } from "../../components/booking-meeting-parts";
 import { GoneNotice } from "../../components/gonenotice";
+import { MeetingBriefDrawer } from "../../components/meetingbrief/drawer";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
@@ -31,7 +32,6 @@ import {
 import { problemCodeOf, throwProblem } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { MeetingBriefDrawer } from "../brief/meetingbrief/drawer";
 import { useBookingTitle } from "./booking-common";
 import { BookingReschedule } from "./booking-reschedule";
 import "./booking-meeting.css";

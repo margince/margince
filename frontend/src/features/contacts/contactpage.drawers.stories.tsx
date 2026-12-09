@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
-import { MeetingBriefDrawer } from "../brief/meetingbrief";
+import { MeetingBriefDrawer } from "../../components/meetingbrief";
 import { ProviderCard } from "../capture/integrations-provider";
 import { ContactResearchDrawer } from "./contactdrawers";
 import {
