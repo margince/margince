@@ -104,6 +104,22 @@ export function ImportPastEmailDialog({
   );
 }
 
+// The offer counts only for the window it was priced for, and is taken only
+// once the member ticked that exact offer.
+function internalHistoryOffer(
+  preview: ReturnType<typeof useBackfillRun>["preview"],
+  window: string | null | undefined,
+  consent: string | null,
+) {
+  const internalOffer =
+    !preview.isPending && preview.data?.window === window
+      ? preview.data.internal_mail
+      : undefined;
+  const includeInternal =
+    internalOffer !== undefined && consent === internalOffer.preview_token;
+  return { internalOffer, includeInternal };
+}
+
 export function BackfillPanel({
   provider,
   connectionId,
@@ -128,13 +144,11 @@ export function BackfillPanel({
   const [internalConsent, setInternalConsent] = useState<string | null>(null);
   // The Outlook data file path, in place of the window pick.
   const [fileMode, setFileMode] = useState(false);
-  const internalOffer =
-    !preview.isPending && preview.data?.window === window
-      ? preview.data.internal_mail
-      : undefined;
-  const includeInternal =
-    internalOffer !== undefined &&
-    internalConsent === internalOffer.preview_token;
+  const { internalOffer, includeInternal } = internalHistoryOffer(
+    preview,
+    window,
+    internalConsent,
+  );
 
   const { unsupported, narrowing } = classifyBackfillErrors(
     preview.error,
