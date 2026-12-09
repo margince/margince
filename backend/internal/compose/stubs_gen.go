@@ -1763,6 +1763,14 @@ func (stubs) StartConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request
 	httperr.NotImplemented(w, r, "StartConnectorBackfill")
 }
 
+func (stubs) UploadConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.UploadConnectorHistoryFileParams) {
+	httperr.NotImplemented(w, r, "UploadConnectorHistoryFile")
+}
+
+func (stubs) StartConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.StartConnectorHistoryFileParams) {
+	httperr.NotImplemented(w, r, "StartConnectorHistoryFile")
+}
+
 func (stubs) PreviewConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.PreviewConnectorBackfillParams) {
 	httperr.NotImplemented(w, r, "PreviewConnectorBackfill")
 }

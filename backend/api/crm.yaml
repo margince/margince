@@ -25302,6 +25302,106 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /connectors/{provider}/backfill/file:
+    parameters:
+      - $ref: '#/components/parameters/CaptureProvider'
+      - $ref: '#/components/parameters/CaptureConnectionId'
+    post:
+      tags: [Capture]
+      operationId: uploadConnectorHistoryFile
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Upload an Outlook data file (.pst) and preview the mail it holds.
+      description: |
+        The first half of importing a `.pst` file as the connected mailbox's past email. The file is
+        read, not imported: the answer lists each folder with its message count, and the file is
+        stored under `file_ref` for `startConnectorHistoryFile`. A member holds one stored file at a
+        time; a new upload replaces the last. The owner name inside the file is never read, because
+        the mail belongs to the connected mailbox.
+
+        The upload reads the file's header and folder index and counts the rows of each folder. It
+        does not read every message, so damage inside one message or attachment passes the upload
+        and can stop the import later. Only an Outlook data file in the Unicode format is read.
+        Each refusal stores nothing:
+        `413` when the file is larger than 2,147,483,648 bytes; `422` with `pst_not_a_pst` for a
+        file that is not a data file, `pst_ansi` for the older ANSI format, `pst_encrypted` for a
+        password protected or encrypted file, `pst_damaged` for a file whose header or folder index
+        cannot be read, and `pst_too_many_items` when it holds more folders, messages or nesting than one
+        import reads. Each detail says what to do next. `422` with `connector_unsupported` means
+        the provider is not Outlook. `409 backfill_running` means a history import is live on the
+        mailbox, or a file import on any mailbox of the member, because the stored file it reads
+        must not be replaced.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .pst file." }
+      responses:
+        '200':
+          description: The file's folders and what a default import would read.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HistoryFilePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/RoleCannotCapture' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /connectors/{provider}/backfill/file/start:
+    parameters:
+      - $ref: '#/components/parameters/CaptureProvider'
+      - $ref: '#/components/parameters/CaptureConnectionId'
+    post:
+      tags: [Capture]
+      operationId: startConnectorHistoryFile
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Start importing an uploaded .pst file as the mailbox's past email.
+      description: |
+        Creates a history run for the connected mailbox that reads the stored file, and queues its
+        job. Progress, cancel and resume are `getConnectorBackfillStatus` and
+        `cancelConnectorBackfill`: a status with `file_name` set belongs to a file import and has no
+        `window`. Every message goes through the same capture path as any history import, so
+        exclusions, the internal-only gate, deduplication by message id, contact matching and audit
+        apply unchanged, and a message already imported through the provider is a no-op. The one
+        exception is a folder exclusion. A file has folder paths and no Outlook folder ids, so an
+        exclusion written with an id cannot match a folder of the file. Leave such a folder
+        unticked instead.
+
+        A run reads no mail older than the widest history window this installation offers, and it
+        leaves out a message that has no received time, because such a message cannot be shown to
+        be inside that window. A run over an archive folder can therefore finish with its older
+        mail not imported.
+
+        Starting again with the same file and folders continues a run that ended on an error
+        instead of reading the file again. `422` with `folder_unknown` names a `folder_ids` entry
+        the file does not hold, and `422` with `file_missing` means `file_ref` names no stored file
+        of this member. `409 backfill_running` means a history import is already live.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartHistoryFileRequest' }
+      responses:
+        '202':
+          description: The file import is queued.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackfillStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/RoleCannotCapture' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /attention:
     get:
       tags: [Brief]
@@ -50256,6 +50356,36 @@ components:
 
         window: { type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], description: '`none` is expressed by never calling this op. Widen-only versus a prior run.' }
         start_over: { type: boolean, description: 'Read the window again from the newest message even where the last run ended on an error and could be continued (BackfillStatus.resumable). Omitted or false continues that run, with its counts, when its window covers this one.' }
+    HistoryFilePreview:
+      type: object
+      description: 'What an uploaded Outlook data file holds, and what a default import would read.'
+      required: [file_ref, file_name, size_bytes, total_messages, selected_messages, folders]
+      properties:
+        file_ref: { type: string, description: 'Names the stored file in `startConnectorHistoryFile`.' }
+        file_name: { type: string, description: 'The uploaded name, for display.' }
+        size_bytes: { type: integer, format: int64 }
+        total_messages: { type: integer, description: 'Messages in every folder.' }
+        selected_messages: { type: integer, description: 'Messages in the folders selected by default: the progress denominator of a default import.' }
+        folders:
+          type: array
+          items: { $ref: '#/components/schemas/HistoryFileFolder' }
+    HistoryFileFolder:
+      type: object
+      required: [id, path, messages, selected]
+      properties:
+        id: { type: string, description: 'The folder id as a decimal string, to send back in `folder_ids`.' }
+        path: { type: string, description: 'The folder path inside the file, with `/` between levels.' }
+        messages: { type: integer }
+        selected: { type: boolean, description: 'Read by default. Deleted Items, Junk Email and empty folders are not.' }
+    StartHistoryFileRequest:
+      type: object
+      required: [file_ref]
+      properties:
+        file_ref: { type: string, description: 'From `uploadConnectorHistoryFile`.' }
+        folder_ids:
+          type: array
+          items: { type: string }
+          description: 'The folders to read, as the preview lists them. Absent or empty reads the default selection.'
     BackfillStatus:
       type: object
       description: 'The CAP-DDL-4 single-row activation read: every count is a persisted-row count, never a fabricated counter (closes CAP-AC-OPEN-1).'
@@ -50264,6 +50394,7 @@ components:
         state: { type: string, enum: [none, queued, running, done, error, cancelled], x-extensible-enum: true }
         backfill_id: { type: [string, 'null'], format: uuid }
         window: { type: [string, 'null'], enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m, null], x-extensible-enum: true }
+        file_name: { type: [string, 'null'], description: 'Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.' }
         offered_windows:
           type: array
           items: { type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], x-extensible-enum: true }

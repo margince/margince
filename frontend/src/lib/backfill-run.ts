@@ -38,7 +38,7 @@ const POLL_MS = 2500;
 
 /** The one spelling of the run-row cache key: a start or a stop on either
  *  surface invalidates the read on both. */
-const statusQueryKey = (mailbox: Mailbox) => [
+export const statusQueryKey = (mailbox: Mailbox) => [
   "backfill-status",
   mailbox.provider,
   mailbox.id,
@@ -46,7 +46,7 @@ const statusQueryKey = (mailbox: Mailbox) => [
 
 /** The mailbox a run belongs to. The id names one of several mailboxes of one
  *  provider; a caller that holds no row yet names the provider alone. */
-type Mailbox = Readonly<{ provider: Provider; id?: string }>;
+export type Mailbox = Readonly<{ provider: Provider; id?: string }>;
 
 function runParams(mailbox: Mailbox) {
   return {
@@ -255,6 +255,12 @@ export function useBackfillRun({
     /** The window the picker is on. */
     window,
     setWindow,
+    /** A start made outside the pick (the file path) was accepted: the pick
+     *  stands down as it does after `begin`. */
+    leaveSetup: () => {
+      setRestarting(false);
+      setStartOver(false);
+    },
     /** The pick is on screen: no run has ever started, or a stopped one is
      *  being started again. */
     isSetup,

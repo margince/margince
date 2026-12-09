@@ -232,7 +232,7 @@ func settleUnreadPeriodTx(ctx context.Context, tx pgx.Tx, backfillID ids.UUID) e
 		                          ELSE LEAST(c.unread_to, run.since) END
 		  FROM (SELECT connection_id, failed, `+runReadsFromSQL+` AS since,
 		               COALESCE(recovers_to, created_at) AS until
-		          FROM capture_backfill WHERE id = $1) run
+		          FROM capture_backfill WHERE id = $1 AND source IS NULL) run
 		 WHERE c.id = run.connection_id AND c.unread_from IS NOT NULL AND run.failed = 0
 		   AND (run.until >= c.unread_to OR (run.since <= c.unread_from AND run.until > c.unread_from))`,
 		backfillID)
