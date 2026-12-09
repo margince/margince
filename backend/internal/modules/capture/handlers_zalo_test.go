@@ -75,9 +75,9 @@ func TestTheWireDatesTheRenewalFromTheExpiryAndCarriesOnlyARefusalClass(t *testi
 	var h ChannelHandlers
 	expires := time.Date(2026, 3, 2, 18, 0, 0, 0, time.UTC)
 	refusal := string(crmcontracts.ZaloOAConnectionTokenRenewalRefusalGrantRefused)
-	wire := h.wireZaloOAConnection(ZaloOAConnection{OAID: "oa-shop", ZaloHealth: ZaloHealth{
-		TokenExpiresAt: &expires, TokenRenewalRefusal: &refusal, HeldColleagueBatches: 2, ExpiredColleagueBatches: 1,
-	}})
+	wire := h.wireZaloOAConnection(ZaloOAConnection{
+		OAID: "oa-shop", TokenExpiresAt: &expires, TokenRenewalRefusal: &refusal, HeldColleagueBatches: 2, ExpiredColleagueBatches: 1,
+	})
 	if wire.TokenRenewsAt == nil || !wire.TokenRenewsAt.Equal(expires.Add(-ZaloRenewWithin)) {
 		t.Errorf("tokenRenewsAt = %v, want %s before the expiry %v", wire.TokenRenewsAt, ZaloRenewWithin, expires)
 	}

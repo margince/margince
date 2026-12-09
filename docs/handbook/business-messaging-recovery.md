@@ -54,6 +54,20 @@ Margince checks them with Meta or Zalo first; for Zalo that covers the app and t
 For Zalo, get a new access and refresh token pair together in **API Explorer**. A check that reached Zalo may have used up the refresh token. For WhatsApp, Meta keeps a subscription it accepted during the check. Then send a test message and check History again.
 Also called: renew Zalo token, new WhatsApp credentials.
 
+### How do I see whether Zalo renews the tokens?
+<!-- opens: settings/integrations -->
+Margince renews a Zalo account's token pair by itself once the access token expires within 6 hours. A connected Zalo row in **Settings → Integrations → Messaging accounts** says when the token renews next and when it was last renewed.
+
+When the last renewal failed, the row says why and what to do next:
+- Zalo refused to renew the access token. The row shows **Needs attention**; choose **Replace credentials** and enter a new token pair.
+- Zalo renewed the tokens, but Margince could not keep the new pair. Choose **Replace credentials** and enter a new token pair.
+- Zalo did not answer. Margince tries again every half hour; nothing is needed from you.
+
+To check now, an admin chooses **Check setup** in the **…** menu on a connected Zalo row. Margince renews the token pair at once and asks Zalo which account it opens. It shows the same ticked lines as **Add customer channel**. If Zalo refuses, the row then shows **Needs attention**.
+
+The row also counts the sets of colleague forwards on this account. One count is the sets that wait for the colleague to name the customer. The other is the sets Margince could not ask about, because Zalo allows a question for 48 hours only. The colleague can still file those by hand until they are deleted after 7 days. See [Your chat accounts](chat-accounts.md).
+Also called: Zalo token renewal, Zalo check setup, colleague forwards waiting.
+
 ### How do I retry failed events?
 <!-- opens: settings/integrations -->
 To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the **…** menu on the account's row. The menu offers it only to a role that may change messaging accounts, and only on these rows:

@@ -11,14 +11,14 @@
       "covered": 64,
       "sign_in": 1,
       "no_signed_in_user": 0,
-      "web_app_calls": 1041,
+      "web_app_calls": 1042,
       "web_app_calls_open": 796,
       "web_app_calls_ask_first": 111,
       "web_app_calls_pending": 0,
-      "web_app_calls_security": 198,
+      "web_app_calls_security": 199,
       "web_app_calls_covered": 46,
       "parity_signed_in_percent": 76,
-      "parity_web_app_percent": 76.4
+      "parity_web_app_percent": 76.3
     },
     "open_with_no_web_app_call_found": 96,
     "parity_web_app_counting_covered_percent": 80.8,
@@ -769,14 +769,14 @@
       "covered": 24,
       "sign_in": 0,
       "no_signed_in_user": 0,
-      "web_app_calls": 113,
+      "web_app_calls": 114,
       "web_app_calls_open": 46,
       "web_app_calls_ask_first": 11,
       "web_app_calls_pending": 0,
-      "web_app_calls_security": 47,
+      "web_app_calls_security": 48,
       "web_app_calls_covered": 20,
       "parity_signed_in_percent": 39.3,
-      "parity_web_app_percent": 40.7,
+      "parity_web_app_percent": 40.3,
       "areas": [
         {
           "key": "capture_triage",
@@ -809,14 +809,14 @@
           "covered": 23,
           "sign_in": 0,
           "no_signed_in_user": 0,
-          "web_app_calls": 82,
+          "web_app_calls": 83,
           "web_app_calls_open": 20,
           "web_app_calls_ask_first": 7,
           "web_app_calls_pending": 0,
-          "web_app_calls_security": 43,
+          "web_app_calls_security": 44,
           "web_app_calls_covered": 19,
           "parity_signed_in_percent": 23.5,
-          "parity_web_app_percent": 24.3
+          "parity_web_app_percent": 24
         },
         {
           "key": "finance_source",
@@ -6728,7 +6728,8 @@
       ],
       "group": "capture",
       "area": "connectors",
-      "state": "security"
+      "state": "security",
+      "web_app": "direct"
     },
     {
       "method": "PATCH",
