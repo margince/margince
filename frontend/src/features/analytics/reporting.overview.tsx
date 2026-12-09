@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
-import { Button, EmptyState } from "../../design-system/atoms";
+import { Button, EmptyState, OverflowMenu } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { FilterBar } from "../../design-system/filterbar";
 import { QueryGate } from "../../design-system/querystates";
@@ -31,9 +31,12 @@ import { ReportingCharts } from "./reporting.charts";
 import { CustomReportDrawer } from "./reporting.custombuilder";
 import { applyDimensions } from "./reporting.dimensions";
 import { useSelectionEvidence } from "./reporting.evidenceselection";
-import { ReportingExportButton } from "./reporting.export";
+import { useReportingExport } from "./reporting.export";
 import { ReportingFilters } from "./reporting.filters";
-import type { ReportingSelection } from "./reporting.model";
+import type {
+  ReportingEvaluation,
+  ReportingSelection,
+} from "./reporting.model";
 import {
   useReportingCatalog,
   useReportingEvaluation,
@@ -107,6 +110,62 @@ function NothingToShow({
   if (noViews) return <EmptyState>{t("reporting.noViews")}</EmptyState>;
   if (noDates) return <EmptyState>{t("reporting.chooseDates")}</EmptyState>;
   return null;
+}
+
+// One filled verb; export and customize wait one click away under ⋯. An
+// export failure shows beside the menu, which closes on the press.
+function OverviewVerbs({
+  evaluation,
+  ready,
+  canSave,
+  onCustomize,
+  onSave,
+}: Readonly<{
+  evaluation: ReportingEvaluation;
+  ready: boolean;
+  canSave: boolean;
+  onCustomize: () => void;
+  onSave: () => void;
+}>) {
+  const t = useT();
+  const exporting = useReportingExport({ evaluation });
+  return (
+    <>
+      <OverflowMenu label={t("list.headActions")}>
+        {exporting.button}
+        {canSave && (
+          <Button onClick={onCustomize} disabled={!ready}>
+            {t("reporting.customize")}
+          </Button>
+        )}
+      </OverflowMenu>
+      {exporting.failure}
+      {canSave && (
+        <Button onClick={onSave} disabled={!ready}>
+          {t("reporting.save")}
+        </Button>
+      )}
+    </>
+  );
+}
+
+// Before the first read there is nothing to export; Save waits on it too.
+function OverviewVerbsBefore({
+  canSave,
+  onCustomize,
+}: Readonly<{ canSave: boolean; onCustomize: () => void }>) {
+  const t = useT();
+  if (!canSave) return null;
+  return (
+    <>
+      <OverflowMenu label={t("list.headActions")}>
+        <Button onClick={onCustomize} disabled>
+          {t("reporting.customize")}
+        </Button>
+      </OverflowMenu>
+      <Button disabled>{t("reporting.save")}</Button>
+    </>
+  );
 }
 
 function OverviewBody({
@@ -198,26 +257,20 @@ function OverviewBody({
         quiet
         labels="inside"
         actions={
-          <>
-            {query.data && <ReportingExportButton evaluation={query.data} />}
-            {canSave && (
-              <Button
-                variant="ghost"
-                onClick={() => setCustomizing(true)}
-                disabled={!query.isSuccess}
-              >
-                {t("reporting.customize")}
-              </Button>
-            )}
-            {canSave && (
-              <Button
-                onClick={() => setSaving(true)}
-                disabled={!query.isSuccess}
-              >
-                {t("reporting.save")}
-              </Button>
-            )}
-          </>
+          query.data ? (
+            <OverviewVerbs
+              evaluation={query.data}
+              ready={query.isSuccess}
+              canSave={canSave}
+              onCustomize={() => setCustomizing(true)}
+              onSave={() => setSaving(true)}
+            />
+          ) : (
+            <OverviewVerbsBefore
+              canSave={canSave}
+              onCustomize={() => setCustomizing(true)}
+            />
+          )
         }
         caption={validDates ? periodCaption(query.data, locale, t) : undefined}
       >

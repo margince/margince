@@ -2,17 +2,20 @@
 jurisdiction: at
 version: 1
 created: 2026-11-19
-source-checked: 2026-11-25
+source-checked: 2026-12-09
 instruments:
   - name: "Telekommunikationsgesetz 2021 (TKG 2021)"
     provision: "§ 174"
     source-url: https://www.ris.bka.gv.at/eli/bgbl/i/2021/190/P174/NOR40238632
     text-url: https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40238632/NOR40238632.html
     text-digest: 19775970f88ca39960418366ec329f3fec7f0099168b96d721182e5c79ba7dd9
-    text-fetched: 2026-12-08
+    text-fetched: 2026-12-09
   - name: "E-Commerce-Gesetz (ECG)"
     provision: "§ 7"
-    source-url: "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20001703"
+    source-url: https://www.ris.bka.gv.at/eli/bgbl/i/2001/152/P7/NOR40025803
+    text-url: https://ogd.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40025803/NOR40025803.html
+    text-digest: 41683d6bc28f260aa89a3934b020c2d47f2fbebcdcad9e9eb83241cd2a0187ef
+    text-fetched: 2026-12-09
 marketing-exceptions: []
 fixtures:
   - finding: objection_route

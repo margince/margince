@@ -2,7 +2,9 @@
   "verb": "query_workspace",
   "checks": [
     "company.read",
+    "contact.read",
     "deal.read",
-    "project.read"
+    "project.read",
+    "relationship.read"
   ]
 }

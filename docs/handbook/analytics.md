@@ -134,8 +134,9 @@ the owners you may measure, and the answer says so. With **Show individual perfo
 ## Under every report
 
 Every Analytics report shows **"As of `{asOf}` · {zone}"**: the moment the
-figures describe, and the time zone they were cut in. If either value is
-missing, this line is not shown.
+figures describe, and the time zone they were cut in. On Pipeline and Delivery
+the line stands once above the reports; a report cut at another moment shows
+its own under it. If either value is missing, this line is not shown.
 
 It names no currency, because one report can show deals in their own currency
 beside totals turned into yours.
@@ -172,7 +173,7 @@ report cards.
 
 The **Pipeline** section of Analytics holds the pipeline reports, under totals for the whole open pipeline. **Open deals by stage** and **Open pipeline by close month** stand on the left, with **Forecast by probability** beside them. **Open deals per company** runs across the page under them.
 
-**Open deals by stage**: one row per stage, in pipeline order. It shows the stage, how many deals, and the value without and with weighting. Every figure is turned into one base currency, so a stage is one row with no currency column. A deal with no exchange rate or no value is left out of a total, and a note says how many deals and why. Such a figure carries a **Partial** mark.
+**Open deals by stage**: one row per stage, in pipeline order. It shows the stage, how many deals, and the value without and with weighting. Every figure is turned into one base currency, so a stage is one row with no currency column. A deal with no exchange rate or no value is left out of a total. Such a figure carries a star (\*), and one note under the table says how many deals are left out and why.
 
 **Forecast by probability**: a tile per band (0%, 1 to 29%, 30 to 59%, 60 to 89%, 90% or more). Each shows the raw total as the value and the weighted total under it. A note that always shows, **How to read these tiles**, says: "Each tile shows the raw total and, below it, the probability-weighted total. Rounding is per deal, so it always matches Explain this number."
 
