@@ -219,7 +219,7 @@ func (s *ChannelStore) renewZaloNow(ctx context.Context, id ids.UUID) (zaloRenew
 		}
 		return done, &ZaloSetupError{Code: ZaloCheckNeedsCredentials, cause: err}
 	case err != nil && done.spent:
-		return done, s.unsettledZaloRenewal(ctx, id, err)
+		return done, s.unsettledZaloRenewal(renewCtx, id, err)
 	case err != nil:
 		return done, unspentZaloCheck(err)
 	case done.access == "":
@@ -252,10 +252,10 @@ func unspentZaloCheck(err error) error {
 
 // unsettledZaloRenewal reports a pair Zalo renewed that the check could not
 // keep. The renewer parks an account whose new pair it lost, so the account
-// as it now stands says which it was.
+// as it now stands says which it was. ctx is the renewal's own detached one.
 func (s *ChannelStore) unsettledZaloRenewal(ctx context.Context, id ids.UUID, renewErr error) error {
 	s.log.ErrorContext(ctx, "capture: zalo renewed a checked pair that could not be stored", "error", renewErr)
-	after, err := s.liveZaloOA(context.WithoutCancel(ctx), id)
+	after, err := s.liveZaloOA(ctx, id)
 	if err == nil && after.Status != channelStatusConnected {
 		return &ZaloSetupError{Code: ZaloCheckNeedsCredentials, cause: renewErr}
 	}

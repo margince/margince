@@ -276,7 +276,7 @@ func (r *ZaloRenewer) storeRenewedPair(ctx context.Context, tx pgx.Tx, ws ids.Wo
 	if err != nil {
 		return "", fmt.Errorf("sealing the renewed tokens: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE channel_connection SET credential_ref = $2 WHERE id = $1`, id, string(newRef)); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE channel_connection SET credential_ref = $2 WHERE id = $1 AND archived_at IS NULL`, id, string(newRef)); err != nil {
 		return newRef, err
 	}
 	if err := recordZaloPairTx(ctx, tx, id, renewed); err != nil {
@@ -295,7 +295,8 @@ func (r *ZaloRenewer) storeRenewedPair(ctx context.Context, tx pgx.Tx, ws ids.Wo
 // renewed pair calls it in the transaction that names the pair. So the row's
 // times never describe a pair it no longer holds.
 func recordZaloPairTx(ctx context.Context, tx pgx.Tx, id ids.UUID, pair zaloTokens) error {
-	_, err := tx.Exec(ctx, `UPDATE channel_connection SET token_expires_at = $2, token_renewed_at = now(), token_renewal_refusal = NULL WHERE id = $1`,
+	_, err := tx.Exec(ctx, `UPDATE channel_connection SET token_expires_at = $2, token_renewed_at = now(), token_renewal_refusal = NULL
+		 WHERE id = $1 AND archived_at IS NULL`,
 		id, pair.ExpiresAt)
 	if err != nil {
 		return fmt.Errorf("capture: recording when the zalo token expires: %w", err)

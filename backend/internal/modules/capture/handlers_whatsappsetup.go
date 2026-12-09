@@ -119,36 +119,33 @@ func writeSetupProblem(w http.ResponseWriter, r *http.Request, status int, code,
 	httperr.Write(w, r, &httperr.DetailedError{Status: status, Code: code, Detail: detail})
 }
 
-// zaloCheckProblems answers Check setup on a connected OA. Each detail says
-// what happened to the account Margince already holds.
-var zaloCheckProblems = map[string]struct {
-	status int
-	detail string
-}{
-	ZaloCheckNeedsCredentials: {
-		http.StatusUnprocessableEntity,
-		"Zalo no longer renews this account's tokens, so it needs new credentials. Choose Replace credentials and paste a new token pair from the Zalo developer console.",
-	},
-	ZaloCheckOAMismatch: {
-		http.StatusUnprocessableEntity,
-		"Zalo renewed this account's tokens, but they open another Official Account. Choose Replace credentials and paste a token pair for this Official Account.",
-	},
-	ZaloCheckRenewalRunning: {
-		http.StatusConflict,
-		"Margince is renewing this account's tokens right now. Check again in a minute.",
-	},
-	ZaloCheckNotRenewed: {
-		http.StatusBadGateway,
-		"Zalo did not answer or asked Margince to wait, so the tokens were not renewed. The account keeps its tokens. Check again in a few minutes.",
-	},
-	ZaloCheckOAUnread: {
-		http.StatusBadGateway,
-		"Margince keeps this account's tokens, but Zalo did not say which Official Account they open. Check again in a minute.",
-	},
-	ZaloCheckUnsettled: {
-		http.StatusBadGateway,
-		"Zalo renewed this account's tokens, and Margince could not confirm that it kept them. Open the page again: if the account needs attention, choose Replace credentials.",
-	},
+// writeZaloCheckProblem answers Check setup on a connected OA, or reports
+// false for a code that is not one of its own. Each detail says what happened
+// to the account Margince already holds.
+func writeZaloCheckProblem(w http.ResponseWriter, r *http.Request, code string) bool {
+	switch code {
+	case ZaloCheckNeedsCredentials:
+		writeSetupProblem(w, r, http.StatusUnprocessableEntity, ZaloCheckNeedsCredentials,
+			"Zalo no longer renews this account's tokens, so it needs new credentials. Choose Replace credentials and paste a new token pair from the Zalo developer console.")
+	case ZaloCheckOAMismatch:
+		writeSetupProblem(w, r, http.StatusUnprocessableEntity, ZaloCheckOAMismatch,
+			"Zalo renewed this account's tokens, but they open another Official Account. Choose Replace credentials and paste a token pair for this Official Account.")
+	case ZaloCheckRenewalRunning:
+		writeSetupProblem(w, r, http.StatusConflict, ZaloCheckRenewalRunning,
+			"Margince is renewing this account's tokens right now. Check again in a minute.")
+	case ZaloCheckNotRenewed:
+		writeSetupProblem(w, r, http.StatusBadGateway, ZaloCheckNotRenewed,
+			"Zalo did not answer or asked Margince to wait, so the tokens were not renewed. The account keeps its tokens. Check again in a few minutes.")
+	case ZaloCheckOAUnread:
+		writeSetupProblem(w, r, http.StatusBadGateway, ZaloCheckOAUnread,
+			"Margince keeps this account's tokens, but Zalo did not say which Official Account they open. Check again in a minute.")
+	case ZaloCheckUnsettled:
+		writeSetupProblem(w, r, http.StatusBadGateway, ZaloCheckUnsettled,
+			"Zalo renewed this account's tokens, and Margince could not confirm that it kept them. Open the page again: if the account needs attention, choose Replace credentials.")
+	default:
+		return false
+	}
+	return true
 }
 
 // writeZaloSetupErr answers a refused Zalo check with its code and the value
@@ -161,8 +158,7 @@ func writeZaloSetupErr(w http.ResponseWriter, r *http.Request, err error) bool {
 	if refused.cause != nil {
 		slog.WarnContext(r.Context(), "zalo setup refused", "code", refused.Code, "err", refused.cause)
 	}
-	if check, ok := zaloCheckProblems[refused.Code]; ok {
-		writeSetupProblem(w, r, check.status, refused.Code, check.detail)
+	if writeZaloCheckProblem(w, r, refused.Code) {
 		return true
 	}
 	unprocessable := http.StatusUnprocessableEntity

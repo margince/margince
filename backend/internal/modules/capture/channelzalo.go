@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,7 +50,7 @@ func colleagueBatchCounts(provider string) string {
 	return `(SELECT ARRAY[count(*) FILTER (WHERE ` + askable + `), count(*) FILTER (WHERE NOT (` + askable + `))]
  FROM (SELECT bool_or(r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL) AS asked, max(r.ask_attempts) AS attempts, max(a.occurred_at) AS last_wrote
  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
- WHERE r.held_by IS NOT NULL AND r.held_connection = channel_connection.id AND r.ask_batch_id IS NOT NULL AND ` + pendingforward.Predicate("a") + `
+ WHERE r.held_by IS NOT NULL AND r.held_connection = channel_connection.id AND r.ask_batch_id IS NOT NULL AND ` + auth.ActivityAvailableClause("a") + ` AND ` + pendingforward.Predicate("a") + `
  GROUP BY r.ask_batch_id) b)`
 }
 
