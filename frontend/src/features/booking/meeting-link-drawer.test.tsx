@@ -408,3 +408,167 @@ it("keeps corrected values and clears the old length error when the server refus
   expect(offered.value).toBe("15, 45");
   expect(offered.getAttribute("aria-invalid")).toBeNull();
 });
+
+// Records the alias and profile writes in the order they reach the server.
+function mountWithAlias(profile: Profile, aliasReply?: RouteMap[string]) {
+  const calls: string[] = [];
+  const aliases: unknown[] = [];
+  const profiles: unknown[] = [];
+  const mounted = mount(profile, {
+    "PUT /scheduling/profile": (body) => {
+      calls.push("profile");
+      profiles.push(body);
+      return jsonResponse({ ...profile, ...(body as Partial<Profile>) });
+    },
+    "PUT /scheduling/profile/alias":
+      aliasReply ??
+      ((body) => {
+        calls.push("alias");
+        aliases.push(body);
+        const alias = (body as { alias: string }).alias;
+        return jsonResponse({ ...profile, alias: alias || undefined });
+      }),
+  });
+  return { ...mounted, calls, aliases, profiles };
+}
+
+// A profile with nothing left to tidy, so Save link sends only what changed.
+const settled: Profile = { ...legacy, video_call: true, location: "" };
+
+const aliasField = () =>
+  screen.getByRole("textbox", { name: englishCopy["scheduling.alias.label"] });
+
+it("saves a typed short address with Save link, the drawer's one save", async () => {
+  const user = userEvent.setup();
+  const { aliases, calls, onClose } = mountWithAlias(settled);
+  expect(screen.queryByRole("button", { name: "Save address" })).toBeNull();
+  await user.type(aliasField(), " Demo-Sales ");
+  await user.click(screen.getByRole("button", { name: "Save link" }));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(aliases).toEqual([{ alias: "demo-sales" }]);
+  expect(calls).toEqual(["alias"]);
+});
+
+it("saves the short address before the other changes, and closes after both", async () => {
+  const user = userEvent.setup();
+  const { calls, profiles, onClose } = mountWithAlias(settled);
+  await user.type(aliasField(), "demo-sales");
+  const title = screen.getByRole("textbox", {
+    name: englishCopy["scheduling.meetingName"],
+  });
+  await user.clear(title);
+  await user.type(title, "Intro call");
+  await user.click(screen.getByRole("button", { name: "Save link" }));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(calls).toEqual(["alias", "profile"]);
+  expect(profiles[0]).toMatchObject({ title: "Intro call" });
+});
+
+it("keeps the drawer open and saves nothing else when the short address is refused", async () => {
+  const user = userEvent.setup();
+  const { calls, onClose } = mountWithAlias(settled, () =>
+    jsonResponse(
+      {
+        status: 422,
+        title: "Validation failed",
+        code: "validation_error",
+        details: {
+          errors: [{ field: "alias", code: "taken", message: "taken" }],
+        },
+      },
+      422,
+    ),
+  );
+  await user.type(aliasField(), "sales");
+  const title = screen.getByRole("textbox", {
+    name: englishCopy["scheduling.meetingName"],
+  });
+  await user.type(title, " 2");
+  await user.click(screen.getByRole("button", { name: "Save link" }));
+  expect(
+    await screen.findByText(englishCopy["scheduling.alias.error.taken"]),
+  ).toBeTruthy();
+  expect(calls).toEqual([]);
+  expect(onClose).not.toHaveBeenCalled();
+  expect(aliasField()).toHaveProperty("value", "sales");
+});
+
+it("asks before Save link changes a short address, and Cancel keeps the old one", async () => {
+  const user = userEvent.setup();
+  const { aliases, onClose } = mountWithAlias({ ...settled, alias: "ada" });
+  await user.clear(aliasField());
+  await user.type(aliasField(), "ada-lovelace");
+  await user.click(screen.getByRole("button", { name: "Save link" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: englishCopy["scheduling.alias.changeTitle"],
+  });
+  await user.click(
+    within(dialog).getByRole("button", { name: englishCopy["create.cancel"] }),
+  );
+  expect(aliases).toEqual([]);
+  expect(onClose).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Save link" }));
+  const again = await screen.findByRole("dialog", {
+    name: englishCopy["scheduling.alias.changeTitle"],
+  });
+  await user.click(
+    within(again).getByRole("button", {
+      name: englishCopy["scheduling.alias.confirmChange"],
+    }),
+  );
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(aliases).toEqual([{ alias: "ada-lovelace" }]);
+});
+
+it("removes a short address when the field is emptied, after asking", async () => {
+  const user = userEvent.setup();
+  const { aliases, onClose } = mountWithAlias({ ...settled, alias: "ada" });
+  await user.clear(aliasField());
+  await user.click(screen.getByRole("button", { name: "Save link" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: englishCopy["scheduling.alias.clearTitle"],
+  });
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: englishCopy["scheduling.alias.clear"],
+    }),
+  );
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(aliases).toEqual([{ alias: "" }]);
+});
+
+it("leaves an untouched short address alone when the saved one changed under the drawer", async () => {
+  const user = userEvent.setup();
+  const calls: string[] = [];
+  installFetchStub({
+    "GET /me": meRoute({ activity: ["read", "create"] }),
+    "GET /connectors": () => jsonResponse({ data: [bookingConnection] }),
+    "GET /me/working-hours": () => jsonResponse(bookingHours),
+    "PUT /scheduling/profile": () => {
+      calls.push("profile");
+      return jsonResponse(settled);
+    },
+    "PUT /scheduling/profile/alias": () => {
+      calls.push("alias");
+      return jsonResponse(settled);
+    },
+  });
+  const onClose = vi.fn();
+  const drawer = (profile: Profile) => (
+    <StoryProviders>
+      <MeetingLinkDrawer
+        open
+        onClose={onClose}
+        profile={profile}
+        onChangeHours={vi.fn()}
+      />
+    </StoryProviders>
+  );
+  const { rerender } = render(drawer({ ...settled, alias: "ada" }));
+  // Replace address retires the short address; the page hands in the new profile.
+  rerender(drawer({ ...settled, alias: undefined }));
+  expect(aliasField()).toHaveProperty("value", "");
+  await user.click(screen.getByRole("button", { name: "Save link" }));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(calls).toEqual([]);
+});

@@ -32,7 +32,7 @@ import {
 } from "../../lib/booking-video";
 import { useConnectors } from "../../lib/connectors";
 import { usePatchSchedulingProfile } from "../../lib/scheduling-profile-query";
-import { BookingAliasField } from "./booking-alias";
+import { ShortAddress, useShortAddress } from "./booking-alias";
 import { HoursSummary, ReplaceAddressConfirm } from "./meeting-link-actions";
 import {
   lengthsProblem,
@@ -212,6 +212,12 @@ function LinkForm({
   const [draft, setDraft] = useState(() => draftOf(profile));
   const [replacing, setReplacing] = useState(false);
   const save = usePatchSchedulingProfile();
+  const shortAddress = useShortAddress(profile);
+  const pending = save.isPending || shortAddress.pending;
+  const saveProfile = (changes: Partial<Profile>) => {
+    if (Object.keys(changes).length === 0) onClose();
+    else save.mutate(changes, { onSuccess: onClose });
+  };
   const minutes = minutesOf(draft);
   const lengthError =
     draft.length === "other" &&
@@ -253,11 +259,8 @@ function LinkForm({
     )
       return;
     const changes = linkChanges(profile, submitted);
-    if (Object.keys(changes).length === 0) {
-      onClose();
-      return;
-    }
-    save.mutate(changes, { onSuccess: onClose });
+    // The address goes first; a refused one saves nothing else.
+    shortAddress.saveThen(() => saveProfile(changes));
   };
   return (
     <>
@@ -297,7 +300,7 @@ function LinkForm({
             )}
           </Field>
         )}
-        {profile.slug && <BookingAliasField profile={profile} />}
+        {profile.slug && <ShortAddress draft={shortAddress} />}
         <Field label={t("scheduling.col.length")}>
           {(control) => (
             <Select
@@ -366,10 +369,10 @@ function LinkForm({
         <WriteRefused titleKey="scheduling.linkNotSaved" error={save.error} />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button onClick={onClose} disabled={save.isPending}>
+        <Button onClick={onClose} disabled={pending}>
           {t("create.cancel")}
         </Button>
-        <Button variant="primary" pending={save.isPending} onClick={submit}>
+        <Button variant="primary" pending={pending} onClick={submit}>
           {t("scheduling.saveLink")}
         </Button>
       </DrawerFoot>
