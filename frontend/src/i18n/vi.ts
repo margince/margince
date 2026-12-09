@@ -5644,7 +5644,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "email.sending": "Đang gửi",
   "email.notSentTo": "Chưa gửi tới {who}",
   "email.notSent": "Chưa gửi",
-  "email.notDelivered": "Ch\u01b0a g\u1eedi \u0111\u01b0\u1ee3c",
+  "email.unconfirmedTo": "Chưa xác nhận đã gửi tới {who}",
+  "email.unconfirmed": "Chưa xác nhận đã gửi",
+  "email.notDelivered": "Chưa đến nơi",
+  "email.deliveryUnconfirmed": "Chưa xác nhận đã đến nơi",
+  "email.sentBack": "Bị máy chủ thư gửi trả lại",
   "email.bouncedFrom": "Không thể gửi tới {who}",
   "email.bounced": "Bị trả về",
   "email.access.sentence.workspace":
@@ -22368,6 +22372,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.status.sent": "\u0110\u00e3 g\u1eedi",
   "sched.status.cancelled": "\u0110\u00e3 x\u00f3a",
   "sched.status.parked": "Ch\u01b0a g\u1eedi \u0111\u01b0\u1ee3c",
+  "sched.status.unconfirmed": "Chưa xác nhận",
   "sched.status.held": "Bị giữ lại",
   "sched.held.consentWithdrawn":
     "Một người nhận đã rút lại sự đồng ý sau khi bạn hẹn giờ tin nhắn này. Tin nhắn sẽ không gửi đi cho đến khi bạn viết cho họ theo một mục đích họ đã đồng ý.",
@@ -22448,13 +22453,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.sending":
     "\u0110\u00e3 chuy\u1ec3n cho kh\u00e2u g\u1eedi. Nh\u00e0 cung c\u1ea5p ch\u01b0a x\u00e1c nh\u1eadn.",
   "sched.parked": "Ch\u01b0a g\u1eedi. {outcome}",
+  "sched.unconfirmed": "Chưa xác nhận. {outcome}",
   "sched.status.notSent": "Ch\u01b0a g\u1eedi",
   "sched.sendAgain": "G\u1eedi l\u1ea1i",
   "sched.sendAgainFor": "G\u1eedi l\u1ea1i: {subject}",
   "sched.sentAgain":
     "\u0110\u00e3 chuy\u1ec3n l\u1ea1i cho kh\u00e2u g\u1eedi. D\u00f2ng n\u00e0y cho bi\u1ebft k\u1ebft qu\u1ea3.",
   "sched.noSendAgain":
-    "Kh\u00f4ng th\u1ec3 g\u1eedi l\u1ea1i email n\u00e0y. H\u00e3y b\u1ecf n\u00f3 ho\u1eb7c vi\u1ebft l\u1ea1i.",
+    "Không thể gửi lại tin nhắn này. Hãy bỏ nó hoặc viết lại.",
   "sched.discard": "B\u1ecf",
   "sched.discardFor": "B\u1ecf: {subject}",
   "sched.discardTitle": "B\u1ecf email n\u00e0y?",
@@ -22488,7 +22494,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.sendScope":
     "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 c\u1ee7a b\u1ea1n kh\u00f4ng \u0111\u01b0\u1ee3c ph\u00e9p g\u1eedi email. H\u00e3y k\u1ebft n\u1ed1i l\u1ea1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
   "deliveryReason.connectionRejected":
-    "Nh\u00e0 cung c\u1ea5p kh\u00f4ng c\u00f2n ch\u1ea5p nh\u1eadn k\u1ebft n\u1ed1i h\u1ed9p th\u01b0. H\u00e3y k\u1ebft n\u1ed1i l\u1ea1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
+    "Nhà cung cấp không còn chấp nhận kết nối dùng để gửi tin nhắn này. Hãy kết nối lại hộp thư hoặc kênh đó trong phần cài đặt.",
   "deliveryReason.noMailbox":
     "Ch\u01b0a c\u00f3 h\u1ed9p th\u01b0 n\u00e0o \u0111\u01b0\u1ee3c k\u1ebft n\u1ed1i \u0111\u1ec3 g\u1eedi. H\u00e3y k\u1ebft n\u1ed1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
   "deliveryReason.cannotSend":
@@ -22506,7 +22512,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.retries":
     "M\u00e1y ch\u1ee7 th\u01b0 kh\u00f4ng nh\u1eadn email sau nhi\u1ec1u l\u1ea7n th\u1eed.",
   "deliveryReason.outcomeUnknown":
-    "Nh\u00e0 cung c\u1ea5p kh\u00f4ng x\u00e1c nh\u1eadn email \u0111\u00e3 \u0111\u1ebfn hay ch\u01b0a. H\u00e3y ki\u1ec3m tra chu\u1ed7i th\u01b0 tr\u01b0\u1edbc khi g\u1eedi l\u1ea1i \u0111\u1ec3 email kh\u00f4ng \u0111\u1ebfn hai l\u1ea7n.",
+    "Nhà cung cấp không xác nhận tin nhắn đã đến hay chưa. Hãy kiểm tra chuỗi thư trước khi gửi lại để tin nhắn không đến hai lần.",
   "deliveryReason.waitedTooLong":
     "Email \u0111\u00e3 ch\u1edd g\u1eedi qu\u00e1 l\u00e2u.",
   "deliveryReason.setup":
@@ -22521,6 +22527,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "\u0110\u01b0\u1ee3c g\u1eedi t\u1eeb email \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
   "sched.notSentFromEntry":
     "Ch\u01b0a g\u1eedi: \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
+  "sched.unconfirmedFromEntry": "Chưa xác nhận: đã hẹn giờ lúc {when}",
   "sched.openQueue": "M\u1edf tin nh\u1eafn \u0111\u00e3 h\u1eb9n gi\u1edd",
   "sched.willSend": "G\u1eedi l\u00fac {when}",
   "outbox.name": "Tin nhắn hẹn giờ gửi",

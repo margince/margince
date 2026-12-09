@@ -516,6 +516,43 @@ describe("a message that did not arrive", () => {
     ).toBeNull();
   });
 
+  it("says a send the provider never confirmed is unconfirmed, not failed", async () => {
+    drawer(
+      outbound({
+        state: "parked",
+        reason: "the provider never confirmed",
+        reason_code: "outcome_unknown",
+      }),
+      {
+        "GET /scheduled-sends": () =>
+          jsonResponse([
+            {
+              ...SCHEDULED,
+              delivery_status: "parked",
+              delivery_reason_code: "outcome_unknown",
+            },
+          ]),
+      },
+    );
+    expect(
+      await screen.findByText(englishCopy["email.deliveryUnconfirmed"]),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText(/^Not confirmed: scheduled for/),
+    ).toBeTruthy();
+    expect(screen.queryByText(englishCopy["email.notDelivered"])).toBeNull();
+    expect(screen.queryByText(/^Not sent/)).toBeNull();
+  });
+
+  it("titles a bounce as sent back, since other recipients may have it", async () => {
+    drawer(
+      outbound({ state: "bounced", reason: "550", reason_code: "bounced" }),
+      { "GET /scheduled-sends": () => jsonResponse([]) },
+    );
+    expect(await screen.findByText(englishCopy["email.sentBack"])).toBeTruthy();
+    expect(screen.queryByText(englishCopy["email.notDelivered"])).toBeNull();
+  });
+
   it("reads as a sent message once its delivery went", async () => {
     drawer(outbound({ state: "sent", delivered_at: "2026-09-01T09:00:05Z" }), {
       "GET /scheduled-sends": () =>

@@ -5716,7 +5716,11 @@ export const en = {
   "email.sending": "Sending",
   "email.notSentTo": "Not sent to {who}",
   "email.notSent": "Not sent",
+  "email.unconfirmedTo": "Unconfirmed send to {who}",
+  "email.unconfirmed": "Unconfirmed send",
   "email.notDelivered": "Not delivered",
+  "email.deliveryUnconfirmed": "Delivery not confirmed",
+  "email.sentBack": "Sent back by a mail server",
   "email.bouncedFrom": "Did not reach {who}",
   "email.bounced": "Did not arrive",
   "email.access.sentence.workspace": "Everyone in the company can read this.",
@@ -22692,6 +22696,7 @@ export const en = {
   "sched.status.sent": "Sent",
   "sched.status.cancelled": "Deleted",
   "sched.status.parked": "Not delivered",
+  "sched.status.unconfirmed": "Not confirmed",
   "sched.status.held": "Held",
   "sched.held.consentWithdrawn":
     "A recipient withdrew their consent after you scheduled this. It will not send until you write to them under a purpose they have agreed to.",
@@ -22766,6 +22771,7 @@ export const en = {
   "sched.openSent": "Open sent copy",
   "sched.sending": "Handed to delivery. The provider has not confirmed it yet.",
   "sched.parked": "Not sent. {outcome}",
+  "sched.unconfirmed": "Not confirmed. {outcome}",
   "sched.status.notSent": "Not sent",
   "sched.sendAgain": "Send again",
   "sched.sendAgainFor": "Send again: {subject}",
@@ -22804,7 +22810,7 @@ export const en = {
   "deliveryReason.sendScope":
     "Your mailbox connection may not send mail. Reconnect your mailbox in your settings.",
   "deliveryReason.connectionRejected":
-    "The provider no longer accepts the mailbox connection. Reconnect the mailbox in your settings.",
+    "The provider no longer accepts the connection this message goes out on. Reconnect that mailbox or channel in your settings.",
   "deliveryReason.noMailbox":
     "No mailbox is connected to send from. Connect your mailbox in your settings.",
   "deliveryReason.cannotSend":
@@ -22834,6 +22840,7 @@ export const en = {
     "Rescheduling only runs the same check again. The problem above still needs fixing.",
   "sched.fromEntry": "Sent from the scheduled email for {when}",
   "sched.notSentFromEntry": "Not sent: scheduled for {when}",
+  "sched.unconfirmedFromEntry": "Not confirmed: scheduled for {when}",
   "sched.openQueue": "Open scheduled messages",
   "sched.willSend": "Will send {when}",
   "outbox.name": "Scheduled messages",
