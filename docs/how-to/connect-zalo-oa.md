@@ -61,8 +61,8 @@ send that path to the api even when `<api_base_url>` has a path of its own; the
 `channel_connection.read`. The installation holds one code, so a second Zalo app's file replaces the first. Setting
 `MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER` locks the value. A save of that same code then answers `200` and changes
 nothing, and a save of any other code, or of text with no code, answers `409`. A locked value also answers `409` to a
-body without `value`. While nothing locks it, a body without `value`, or with `null`, answers `422`, and empty text
-stops serving the file.
+JSON object without `value`. An empty request body answers `422` before the lock is read. While nothing locks the
+value, an object without `value`, or with `null`, answers `422`, and empty text stops serving the file.
 
 `GET /v1/channel-connections/zalo-oa` returns the webhook URL as `webhookUrl` before any OA is connected. Until the connect,
 there is no key to verify an event by. Zalo's registration test answers `200` and nothing of it is stored. It is the

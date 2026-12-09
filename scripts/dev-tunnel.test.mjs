@@ -439,6 +439,7 @@ test("repeated base URL lines come back in their order, so the same one wins", a
     restart: async () => {},
   });
 
+  assert.equal(tunnel.before, "https://last.example");
   await tunnel.close();
   assert.equal(
     readFileSync(join(root, ".env.local"), "utf8"),

@@ -78,13 +78,15 @@ export function restoredEnv(text, name, assignments) {
     : `${kept}${assignments.join("\n")}\n`;
 }
 
+// The last assignment, because a sourced env file ends on it.
 export function envValue(text, name) {
   const assignment = new RegExp(`^\\s*(?:export\\s+)?${name}=(.*)$`);
+  let value = null;
   for (const line of text.split("\n")) {
     const match = assignment.exec(line);
-    if (match) return match[1];
+    if (match) value = match[1];
   }
-  return null;
+  return value;
 }
 
 // The API port is read on every request, because `make dev` may claim the
