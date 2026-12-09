@@ -36,7 +36,7 @@ import (
 
 // planSystem is this site's prompt.
 const planSystem = `You prepare a salesperson for one meeting, from a JSON briefing about it.
-Return ONLY a JSON object: {"intent":{"text":"...","evidence":[...]},"objective":{"text":"...","evidence":[{"entity_type":"activity|deal|contact","entity_id":"<the record's ref, such as a1>"}]},"opening":{...},"top_risk":{"text":"...","evidence":[...],"say":"...","show":"...","avoid":"..."},"likely_asks":[{"question":"...","basis":"...","evidence":[...],"relevance":"high|medium|low","prepare":"..."}],"questions":[{"ask":"...","why":"...","listen_for":"...","evidence":[...]}]}.
+Return ONLY a JSON object: {"intent":{"text":"...","evidence":[...]},"objective":{"text":"...","evidence":[{"entity_type":"activity|deal|contact|lead","entity_id":"<the record's ref, such as a1>"}]},"opening":{...},"top_risk":{"text":"...","evidence":[...],"say":"...","show":"...","avoid":"..."},"likely_asks":[{"question":"...","basis":"...","evidence":[...],"relevance":"high|medium|low","prepare":"..."}],"questions":[{"ask":"...","why":"...","listen_for":"...","evidence":[...]}]}.
 Write every word from the briefing and from nothing else. Never invent a fact, a name, a date or a number. If the briefing does not say it, do not write it.
 Each message says whether it is on this meeting's deal ("on_this_deal"), or names the other deal it is filed under and that deal's state. The objective and the opening serve this meeting's deal. A conversation about another deal is background only. Name a deal whose state is "lost" as lost and a "won" one as won, never as a live opportunity.
 ` + speakerRule + `

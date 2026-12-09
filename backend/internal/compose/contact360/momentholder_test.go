@@ -13,9 +13,10 @@ import (
 )
 
 // A task is held by its assignee and a claim by the colleague who took it over.
-// The card tells the reader's promises from a colleague's by it.
+// A claim whose task is past the next_steps cap is held by that task's
+// assignee. The card tells the reader's promises from a colleague's by it.
 func TestEachPromiseOnTheContactPageNamesWhoHoldsIt(t *testing.T) {
-	assignee, taker := ids.NewV7(), ids.NewV7()
+	assignee, taker, pastCap := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	page := &crmcontracts.Contact360{
 		NextSteps: &struct {
 			Data []crmcontracts.Activity `json:"data"`
@@ -32,14 +33,19 @@ func TestEachPromiseOnTheContactPageNamesWhoHoldsIt(t *testing.T) {
 				Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ConversationClaimKindCommitmentOurs,
 				Status: crmcontracts.ConversationClaimStatusOpen,
 			},
+			{
+				Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ConversationClaimKindCommitmentOurs,
+				Status: crmcontracts.ConversationClaimStatusOpen, TaskActivityId: new(openapi_types.UUID(ids.NewV7())),
+				TaskOpen: new(true), TaskAssigneeId: new(openapi_types.UUID(pastCap)),
+			},
 		},
 	}
 
 	items := owedPromises(page, nil)
-	if len(items) != 3 {
-		t.Fatalf("owed promises = %d, want the task and both claims", len(items))
+	if len(items) != 4 {
+		t.Fatalf("owed promises = %d, want the task and all three claims", len(items))
 	}
-	for i, want := range []ids.UUID{assignee, taker, {}} {
+	for i, want := range []ids.UUID{assignee, taker, {}, pastCap} {
 		if items[i].Holder != want {
 			t.Errorf("promise %d is held by %s, want %s", i, items[i].Holder, want)
 		}
