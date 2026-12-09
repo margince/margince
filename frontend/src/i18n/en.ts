@@ -14055,6 +14055,11 @@ export const en = {
     "Since {date}, {count} event naming this account was refused: its signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
   "connectors.business.refusedZalo_other":
     "Since {date}, {count} events naming this account were refused: their signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
+  "connectors.business.mediaFailed_one":
+    "Since {date}, {count} file in customers’ messages could not be downloaded. Its message was filed without it.",
+  "connectors.business.mediaFailed_other":
+    "Since {date}, {count} files in customers’ messages could not be downloaded. Their messages were filed without them.",
+  "connectors.business.mediaFailedLatest": "Latest message on",
   "connectors.business.delayed": "Delayed",
   "connectors.business.delayedHelp":
     "New messages are not being filed. Check in System health that the background worker runs. Received messages wait until it does.",
@@ -14101,7 +14106,29 @@ export const en = {
   "connectors.whatsapp.signupDenied":
     "The Meta login was canceled. Nothing was connected.",
   "connectors.whatsapp.signupFailed":
-    "Meta did not finish the signup, or it expired. Nothing was connected. Start Connect with Meta again.",
+    "Margince could not finish the signup. Nothing was connected. Start Connect with Meta again. If it fails again, whoever runs Margince finds the cause in the server log.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta returned before the signup was finished. Nothing was connected. Start Connect with Meta again and finish every step in Meta’s window.",
+  "connectors.whatsapp.signupNoAccess":
+    "Your role no longer lets you connect channels. Nothing was connected. Ask an admin to connect the number.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Your seat is read-only, so it cannot connect channels. Nothing was connected. Ask an admin for a full seat, or to connect the number.",
+  "connectors.whatsapp.signupNoApp":
+    "The Meta app for WhatsApp is no longer set up. Nothing was connected. Set it up with its configuration ID on the WhatsApp Business card, then start Connect with Meta again.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Meta refused the signup: it expired, was used already, or belongs to another Meta app. Nothing was connected. Start Connect with Meta again.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Meta could not be reached. Nothing was connected. Start Connect with Meta again in a minute.",
+  "connectors.whatsapp.signupNoAccount":
+    "The Meta login gave Margince no WhatsApp Business Account. Nothing was connected. Start Connect with Meta again, and in Meta’s window pick the business account and allow access to it.",
+  "connectors.whatsapp.platformCloudApi":
+    "Platform: Cloud API. Meta lists this number for the Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Platform: Coexistence. The number stays in use in the WhatsApp Business app, and the Cloud API reaches it too.",
+  "connectors.whatsapp.platformNeither":
+    "Platform: neither the Cloud API nor Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "No message of this number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, or connect it with Connect with Meta, which registers it. For a number that stays in the WhatsApp Business app, choose that kind in Connect with Meta. Then check again.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",

@@ -25,6 +25,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
@@ -316,6 +317,57 @@ func TestAWhatsAppFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testin
 				t.Errorf("%d files counted as %q, want 1", got, tc.reason)
 			}
 		})
+	}
+}
+
+// mediaHealth is what the number's row reads about its failed downloads.
+type mediaHealth struct {
+	FailedMediaDownloads      int
+	FailedMediaSince          *time.Time
+	LastFailedMediaActivityID *string `json:"lastFailedMediaActivityId"`
+}
+
+func (c *telegramEnv) waMediaHealth(t *testing.T) mediaHealth {
+	t.Helper()
+	var list struct{ Data []mediaHealth }
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &list); status != http.StatusOK || len(list.Data) != 1 {
+		t.Fatalf("listing the numbers → %d with %d rows, want one", status, len(list.Data))
+	}
+	return list.Data[0]
+}
+
+func TestAWhatsAppNumberCountsItsFailedDownloadsUntilAFileIsKept(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	f := startMediaFake(t)
+	f.add("GONE", fakeFile{body: pdfBytes, status: http.StatusNotFound})
+	f.add("HUGE", fakeFile{body: pdfBytes, metaSize: 30 << 20})
+	f.add("IMG", fakeFile{body: pngBytes})
+	_, sub := mediaWorker(t, c, f)
+	n := c.connectNumber(t, "7501")
+	c.shareConnection(t, "whatsapp", n.id)
+	deliver := func(wamid, media string) {
+		c.deliverWA(t, n, waMedia(n.phoneID, wamid, "document", `{"id":"`+media+`","mime_type":"application/pdf","filename":"a.pdf"}`))
+		awaitWA(t, sub())
+	}
+
+	deliver("wamid.GONE1", "GONE")
+	first := c.waMediaHealth(t)
+	lost, _ := c.waFiled(t, "wamid.GONE1")
+	if first.FailedMediaDownloads != 1 || first.FailedMediaSince == nil || first.LastFailedMediaActivityID == nil || *first.LastFailedMediaActivityID != lost.id {
+		t.Fatalf("after one lost file the row reads %+v, want 1 since now, naming message %s", first, lost.id)
+	}
+	deliver("wamid.GONE2", "GONE")
+	deliver("wamid.HUGE", "HUGE")
+	second := c.waMediaHealth(t)
+	latest, _ := c.waFiled(t, "wamid.GONE2")
+	if second.FailedMediaDownloads != 2 || !second.FailedMediaSince.Equal(*first.FailedMediaSince) || *second.LastFailedMediaActivityID != latest.id {
+		t.Errorf("after a second lost file and one over the limit the row reads %+v, want 2 since the first, naming %s", second, latest.id)
+	}
+
+	deliver("wamid.IMG", "IMG")
+	if kept := c.waMediaHealth(t); kept.FailedMediaDownloads != 0 || kept.FailedMediaSince != nil || *kept.LastFailedMediaActivityID != latest.id {
+		t.Errorf("after a kept file the row reads %+v, want the count cleared and the last lost message kept", kept)
 	}
 }
 

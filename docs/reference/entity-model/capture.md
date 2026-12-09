@@ -726,16 +726,19 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_sync_state
 
-12 columns · primary key `(connection_id)` · referenced by 0 foreign keys
+15 columns · primary key `(connection_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `connection_id` | `uuid` | yes | Points at `capture_connection.id`. |
 | `consecutive_failures` | `integer`, default `0` | yes |  |
+| `failed_media_downloads` | `integer`, default `0` | yes |  |
+| `failed_media_since` | `timestamp with time zone` |  |  |
 | `failing_since` | `timestamp with time zone` |  |  |
 | `held_for_approval` | `integer` |  |  |
 | `last_delivery_at` | `timestamp with time zone` |  |  |
 | `last_error_class` | `text` |  | One of `rate_limited`, `unreachable`, `auth`, `history_gone`, `forbidden`, `internal`. |
+| `last_failed_media_activity_id` | `uuid` |  |  |
 | `last_refused_at` | `timestamp with time zone` |  |  |
 | `last_success_at` | `timestamp with time zone` |  |  |
 | `last_synced_at` | `timestamp with time zone` |  |  |

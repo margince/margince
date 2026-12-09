@@ -6,8 +6,10 @@ package chatedge
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
@@ -126,6 +128,21 @@ func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttem
 		}
 	}
 	return nil
+}
+
+// downloadFailures are the drop reasons of a file that was fetched and failed,
+// as against one the size or count bound refused.
+var downloadFailures = []string{DropRefused, DropChecksum, DropUnavailable, DropEmpty}
+
+// mediaResult is what became of a filed message's files, for the account's count.
+func mediaResult(msg connector.ChatMessage, filed ids.UUID) capture.ChatMediaResult {
+	result := capture.ChatMediaResult{Kept: len(msg.Parts), Message: filed}
+	for _, drop := range msg.PartDrops {
+		if slices.Contains(downloadFailures, drop.Reason) {
+			result.Failed += drop.Count
+		}
+	}
+	return result
 }
 
 // MediaClients are the clients the ingest workers call a chat network with:

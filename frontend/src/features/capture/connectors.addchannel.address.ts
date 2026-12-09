@@ -51,8 +51,28 @@ export const FLOW_OPENERS = [
 ] as const;
 export type FlowOpener = (typeof FLOW_OPENERS)[number];
 
-export type SignupOutcome = "ready" | "denied" | "failed";
-const SIGNUP_OUTCOMES: readonly SignupOutcome[] = ["ready", "denied", "failed"];
+/** Where Meta's return lands, as the server names it on the address. It
+ *  mirrors whatsappsignup.Outcomes, and backend/gates holds the two equal. */
+export const SIGNUP_OUTCOMES = [
+  "ready",
+  "denied",
+  "no_code",
+  "no_access",
+  "read_only_seat",
+  "no_app",
+  "code_refused",
+  "meta_unreachable",
+  "no_account",
+  "failed",
+] as const;
+export type SignupOutcome = (typeof SIGNUP_OUTCOMES)[number];
+
+/** The outcome the address names. One this client does not know yet, from a
+ *  newer server, still connected nothing, so it reads as the plain failure. */
+function signupOutcome(value: string | undefined): SignupOutcome | undefined {
+  if (!value) return undefined;
+  return oneOf(SIGNUP_OUTCOMES, value) ?? "failed";
+}
 
 export type FlowPlace = Readonly<{
   from: FlowOpener;
@@ -95,7 +115,7 @@ function withoutSignup(params: UrlParams): Map<string, string> {
  *  channel without a step of its own is the choice, and a step that needs an
  *  account the address does not name is the step that makes one. */
 export function readPlace(params: UrlParams): FlowPlace | undefined {
-  const signup = oneOf(SIGNUP_OUTCOMES, params.get(SIGNUP_DIAL));
+  const signup = signupOutcome(params.get(SIGNUP_DIAL));
   const from = oneOf(FLOW_OPENERS, params.get(FLOW_DIALS.from));
   if (!from && signup) return { ...META_RETURN, signup };
   if (!from) return undefined;

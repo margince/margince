@@ -81,6 +81,12 @@ connected number with its sealed token, and subscribes the app when the subscrip
 connected by hand before this check existed. It never changes the connection: a failed check leaves a working number
 receiving, and the admin runs it again after fixing the cause. The result is not stored; each check reads Meta again.
 
+The check also names the number's platform from its `platform_type` and `is_on_biz_app`. A `CLOUD_API` number
+with `is_on_biz_app` set is `coexistence`, any other `CLOUD_API` number is `cloud_api`, and every other number is
+`neither`. Meta delivers no message for a number on neither, so the screen leaves that step open and says to register
+the number or connect it with **Connect with Meta**. The check still passes, because the number and the subscription
+are right.
+
 **Check setup** makes a missing subscription with this installation's webhook address as the account's
 `override_callback_uri`, checked by Meta with the number's verify token. A shared Meta app's own callback address may
 be another installation's, so the account's events must name this one.
@@ -135,6 +141,26 @@ The flow:
    number with the PIN (`POST /{phone-id}/register`). It registers no number when the signup was for Coexistence, or
    when Meta already lists the number's `platform_type` as `CLOUD_API`. When a step on Meta's side fails, the
    connection is disconnected again and the answer names the step; start the signup again.
+
+A callback that connects nothing logs one line that names its outcome, at warning level, or at error level for
+`failed`. It then returns the admin to `#/settings/integrations/telegram?whatsapp_signup=<outcome>`, and the
+connect step says what to do next:
+
+| Outcome | Cause |
+|---|---|
+| `denied` | Meta returned an error, most often for a canceled login. |
+| `no_code` | Meta returned with neither a code nor an error. |
+| `no_access` | The admin the state names may no longer connect channels. |
+| `read_only_seat` | The admin's seat cannot write. |
+| `no_app` | The Meta app or its configuration id is gone. |
+| `code_refused` | Meta refused to trade the code. |
+| `meta_unreachable` | Meta could not be reached. |
+| `no_account` | The token manages no WhatsApp Business Account. |
+| `failed` | This installation could not finish, for example with no credential store; the log line holds the cause. |
+
+`whatsappsignup.Outcomes()` in `backend/internal/compose/whatsappsignup/outcome.go` lists them, and
+`backend/gates/frontendvocabularymirrors_test.go` holds the browser's list to it. A browser that meets an outcome it
+does not know shows the `failed` message.
 
 Every webhook is signed with the shared app's secret, so the webhook edge checks each item against the number and
 account it was connected under.
@@ -236,7 +262,10 @@ builds a chat record, writes its activity row or calls a provider's send API.
 - The worker keeps the files of a message. It downloads them from Meta over https, from allowed hosts only, and it
   checks each redirect. The limits are 25 MiB for a file, 20 files and 50 MiB for a message. A file that is too
   large, is refused, fails its checksum, or stays unavailable after retries is not kept. The message is still filed
-  with a note that the file was not kept, as for mail. A caption stays the message text.
+  with a note that the file was not kept, as for mail. A caption stays the message text. Each file that is refused,
+  fails its checksum, stays unavailable or arrives empty adds one to the number's `failedMediaDownloads`, which the
+  account's row shows with `failedMediaSince` and the latest such message. A file over a limit does not count, since
+  a download did not fail. A later message that keeps all its files sets the count back to zero.
 - A number disconnected between storing and filing, or a customer erased in that time, leaves nothing behind. The
   stored item is destroyed.
 - Erasing a contact destroys the raw originals of its messages. An erased phone or user id is not stored again, and
@@ -301,6 +330,8 @@ These need a live number and a Meta app before you trust them:
 - Business-scoped user ids, and what Meta sends when a customer hides a phone number.
 - The retry timing of Meta after a `503`, and the size limit of a batch.
 - Media download from Meta, and the real size and host of each file.
+- That Meta's `is_on_biz_app` is `true` for a number in the WhatsApp Business app that the Cloud API also reaches.
+  The platform **Check setup** names reads it so.
 
 ## The question to a member
 

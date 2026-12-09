@@ -51585,6 +51585,9 @@ components:
         refusedDeliveries: { type: integer, minimum: 0, readOnly: true, description: 'Events naming this Official Account and app that its saved OA secret key did not sign, since `refusedSince`. Nothing of them was kept for this account; an event no saved key signs is answered `403`. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong OA secret key. Recording a refusal can fail, so this counts the refusals recorded.' }
         refusedSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First recorded refusal counted in `refusedDeliveries`. }
         lastRefusedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent recorded refusal naming this Official Account. }
+        failedMediaDownloads: { type: integer, minimum: 0, readOnly: true, description: 'Files in customers'' messages to this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.' }
+        failedMediaSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First failed download counted in `failedMediaDownloads`. }
+        lastFailedMediaActivityId: { type: [string, 'null'], format: uuid, readOnly: true, description: 'The message that most recently lost a file this way. Reading it takes the same access as any other message.' }
         id: { type: string, format: uuid }
         oaId: { type: string, description: 'Zalo''s id of the Official Account, the key a webhook event is matched to its connection by.' }
         appId: { type: string, description: The Zalo app that serves the Official Account. }
@@ -51765,6 +51768,9 @@ components:
         refusedDeliveries: { type: integer, minimum: 0, readOnly: true, description: 'Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded.' }
         refusedSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First recorded refusal counted in `refusedDeliveries`. }
         lastRefusedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent recorded refusal naming this number. }
+        failedMediaDownloads: { type: integer, minimum: 0, readOnly: true, description: 'Files in customers'' messages to this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.' }
+        failedMediaSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First failed download counted in `failedMediaDownloads`. }
+        lastFailedMediaActivityId: { type: [string, 'null'], format: uuid, readOnly: true, description: 'The message that most recently lost a file this way. Reading it takes the same access as any other message.' }
         webhookVerifiedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When a verification request with this number''s verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.' }
         id: { type: string, format: uuid }
         wabaId: { type: string, description: The WhatsApp Business Account id. }
@@ -51827,6 +51833,7 @@ components:
         verifiedName: { type: string, description: The business name Meta approved for the number. }
         codeVerificationStatus: { type: string, description: 'Meta''s `code_verification_status`, such as `VERIFIED`.' }
         platformType: { type: string, description: 'Meta''s `platform_type`. `CLOUD_API` means the number is registered for the Cloud API.' }
+        isOnBizApp: { type: boolean, description: 'Meta''s `is_on_biz_app`. True means the number is also in use in the WhatsApp Business app (Coexistence).' }
         status: { type: string, description: 'Meta''s status of the number, such as `CONNECTED`.' }
     WhatsAppPhoneNumberList:
       type: object
@@ -51871,11 +51878,21 @@ components:
         readerTeamId: { type: string, format: uuid, description: The team that reads the number's messages. }
     WhatsAppSetupResult:
       type: object
-      required: [subscribedNow, number]
+      required: [subscribedNow, number, platform]
       description: 'What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token''s app is subscribed to the account''s webhooks. Every call of the check carries an `appsecret_proof` made with the app secret, so the answer also proves that the token and the app secret belong to one app. A check that cannot confirm all of it answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.'
       properties:
         subscribedNow: { type: boolean, description: 'This check made the subscription. False when it was already in place, as for a second number of the same account.' }
         number: { $ref: '#/components/schemas/WhatsAppPhoneNumber' }
+        platform:
+          type: string
+          enum: [cloud_api, coexistence, neither]
+          x-extensible-enum: true
+          description: >-
+            Where Meta lists the number. `cloud_api`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is false.
+            `coexistence`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is true, so the number stays in use in
+            the WhatsApp Business app. `neither`: `platform_type` is not `CLOUD_API`, so no message of the number
+            reaches this installation until it is registered for the Cloud API or onboarded with Coexistence. A
+            signup that registered the number answers `cloud_api`, as Meta lists it before the registration.
     WhatsAppWebhookDelivery:
       type: object
       description: One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here.

@@ -93,3 +93,12 @@ export const LoginCancelledDark: Story = {
 export const PickNumberExpired: Story = {
   render: () => landing("ready", true),
 };
+
+/** A signup whose grant reaches no WhatsApp Business account names that, and
+ *  what to choose in Meta's window the next time. */
+export const SignupNoAccount: Story = { render: () => landing("no_account") };
+
+/** A signup that could not reach Meta says to try again shortly. */
+export const SignupMetaUnreachable: Story = {
+  render: () => landing("meta_unreachable"),
+};

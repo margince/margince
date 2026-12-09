@@ -47,8 +47,10 @@ import {
   businessAccountProgress,
   businessAccountState,
   deliveriesRefused,
+  mediaFailureReason,
   refusalReason,
 } from "./connectors.businesshealth";
+import { FailedMediaNote } from "./connectors.businessmedia";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import {
   CaptureButton,
@@ -360,16 +362,12 @@ function BusinessAccountRow({
   const zone = useViewerZone();
   const plural = usePlural();
   const date = (instant: string) => formatDateTime(instant, locale, zone);
+  const count = (value: number) => formatNumber(value, locale);
   const health = {
     now,
-    refusal: refusalReason(
-      account,
-      refusalCopy,
-      plural,
-      (count) => formatNumber(count, locale),
-      date,
-    ),
+    refusal: refusalReason(account, refusalCopy, plural, count, date),
   };
+  const mediaFailure = mediaFailureReason(account, plural, count, date);
   const status = businessAccountState(account, health);
   const writing = useConnectionWriting(account.id);
   const credentialsFirst =
@@ -470,6 +468,10 @@ function BusinessAccountRow({
             onClose={() => setChecking(false)}
           />
         )}
+        <FailedMediaNote
+          sentence={mediaFailure}
+          latest={account.lastFailedMediaActivityId}
+        />
         {retryOutcome}
       </ProviderRow>
     </div>

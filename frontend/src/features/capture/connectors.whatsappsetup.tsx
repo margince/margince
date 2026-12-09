@@ -106,6 +106,33 @@ function whatsAppSetupFacts(
   ];
 }
 
+/** Where Meta lists the number. A number on neither platform gets no messages
+ *  here, so that step stays open with what the admin does about it. */
+function PlatformStep({
+  platform,
+}: Readonly<{ platform: WhatsAppSetup["platform"] }>) {
+  const t = useT();
+  if (platform === "cloud_api" || platform === "coexistence") {
+    return (
+      <ChecklistStep
+        state="done"
+        title={t(
+          platform === "cloud_api"
+            ? "connectors.whatsapp.platformCloudApi"
+            : "connectors.whatsapp.platformCoexistence",
+        )}
+      />
+    );
+  }
+  return (
+    <ChecklistStep
+      state="open"
+      title={t("connectors.whatsapp.platformNeither")}
+      caption={t("connectors.whatsapp.platformNeitherHelp")}
+    />
+  );
+}
+
 export function WhatsAppSetupFacts({
   setup,
 }: Readonly<{ setup: WhatsAppSetup }>) {
@@ -115,6 +142,7 @@ export function WhatsAppSetupFacts({
       {whatsAppSetupFacts(setup, t).map((fact) => (
         <ChecklistStep key={fact} state="done" title={fact} />
       ))}
+      <PlatformStep platform={setup.platform} />
     </Checklist>
   );
 }

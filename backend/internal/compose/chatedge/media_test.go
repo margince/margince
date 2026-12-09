@@ -129,3 +129,22 @@ func TestAChatFilenameCannotNameAPathOrCarryControlCharacters(t *testing.T) {
 		}
 	}
 }
+
+func TestAFiledMessageCountsOnlyTheFilesItsDownloadsLost(t *testing.T) {
+	t.Parallel()
+	filed := ids.NewV7()
+	msg := connector.ChatMessage{
+		Parts: []connector.Part{{Ordinal: 0}, {Ordinal: 2}},
+		PartDrops: []connector.PartDrop{
+			{Reason: DropRefused, Count: 1}, {Reason: DropChecksum, Count: 2}, {Reason: DropUnavailable, Count: 3},
+			{Reason: DropEmpty, Count: 4}, {Reason: DropTooLarge, Count: 5}, {Reason: DropTooMany, Count: 6},
+		},
+	}
+	got := mediaResult(msg, filed)
+	if got.Kept != 2 || got.Failed != 10 || got.Message != filed {
+		t.Errorf("result = %+v, want 2 kept and the 10 failed downloads of %s; a bound refusal is no failed download", got, filed)
+	}
+	if none := mediaResult(connector.ChatMessage{}, filed); none.Kept != 0 || none.Failed != 0 {
+		t.Errorf("a message with no files = %+v, want nothing to count", none)
+	}
+}

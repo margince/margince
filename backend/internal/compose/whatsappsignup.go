@@ -14,7 +14,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/url"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -128,41 +127,18 @@ func (s Server) WhatsAppSignupCallback(w http.ResponseWriter, r *http.Request, p
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)
 		return
 	}
-	land := func(result string) {
-		http.Redirect(w, r, strings.TrimRight(h.cfg.PublicBaseURL, "/")+"/#/settings/integrations/telegram?"+url.Values{"whatsapp_signup": {result}}.Encode(), http.StatusFound)
-	}
-	if params.Error != nil && *params.Error != "" {
-		land("denied")
-		return
-	}
-	if !oauthCodePresent(params.Code) {
-		land("failed")
-		return
-	}
-	ctx := grantorContext(r.Context(), state)
-	rbac, seat, err := s.liveGrantorAuthority(ctx, state)
-	if err != nil {
-		land("failed")
-		return
-	}
-	ctx = principal.WithActor(ctx, authz.HumanPrincipal(state.User, rbac, seat))
-	if !auth.SeatAdmitsWrites(ctx) {
-		land("failed")
-		return
-	}
-	app, err := s.whatsappSignupApp(ctx)
-	if err != nil {
-		land("failed")
-		return
-	}
-	grant, err := s.ExchangeWhatsAppSignup(ctx, app, *params.Code, h.whatsappSignupCallbackURL(), state.Coexistence)
-	if err != nil {
-		land("failed")
-		return
-	}
-	if err := session.Hold(ctx, w, state.User, app.ID, grant); err != nil {
-		land("failed")
-		return
-	}
-	land("ready")
+	outcome, cause := whatsappsignup.Finish(grantorContext(r.Context(), state), params.Error, params.Code, whatsappsignup.Steps{
+		Authorize: func(ctx context.Context) (context.Context, error) {
+			rbac, seat, err := s.liveGrantorAuthority(ctx, state)
+			return principal.WithActor(ctx, authz.HumanPrincipal(state.User, rbac, seat)), err
+		},
+		App: s.whatsappSignupApp,
+		Exchange: func(ctx context.Context, app whatsapp.SignupApp, code string) (capture.WhatsAppGrant, error) {
+			return s.ExchangeWhatsAppSignup(ctx, app, code, h.whatsappSignupCallbackURL(), state.Coexistence)
+		},
+		Hold: func(ctx context.Context, app whatsapp.SignupApp, grant capture.WhatsAppGrant) error {
+			return session.Hold(ctx, w, state.User, app.ID, grant)
+		},
+	})
+	whatsappsignup.Land(w, r, h.cfg.PublicBaseURL, outcome, cause)
 }

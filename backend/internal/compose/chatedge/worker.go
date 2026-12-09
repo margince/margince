@@ -159,8 +159,9 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 		w.Log.InfoContext(ctx, w.Name+": files of a message were not kept", "reason", drop.Reason, "count", drop.Count)
 	}
 	actorCtx := principal.WithCorrelationID(principal.WithActor(ctx, w.Actor), ids.NewV7())
-	live, err := capture.FileThroughLiveChatLink(actorCtx, w.Pool, connection.String(), rawID, func(_ pgx.Tx, link capture.LiveChatLink) error {
-		if _, err := capture.FileChatMessage(actorCtx, w.Sink, decoded.Binding(link.ChatLink), decoded.Message); err != nil {
+	live, err := capture.FileThroughLiveChatLink(actorCtx, w.Pool, connection.String(), rawID, func(tx pgx.Tx, link capture.LiveChatLink) error {
+		filed, err := capture.FileChatMessage(actorCtx, w.Sink, decoded.Binding(link.ChatLink), decoded.Message)
+		if err != nil {
 			if errors.Is(err, capture.ErrChatCodeRedeemed) || errors.Is(err, capture.ErrChatMessageConsumed) {
 				return capture.ErrDiscardOriginal
 			}
@@ -171,7 +172,7 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 			// The natural key names the customer, so the key stays out of the error.
 			return fmt.Errorf("%s: capturing a message: %w", w.Name, err)
 		}
-		return nil
+		return capture.RecordChatMediaTx(actorCtx, tx, connection, mediaResult(decoded.Message, filed.ID))
 	})
 	if err == nil && !live {
 		w.Log.InfoContext(ctx, w.Name+": discarded a message whose connection is no longer live")

@@ -28,6 +28,12 @@ type ChatHealth struct {
 	RefusedDeliveries int
 	RefusedSince      *time.Time
 	LastRefusedAt     *time.Time
+	// FailedMediaDownloads counts the files of filed messages that could not be
+	// downloaded, since FailedMediaSince. A message whose files were all kept
+	// sets it back to zero.
+	FailedMediaDownloads int
+	FailedMediaSince     *time.Time
+	LastFailedMedia      *ids.UUID
 }
 
 // scanTargets lines up with chatHealthColumns, column for column.
@@ -35,6 +41,7 @@ func (h *ChatHealth) scanTargets() []any {
 	return []any{
 		&h.CaptureEnabled, &h.LastReceivedAt, &h.LastProcessedAt, &h.LastErrorClass,
 		&h.RefusedDeliveries, &h.RefusedSince, &h.LastRefusedAt,
+		&h.FailedMediaDownloads, &h.FailedMediaSince, &h.LastFailedMedia,
 	}
 }
 
@@ -55,7 +62,10 @@ var chatHealthColumns = `, capture_enabled,
  ) THEN 'retained_events' END),
  coalesce((SELECT refused_deliveries FROM capture_sync_state WHERE connection_id = channel_connection.seat_id), 0),
  (SELECT refused_since FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
- (SELECT last_refused_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
+ (SELECT last_refused_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
+ coalesce((SELECT failed_media_downloads FROM capture_sync_state WHERE connection_id = channel_connection.seat_id), 0),
+ (SELECT failed_media_since FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
+ (SELECT last_failed_media_activity_id FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
 
 // RecordChatDeliveryTx records receipt independently of filing; queued work can still fail.
 func RecordChatDeliveryTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
@@ -89,6 +99,38 @@ func RecordChatRefusalsTx(ctx context.Context, tx pgx.Tx, provider string, keys 
  refused_since=least(capture_sync_state.refused_since, EXCLUDED.refused_since),
  last_refused_at=greatest(capture_sync_state.last_refused_at, EXCLUDED.last_refused_at)`,
 		provider, channelStatusConnected, channelStatusReauthRequired, accounts, channels)
+	return err
+}
+
+// ChatMediaResult is what became of the files of one filed message: how many
+// were kept, and how many could not be downloaded.
+type ChatMediaResult struct {
+	Kept, Failed int
+	// Message is the activity the message was filed as, if any.
+	Message ids.UUID
+}
+
+// RecordChatMediaTx counts a filed message's failed downloads on the account's
+// one state row and names the message. A message whose files were all kept
+// sets the count back to zero, as the cause has passed. A message with no
+// files says nothing about downloads and writes nothing.
+func RecordChatMediaTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, result ChatMediaResult) error {
+	if result.Kept == 0 && result.Failed == 0 {
+		return nil
+	}
+	var message *ids.UUID
+	if result.Failed > 0 && !result.Message.IsZero() {
+		message = &result.Message
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, failed_media_downloads, failed_media_since, last_failed_media_activity_id)
+ SELECT seat_id, @failed::int, CASE WHEN @failed::int > 0 THEN now() END, @message::uuid
+ FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
+ ON CONFLICT (connection_id) DO UPDATE SET
+ failed_media_downloads=CASE WHEN @failed::int > 0 THEN least(capture_sync_state.failed_media_downloads, 2147483647 - @failed::int) + @failed::int ELSE 0 END,
+ failed_media_since=CASE WHEN @failed::int > 0 THEN coalesce(capture_sync_state.failed_media_since, now()) END,
+ last_failed_media_activity_id=CASE WHEN @failed::int > 0 THEN EXCLUDED.last_failed_media_activity_id
+ ELSE capture_sync_state.last_failed_media_activity_id END`,
+		pgx.NamedArgs{"id": connection, "failed": result.Failed, "message": message})
 	return err
 }
 

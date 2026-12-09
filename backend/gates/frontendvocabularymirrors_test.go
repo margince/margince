@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/whatsappsignup"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -118,6 +119,14 @@ var frontendVocabularyMirrors = []frontendVocabularyMirror{
 			"the rep is offered a switch labelled with the wire enum and no sentence saying what it does",
 		extra: "KIND_COPY carries %q, which cannot be put on automatic: " +
 			"the row it describes is never offered, and a dead entry teaches the next author the map is not maintained",
+	},
+	{
+		test: "TestTheFrontendSignupOutcomesMatchTheServerOnes", owner: "whatsappsignup.Outcomes()",
+		path:   "../frontend/src/features/capture/connectors.addchannel.address.ts",
+		marker: "export const SIGNUP_OUTCOMES = [",
+		server: whatsappsignup.Outcomes, floor: 2,
+		missing: "the server lands a WhatsApp signup on %q and SIGNUP_OUTCOMES leaves it out, so the admin reads the plain failure instead of its next step",
+		extra:   "SIGNUP_OUTCOMES names %q and the server never lands a signup on it, so its words are never shown",
 	},
 	{
 		test: "TestTheFrontendDealRolesMatchTheGoVocabulary", owner: "dealrole.Shown",

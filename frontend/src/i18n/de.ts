@@ -14167,6 +14167,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Seit {date} wurde {count} Ereignis für dieses Konto abgelehnt, weil sich seine Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
   "connectors.business.refusedZalo_other":
     "Seit {date} wurden {count} Ereignisse für dieses Konto abgelehnt, weil sich ihre Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
+  "connectors.business.mediaFailed_one":
+    "Seit {date} konnte {count} Datei aus Nachrichten von Kunden nicht heruntergeladen werden. Die Nachricht wurde ohne sie abgelegt.",
+  "connectors.business.mediaFailed_other":
+    "Seit {date} konnten {count} Dateien aus Nachrichten von Kunden nicht heruntergeladen werden. Die Nachrichten wurden ohne sie abgelegt.",
+  "connectors.business.mediaFailedLatest": "Letzte Nachricht bei",
   "connectors.business.delayed": "Verzögert",
   "connectors.business.delayedHelp":
     "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",
@@ -14213,7 +14218,29 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
-    "Meta hat die Anmeldung nicht abgeschlossen, oder sie ist abgelaufen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut.",
+    "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, findet, wer Margince betreibt, die Ursache im Serverprotokoll.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta kam zurück, bevor die Anmeldung abgeschlossen war. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe jeden Schritt im Fenster von Meta ab.",
+  "connectors.whatsapp.signupNoAccess":
+    "Deine Rolle erlaubt dir nicht mehr, Kanäle zu verbinden. Nichts wurde verbunden. Lass die Nummer von einem Admin verbinden.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Dein Platz hat nur Lesezugriff und kann keine Kanäle verbinden. Nichts wurde verbunden. Lass den Platz von einem Admin hochstufen oder die Nummer von ihm verbinden.",
+  "connectors.whatsapp.signupNoApp":
+    "Die Meta-App für WhatsApp ist nicht mehr eingerichtet. Nichts wurde verbunden. Richte sie mit ihrer Konfigurations-ID auf der Karte „WhatsApp Business“ ein und starte dann „Mit Meta verbinden“ erneut.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Meta hat die Anmeldung abgelehnt, weil sie abgelaufen ist, schon verwendet wurde oder zu einer anderen Meta-App gehört. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Meta war nicht erreichbar. Nichts wurde verbunden. Starte „Mit Meta verbinden“ in einer Minute erneut.",
+  "connectors.whatsapp.signupNoAccount":
+    "Die Anmeldung bei Meta hat Margince kein WhatsApp-Business-Konto gegeben. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut, wähle im Fenster von Meta das Business-Konto und erlaube den Zugriff darauf.",
+  "connectors.whatsapp.platformCloudApi":
+    "Plattform: Cloud API. Meta führt diese Nummer für die Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Plattform: Coexistence. Die Nummer bleibt in der WhatsApp-Business-App in Gebrauch, und die Cloud API erreicht sie auch.",
+  "connectors.whatsapp.platformNeither":
+    "Plattform: weder Cloud API noch Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "Noch erreicht keine Nachricht dieser Nummer Margince. Registriere die Nummer im WhatsApp Manager für die Cloud API, oder verbinde sie mit „Mit Meta verbinden“, das sie registriert. Für eine Nummer, die in der WhatsApp-Business-App bleibt, wähle diese Art in „Mit Meta verbinden“. Prüfe dann erneut.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",

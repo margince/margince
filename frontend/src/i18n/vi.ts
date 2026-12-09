@@ -13780,6 +13780,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
   "connectors.business.refusedZalo_other":
     "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
+  "connectors.business.mediaFailed_one":
+    "Từ {date}, {count} tệp trong tin nhắn của khách hàng không tải xuống được. Các tin nhắn đã được lưu mà không có các tệp đó.",
+  "connectors.business.mediaFailed_other":
+    "Từ {date}, {count} tệp trong tin nhắn của khách hàng không tải xuống được. Các tin nhắn đã được lưu mà không có các tệp đó.",
+  "connectors.business.mediaFailedLatest": "Tin nhắn gần nhất trên",
   "connectors.business.delayed": "Bị chậm",
   "connectors.business.delayedHelp":
     "Tin nhắn mới chưa được lưu. Kiểm tra trong Tình trạng hệ thống rằng tác vụ nền đang chạy. Tin nhắn đã nhận sẽ chờ đến khi tác vụ chạy.",
@@ -13826,7 +13831,29 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupDenied":
     "Đăng nhập Meta đã bị hủy. Không có gì được kết nối.",
   "connectors.whatsapp.signupFailed":
-    "Meta chưa hoàn tất đăng ký, hoặc đăng ký đã hết hạn. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",
+    "Margince không thể hoàn tất đăng ký. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu vẫn lỗi, bên vận hành Margince tìm nguyên nhân trong nhật ký máy chủ.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta đã quay lại trước khi đăng ký hoàn tất. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại và hoàn tất mọi bước trong cửa sổ của Meta.",
+  "connectors.whatsapp.signupNoAccess":
+    "Vai trò của bạn không còn cho phép kết nối kênh. Không có gì được kết nối. Liên hệ quản trị viên để kết nối số này.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Tài khoản của bạn chỉ có quyền xem nên không thể kết nối kênh. Không có gì được kết nối. Liên hệ quản trị viên để được cấp tài khoản đầy đủ quyền, hoặc để kết nối số này.",
+  "connectors.whatsapp.signupNoApp":
+    "Ứng dụng Meta cho WhatsApp không còn được thiết lập. Không có gì được kết nối. Hãy thiết lập ứng dụng này với ID cấu hình trên thẻ WhatsApp Business, rồi bắt đầu Kết nối với Meta lại.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Meta đã từ chối đăng ký: đăng ký đã hết hạn, đã được dùng, hoặc thuộc một ứng dụng Meta khác. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Không thể kết nối tới Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại sau một phút.",
+  "connectors.whatsapp.signupNoAccount":
+    "Lần đăng nhập Meta không cấp cho Margince tài khoản WhatsApp Business nào. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại, chọn tài khoản doanh nghiệp trong cửa sổ của Meta và cho phép truy cập.",
+  "connectors.whatsapp.platformCloudApi":
+    "Nền tảng: Cloud API. Meta ghi nhận số này cho Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Nền tảng: Coexistence. Số này vẫn được dùng trong ứng dụng WhatsApp Business, và Cloud API cũng tới được số này.",
+  "connectors.whatsapp.platformNeither":
+    "Nền tảng: không phải Cloud API cũng không phải Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "Chưa có tin nhắn nào của số này tới Margince. Hãy đăng ký số cho Cloud API trong WhatsApp Manager, hoặc kết nối bằng Kết nối với Meta để Margince đăng ký số. Với số vẫn dùng trong ứng dụng WhatsApp Business, hãy chọn loại đó trong Kết nối với Meta. Sau đó kiểm tra lại.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",

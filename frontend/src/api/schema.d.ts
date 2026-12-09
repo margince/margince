@@ -35539,6 +35539,18 @@ export interface components {
              * @description Most recent recorded refusal naming this Official Account.
              */
             readonly lastRefusedAt?: string | null;
+            /** @description Files in customers' messages to this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted. */
+            readonly failedMediaDownloads?: number;
+            /**
+             * Format: date-time
+             * @description First failed download counted in `failedMediaDownloads`.
+             */
+            readonly failedMediaSince?: string | null;
+            /**
+             * Format: uuid
+             * @description The message that most recently lost a file this way. Reading it takes the same access as any other message.
+             */
+            readonly lastFailedMediaActivityId?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Zalo's id of the Official Account, the key a webhook event is matched to its connection by. */
@@ -35751,6 +35763,18 @@ export interface components {
              * @description Most recent recorded refusal naming this number.
              */
             readonly lastRefusedAt?: string | null;
+            /** @description Files in customers' messages to this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted. */
+            readonly failedMediaDownloads?: number;
+            /**
+             * Format: date-time
+             * @description First failed download counted in `failedMediaDownloads`.
+             */
+            readonly failedMediaSince?: string | null;
+            /**
+             * Format: uuid
+             * @description The message that most recently lost a file this way. Reading it takes the same access as any other message.
+             */
+            readonly lastFailedMediaActivityId?: string | null;
             /**
              * Format: date-time
              * @description When a verification request with this number's verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
@@ -35820,6 +35844,8 @@ export interface components {
             codeVerificationStatus?: string;
             /** @description Meta's `platform_type`. `CLOUD_API` means the number is registered for the Cloud API. */
             platformType?: string;
+            /** @description Meta's `is_on_biz_app`. True means the number is also in use in the WhatsApp Business app (Coexistence). */
+            isOnBizApp?: boolean;
             /** @description Meta's status of the number, such as `CONNECTED`. */
             status?: string;
         };
@@ -35857,6 +35883,11 @@ export interface components {
             /** @description This check made the subscription. False when it was already in place, as for a second number of the same account. */
             subscribedNow: boolean;
             number: components["schemas"]["WhatsAppPhoneNumber"];
+            /**
+             * @description Where Meta lists the number. `cloud_api`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is false. `coexistence`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is true, so the number stays in use in the WhatsApp Business app. `neither`: `platform_type` is not `CLOUD_API`, so no message of the number reaches this installation until it is registered for the Cloud API or onboarded with Coexistence. A signup that registered the number answers `cloud_api`, as Meta lists it before the registration.
+             * @enum {string}
+             */
+            platform: "cloud_api" | "coexistence" | "neither";
         };
         /** @description One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here. */
         WhatsAppWebhookDelivery: {
