@@ -3,8 +3,8 @@ import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
-} from "../../../testing/story-utils";
-import { ContactMeetingBrief } from "./drawer";
+} from "../../testing/story-utils";
+import { MeetingBriefDrawer } from "./drawer";
 import {
   briefEmpty,
   briefManager,
@@ -35,13 +35,13 @@ const PROJECTS = [
 // the preview decorator and nothing else however well the brief renders. The
 // render gate accepts an open dialog as the paint, and the dialog and its title
 // are held by drawer.test.tsx.
-const meta: Meta<typeof ContactMeetingBrief> = {
+const meta: Meta<typeof MeetingBriefDrawer> = {
   title: "Records/Record 360/Meeting brief/Drawer",
-  component: ContactMeetingBrief,
+  component: MeetingBriefDrawer,
 };
 
 export default meta;
-type Story = StoryObj<typeof ContactMeetingBrief>;
+type Story = StoryObj<typeof MeetingBriefDrawer>;
 
 // One helper rather than a stub literal per story: what varies between these
 // stories is the ANSWER, and spelling the route out nine times invites the
@@ -53,7 +53,7 @@ function drawer(
   installFetchStub({ [ROUTE]: answer });
   return (
     <StoryProviders>
-      <ContactMeetingBrief
+      <MeetingBriefDrawer
         activityId="a-1"
         open
         onClose={() => {}}

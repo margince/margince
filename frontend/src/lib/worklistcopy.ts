@@ -11,13 +11,13 @@ import type { Locale, Translator, useT } from "../i18n";
 import { isMessageKey, translatePlural } from "../i18n";
 import { aiTaskLabel } from "./ai-task-label";
 import {
-  BRIEF_PARAM,
   COMPOSE_PARAM,
   HISTORY_CONVERSATION_PARAM,
   THREAD_PARAM,
 } from "./contactpage.address";
 import { ENTITY, recordRoute } from "./entity";
 import { valueFor } from "./labelfor";
+import { BRIEF_PARAM } from "./meetingbrief.address";
 import { caseHref } from "./privacycaselink";
 import { routeHash } from "./router";
 import { settingsHref } from "./settingsrouting";
@@ -234,12 +234,18 @@ function briefHref(item: WorklistItem): string | undefined {
   if (!meeting || !item.with_contact) {
     return undefined;
   }
-  return meetingBriefHref(item.with_contact, meeting);
+  return meetingBriefHref({ kind: "contact", id: item.with_contact }, meeting);
 }
 
-/** The brief of one meeting, opened on the contact's record. */
-export function meetingBriefHref(contact: string, meeting: string): string {
-  return `${routeHash(ENTITY.contact.route(contact))}?${BRIEF_PARAM}=${meeting}`;
+/** The record a meeting brief opens on: the contact or lead it is with. */
+export type BriefedRecord = Readonly<{ kind: "contact" | "lead"; id: string }>;
+
+/** The brief of one meeting, opened on the record it is with. */
+export function meetingBriefHref(
+  record: BriefedRecord,
+  meeting: string,
+): string {
+  return `${routeHash(ENTITY[record.kind].route(record.id))}?${BRIEF_PARAM}=${meeting}`;
 }
 
 export function moveHref(item: WorklistItem): string | undefined {

@@ -53,7 +53,9 @@ func TestTheCompanyPageListsBothSidesOfTheOpenCommitmentsAndTheCardReadsTheSameR
 	ours := seedAccountClaim(t, e, contact, "commitment_ours", "Send the signed order", &soon)
 	theirs := seedAccountClaim(t, e, contact, "commitment_theirs", "Pay the deposit", &late)
 
-	page, err := svc.Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
+	// The account's owner reads: nobody took our promise on, so it is theirs to draw.
+	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+	page, err := svc.Assemble(owner, ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatal(err)
 	}

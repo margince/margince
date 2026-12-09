@@ -8420,7 +8420,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
                         "enum": [
                           "activity",
                           "deal",
-                          "contact"
+                          "contact",
+                          "lead"
                         ],
                         "type": "string"
                       }
@@ -8546,7 +8547,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
                     "enum": [
                       "activity",
                       "deal",
-                      "contact"
+                      "contact",
+                      "lead"
                     ],
                     "type": "string"
                   }
@@ -8592,7 +8594,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
                   "enum": [
                     "activity",
                     "deal",
-                    "contact"
+                    "contact",
+                    "lead"
                   ],
                   "type": "string"
                 }
@@ -8647,7 +8650,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
                     "enum": [
                       "activity",
                       "deal",
-                      "contact"
+                      "contact",
+                      "lead"
                     ],
                     "type": "string"
                   }
@@ -8691,7 +8695,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
                     "enum": [
                       "activity",
                       "deal",
-                      "contact"
+                      "contact",
+                      "lead"
                     ],
                     "type": "string"
                   }
@@ -8737,7 +8742,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
                   "enum": [
                     "activity",
                     "deal",
-                    "contact"
+                    "contact",
+                    "lead"
                   ],
                   "type": "string"
                 }
@@ -8786,7 +8792,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
                     "enum": [
                       "activity",
                       "deal",
-                      "contact"
+                      "contact",
+                      "lead"
                     ],
                     "type": "string"
                   }

@@ -3,7 +3,7 @@
 
 package company360
 
-// The one thing this account needs today.
+// The one thing the reader owes this account today.
 //
 // The contact page has carried this card for a while; the company page had
 // nothing, so an account could owe three promises and open on a screen that
@@ -75,9 +75,12 @@ func (a *assembly) readMoment() error {
 		// about less than the whole account.
 		markAttentionWithheld(a.out)
 	}
+	// The card headlines only the reader's own work. A colleague's promise is
+	// counted on the quiet card instead, so nobody acts on it as their own.
+	mine, theirs := momentaction.WhoseFor(a.ctx, a.out.Company.OwnerId).Split(items)
 	// A promise this reader set aside is passed over, so the next one down
 	// still reaches the card.
-	items, err = a.svc.withoutSetAsidePromises(a.ctx, a.tx, a.companyID, a.now, items)
+	mine, err = a.svc.withoutSetAsidePromises(a.ctx, a.tx, a.companyID, a.now, mine)
 	if err != nil {
 		return err
 	}
@@ -85,9 +88,16 @@ func (a *assembly) readMoment() error {
 	if said.zone, err = a.zone(); err != nil {
 		return err
 	}
-	moment, err := askDone(a.ctx, a.tx, a.now, said, items, said.momentOf(a.now, items))
+	moment, err := askDone(a.ctx, a.tx, a.now, said, mine, said.momentOf(a.now, mine))
 	if err != nil {
 		return err
+	}
+	if moment.Rule == crmcontracts.ContactMomentRuleNothingNeeded {
+		err = momentaction.ColleagueWork(a.ctx, a.tx, said.Spoken, theirs,
+			crmcontracts.ContactMomentDestinationEntityTypeCompany, openapi_types.UUID(a.companyID.UUID), &moment)
+		if err != nil {
+			return err
+		}
 	}
 	momentaction.Withhold(a.ctx, string(said.Lang()), "company", &moment)
 	a.out.Moment = &moment
@@ -177,6 +187,9 @@ func accountPromises(tasks []crmcontracts.Company360NextStep, filed []time.Time,
 	for i, step := range tasks {
 		dated := deadline.TaskDueOn(step.DueAt, step.DueHasTime != nil && *step.DueHasTime, storekit.WallClock(step.DueIntent), loc)
 		item := owedwork.Item{Ref: step, Source: owedwork.FromTask, DueAt: dated}
+		if step.AssigneeId != nil {
+			item.Holder = ids.UUID(*step.AssigneeId)
+		}
 		// The filing moment breaks ties between two promises sharing a due
 		// date, and the contact page ranks on it too. Leaving it zero here
 		// would make the same two promises rank differently on the two pages.
@@ -186,10 +199,11 @@ func accountPromises(tasks []crmcontracts.Company360NextStep, filed []time.Time,
 		items = append(items, item)
 	}
 	for _, claim := range claims {
-		items = append(items, owedwork.Item{
-			Ref: claim, Source: owedwork.FromClaim,
-			DueAt: claim.DueAt, FiledAt: claim.OccurredAt,
-		})
+		item := owedwork.Item{Ref: claim, Source: owedwork.FromClaim, DueAt: claim.DueAt, FiledAt: claim.OccurredAt}
+		if claim.TakenBy != nil {
+			item.Holder = *claim.TakenBy
+		}
+		items = append(items, item)
 	}
 	return items
 }

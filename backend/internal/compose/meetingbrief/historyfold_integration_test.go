@@ -77,18 +77,18 @@ func TestTheHistoryWidensWhenItsBoundCutsTheOldestSecond(t *testing.T) {
 	meet := meeting{ID: room, Opens: now.Add(time.Hour), StartsAt: now.Add(time.Hour), Room: []ids.UUID{attendee}}
 	s := &Service{}
 	const limit = 2
-	whole, full, err := s.readHistoryAt(reader, tx, meet, nil, now, meet.Room, limit, 0)
+	whole, full, err := s.readHistoryAt(reader, tx, meet, nil, now, roomMembers{contacts: meet.Room}, limit, 0)
 	if err != nil || len(whole) != limit || !full {
 		t.Fatalf("the unbounded history has %d rows, full %t, err %v; want %d", len(whole), full, err, limit)
 	}
-	cut, full, err := s.readHistoryAt(reader, tx, meet, nil, now, meet.Room, limit, 4)
+	cut, full, err := s.readHistoryAt(reader, tx, meet, nil, now, roomMembers{contacts: meet.Room}, limit, 4)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !connector.FoldIncomplete(len(cut), limit, full) {
 		t.Errorf("a bound that cuts the second between two mails was taken for the whole history: %d rows", len(cut))
 	}
-	got, err := s.readHistoryOf(reader, tx, meet, nil, now, meet.Room, limit)
+	got, err := s.readHistoryOf(reader, tx, meet, nil, now, roomMembers{contacts: meet.Room}, limit)
 	if err != nil {
 		t.Fatal(err)
 	}
