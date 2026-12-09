@@ -2,46 +2,55 @@
   {
     "provider": "telegram",
     "thread": "telegram:biz:account:customer",
-    "captureOnly": true
+    "captureOnly": true,
+    "businessReply": true
   },
   {
     "provider": "telegram",
     "thread": "77:biz:account:customer:message",
-    "captureOnly": true
+    "captureOnly": true,
+    "businessReply": false
   },
   {
     "provider": "telegram",
     "thread": "telegram:ordinary:customer",
-    "captureOnly": false
+    "captureOnly": false,
+    "businessReply": false
   },
   {
     "provider": "whatsapp",
     "thread": "whatsapp:biz:account:customer",
-    "captureOnly": true
+    "captureOnly": true,
+    "businessReply": false
   },
   {
     "provider": "whatsapp",
     "thread": "biz:account:customer:message",
-    "captureOnly": true
+    "captureOnly": true,
+    "businessReply": false
   },
   {
     "provider": "whatsapp",
     "thread": "whatsapp:ordinary:customer",
-    "captureOnly": false
+    "captureOnly": false,
+    "businessReply": false
   },
   {
     "provider": "zalo_oa",
     "thread": "zalo_oa:biz:account:customer",
-    "captureOnly": true
+    "captureOnly": true,
+    "businessReply": false
   },
   {
     "provider": "zalo_oa",
     "thread": "biz:account:customer:message",
-    "captureOnly": true
+    "captureOnly": true,
+    "businessReply": false
   },
   {
     "provider": "zalo_oa",
     "thread": "zalo_oa:ordinary:customer",
-    "captureOnly": false
+    "captureOnly": false,
+    "businessReply": false
   }
 ]

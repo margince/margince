@@ -32,9 +32,20 @@ export type TotpEnrolment = components["schemas"]["TotpEnrolment"];
 
 export type CodeRefusal = "wrong-code" | "too-many";
 
-/** A refused code is an answer the form shows, not a failure to log. */
-export function codeRefusalOf(status: number): CodeRefusal | null {
-  if (status === 401) return "wrong-code";
+/**
+ * A refused code is an answer the form shows, not a failure to log. A 401
+ * whose problem code is `account_locked` is the lockout and reads as the
+ * wait-and-retry answer, not as a wrong code.
+ */
+export function codeRefusalOf(
+  status: number,
+  problem?: unknown,
+): CodeRefusal | null {
+  if (status === 401) {
+    return problemCode(problem) === "account_locked"
+      ? "too-many"
+      : "wrong-code";
+  }
   if (status === 429) return "too-many";
   return null;
 }

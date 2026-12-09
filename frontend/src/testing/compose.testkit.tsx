@@ -8,13 +8,14 @@ import {
 import type { UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { onTestFinished, vi } from "vitest";
-import type { components } from "../../api/schema";
-import { writeMessage } from "../../design-system/richtext-testing";
-import { pickOption } from "../../design-system/select-testing";
-import { LocaleProvider } from "../../i18n";
-import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
-import { meFixture } from "../../testing/mefixture";
-import { ComposeWindow } from "./composewindow";
+import type { components } from "../api/schema";
+import { ChannelReplyHost } from "../app/channelreplyhost";
+import { writeMessage } from "../design-system/richtext-testing";
+import { pickOption } from "../design-system/select-testing";
+import { ComposeWindow } from "../features/mail/composewindow";
+import { LocaleProvider } from "../i18n";
+import { CONNECTED_ROSTER } from "./mailroster.testkit";
+import { meFixture } from "./mefixture";
 
 // The composer's "why are you writing?" dial is found by name, not by role
 // alone. To, Cc and Bcc are comboboxes too, so a bare role query matches four
@@ -56,7 +57,9 @@ export function render(
   return {
     ...rtlRender(
       <QueryClientProvider client={client}>
-        <LocaleProvider initial="en">{ui}</LocaleProvider>
+        <LocaleProvider initial="en">
+          <ChannelReplyHost>{ui}</ChannelReplyHost>
+        </LocaleProvider>
       </QueryClientProvider>,
     ),
     queryClient: client,

@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { en as englishCopy } from "../../i18n/en";
-import { jsonResponse, stubRoutes } from "./compose.testkit";
+import { jsonResponse, stubRoutes } from "../../testing/compose.testkit";
 import { DirectSendModal } from "./directsendmodal";
 
 // A message held in the scheduled list may go anyway at a later moment. The

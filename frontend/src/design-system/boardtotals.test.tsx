@@ -145,6 +145,23 @@ describe("the value band under a board column's head", () => {
   });
 
   // What "expected" means, and the notes, are one focus away.
+  // Bands line up across the board only if every band has the same rows.
+  it("keeps the notes line in every band, noted or not", () => {
+    const { container } = board([
+      stage("noted", 400_000, {
+        coverage: { partial: true, noValue: 2, noRate: 0, rateCurrencies: [] },
+      }),
+      stage("plain", 100_000),
+      stage("empty", null),
+      stage("won", 300_000, { closed: "won", count: 2 }),
+    ]);
+    const notes = Array.from(
+      container.querySelectorAll(".board-band"),
+      (band) => band.querySelector(".board-col-notes")?.textContent,
+    );
+    expect(notes).toEqual(["2 deals have no value", "", "", ""]);
+  });
+
   it("spells out the expected figure and the notes in the total's tip", () => {
     board([
       stage("a", 106_254_800, {

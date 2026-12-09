@@ -13,7 +13,6 @@ import {
 } from "../../design-system/richtext-testing";
 import { pickOption } from "../../design-system/select-testing";
 import { en as englishCopy } from "../../i18n/en";
-import { draftButton, redraft } from "../../testing/composedraft.testkit";
 import {
   jsonResponse,
   problemResponse,
@@ -22,7 +21,8 @@ import {
   rewrittenBody,
   type Sent,
   stubRoutes,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { draftButton, redraft } from "../../testing/composedraft.testkit";
 import { ComposeWindow } from "./composewindow";
 
 // The rep picks the language of an AI draft. The server keeps no choice

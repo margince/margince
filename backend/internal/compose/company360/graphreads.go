@@ -94,7 +94,7 @@ func (g *graphAssembly) readOpenDeals() error {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(g.companyID)
-	dealScope, err := scopeClause(g.ctx, "deal", "d", arg)
+	dealScope, err := companyDealScope(g.ctx, g.tx, arg)
 	if err != nil {
 		return err
 	}

@@ -253,7 +253,7 @@ func (s *Store) ListSubscriptions(ctx context.Context, archived storekit.Archive
 			if err != nil {
 				return err
 			}
-			out = append(out, sub)
+			out = append(out, forReader(ctx, sub))
 		}
 		return rows.Err()
 	})
@@ -278,7 +278,7 @@ func (s *Store) GetSubscription(ctx context.Context, id ids.UUID) (Subscription,
 		// as absent — existence-hiding, and delivery stops at archive.
 		return Subscription{}, apperrors.ErrNotFound
 	}
-	return out, err
+	return forReader(ctx, out), err
 }
 
 // UpdateSubscriptionInput carries the mutable fields. State toggles the

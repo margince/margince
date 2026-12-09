@@ -6,7 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
-import { render } from "./compose.testkit";
+import { render } from "../../testing/compose.testkit";
 import type { InlineReview } from "./composeinlinereview";
 import { SendAnywayRows } from "./composesendanyway";
 import { DirectSendModal } from "./directsendmodal";
