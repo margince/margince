@@ -1062,6 +1062,12 @@
 .palette-aside {
   color: var(--textSecondary);
 }
+/* Where the searched words land: one step heavier and in the primary ink, so
+   the eye finds why a row is here without a coloured highlight. */
+.palette-match {
+  font-weight: var(--fontWeightBold);
+  color: var(--textPrimary);
+}
 .palette-row > .badge,
 .palette-aside {
   flex: none;
