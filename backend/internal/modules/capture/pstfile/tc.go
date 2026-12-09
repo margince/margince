@@ -133,8 +133,14 @@ func (t *tc) rowBytes(index uint32) ([]byte, error) {
 
 // each visits rows in ascending row id, which is a message's node id in a
 // contents table, so the visiting order is stable across runs.
-func (t *tc) each(fn func(id uint32, row []byte) error) error {
-	for _, ref := range t.rows {
+func (t *tc) each(fn func(id uint32, row []byte) error) error { return t.eachFrom(0, fn) }
+
+// eachFrom starts at row position skip without reading the rows before it.
+func (t *tc) eachFrom(skip int, fn func(id uint32, row []byte) error) error {
+	if skip >= len(t.rows) {
+		return nil
+	}
+	for _, ref := range t.rows[max(skip, 0):] {
 		row, err := t.rowBytes(ref.index)
 		if err != nil {
 			return err

@@ -103,7 +103,7 @@ func Open(r io.ReaderAt, size int64, lim Limits) (*Reader, error) {
 	return rd, nil
 }
 
-// readAt reads exactly n bytes. The bounds check comes first so a size read
+// readAt reads n bytes, no fewer. The bounds check comes first so a size read
 // from a damaged file can never ask the underlying reader for a huge buffer.
 func (r *Reader) readAt(off int64, n int, where string) ([]byte, error) {
 	if off < 0 || n < 0 || off > r.size || int64(n) > r.size-off {

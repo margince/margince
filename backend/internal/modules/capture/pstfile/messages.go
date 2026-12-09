@@ -70,31 +70,46 @@ func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) 
 	}
 	emitted := 0
 	for _, f := range targets {
-		t, err := r.contentsTable(f.id)
-		if err != nil || t == nil {
-			if err != nil {
-				return err
-			}
-			continue
-		}
-		err = t.each(func(id uint32, _ []byte) error {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if emitted++; emitted > r.lim.MaxMessages {
-				return fmt.Errorf("%w: more than %d messages", ErrTooLarge, r.lim.MaxMessages)
-			}
-			m, err := r.message(f, id)
-			if err != nil {
-				return fmt.Errorf("folder %q message %#x: %w", f.path, id, err)
-			}
-			return fn(m)
-		})
-		if err != nil {
+		if err := r.walkFolder(ctx, f, 0, &emitted, fn); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// WalkFrom walks one mail folder from row skip of its contents table, in the
+// same order and under the same limits as Walk. Skipped rows are counted
+// against MaxMessages but never decoded. A skip past the end yields nothing.
+func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(Message) error) error {
+	if err := r.loadFolders(); err != nil {
+		return err
+	}
+	targets, err := r.targets([]uint64{folderID})
+	if err != nil {
+		return err
+	}
+	emitted := max(skip, 0)
+	return r.walkFolder(ctx, targets[0], skip, &emitted, fn)
+}
+
+func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip int, emitted *int, fn func(Message) error) error {
+	t, err := r.contentsTable(f.id)
+	if err != nil || t == nil {
+		return err
+	}
+	return t.eachFrom(skip, func(id uint32, _ []byte) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if *emitted++; *emitted > r.lim.MaxMessages {
+			return fmt.Errorf("%w: more than %d messages", ErrTooLarge, r.lim.MaxMessages)
+		}
+		m, err := r.message(f, id)
+		if err != nil {
+			return fmt.Errorf("folder %q message %#x: %w", f.path, id, err)
+		}
+		return fn(m)
+	})
 }
 
 // message extracts the properties, recipients and attachments of one node and
@@ -166,8 +181,8 @@ func (b *budget) text(p *pc, id uint16, cpid int) string {
 	return s
 }
 
-// Row caps keep a table of tiny rows from costing more than the message's
-// byte budget can show: real mail has far fewer recipients and attachments.
+// Row caps stop a table of tiny rows from costing more than the byte budget
+// can show. Real mail has far fewer recipients and attachments.
 const (
 	maxRecipients  = 2048
 	maxAttachments = 512

@@ -408,3 +408,38 @@ func exercise(t *testing.T, data []byte, pos int) {
 		return err
 	}))
 }
+
+func TestWalkFromSeeksIntoTheFolder(t *testing.T) {
+	r := open(t, buildPST(fixtureTree(), wopts{subRows: true}), Limits{})
+	folders, _ := r.Folders()
+	var inbox uint64
+	for _, f := range folders {
+		if f.Path == "Inbox" {
+			inbox = f.ID
+		}
+	}
+	from := func(skip int) []Message {
+		var out []Message
+		err := r.WalkFrom(context.Background(), inbox, skip, func(m Message) error { out = append(out, m); return nil })
+		if err != nil {
+			t.Fatalf("WalkFrom(%d): %v", skip, err)
+		}
+		return out
+	}
+	all := collect(t, r, []uint64{inbox})
+	if got := from(0); len(got) != len(all) || !bytes.Equal(got[0].MIME, all[0].MIME) {
+		t.Errorf("skip 0 gave %d messages, Walk gave %d", len(got), len(all))
+	}
+	if got := from(1); len(got) != len(all)-1 || !bytes.Equal(got[0].MIME, all[1].MIME) {
+		t.Errorf("skip 1 must yield the tail, got %d", len(got))
+	}
+	if got := from(len(all)); len(got) != 0 {
+		t.Errorf("skip at the end yielded %d", len(got))
+	}
+	if got := from(1000); len(got) != 0 {
+		t.Errorf("skip beyond the end yielded %d", len(got))
+	}
+	if err := r.WalkFrom(context.Background(), 1, 0, func(Message) error { return nil }); err == nil {
+		t.Errorf("unknown folder must be refused")
+	}
+}
