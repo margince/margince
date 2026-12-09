@@ -380,6 +380,31 @@ describe("EmailEntry", () => {
     ).not.toBeInTheDocument();
   });
 
+  // The provider may have accepted it, so "not sent" would be a false claim.
+  it("calls a parked send with no confirmation unconfirmed, not unsent", () => {
+    wrap(
+      <EmailEntry
+        summary={{
+          ...PARKED,
+          delivery: {
+            state: "parked",
+            reason: "the provider never confirmed",
+            reason_code: "outcome_unknown",
+            files: [],
+          },
+        }}
+        timestamp="1 Sep 09:12"
+        whyNotOpenable="noDetail"
+      />,
+    );
+    expect(
+      screen.getByText("Unconfirmed send to Ana Sommer"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Not sent to Ana Sommer"),
+    ).not.toBeInTheDocument();
+  });
+
   it("says a confirmed message went, and says nothing about trouble", () => {
     wrap(
       <EmailEntry

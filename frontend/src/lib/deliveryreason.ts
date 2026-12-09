@@ -56,3 +56,11 @@ export function deliveryReasonSentence(
 ): string {
   return t((code && REASON_KEYS[code]) || "deliveryReason.other");
 }
+
+/**
+ * True when the provider may have accepted the message and never said so.
+ * Such a delivery is worded as unconfirmed, never as failed.
+ */
+export function deliveryUnconfirmed(code: string | null | undefined): boolean {
+  return code === "outcome_unknown";
+}

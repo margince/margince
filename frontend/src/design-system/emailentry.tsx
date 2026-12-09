@@ -8,7 +8,10 @@ import { formatActivityWhen } from "../format/activitywhen";
 import { formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { deliveryReasonSentence } from "../lib/deliveryreason";
+import {
+  deliveryReasonSentence,
+  deliveryUnconfirmed,
+} from "../lib/deliveryreason";
 import { useViewerZone } from "../lib/viewerzone";
 import { Badge } from "./atoms";
 import { MeetingChange } from "./meetingchange";
@@ -111,6 +114,7 @@ function directionLine(
  */
 type OutboundState =
   | NonNullable<EmailSummary["delivery"]>["state"]
+  | "unconfirmed"
   | "withheld";
 
 // The outbound verb per state, named and bare.
@@ -126,9 +130,21 @@ const OUTBOUND_PHRASE: Record<
   pending: ["email.sendingTo", "email.sending"],
   sent: ["email.sentTo", "email.sent"],
   parked: ["email.notSentTo", "email.notSent"],
+  unconfirmed: ["email.unconfirmedTo", "email.unconfirmed"],
   bounced: ["email.bouncedFrom", "email.bounced"],
   withheld: ["email.outgoingTo", "email.outgoing"],
 };
+
+// A parked send the provider may have accepted reads as unconfirmed, not as unsent.
+function outboundState(delivery: EmailSummary["delivery"]): OutboundState {
+  if (
+    delivery?.state === "parked" &&
+    deliveryUnconfirmed(delivery.reason_code)
+  ) {
+    return "unconfirmed";
+  }
+  return delivery?.state ?? "sent";
+}
 
 // Why a message did not arrive, as a sentence in the reader's language that
 // says who can fix it. The stored reason is operator text and is not shown.
@@ -179,7 +195,7 @@ function rowFields(summary: EmailSummary, t: ReturnType<typeof useT>) {
   const direction = directionLine(
     summary.direction,
     counterparty,
-    withheld ? "withheld" : (delivery?.state ?? "sent"),
+    withheld ? "withheld" : outboundState(delivery),
     t,
   );
   const staged = delivery?.files;

@@ -67,3 +67,14 @@ export const Discarded: Story = {
     </StoryProviders>
   ),
 };
+
+/** A delivery the provider never confirmed reads "Not confirmed". */
+export const NotConfirmed: Story = {
+  render: () => (
+    <StoryProviders>
+      <StatusBadge
+        send={{ ...parked, delivery_reason_code: "outcome_unknown" }}
+      />
+    </StoryProviders>
+  ),
+};

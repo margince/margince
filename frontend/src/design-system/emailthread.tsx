@@ -8,6 +8,8 @@ import { type ReactNode, useState } from "react";
 import type { components } from "../api/schema";
 import type { ActivityWhenFormatter } from "../format/activitywhen";
 import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import { deliveryUnconfirmed } from "../lib/deliveryreason";
 import { labelFor } from "../lib/labelfor";
 import { Button } from "./atoms";
 import { Avatar } from "./avatar";
@@ -311,10 +313,21 @@ function NotDelivered({
     return null;
   }
   return (
-    <Callout tone="danger" kind="standing" title={t("email.notDelivered")}>
+    <Callout tone="danger" kind="standing" title={t(troubleTitle(delivery))}>
       {troubleReason(delivery, t)}
     </Callout>
   );
+}
+
+// One bounce of several leaves the others delivered, and an unconfirmed send
+// may have arrived, so neither title claims the message failed.
+function troubleTitle(
+  delivery: NonNullable<EmailPresentation["summary"]["delivery"]>,
+): MessageKey {
+  if (delivery.state === "bounced") return "email.sentBack";
+  return deliveryUnconfirmed(delivery.reason_code)
+    ? "email.deliveryUnconfirmed"
+    : "email.notDelivered";
 }
 
 const TEXT_NOTICES = {

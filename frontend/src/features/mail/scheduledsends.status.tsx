@@ -4,6 +4,7 @@
 import { Badge } from "../../design-system/atoms";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { deliveryUnconfirmed } from "../../lib/deliveryreason";
 import { labelFor } from "../../lib/labelfor";
 import type { ScheduledSend, Status } from "./scheduledqueue";
 
@@ -30,7 +31,8 @@ const STATUS_LABEL: Record<Status, MessageKey> = {
 
 /**
  * What became of a message that is no longer waiting. A parked delivery reads
- * "Not delivered" until the sender discards it, and "Not sent" after.
+ * "Not delivered" until the sender discards it, and "Not sent" after. One the
+ * provider may have taken reads "Not confirmed" either way.
  */
 export function StatusBadge({ send }: Readonly<{ send: ScheduledSend }>) {
   const t = useT();
@@ -41,11 +43,17 @@ export function StatusBadge({ send }: Readonly<{ send: ScheduledSend }>) {
       </Badge>
     );
   }
-  return send.status === "cancelled" ? (
-    <Badge job="status">{t("sched.status.notSent")}</Badge>
-  ) : (
+  const unconfirmed = deliveryUnconfirmed(send.delivery_reason_code);
+  if (send.status === "cancelled") {
+    return (
+      <Badge job="status">
+        {t(unconfirmed ? "sched.status.unconfirmed" : "sched.status.notSent")}
+      </Badge>
+    );
+  }
+  return (
     <Badge job="status" tone="warning">
-      {t("sched.status.parked")}
+      {t(unconfirmed ? "sched.status.unconfirmed" : "sched.status.parked")}
     </Badge>
   );
 }
