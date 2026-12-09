@@ -19,9 +19,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// Handler serves the two operations of a file import. What the history run
-// itself owns (who the caller is, how a run is scheduled and answered) comes
-// in through the funcs, so a file run answers exactly as a window run does.
+// Handler serves the two operations of a file import. The history run owns
+// who the caller is and how a run is scheduled and answered. That comes in
+// through the funcs, so a file run answers as a window run does.
 type Handler struct {
 	Registry *capture.Registry
 	Blob     blobstore.Store
