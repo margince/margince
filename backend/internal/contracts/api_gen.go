@@ -53551,6 +53551,16 @@ type EmailDelivery struct {
 	// or `bounced`.
 	Reason *string `json:"reason,omitempty"`
 
+	// ReasonCode What stopped it, as a code a client turns into a sentence in the reader's language.
+	// `bounced` for a bounce. For a parked message a consent refusal carries the consent
+	// engine's reason code, such as `footer_incomplete`. Otherwise one of
+	// `consent_refused`, `send_scope_missing`, `no_mailbox`, `mailbox_cannot_send`,
+	// `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`, `files_not_carried`,
+	// `legal_requirements`, `retries_exhausted`, `deferred_too_long`,
+	// `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
+	ReasonCode *string `json:"reason_code,omitempty"`
+
 	// State What became of the message. `pending` is staged and not yet attempted: a real
 	// state a reader may see, and not the same as parked.
 	//
@@ -69912,7 +69922,11 @@ type ScheduledSend struct {
 	// message's blind-copy list is not company-readable the way a sent activity is.
 	Bcc  *[]openapi_types.Email `json:"bcc,omitempty"`
 	Body *string                `json:"body,omitempty"`
-	Cc   *[]openapi_types.Email `json:"cc,omitempty"`
+
+	// CanSendAgain The caller may send the parked message again with `sendScheduledSendAgain`. False once it
+	// was sent again, for a message an agent wrote, and for any caller but its human sender.
+	CanSendAgain *bool                  `json:"can_send_again,omitempty"`
+	Cc           *[]openapi_types.Email `json:"cc,omitempty"`
 
 	// ChannelProvider Set on a channel reply the consent check refused, which is held for Send anyway on its review. It names the network the reply goes out on. Such a reply has no subject and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the recipient is resolved from it when the reply is sent. It cannot be edited or moved here; its review sends it, now or later, or it is canceled.
 	ChannelProvider *string `json:"channel_provider,omitempty"`
@@ -69931,9 +69945,14 @@ type ScheduledSend struct {
 	// DeliveryOutcome The delivery's own reason, present only when `delivery_status` is `parked`.
 	DeliveryOutcome *string `json:"delivery_outcome,omitempty"`
 
+	// DeliveryReasonCode What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
+	// The codes are those of `EmailDelivery.reason_code`.
+	DeliveryReasonCode *string `json:"delivery_reason_code,omitempty"`
+
 	// DeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
 	// delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
 	// `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+	// After `sendScheduledSendAgain` it is the state of the repeat.
 	DeliveryStatus *ScheduledSendDeliveryStatus `json:"delivery_status,omitempty"`
 
 	// DraftRef The voice-draft reference the send carries, frozen with it. Absent when none was given.
@@ -70027,6 +70046,7 @@ type ScheduledSend struct {
 // ScheduledSendDeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
 // delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
 // `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+// After `sendScheduledSendAgain` it is the state of the repeat.
 type ScheduledSendDeliveryStatus string
 
 // ScheduledSendHeldReason Why a human has to look at it. `consent_withdrawn`: a recipient withdrew consent
@@ -108719,6 +108739,9 @@ type ServerInterface interface {
 	// Delete a scheduled message before it fires.
 	// (POST /scheduled-sends/{id}/cancel)
 	CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id)
+	// Send a scheduled message again after the send checks parked its delivery.
+	// (POST /scheduled-sends/{id}/send-again)
+	SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id Id)
 	// List the current host's connected calendars for scheduling settings.
 	// (GET /scheduling/calendars)
 	GetSchedulingCalendars(w http.ResponseWriter, r *http.Request, params GetSchedulingCalendarsParams)
@@ -115586,6 +115609,12 @@ func (_ Unimplemented) RescheduleScheduledSend(w http.ResponseWriter, r *http.Re
 // Delete a scheduled message before it fires.
 // (POST /scheduled-sends/{id}/cancel)
 func (_ Unimplemented) CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Send a scheduled message again after the send checks parked its delivery.
+// (POST /scheduled-sends/{id}/send-again)
+func (_ Unimplemented) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -163382,6 +163411,38 @@ func (siw *ServerInterfaceWrapper) CancelScheduledSend(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// SendScheduledSendAgain operation middleware
+func (siw *ServerInterfaceWrapper) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendScheduledSendAgain(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSchedulingCalendars operation middleware
 func (siw *ServerInterfaceWrapper) GetSchedulingCalendars(w http.ResponseWriter, r *http.Request) {
 
@@ -173875,6 +173936,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/scheduled-sends/{id}/cancel", wrapper.CancelScheduledSend)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scheduled-sends/{id}/send-again", wrapper.SendScheduledSendAgain)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/scheduling/calendars", wrapper.GetSchedulingCalendars)

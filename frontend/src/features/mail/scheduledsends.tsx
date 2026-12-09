@@ -10,6 +10,7 @@ import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatCountdown, useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useMailboxConnected } from "../../lib/connectors";
 import { problemMessageOf } from "../../lib/problem";
 import "./scheduledsends.css";
@@ -32,6 +33,7 @@ import {
 import { TimelineDays } from "./scheduledsends.days";
 import { EditComposer } from "./scheduledsends.edit";
 import { QueueSkewNotice } from "./scheduledsends.notices";
+import { isParkedRelease } from "./scheduledsends.parked";
 import { SendRow } from "./scheduledsends.row";
 import { useQueueWrites } from "./scheduledsends.writes";
 import { dayGroups, readQueue } from "./scheduledtimeline";
@@ -113,12 +115,37 @@ function EmptyQueue() {
   );
 }
 
+type RemovalCopy = Readonly<{
+  title: MessageKey;
+  confirm: MessageKey;
+  body: MessageKey;
+}>;
+
+const DELETE_COPY: RemovalCopy = {
+  title: "sched.deleteTitle",
+  confirm: "sched.deleteConfirm",
+  body: "sched.deleteBody",
+};
+
+// A parked message is discarded rather than deleted: it already fired, and
+// it stays in History as not sent.
+const DISCARD_COPY: RemovalCopy = {
+  title: "sched.discardTitle",
+  confirm: "sched.discardConfirm",
+  body: "sched.discardBody",
+};
+
+function removalCopy(send: ScheduledSend | null): RemovalCopy {
+  return send && isParkedRelease(send) ? DISCARD_COPY : DELETE_COPY;
+}
+
 export function ScheduledSendsScreen() {
   const t = useT();
   // A moment a rep chose is a personal one, so the page reads in the viewer's
   // own zone unless the send names another (see Moment).
   const readerZone = useViewerZone();
   const [deleting, setDeleting] = useState<ScheduledSend | null>(null);
+  const removal = removalCopy(deleting);
   const [editing, setEditing] = useState<ScheduledSend | null>(null);
   const [view, setView] = useState<View>("upcoming");
   // Re-read each minute so "today" and the presets stay true on a page left open.
@@ -244,8 +271,8 @@ export function ScheduledSendsScreen() {
       <ConfirmModal
         open={deleting !== null}
         onClose={() => setDeleting(null)}
-        title={t("sched.deleteTitle")}
-        confirmLabel={t("sched.deleteConfirm")}
+        title={t(removal.title)}
+        confirmLabel={t(removal.confirm)}
         confirmVariant="danger"
         pending={remove.isPending}
         error={remove.isError ? problemMessageOf(remove.error, t) : null}
@@ -255,7 +282,7 @@ export function ScheduledSendsScreen() {
           }
         }}
       >
-        <p>{t("sched.deleteBody")}</p>
+        <p>{t(removal.body)}</p>
       </ConfirmModal>
     </div>
   );

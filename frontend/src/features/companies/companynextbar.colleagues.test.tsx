@@ -73,6 +73,7 @@ describe("the bar when the open work is all colleagues'", () => {
   });
 
   it("says who holds the work and opens the task list", async () => {
+    const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => jsonResponse(meFixture())),
@@ -93,13 +94,14 @@ describe("the bar when the open work is all colleagues'", () => {
     expect(screen.getByText(COLLEAGUES.headline)).toBeTruthy();
     expect(screen.getByText(COLLEAGUES.why_now)).toBeTruthy();
     expect(screen.queryByText("Send the revised quote")).toBeNull();
-    await userEvent.click(
+    await user.click(
       screen.getByRole("button", { name: COLLEAGUES.recommended_action.label }),
     );
     expect(onOpenTasks).toHaveBeenCalledTimes(1);
   });
 
   it("opens the contact when the work is commitments the Tasks tab does not list", async () => {
+    const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => jsonResponse(meFixture())),
@@ -139,9 +141,7 @@ describe("the bar when the open work is all colleagues'", () => {
     );
 
     expect(screen.getByText(COLLEAGUES.headline)).toBeTruthy();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Open the contact" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Open the contact" }));
     expect(onOpenRecord).toHaveBeenCalledWith("contact", "c-greta");
     expect(onOpenTasks).not.toHaveBeenCalled();
   });

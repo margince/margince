@@ -8,6 +8,7 @@ import { formatActivityWhen } from "../format/activitywhen";
 import { formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import { deliveryReasonSentence } from "../lib/deliveryreason";
 import { useViewerZone } from "../lib/viewerzone";
 import { Badge } from "./atoms";
 import { MeetingChange } from "./meetingchange";
@@ -129,17 +130,20 @@ const OUTBOUND_PHRASE: Record<
   withheld: ["email.outgoingTo", "email.outgoing"],
 };
 
-// Why a message did not arrive, in the words it was recorded with — the half
-// of the answer a rep can act on.
+// Why a message did not arrive, as a sentence in the reader's language that
+// says who can fix it. The stored reason is operator text and is not shown.
 //
 // Only for a state that HAS one. A sent message's reason would be the last
 // park it recovered from, and a pending one has not been attempted, so there
 // is nothing yet to say about why it stopped.
-function troubleReason(delivery: EmailSummary["delivery"]): string | null {
+function troubleReason(
+  delivery: EmailSummary["delivery"],
+  t: ReturnType<typeof useT>,
+): string | null {
   if (delivery?.state !== "parked" && delivery?.state !== "bounced") {
     return null;
   }
-  return delivery.reason?.trim() || null;
+  return deliveryReasonSentence(t, delivery.reason_code);
 }
 
 /**
@@ -180,7 +184,7 @@ function rowFields(summary: EmailSummary, t: ReturnType<typeof useT>) {
   );
   const staged = delivery?.files;
   return {
-    trouble: troubleReason(delivery),
+    trouble: troubleReason(delivery, t),
     // The names of the files, for the chip's tooltip.
     stagedNames: staged?.map((file) => file.filename) ?? null,
     withheld,

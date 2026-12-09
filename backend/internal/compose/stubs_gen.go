@@ -4255,6 +4255,10 @@ func (stubs) CancelScheduledSend(w nethttp.ResponseWriter, r *nethttp.Request, i
 	httperr.NotImplemented(w, r, "CancelScheduledSend")
 }
 
+func (stubs) SendScheduledSendAgain(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "SendScheduledSendAgain")
+}
+
 func (stubs) GetSchedulingCalendars(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.GetSchedulingCalendarsParams) {
 	httperr.NotImplemented(w, r, "GetSchedulingCalendars")
 }

@@ -7952,9 +7952,45 @@ export interface paths {
         put?: never;
         /**
          * Delete a scheduled message before it fires.
-         * @description Nothing is transmitted and nothing reaches the timeline.
+         * @description Nothing is transmitted and nothing reaches the timeline. A message that already fired
+         *     and whose delivery the send checks parked (`delivery_status` `parked`) is discarded the
+         *     same way: it ends `cancelled`, and its delivery and saved copy stay as they are.
          */
         post: operations["cancelScheduledSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduled-sends/{id}/send-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a scheduled message again after the send checks parked its delivery.
+         * @description The Send again verb of a scheduled message whose `can_send_again` is true. The same
+         *     message goes out now to the same addressees, with the same files, filed under the same
+         *     records and under the purpose the first send stated.
+         *
+         *     It is the one send: authorization, the consent gate and the delivery checks run as on any
+         *     other send. A refusal before staging answers as that send answers. A delivery the checks
+         *     park again leaves the message in `delivery_status` `parked` with the new reason.
+         *
+         *     A parked message can be sent again once. A second request answers 404, as does another
+         *     user's message, one an agent wrote, and one whose delivery is not parked.
+         *
+         *     Humans only: it sends a message a user wrote, in that user's name.
+         */
+        post: operations["sendScheduledSendAgain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -33293,6 +33329,17 @@ export interface components {
              */
             reason?: string | null;
             /**
+             * @description What stopped it, as a code a client turns into a sentence in the reader's language.
+             *     `bounced` for a bounce. For a parked message a consent refusal carries the consent
+             *     engine's reason code, such as `footer_incomplete`. Otherwise one of
+             *     `consent_refused`, `send_scope_missing`, `no_mailbox`, `mailbox_cannot_send`,
+             *     `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`, `files_not_carried`,
+             *     `legal_requirements`, `retries_exhausted`, `deferred_too_long`,
+             *     `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+             *     sentence for one it does not know. Null unless the state is `parked` or `bounced`.
+             */
+            reason_code?: string | null;
+            /**
              * Format: date-time
              * @description When the provider accepted it. Null unless the state is `sent`.
              */
@@ -49568,11 +49615,22 @@ export interface components {
              * @description Where the delivery stands once the message fired, null before. `in_progress`: handed to the
              *     delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
              *     `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+             *     After `sendScheduledSendAgain` it is the state of the repeat.
              * @enum {string|null}
              */
             delivery_status?: "in_progress" | "sent" | "parked" | null;
             /** @description The delivery's own reason, present only when `delivery_status` is `parked`. */
             delivery_outcome?: string | null;
+            /**
+             * @description What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
+             *     The codes are those of `EmailDelivery.reason_code`.
+             */
+            delivery_reason_code?: string | null;
+            /**
+             * @description The caller may send the parked message again with `sendScheduledSendAgain`. False once it
+             *     was sent again, for a message an agent wrote, and for any caller but its human sender.
+             */
+            can_send_again?: boolean;
             /**
              * Format: date-time
              * @description When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
@@ -82010,7 +82068,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description It already fired or was already canceled. */
+            /** @description It was sent, is still being delivered, or was already canceled. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -82019,6 +82077,33 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    sendScheduledSendAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The scheduled message, now standing on the repeat's delivery. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledSend"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };

@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // Package bounceresend is "Send again" on a bounced message: the same message
-// goes to the address the rep corrected. It is the one send, not a second one.
+// goes to the address the rep corrected. It is also "Send again" on a scheduled
+// message whose delivery the send checks parked. It is the one send, not a second one.
 // It reads the bounced delivery and puts the corrected address on the contact.
 // It then hands the author's own message to activities.Store.SendEmail. The
 // authorization, the consent gate and the write shape are the ones every other
@@ -178,6 +179,17 @@ func replaceAddress(contact crmcontracts.Contact, bounced, corrected string) ([]
 // resendInput is the author's message with the bounced address swapped for the
 // corrected one wherever it stood: To, cc or bcc.
 func resendInput(source comms.ResendSource, corrected string) (activities.SendEmailInput, error) {
+	return messageOf(source, func(address string) string {
+		if strings.EqualFold(strings.TrimSpace(address), strings.TrimSpace(source.BounceRecipient)) {
+			return corrected
+		}
+		return address
+	})
+}
+
+// messageOf is the author's message as the first send carried it, each address
+// passed through readdress, marked as the repeat of the source delivery.
+func messageOf(source comms.ResendSource, readdress func(string) string) (activities.SendEmailInput, error) {
 	claims, err := activities.DecodeSendClaims(source.Claims)
 	if err != nil {
 		return activities.SendEmailInput{}, err
@@ -185,10 +197,7 @@ func resendInput(source comms.ResendSource, corrected string) (activities.SendEm
 	swap := func(list []string) []string {
 		out := make([]string, 0, len(list))
 		for _, address := range list {
-			if strings.EqualFold(strings.TrimSpace(address), strings.TrimSpace(source.BounceRecipient)) {
-				address = corrected
-			}
-			out = append(out, address)
+			out = append(out, readdress(address))
 		}
 		return out
 	}

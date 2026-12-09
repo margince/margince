@@ -12,7 +12,8 @@ import {
 import { zoneNameAndOffset } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { labelFor, valueFor } from "../../lib/labelfor";
+import { deliveryReasonSentence } from "../../lib/deliveryreason";
+import { valueFor } from "../../lib/labelfor";
 import { useOpenSource } from "../../lib/opensource";
 import { logUnexpectedError } from "../../lib/problem";
 import { useSendPermission } from "../../lib/usesendpermission";
@@ -23,29 +24,10 @@ import { ReviewRefusals, useHeldReview } from "./reviewrefusals";
 import { dropsOperatorReason, isEditable } from "./schedulededit";
 import { messageZone } from "./scheduledmoment";
 import type { ScheduledSend, Status } from "./scheduledqueue";
+import { isParkedRelease, ParkedVerbs } from "./scheduledsends.parked";
 import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
+import { StatusBadge } from "./scheduledsends.status";
 import { heldSendReview, isCommunicationReview } from "./sendreview";
-
-// What each status says, in the five-state vocabulary. `scheduled` is work
-// still in flight, `sent` is the favourable outcome, `held` needs a human
-// before it can go, and `cancelled` is a send that will never happen. Each has
-// its own tone, so a send that landed and one a rep withdrew never look alike.
-const STATUS_TONE: Record<Status, "info" | "success" | "warning" | undefined> =
-  {
-    scheduled: "info",
-    released: "info",
-    sent: "success",
-    cancelled: undefined,
-    held: "warning",
-  };
-
-const STATUS_LABEL: Record<Status, MessageKey> = {
-  scheduled: "sched.status.scheduled",
-  released: "sched.status.released",
-  sent: "sched.status.sent",
-  cancelled: "sched.status.cancelled",
-  held: "sched.status.held",
-};
 
 // Why a human has to look at it, in the contract's own closed set. Rendered as
 // words because `held_reason` is a wire token and a rep cannot act on
@@ -298,9 +280,9 @@ function DeliveryLine({
       )}
       {send.delivery_status === "parked" && (
         <p className="scheduledsends-held">
-          {send.delivery_outcome
-            ? t("sched.parked", { outcome: send.delivery_outcome })
-            : t("sched.parkedNoReason")}
+          {t("sched.parked", {
+            outcome: deliveryReasonSentence(t, send.delivery_reason_code),
+          })}
         </p>
       )}
       {copyId && openSource && (
@@ -342,19 +324,19 @@ function RowSide({
   onDelete: (send: ScheduledSend) => void;
 }>) {
   const t = useT();
-  const notDelivered = send.delivery_status === "parked";
   return (
     <div className="scheduledsends-side">
       {isNext ? (
         <Badge tone="accent">{t("sched.nextBadge")}</Badge>
       ) : (
-        send.status !== "scheduled" && (
-          <Badge tone={notDelivered ? "warning" : STATUS_TONE[send.status]}>
-            {notDelivered
-              ? t("sched.status.parked")
-              : t(labelFor(STATUS_LABEL, send.status))}
-          </Badge>
-        )
+        send.status !== "scheduled" && <StatusBadge send={send} />
+      )}
+      {isParkedRelease(send) && (
+        <ParkedVerbs
+          send={send}
+          subject={sendTitle(send, t)}
+          onDiscard={onDelete}
+        />
       )}
       {STILL_MOVABLE.has(send.status) && (
         <div className="scheduledsends-verbs">
