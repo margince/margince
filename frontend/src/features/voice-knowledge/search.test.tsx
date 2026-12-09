@@ -44,7 +44,7 @@ const render = (ui: ReactNode) => {
 // the row rather than against the whole page — the group card and the search
 // field are not places a badge or a figure would have appeared.
 function hitRow(container: HTMLElement): HTMLElement {
-  const row = container.querySelector<HTMLElement>(".search-hit");
+  const row = container.querySelector<HTMLElement>(".search-row");
   if (!row) {
     throw new Error("the results rendered no hit row at all");
   }
@@ -245,12 +245,19 @@ describe("SearchScreen", () => {
       expect(screen.getByRole("heading", { name: "Contacts" })).toBeTruthy(),
     );
     expect(screen.getByRole("heading", { name: "Deals" })).toBeTruthy();
-    expect(screen.getByText(/Dana at Acme/)).toBeTruthy();
-    // A contact is a record card, named straight from the search result (no
-    // per-hit record fetch), whose name links to the record's 360.
-    const hitLink = screen.getByRole("link", { name: /^DB\s*Dana Buyer$/ });
+    // The matched word is set strong, so the line spans more than one node.
+    const why = screen.getByText(
+      (_, node) =>
+        Boolean(node?.classList.contains("sub")) &&
+        Boolean(node?.textContent?.includes("Dana at")),
+    );
+    expect(why.textContent).toBe("…Dana at Acme…");
+    expect(why.querySelector(".palette-match")?.textContent).toBe("Acme");
+    // A contact is the palette's row, named straight from the search result
+    // (no per-hit record fetch), linking to the record's 360.
+    const hitLink = screen.getByRole("link", { name: /^DB\s*Dana Buyer/ });
     expect(hitLink.getAttribute("href")).toBe("/#/contacts/p1");
-    expect(hitLink.className).toContain("record-card-open");
+    expect(hitLink.className).toContain("palette-row");
   });
 
   // A stored record is `authoritative` in native mode — every one of them — so
@@ -395,6 +402,8 @@ describe("SearchScreen", () => {
       await screen.findByText(/Emails and activities could not be searched/),
     ).toBeTruthy();
     expect(screen.queryByText(/No matches/)).toBeNull();
+    const ask = new RegExp(englishCopy["corpusAsk.title"]);
+    expect(screen.getByRole("button", { name: ask })).toBeTruthy();
   });
 
   // Finding the WORD is the step before finding the records carrying it, so a
@@ -423,7 +432,7 @@ describe("SearchScreen", () => {
     render(<SearchScreen q="key" />);
 
     const hit = await screen.findByText("Key Account");
-    expect(hit.tagName).toBe("BUTTON");
+    expect(hit.closest("a")).not.toBeNull();
     expect(screen.getByText("7 tagged records")).toBeTruthy();
 
     await userEvent.setup().click(hit);
@@ -507,10 +516,11 @@ describe("SearchScreen", () => {
     );
     const { container } = render(<SearchScreen q="brandt" />);
     await waitFor(() => expect(screen.getByText("Brandt GmbH")).toBeTruthy());
-    expect(screen.getByText("Partner")).toBeTruthy();
-    // The one badge on the row is the fact; the route beside it is a link,
-    // because a badge is never pressed.
-    expect(hitRow(container).querySelectorAll(".badge")).toHaveLength(1);
+    // Partner is the row's second line, as in the palette. The route beside
+    // the row is a link of its own, because a link inside a link is no link.
+    expect(hitRow(container).querySelector(".sub")?.textContent).toBe(
+      "Partner",
+    );
     // Named for the account, so a page of partner rows does not announce the
     // same "Open partner record" on every one of them.
     const open = screen.getByRole("link", {
@@ -625,6 +635,8 @@ describe("SearchScreen — every hit type the contract can return", () => {
 });
 
 describe("SearchScreen — narrowing by type", () => {
+  const PRODUCT = { type: "product", id: "pr1", title: "Acme scrubber" };
+
   // The pills are a SERVER dial: they put `types` on the wire rather than
   // hiding rows already drawn, so a narrowed search is a different answer and
   // not a smaller view of the same one.
@@ -632,14 +644,14 @@ describe("SearchScreen — narrowing by type", () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (_input: RequestInfo | URL) =>
       jsonResponse({
-        data: [],
+        data: [PRODUCT],
         page: { next_cursor: null, has_more: false },
       }),
     );
     vi.stubGlobal("fetch", fetchMock);
     render(<SearchScreen q="acme" />);
 
-    await user.click(screen.getByRole("button", { name: "Products" }));
+    await user.click(await screen.findByRole("button", { name: /^Products/ }));
 
     await waitFor(() => {
       // openapi-fetch hands fetch a Request, so the URL is on the object rather
@@ -666,18 +678,18 @@ describe("SearchScreen — narrowing by type", () => {
       "fetch",
       vi.fn(async () =>
         jsonResponse({
-          data: [],
+          data: [PRODUCT],
           page: { next_cursor: null, has_more: false },
         }),
       ),
     );
     render(<SearchScreen q="acme" />);
 
-    await user.click(screen.getByRole("button", { name: "Products" }));
+    await user.click(await screen.findByRole("button", { name: /^Products/ }));
     await waitFor(() =>
       expect(globalThis.location.hash).toContain("type=product"),
     );
-    await user.click(screen.getByRole("button", { name: "All" }));
+    await user.click(screen.getByRole("button", { name: /^All/ }));
     await waitFor(() =>
       expect(globalThis.location.hash).not.toContain("type="),
     );
@@ -696,9 +708,11 @@ describe("SearchScreen — narrowing by type", () => {
         }),
       ),
     );
+    globalThis.location.hash = "#/search/zzz?type=deal";
     render(<SearchScreen q="zzz" />);
     expect(await screen.findByText(/No matches/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "All" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Deals/ })).toBeTruthy();
   });
 });
 
@@ -809,27 +823,27 @@ describe("SearchScreen — grouped by what each hit is", () => {
       }),
     ).toBeTruthy();
     const offers = screen.getAllByRole("button", { name: /^Show all/ });
-    expect(offers.map((button) => button.getAttribute("aria-label"))).toEqual([
+    expect(offers.map((button) => button.textContent)).toEqual([
       "Show all Emails and activities",
     ]);
   });
 
   // The activity pill narrows to the emails AND the calls and notes beside
   // them, and its name matches the group heading.
-  it("names the activity pill for everything it narrows to", () => {
+  it("names the activity pill for everything it narrows to", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
         jsonResponse({
-          data: [],
+          data: [{ type: "activity", id: "a2", title: "Acme kickoff call" }],
           page: { next_cursor: null, has_more: false },
         }),
       ),
     );
     render(<SearchScreen q="acme" />);
     expect(
-      screen.getByRole("button", {
-        name: englishCopy["search.filter.activity"],
+      await screen.findByRole("button", {
+        name: `${englishCopy["search.filter.activity"]} 1`,
       }),
     ).toBeTruthy();
   });
@@ -865,7 +879,7 @@ describe("SearchScreen — one kind, paged", () => {
 });
 
 // A word that names a company also finds the contacts who work there, and each
-// says why it is listed. Both kinds are drawn as the card the record rails use.
+// says why it is listed. Both wear the record's own mark in the palette's row.
 describe("SearchScreen — a company and the contacts who work there", () => {
   beforeEach(() => {
     globalThis.location.hash = "#/search/acme";
@@ -881,7 +895,7 @@ describe("SearchScreen — a company and the contacts who work there", () => {
       }),
     );
 
-  it("draws a company as a record card with its logo, linked to its page", async () => {
+  it("draws a company with its logo, linked to its page", async () => {
     vi.stubGlobal(
       "fetch",
       answer([
@@ -894,7 +908,7 @@ describe("SearchScreen — a company and the contacts who work there", () => {
       name: /^(AG\s*)?Acme GmbH$/,
     });
     expect(open.getAttribute("href")).toBe("/#/companies/o1");
-    expect(open.closest(".record-card")).toBeTruthy();
+    expect(open.closest(".search-row")).toBeTruthy();
     expect(
       hitRow(container).querySelector(".avatar-img")?.getAttribute("src"),
     ).toBe(LOGO);
@@ -930,22 +944,17 @@ describe("SearchScreen — a company and the contacts who work there", () => {
     render(<SearchScreen q="acme" />);
 
     const jonas = await screen.findByRole("link", {
-      name: /^JW\s*Jonas Weiß$/,
+      name: /^JW\s*Jonas Weiß/,
     });
     expect(jonas.getAttribute("href")).toBe("/#/contacts/p1");
-    const card = jonas.closest(".record-card");
-    expect(card?.querySelector(".record-card-position")?.textContent).toBe(
-      "Works at Acme GmbH",
-    );
+    expect(jonas.querySelector(".sub")?.textContent).toBe("Works at Acme GmbH");
     // A contact the word matched by its own name needs no reason given.
     const own = screen.getByRole("link", { name: /^AM\s*Acme Mustermann$/ });
-    expect(own.closest(".record-card")?.textContent).not.toContain("Works at");
-    expect(screen.getAllByText(/^Works at/)).toHaveLength(1);
+    expect(own.textContent).not.toContain("Works at");
   });
 
-  // In the facts row, which spans the card and wraps: in the aside's narrow
-  // track the marks squeezed a partner's name to a letter on a phone.
-  it("keeps a partner company's mark and route in its card's facts row", async () => {
+  // Beside the row and never inside its link, so both stay pressable.
+  it("keeps a partner company's mark and its own route beside the row", async () => {
     vi.stubGlobal(
       "fetch",
       answer([
@@ -957,12 +966,9 @@ describe("SearchScreen — a company and the contacts who work there", () => {
     const open = await screen.findByRole("link", {
       name: "Open partner record for Brandt GmbH",
     });
-    const facts = open.closest(".record-card-position");
-    expect(facts?.querySelectorAll(".badge")).toHaveLength(1);
-    expect(facts?.textContent).toContain("Partner");
-    expect(
-      open.closest(".record-card")?.querySelector(".record-card-aside"),
-    ).toBeNull();
+    const row = open.closest(".search-row");
+    expect(row?.querySelector(".sub")?.textContent).toBe("Partner");
+    expect(open.closest(".palette-row")).toBeNull();
   });
 });
 
@@ -987,7 +993,8 @@ it("shows a best identifier match and retains the lead in its group", async () =
   );
   render(<SearchScreen q="lena@exam" />);
   await screen.findByRole("heading", { name: "Best match" });
-  expect(screen.getAllByRole("button", { name: "Lena" })).toHaveLength(2);
-  await userEvent.click(screen.getAllByRole("button", { name: "Lena" })[0]);
+  const lena = screen.getAllByRole("link", { name: /^Lena/ });
+  expect(lena).toHaveLength(2);
+  await userEvent.setup().click(lena[0]);
   expect(window.location.hash).toBe("#/leads/l1");
 });

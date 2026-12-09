@@ -3243,6 +3243,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "Home von {company}, läuft mit Margince",
   "shell.poweredBy": "Läuft mit Margince",
+  "shell.newSearch": "Neue Suche",
+  "shell.changeSearch": "Suche ändern: {q}",
   "shell.searchEverything": "Suchen oder Margince fragen",
   "shell.back": "Zurück",
   "shell.backToSetup": "Zurück zur Einrichtung",
@@ -3340,13 +3342,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "In dieser Installation ist keine Erweiterung namens „{name}“ aktiviert.",
 
   "search.bestMatch": "Bester Treffer",
-  "search.placeholder":
-    "Kontakte, Unternehmen, Deals, Projekte, Produkte, Aktivitäten, Leads durchsuchen…",
-  "search.prompt": "Gib einen Suchbegriff ein.",
+  "search.prompt": "Gib oben in der Suchleiste ein, was du suchst.",
+  "search.summary": "Treffer für „{q}“, der beste zuerst.",
+  "search.emptyHint":
+    "Prüfe die Schreibweise oder suche nach einem Teil eines Namens, eines Unternehmensnamens oder einer E-Mail-Adresse.",
   "search.empty": "Keine Treffer für „{q}“.",
   "search.timedOut":
     "{kind} konnten für dieses Wort nicht rechtzeitig durchsucht werden. Füge ein weiteres Wort hinzu, um sie zu durchsuchen.",
-  "search.nearMatches": "Meintest du:",
+  "search.nearMatches": "Meintest du",
   "search.group.contact": "Kontakte",
   "search.group.company": "Unternehmen",
   "search.group.deal": "Deals",
@@ -14483,6 +14486,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Öffne den Kontakt, der die Nachricht gesendet hat, und prüfe den Verlauf.",
   "addChannel.notFiled": "Empfangen {time}, nicht abgelegt",
   "addChannel.waitMessage": "Fertig, sobald die Testnachricht abgelegt ist",
+  "addChannel.echo.title": "Antwort aus der App",
+  "addChannel.echo.filed": "Antwort gesendet {time} und abgelegt",
+  "addChannel.echo.filedHelp":
+    "Antworten, die das Team aus der App sendet, landen im Verlauf des Kunden, im selben Gespräch.",
+  "addChannel.echo.notFiled": "Keine Antwort aus der App abgelegt",
+  "addChannel.echo.arrived":
+    "Eine Nachricht kam {time} an, noch keine Antwort aus der App abgelegt",
+  "addChannel.whatsapp.echoAsk":
+    "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sendet Antworten aus der App nur, wenn der Webhook der Meta-App smb_message_echoes abonniert. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und antworte dann erneut.",
+  "addChannel.zalo.echoAsk": "Antworte im OA-Admin-Chat auf die Testnachricht.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sendet Antworten aus OA Admin nur, wenn der Webhook der Zalo-App die Ereignisse für Nachrichten des OA hat, etwa oa_send_text. Schalte sie in Zalo for Developers unter Webhook ein und antworte dann erneut.",
   "addChannel.bot.choice":
     "Kunden schreiben an den Telegram-Bot des Unternehmens. Mitglieder, die den Kontakt öffnen können, lesen die Nachrichten und antworten in Margince.",
   "addChannel.bot.tokenHelp":

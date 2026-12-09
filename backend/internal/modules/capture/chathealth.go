@@ -6,6 +6,7 @@ package capture
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -56,6 +57,35 @@ var chatHealthColumns = `, capture_enabled,
  coalesce((SELECT refused_deliveries FROM capture_sync_state WHERE connection_id = channel_connection.seat_id), 0),
  (SELECT refused_since FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  (SELECT last_refused_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
+
+// ChatEcho is the newest reply staff wrote in the provider's own app that the
+// provider sent back and the account filed. It proves the provider sends them.
+type ChatEcho struct {
+	// LastEchoAt is when that reply was sent. Nil until one is filed.
+	LastEchoAt *time.Time
+}
+
+// chatEchoColumn reads ChatEcho after chatHealthColumns.
+const chatEchoColumn = `,
+ (SELECT last_echo_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
+
+// recordChatEchoTx keeps the send time of a reply the capture just filed into
+// a company account's customer chat. Only the capture sink files there.
+// Margince refuses a reply into such a chat, and consumes the echo of its own
+// question to a colleague before filing. A reply filed late never moves it back.
+func recordChatEchoTx(ctx context.Context, tx pgx.Tx, fields ActivityFields) error {
+	if fields.businessChatLink.IsZero() || fields.Direction != connector.DirectionOutbound {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, last_echo_at)
+ SELECT seat_id, @at FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
+ ON CONFLICT (connection_id) DO UPDATE SET last_echo_at=greatest(capture_sync_state.last_echo_at, EXCLUDED.last_echo_at)`,
+		pgx.NamedArgs{"id": fields.businessChatLink, "at": fields.OccurredAt})
+	if err != nil {
+		return fmt.Errorf("capture: keeping when an app reply was filed: %w", err)
+	}
+	return nil
+}
 
 // RecordChatDeliveryTx records receipt independently of filing; queued work can still fail.
 func RecordChatDeliveryTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
