@@ -84,8 +84,8 @@ func TestWithPickedBackfillFoldersNeedsNoProviderCallForNoPick(t *testing.T) {
 	}
 }
 
-// Without a resolvable authority the member may not capture, so no folder is
-// listed and no provider is asked; the pick itself is refused with that error.
+// Without a resolvable authority the member may not capture. No folder is
+// listed and no provider is asked. The pick itself is refused with that error.
 func TestBackfillFoldersAndAPickStopWhereTheMemberMayNotCapture(t *testing.T) {
 	t.Parallel()
 	r := &Registry{}
