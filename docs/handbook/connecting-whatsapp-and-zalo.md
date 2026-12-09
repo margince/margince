@@ -25,6 +25,10 @@ Where a step has links, one opens the page for the step, such as **Open Zalo API
 
 The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed. **Done** then closes the steps and confirms that the channel is set up and captures new messages. If the message arrived but was not filed, the step says why. For the Telegram bot, only a role that can read capture activity sees the test message arrive here. Without it, **Done** is on without that confirmation, and you check that contact's **History** yourself.
 
+For **WhatsApp Business** and **Zalo Official Account**, the step then adds the line **Reply from the app**. Reply to the test message in the WhatsApp Business app or in OA Admin chat. Once the provider sends the reply back and Margince files it, the line shows when you sent it. Any reply from the app on that number or OA ticks the line, not only a reply to the test message. If a new message arrives but no reply is filed yet, the line says so, and why if the message was not filed. If nothing new arrives 3 minutes after the line appears, it says what to turn on.
+
+For WhatsApp, the Meta app's webhook needs the field `smb_message_echoes` on; for Zalo, the webhook needs the events for messages the OA sends. A reply that comes later still ticks the line. **Done** does not wait for the reply, because a number that is not in the WhatsApp Business app has no app to reply from. Without that field or those events on, replies staff send from the app are missing from **History**. Skipping the test reply does not change this.
+
 **Connect with Meta** leaves Margince for the Meta login. When you come back, the steps open again on the **WhatsApp Business** card, where you pick the number. They then skip the webhook step and go on to the test message.
 
 If you close the steps before you pick, opening them again shows the numbers again. **Cancel** leaves the pick and goes back to the ways to connect. Margince holds a Meta login for 10 minutes. After that the step says so and shows **Connect with Meta** to log in again.
@@ -44,7 +48,10 @@ When **Connect with Meta** stops before you pick a number, the step says why and
 
 - You canceled the Meta login, or left before the end: start **Connect with Meta** again and finish every step in the Meta window.
 - The login did not give Margince a WhatsApp Business Account: in the Meta window, pick the business account and allow access to it.
-- Meta refused the login: it ran out, was used once already, or is for another Meta app. Start again.
+- Connecting took longer than 10 minutes: start again. If Meta asks you to create a business account or confirm a number, have that ready first.
+- Meta came back to a browser that did not start **Connect with Meta**: start again and finish in the same browser.
+- The Meta login code ran out or was used once already: start again and finish without loading the page again.
+- Meta refused the **Meta app for WhatsApp**: its app secret or its return address does not match the app in Meta. Starting again fails the same way until whoever runs Margince fixes the app. The server log holds the reason from Meta.
 - Meta could not be reached: start again in a minute.
 - The **Meta app for WhatsApp** row is no longer set up: enter its configuration ID there, then start again.
 - Your role or your read-only seat may not connect channels: ask an admin.
@@ -96,7 +103,7 @@ Repeat with a customer already in Margince. **Waiting for first message** means 
 
 **Deliveries refused** means events naming the account arrive, but Margince cannot check them with its saved secret. If the WhatsApp app secret or the Zalo OA secret key changed at the provider, choose **Replace credentials** on that account's row. Anyone can send such an event, so a count alone does not prove the setup is wrong.
 
-When a photo or file in a customer's message could not be downloaded, the account's row counts those files and says since when. The message was filed without the file. If you may read that message, the row also links the record of the last one, so you can open its **History**. The count goes back to zero when a later message keeps all its files.
+When a photo or file in a customer's message could not be downloaded, the account's row counts those files and says since when. The message was filed without the file. If you may read that message, the row also links the record of the last one, so you can open its **History**. The count goes back to zero when a later message keeps all its files. A message that loses a file because it is too large, or one too many, leaves the count as it is.
 Also called: test WhatsApp capture, check Zalo setup, failed downloads.
 
 ### Who can read the messages?

@@ -55,12 +55,15 @@ export type FlowOpener = (typeof FLOW_OPENERS)[number];
  *  mirrors whatsappsignup.Outcomes, and backend/gates holds the two equal. */
 export const SIGNUP_OUTCOMES = [
   "ready",
+  "expired",
+  "other_browser",
   "denied",
   "no_code",
   "no_access",
   "read_only_seat",
   "no_app",
   "code_refused",
+  "app_refused",
   "meta_unreachable",
   "no_account",
   "failed",

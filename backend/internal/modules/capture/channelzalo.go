@@ -32,7 +32,7 @@ const zaloRow = chatAccountRow
 
 var zaloColumns = `id, account_id, channel_id, channel_label, status, created_at, seat_id,
 	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns + chatEchoColumn
 
 // ZaloOAConnection is one connected Official Account as an admin reads it.
 type ZaloOAConnection struct {
@@ -52,6 +52,7 @@ type ZaloOAConnection struct {
 	ReaderTeam *ids.UUID
 	Visibility *string
 	ChatHealth
+	ChatEcho
 }
 
 // ConnectZaloOARequest is what the admin pastes from the Zalo developer console.
@@ -79,12 +80,16 @@ type zaloSecrets struct {
 
 func scanZaloConnection(r pgx.Row) (ZaloOAConnection, error) {
 	var c ZaloOAConnection
-	err := r.Scan(append([]any{&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, c.scanTargets()...)...)
+	err := r.Scan(append([]any{&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, append(c.scanTargets(), &c.LastEchoAt)...)...)
 	return c, err
 }
 
 func readZaloOA(ctx context.Context, tx pgx.Tx, id ids.UUID) (ZaloOAConnection, error) {
-	return scanZaloConnection(tx.QueryRow(ctx, `SELECT `+zaloColumns+` FROM channel_connection WHERE id = $1`, id))
+	c, err := scanZaloConnection(tx.QueryRow(ctx, `SELECT `+zaloColumns+` FROM channel_connection WHERE id = $1`, id))
+	if err != nil {
+		return c, err
+	}
+	return c, hideUnseenFailedMedia(ctx, tx, &c.ChatHealth)
 }
 
 func zaloAuditImage(c ZaloOAConnection) map[string]any {

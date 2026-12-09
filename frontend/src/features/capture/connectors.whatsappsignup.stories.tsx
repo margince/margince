@@ -102,3 +102,21 @@ export const SignupNoAccount: Story = { render: () => landing("no_account") };
 export const SignupMetaUnreachable: Story = {
   render: () => landing("meta_unreachable"),
 };
+
+/** A return after the signed state ran out says to start again, with what to
+ *  have ready so Meta's window takes less time. */
+export const SignupExpired: Story = { render: () => landing("expired") };
+
+/** A return to a browser that did not start the signup says to finish it in
+ *  one browser. */
+export const SignupOtherBrowser: Story = {
+  render: () => landing("other_browser"),
+};
+
+/** Meta refusing the installation's Meta app points to the app's settings,
+ *  since starting again fails the same way. */
+export const SignupAppRefused: Story = { render: () => landing("app_refused") };
+export const SignupAppRefusedDark: Story = {
+  ...SignupAppRefused,
+  globals: { theme: "dark" },
+};

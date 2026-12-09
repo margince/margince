@@ -219,12 +219,15 @@ export function WhatsAppFlow({
 
 /** What each way Meta's return connected nothing says, with the next step. */
 const SIGNUP_REFUSALS = {
+  expired: "connectors.whatsapp.signupStateExpired",
+  other_browser: "connectors.whatsapp.signupOtherBrowser",
   denied: "connectors.whatsapp.signupDenied",
   no_code: "connectors.whatsapp.signupNoCode",
   no_access: "connectors.whatsapp.signupNoAccess",
   read_only_seat: "connectors.whatsapp.signupReadOnlySeat",
   no_app: "connectors.whatsapp.signupNoApp",
   code_refused: "connectors.whatsapp.signupCodeRefused",
+  app_refused: "connectors.whatsapp.signupAppRefused",
   meta_unreachable: "connectors.whatsapp.signupMetaUnreachable",
   no_account: "connectors.whatsapp.signupNoAccount",
   failed: "connectors.whatsapp.signupFailed",

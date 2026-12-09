@@ -22,8 +22,13 @@ import (
 type Outcome string
 
 const (
-	Ready  Outcome = "ready"
-	Denied Outcome = "denied"
+	Ready Outcome = "ready"
+	// Expired is a return whose signed state ran out or does not verify.
+	Expired Outcome = "expired"
+	// OtherBrowser is a return to a browser without the nonce cookie of the
+	// browser that started the signup.
+	OtherBrowser Outcome = "other_browser"
+	Denied       Outcome = "denied"
 	// NoCode is a return from Meta with neither a code nor an error.
 	NoCode Outcome = "no_code"
 	// NoAccess is an admin who may no longer connect channels.
@@ -31,8 +36,11 @@ const (
 	ReadOnlySeat Outcome = "read_only_seat"
 	// NoApp is an installation whose Meta app or its configuration id is gone.
 	NoApp Outcome = "no_app"
-	// CodeRefused is a code Meta would not trade: expired, used, or for another app.
-	CodeRefused     Outcome = "code_refused"
+	// CodeRefused is a code Meta would not trade because it ran out or was used.
+	CodeRefused Outcome = "code_refused"
+	// AppRefused is Meta refusing this installation's Meta app: its secret, its
+	// redirect address, or a token it did not issue.
+	AppRefused      Outcome = "app_refused"
 	MetaUnreachable Outcome = "meta_unreachable"
 	// NoAccount is a login that gave Margince no WhatsApp Business Account.
 	NoAccount Outcome = "no_account"
@@ -44,19 +52,23 @@ const (
 // SIGNUP_OUTCOMES mirrors it, and backend/gates holds the two equal.
 func Outcomes() []string {
 	return []string{
-		string(Ready), string(Denied), string(NoCode), string(NoAccess), string(ReadOnlySeat),
-		string(NoApp), string(CodeRefused), string(MetaUnreachable), string(NoAccount), string(Failed),
+		string(Ready), string(Expired), string(OtherBrowser), string(Denied), string(NoCode), string(NoAccess),
+		string(ReadOnlySeat), string(NoApp), string(CodeRefused), string(AppRefused), string(MetaUnreachable),
+		string(NoAccount), string(Failed),
 	}
 }
 
 // failureLines is the log line of each outcome that connects nothing.
 var failureLines = map[Outcome]string{
+	Expired:         "whatsapp signup: the signup's state ran out or does not verify",
+	OtherBrowser:    "whatsapp signup: Meta returned to a browser that did not start the signup",
 	Denied:          "whatsapp signup: the admin canceled Meta's login",
 	NoCode:          "whatsapp signup: Meta returned without a code",
 	NoAccess:        "whatsapp signup: the admin may no longer connect channels",
 	ReadOnlySeat:    "whatsapp signup: the admin's seat cannot write",
 	NoApp:           "whatsapp signup: no Meta app with an Embedded Signup configuration id",
 	CodeRefused:     "whatsapp signup: Meta refused to trade the code",
+	AppRefused:      "whatsapp signup: Meta refused this installation's Meta app",
 	MetaUnreachable: "whatsapp signup: Meta could not be reached",
 	NoAccount:       "whatsapp signup: the login granted no WhatsApp Business Account",
 	Failed:          "whatsapp signup: this installation could not finish the signup",
@@ -76,9 +88,23 @@ func Classify(err error) Outcome {
 		return NoAccount
 	case refused.Code == capture.SetupUnreachable:
 		return MetaUnreachable
-	default:
+	case codeSpent(err):
 		return CodeRefused
+	default:
+		return AppRefused
 	}
+}
+
+// Meta's OAuth subcodes for a code it will not trade because it ran out or was
+// already traded. Every other refusal of the exchange names the app's settings.
+const (
+	subcodeCodeExpired = 36007
+	subcodeCodeUsed    = 36009
+)
+
+func codeSpent(err error) bool {
+	graph, isGraph := errors.AsType[*whatsapp.GraphError](err)
+	return isGraph && (graph.Subcode == subcodeCodeExpired || graph.Subcode == subcodeCodeUsed)
 }
 
 // Land logs an outcome that connected nothing, then returns the admin to the
@@ -91,20 +117,53 @@ func Land(w http.ResponseWriter, r *http.Request, publicBaseURL string, outcome 
 
 // logOutcome writes the line of an outcome that connected nothing, with its
 // cause. A fault of this installation is an error; the rest the admin can fix.
+// A refusal from Meta also logs Meta's codes and reason, which its error hides.
 func logOutcome(ctx context.Context, outcome Outcome, cause error) {
 	line, failed := failureLines[outcome]
-	switch {
-	case !failed:
+	if !failed {
 		return
-	case outcome == Failed:
-		slog.ErrorContext(ctx, line, "outcome", string(outcome), "err", cause)
+	}
+	attrs := []any{"outcome", string(outcome), "err", cause}
+	if refused, isSetup := errors.AsType[*capture.WhatsAppSetupError](cause); isSetup {
+		attrs = append(attrs, "code", refused.Code, "cause", refused.Unwrap())
+	}
+	if graph, isGraph := errors.AsType[*whatsapp.GraphError](cause); isGraph {
+		attrs = append(attrs, "meta_message", graph.Message)
+	}
+	level := slog.LevelWarn
+	if outcome == Failed {
+		level = slog.LevelError
+	}
+	slog.Log(ctx, level, line, attrs...)
+}
+
+// Admission is how the callback's request fared before any step: the check of
+// its signed state, and of this browser's nonce cookie.
+type Admission struct {
+	// State is the error of the state's check, nil when it verified.
+	State error
+	// OtherFlow is a verified state another connect flow signed.
+	OtherFlow bool
+	// Nonce consumes the nonce cookie and says whether it matched the state.
+	Nonce func() bool
+}
+
+func (a Admission) outcome() (Outcome, error) {
+	switch {
+	case a.State != nil:
+		return Expired, a.State
+	case a.OtherFlow:
+		return Expired, errors.New("whatsapp signup: the state belongs to another connect flow")
+	case !a.Nonce():
+		return OtherBrowser, errors.New("whatsapp signup: this browser holds no matching nonce cookie")
 	default:
-		slog.WarnContext(ctx, line, "outcome", string(outcome), "err", cause)
+		return Ready, nil
 	}
 }
 
-// Steps are the callback's steps once the state and the browser are checked.
+// Steps are the callback's steps, after the request is admitted.
 type Steps struct {
+	Admit Admission
 	// Authorize acts as the admin with the authority they hold now.
 	Authorize func(context.Context) (context.Context, error)
 	App       func(context.Context) (whatsapp.SignupApp, error)
@@ -113,8 +172,12 @@ type Steps struct {
 }
 
 // Finish runs the steps for Meta's return and names where it lands, with the
-// error that stopped it. Meta's error or a missing code stops it before any.
+// error that stopped it. A request not admitted, Meta's error or a missing code
+// stops it before any step.
 func Finish(ctx context.Context, metaError, code *string, steps Steps) (Outcome, error) {
+	if outcome, err := steps.Admit.outcome(); outcome != Ready {
+		return outcome, err
+	}
 	if metaError != nil && *metaError != "" {
 		return Denied, nil
 	}

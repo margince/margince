@@ -371,6 +371,42 @@ func TestAWhatsAppNumberCountsItsFailedDownloadsUntilAFileIsKept(t *testing.T) {
 	}
 }
 
+func TestANumberNamesItsLastLostFileOnlyToACallerWhoMaySeeTheMessage(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	f := startMediaFake(t)
+	f.add("GONE", fakeFile{body: pdfBytes, status: http.StatusNotFound})
+	_, sub := mediaWorker(t, c, f)
+	n := c.connectNumber(t, "7801")
+	c.deliverWA(t, n, waMedia(n.phoneID, "wamid.HELDGONE", "document", `{"id":"GONE","mime_type":"application/pdf","filename":"a.pdf"}`))
+	awaitWA(t, sub())
+	lost, _ := c.waFiled(t, "wamid.HELDGONE")
+
+	lastLost := func(ctx context.Context) (int, *ids.UUID) {
+		t.Helper()
+		numbers, err := c.channelStore().ListWhatsAppConnections(ctx)
+		if err != nil || len(numbers) != 1 {
+			t.Fatalf("listing the numbers: %d rows, err %v", len(numbers), err)
+		}
+		return numbers[0].FailedMediaDownloads, numbers[0].LastFailedMedia
+	}
+	admin := map[string]principal.ObjectGrant{"channel_connection": {Read: true, Update: true}, "activity": {Read: true}}
+	if count, named := lastLost(c.memberCtx(t, admin)); count != 1 || named == nil || named.String() != lost.id {
+		t.Errorf("the reader team reads %d lost files naming %v, want 1 naming %s", count, named, lost.id)
+	}
+	if count, named := lastLost(c.strangerRepCtx(t, admin)); count != 1 || named != nil {
+		t.Errorf("an admin outside the reader team of a held number reads %d lost files naming %v, want the count and no message", count, named)
+	}
+
+	c.shareConnection(t, "whatsapp", n.id)
+	c.deliverWA(t, n, waMedia(n.phoneID, "wamid.SHAREDGONE", "document", `{"id":"GONE","mime_type":"application/pdf","filename":"a.pdf"}`))
+	awaitWA(t, sub())
+	shared, _ := c.waFiled(t, "wamid.SHAREDGONE")
+	if count, named := lastLost(c.strangerRepCtx(t, admin)); count != 2 || named == nil || named.String() != shared.id {
+		t.Errorf("once the number is shared the outsider reads %d lost files naming %v, want 2 naming %s", count, named, shared.id)
+	}
+}
+
 func TestAWhatsAppFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testing.T) {
 	t.Parallel()
 	c := setupWhatsApp(t)

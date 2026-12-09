@@ -349,6 +349,12 @@ func (s *Sink) upsertActivity(
 		if err := storekit.StampFields(ctx, tx, "activity", id.UUID, captureSource(rec), rec.CapturedBy, stamps); err != nil {
 			return ids.ActivityID{}, false, err
 		}
+		if err := recordChatEchoTx(ctx, tx, fields); err != nil {
+			return ids.ActivityID{}, false, err
+		}
+		if err := recordChatDownloadsTx(ctx, tx, fields, id.UUID); err != nil {
+			return ids.ActivityID{}, false, err
+		}
 		if rec.Counterparty.SentByOwner() && !internalMailAdmitted(ctx) {
 			if err := repairStrangerFactsTx(ctx, tx, rec.Counterparty.Email); err != nil {
 				return ids.ActivityID{}, false, err

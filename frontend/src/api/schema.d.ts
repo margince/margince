@@ -12126,8 +12126,15 @@ export interface paths {
          *     nonce cookie, which the callback clears, so a state works once. The admin it names must
          *     still be an admin. The server trades the code for the business's token and reads which
          *     WhatsApp Business Accounts the token may manage. It holds the token, sealed, in a
-         *     short-lived cookie that only this admin's session can use, and returns the browser to the
-         *     WhatsApp settings with `whatsapp_signup` set to `ready`, `denied` or `failed`.
+         *     short-lived cookie that only this admin's session can use. Every return, the ones that
+         *     connect nothing included, goes back to the Messaging accounts page with `whatsapp_signup`
+         *     naming what happened: `ready`; `expired` (the state ran out or does not verify);
+         *     `other_browser` (this browser did not start the signup); `denied` (the admin canceled
+         *     Meta's login); `no_code`; `no_access` (the admin may no longer connect channels);
+         *     `read_only_seat`; `no_app` (no Meta app with an Embedded Signup configuration id);
+         *     `code_refused` (the code ran out or was used); `app_refused` (Meta refused the Meta app's
+         *     secret, redirect address or token); `meta_unreachable`; `no_account` (the login granted no
+         *     WhatsApp Business Account); or `failed` (a fault of this installation).
          */
         get: operations["whatsAppSignupCallback"];
         put?: never;
@@ -35548,9 +35555,14 @@ export interface components {
             readonly failedMediaSince?: string | null;
             /**
              * Format: uuid
-             * @description The message that most recently lost a file this way. Reading it takes the same access as any other message.
+             * @description The message that most recently lost a file this way. Null when the caller may not read that message.
              */
             readonly lastFailedMediaActivityId?: string | null;
+            /**
+             * Format: date-time
+             * @description When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
+             */
+            readonly lastEchoAt?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Zalo's id of the Official Account, the key a webhook event is matched to its connection by. */
@@ -35772,9 +35784,14 @@ export interface components {
             readonly failedMediaSince?: string | null;
             /**
              * Format: uuid
-             * @description The message that most recently lost a file this way. Reading it takes the same access as any other message.
+             * @description The message that most recently lost a file this way. Null when the caller may not read that message.
              */
             readonly lastFailedMediaActivityId?: string | null;
+            /**
+             * Format: date-time
+             * @description When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
+             */
+            readonly lastEchoAt?: string | null;
             /**
              * Format: date-time
              * @description When a verification request with this number's verify token last reached the WhatsApp webhook route, which Margince answers with the challenge. The route does not compare the request host, so the mark does not prove that the callback URL is reachable. Meta sends one when the URL is saved, and a connect through Embedded Signup makes Meta send one before it subscribes the number. A matching token does not prove that Meta sent the request or received the answer, nor that the messages field is subscribed. Kept for 24 hours. Absent when none is on record for that time, which also happens when one arrived while the moment could not be kept or read, so absence does not prove that no check came.
@@ -89920,21 +89937,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Return to the WhatsApp settings with the signup result. */
+            /** @description Return to the Messaging accounts page with the signup result. */
             302: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description The callback cannot be authenticated. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
             };
             422: components["responses"]["ValidationError"];
         };

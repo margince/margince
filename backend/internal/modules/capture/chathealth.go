@@ -6,6 +6,9 @@ package capture
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -67,6 +70,76 @@ var chatHealthColumns = `, capture_enabled,
  (SELECT failed_media_since FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  (SELECT last_failed_media_activity_id FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
 
+// ChatEcho is the newest reply staff wrote in the provider's own app that the
+// provider sent back and the account filed. It proves the provider sends them.
+type ChatEcho struct {
+	// LastEchoAt is when that reply was sent. Nil until one is filed.
+	LastEchoAt *time.Time
+}
+
+func (h *ChatHealth) chatHealth() *ChatHealth { return h }
+
+// hideUnseenFailedMedia keeps an account's last message that lost a file only
+// for a caller who may read that message, as the link opens it. Discovery is
+// too weak: a held message with no links is discoverable by every admin.
+func hideUnseenFailedMedia(ctx context.Context, tx pgx.Tx, healths ...*ChatHealth) error {
+	var named []ids.UUID
+	for _, h := range healths {
+		if h.LastFailedMedia != nil {
+			named = append(named, *h.LastFailedMedia)
+		}
+	}
+	if len(named) == 0 {
+		return nil
+	}
+	var args []any
+	arg := func(v any) int {
+		args = append(args, v)
+		return len(args)
+	}
+	namedAt := arg(named)
+	readable, err := auth.ActivityContentClause(ctx, "a", arg)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT a.id FROM activity a WHERE a.id = ANY($`+strconv.Itoa(namedAt)+`::uuid[]) AND `+readable, args...)
+	if err != nil {
+		return fmt.Errorf("capture: reading which failed-download messages the caller may see: %w", err)
+	}
+	visible, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	if err != nil {
+		return fmt.Errorf("capture: reading which failed-download messages the caller may see: %w", err)
+	}
+	for _, h := range healths {
+		if h.LastFailedMedia != nil && !slices.Contains(visible, *h.LastFailedMedia) {
+			h.LastFailedMedia = nil
+		}
+	}
+	return nil
+}
+
+// chatEchoColumn reads ChatEcho after chatHealthColumns.
+const chatEchoColumn = `,
+ (SELECT last_echo_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
+
+// recordChatEchoTx keeps the send time of a reply the capture just filed into
+// a company account's customer chat. Only the capture sink files there.
+// Margince refuses a reply into such a chat, and consumes the echo of its own
+// question to a colleague before filing. A reply filed late never moves it back.
+func recordChatEchoTx(ctx context.Context, tx pgx.Tx, fields ActivityFields) error {
+	if fields.businessChatLink.IsZero() || fields.Direction != connector.DirectionOutbound {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, last_echo_at)
+ SELECT seat_id, @at FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
+ ON CONFLICT (connection_id) DO UPDATE SET last_echo_at=greatest(capture_sync_state.last_echo_at, EXCLUDED.last_echo_at)`,
+		pgx.NamedArgs{"id": fields.businessChatLink, "at": fields.OccurredAt})
+	if err != nil {
+		return fmt.Errorf("capture: keeping when an app reply was filed: %w", err)
+	}
+	return nil
+}
+
 // RecordChatDeliveryTx records receipt independently of filing; queued work can still fail.
 func RecordChatDeliveryTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
 	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, last_delivery_at)
@@ -102,36 +175,28 @@ func RecordChatRefusalsTx(ctx context.Context, tx pgx.Tx, provider string, keys 
 	return err
 }
 
-// ChatMediaResult is what became of the files of one filed message: how many
-// were kept, and how many could not be downloaded.
-type ChatMediaResult struct {
-	Kept, Failed int
-	// Message is the activity the message was filed as, if any.
-	Message ids.UUID
-}
-
-// RecordChatMediaTx counts a filed message's failed downloads on the account's
-// one state row and names the message. A message whose files were all kept
-// sets the count back to zero, as the cause has passed. A message with no
-// files says nothing about downloads and writes nothing.
-func RecordChatMediaTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, result ChatMediaResult) error {
-	if result.Kept == 0 && result.Failed == 0 {
+// recordChatDownloadsTx counts the failed downloads of a chat message the
+// capture just filed on its account's one state row, and names the message. A
+// message that kept every file sets the count back to zero, as the cause has
+// passed. One whose files a bound refused proves neither and writes nothing.
+// A replay files nothing, so a message counts once.
+func recordChatDownloadsTx(ctx context.Context, tx pgx.Tx, fields ActivityFields, message ids.UUID) error {
+	downloads, connection := fields.downloads, fields.through.connection
+	if downloads == nil || connection.IsZero() || (downloads.Failed == 0 && !downloads.AllKept) {
 		return nil
 	}
-	var message *ids.UUID
-	if result.Failed > 0 && !result.Message.IsZero() {
-		message = &result.Message
-	}
 	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, failed_media_downloads, failed_media_since, last_failed_media_activity_id)
- SELECT seat_id, @failed::int, CASE WHEN @failed::int > 0 THEN now() END, @message::uuid
+ SELECT seat_id, @failed::int, CASE WHEN @failed::int > 0 THEN now() END, CASE WHEN @failed::int > 0 THEN @message::uuid END
  FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
  ON CONFLICT (connection_id) DO UPDATE SET
  failed_media_downloads=CASE WHEN @failed::int > 0 THEN least(capture_sync_state.failed_media_downloads, 2147483647 - @failed::int) + @failed::int ELSE 0 END,
  failed_media_since=CASE WHEN @failed::int > 0 THEN coalesce(capture_sync_state.failed_media_since, now()) END,
- last_failed_media_activity_id=CASE WHEN @failed::int > 0 THEN EXCLUDED.last_failed_media_activity_id
- ELSE capture_sync_state.last_failed_media_activity_id END`,
-		pgx.NamedArgs{"id": connection, "failed": result.Failed, "message": message})
-	return err
+ last_failed_media_activity_id=coalesce(EXCLUDED.last_failed_media_activity_id, capture_sync_state.last_failed_media_activity_id)`,
+		pgx.NamedArgs{"id": connection, "failed": downloads.Failed, "message": message})
+	if err != nil {
+		return fmt.Errorf("capture: counting a message's failed downloads: %w", err)
+	}
+	return nil
 }
 
 // RecordChatResultTx retains the last successful filing while failures remain visible.

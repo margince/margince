@@ -11,6 +11,7 @@ import { ErrorLine } from "../../design-system/errorline";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
   type FlowPlace,
@@ -20,9 +21,11 @@ import {
 import {
   accountArrival,
   type ConnectedVia,
+  replyEcho,
 } from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
+  ReplyEchoStep,
   StepActions,
   type StepNav,
   useBaseline,
@@ -31,6 +34,7 @@ import {
   WebhookCheckStep,
 } from "./connectors.addchannel.parts";
 import {
+  type BusinessAccount,
   type BusinessProvider,
   businessAccountsKey,
   type CreatedBusinessAccount,
@@ -324,22 +328,36 @@ export function AccountFirstMessage({
     account !== undefined,
     () => account?.lastReceivedAt ?? null,
   );
-  const arrival = accountArrival(account, baseline);
+  const current = accountArrival(account, baseline);
+  // The reply asked for next is a delivery too, so the test message's line
+  // keeps the arrival that filed it.
+  const filed = useBaseline(current.state === "filed", () => current);
+  const arrival = filed ?? current;
+  const failure =
+    account &&
+    businessAccountProgress(
+      account,
+      t,
+      (instant) => formatDateTime(instant, locale, zone),
+      { now },
+    );
   return (
     <>
       <ArrivalSteps
         arrival={arrival}
         before={before}
-        send={send(account?.name ?? "")}
-        failure={
-          account &&
-          businessAccountProgress(
-            account,
-            t,
-            (instant) => formatDateTime(instant, locale, zone),
-            { now },
+        after={
+          filed?.state === "filed" && (
+            <AppReply
+              provider={provider}
+              account={account}
+              since={filed.at}
+              failure={failure}
+            />
           )
         }
+        send={send(account?.name ?? "")}
+        failure={failure}
       />
       <ErrorLine error={query.isError && query.error} />
       <StepActions
@@ -349,6 +367,50 @@ export function AccountFirstMessage({
         }
       />
     </>
+  );
+}
+
+/** Where each provider's app reply is typed, and what stops it coming back. */
+const ECHO_COPY: Readonly<
+  Record<BusinessProvider, Readonly<{ ask: MessageKey; missing: MessageKey }>>
+> = {
+  whatsapp: {
+    ask: "addChannel.whatsapp.echoAsk",
+    missing: "addChannel.whatsapp.echoMissing",
+  },
+  "zalo-oa": {
+    ask: "addChannel.zalo.echoAsk",
+    missing: "addChannel.zalo.echoMissing",
+  },
+};
+
+const ECHO_TICK_MS = 10_000;
+
+/** Waits for an echo sent after `since`, the receipt of the filed test
+ *  message. The wait is counted from when this line first showed, on the
+ *  browser's own clock. */
+function AppReply({
+  provider,
+  account,
+  since,
+  failure,
+}: Readonly<{
+  provider: BusinessProvider;
+  account: BusinessAccount | undefined;
+  since: string;
+  failure?: string;
+}>) {
+  const t = useT();
+  const now = useNow(ECHO_TICK_MS);
+  const shown = useBaseline(true, () => now) ?? now;
+  const copy = ECHO_COPY[provider];
+  return (
+    <ReplyEchoStep
+      echo={replyEcho(account, since, now - shown)}
+      ask={t(copy.ask)}
+      missing={t(copy.missing)}
+      failure={failure}
+    />
   );
 }
 

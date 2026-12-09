@@ -14215,6 +14215,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Anmeldung bei Meta für diese Nummern ist abgelaufen. Verbinde dich erneut mit Meta, um eine Nummer zu wählen.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
+  "connectors.whatsapp.signupStateExpired":
+    "Die Anmeldung hat länger als zehn Minuten gedauert, daher konnte Margince der Rückkehr von Meta nicht mehr vertrauen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto anlegen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Meta ist zu einem Browser zurückgekehrt, der die Anmeldung nicht gestartet hat, daher konnte Margince der Rückkehr nicht vertrauen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe es im selben Browser ab.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta hat die Meta-App für WhatsApp abgelehnt: Ihr App-Geheimnis oder ihre Weiterleitungsadresse passt nicht zu den Einstellungen bei Meta. Nichts wurde verbunden, und ein neuer Versuch scheitert genauso. Prüfe App-ID und App-Geheimnis unter „Meta-App für WhatsApp“ und die Rückrufadresse unter „Gültige OAuth-Weiterleitungs-URIs“ der App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
@@ -14228,7 +14234,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupNoApp":
     "Die Meta-App für WhatsApp ist nicht mehr eingerichtet. Nichts wurde verbunden. Richte sie mit ihrer Konfigurations-ID auf der Karte „WhatsApp Business“ ein und starte dann „Mit Meta verbinden“ erneut.",
   "connectors.whatsapp.signupCodeRefused":
-    "Meta hat die Anmeldung abgelehnt, weil sie abgelaufen ist, schon verwendet wurde oder zu einer anderen Meta-App gehört. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut.",
+    "Der Anmeldecode von Meta ist abgelaufen oder wurde schon verwendet. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe es ab, ohne die Seite neu zu laden.",
   "connectors.whatsapp.signupMetaUnreachable":
     "Meta war nicht erreichbar. Nichts wurde verbunden. Starte „Mit Meta verbinden“ in einer Minute erneut.",
   "connectors.whatsapp.signupNoAccount":
@@ -14510,6 +14516,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Öffne den Kontakt, der die Nachricht gesendet hat, und prüfe den Verlauf.",
   "addChannel.notFiled": "Empfangen {time}, nicht abgelegt",
   "addChannel.waitMessage": "Fertig, sobald die Testnachricht abgelegt ist",
+  "addChannel.echo.title": "Antwort aus der App",
+  "addChannel.echo.filed": "Antwort gesendet {time} und abgelegt",
+  "addChannel.echo.filedHelp":
+    "Antworten, die das Team aus der App sendet, landen im Verlauf des Kunden, im selben Gespräch.",
+  "addChannel.echo.notFiled": "Keine Antwort aus der App abgelegt",
+  "addChannel.echo.arrived":
+    "Eine Nachricht kam {time} an, noch keine Antwort aus der App abgelegt",
+  "addChannel.whatsapp.echoAsk":
+    "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sendet Antworten aus der App nur, wenn der Webhook der Meta-App smb_message_echoes abonniert. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und antworte dann erneut.",
+  "addChannel.zalo.echoAsk": "Antworte im OA-Admin-Chat auf die Testnachricht.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sendet Antworten aus OA Admin nur, wenn der Webhook der Zalo-App die Ereignisse für Nachrichten des OA hat, etwa oa_send_text. Schalte sie in Zalo for Developers unter Webhook ein und antworte dann erneut.",
   "addChannel.bot.choice":
     "Kunden schreiben an den Telegram-Bot des Unternehmens. Mitglieder, die den Kontakt öffnen können, lesen die Nachrichten und antworten in Margince.",
   "addChannel.bot.tokenHelp":

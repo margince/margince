@@ -32,20 +32,24 @@ func TestRejectedCredentialsKeepMediaForRecoveryEvenOnTheLastAttempt(t *testing.
 func TestAttachTurnsDownloadsIntoPartsAndDropsByReason(t *testing.T) {
 	pdf := []byte("%PDF-1.4 x")
 	refused := errors.New("404")
+	kept := &connector.ChatDownloads{AllKept: true}
+	lostOne := &connector.ChatDownloads{Failed: 1}
+	bounded := &connector.ChatDownloads{}
 	cases := []struct {
-		name      string
-		ref       MediaRef
-		last      bool
-		wantParts int
-		wantDrop  string
-		wantErr   bool
+		name          string
+		ref           MediaRef
+		last          bool
+		wantParts     int
+		wantDrop      string
+		wantErr       bool
+		wantDownloads *connector.ChatDownloads
 	}{
-		{"a file", body(pdf, nil), false, 1, "", false},
-		{"a refusal drops the file", body(nil, Refused(DropRefused, refused)), false, 0, DropRefused, false},
-		{"too large drops the file", body(nil, Refused(DropTooLarge, refused)), false, 0, DropTooLarge, false},
-		{"an empty download drops the file", body(nil, nil), false, 0, DropEmpty, false},
-		{"a passing failure retries the job", body(nil, refused), false, 0, "", true},
-		{"a passing failure on the last attempt drops the file", body(nil, refused), true, 0, DropUnavailable, false},
+		{"a file", body(pdf, nil), false, 1, "", false, kept},
+		{"a refusal drops the file", body(nil, Refused(DropRefused, refused)), false, 0, DropRefused, false, lostOne},
+		{"too large drops the file, which no download lost", body(nil, Refused(DropTooLarge, refused)), false, 0, DropTooLarge, false, bounded},
+		{"an empty download drops the file", body(nil, nil), false, 0, DropEmpty, false, lostOne},
+		{"a passing failure retries the job", body(nil, refused), false, 0, "", true, nil},
+		{"a passing failure on the last attempt drops the file", body(nil, refused), true, 0, DropUnavailable, false, lostOne},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -63,7 +67,18 @@ func TestAttachTurnsDownloadsIntoPartsAndDropsByReason(t *testing.T) {
 			if tc.wantDrop == "" && len(msg.PartDrops) != 0 {
 				t.Errorf("drops = %+v, want none", msg.PartDrops)
 			}
+			if (msg.Downloads == nil) != (tc.wantDownloads == nil) || (msg.Downloads != nil && *msg.Downloads != *tc.wantDownloads) {
+				t.Errorf("downloads = %+v, want %+v", msg.Downloads, tc.wantDownloads)
+			}
 		})
+	}
+}
+
+func TestAMessageWithNoFilesReportsNoDownloads(t *testing.T) {
+	t.Parallel()
+	var msg connector.ChatMessage
+	if err := attach(context.Background(), ids.NewV7(), nil, false, &msg); err != nil || msg.Downloads != nil {
+		t.Errorf("attach of no files = %v with downloads %+v, want nothing to count", err, msg.Downloads)
 	}
 }
 
@@ -127,24 +142,5 @@ func TestAChatFilenameCannotNameAPathOrCarryControlCharacters(t *testing.T) {
 		if got == "" || len(got) > 255 || strings.ContainsAny(got, "/\\\x00\x1b\u202e") || strings.Trim(got, ".") == "" {
 			t.Errorf("name %q became %q, want a plain file name", name, got)
 		}
-	}
-}
-
-func TestAFiledMessageCountsOnlyTheFilesItsDownloadsLost(t *testing.T) {
-	t.Parallel()
-	filed := ids.NewV7()
-	msg := connector.ChatMessage{
-		Parts: []connector.Part{{Ordinal: 0}, {Ordinal: 2}},
-		PartDrops: []connector.PartDrop{
-			{Reason: DropRefused, Count: 1}, {Reason: DropChecksum, Count: 2}, {Reason: DropUnavailable, Count: 3},
-			{Reason: DropEmpty, Count: 4}, {Reason: DropTooLarge, Count: 5}, {Reason: DropTooMany, Count: 6},
-		},
-	}
-	got := mediaResult(msg, filed)
-	if got.Kept != 2 || got.Failed != 10 || got.Message != filed {
-		t.Errorf("result = %+v, want 2 kept and the 10 failed downloads of %s; a bound refusal is no failed download", got, filed)
-	}
-	if none := mediaResult(connector.ChatMessage{}, filed); none.Kept != 0 || none.Failed != 0 {
-		t.Errorf("a message with no files = %+v, want nothing to count", none)
 	}
 }

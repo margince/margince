@@ -13828,6 +13828,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Phiên đăng nhập Meta cho các số này đã hết hạn. Hãy kết nối lại với Meta để chọn một số.",
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
+  "connectors.whatsapp.signupStateExpired":
+    "Quá trình đăng ký kéo dài hơn mười phút nên Margince không thể tin cậy lần quay lại từ Meta nữa. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu Meta yêu cầu tạo tài khoản doanh nghiệp hoặc xác minh số, hãy chuẩn bị sẵn trước.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Meta đã quay lại một trình duyệt không bắt đầu đăng ký nên Margince không thể tin cậy lần quay lại này. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại và hoàn tất trên cùng một trình duyệt.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta đã từ chối ứng dụng Meta cho WhatsApp: mã bí mật ứng dụng hoặc địa chỉ chuyển hướng không khớp với cài đặt của Meta. Không có gì được kết nối, và lần thử mới cũng sẽ thất bại như vậy. Hãy kiểm tra ID ứng dụng và mã bí mật ứng dụng trong Ứng dụng Meta cho WhatsApp, và địa chỉ gọi lại trong Valid OAuth Redirect URIs của ứng dụng. Bên vận hành Margince tìm lý do của Meta trong nhật ký máy chủ.",
   "connectors.whatsapp.signupDenied":
     "Đăng nhập Meta đã bị hủy. Không có gì được kết nối.",
   "connectors.whatsapp.signupFailed":
@@ -13841,7 +13847,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupNoApp":
     "Ứng dụng Meta cho WhatsApp không còn được thiết lập. Không có gì được kết nối. Hãy thiết lập ứng dụng này với ID cấu hình trên thẻ WhatsApp Business, rồi bắt đầu Kết nối với Meta lại.",
   "connectors.whatsapp.signupCodeRefused":
-    "Meta đã từ chối đăng ký: đăng ký đã hết hạn, đã được dùng, hoặc thuộc một ứng dụng Meta khác. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",
+    "Mã đăng ký của Meta đã hết hạn hoặc đã được dùng. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại và hoàn tất mà không tải lại trang.",
   "connectors.whatsapp.signupMetaUnreachable":
     "Không thể kết nối tới Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại sau một phút.",
   "connectors.whatsapp.signupNoAccount":
@@ -14118,6 +14124,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.filedHelp": "Mở liên hệ đã gửi tin và kiểm tra Lịch sử.",
   "addChannel.notFiled": "Đã nhận lúc {time}, chưa lưu",
   "addChannel.waitMessage": "Xong khi tin nhắn thử đã được lưu",
+  "addChannel.echo.title": "Trả lời từ ứng dụng",
+  "addChannel.echo.filed": "Đã gửi trả lời lúc {time} và đã lưu",
+  "addChannel.echo.filedHelp":
+    "Tin trả lời nhân viên gửi từ ứng dụng sẽ vào Lịch sử của khách hàng, trong cùng cuộc trò chuyện.",
+  "addChannel.echo.notFiled": "Chưa lưu trả lời nào từ ứng dụng",
+  "addChannel.echo.arrived":
+    "Có tin nhắn đến lúc {time}, chưa lưu trả lời nào từ ứng dụng",
+  "addChannel.whatsapp.echoAsk":
+    "Trong ứng dụng WhatsApp Business, hãy trả lời tin nhắn thử. Bỏ qua bước này nếu số không có trong ứng dụng.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta chỉ gửi tin trả lời từ ứng dụng khi webhook của ứng dụng Meta đăng ký smb_message_echoes. Hãy đăng ký trong App Dashboard tại WhatsApp, Configuration, rồi trả lời lại.",
+  "addChannel.zalo.echoAsk": "Trong OA Admin chat, hãy trả lời tin nhắn thử.",
+  "addChannel.zalo.echoMissing":
+    "Zalo chỉ gửi tin trả lời từ OA Admin khi webhook của ứng dụng Zalo bật các sự kiện cho tin nhắn OA gửi, như oa_send_text. Hãy bật chúng tại Webhook trong Zalo for Developers, rồi trả lời lại.",
   "addChannel.bot.choice":
     "Khách hàng nhắn đến bot Telegram của công ty. Đồng nghiệp mở được liên hệ sẽ đọc tin nhắn và trả lời trong Margince.",
   "addChannel.bot.tokenHelp":

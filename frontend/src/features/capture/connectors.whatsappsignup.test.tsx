@@ -329,11 +329,14 @@ describe("connecting WhatsApp with Meta", () => {
   // Each way the callback can stop lands on its own outcome, which names its
   // own next step. An outcome this client does not know reads as the failure.
   it.each([
+    ["expired", "connectors.whatsapp.signupStateExpired"],
+    ["other_browser", "connectors.whatsapp.signupOtherBrowser"],
     ["no_code", "connectors.whatsapp.signupNoCode"],
     ["no_access", "connectors.whatsapp.signupNoAccess"],
     ["read_only_seat", "connectors.whatsapp.signupReadOnlySeat"],
     ["no_app", "connectors.whatsapp.signupNoApp"],
     ["code_refused", "connectors.whatsapp.signupCodeRefused"],
+    ["app_refused", "connectors.whatsapp.signupAppRefused"],
     ["meta_unreachable", "connectors.whatsapp.signupMetaUnreachable"],
     ["no_account", "connectors.whatsapp.signupNoAccount"],
     ["failed", "connectors.whatsapp.signupFailed"],

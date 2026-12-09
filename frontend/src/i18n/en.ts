@@ -14103,6 +14103,12 @@ export const en = {
     "Meta’s login for these numbers has run out. Connect with Meta again to pick a number.",
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
+  "connectors.whatsapp.signupStateExpired":
+    "The signup took longer than ten minutes, so Margince could no longer trust Meta’s return. Nothing was connected. Start Connect with Meta again. If Meta asks you to create a business account or verify a number, have that ready first.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Meta returned to a browser that did not start the signup, so Margince could not trust the return. Nothing was connected. Start Connect with Meta again and finish it in the same browser.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta refused the Meta app for WhatsApp: its app secret or its redirect address does not match Meta’s settings. Nothing was connected, and a new attempt fails the same way. Check the app ID and app secret in Meta app for WhatsApp, and the callback address in the app’s Valid OAuth Redirect URIs. Whoever runs Margince finds Meta’s reason in the server log.",
   "connectors.whatsapp.signupDenied":
     "The Meta login was canceled. Nothing was connected.",
   "connectors.whatsapp.signupFailed":
@@ -14116,7 +14122,7 @@ export const en = {
   "connectors.whatsapp.signupNoApp":
     "The Meta app for WhatsApp is no longer set up. Nothing was connected. Set it up with its configuration ID on the WhatsApp Business card, then start Connect with Meta again.",
   "connectors.whatsapp.signupCodeRefused":
-    "Meta refused the signup: it expired, was used already, or belongs to another Meta app. Nothing was connected. Start Connect with Meta again.",
+    "Meta’s signup code ran out or was already used. Nothing was connected. Start Connect with Meta again and finish it without reloading the page.",
   "connectors.whatsapp.signupMetaUnreachable":
     "Meta could not be reached. Nothing was connected. Start Connect with Meta again in a minute.",
   "connectors.whatsapp.signupNoAccount":
@@ -14391,6 +14397,20 @@ export const en = {
   "addChannel.filedHelp": "Open the sender’s contact and check History.",
   "addChannel.notFiled": "Received {time}, not filed",
   "addChannel.waitMessage": "Done once the test message is filed",
+  "addChannel.echo.title": "Reply from the app",
+  "addChannel.echo.filed": "Reply sent {time} and filed",
+  "addChannel.echo.filedHelp":
+    "Replies staff send from the app reach the customer’s History, in the same conversation.",
+  "addChannel.echo.notFiled": "No reply from the app filed",
+  "addChannel.echo.arrived":
+    "A message arrived {time}, no reply from the app filed yet",
+  "addChannel.whatsapp.echoAsk":
+    "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sends replies from the app only when the Meta app’s webhook subscribes to smb_message_echoes. Subscribe it under WhatsApp, Configuration in the App Dashboard, then reply again.",
+  "addChannel.zalo.echoAsk": "In OA Admin chat, reply to the test message.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sends replies from OA Admin only when the Zalo app’s webhook has the events for messages the OA sends, such as oa_send_text. Turn them on under Webhook in Zalo for Developers, then reply again.",
   "addChannel.bot.choice":
     "Customers write to the company’s Telegram bot. Colleagues who can open the contact read the messages and reply in Margince.",
   "addChannel.bot.tokenHelp":

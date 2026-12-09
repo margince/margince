@@ -143,17 +143,21 @@ The flow:
    connection is disconnected again and the answer names the step; start the signup again.
 
 A callback that connects nothing logs one line that names its outcome, at warning level, or at error level for
-`failed`. It then returns the admin to `#/settings/integrations/telegram?whatsapp_signup=<outcome>`, and the
+`failed`. For a refusal from Meta the line also holds the setup code, Meta's error code and subcode, and Meta's
+reason (`meta_message`). It then returns the admin to `#/settings/integrations/telegram?whatsapp_signup=<outcome>`, and the
 connect step says what to do next:
 
 | Outcome | Cause |
 |---|---|
+| `expired` | The signed state ran out (after ten minutes) or does not verify. |
+| `other_browser` | This browser holds no nonce cookie that matches the state: the signup started in another browser. |
 | `denied` | Meta returned an error, most often for a canceled login. |
 | `no_code` | Meta returned with neither a code nor an error. |
 | `no_access` | The admin the state names may no longer connect channels. |
 | `read_only_seat` | The admin's seat cannot write. |
 | `no_app` | The Meta app or its configuration id is gone. |
-| `code_refused` | Meta refused to trade the code. |
+| `code_refused` | Meta refused to trade the code because it ran out or was used (OAuth subcode 36007 or 36009). |
+| `app_refused` | Meta refused the Meta app: its secret, the callback address in **Valid OAuth Redirect URIs**, or a token it did not issue. Retrying fails until the app's settings are fixed. |
 | `meta_unreachable` | Meta could not be reached. |
 | `no_account` | The token manages no WhatsApp Business Account. |
 | `failed` | This installation could not finish, for example with no credential store; the log line holds the cause. |
@@ -214,7 +218,12 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
    and makes the subscription when it is missing.
 5. Send a new message from a separate customer phone and look in **History** on the sender's contact. You can first
    try incoming capture using Meta's test number. For a Coexistence number, also reply from the WhatsApp Business
-   phone app and check that both messages appear once on that contact.
+   phone app and check that both messages appear once on that contact. In **Add customer channel**, the test
+   message step asks for that reply once the test message is filed. It ticks when the number's `lastEchoAt`, the
+   send time of the newest echo Margince filed through it, is later than the test message's `lastReceivedAt`. Any
+   echo on the number counts, not only one in the test conversation. While a newer receipt waits unfiled, the line
+   says a message arrived, with the filing error if the account has one. If nothing newer arrives 3 minutes after
+   the reply line appears, it names `smb_message_echoes` and keeps waiting.
 
 **Close** dismisses the guide. **Setup guide** in the account menu opens it again.
 
@@ -264,8 +273,9 @@ builds a chat record, writes its activity row or calls a provider's send API.
   large, is refused, fails its checksum, or stays unavailable after retries is not kept. The message is still filed
   with a note that the file was not kept, as for mail. A caption stays the message text. Each file that is refused,
   fails its checksum, stays unavailable or arrives empty adds one to the number's `failedMediaDownloads`, which the
-  account's row shows with `failedMediaSince` and the latest such message. A file over a limit does not count, since
-  a download did not fail. A later message that keeps all its files sets the count back to zero.
+  account's row shows with `failedMediaSince` and the latest such message, when the reader may read it. A file over
+  a limit does not count, since a download did not fail. A later message that keeps all its files sets the count back
+  to zero. One that loses a file to a limit leaves the count as it is.
 - A number disconnected between storing and filing, or a customer erased in that time, leaves nothing behind. The
   stored item is destroyed.
 - Erasing a contact destroys the raw originals of its messages. An erased phone or user id is not stored again, and

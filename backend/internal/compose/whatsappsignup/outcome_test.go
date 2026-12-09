@@ -27,6 +27,7 @@ import (
 func signupSteps() Steps {
 	admin := ids.NewV7()
 	return Steps{
+		Admit: Admission{Nonce: func() bool { return true }},
 		Authorize: func(ctx context.Context) (context.Context, error) {
 			return principal.WithActor(ctx, principal.Principal{
 				Type: principal.PrincipalHuman, ID: "human:" + admin.String(), UserID: admin, SeatType: principal.SeatFull,
@@ -46,6 +47,46 @@ func refusedExchange(err error) func(Steps) Steps {
 			return capture.WhatsAppGrant{}, err
 		}
 		return s
+	}
+}
+
+// metaRefusal is a setup refusal together with the Graph error behind it, as
+// the exchange returns one.
+func metaRefusal(code string, graphCode, subcode int) error {
+	return errors.Join(&capture.WhatsAppSetupError{Code: code}, &whatsapp.GraphError{Status: 400, Code: graphCode, Subcode: subcode, Message: "meta's reason"})
+}
+
+func TestARequestThatIsNotAdmittedNeverReachesAStep(t *testing.T) {
+	t.Parallel()
+	code := "login-code"
+	steps := signupSteps()
+	steps.Admit.State = errors.New("connector state: signature mismatch")
+	steps.Authorize = func(context.Context) (context.Context, error) {
+		t.Fatal("a request with a broken state was authorized")
+		return nil, nil
+	}
+	steps.Admit.Nonce = func() bool {
+		t.Fatal("a request with a broken state consumed the nonce cookie")
+		return false
+	}
+	if got, cause := Finish(t.Context(), nil, &code, steps); got != Expired || cause == nil {
+		t.Fatalf("outcome = %q (cause %v), want %q with its cause", got, cause, Expired)
+	}
+}
+
+func TestARefusalFromMetaLogsMetasCodesAndReason(t *testing.T) {
+	var logged bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	Land(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, Path+"/callback", nil), "https://app.example.test",
+		AppRefused, metaRefusal(capture.SetupRefused, 1, 0))
+	line := logged.String()
+	for _, want := range []string{"code=" + capture.SetupRefused, `meta_message="meta's reason"`, "code 1"} {
+		if !strings.Contains(line, want) {
+			t.Errorf("logged %q, want it to hold %s", line, want)
+		}
 	}
 }
 
@@ -80,7 +121,24 @@ func TestEachWayASignupStopsLandsOnItsOwnOutcome(t *testing.T) {
 			return s
 		}},
 		{name: "a role that lost the channel grant", code: &code, want: NoAccess, change: refusedExchange(apperrors.ErrPermissionDenied)},
-		{name: "a code Meta refused", code: &code, want: CodeRefused, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupTokenRejected})},
+		{name: "a signup state that ran out", code: &code, want: Expired, change: func(s Steps) Steps {
+			s.Admit.State = errors.New("connector state: expired")
+			return s
+		}},
+		{name: "a state another connect flow signed", code: &code, want: Expired, change: func(s Steps) Steps {
+			s.Admit.OtherFlow = true
+			return s
+		}},
+		{name: "a return to another browser", code: &code, want: OtherBrowser, change: func(s Steps) Steps {
+			s.Admit.Nonce = func() bool { return false }
+			return s
+		}},
+		{name: "a code that ran out", code: &code, want: CodeRefused, change: refusedExchange(metaRefusal(capture.SetupAccountNotReadable, 100, subcodeCodeExpired))},
+		{name: "a code already traded", code: &code, want: CodeRefused, change: refusedExchange(metaRefusal(capture.SetupAccountNotReadable, 100, subcodeCodeUsed))},
+		{name: "a wrong app secret", code: &code, want: AppRefused, change: refusedExchange(metaRefusal(capture.SetupRefused, 1, 0))},
+		{name: "a redirect address Meta does not know", code: &code, want: AppRefused, change: refusedExchange(metaRefusal(capture.SetupAccountNotReadable, 100, 36008))},
+		{name: "a token of another app", code: &code, want: AppRefused, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupTokenRejected})},
+		{name: "an app secret of another app", code: &code, want: AppRefused, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupAppSecretMismatch})},
 		{name: "Meta out of reach", code: &code, want: MetaUnreachable, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupUnreachable})},
 		{name: "a login that granted no account", code: &code, want: NoAccount, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupPermissionMissing})},
 		{name: "an installation with no credential store", code: &code, want: Failed, change: refusedExchange(capture.ErrChannelWiringIncomplete)},

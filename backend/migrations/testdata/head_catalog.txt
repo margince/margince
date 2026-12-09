@@ -2811,6 +2811,7 @@ public.capture_sync_state.failed_media_since timestamp with time zone gen=- def=
 public.capture_sync_state.failing_since timestamp with time zone gen=- def=-
 public.capture_sync_state.held_for_approval integer gen=- def=-
 public.capture_sync_state.last_delivery_at timestamp with time zone gen=- def=-
+public.capture_sync_state.last_echo_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_error_class text gen=- def=-
 public.capture_sync_state.last_failed_media_activity_id uuid gen=- def=-
 public.capture_sync_state.last_refused_at timestamp with time zone gen=- def=-

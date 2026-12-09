@@ -112,25 +112,32 @@ function PlatformStep({
   platform,
 }: Readonly<{ platform: WhatsAppSetup["platform"] }>) {
   const t = useT();
-  if (platform === "cloud_api" || platform === "coexistence") {
-    return (
-      <ChecklistStep
-        state="done"
-        title={t(
-          platform === "cloud_api"
-            ? "connectors.whatsapp.platformCloudApi"
-            : "connectors.whatsapp.platformCoexistence",
-        )}
-      />
-    );
+  switch (platform) {
+    case "cloud_api":
+    case "coexistence":
+      return (
+        <ChecklistStep
+          state="done"
+          title={t(
+            platform === "cloud_api"
+              ? "connectors.whatsapp.platformCloudApi"
+              : "connectors.whatsapp.platformCoexistence",
+          )}
+        />
+      );
+    case "neither":
+      return (
+        <ChecklistStep
+          state="open"
+          title={t("connectors.whatsapp.platformNeither")}
+          caption={t("connectors.whatsapp.platformNeitherHelp")}
+        />
+      );
+    default:
+      // An older server sends no platform, and a newer one may name one this
+      // client does not know: neither proves the number gets no messages.
+      return null;
   }
-  return (
-    <ChecklistStep
-      state="open"
-      title={t("connectors.whatsapp.platformNeither")}
-      caption={t("connectors.whatsapp.platformNeitherHelp")}
-    />
-  );
 }
 
 export function WhatsAppSetupFacts({

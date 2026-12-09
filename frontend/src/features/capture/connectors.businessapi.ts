@@ -25,6 +25,7 @@ export type BusinessAccount = Pick<
   | "failedMediaDownloads"
   | "failedMediaSince"
   | "lastFailedMediaActivityId"
+  | "lastEchoAt"
 > &
   Pick<
     Partial<components["schemas"]["WhatsAppConnection"]>,

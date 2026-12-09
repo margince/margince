@@ -9,16 +9,19 @@ import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
 
 afterEach(cleanup);
 
-function facts(platform: WhatsAppSetup["platform"]) {
+/** Renders the check's answer as it comes over the wire, where an older
+ *  server sends no platform and a newer one may send one this client lacks. */
+function facts(platform: string | undefined) {
+  const setup: WhatsAppSetup = JSON.parse(
+    JSON.stringify({
+      subscribedNow: false,
+      number: { id: "p1", displayPhoneNumber: "+49 30 1" },
+      platform,
+    }),
+  );
   render(
     <LocaleProvider initial="en">
-      <WhatsAppSetupFacts
-        setup={{
-          subscribedNow: false,
-          number: { id: "p1", displayPhoneNumber: "+49 30 1" },
-          platform,
-        }}
-      />
+      <WhatsAppSetupFacts setup={setup} />
     </LocaleProvider>,
   );
 }
@@ -47,5 +50,19 @@ describe("the number's platform in Check setup", () => {
     expect(open).toHaveTextContent(
       en["connectors.whatsapp.platformNeitherHelp"],
     );
+  });
+
+  it.each([
+    ["no platform, from an older server", undefined],
+    ["a platform this client does not know", "on_premise"],
+  ])("shows no platform step for %s", (_, platform) => {
+    facts(platform);
+    expect(
+      screen.queryByText(en["connectors.whatsapp.platformNeither"]),
+    ).toBeNull();
+    expect(
+      screen.queryByText(en["connectors.whatsapp.platformCloudApi"]),
+    ).toBeNull();
+    expect(document.querySelectorAll(".checklist-step-open")).toHaveLength(0);
   });
 });

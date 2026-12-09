@@ -119,15 +119,13 @@ func (s Server) WhatsAppSignupCallback(w http.ResponseWriter, r *http.Request, p
 	h := s.messengerOAuthHandlers
 	session := h.whatsappSignup
 	if h.now == nil || session == nil {
-		httperr.Write(w, r, apperrors.ErrInvalidArgument)
+		whatsappsignup.Land(w, r, h.cfg.PublicBaseURL, whatsappsignup.Failed, errors.New("whatsapp signup: no clock or grant store"))
 		return
 	}
 	state, err := h.signer().verify(params.State, h.now())
-	if err != nil || state.Provider != whatsappSignupProvider || !consumeNonceCookie(w, r, whatsappSignupCSRF, whatsappsignup.Path, state) {
-		httperr.Write(w, r, apperrors.ErrInvalidArgument)
-		return
-	}
 	outcome, cause := whatsappsignup.Finish(grantorContext(r.Context(), state), params.Error, params.Code, whatsappsignup.Steps{
+		Admit: whatsappsignup.Admission{State: err, OtherFlow: err == nil && state.Provider != whatsappSignupProvider,
+			Nonce: func() bool { return consumeNonceCookie(w, r, whatsappSignupCSRF, whatsappsignup.Path, state) }},
 		Authorize: func(ctx context.Context) (context.Context, error) {
 			rbac, seat, err := s.liveGrantorAuthority(ctx, state)
 			return principal.WithActor(ctx, authz.HumanPrincipal(state.User, rbac, seat)), err
