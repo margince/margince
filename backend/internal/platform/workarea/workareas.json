@@ -1039,6 +1039,7 @@
     "checkLicenseNow": "system_facts",
     "checkTelegramBotSetup": "connectors",
     "checkWhatsAppConnectionSetup": "connectors",
+    "checkZaloOAConnectionSetup": "connectors",
     "claimRecord": "sharing",
     "claimTaskReminderDelivery": "activities",
     "clearActivityDisposition": "activities",

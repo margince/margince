@@ -270,7 +270,7 @@ describe("checking a connected WhatsApp number", () => {
     );
     expect(
       screen.getByRole("button", {
-        name: en["connectors.whatsapp.checkAgain"],
+        name: en["connectors.check.again"],
       }),
     ).toBeEnabled();
   });
@@ -363,5 +363,69 @@ describe("replacing the credentials of a Zalo Official Account", () => {
     );
     expect(writes).toHaveLength(1);
     expect(screen.getByRole("dialog")).toBeVisible();
+  });
+});
+
+describe("checking a connected Zalo Official Account", () => {
+  const oa = {
+    id: "oa-live",
+    oaId: "9990001",
+    appId: "1",
+    displayName: "Shop OA",
+    status: "connected",
+    captureEnabled: true,
+    readerTeamId: team.id,
+    mailVisibility: "held",
+  };
+  const actions = "Actions for Shop OA";
+  const checkSetup = { name: en["connectors.whatsapp.checkSetup"] };
+
+  it("reports the renewal and the OA in a connected row's words", async () => {
+    mount("zalo-oa", { accounts: [oa] });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("button", { name: actions }));
+    await user.click(screen.getByRole("button", checkSetup));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(en["connectors.zalo.check.renewed"]),
+    ).toBeVisible();
+    expect(within(dialog).getByText("Official Account: Shop OA")).toBeVisible();
+    expect(
+      within(dialog).getByText(en["connectors.zalo.check.accountHelp"]),
+    ).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(await screen.findByText(/Token last renewed/)).toBeVisible();
+  });
+
+  it("says the account now needs new credentials when Zalo refuses", async () => {
+    mount("zalo-oa", { accounts: [oa], setupRefused: true });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("button", { name: actions }));
+    await user.click(screen.getByRole("button", checkSetup));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      en["connectors.business.refused.zaloCheckNeedsCredentials"],
+    );
+    await user.keyboard("{Escape}");
+    expect(
+      await screen.findByText(en["connectors.zalo.renewal.grantRefused"]),
+    ).toBeVisible();
+  });
+
+  it("is not offered once the account needs new credentials", async () => {
+    mount("zalo-oa", {
+      accounts: [
+        {
+          ...oa,
+          status: "reauth_required",
+          tokenRenewalRefusal: "grant_refused",
+        },
+      ],
+    });
+    const user = userEvent.setup({ delay: null });
+    expect(
+      await screen.findByText(en["connectors.zalo.renewal.grantRefused"]),
+    ).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: actions }));
+    expect(screen.queryByRole("button", checkSetup)).not.toBeInTheDocument();
   });
 });
