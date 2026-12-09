@@ -98,6 +98,23 @@ export function otherTasks(
   return steps.data.length - (shown ? 1 : 0);
 }
 
+/**
+ * Where the colleague line leads. Commitments alone are not on the Tasks tab,
+ * so the server names the contact they came from instead.
+ */
+function colleagueTarget(
+  moment: NonNullable<Company360["moment"]>,
+  onOpenTasks: () => void,
+  onOpenRecord?: (entityType: string, entityId: string) => void,
+): (() => void) | undefined {
+  const to = moment.recommended_action.destination;
+  if (to?.surface !== "record") {
+    return onOpenTasks;
+  }
+  const { entity_type: type, entity_id: id } = to;
+  return type && id && onOpenRecord ? () => onOpenRecord(type, id) : undefined;
+}
+
 /** "+N tasks": every open task behind the bar, when the whole list was read. */
 function tasksMore(
   view: Company360,
@@ -218,7 +235,7 @@ export function CompanyNextBar({
     return (
       <ColleagueWorkBar
         moment={colleagues}
-        onOpenTasks={onOpenTasks}
+        onOpen={colleagueTarget(colleagues, onOpenTasks, onOpenRecord)}
         more={more}
       />
     );

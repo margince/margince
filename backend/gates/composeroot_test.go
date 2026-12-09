@@ -308,7 +308,9 @@ const (
 	// Raised by 3 for two branches that each fit under the ceiling and meet
 	// above it when merged. Raised by 25 for the may-be-done case of a promise
 	// a colleague took over, which drives the unexported take-over handler.
-	composeRootTestLines = 369_932
+	// Raised by 54 for the take-over refusal that names why the mail is not
+	// read, which drives the unexported take-over handler and refusal.
+	composeRootTestLines = 369_986
 )
 
 // A read under these floors stopped early or read the wrong place, and would

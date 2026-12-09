@@ -210,16 +210,16 @@ export function RecordNextBar({
 
 /**
  * The bar when the reader owes nothing on a record and colleagues do. It shows
- * the server's line and opens the record's task list. No colleague's task is
- * drawn as the reader's next step.
+ * the server's line and opens where the server's action leads. No colleague's
+ * task is drawn as the reader's next step.
  */
 export function ColleagueWorkBar({
   moment,
-  onOpenTasks,
+  onOpen,
   more,
 }: Readonly<{
   moment: components["schemas"]["ContactMoment"];
-  onOpenTasks?: () => void;
+  onOpen?: () => void;
   more?: NextBarProps["more"];
 }>) {
   return (
@@ -228,8 +228,8 @@ export function ColleagueWorkBar({
       title={moment.headline}
       sub={moment.why_now}
       action={
-        onOpenTasks && (
-          <Button variant="ghost" onClick={onOpenTasks}>
+        onOpen && (
+          <Button variant="ghost" onClick={onOpen}>
             {moment.recommended_action.label}
           </Button>
         )

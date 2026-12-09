@@ -34,7 +34,7 @@ const COLLEAGUES: ContactMoment = {
   evidence_fingerprint: "quiet",
   rule: "nothing_needed",
   headline: "2 colleagues have 3 open tasks here",
-  why_now: "None of the open work here is yours.",
+  why_now: "Colleagues hold this open work.",
   confidence: "observed_fact",
   evidence: [],
   recommended_action: {

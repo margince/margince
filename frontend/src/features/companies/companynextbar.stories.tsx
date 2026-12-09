@@ -172,10 +172,19 @@ export const UnbrokenVerbLabelPhone: Story = {
 };
 
 // The reader owes nothing on the account and a colleague does. The bar names
-// the colleague and the count in the server's line, and opens the Tasks tab;
-// the colleague's late task is no headline. The server writes the line in the
+// the colleague and the count in the server's line, and opens where the
+// server's action leads; the colleague's late task is no headline. The server writes the line in the
 // reader's language, so each language has its own story.
-function colleagueWork(headline: string, whyNow: string, label: string) {
+function colleagueWork(
+  headline: string,
+  whyNow: string,
+  label: string,
+  destination: Moment["recommended_action"]["destination"] = {
+    surface: "task_list",
+    entity_type: "company",
+    entity_id: company.id,
+  },
+) {
   return {
     ...view({
       claim_key: "moment:nothing_needed",
@@ -189,11 +198,7 @@ function colleagueWork(headline: string, whyNow: string, label: string) {
         kind: "open_record",
         label,
         state: "available",
-        destination: {
-          surface: "task_list",
-          entity_type: "company",
-          entity_id: company.id,
-        },
+        destination,
       },
     }),
     next_steps: {
@@ -217,9 +222,27 @@ export const ColleaguesOpenWork: Story = {
     <Bar
       data={colleagueWork(
         "Priya Raman has 1 open task here",
-        "None of the open work here is yours.",
+        "Colleagues hold this open work.",
         "Open the tasks",
       )}
+    />
+  ),
+};
+
+// The colleague's open work is one commitment and no task. The Tasks tab
+// would not list it, so the button opens the contact it came from.
+export const ColleaguesOpenCommitment: Story = {
+  render: () => (
+    <Bar
+      data={{
+        ...colleagueWork(
+          "Priya Raman has 1 open task here",
+          "Colleagues hold this open work.",
+          "Open the contact",
+          { surface: "record", entity_type: "contact", entity_id: "c-greta" },
+        ),
+        next_steps: { data: [], page },
+      }}
     />
   ),
 };
@@ -230,7 +253,7 @@ export const ColleaguesOpenWorkGerman: Story = {
       locale="de"
       data={colleagueWork(
         "Priya Raman hat hier 1 offene Aufgabe",
-        "Keine der offenen Aufgaben hier ist Ihnen zugewiesen.",
+        "Diese offene Arbeit liegt bei Teammitgliedern.",
         "Aufgaben öffnen",
       )}
     />

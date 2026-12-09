@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -259,4 +260,30 @@ func threadReaderNow(ctx context.Context, tx pgx.Tx, key string) (threadReader, 
 	}
 	reader.offered = true
 	return reader, nil
+}
+
+// unreadableSourceRefusal says why the rule does not read a commitment's source:
+// mail recorded by hand or reaching two companies never met it, whatever the private-mail switch.
+func unreadableSourceRefusal(ctx context.Context, tx pgx.Tx, key string, captured bool) error {
+	companies := 0
+	if captured {
+		err := tx.QueryRow(ctx, conversationCTE(" AND a.thread_key = $1", false)+
+			`SELECT c.company_count FROM conversation c`, key).Scan(&companies)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("compose: counting the companies a commitment's conversation reaches: %w", err)
+		}
+	}
+	return sourceRefusal(captured, companies)
+}
+
+func sourceRefusal(captured bool, companies int) error {
+	switch {
+	case !captured:
+		return fmt.Errorf("this promise cannot become a task: its mail was recorded by hand, "+
+			"so who may read it cannot be told: %w", apperrors.ErrConflict)
+	case companies > 1:
+		return fmt.Errorf("this promise cannot become a task: its mail reaches more than one company, "+
+			"so it belongs to no single account: %w", apperrors.ErrConflict)
+	}
+	return fmt.Errorf("the conversation this commitment was read from changed since, and who may read it is no longer known — review conversation access before retrying: %w", apperrors.ErrConflict)
 }
