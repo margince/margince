@@ -193,9 +193,9 @@ func TestARemovedSeatIsNeverAddedBack(t *testing.T) {
 	none(t, "stakeholders after the removed contact is named again", stakeholders)
 }
 
-// A name only seats someone it can only mean: a contact at the deal's own
-// company, whose name no colleague of theirs shares, in a text the whole
-// workspace may read.
+// A name only seats someone it can only mean. That is a contact at the deal's
+// own company whose name no colleague of theirs shares. The text must be one
+// the whole workspace may read.
 func TestANameSeatsOnlyThePersonItCanOnlyMean(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "")

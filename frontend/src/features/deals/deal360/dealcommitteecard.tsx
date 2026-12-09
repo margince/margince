@@ -48,9 +48,8 @@ type DealCoverage = components["schemas"]["DealCoverage"];
  * engaged. Each seat the coverage rules find missing carries the verb that
  * fills it, and each buyer seat opens its contact.
  *
- * A reader who may change the deal finds a seat's Edit and Remove on its row,
- * the same verbs the relationship panel offers. A seat Margince added carries
- * its mark, and a colleague it added can be taken off here.
+ * A writer finds a seat's Edit and Remove on its row. A seat Margince added
+ * carries its mark, and a colleague it added can be taken off here.
  */
 export function DealCommitteeCard({
   dealId,
@@ -164,8 +163,8 @@ export function DealCommitteeCard({
   );
 }
 
-// The deal's stakeholder edges, keyed by contact: whether Margince seated the
-// contact, and the Edit and Remove of each edge for a reader who may change it.
+// The deal's stakeholder edges, keyed by contact. They say whether Margince
+// seated the contact, and give each edge's Edit and Remove to a writer.
 function useSeatExtras(
   dealId: string,
   mayChange: boolean,

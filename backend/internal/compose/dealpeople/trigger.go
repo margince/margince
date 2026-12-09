@@ -4,8 +4,8 @@
 // Package dealpeople seats on a deal the people its own records already name.
 //
 // Their side is a contact at the deal's company who took part in an activity
-// filed on the deal, or whose whole name its description or such an activity
-// carries. Our side is a colleague who took part in such an activity, or whom
+// filed on the deal. It is also such a contact whose whole name the deal's
+// description or such an activity carries. Our side is a colleague who took part in such an activity, or whom
 // one names. A chat channel's summary note names who spoke, so a channel linked
 // to the deal seats the colleagues who talk there.
 //
@@ -77,9 +77,9 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 	return nil
 }
 
-// names reports whether the event can change who a deal names: a new deal or
-// activity, a deal whose description or company changed, or an activity whose
-// text, audience or deal changed.
+// names reports whether the event can change who a deal names. That is a new
+// deal or activity, a deal whose description or company changed, or an
+// activity whose text, audience or deal changed.
 func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 	switch env.Type {
 	case eventActivityCaptured, eventDealCreated:

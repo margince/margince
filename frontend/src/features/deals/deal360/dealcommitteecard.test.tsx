@@ -359,7 +359,7 @@ describe("the deal's committee card", () => {
   });
 
   // The committee is where a stakeholder is added, so it is where one is
-  // changed or taken off: each seat's row carries its Edit and Remove.
+  // changed or taken off. Each seat's row carries its Edit and Remove.
   it("takes a stakeholder off the deal from the committee card", async () => {
     const deleted: string[] = [];
     stubFetch(["read", "create", "update", "delete"], [], deleted);

@@ -51,9 +51,9 @@ func anyContains(texts []string, needle string) bool {
 	return false
 }
 
-// foldName lowercases a text and turns every run of characters that are not
-// letters or digits into one space, so "Terwersche," and "Terwersche's" end on
-// the same word boundary as the name.
+// foldName lowercases a text and turns each run of non-letters and non-digits
+// into one space. So "Terwersche," and "Terwersche's" end on the same word
+// boundary as the name.
 func foldName(text string) string {
 	var b strings.Builder
 	space := true

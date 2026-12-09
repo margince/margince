@@ -231,16 +231,16 @@ An archived deal cannot be edited: "This deal is archived and takes no changes."
 Also called: change a won deal, fix a lost deal.
 
 ### How do I add a contact to a deal?
-To add a contact to a deal in Margince as a stakeholder, open the deal. Choose **Add stakeholder** in its **Buying committee** panel on the **Overview** tab.
+To add a contact to a deal in Margince as a stakeholder, open the deal. Choose **Add stakeholder** in its **Committee** card on the **Overview** tab.
 1. Search for and pick the **Contact** (required). It must already exist.
 2. You may type a **Role**, such as economic buyer, and a **Started** date.
 3. Choose **Create**.
-Anyone who may edit the deal can open **Change or remove stakeholders** on the same panel. Choose **Edit stakeholder** on the row to change the role. To take the contact off, choose **Remove** on the row and confirm in **Remove stakeholder?**; there is no undo. A contact with several roles has a row for each role, and each row needs its own **Remove**. The **Buying committee** panel names a contact once, with each role, and counts them once.
-
-To show that a contact no longer takes part, set an **End** date on the row instead. On that date the contact leaves the **Buying committee** and its count. The contact's **Deals** tab still lists the deal and marks it **No longer on this deal**. The row stays under the fold with its dates. With too few contacts engaged, the panel asks for another one. An admin sets that limit under **Metric definitions**.
-
-From a contact's **Deals** tab, **Add to a deal** does the same from the other end. Select the search field to see open deals at their current employers. Typing searches open deals, with employer deals first and each deal's company shown.
+Anyone who may edit the deal finds the verbs on the contact's own row in the **Committee** card; they show when you point at the row. Choose **Edit stakeholder** to change the role. To take the contact off, choose **Take … off the deal** (the ✕) and confirm in **Remove stakeholder?**; there is no undo. A contact with several roles has an Edit and a Remove for each role. The card names a contact once, with each role, and counts them once. To show that a contact no longer takes part, set an **End** date on the role instead. On that date the contact leaves the **Committee** card and its count. The contact's **Deals** tab still lists the deal and marks it **No longer on this deal**. With too few contacts engaged, the card asks for another one. An admin sets that limit under **Metric definitions**. From a contact's **Deals** tab, **Add to a deal** does the same from the other end. Select the search field to see open deals at their current employers. Typing searches open deals, with employer deals first and each deal's company shown.
 Also called: add a stakeholder, add a decision maker, link a contact to an opportunity.
+
+### Why did Margince add someone to my deal?
+Margince adds a person to an open deal when the deal's own records name them. On the customer side, that is a contact on a call, meeting or mail filed on the deal who works at the deal's company. It is also a contact at that company whose full name the deal's description or a filed note names, as long as no other contact there has that name. On your side, it is a colleague who took part in such an activity, or whose full name it names, such as a chat summary from the deal's linked channel. A person Margince added has an indigo ✦ beside their name in the **Committee** card. A colleague gets the **On the deal** responsibility. Take someone off with the verbs on their row; Margince never adds that person to that deal again. It never creates a contact, never adds the deal's owner a second time, and leaves private activities out.
+Also called: auto-added stakeholder, who added this contact, people added automatically.
 
 ### Can I move a deal to another pipeline?
 No. A deal in Margince stays in the pipeline it was created in, and its stage can only move within that pipeline. The **Pipeline** picker on **Deals** only chooses which pipeline you are looking at. To move the business to another pipeline, create a new deal there and archive the old one.

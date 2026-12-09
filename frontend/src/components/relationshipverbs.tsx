@@ -112,8 +112,8 @@ export function useRelationshipRemoval(scope: RelationshipScope): Readonly<{
   const dialog = (
     <ConfirmModal
       open={removing !== null}
-      // The mutation is reset with the dialog, not just the row it was aimed
-      // at, so the next edge's dialog never opens on an earlier refusal.
+      // The mutation is reset with the dialog, not just the row it aimed at.
+      // So the next edge's dialog never opens on an earlier refusal.
       onClose={() => {
         setRemoving(null);
         remove.reset();

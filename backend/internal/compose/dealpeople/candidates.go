@@ -45,9 +45,9 @@ func readDeal(ctx context.Context, tx pgx.Tx, id ids.UUID) (deal, error) {
 	return d, nil
 }
 
-// filedOn is the clause that selects the activities a deal's people are read
-// from: filed on the deal, not judged unrelated to it, and readable by the
-// whole workspace. A private note or mail names nobody here.
+// filedOn selects the activities a deal's people are read from. Each is filed
+// on the deal, not judged unrelated to it, and readable by the whole
+// workspace. A private note or mail names nobody here.
 func filedOn(alias string) string {
 	return alias + `.archived_at IS NULL AND ` + alias + `.restricted_at IS NULL
 		AND EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = ` + alias + `.id

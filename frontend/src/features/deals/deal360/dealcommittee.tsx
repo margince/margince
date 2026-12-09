@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The buying committee as one list: our team, then their team. A row is a
-// face, a name and one line of facts; a seat Margince added carries its mark,
-// and a row's verbs show while the row is hovered or holds focus.
+// The buying committee as one list, our team and then their team. A row is a
+// face, a name and one line of facts. A seat Margince added carries its mark.
+// A row's verbs show while the row is hovered or holds focus.
 
 import { Sparkles } from "lucide-react";
 import { type ReactNode, useId } from "react";
@@ -241,7 +241,7 @@ function Face({
   );
 }
 
-// The indigo mark says an agent of ours chose this seat; the tip and the
+// The indigo mark says an agent of ours chose this seat. The tip and the
 // hidden words say so for a reader who cannot see the glyph.
 function SeatName({ name, added }: Readonly<{ name: string; added: boolean }>) {
   const t = useT();

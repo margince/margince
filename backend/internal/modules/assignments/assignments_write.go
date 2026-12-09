@@ -100,7 +100,7 @@ func CreateAssignmentTx(
 		id, company, deal, project, user, team, in.RoleID, source, by)
 	if storekit.IsUniqueViolation(err) {
 		// The live-uniqueness index fired: this subject already holds this
-		// role on this record. Saying "already there" is the honest answer.
+		// role on this record. It is already there.
 		return crmcontracts.RecordAssignment{}, apperrors.ErrConflict
 	}
 	if err != nil {
