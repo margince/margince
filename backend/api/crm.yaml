@@ -21202,6 +21202,7 @@ paths:
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
+      x-settings-audience: member
       summary: List your company's outbound webhook subscriptions.
       parameters:
         - $ref: '#/components/parameters/IncludeArchived'
@@ -21278,6 +21279,7 @@ paths:
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
+      x-settings-audience: member
       summary: Get one webhook subscription by id.
       responses:
         '200':
@@ -21367,6 +21369,7 @@ paths:
       security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: security
+      x-settings-audience: member
       summary: List a subscription's delivery attempts (the dead-letter inspection surface).
       parameters:
         - $ref: '#/components/parameters/Limit'
