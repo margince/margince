@@ -80,17 +80,18 @@ func (a censusAnswer) archived() bool {
 // problem code, each field fault, and whether the write left a trace of the
 // record. A waiver stops matching when the answer changes.
 func answerText(status int, problem censusProblem, wrote bool) string {
-	text := strconv.Itoa(status)
+	var text strings.Builder
+	text.WriteString(strconv.Itoa(status))
 	if problem.Code != "" {
-		text += " " + problem.Code
+		text.WriteString(" " + problem.Code)
 	}
 	for _, fault := range problem.fieldFaults() {
-		text += " (" + fault + ")"
+		text.WriteString(" (" + fault + ")")
 	}
 	if wrote {
-		text += " and writes"
+		text.WriteString(" and writes")
 	}
-	return text
+	return text.String()
 }
 
 // seatRefused is whether a caller who cannot see the record was refused as on
