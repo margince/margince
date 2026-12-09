@@ -21,7 +21,8 @@ type Whose struct {
 // reader.
 type Colleagues struct {
 	Holders int
-	Open    int
+	// Work is each open promise that falls to a colleague, in the order given.
+	Work []Item
 	// Only is the one colleague when Holders is 1, and zero otherwise.
 	Only ids.UUID
 }
@@ -41,19 +42,19 @@ func (w Whose) Split(items []Item) ([]Item, Colleagues) {
 		return items, Colleagues{}
 	}
 	var mine []Item
-	open := map[ids.UUID]int{}
+	var theirs Colleagues
+	holders := map[ids.UUID]bool{}
 	for _, item := range items {
 		owner := w.OwedBy(item)
 		if owner == (ids.UUID{}) || owner == w.Reader {
 			mine = append(mine, item)
 			continue
 		}
-		open[owner]++
+		theirs.Work = append(theirs.Work, item)
+		holders[owner] = true
 	}
-	var theirs Colleagues
-	for holder, count := range open {
+	for holder := range holders {
 		theirs.Holders++
-		theirs.Open += count
 		theirs.Only = holder
 	}
 	if theirs.Holders != 1 {
