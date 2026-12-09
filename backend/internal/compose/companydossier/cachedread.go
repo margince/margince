@@ -67,7 +67,8 @@ func (s *Service) CachedSections(ctx context.Context, companyID ids.CompanyID) [
 	if err != nil {
 		return nil
 	}
-	cached, found, err := s.cached(ctx, userID, companyID)
+	// No fingerprint: this reads the reader's own dossier, stale or not.
+	cached, found, err := s.cached(ctx, userID, companyID, "")
 	if err != nil || !found || cached.Version != storedVersion {
 		return nil
 	}
