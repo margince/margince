@@ -113,6 +113,8 @@ function stubInstallation(installation: Installation) {
               data: [],
               webhookUrl: "https://crm.example/v1/channel-events/zalo-oa",
             }),
+      "GET /channel-connections/zalo-oa/domain-verification": () =>
+        jsonResponse({ locks: [] }),
       "GET /installation/oauth-apps/meta": () =>
         jsonResponse({
           provider: "meta",

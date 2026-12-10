@@ -7952,9 +7952,45 @@ export interface paths {
         put?: never;
         /**
          * Delete a scheduled message before it fires.
-         * @description Nothing is transmitted and nothing reaches the timeline.
+         * @description Nothing is transmitted and nothing reaches the timeline. A message that already fired
+         *     and whose delivery the send checks parked (`delivery_status` `parked`) is discarded the
+         *     same way: it ends `cancelled`, and its delivery and saved copy stay as they are.
          */
         post: operations["cancelScheduledSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduled-sends/{id}/send-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a scheduled message again after the send checks parked its delivery.
+         * @description The Send again verb of a scheduled message whose `can_send_again` is true. The same
+         *     message goes out now to the same addressees, with the same files, filed under the same
+         *     records and under the purpose the first send stated.
+         *
+         *     It is the one send: authorization, the consent gate and the delivery checks run as on any
+         *     other send. A refusal before staging answers as that send answers. A delivery the checks
+         *     park again leaves the message in `delivery_status` `parked` with the new reason.
+         *
+         *     A parked message can be sent again once. A second request answers 404, as does another
+         *     user's message, one an agent wrote, and one whose delivery is not parked.
+         *
+         *     Humans only: it sends a message a user wrote, in that user's name.
+         */
+        post: operations["sendScheduledSendAgain"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12396,6 +12432,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channel-connections/zalo-oa/domain-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Zalo domain verification file this installation serves.
+         * @description Zalo refuses a webhook URL until the Zalo app has verified the URL's domain. With the HTML
+         *     file method, Zalo names a file `zalo_verifier<code>.html` and fetches it from the root of
+         *     the domain. Margince serves that one file at `/zalo_verifier<code>.html` on the api for the
+         *     code saved here (`capture.zalo_domain_verifier`). Every other path, code or method gets the
+         *     api's ordinary answer, as does a caller over the route's rate limit. The front server must
+         *     send that path to the api, as it sends `/v1/`. Needs `channel_connection.read`.
+         */
+        get: operations["getZaloDomainVerification"];
+        /**
+         * Set the Zalo domain verification file this installation serves.
+         * @description Takes what Zalo shows for the HTML file method: the file's name, its address or the code in
+         *     its name. The meta tag Zalo shows for the meta tag method holds the same code and is taken
+         *     too. An empty `value` stops serving the file. One file is served at a time, so a second
+         *     Zalo app's file replaces the first. Needs `channel_connection.update`. A boot value of the
+         *     setting answers `409` before the value is read.
+         */
+        put: operations["updateZaloDomainVerification"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channel-connections/zalo-oa/{id}/visibility": {
         parameters: {
             query?: never;
@@ -16493,6 +16562,129 @@ export interface paths {
          *     untouched. `409 not_running` when there is nothing to cancel.
          */
         delete: operations["cancelConnectorBackfill"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/{provider}/backfill/file": {
+        parameters: {
+            query?: {
+                /**
+                 * @description Which of the caller's mailboxes of this provider the call is about: the `id` of a
+                 *     `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+                 *     the caller holds one mailbox of the provider; with several, a call without it answers 422
+                 *     and names this parameter.
+                 */
+                connection_id?: components["parameters"]["CaptureConnectionId"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The mail/calendar provider. Every provider connects through
+                 *     the same operation; gmail/gcal/gdocs/graph/graphcal authorize by OAuth redirect, imap by
+                 *     credential submission, and test_mailbox connects immediately with neither (a QC-only
+                 *     connector, reachable only when the deployment armed operations.allow_test_mailbox; a
+                 *     real deployment answers connector_unsupported for it, the same as for an unrecognized
+                 *     provider). `gmail`/`gcal` = Google mail+calendar, `graph`/`graphcal` =
+                 *     Microsoft 365 mail+calendar (Outlook via Graph), `imap` = the self-hostable IMAP
+                 *     engine. Mail and calendar are always SEPARATE connections on either vendor: one
+                 *     consent each, so a contact can bring one without the other and disconnect either.
+                 *     `gdocs` is a Google account's grant to read the Google Docs Meet writes its notes and
+                 *     transcripts into (`documents.readonly`); it is its own connection beside the calendar.
+                 *     WhatsApp/Telegram connect is the messaging-channels surface, not this one.
+                 */
+                provider: components["parameters"]["CaptureProvider"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an Outlook data file (.pst) and preview the mail it holds.
+         * @description The first half of importing a `.pst` file as the connected mailbox's past email. The file is
+         *     read, not imported: the answer lists each folder with its message count, and the file is
+         *     stored under `file_ref` for `startConnectorHistoryFile`. A member holds one stored file at a
+         *     time; a new upload replaces the last. The owner name inside the file is never read, because
+         *     the mail belongs to the connected mailbox.
+         *
+         *     The upload reads the file's header and folder index and counts the rows of each folder. It
+         *     does not read every message, so damage inside one message or attachment passes the upload
+         *     and can stop the import later. Only an Outlook data file in the Unicode format is read.
+         *     Each refusal stores nothing:
+         *     `413` when the file is larger than 2,147,483,648 bytes; `422` with `pst_not_a_pst` for a
+         *     file that is not a data file, `pst_ansi` for the older ANSI format, `pst_encrypted` for a
+         *     password protected or encrypted file, `pst_damaged` for a file whose header or folder index
+         *     cannot be read, and `pst_too_many_items` when it holds more folders, messages or nesting than one
+         *     import reads. Each detail says what to do next. `422` with `connector_unsupported` means
+         *     the provider is not Outlook. `409 backfill_running` means a history import is live on the
+         *     mailbox, or a file import on any mailbox of the member, because the stored file it reads
+         *     must not be replaced.
+         */
+        post: operations["uploadConnectorHistoryFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/{provider}/backfill/file/start": {
+        parameters: {
+            query?: {
+                /**
+                 * @description Which of the caller's mailboxes of this provider the call is about: the `id` of a
+                 *     `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+                 *     the caller holds one mailbox of the provider; with several, a call without it answers 422
+                 *     and names this parameter.
+                 */
+                connection_id?: components["parameters"]["CaptureConnectionId"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The mail/calendar provider. Every provider connects through
+                 *     the same operation; gmail/gcal/gdocs/graph/graphcal authorize by OAuth redirect, imap by
+                 *     credential submission, and test_mailbox connects immediately with neither (a QC-only
+                 *     connector, reachable only when the deployment armed operations.allow_test_mailbox; a
+                 *     real deployment answers connector_unsupported for it, the same as for an unrecognized
+                 *     provider). `gmail`/`gcal` = Google mail+calendar, `graph`/`graphcal` =
+                 *     Microsoft 365 mail+calendar (Outlook via Graph), `imap` = the self-hostable IMAP
+                 *     engine. Mail and calendar are always SEPARATE connections on either vendor: one
+                 *     consent each, so a contact can bring one without the other and disconnect either.
+                 *     `gdocs` is a Google account's grant to read the Google Docs Meet writes its notes and
+                 *     transcripts into (`documents.readonly`); it is its own connection beside the calendar.
+                 *     WhatsApp/Telegram connect is the messaging-channels surface, not this one.
+                 */
+                provider: components["parameters"]["CaptureProvider"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start importing an uploaded .pst file as the mailbox's past email.
+         * @description Creates a history run for the connected mailbox that reads the stored file, and queues its
+         *     job. Progress, cancel and resume are `getConnectorBackfillStatus` and
+         *     `cancelConnectorBackfill`: a status with `file_name` set belongs to a file import and has no
+         *     `window`. Every message goes through the same capture path as any history import, so
+         *     exclusions, the internal-only gate, deduplication by message id, contact matching and audit
+         *     apply unchanged, and a message already imported through the provider is a no-op. The one
+         *     exception is a folder exclusion. A file has folder paths and no Outlook folder ids, so an
+         *     exclusion written with an id cannot match a folder of the file. Leave such a folder
+         *     unticked instead.
+         *
+         *     A run reads no mail older than the widest history window this installation offers, and it
+         *     leaves out a message that has no received time, because such a message cannot be shown to
+         *     be inside that window. A run over an archive folder can therefore finish with its older
+         *     mail not imported.
+         *
+         *     Starting again with the same file and folders continues a run that ended on an error
+         *     instead of reading the file again. `422` with `folder_unknown` names a `folder_ids` entry
+         *     the file does not hold, and `422` with `file_missing` means `file_ref` names no stored file
+         *     of this member. `409 backfill_running` means a history import is already live.
+         */
+        post: operations["startConnectorHistoryFile"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -33170,6 +33362,17 @@ export interface components {
              */
             reason?: string | null;
             /**
+             * @description What stopped it, as a code a client turns into a sentence in the reader's language.
+             *     `bounced` for a bounce. For a parked message a consent refusal carries the consent
+             *     engine's reason code, such as `footer_incomplete`. Otherwise one of
+             *     `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
+             *     `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
+             *     `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
+             *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+             *     sentence for one it does not know. Null unless the state is `parked` or `bounced`.
+             */
+            reason_code?: string | null;
+            /**
              * Format: date-time
              * @description When the provider accepted it. Null unless the state is `sent`.
              */
@@ -34050,6 +34253,35 @@ export interface components {
             /** @description Read the window again from the newest message even where the last run ended on an error and could be continued (BackfillStatus.resumable). Omitted or false continues that run, with its counts, when its window covers this one. */
             start_over?: boolean;
         };
+        /** @description What an uploaded Outlook data file holds, and what a default import would read. */
+        HistoryFilePreview: {
+            /** @description Names the stored file in `startConnectorHistoryFile`. */
+            file_ref: string;
+            /** @description The uploaded name, for display. */
+            file_name: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @description Messages in every folder. */
+            total_messages: number;
+            /** @description Messages in the folders selected by default: the progress denominator of a default import. */
+            selected_messages: number;
+            folders: components["schemas"]["HistoryFileFolder"][];
+        };
+        HistoryFileFolder: {
+            /** @description The folder id as a decimal string, to send back in `folder_ids`. */
+            id: string;
+            /** @description The folder path inside the file, with `/` between levels. */
+            path: string;
+            messages: number;
+            /** @description Read by default. Deleted Items, Junk Email and empty folders are not. */
+            selected: boolean;
+        };
+        StartHistoryFileRequest: {
+            /** @description From `uploadConnectorHistoryFile`. */
+            file_ref: string;
+            /** @description The folders to read, as the preview lists them. Absent or empty reads the default selection. */
+            folder_ids?: string[];
+        };
         /** @description The CAP-DDL-4 single-row activation read: every count is a persisted-row count, never a fabricated counter (closes CAP-AC-OPEN-1). */
         BackfillStatus: {
             /** @enum {string} */
@@ -34058,6 +34290,8 @@ export interface components {
             backfill_id?: string | null;
             /** @enum {string|null} */
             window?: "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m" | null;
+            /** @description Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`. */
+            file_name?: string | null;
             /** @description The windows THIS installation admits, in reach order: the product's supported set narrowed by `capture.max_backfill_months` where an operator set one. A picker offers these and no others: the preview and the start both refuse a window above the cap, so offering one is offering a choice that 422s. Absent or empty means the client should fall back to the full supported set rather than render an empty picker. */
             offered_windows?: ("3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m")[];
             /** @description The previewed count the user consented to: the progress fraction's denominator. */
@@ -35666,6 +35900,20 @@ export interface components {
              * @enum {string|null}
              */
             mailVisibility?: "held" | "shared" | null;
+        };
+        ZaloDomainVerification: {
+            /** @description The name of the file served, `zalo_verifier<code>.html`. Absent while no file is served. */
+            readonly fileName?: string;
+            /**
+             * Format: uri
+             * @description Where Zalo fetches the file: the root of the host of `<api_base_url>`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while no file is served or neither is set.
+             */
+            readonly fileUrl?: string;
+            readonly locks?: components["schemas"]["SettingLocks"];
+        };
+        UpdateZaloDomainVerificationRequest: {
+            /** @description The file's name, its address, the code in its name or Zalo's meta tag. Empty stops serving the file. */
+            value: string;
         };
         ZaloOAConnectionListResponse: {
             data: components["schemas"]["ZaloOAConnection"][];
@@ -49414,11 +49662,22 @@ export interface components {
              * @description Where the delivery stands once the message fired, null before. `in_progress`: handed to the
              *     delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
              *     `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+             *     After `sendScheduledSendAgain` it is the state of the repeat.
              * @enum {string|null}
              */
             delivery_status?: "in_progress" | "sent" | "parked" | null;
             /** @description The delivery's own reason, present only when `delivery_status` is `parked`. */
             delivery_outcome?: string | null;
+            /**
+             * @description What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
+             *     The codes are those of `EmailDelivery.reason_code`.
+             */
+            delivery_reason_code?: string | null;
+            /**
+             * @description The caller may send the parked message again with `sendScheduledSendAgain`. False once it
+             *     was sent again, for a message an agent wrote, and for any caller but its human sender.
+             */
+            can_send_again?: boolean;
             /**
              * Format: date-time
              * @description When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
@@ -81856,7 +82115,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description It already fired or was already canceled. */
+            /** @description It was sent, is still being delivered, or was already canceled. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -81865,6 +82124,34 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    sendScheduledSendAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The scheduled message, now standing on the repeat's delivery. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledSend"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["SendRefused"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -90454,6 +90741,82 @@ export interface operations {
             };
         };
     };
+    getZaloDomainVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file served now, if any. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloDomainVerification"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description This deployment stores no settings, so it serves no Zalo domain file (`code: zalo_domain_settings_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateZaloDomainVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateZaloDomainVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description The file served now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloDomainVerification"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            409: components["responses"]["SettingLocked"];
+            /** @description `value` holds no Zalo verification code (`code: validation_error`, field `value`, field code `zalo_verifier_unreadable`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This deployment stores no settings, so it serves no Zalo domain file (`code: zalo_domain_settings_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     updateZaloOAConnectionVisibility: {
         parameters: {
             query?: never;
@@ -96797,6 +97160,119 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    uploadConnectorHistoryFile: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Which of the caller's mailboxes of this provider the call is about: the `id` of a
+                 *     `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+                 *     the caller holds one mailbox of the provider; with several, a call without it answers 422
+                 *     and names this parameter.
+                 */
+                connection_id?: components["parameters"]["CaptureConnectionId"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The mail/calendar provider. Every provider connects through
+                 *     the same operation; gmail/gcal/gdocs/graph/graphcal authorize by OAuth redirect, imap by
+                 *     credential submission, and test_mailbox connects immediately with neither (a QC-only
+                 *     connector, reachable only when the deployment armed operations.allow_test_mailbox; a
+                 *     real deployment answers connector_unsupported for it, the same as for an unrecognized
+                 *     provider). `gmail`/`gcal` = Google mail+calendar, `graph`/`graphcal` =
+                 *     Microsoft 365 mail+calendar (Outlook via Graph), `imap` = the self-hostable IMAP
+                 *     engine. Mail and calendar are always SEPARATE connections on either vendor: one
+                 *     consent each, so a contact can bring one without the other and disconnect either.
+                 *     `gdocs` is a Google account's grant to read the Google Docs Meet writes its notes and
+                 *     transcripts into (`documents.readonly`); it is its own connection beside the calendar.
+                 *     WhatsApp/Telegram connect is the messaging-channels surface, not this one.
+                 */
+                provider: components["parameters"]["CaptureProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The .pst file.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The file's folders and what a default import would read. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryFilePreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["RoleCannotCapture"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    startConnectorHistoryFile: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Which of the caller's mailboxes of this provider the call is about: the `id` of a
+                 *     `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+                 *     the caller holds one mailbox of the provider; with several, a call without it answers 422
+                 *     and names this parameter.
+                 */
+                connection_id?: components["parameters"]["CaptureConnectionId"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The mail/calendar provider. Every provider connects through
+                 *     the same operation; gmail/gcal/gdocs/graph/graphcal authorize by OAuth redirect, imap by
+                 *     credential submission, and test_mailbox connects immediately with neither (a QC-only
+                 *     connector, reachable only when the deployment armed operations.allow_test_mailbox; a
+                 *     real deployment answers connector_unsupported for it, the same as for an unrecognized
+                 *     provider). `gmail`/`gcal` = Google mail+calendar, `graph`/`graphcal` =
+                 *     Microsoft 365 mail+calendar (Outlook via Graph), `imap` = the self-hostable IMAP
+                 *     engine. Mail and calendar are always SEPARATE connections on either vendor: one
+                 *     consent each, so a contact can bring one without the other and disconnect either.
+                 *     `gdocs` is a Google account's grant to read the Google Docs Meet writes its notes and
+                 *     transcripts into (`documents.readonly`); it is its own connection beside the calendar.
+                 *     WhatsApp/Telegram connect is the messaging-channels surface, not this one.
+                 */
+                provider: components["parameters"]["CaptureProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartHistoryFileRequest"];
+            };
+        };
+        responses: {
+            /** @description The file import is queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["RoleCannotCapture"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];

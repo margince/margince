@@ -83,6 +83,14 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["approval_needs_wider_sight", "approval.preview.needsWiderSight"],
   // An edit that moves an entity id; the detail names JSON paths.
   ["retargeted", "approval.editRetargeted"],
+  // An Outlook data file the import refused, or a stored one that is gone.
+  ["pst_not_a_pst", "backfill.pstError.notPst"],
+  ["pst_ansi", "backfill.pstError.ansi"],
+  ["pst_encrypted", "backfill.pstError.encrypted"],
+  ["pst_damaged", "backfill.pstError.damaged"],
+  ["pst_too_many_items", "backfill.pstError.tooMany"],
+  ["file_missing", "backfill.pstError.missing"],
+  ["folder_unknown", "backfill.pstError.folderUnknown"],
   ["gateway_unavailable", "common.gatewayUnavailable"],
   ["request_timed_out", "common.requestTimedOut"],
   ["assistant_unavailable", "common.assistantUnavailable"],
@@ -123,6 +131,8 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["import_source_busy", "import.sourceBusy"],
   ...chatCredentialRefusalCopy(),
   ...businessReplyRefusalCopy(),
+  // The field refusal of a pasted Zalo file; the server's words are for API callers.
+  ["zalo_verifier_unreadable", "addChannel.zalo.verifierUnreadable"],
   // The team chat link refusals: each detail is an English API sentence.
   ["channel_bot_not_connected", "channelLink.refused.botNotConnected"],
   ["channel_not_found", "channelLink.refused.channelNotFound"],

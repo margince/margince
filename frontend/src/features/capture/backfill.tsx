@@ -19,6 +19,7 @@ import {
   ImportWindowPicker,
 } from "../../mail-history/window-picker";
 import { RunView } from "./backfillrunview";
+import { HistoryFileImport } from "./historyfile";
 import { InternalMailHistoryChoice } from "./internalmailhistorychoice";
 import "../../components/backfill.css";
 
@@ -103,6 +104,22 @@ export function ImportPastEmailDialog({
   );
 }
 
+// The offer counts only for the window it was priced for, and is taken only
+// once the member ticked that exact offer.
+function internalHistoryOffer(
+  preview: ReturnType<typeof useBackfillRun>["preview"],
+  window: string | null | undefined,
+  consent: string | null,
+) {
+  const internalOffer =
+    !preview.isPending && preview.data?.window === window
+      ? preview.data?.internal_mail
+      : undefined;
+  const includeInternal =
+    internalOffer !== undefined && consent === internalOffer.preview_token;
+  return { internalOffer, includeInternal };
+}
+
 export function BackfillPanel({
   provider,
   connectionId,
@@ -125,13 +142,13 @@ export function BackfillPanel({
   const importRun = useBackfillRun({ provider, connectionId, initial });
   const { status, preview, start, cancel, window, setWindow } = importRun;
   const [internalConsent, setInternalConsent] = useState<string | null>(null);
-  const internalOffer =
-    !preview.isPending && preview.data?.window === window
-      ? preview.data.internal_mail
-      : undefined;
-  const includeInternal =
-    internalOffer !== undefined &&
-    internalConsent === internalOffer.preview_token;
+  // The Outlook data file path, in place of the window pick.
+  const [fileMode, setFileMode] = useState(false);
+  const { internalOffer, includeInternal } = internalHistoryOffer(
+    preview,
+    window,
+    internalConsent,
+  );
 
   const { unsupported, narrowing } = classifyBackfillErrors(
     preview.error,
@@ -152,6 +169,18 @@ export function BackfillPanel({
   }
 
   const run = status.data;
+  if (importRun.isSetup && fileMode) {
+    return (
+      <HistoryFileImport
+        mailbox={{ provider, id: connectionId }}
+        onBack={() => setFileMode(false)}
+        onStarted={() => {
+          importRun.leaveSetup();
+          setFileMode(false);
+        }}
+      />
+    );
+  }
   if (importRun.isSetup) {
     return (
       <BackfillSetup
@@ -189,6 +218,7 @@ export function BackfillPanel({
           />
         }
         onSkip={onClose}
+        onPickFile={provider === "graph" ? () => setFileMode(true) : undefined}
         baseline={baseline}
       />
     );
@@ -226,6 +256,7 @@ function BackfillSetup({
   startErrorMessage,
   onStart,
   onSkip,
+  onPickFile,
   baseline,
   internalHistory,
 }: {
@@ -242,6 +273,8 @@ function BackfillSetup({
   startErrorMessage: string | null;
   onStart: () => void;
   onSkip: () => void;
+  /** Offers the Outlook data file path; absent for a provider with none. */
+  onPickFile?: () => void;
   baseline?: ReactNode;
   internalHistory?: ReactNode;
 }) {
@@ -273,6 +306,9 @@ function BackfillSetup({
         <p className="t-caption">{t("backfill.extendNote")}</p>
         {baseline}
         {internalHistory}
+        {onPickFile && (
+          <Button onClick={onPickFile}>{t("backfill.pstCta")}</Button>
+        )}
         {previewErrorMessage && <ErrorLine>{previewErrorMessage}</ErrorLine>}
         <EstimateCard
           preview={previewData}

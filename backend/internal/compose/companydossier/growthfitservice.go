@@ -213,7 +213,7 @@ func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, for
 	}
 
 	utc := func() time.Time { return s.now().UTC() }
-	cached, found, err := s.cached(ctx, userID, companyID)
+	cached, found, err := s.cached(ctx, userID, companyID, fingerprint)
 	if err != nil {
 		return zero, err
 	}
@@ -365,8 +365,10 @@ func (g storedGrowthFit) wire(companyID ids.CompanyID, from crmcontracts.Assembl
 	return out
 }
 
-func (s *GrowthFitService) cached(ctx context.Context, userID ids.UserID, companyID ids.CompanyID) (storedGrowthFit, bool, error) {
-	row, found, err := generatedsummary.Read(ctx, s.pool, userID, generatedsummary.CompanyGrowthFit(companyID))
+func (s *GrowthFitService) cached(
+	ctx context.Context, userID ids.UserID, companyID ids.CompanyID, fingerprint string,
+) (storedGrowthFit, bool, error) {
+	row, found, err := generatedsummary.Read(ctx, s.pool, userID, generatedsummary.CompanyGrowthFit(companyID), fingerprint)
 	if err != nil || !found {
 		return storedGrowthFit{}, false, err
 	}

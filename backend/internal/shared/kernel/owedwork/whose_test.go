@@ -32,7 +32,7 @@ func TestAPromiseFallsToItsHolderElseTheRecordOwner(t *testing.T) {
 	if got := refs(mine); len(got) != 1 || got[0] != "reader's" {
 		t.Errorf("the reader's own work is %v, want only the task they hold", got)
 	}
-	if theirs.Holders != 2 || theirs.Open != 2 || theirs.Only != (ids.UUID{}) {
+	if theirs.Holders != 2 || len(theirs.Work) != 2 || theirs.Only != (ids.UUID{}) {
 		t.Errorf("colleagues = %+v, want two colleagues with one promise each and no single name", theirs)
 	}
 
@@ -40,7 +40,7 @@ func TestAPromiseFallsToItsHolderElseTheRecordOwner(t *testing.T) {
 	if got := refs(mine); len(got) != 1 || got[0] != "nobody's" {
 		t.Errorf("the owner's own work is %v, want the promise nobody took on", got)
 	}
-	if theirs.Holders != 2 || theirs.Open != 2 {
+	if theirs.Holders != 2 || len(theirs.Work) != 2 {
 		t.Errorf("colleagues of the owner = %+v, want the reader and the colleague", theirs)
 	}
 }
@@ -53,7 +53,7 @@ func TestOneColleagueIsNamedWithTheCountOfTheirPromises(t *testing.T) {
 	if len(mine) != 0 {
 		t.Errorf("the reader owes %v, want nothing", refs(mine))
 	}
-	if theirs != (owedwork.Colleagues{Holders: 1, Open: 2, Only: colleague}) {
+	if theirs.Holders != 1 || theirs.Only != colleague || len(theirs.Work) != 2 {
 		t.Errorf("colleagues = %+v, want the one colleague with two promises", theirs)
 	}
 }
@@ -61,7 +61,7 @@ func TestOneColleagueIsNamedWithTheCountOfTheirPromises(t *testing.T) {
 func TestAPromiseOnARecordNobodyOwnsFallsToEveryReader(t *testing.T) {
 	items := []owedwork.Item{held("nobody's", ids.UUID{})}
 	mine, theirs := owedwork.Whose{Reader: ids.NewV7()}.Split(items)
-	if len(mine) != 1 || theirs.Open != 0 {
+	if len(mine) != 1 || len(theirs.Work) != 0 {
 		t.Errorf("mine = %v, colleagues = %+v; want the promise kept for the reader", refs(mine), theirs)
 	}
 }
@@ -69,7 +69,7 @@ func TestAPromiseOnARecordNobodyOwnsFallsToEveryReader(t *testing.T) {
 func TestACallerThatIsNoUserKeepsEveryPromise(t *testing.T) {
 	items := []owedwork.Item{held("someone's", ids.NewV7())}
 	mine, theirs := owedwork.Whose{RecordOwner: ids.NewV7()}.Split(items)
-	if len(mine) != 1 || theirs.Open != 0 {
+	if len(mine) != 1 || len(theirs.Work) != 0 {
 		t.Errorf("mine = %v, colleagues = %+v; want every promise kept", refs(mine), theirs)
 	}
 }

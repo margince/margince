@@ -11824,7 +11824,9 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Delete a scheduled message before it fires.
       description: |
-        Nothing is transmitted and nothing reaches the timeline.
+        Nothing is transmitted and nothing reaches the timeline. A message that already fired
+        and whose delivery the send checks parked (`delivery_status` `parked`) is discarded the
+        same way: it ends `cancelled`, and its delivery and saved copy stay as they are.
       x-mcp-tool: { verb: cancel_scheduled_send, router: change_activities, action: cancel_send, tier: auto_execute, scope: write, served_by: route }
       responses:
         '204':
@@ -11835,10 +11837,45 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '409':
-          description: It already fired or was already canceled.
+          description: It was sent, is still being delivered, or was already canceled.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /scheduled-sends/{id}/send-again:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Activities]
+      operationId: sendScheduledSendAgain
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # sends again a message a user wrote, as that user
+      summary: Send a scheduled message again after the send checks parked its delivery.
+      description: |
+        The Send again verb of a scheduled message whose `can_send_again` is true. The same
+        message goes out now to the same addressees, with the same files, filed under the same
+        records and under the purpose the first send stated.
+
+        It is the one send: authorization, the consent gate and the delivery checks run as on any
+        other send. A refusal before staging answers as that send answers. A delivery the checks
+        park again leaves the message in `delivery_status` `parked` with the new reason.
+
+        A parked message can be sent again once. A second request answers 404, as does another
+        user's message, one an agent wrote, and one whose delivery is not parked.
+
+        Humans only: it sends a message a user wrote, in that user's name.
+      responses:
+        '200':
+          description: The scheduled message, now standing on the repeat's delivery.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduledSend' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /mail-drafts:
@@ -19303,6 +19340,74 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  # The file Zalo fetches to verify the domain of the webhook URL. Admin-only and human-only, as
+  # the connections are: it decides what this installation serves to Zalo on its own host.
+  /channel-connections/zalo-oa/domain-verification:
+    get:
+      tags: [Connectors]
+      operationId: getZaloDomainVerification
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: The Zalo domain verification file this installation serves.
+      description: |
+        Zalo refuses a webhook URL until the Zalo app has verified the URL's domain. With the HTML
+        file method, Zalo names a file `zalo_verifier<code>.html` and fetches it from the root of
+        the domain. Margince serves that one file at `/zalo_verifier<code>.html` on the api for the
+        code saved here (`capture.zalo_domain_verifier`). Every other path, code or method gets the
+        api's ordinary answer, as does a caller over the route's rate limit. The front server must
+        send that path to the api, as it sends `/v1/`. Needs `channel_connection.read`.
+      responses:
+        '200':
+          description: The file served now, if any.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloDomainVerification' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '503':
+          description: 'This deployment stores no settings, so it serves no Zalo domain file (`code: zalo_domain_settings_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    put:
+      tags: [Connectors]
+      operationId: updateZaloDomainVerification
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Set the Zalo domain verification file this installation serves.
+      description: |
+        Takes what Zalo shows for the HTML file method: the file's name, its address or the code in
+        its name. The meta tag Zalo shows for the meta tag method holds the same code and is taken
+        too. An empty `value` stops serving the file. One file is served at a time, so a second
+        Zalo app's file replaces the first. Needs `channel_connection.update`. A boot value of the
+        setting answers `409` before the value is read.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateZaloDomainVerificationRequest' }
+      responses:
+        '200':
+          description: The file served now.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloDomainVerification' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409': { $ref: '#/components/responses/SettingLocked' }
+        '422':
+          description: '`value` holds no Zalo verification code (`code: validation_error`, field `value`, field code `zalo_verifier_unreadable`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: 'This deployment stores no settings, so it serves no Zalo domain file (`code: zalo_domain_settings_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /channel-connections/zalo-oa/{id}/visibility:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -25262,6 +25367,106 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/BackfillStatus' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /connectors/{provider}/backfill/file:
+    parameters:
+      - $ref: '#/components/parameters/CaptureProvider'
+      - $ref: '#/components/parameters/CaptureConnectionId'
+    post:
+      tags: [Capture]
+      operationId: uploadConnectorHistoryFile
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Upload an Outlook data file (.pst) and preview the mail it holds.
+      description: |
+        The first half of importing a `.pst` file as the connected mailbox's past email. The file is
+        read, not imported: the answer lists each folder with its message count, and the file is
+        stored under `file_ref` for `startConnectorHistoryFile`. A member holds one stored file at a
+        time; a new upload replaces the last. The owner name inside the file is never read, because
+        the mail belongs to the connected mailbox.
+
+        The upload reads the file's header and folder index and counts the rows of each folder. It
+        does not read every message, so damage inside one message or attachment passes the upload
+        and can stop the import later. Only an Outlook data file in the Unicode format is read.
+        Each refusal stores nothing:
+        `413` when the file is larger than 2,147,483,648 bytes; `422` with `pst_not_a_pst` for a
+        file that is not a data file, `pst_ansi` for the older ANSI format, `pst_encrypted` for a
+        password protected or encrypted file, `pst_damaged` for a file whose header or folder index
+        cannot be read, and `pst_too_many_items` when it holds more folders, messages or nesting than one
+        import reads. Each detail says what to do next. `422` with `connector_unsupported` means
+        the provider is not Outlook. `409 backfill_running` means a history import is live on the
+        mailbox, or a file import on any mailbox of the member, because the stored file it reads
+        must not be replaced.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .pst file." }
+      responses:
+        '200':
+          description: The file's folders and what a default import would read.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HistoryFilePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/RoleCannotCapture' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /connectors/{provider}/backfill/file/start:
+    parameters:
+      - $ref: '#/components/parameters/CaptureProvider'
+      - $ref: '#/components/parameters/CaptureConnectionId'
+    post:
+      tags: [Capture]
+      operationId: startConnectorHistoryFile
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Start importing an uploaded .pst file as the mailbox's past email.
+      description: |
+        Creates a history run for the connected mailbox that reads the stored file, and queues its
+        job. Progress, cancel and resume are `getConnectorBackfillStatus` and
+        `cancelConnectorBackfill`: a status with `file_name` set belongs to a file import and has no
+        `window`. Every message goes through the same capture path as any history import, so
+        exclusions, the internal-only gate, deduplication by message id, contact matching and audit
+        apply unchanged, and a message already imported through the provider is a no-op. The one
+        exception is a folder exclusion. A file has folder paths and no Outlook folder ids, so an
+        exclusion written with an id cannot match a folder of the file. Leave such a folder
+        unticked instead.
+
+        A run reads no mail older than the widest history window this installation offers, and it
+        leaves out a message that has no received time, because such a message cannot be shown to
+        be inside that window. A run over an archive folder can therefore finish with its older
+        mail not imported.
+
+        Starting again with the same file and folders continues a run that ended on an error
+        instead of reading the file again. `422` with `folder_unknown` names a `folder_ids` entry
+        the file does not hold, and `422` with `file_missing` means `file_ref` names no stored file
+        of this member. `409 backfill_running` means a history import is already live.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartHistoryFileRequest' }
+      responses:
+        '202':
+          description: The file import is queued.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackfillStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/RoleCannotCapture' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -49210,6 +49415,17 @@ components:
             Why it did not arrive, in the words it was recorded with, written for a human
             because a rep is the one who has to act on it. Null unless the state is `parked`
             or `bounced`.
+        reason_code:
+          type: [string, 'null']
+          description: |
+            What stopped it, as a code a client turns into a sentence in the reader's language.
+            `bounced` for a bounce. For a parked message a consent refusal carries the consent
+            engine's reason code, such as `footer_incomplete`. Otherwise one of
+            `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
+            `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
+            `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
+            `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+            sentence for one it does not know. Null unless the state is `parked` or `bounced`.
         delivered_at:
           type: [string, 'null']
           format: date-time
@@ -50209,6 +50425,36 @@ components:
 
         window: { type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], description: '`none` is expressed by never calling this op. Widen-only versus a prior run.' }
         start_over: { type: boolean, description: 'Read the window again from the newest message even where the last run ended on an error and could be continued (BackfillStatus.resumable). Omitted or false continues that run, with its counts, when its window covers this one.' }
+    HistoryFilePreview:
+      type: object
+      description: 'What an uploaded Outlook data file holds, and what a default import would read.'
+      required: [file_ref, file_name, size_bytes, total_messages, selected_messages, folders]
+      properties:
+        file_ref: { type: string, description: 'Names the stored file in `startConnectorHistoryFile`.' }
+        file_name: { type: string, description: 'The uploaded name, for display.' }
+        size_bytes: { type: integer, format: int64 }
+        total_messages: { type: integer, description: 'Messages in every folder.' }
+        selected_messages: { type: integer, description: 'Messages in the folders selected by default: the progress denominator of a default import.' }
+        folders:
+          type: array
+          items: { $ref: '#/components/schemas/HistoryFileFolder' }
+    HistoryFileFolder:
+      type: object
+      required: [id, path, messages, selected]
+      properties:
+        id: { type: string, description: 'The folder id as a decimal string, to send back in `folder_ids`.' }
+        path: { type: string, description: 'The folder path inside the file, with `/` between levels.' }
+        messages: { type: integer }
+        selected: { type: boolean, description: 'Read by default. Deleted Items, Junk Email and empty folders are not.' }
+    StartHistoryFileRequest:
+      type: object
+      required: [file_ref]
+      properties:
+        file_ref: { type: string, description: 'From `uploadConnectorHistoryFile`.' }
+        folder_ids:
+          type: array
+          items: { type: string }
+          description: 'The folders to read, as the preview lists them. Absent or empty reads the default selection.'
     BackfillStatus:
       type: object
       description: 'The CAP-DDL-4 single-row activation read: every count is a persisted-row count, never a fabricated counter (closes CAP-AC-OPEN-1).'
@@ -50217,6 +50463,7 @@ components:
         state: { type: string, enum: [none, queued, running, done, error, cancelled], x-extensible-enum: true }
         backfill_id: { type: [string, 'null'], format: uuid }
         window: { type: [string, 'null'], enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m, null], x-extensible-enum: true }
+        file_name: { type: [string, 'null'], description: 'Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.' }
         offered_windows:
           type: array
           items: { type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], x-extensible-enum: true }
@@ -51690,6 +51937,32 @@ components:
           enum: [held, shared, null]
           x-extensible-enum: true
           description: What the seat asks of the account's messages. Changed with `PATCH /channel-connections/zalo-oa/{id}/visibility`.
+    ZaloDomainVerification:
+      type: object
+      additionalProperties: false
+      properties:
+        fileName:
+          type: string
+          readOnly: true
+          description: The name of the file served, `zalo_verifier<code>.html`. Absent while no file is served.
+        fileUrl:
+          type: string
+          format: uri
+          readOnly: true
+          description: >-
+            Where Zalo fetches the file: the root of the host of `<api_base_url>`, where the base is
+            `--api-base-url`, or `--public-base-url` when that is unset. Absent while no file is
+            served or neither is set.
+        locks: { $ref: '#/components/schemas/SettingLocks', readOnly: true }
+    UpdateZaloDomainVerificationRequest:
+      type: object
+      additionalProperties: false
+      required: [value]
+      properties:
+        value:
+          type: string
+          maxLength: 2000
+          description: The file's name, its address, the code in its name or Zalo's meta tag. Empty stops serving the file.
     ZaloOAConnectionListResponse:
       type: object
       required: [data]
@@ -68909,9 +69182,20 @@ components:
             Where the delivery stands once the message fired, null before. `in_progress`: handed to the
             delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
             `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+            After `sendScheduledSendAgain` it is the state of the repeat.
         delivery_outcome:
           type: [string, 'null']
           description: The delivery's own reason, present only when `delivery_status` is `parked`.
+        delivery_reason_code:
+          type: [string, 'null']
+          description: |
+            What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
+            The codes are those of `EmailDelivery.reason_code`.
+        can_send_again:
+          type: boolean
+          description: |
+            The caller may send the parked message again with `sendScheduledSendAgain`. False once it
+            was sent again, for a message an agent wrote, and for any caller but its human sender.
         sent_at:
           type: [string, 'null']
           format: date-time

@@ -185,3 +185,45 @@ export const SentByMarginceForYou: Story = {
     </StoryProviders>
   ),
 };
+
+// An outbound message whose delivery stopped, drawn with its delivery's title.
+function Undelivered({
+  delivery,
+}: Readonly<{ delivery: EmailPresentation["summary"]["delivery"] }>) {
+  return (
+    <StoryProviders>
+      <EmailThread
+        presentation={{
+          ...BASE,
+          summary: { ...BASE.summary, direction: "outbound", delivery },
+        }}
+        formatWhen={() => "1 Sep 09:12"}
+      />
+    </StoryProviders>
+  );
+}
+
+/** The send checks stopped it, so it reads "Not delivered". */
+export const NotDelivered: Story = {
+  render: () => (
+    <Undelivered
+      delivery={{ state: "parked", reason_code: "files_not_carried" }}
+    />
+  ),
+};
+
+/** The provider never reported the outcome, so the title claims no failure. */
+export const DeliveryNotConfirmed: Story = {
+  render: () => (
+    <Undelivered
+      delivery={{ state: "parked", reason_code: "outcome_unknown" }}
+    />
+  ),
+};
+
+/** One recipient's server sent it back; others may still have it. */
+export const SentBack: Story = {
+  render: () => (
+    <Undelivered delivery={{ state: "bounced", reason_code: "bounced" }} />
+  ),
+};
