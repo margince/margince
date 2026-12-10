@@ -8295,7 +8295,7 @@ export const en = {
   "vcardImport.way.photoCompany": "Card photos are filed under no company.",
   "vcardImport.way.photoCompanyLink": "Import them from the Contacts list.",
   "vcardImport.readingPhoto": "Reading the photo…",
-  "vcardImport.readingPhotoBody": "This can take up to a minute.",
+  "vcardImport.readingPhotoBody": "This can take a while.",
   "vcardImport.readingFile": "Importing {name}…",
   "vcardImport.photoAlt": "Card photo: {name}",
   "vcardImport.leaveBody":
@@ -8305,7 +8305,7 @@ export const en = {
   "vcardImport.csvImport": "Import a spreadsheet as CSV",
   "vcardImport.failed": "The cards were not imported.",
   "vcardImport.photoRefused.unsupportedType":
-    "Margince reads JPEG, PNG, GIF and WebP photos. Save a HEIC or HEIF photo as JPEG or PNG, then upload that.",
+    "Margince reads JPEG, PNG, GIF and WebP photos. Save any other image, such as a HEIC or HEIF photo, as JPEG or PNG, then upload that.",
   "vcardImport.photoRefused.tooLarge":
     "The photo is too large to read. Send a smaller photo.",
   "vcardImport.photoRefused.notReadable":

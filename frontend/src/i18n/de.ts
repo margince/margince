@@ -8295,7 +8295,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.ways": "So wird jede Datei importiert",
   "vcardImport.way.vcard": "vCard-Datei (.vcf)",
   "vcardImport.way.vcardBody":
-    "Wird direkt übernommen, da eine vCard vom Kontakt selbst stammt.",
+    "Die vCard wird direkt übernommen, da sie vom Kontakt selbst stammt.",
   "vcardImport.way.vcardBadge": "Ohne Freigabe",
   "vcardImport.way.photo": "Kartenfoto",
   "vcardImport.way.photoBody":
@@ -8305,7 +8305,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kartenfotos werden keinem Unternehmen zugeordnet.",
   "vcardImport.way.photoCompanyLink": "Importiere sie aus der Kontaktliste.",
   "vcardImport.readingPhoto": "Foto wird gelesen…",
-  "vcardImport.readingPhotoBody": "Das kann bis zu einer Minute dauern.",
+  "vcardImport.readingPhotoBody": "Das kann eine Weile dauern.",
   "vcardImport.readingFile": "{name} wird importiert…",
   "vcardImport.photoAlt": "Kartenfoto: {name}",
   "vcardImport.leaveBody":
@@ -8315,17 +8315,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.csvImport": "Tabelle als CSV importieren",
   "vcardImport.failed": "Die Karten wurden nicht importiert.",
   "vcardImport.photoRefused.unsupportedType":
-    "Margince liest JPEG-, PNG-, GIF- und WebP-Fotos. Speichere ein HEIC- oder HEIF-Foto als JPEG oder PNG und lade dieses hoch.",
+    "Margince liest JPEG-, PNG-, GIF- und WebP-Fotos. Speichere jedes andere Bild, etwa ein HEIC- oder HEIF-Foto, als JPEG oder PNG und lade es dann hoch.",
   "vcardImport.photoRefused.tooLarge":
     "Das Foto ist zu groß zum Lesen. Sende ein kleineres Foto.",
   "vcardImport.photoRefused.notReadable":
-    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten. Lässt sich kein Foto lesen, frage deinen Admin nach einem Modell, das Bilder liest.",
+    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten. Lässt sich kein Foto lesen, wende dich an einen Admin, um ein Modell einrichten zu lassen, das Bilder liest.",
   "vcardImport.photoRefused.tooManyCards":
     "Das Foto zeigt mehr als {max} Karten. Fotografiere weniger Karten auf einmal.",
   "vcardImport.photoRefused.noCards":
     "Auf dem Foto konnte keine Visitenkarte gelesen werden. Versuche ein schärferes, besser beleuchtetes Foto.",
   "vcardImport.photoRefused.noModel":
-    "Diese Installation hat kein Modell, das Fotos liest. Importiere stattdessen eine .vcf-Datei, oder frage deinen Admin nach einem Modell.",
+    "Diese Installation hat kein Modell, das Fotos liest. Importiere stattdessen eine .vcf-Datei, oder wende dich an einen Admin, um ein Modell einrichten zu lassen.",
   "vcardImport.total_one": "{count} Karte",
   "vcardImport.total_other": "{count} Karten",
   "vcardImport.count.created_one": "{count} hinzugefügt",

@@ -199,30 +199,57 @@ export function leftRecord(record: Route, bar: string): boolean {
 }
 
 /**
- * Close a list's reserved page, its create form or its import drawer, onto the
- * list. With that list just behind, step back to it; otherwise replace the
- * page's address. Either way Back from the list does not open the page again.
+ * The list a reserved page stands over. A page opened from its list carries
+ * that list's dials; one opened without any leads back to the list remembered.
+ */
+function listUnderPage(screen: Screen, hash: string): string {
+  const dials = new Map(parseParams(hash));
+  for (const key of GLOBAL_DIALS) {
+    dials.delete(key);
+  }
+  return dials.size === 0
+    ? listAddress(screen)
+    : hashWithParams(routeHash({ screen }), dials);
+}
+
+/**
+ * Put a list's reserved page, its create form or its import drawer, back on
+ * the list at once. The page's address is replaced, so Back does not reopen it.
+ */
+export function replaceReservedPage(
+  screen: Screen,
+  { navigateReplacing }: AddressWriters,
+): void {
+  const hash = globalThis.location.hash;
+  const here = parseHash(hash);
+  if (here.screen !== screen || here.id === undefined) {
+    return;
+  }
+  const list = listUnderPage(screen, hash);
+  navigateReplacing(parseHash(list), parseParams(list));
+}
+
+/**
+ * Close a list's reserved page on the reader's own ask. With its list just
+ * behind, step back to it; otherwise replace the page's address. The step lands
+ * a task later, so a close followed by a navigation must replace instead.
  */
 export function leaveReservedPage(
   screen: Screen,
-  { navigateReplacing }: AddressWriters,
+  writers: AddressWriters,
 ): void {
   const here = parseHash(globalThis.location.hash);
   if (here.screen !== screen || here.id === undefined) {
     return;
   }
-  const replaceWithList = () => {
-    const list = listAddress(screen);
-    navigateReplacing(parseHash(list), parseParams(list));
-  };
   const behind = depthBackOutOf(onRecord(here));
   const behindHash = behind === undefined ? undefined : hashAt(behind);
   if (behind !== undefined && behindHash !== undefined) {
     const before = parseHash(behindHash);
     if (before.screen === screen && before.id === undefined) {
-      traverseOr(behind, replaceWithList);
+      traverseOr(behind, () => replaceReservedPage(screen, writers));
       return;
     }
   }
-  replaceWithList();
+  replaceReservedPage(screen, writers);
 }

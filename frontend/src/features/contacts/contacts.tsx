@@ -94,14 +94,28 @@ function useContactListRefusal(): ListRefusal | undefined {
 
 function ContactListActions({
   startCreating,
-  importing,
   refusalId,
 }: Readonly<{
   startCreating: boolean;
-  importing: boolean;
   refusalId: string | undefined;
 }>) {
   const importRefusal = useVCardImportRefusal();
+  return (
+    <>
+      <ContactCreateActions
+        startCreating={startCreating}
+        refusalId={refusalId}
+      />
+      <VCardImportAction
+        refusalId={importRefusal === undefined ? undefined : refusalId}
+      />
+    </>
+  );
+}
+
+// Not in the head's action slot: a narrow viewport moves that slot into a
+// menu, which would remount the drawer and lose its report.
+function ContactImportDrawer({ open }: Readonly<{ open: boolean }>) {
   const writers = useAddressWriters();
   const [dials] = useUrlParams();
   const companyId = dials.get(VCARD_COMPANY_DIAL);
@@ -116,20 +130,7 @@ function ContactListActions({
           id2: "contacts",
         });
   return (
-    <>
-      <ContactCreateActions
-        startCreating={startCreating}
-        refusalId={refusalId}
-      />
-      <VCardImportAction
-        refusalId={importRefusal === undefined ? undefined : refusalId}
-      />
-      <VCardImportDrawer
-        open={importing}
-        onClose={close}
-        companyId={companyId}
-      />
-    </>
+    <VCardImportDrawer open={open} onClose={close} companyId={companyId} />
   );
 }
 
@@ -179,7 +180,6 @@ function ContactsList({
         action={
           <ContactListActions
             startCreating={startCreating}
-            importing={importing}
             refusalId={refusal?.id}
           />
         }
@@ -291,6 +291,7 @@ function ContactsList({
           ...(viewerId ? [sharedWithMeView()] : []),
         ]}
       />
+      <ContactImportDrawer open={importing} />
     </div>
   );
 }

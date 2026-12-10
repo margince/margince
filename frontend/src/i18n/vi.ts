@@ -8087,7 +8087,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Ảnh danh thiếp không được gắn vào công ty nào.",
   "vcardImport.way.photoCompanyLink": "Nhập ảnh từ danh sách liên hệ.",
   "vcardImport.readingPhoto": "Đang đọc ảnh…",
-  "vcardImport.readingPhotoBody": "Việc này có thể mất tới một phút.",
+  "vcardImport.readingPhotoBody": "Việc này có thể mất một lúc.",
   "vcardImport.readingFile": "Đang nhập {name}…",
   "vcardImport.photoAlt": "Ảnh danh thiếp: {name}",
   "vcardImport.leaveBody":
@@ -8097,15 +8097,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.csvImport": "Nhập bảng tính dạng CSV",
   "vcardImport.failed": "Danh thiếp chưa được nhập.",
   "vcardImport.photoRefused.unsupportedType":
-    "Margince đọc ảnh JPEG, PNG, GIF và WebP. Hãy lưu ảnh HEIC hoặc HEIF thành JPEG hoặc PNG rồi tải ảnh đó lên.",
+    "Margince đọc ảnh JPEG, PNG, GIF và WebP. Hãy lưu mọi ảnh khác, chẳng hạn ảnh HEIC hoặc HEIF, thành JPEG hoặc PNG rồi tải ảnh đó lên.",
   "vcardImport.photoRefused.tooLarge":
     "Ảnh quá lớn để đọc. Hãy gửi ảnh nhỏ hơn.",
   "vcardImport.photoRefused.notReadable":
-    "Không đọc được ảnh. Hãy thử chụp danh thiếp rõ nét hơn. Nếu không ảnh nào đọc được, liên hệ quản trị viên để thiết lập mô hình đọc được hình ảnh.",
+    "Không thể đọc ảnh. Hãy thử chụp danh thiếp rõ nét hơn. Nếu không thể đọc ảnh nào, hãy liên hệ quản trị viên để thiết lập mô hình có thể đọc hình ảnh.",
   "vcardImport.photoRefused.tooManyCards":
     "Ảnh có hơn {max} danh thiếp. Hãy chụp ít danh thiếp hơn mỗi lần.",
   "vcardImport.photoRefused.noCards":
-    "Không đọc được danh thiếp nào trong ảnh. Hãy thử ảnh rõ nét và đủ sáng hơn.",
+    "Không thể đọc danh thiếp nào trong ảnh. Hãy thử ảnh rõ nét và đủ sáng hơn.",
   "vcardImport.photoRefused.noModel":
     "Bản cài đặt này chưa có mô hình đọc ảnh. Hãy nhập tệp .vcf, hoặc liên hệ quản trị viên để thiết lập mô hình.",
   "vcardImport.total_one": "{count} danh thiếp",

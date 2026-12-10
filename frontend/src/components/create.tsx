@@ -13,7 +13,7 @@ import { useActionGlyph } from "../design-system/button";
 import { useT } from "../i18n";
 import type { RequiredGrant } from "../lib/capability";
 import { binding, shortcutTip } from "../lib/keymap";
-import { leaveReservedPage } from "../lib/listreturn";
+import { leaveReservedPage, replaceReservedPage } from "../lib/listreturn";
 import { fromHere } from "../lib/navigatefrom";
 import { ProblemError, problemExistingId } from "../lib/problem";
 import { navigate, type Route, type Screen } from "../lib/router";
@@ -256,15 +256,17 @@ export function CreateAction<Created extends { id: string }>({
         setSaved((n) => n + 1);
         return;
       }
-      close();
+      // Not a step back: it lands a task later, after the jump to the new
+      // record, and would undo it.
+      close(replaceReservedPage);
     },
     onCreated,
   });
-  function close() {
+  function close(leave: typeof leaveReservedPage) {
     opening.current += 1;
     setCreating(false);
     if (listCreate) {
-      leaveReservedPage(screen, writers);
+      leave(screen, writers);
     }
   }
   const existing =
@@ -313,7 +315,7 @@ export function CreateAction<Created extends { id: string }>({
         // A refusal that lands while the dialog is open closes it. A verb the
         // reader may no longer take must not stay one press from the server.
         open={shown && settled && !refused}
-        onClose={close}
+        onClose={() => close(leaveReservedPage)}
         title={label}
         fields={fields}
         pending={mutation.isPending}

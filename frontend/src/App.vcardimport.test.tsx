@@ -127,10 +127,10 @@ describe("the vCard import address", () => {
   );
 
   it(
-    "closes onto the contact list, leaving the import address",
+    "closes a cold link onto the contact list its dials narrow",
     async () => {
       const user = userEvent.setup();
-      window.location.hash = "#/contacts/import";
+      window.location.hash = "#/contacts/import?q=ada&sort=full_name";
       renderApp();
       const dialog = await drawerOverTheList();
 
@@ -140,6 +140,8 @@ describe("the vCard import address", () => {
         () => expect(window.location.hash.split("?")[0]).toBe("#/contacts"),
         { timeout: SETTLE_MS },
       );
+      const dials = new URLSearchParams(window.location.hash.split("?")[1]);
+      expect([dials.get("q"), dials.get("sort")]).toEqual(["ada", "full_name"]);
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
         timeout: SETTLE_MS,
       });

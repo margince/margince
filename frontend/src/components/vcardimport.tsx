@@ -328,30 +328,40 @@ function ImportFailure({
   return photo ? <PhotoBeside file={file}>{refused}</PhotoBeside> : refused;
 }
 
-/** Whether an answer wrote cards, or came back with none to write. */
+// A skipped card wrote nothing and waits on no one, so a report of skips alone
+// imported nothing.
+const LANDED: ReadonlySet<string> = new Set([
+  "created",
+  "updated",
+  "needs_review",
+  "proposed",
+]);
+
+/** Whether an answer landed any card, or came back with none landed. */
 function outcomeOf(report: VCardReport | undefined, refused: boolean) {
-  const imported = (report?.results?.length ?? 0) > 0;
+  const imported = (report?.results ?? []).some((card) =>
+    LANDED.has(card.outcome),
+  );
   return {
     imported,
     nothingImported: refused || (report !== undefined && !imported),
   };
 }
 
-/** The import verb on a company's Contacts tab. It opens the drawer in place,
- *  and the import files each new contact under the company. */
-export function CompanyVCardImport({
-  companyId,
-}: Readonly<{ companyId: string }>) {
+/** The import verb on a company's Contacts tab, which draws the drawer it
+ *  opens; the import files each new contact under the company. */
+export function CompanyVCardImportAction({
+  onOpen,
+}: Readonly<{ onOpen: () => void }>) {
   const t = useT();
   const refusalId = useId();
   const refusal = useVCardImportRefusal();
-  const [open, setOpen] = useState(false);
   return (
     <>
       <Button
         data-testid="vcard-import"
         reasonId={refusal === undefined ? undefined : refusalId}
-        onClick={() => setOpen(true)}
+        onClick={onOpen}
       >
         {t("vcardImport.action")}
       </Button>
@@ -360,11 +370,6 @@ export function CompanyVCardImport({
           {refusal}
         </span>
       )}
-      <VCardImportDrawer
-        open={open}
-        onClose={() => setOpen(false)}
-        companyId={companyId}
-      />
     </>
   );
 }

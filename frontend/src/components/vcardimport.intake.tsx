@@ -132,7 +132,7 @@ export function PhotoBeside({
 }
 
 /** The drawer while one file is being imported. A photo shows beside the
- * notice, so the reader sees which picture the minute of reading is for. */
+ * notice, so the reader sees which picture is being read. */
 export function VCardReading({ file }: Readonly<{ file: File }>) {
   const t = useT();
   if (!isCardPhoto(file)) {
@@ -148,7 +148,7 @@ export function VCardReading({ file }: Readonly<{ file: File }>) {
   return (
     <PhotoBeside file={file}>
       <Callout
-        tone="ai"
+        tone="info"
         kind="outcome"
         busy
         title={t("vcardImport.readingPhoto")}

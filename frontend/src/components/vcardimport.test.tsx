@@ -23,7 +23,7 @@ import type { Locale } from "../i18n/locale";
 import { ACCEPTED_ATTACHMENT_EXTENSIONS } from "../lib/attachmentupload";
 import { meFixture, seedWriter } from "../testing/mefixture";
 import { UnsavedGuard, useHasUnsavedChanges } from "./unsaved";
-import { CompanyVCardImport, VCardImportDrawer } from "./vcardimport";
+import { CompanyVCardImportAction, VCardImportDrawer } from "./vcardimport";
 import {
   CARD_PHOTO_EXTENSIONS,
   CARD_PHOTO_MAX_CARDS,
@@ -468,6 +468,36 @@ describe("the vCard import drawer", () => {
     ).not.toHaveClass("btn-primary");
   });
 
+  it("keeps the field and offers only Close when every card was skipped", async () => {
+    const user = userEvent.setup();
+    answering({
+      results: [
+        {
+          index: 0,
+          full_name: "Ada Lovelace",
+          outcome: "skipped",
+          reason: "A live lead already holds this email.",
+        },
+      ],
+      staged_for_review: 0,
+    });
+    render(drawer());
+    await user.upload(fileInput(), VCARD);
+
+    const report = await screen.findByTestId("vcard-import-report");
+    expect(report).toHaveTextContent("A live lead already holds this email.");
+    expect(fileInput()).toBeInTheDocument();
+    expect(screen.queryByTestId("vcard-import-next")).toBeNull();
+    const foot = document.querySelector(".drawer-foot");
+    if (!(foot instanceof HTMLElement)) {
+      throw new Error("the answered drawer has no foot");
+    }
+    expect(within(foot).getAllByRole("button")).toHaveLength(1);
+    expect(
+      within(foot).getByRole("button", { name: en["common.close"] }),
+    ).toBeVisible();
+  });
+
   // A file picked is sent at once, so no field shows before the seat's access
   // is read.
   it("offers no file field while the seat's access is on its way", async () => {
@@ -619,21 +649,6 @@ describe("a card photo beside its words", () => {
 });
 
 describe("the import verb on a company's Contacts tab", () => {
-  it("opens the drawer in place, naming the company", async () => {
-    const user = userEvent.setup();
-    answering({ results: [], staged_for_review: 0 });
-    window.location.hash = "#/companies/co-acme/contacts";
-    render(<CompanyVCardImport companyId="co-acme" />);
-
-    await user.click(screen.getByTestId("vcard-import"));
-
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByTestId("vcard-import-company"),
-    ).toBeInTheDocument();
-    expect(window.location.hash).toBe("#/companies/co-acme/contacts");
-  });
-
   it("refuses the verb for a seat that may not write contacts", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
@@ -642,11 +657,12 @@ describe("the import verb on a company's Contacts tab", () => {
         jsonResponse(meFixture({ allow: { contact: ["read"] } })),
       ),
     );
-    render(<CompanyVCardImport companyId="co-acme" />, false);
+    const onOpen = vi.fn();
+    render(<CompanyVCardImportAction onOpen={onOpen} />, false);
 
     expect(await screen.findByText(en["record.roleReadsOnly"])).toBeVisible();
     await user.click(screen.getByTestId("vcard-import"));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });
 

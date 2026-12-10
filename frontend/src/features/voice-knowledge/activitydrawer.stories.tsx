@@ -83,6 +83,32 @@ export const DateOnlyMeeting: Story = {
   },
 };
 
+// An archived note an assistant helped write: both marks sit on the eyebrow's line.
+export const ArchivedAiAssisted: Story = {
+  render: (args) => {
+    installFetchStub({
+      "GET /me": meRoute({ activity: ["read"] }),
+      [`GET /activities/${id}`]: () =>
+        jsonResponse({
+          id,
+          kind: "note",
+          subject: "Follow-up on the depot visit",
+          body: "Operations wants the revised rollout plan by Friday.",
+          occurred_at: "2024-10-18T10:00:00Z",
+          content_state: "available",
+          ai_assisted: true,
+          archived_at: "2024-11-02T09:00:00Z",
+          links: [],
+        }),
+    });
+    return <OpenActivityDrawer {...args} />;
+  },
+};
+export const ArchivedAiAssistedDark: Story = {
+  ...ArchivedAiAssisted,
+  globals: { theme: "dark" },
+};
+
 export const WithheldSource: Story = {
   render: (args) => {
     installFetchStub({
