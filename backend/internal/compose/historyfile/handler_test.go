@@ -277,3 +277,25 @@ func TestAStartRefusesABodyItCannotReadAndAFileNobodyUploaded(t *testing.T) {
 	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
 	isTrue(t, !s.scheduled, "nothing may be scheduled for a file that is not there")
 }
+
+func TestSharedMailboxOperationsShareTheEntryChecks(t *testing.T) {
+	run := func(h Handler) map[string]int {
+		up, st := httptest.NewRecorder(), httptest.NewRecorder()
+		h.UploadSharedMailboxHistoryFile(up, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("")), crmcontracts.Id{})
+		h.StartSharedMailboxHistoryFile(st, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}")), crmcontracts.Id{})
+		return map[string]int{"upload": up.Code, "start": st.Code}
+	}
+	eq(t, map[string]int{"upload": http.StatusNotImplemented, "start": http.StatusNotImplemented}, run(Handler{Log: quietLog()}))
+	unknown := func(w http.ResponseWriter, _ *http.Request) (ids.UserID, bool) {
+		w.WriteHeader(http.StatusUnauthorized)
+		return ids.UserID{}, false
+	}
+	eq(t, map[string]int{"upload": http.StatusUnauthorized, "start": http.StatusUnauthorized},
+		run(Handler{Log: quietLog(), Wired: allow, Blob: blobstore.NewMemory(), Caller: unknown}))
+}
+
+func TestARefusalThatIsAnAnswerKeepsItsStatus(t *testing.T) {
+	w := httptest.NewRecorder()
+	Handler{Log: quietLog()}.fail(w, httptest.NewRequest(http.MethodPost, "/", nil), errNotOutlook)
+	eq(t, http.StatusUnprocessableEntity, w.Code)
+}

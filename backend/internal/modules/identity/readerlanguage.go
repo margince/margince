@@ -15,7 +15,7 @@ import (
 )
 
 // ReaderLanguageForRecord is the language for a sentence only the caller reads
-// and nothing stores: their chosen display language, else the base language.
+// or stored only for them: their chosen display language, else the base language.
 //
 // The choice rides the principal from sign-in, so this costs no query when
 // the caller chose one. Text stored once for the whole team keeps
@@ -29,7 +29,7 @@ func ReaderLanguageForRecord(ctx context.Context, tx pgx.Tx) textlang.Lang {
 
 // ReaderLanguageForPrompt is ReaderLanguageForRecord for a caller holding a
 // pool. A model writes in it when its answer goes to the caller alone and
-// nothing stores it. It never fails, for BaseLanguageForPrompt's reason.
+// is transient or stored only for that reader. It never fails.
 func ReaderLanguageForPrompt(ctx context.Context, pool *pgxpool.Pool) string {
 	if chosen, ok := chosenLanguage(ctx); ok {
 		return string(chosen)

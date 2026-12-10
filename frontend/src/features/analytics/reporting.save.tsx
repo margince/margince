@@ -173,7 +173,6 @@ export function SaveReportingDialog({
               value={description}
               disabled={draftOpen}
               onChange={(event) => setDescription(event.target.value)}
-              rows={3}
             />
           )}
         </Field>

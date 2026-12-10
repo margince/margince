@@ -68,9 +68,9 @@ const (
 	folderSent  = "sentitems"
 )
 
-// syncedFolders are the only folders the standing sync reads, Sent Items first.
-// A history import starts from them too (HistoryFolders), so Junk Email, Deleted
-// Items and Drafts are never fetched.
+// syncedFolders are the folders the standing sync always reads, Sent Items first.
+// An opted-in Archive follows them (HistoryFolders); Junk Email, Deleted Items
+// and Drafts are never fetched.
 var syncedFolders = [...]string{folderSent, folderInbox}
 
 // errFolderAbsent is a well-known folder the mailbox does not have, such as an

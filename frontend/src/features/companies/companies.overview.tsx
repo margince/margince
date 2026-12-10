@@ -4,9 +4,8 @@ import { useT } from "../../i18n";
 import { type CompanyOverviewProps, CompanyReading } from "./companyreading";
 import "./company360.css";
 
-// The Overview tab: the Next bar, How it stands and the four cards under it,
-// and nothing else. The account's other readings sit on the tab the design
-// gives them (Tasks, Contacts, Profile).
+// The Overview tab: the Focus card and the cards under it, and nothing else.
+// The account's other readings sit on their own tabs (Tasks, Contacts, Profile).
 export function CompanyOverviewStack(props: CompanyOverviewProps) {
   const t = useT();
   const { archived_at, merged_into_id } = props.company;

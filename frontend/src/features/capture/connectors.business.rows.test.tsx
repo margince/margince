@@ -267,20 +267,20 @@ describe("an account's verbs", () => {
     }
   });
 
-  it("orders the menu with the checks first and Disconnect last", async () => {
+  it("orders the menu with Disconnect last", async () => {
     mount("whatsapp", {
       accounts: [{ ...number, lastErrorClass: "retained_events" }],
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: actions }));
     expect(menuVerbs()).toEqual([
-      en["connectors.whatsapp.checkSetup"],
-      en["connectors.business.setup"],
-      en["connectors.business.replaceCredentials"],
-      en["connectors.business.retryEvents"],
       en["connectors.tgbiz.changeReaders"],
       en["chatplan.menu"],
+      en["connectors.business.replaceCredentials"],
       en["connectors.capture.pause"],
+      en["connectors.whatsapp.checkSetup"],
+      en["connectors.business.setup"],
+      en["connectors.business.retryEvents"],
       en["connectors.disconnect"],
     ]);
   });

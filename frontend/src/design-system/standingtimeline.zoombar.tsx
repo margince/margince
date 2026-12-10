@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useEffectEvent } from "react";
+import { Fragment, useEffect, useEffectEvent, useId } from "react";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { SegmentedControl } from "./atoms";
 import type { RecordTimeline } from "./recordtimeline";
 import { TIMELINE_ZOOMS, type TimelineZoom } from "./standingtimeline.zoom";
 
@@ -70,37 +69,64 @@ export function useOlderHistory(
   return capped ? "capped" : "loading";
 }
 
-/** The zoom over the line's right end, and a note while older rows load or
- *  once the cap leaves them to History. */
+/** The zoom at the line's top right, as quiet words rather than a block of
+ *  buttons, and a note while older rows load or once the cap leaves them to
+ *  History. A zoom that would show what a narrower one shows is offered but
+ *  not pressable, and says which one it matches. */
 export function ZoomBar({
   zoom,
+  same,
   onZoom,
   older,
 }: Readonly<{
   zoom: TimelineZoom;
+  // Each zoom that shows the window a narrower one does, and which.
+  same: Partial<Record<TimelineZoom, TimelineZoom>>;
   onZoom: (next: TimelineZoom) => void;
   older: OlderHistory;
 }>) {
   const t = useT();
+  const reasonId = useId();
   return (
-    <div className="standing-timeline-head">
+    <div className="standing-timeline-range">
       {older !== "done" && (
         <span className="standing-timeline-older t-caption">
           {t(OLDER_NOTE[older])}
         </span>
       )}
-      <SegmentedControl
-        label={t("standing.timeline.zoom")}
-        options={TIMELINE_ZOOMS}
-        value={zoom}
-        onChange={onZoom}
-        labels={{
-          month: t(ZOOM_LABEL.month),
-          quarter: t(ZOOM_LABEL.quarter),
-          year: t(ZOOM_LABEL.year),
-          all: t(ZOOM_LABEL.all),
-        }}
-      />
+      <fieldset className="standing-timeline-zoom">
+        <legend className="sr-only">{t("standing.timeline.zoom")}</legend>
+        {TIMELINE_ZOOMS.map((option) => {
+          const match = same[option];
+          const reason = match
+            ? t("standing.timeline.zoom.same", { range: t(ZOOM_LABEL[match]) })
+            : undefined;
+          return (
+            <Fragment key={option}>
+              <button
+                type="button"
+                className="standing-timeline-zoom-option"
+                aria-pressed={option === zoom}
+                aria-disabled={match ? true : undefined}
+                aria-describedby={reason ? `${reasonId}-${option}` : undefined}
+                title={reason}
+                onClick={() => {
+                  if (!match) {
+                    onZoom(option);
+                  }
+                }}
+              >
+                {t(ZOOM_LABEL[option])}
+              </button>
+              {reason && (
+                <span id={`${reasonId}-${option}`} hidden>
+                  {reason}
+                </span>
+              )}
+            </Fragment>
+          );
+        })}
+      </fieldset>
     </div>
   );
 }

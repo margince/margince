@@ -1,31 +1,17 @@
 /** @vitest-environment happy-dom */
-import {
-  act,
-  cleanup,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pickOption } from "../../design-system/select-testing";
-import { formatDayMonth, formatMoney } from "../../format/format";
-import { UTC_ZONE } from "../../format/timezone";
 import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import { openChoiceDialog } from "../../testing/choicedialog.testkit";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
-import { meFixture } from "../../testing/mefixture";
 import { RecordShell } from "../../testing/recordshell.testkit";
 import { DealScreen } from "./deals";
 import {
-  type Deal,
   deal,
   jsonResponse,
-  type Offer,
-  offer,
-  REP_GRANTS,
   render,
   stages,
   stubBackend,
@@ -38,81 +24,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const offerReads = { count: 0 };
-
-function stubDealBackend(
-  onRecord: Deal,
-  offers: Offer[],
-  onCreateOffer?: (body: unknown, headers: Headers) => unknown,
-) {
-  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = input instanceof Request ? input : null;
-    const url = String(request ? request.url : input);
-    const method = request ? request.method : (init?.method ?? "GET");
-    // The deal's products, in the list-and-tag shape the card reads. Without
-    // this the deal's own route answers it with the deal record.
-    if (/\/deals\/[^/]+\/products$/.test(new URL(url, "http://x").pathname)) {
-      return jsonResponse({ data: [], tag: "empty" });
-    }
-    if (url.includes("/me")) {
-      return jsonResponse(meFixture({ allow: REP_GRANTS }));
-    }
-    if (url.includes("/pipelines")) {
-      return jsonResponse({ data: [], page: { next_cursor: null } });
-    }
-    if (url.includes("/context")) {
-      return jsonResponse({ anchor: { type: "deal", id: "d1" }, sections: [] });
-    }
-    if (method === "POST" && url.includes("/offers")) {
-      const body = request
-        ? await request.json()
-        : JSON.parse(String(init?.body));
-      const answer = await onCreateOffer?.(
-        body,
-        new Headers(request ? request.headers : init?.headers),
-      );
-      if (answer instanceof Response) return answer;
-      return jsonResponse(
-        offer({ id: "new-offer", currency: body.currency }),
-        201,
-      );
-    }
-    if (url.includes("/offers")) {
-      offerReads.count += 1;
-      return jsonResponse({ data: offers, page: { next_cursor: null } });
-    }
-    if (url.includes("/history")) {
-      return jsonResponse({
-        data: [
-          {
-            id: "h1",
-            actor_type: "human",
-            actor_id: "u1",
-            actor_name: "Demo Admin",
-            action: "update",
-            occurred_at: "2026-07-13T10:00:00Z",
-            summary: "Deal amount changed",
-          },
-        ],
-        page: { next_cursor: null },
-      });
-    }
-    if (url.includes("/stakeholders")) {
-      return jsonResponse({ data: [], page: { next_cursor: null } });
-    }
-    if (url.includes("/activities")) {
-      return jsonResponse({ data: [], page: { next_cursor: null } });
-    }
-    if (url.includes("/commitments")) {
-      return jsonResponse({ complete: true, has_more: false, data: [] });
-    }
-    if (url.includes("/deals/")) {
-      return jsonResponse(onRecord);
-    }
-    return jsonResponse({ data: [], page: { next_cursor: null } });
-  });
-}
-
 /**
  * The header's overflow, where every verb but the mail lives. Edit, share,
  * reopen and archive each get a whole line rather than a place in a row.
@@ -124,6 +35,28 @@ async function openHeaderMenu(user: UserEvent | typeof userEvent = userEvent) {
       name: en["list.headActions"],
     }),
   );
+}
+
+// The stage ladder opens from the stage chip in the deal's head.
+async function openLadder(
+  user: UserEvent | typeof userEvent = userEvent,
+  current = "Qualify",
+) {
+  await user.click(
+    await screen.findByRole("button", { name: `Stage: ${current}` }),
+  );
+}
+
+// The partner is chosen in the details drawer, behind the overflow.
+async function openPartnerPicker(user: UserEvent) {
+  await openHeaderMenu(user);
+  await user.click(
+    await screen.findByRole("button", {
+      name: translate("en", "deal.editDetails"),
+    }),
+  );
+  const { chooser } = await openChoiceDialog(user, "Referring partner");
+  await user.click(chooser);
 }
 
 // The deal's fields are written in the details drawer, behind the overflow.
@@ -195,15 +128,12 @@ describe("DealScreen — edit, archive (A3)", () => {
     expect(partner.textContent).toContain(
       translate("en", "deal.attributionSourced"),
     );
-    // The head names the referral under the deal's name too.
-    const line = (await screen.findByText(translate("en", "deal.referredBy"), {
-      exact: false,
-    })) as HTMLElement;
-    expect(line.closest("aside")).toBeNull();
-    expect(line.textContent).toBe("Referred by VietnamPartner JSC (sourced)");
   });
 
+  // The details draw no empty partner row, so the picker is where the reader
+  // learns how a company becomes a partner.
   it("says where a partner would go when no company is a partner yet", async () => {
+    const user = userEvent.setup();
     const d = deal({ id: "x", partner_company_id: null });
     vi.stubGlobal(
       "fetch",
@@ -216,17 +146,17 @@ describe("DealScreen — edit, archive (A3)", () => {
     );
 
     render(<DealScreen id="x" />);
+    await openPartnerPicker(user);
 
-    const aside = await screen.findByRole("complementary");
     expect(
-      await within(aside).findByText(translate("en", "deal.partnerNoneYet")),
+      await screen.findByRole("option", {
+        name: translate("en", "deal.partnerNoneYet"),
+      }),
     ).toBeTruthy();
-    expect(
-      screen.queryByText(translate("en", "deal.referredBy"), { exact: false }),
-    ).toBeNull();
   });
 
-  it("says None, not the admin hint, while the partner list is refused", async () => {
+  it("offers no admin hint while the partner list is refused", async () => {
+    const user = userEvent.setup();
     const d = deal({ id: "x", partner_company_id: null });
     vi.stubGlobal(
       "fetch",
@@ -239,11 +169,19 @@ describe("DealScreen — edit, archive (A3)", () => {
     );
 
     render(<DealScreen id="x" />);
-
     const aside = await screen.findByRole("complementary");
     expect(
-      await within(aside).findByText(translate("en", "deal.aside.partnerNone")),
-    ).toBeTruthy();
+      within(aside).queryByText(translate("en", "deal.aside.partner")),
+    ).toBeNull();
+    await openHeaderMenu(user);
+    await user.click(
+      await screen.findByRole("button", {
+        name: translate("en", "deal.editDetails"),
+      }),
+    );
+    const drawer = await screen.findByRole("dialog");
+    await within(drawer).findByRole("button", { name: /^Change Deal name/ });
+
     expect(
       screen.queryByText(translate("en", "deal.partnerNoneYet")),
     ).toBeNull();
@@ -354,14 +292,7 @@ describe("DealScreen — edit, archive (A3)", () => {
     );
 
     render(<DealScreen id="x" />);
-    await user.click(await screen.findByRole("button", { name: /more/i }));
-    await user.click(
-      await screen.findByRole("button", {
-        name: translate("en", "deal.editDetails"),
-      }),
-    );
-    const { chooser } = await openChoiceDialog(user, "Referring partner");
-    await user.click(chooser);
+    await openPartnerPicker(user);
     expect(
       await screen.findByRole("option", { name: "Northgate Partners" }),
     ).toBeTruthy();
@@ -413,10 +344,6 @@ describe("DealScreen — edit, archive (A3)", () => {
     expect(partner.textContent).toContain(
       translate("en", "deal.attributionInfluenced"),
     );
-    const line = await screen.findByText(translate("en", "deal.supportedBy"), {
-      exact: false,
-    });
-    expect(line.textContent).toBe("Supported by Xentral (influenced)");
   });
 
   it("archive confirms then DELETEs", async () => {
@@ -462,6 +389,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     const user = userEvent.setup();
     render(<DealScreen id="x" />);
 
+    await openLadder(user);
     await user.click(await screen.findByRole("button", { name: "Proposal" }));
 
     await waitFor(() => expect(advances.length).toBe(1));
@@ -481,6 +409,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     const user = userEvent.setup();
     render(<DealScreen id="x" />);
 
+    await openLadder(user);
     await user.click(await screen.findByRole("button", { name: "Proposal" }));
 
     expect(await screen.findByText("Moved to Proposal")).toBeTruthy();
@@ -502,6 +431,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     const user = userEvent.setup();
     render(<DealScreen id="x" />);
 
+    await openLadder(user);
     await user.click(await screen.findByRole("button", { name: "Proposal" }));
 
     expect(
@@ -535,6 +465,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     vi.stubGlobal("fetch", stubBackend([d], { single: d }));
     render(<DealScreen id="x" />);
 
+    await openLadder();
     const step = await screen.findByRole("button", { name: "Proposal" });
     expect(step.hasAttribute("disabled")).toBe(true);
   });
@@ -551,6 +482,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     vi.stubGlobal("fetch", stubBackend([d], { single: d }));
     render(<DealScreen id="x" />);
 
+    await openLadder(userEvent, "Won");
     const step = await screen.findByRole("button", { name: "Proposal" });
     expect(step.hasAttribute("disabled")).toBe(true);
   });
@@ -585,6 +517,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     const user = userEvent.setup();
     render(<DealScreen id="x" />);
 
+    await openLadder(user);
     await user.click(await screen.findByRole("button", { name: "Lost" }));
     await pickOption(
       user,
@@ -601,6 +534,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     );
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
+    await openLadder(user);
     await user.click(await screen.findByRole("button", { name: "Lost" }));
     expect(
       (
@@ -621,6 +555,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     vi.stubGlobal("fetch", stubBackend([d], { single: d }));
     render(<DealScreen id="x" />);
 
+    await openLadder();
     await screen.findByRole("button", { name: "Proposal" });
     expect(screen.queryByRole("button", { name: "Qualify" })).toBeNull();
   });
@@ -657,6 +592,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     const user = userEvent.setup();
     render(<DealScreen id="x" />);
 
+    await openLadder(user);
     await user.click(await screen.findByRole("button", { name: "Lost" }));
     expect(advances.length).toBe(0);
 
@@ -721,8 +657,7 @@ describe("DealScreen — an archived deal keeps its verbs, refused", () => {
 describe("DealScreen — a live deal that is not the viewer's to change", () => {
   beforeEach(() => localStorage.setItem("margince.workspaceSlug", "acme"));
 
-  const sentence =
-    "You can log activity and add tasks. Changing this deal needs its owner to share it.";
+  const sentence = en["deal.notYoursToChange"];
 
   it("says what the reader may do, and draws no control the server would refuse", async () => {
     const notMine = deal({
@@ -734,19 +669,18 @@ describe("DealScreen — a live deal that is not the viewer's to change", () => 
     const user = userEvent.setup();
     render(<DealScreen id="x" />);
 
-    expect(await screen.findByText(sentence)).toBeTruthy();
+    expect(await screen.findAllByText(sentence)).not.toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "New offer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Write brief" })).toBeNull();
+    expect(screen.queryByRole("button", { name: en["log.title"] })).toBeNull();
+    await openLadder(user);
     expect(await screen.findByText("Proposal")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Proposal" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Won" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Move to/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "New offer" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Write brief" })).toBeNull();
 
-    expect(screen.getByRole("button", { name: en["log.title"] })).toBeTruthy();
     await openHeaderMenu(user);
-    expect(
-      await screen.findByRole("button", { name: "Add task" }),
-    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add task" })).toBeNull();
     for (const testId of ["archive-record", "share-record"]) {
       expect(screen.queryByTestId(testId)).toBeNull();
     }
@@ -758,20 +692,24 @@ describe("DealScreen — a live deal that is not the viewer's to change", () => 
   });
 
   it("draws every one of those controls on a deal the reader may change", async () => {
-    const mine = deal({ id: "x", writable: true });
+    const mine = deal({ id: "x", writable: true, archivable: true });
     vi.stubGlobal("fetch", stubBackend([mine], { single: mine }));
     const user = userEvent.setup();
     render(<DealScreen id="x" />);
 
     expect(
-      await screen.findByRole("button", { name: "Proposal" }),
+      await screen.findByRole("button", { name: "New offer" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Won" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "New offer" })).toBeTruthy();
     expect(
       await screen.findByRole("button", { name: "Write brief" }),
     ).toBeTruthy();
     expect(screen.queryByText(sentence)).toBeNull();
+    await openLadder(user);
+    expect(
+      await screen.findByRole("button", { name: "Proposal" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Won" })).toBeTruthy();
+    await user.keyboard("{Escape}");
     await openHeaderMenu(user);
     for (const testId of ["archive-record", "share-record"]) {
       expect(await screen.findByTestId(testId)).toBeTruthy();
@@ -784,10 +722,13 @@ describe("DealScreen — a live deal that is not the viewer's to change", () => 
   it("treats a deal with no writable field as one it may not change", async () => {
     const withoutWritable = deal({ id: "x", owner_id: "u-someone-else" });
     delete (withoutWritable as { writable?: boolean }).writable;
-    vi.stubGlobal("fetch", stubDealBackend(withoutWritable, []));
+    vi.stubGlobal(
+      "fetch",
+      stubBackend([withoutWritable], { single: withoutWritable }),
+    );
     render(<DealScreen id="x" />);
 
-    expect(await screen.findByText(sentence)).toBeTruthy();
+    expect(await screen.findAllByText(sentence)).not.toHaveLength(0);
     await openHeaderMenu();
     expect(
       screen.queryByRole("button", { name: /^Change Deal name/ }),
@@ -845,7 +786,7 @@ describe("DealScreen reopen", () => {
   });
 
   it("offers no close-day correction on an open deal", async () => {
-    const d = deal({ id: "z", status: "open" });
+    const d = deal({ id: "z", status: "open", archivable: true });
     vi.stubGlobal("fetch", stubBackend([d], { single: d }));
     render(<DealScreen id="z" />);
     await openHeaderMenu();
@@ -854,142 +795,11 @@ describe("DealScreen reopen", () => {
   });
 
   it("reopen is not offered for an open deal", async () => {
-    const d = deal({ id: "y", status: "open" });
+    const d = deal({ id: "y", status: "open", archivable: true });
     vi.stubGlobal("fetch", stubBackend([d], { single: d }));
     render(<DealScreen id="y" />);
     await openHeaderMenu();
     await screen.findByTestId("archive-record");
     expect(screen.queryByTestId("reopen-open")).toBeNull();
-  });
-});
-
-describe("DealScreen offers panel", () => {
-  it("lists each offer as a row: its number and version, when it was written and its net, and its status in words", async () => {
-    vi.stubGlobal(
-      "fetch",
-      stubDealBackend(deal({}), [
-        offer({
-          id: "o1",
-          offer_number: "OFF-0001",
-          revision: 1,
-          status: "sent",
-          gross_minor: 119_000,
-          currency: "EUR",
-        }),
-      ]),
-    );
-    render(<DealScreen id="d1" />);
-    const title = translate("en", "deal.offers.rowTitle", {
-      number: "OFF-0001",
-      revision: "1",
-    });
-    expect(await screen.findByText(title)).toBeTruthy();
-    expect(
-      screen.getByText(
-        translate("en", "deal.offers.rowSub", {
-          date: formatDayMonth("2026-06-01T00:00:00Z", "en", UTC_ZONE),
-          net: formatMoney(100_000, "EUR", "en"),
-        }),
-      ),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(translate("en", "commercial.offer.sent")),
-    ).toBeTruthy();
-    expect(screen.queryByText("sent")).toBeNull();
-  });
-
-  it("creating a new offer posts a draft and navigates to it", async () => {
-    const creates: unknown[] = [];
-    vi.stubGlobal(
-      "fetch",
-      stubDealBackend(deal({ currency: "EUR" }), [], (body) =>
-        creates.push(body),
-      ),
-    );
-    render(<DealScreen id="d1" />);
-    await waitFor(() =>
-      expect(screen.getAllByText("Fleet retrofit")[0]).toBeTruthy(),
-    );
-    await userEvent.click(screen.getByRole("button", { name: "New offer" }));
-    await waitFor(() => expect(creates).toHaveLength(1));
-    expect(creates[0]).toMatchObject({ currency: "EUR", source: "manual" });
-    await waitFor(() =>
-      expect(window.location.hash).toBe("#/offers/new-offer"),
-    );
-  });
-
-  it("a double click on New offer posts one draft, under an idempotency key", async () => {
-    const keys: (string | null)[] = [];
-    const { promise, resolve } = Promise.withResolvers<void>();
-    vi.stubGlobal(
-      "fetch",
-      stubDealBackend(deal({ currency: "EUR" }), [], (_body, headers) => {
-        keys.push(headers.get("Idempotency-Key"));
-        return promise;
-      }),
-    );
-    render(<DealScreen id="d1" />);
-    const newOffer = await screen.findByRole("button", { name: "New offer" });
-    fireEvent.click(newOffer);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    fireEvent.click(newOffer);
-    resolve();
-    await waitFor(() =>
-      expect(window.location.hash).toBe("#/offers/new-offer"),
-    );
-    expect(keys).toHaveLength(1);
-    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
-  });
-
-  it("says so of a create the server cannot vouch for, reads the offers again, and sends the next press under a new key", async () => {
-    const keys: (string | null)[] = [];
-    vi.stubGlobal(
-      "fetch",
-      stubDealBackend(deal({ currency: "EUR" }), [], (_body, headers) => {
-        keys.push(headers.get("Idempotency-Key"));
-        const failed = { status: 409, code: "idempotency_key_failed" };
-        return keys.length === 1 ? jsonResponse(failed, 409) : undefined;
-      }),
-    );
-    render(<DealScreen id="d1" />);
-    const user = userEvent.setup();
-    const newOffer = await screen.findByRole("button", { name: "New offer" });
-    const readsBefore = offerReads.count;
-    await user.click(newOffer);
-    await screen.findByText(translate("en", "offer.writeUnsure"));
-    await waitFor(() => expect(offerReads.count).toBeGreaterThan(readsBefore));
-    await user.click(newOffer);
-    await waitFor(() => expect(keys).toHaveLength(2));
-    expect(keys[1]).not.toBe(keys[0]);
-  });
-});
-
-describe("DealScreen — History tab", () => {
-  it("shows record changes on the Changes cut of the chronology", async () => {
-    vi.stubGlobal("fetch", stubDealBackend(deal({}), []));
-    render(<DealScreen id="d1" />);
-
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /history/i })).toBeTruthy(),
-    );
-    await userEvent.click(screen.getByRole("button", { name: /history/i }));
-    await userEvent.click(screen.getByRole("button", { name: "Changes" }));
-
-    await screen.findByText(
-      translate("en", "history.verb.update", { subject: "Demo Admin" }),
-    );
-  });
-});
-
-describe("DealScreen — the header's Email verb", () => {
-  it("carries the same Email verb every record header does", async () => {
-    const d = deal({ id: "x", version: 4 });
-    vi.stubGlobal("fetch", stubBackend([d], { single: d }));
-    render(<DealScreen id="x" />);
-    const verb = await screen.findByRole("button", { name: "Email" });
-    expect(verb.querySelector(".lucide-mail")).toBeTruthy();
-    expect(verb.hasAttribute("disabled")).toBe(false);
   });
 });

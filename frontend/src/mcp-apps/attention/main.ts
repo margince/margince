@@ -6,7 +6,7 @@
 // Each row's "Catch me up" puts the follow-up question in the chat. The card
 // calls no tool itself, so it declares no actions.
 
-import { monogramOf } from "../../design-system/avatarmesh";
+import { monogramOf } from "../../design-system/avatarfallback";
 import { formatDueCompact, isRenderableZone } from "../../format/format.dates";
 import { sumMinor } from "../../format/minorsum";
 import { UTC_ZONE } from "../../format/timezone";

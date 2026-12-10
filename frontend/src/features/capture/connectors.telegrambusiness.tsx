@@ -10,7 +10,6 @@ import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { OverflowMenu } from "../../design-system/overflowmenu";
 import {
   PanelBody,
   PanelGroupHead,
@@ -54,6 +53,7 @@ import {
   planOpener,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
+import { MessagingRowMenu } from "./connectors.rowmenu";
 import { CheckedBotDialog } from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
@@ -228,48 +228,26 @@ function BusinessRow({
         )}
         action={action}
         menu={
-          <OverflowMenu label={menuLabel} pending={writing}>
-            <Button aria-haspopup="dialog" onClick={onCheck}>
-              {t("connectors.telegramSetup.check")}
-            </Button>
-            {onSetUp && (
-              <Button aria-haspopup="dialog" onClick={onSetUp}>
-                {t("connectors.business.setup")}
-              </Button>
-            )}
-            {onRetry && (
-              <Button onClick={onRetry}>
-                {t("connectors.business.retryEvents")}
-              </Button>
-            )}
-            {changeReaders && (
-              <Button aria-haspopup="dialog" onClick={onVisibility}>
-                {t("connectors.tgbiz.changeReaders")}
-              </Button>
-            )}
-            {plan && (
-              <Button aria-haspopup="dialog" onClick={onPlan}>
-                {t("chatplan.menu")}
-              </Button>
-            )}
-            {pause && (
-              <CaptureButton
-                toggle={toggle}
-                id={connection.id}
-                enabled={false}
-                focus={captureFocus}
-              />
-            )}
-            {onDisconnect && (
-              <Button
-                variant="danger"
-                aria-haspopup="dialog"
-                onClick={onDisconnect}
-              >
-                {t("connectors.disconnect")}
-              </Button>
-            )}
-          </OverflowMenu>
+          <MessagingRowMenu
+            label={menuLabel}
+            pending={writing}
+            onReaders={changeReaders ? onVisibility : undefined}
+            onPlan={plan ? onPlan : undefined}
+            capture={
+              pause && (
+                <CaptureButton
+                  toggle={toggle}
+                  id={connection.id}
+                  enabled={false}
+                  focus={captureFocus}
+                />
+              )
+            }
+            check={{ label: "connectors.telegramSetup.check", open: onCheck }}
+            onSetup={onSetUp}
+            onRetry={onRetry}
+            onDisconnect={onDisconnect}
+          />
         }
       >
         {retryOutcome}

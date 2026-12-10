@@ -42,7 +42,9 @@ export function EntityLogo({
         },
       },
     );
-  const monogram = <Avatar identity={entity.id} name={entity.display_name} />;
+  const monogram = (
+    <Avatar identity={entity.id} name={entity.display_name} kind="company" />
+  );
   return (
     <>
       <ImageSlot

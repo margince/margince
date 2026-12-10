@@ -302,7 +302,6 @@ export function DirectSendModal({
         {(control) => (
           <Textarea
             {...control}
-            rows={3}
             maxLength={1000}
             value={explanation}
             disabled={Boolean(correction)}

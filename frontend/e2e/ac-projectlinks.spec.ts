@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
+import { copy } from "./copy";
 import { brandt, seededProject } from "./mockapi/fixtures";
 import { company360 } from "./mockapi/records";
 import { mockApi } from "./seed";
@@ -14,34 +15,33 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page);
 });
 
-// Removing a link has one look on the project page and the company page: a
-// "⋯" menu in view at rest on each row, holding Remove.
-test.describe("AC-project-links: each link row's menu", () => {
+// Removing a link looks the same on the project page and the company page.
+// Each row shows a Remove glyph at rest, named for the record it unlinks.
+test.describe("AC-project-links: each link row's Remove", () => {
   const empty = { data: [], page: { next_cursor: null, has_more: false } };
-  const menuFor = (name: string) =>
-    de["record.moreActionsFor"].replace("{subject}", name);
+  const removeFor = (name: string) =>
+    copy(de["table.rowVerb"], { verb: de["rel.remove"], name });
 
-  // Opens from the keyboard, holds Remove, meets AA, and Escape puts the
-  // reader back on the trigger with nothing removed.
-  async function walkMenu(
+  // Opens its confirm from the keyboard, meets AA, and Escape leaves the row
+  // linked.
+  async function walkRemove(
     page: import("@playwright/test").Page,
     name: string,
     label: string,
   ) {
-    const trigger = page.getByRole("button", { name: menuFor(name) });
+    const trigger = page.getByRole("button", { name: removeFor(name) });
     await expect(trigger).toBeVisible();
+    // The project's links stand in a drawer, so the confirm is one dialog more.
+    const dialogs = page.getByRole("dialog");
+    const under = await dialogs.count();
     await trigger.focus();
     await page.keyboard.press("Enter");
-    const remove = page.getByRole("button", {
-      name: de["rel.remove"],
-      exact: true,
-    });
-    await expect(remove).toBeVisible();
+    await expect(dialogs).toHaveCount(under + 1);
     await settleAnimations(page);
     await expectNoAaViolations(page, label);
     await page.keyboard.press("Escape");
-    await expect(remove).toHaveCount(0);
-    await expect(trigger).toBeFocused();
+    await expect(dialogs).toHaveCount(under);
+    await expect(trigger).toBeVisible();
   }
 
   test("on a project's companies and stakeholders", async ({ page }) => {
@@ -96,11 +96,11 @@ test.describe("AC-project-links: each link row's menu", () => {
     await expect(
       page.getByRole("dialog", { name: de["project.more.contacts"] }),
     ).toBeVisible();
-    await walkMenu(page, "Relay Systems", "project companies — menu open");
-    await walkMenu(page, "Anna Weber", "project stakeholders — menu open");
+    await walkRemove(page, "Relay Systems", "project companies — confirm open");
+    await walkRemove(page, "Anna Weber", "project stakeholders — confirm open");
   });
 
-  test("on a company's projects, beside the key chip", async ({ page }) => {
+  test("on a company's projects, beside the key tag", async ({ page }) => {
     await page.route(/\/v1\/companies\/o-brandt\/360(\?.*)?$/, (route) =>
       route.fulfill({
         json: {
@@ -120,7 +120,13 @@ test.describe("AC-project-links: each link row's menu", () => {
     );
     await page.goto("/#/companies/o-brandt/deals");
     const row = page.locator(".pl-row", { hasText: seededProject.name });
-    await expect(row.locator(".chip")).toHaveText(seededProject.key ?? "");
-    await walkMenu(page, seededProject.name, "company projects — menu open");
+    await expect(row.getByTitle(`[${seededProject.key}]`)).toHaveText(
+      seededProject.key ?? "",
+    );
+    await walkRemove(
+      page,
+      seededProject.name,
+      "company projects — confirm open",
+    );
   });
 });

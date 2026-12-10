@@ -11,6 +11,7 @@ import { useGuardedLeave } from "../../components/unsaved";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { IconAction } from "../../design-system/iconaction";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
@@ -59,20 +60,32 @@ export function mayEditFilter(list: List): boolean {
   );
 }
 
-/** "Edit filter": the builder, opened on this Live List's filter. */
-export function EditFilterAction({ list }: Readonly<{ list: List }>) {
+/**
+ * "Edit filter": the builder, opened on this Live List's filter. `square` is
+ * the glyph alone, for a row of lists whose other verbs are squares too.
+ */
+export function EditFilterAction({
+  list,
+  square = false,
+}: Readonly<{ list: List; square?: boolean }>) {
   const t = useT();
   const tab = tabOfListType(list.entity_type);
   if (!mayEditFilter(list) || tab === undefined) {
     return null;
   }
-  return (
-    <Button
-      variant="ghost"
-      onClick={() =>
-        navigate({ screen: "filters", id: EDIT_LIST_SEGMENT, id2: list.id })
-      }
-    >
+  const open = () =>
+    navigate({ screen: "filters", id: EDIT_LIST_SEGMENT, id2: list.id });
+  return square ? (
+    <IconAction
+      action="edit"
+      label={t("table.rowVerb", {
+        verb: t("lists.editFilter"),
+        name: list.name,
+      })}
+      onClick={open}
+    />
+  ) : (
+    <Button action="edit" variant="ghost" onClick={open}>
       {t("lists.editFilter")}
     </Button>
   );

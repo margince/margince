@@ -53,6 +53,7 @@ export function PageHeadVerbs({
             text={t("analytics.setup")}
             face="button"
             icon={<ChevronDown aria-hidden="true" />}
+            glyphs="none"
           >
             {setup.map((candidate) => (
               <Button

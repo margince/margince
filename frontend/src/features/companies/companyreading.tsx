@@ -5,8 +5,9 @@ import type { components } from "../../api/schema";
 import { ChannelPanel } from "../../components/channelpanel";
 import type { useTaskUpdate } from "../../components/taskactions";
 import type { CompanyTab } from "../../lib/companytab";
-import { CompanyHowItStands } from "./companyhowitstands";
-import { CompanyNextBar, nextBarTask } from "./companynextbar";
+import { CompanyFocus } from "./companyfocus";
+import { useCompanyVerbRefusal } from "./companyheader";
+import { nextBarTask } from "./companynextbar";
 import { CompanyOverviewCards } from "./companyoverviewcards";
 
 type Company = components["schemas"]["Company"];
@@ -21,7 +22,7 @@ export type CompanyOverviewProps = Readonly<{
   onOpenRecord: (entityType: string, entityId: string) => void;
   onOpenEmail: (activityId: string) => void;
   onOpenTasks: () => void;
-  // The Next bar's own fallback verbs: a named task's detail modal, and the
+  // The step's own fallback verbs: a named task's detail modal, and the
   // header's Log-activity drawer.
   onOpenTask: (activityId: string) => void;
   onLogActivity: () => void;
@@ -31,9 +32,10 @@ export type CompanyOverviewProps = Readonly<{
   taskUpdate?: ReturnType<typeof useTaskUpdate>;
 }>;
 
-// The Overview's body: what to do next, how the account stands, then the
-// cards it is read from. Every part reads the 360 or the money summary, and
-// the server refuses both for an archived account, so the page leaves it out.
+// The Overview's body: the Focus card with what to do next and how the
+// account stands, then the cards it is read from. Every part reads the 360 or
+// the money summary, and the server refuses both for an archived account, so
+// the page leaves it out.
 export function CompanyReading({
   company,
   view,
@@ -49,24 +51,21 @@ export function CompanyReading({
   taskUpdate,
 }: CompanyOverviewProps) {
   const ready = !loading && !failed ? view : undefined;
+  const statement = useCompanyVerbRefusal(company);
   return (
     <>
-      {ready && (
-        <CompanyNextBar
-          view={ready}
-          onOpenRecord={onOpenRecord}
-          onOpenTask={onOpenTask}
-          onOpenTasks={onOpenTasks}
-          onDraftTo={onDraftTo}
-          onLogActivity={onLogActivity}
-        />
-      )}
-      <CompanyHowItStands
-        companyId={company.id}
+      <CompanyFocus
         view={view}
         loading={loading}
         failed={failed}
         onOpenTab={onOpenTab}
+        onOpenRecord={onOpenRecord}
+        onOpenTask={onOpenTask}
+        onOpenTasks={onOpenTasks}
+        onDraftTo={onDraftTo}
+        onLogActivity={onLogActivity}
+        onOpenEmail={onOpenEmail}
+        statement={statement}
       />
       <ChannelPanel
         recordType="company"
@@ -80,7 +79,6 @@ export function CompanyReading({
           taskUpdate={taskUpdate}
           onOpenTab={onOpenTab}
           onOpenTask={onOpenTask}
-          onOpenEmail={onOpenEmail}
         />
       )}
     </>

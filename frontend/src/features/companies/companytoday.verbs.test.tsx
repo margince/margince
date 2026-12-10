@@ -13,9 +13,9 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
-import { CompanyNextBar } from "./companynextbar";
+import { CompanyFocusCard } from "./companyfocus";
 
-// The Next bar's own promise: whenever it names something the reader owes, it
+// The Focus card's own promise: whenever it names something the reader owes, it
 // also offers the verb that answers it. That holds even where the moment's own
 // recommended action names no destination for `onOpenRecord` to open.
 // Both tests below fire on that shape. One is a moment the server sent with
@@ -71,7 +71,8 @@ function show(
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <CompanyNextBar
+        <CompanyFocusCard
+          onOpenTab={() => {}}
           view={view}
           onOpenTasks={() => {}}
           onOpenTask={opts.onOpenTask}
@@ -83,16 +84,18 @@ function show(
   );
 }
 
-// Scoped to the bar's own row, found by the headline it leads with.
+// Scoped to the step's own row, found by the headline it leads with.
 function leadingCard(headline: string) {
-  const card = screen.getByText(headline).closest(".next-bar-row");
+  const card = screen
+    .getByText(headline)
+    .closest(".focus-card-move-body, .focus-card-row");
   if (!(card instanceof HTMLElement)) {
-    throw new Error("the Next bar did not render");
+    throw new Error("the Focus card's step did not render");
   }
   return within(card);
 }
 
-describe("the Next bar's own fallback verb", () => {
+describe("the Focus card's own fallback verb", () => {
   it("opens the named task when one is already on the account's list", () => {
     const opened = vi.fn();
     show(
@@ -168,7 +171,7 @@ describe("the Next bar's own fallback verb", () => {
   });
 });
 
-describe("the Next bar's verbs for a seat that may not write activities", () => {
+describe("the Focus card's verbs for a seat that may not write activities", () => {
   it("draws neither the reply nor Log, and keeps the moment's words", async () => {
     installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
     show(
@@ -220,7 +223,7 @@ describe("the Next bar's verbs for a seat that may not write activities", () => 
   });
 });
 
-describe("the Next bar's task words", () => {
+describe("the Focus card's task words", () => {
   it("shows the account task's own words as one line under its subject", () => {
     show({
       ...BASE,

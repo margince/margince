@@ -76,6 +76,7 @@ var (
 
 	// A phrasing or shape defect. The message is true; it reads badly.
 	RuleWellbeingOpener = Rule{"wellbeing-opener", Style}
+	RuleSilenceCount    = Rule{"silence-count", Style}
 	RuleMixedRegister   = Rule{"mixed-register", Style}
 	RuleUnbrokenBlock   = Rule{"unbroken-block", Style}
 	RuleGreetingOnly    = Rule{"greeting-only", Style}

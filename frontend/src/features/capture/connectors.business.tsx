@@ -6,7 +6,6 @@ import { Fragment, type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
-import { OverflowMenu } from "../../design-system/overflowmenu";
 import {
   Panel,
   PanelBody,
@@ -79,6 +78,7 @@ import {
   planOpener,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
+import { MessagingRowMenu } from "./connectors.rowmenu";
 
 /** One provider's customer channel as a card: its accounts as rows, or the row
  *  that sets the first one up. `children` are rows after them, for the company app
@@ -419,54 +419,36 @@ function BusinessAccountRow({
         )}
         action={action}
         menu={
-          <OverflowMenu label={menuLabel} pending={writing}>
-            {Check && canManage && (
-              <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
-                {t("connectors.whatsapp.checkSetup")}
-              </Button>
-            )}
-            <Button aria-haspopup="dialog" onClick={onSetup}>
-              {t("connectors.business.setup")}
-            </Button>
-            {onCredentials && !credentialsFirst && (
-              <Button aria-haspopup="dialog" onClick={onCredentials}>
-                {t("connectors.business.replaceCredentials")}
-              </Button>
-            )}
-            {onRetry && (
-              <Button onClick={onRetry}>
-                {t("connectors.business.retryEvents")}
-              </Button>
-            )}
-            {onReaders && (
-              <Button aria-haspopup="dialog" onClick={onReaders}>
-                {t("connectors.tgbiz.changeReaders")}
-              </Button>
-            )}
-            {onPlan && (
-              <Button aria-haspopup="dialog" onClick={onPlan}>
-                {t("chatplan.menu")}
-              </Button>
-            )}
-            {/* Resume is the row's action unless credentials hold that place. */}
-            {capture && (capturing || credentialsFirst) && (
-              <CaptureButton
-                toggle={capture}
-                id={account.id}
-                enabled={!capturing}
-                focus={captureFocus}
-              />
-            )}
-            {onDisconnect && (
-              <Button
-                variant="danger"
-                aria-haspopup="dialog"
-                onClick={onDisconnect}
-              >
-                {t("connectors.disconnect")}
-              </Button>
-            )}
-          </OverflowMenu>
+          <MessagingRowMenu
+            label={menuLabel}
+            pending={writing}
+            onReaders={onReaders}
+            onPlan={onPlan}
+            onCredentials={credentialsFirst ? undefined : onCredentials}
+            capture={
+              // Resume is the row's action unless credentials hold that place.
+              capture &&
+              (capturing || credentialsFirst) && (
+                <CaptureButton
+                  toggle={capture}
+                  id={account.id}
+                  enabled={!capturing}
+                  focus={captureFocus}
+                />
+              )
+            }
+            check={
+              Check && canManage
+                ? {
+                    label: "connectors.whatsapp.checkSetup",
+                    open: () => setChecking(true),
+                  }
+                : undefined
+            }
+            onSetup={onSetup}
+            onRetry={onRetry}
+            onDisconnect={onDisconnect}
+          />
         }
       >
         {checking && Check && (

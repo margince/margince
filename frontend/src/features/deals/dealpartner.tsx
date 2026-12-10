@@ -47,36 +47,6 @@ export function DealPartner({ deal }: Readonly<{ deal: DealPartnerFacts }>) {
   );
 }
 
-/**
- * The partner as one line under the deal's name, or nothing when there is
- * none. Only a sourced deal reads as referred; an unset attribution counts as
- * sourced, because the server counts it so.
- */
-export function DealReferralLine({
-  deal,
-}: Readonly<{ deal: DealPartnerFacts }>) {
-  const t = useT();
-  const name = useEntityName("company", deal.partner_company_id).name;
-  if (
-    !deal.partner_company_id ||
-    deal.masked_fields?.includes("partner_company_id")
-  ) {
-    return null;
-  }
-  const influenced = deal.partner_attribution === "influenced";
-  return (
-    <div className="deal-project-line">
-      {t(influenced ? "deal.supportedBy" : "deal.referredBy")}{" "}
-      <AppLink
-        href={routeHash({ screen: "companies", id: deal.partner_company_id })}
-      >
-        {name ?? t("field.unset")}
-      </AppLink>{" "}
-      {t(influenced ? "deal.referral.influenced" : "deal.referral.sourced")}
-    </div>
-  );
-}
-
 // A team view keeps a departed colleague's deals, so the deal says its owner
 // left. The action is the Ownership edit. The new owner is then saved, audited
 // and handed the pending proposals like any other owner change. A reader who

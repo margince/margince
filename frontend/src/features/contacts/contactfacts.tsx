@@ -3,20 +3,17 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
+import { AddedBy } from "../../components/addedby";
 import { AddressCountryMismatchBadge } from "../../components/addresscountrymismatch";
 import { rosterOwnerName } from "../../components/entityref";
 import { LinkedInChip } from "../../components/linkedinchip";
 import { ContactLink } from "../../design-system/contactlink";
-import { Popover } from "../../design-system/popover";
-import { provenanceOf, withCreator } from "../../design-system/provenanceof";
 import { Fact, RecordFacts } from "../../design-system/recordfacts";
-import { ProvenanceTag } from "../../design-system/trust";
 import { primaryPhone } from "../../format/contacturi";
 import { formatDateAbbrev } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useMemberName } from "../../lib/membernames";
 import { dealRoleLabel } from "../../lib/recordlabels";
-import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 
 type Contact = components["schemas"]["Contact"];
@@ -94,48 +91,9 @@ export function ContactFacts({
       <Fact label={t("list.created")}>
         {formatDateAbbrev(contact.created_at, locale, zone)}
       </Fact>
-      <Fact label={t("trust.enteredBy")}>
-        <ContactSource contact={contact} />
+      <Fact label={t("trust.addedBy")}>
+        <AddedBy record={contact} />
       </Fact>
     </RecordFacts>
-  );
-}
-
-/**
- * Who wrote the contact, as a provenance pill. The pill names the kind of
- * source. The popover behind it names the channel and, for a capture, the
- * connector it was read from.
- */
-export function ContactSource({ contact }: Readonly<{ contact: Contact }>) {
-  const t = useT();
-  const viewerId = useViewerId();
-  return (
-    <Popover
-      label={
-        <ProvenanceTag
-          provenance={withCreator(
-            provenanceOf(
-              contact.captured_by,
-              viewerId,
-              contact.author,
-              contact.source,
-              contact.imported_from,
-            ),
-            contact.created_by,
-          )}
-        />
-      }
-    >
-      <p className="t-body">{contact.source || t("trust.sourceUnknown")}</p>
-      {contact.source_system && contact.imported_from == null ? (
-        <p className="t-body">{contact.source_system}</p>
-      ) : null}
-      {/* Said, not linked: `activity` has no 360 route by design, so there is
-          no page to send a reader to. Saying a record was read says more than
-          the source stamp alone, which names the door and not the evidence. */}
-      {contact.created_from_activity_id ? (
-        <p className="t-body">{t("contact.readFromARecord")}</p>
-      ) : null}
-    </Popover>
   );
 }

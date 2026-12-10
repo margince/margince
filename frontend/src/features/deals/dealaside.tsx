@@ -2,34 +2,38 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import { RecordListsActions } from "../../components/addtoshortlist";
+import { AddedBy } from "../../components/addedby";
 import {
   customFieldHref,
   dealNarrowing,
   useCustomFieldDisplay,
   useObjectCustomFields,
 } from "../../components/customfields.form";
+import { OwnerName } from "../../components/entityref";
 import { type SectionLock, useSectionEdit } from "../../components/sectionedit";
 import { useTagsFlow, useTagsRow } from "../../components/tagsflow";
 import { AppLink } from "../../design-system/applink";
 import { OffsiteLink } from "../../design-system/offsitelink";
 import { ProbabilityRing } from "../../design-system/probabilityring";
-import { provenanceLabel } from "../../design-system/provenance";
-import { provenanceOf, withCreator } from "../../design-system/provenanceof";
 import { FieldGuard } from "../../design-system/rbac";
 import {
   type DetailRow,
   type DetailSection,
   RecordDetails,
 } from "../../design-system/recorddetails";
-import { formatDateAbbrev, formatMoneyWhole } from "../../format/format";
+import { calendarDaysUntil } from "../../format/daysuntil";
+import {
+  formatDateAbbrev,
+  formatDayMonthNearYear,
+  formatMoneyWhole,
+} from "../../format/format";
+import { relativeTimeFormat } from "../../format/formatters";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useAcquisitionSources } from "../../lib/acquisitionsources.queries";
 import { closeDayOf } from "../../lib/closeday";
 import { customFieldLabel } from "../../lib/customfields.logic";
 import { useListsAvailable, useRecordLists } from "../../lib/lists.queries";
-import { useMemberName } from "../../lib/membernames";
 import { routeHash } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -42,8 +46,6 @@ import { DealOwnerLeft, DealPartner } from "./dealpartner";
 import { ProbabilityHint } from "./dealprobabilityhint";
 import type { Deal, Stage } from "./deals";
 import "./deal360/deal360.css";
-import { useViewOnlyAccess } from "../../components/viewonly";
-import { DealAccount } from "./dealaccount";
 
 type AsideProps = Readonly<{
   deal: Deal;
@@ -51,10 +53,11 @@ type AsideProps = Readonly<{
   stages: readonly Stage[];
 }>;
 
+type ListRef = Readonly<{ id: string; name: string }>;
+
 /**
- * The deal's details under its head: what it is, who of ours has it, how it
- * reached Margince, and the lists it is on. A field with no value folds behind
- * "Show N empty fields"; one that has a value is drawn in its group.
+ * The deal's details under its head: its key facts, our team on it and the
+ * lists it is on. How it reached Margince is folded behind More details.
  */
 export function DealAside(props: AsideProps) {
   // The server answers no lists for an archived record, so the read is not
@@ -75,8 +78,8 @@ function DealAsideWithLists(props: AsideProps) {
 function DealAsideBody({
   deal,
   stages,
-  lists,
-}: AsideProps & Readonly<{ lists?: readonly { id: string; name: string }[] }>) {
+  lists = [],
+}: AsideProps & Readonly<{ lists?: readonly ListRef[] }>) {
   const t = useT();
   const { locale } = useLocale();
   const viewerId = useViewerId();
@@ -91,77 +94,41 @@ function DealAsideBody({
   };
   const tagRows = useTagsRow("deal", deal);
   const change = useSectionEdits(deal, edit, locale, tagRows.length > 0);
-  const owner = useMemberName(deal.owner_id).data;
-  const access = useViewOnlyAccess("deal", deal);
-  const cf = useObjectCustomFields("deal", "record", dealNarrowing(deal));
-  const display = useCustomFieldDisplay();
-  const reads = {
-    viewerId,
-    sources: useAcquisitionSources().data ?? [],
-  };
+  const customRows = useCustomFieldRows(deal, locale);
+  const reads = { sources: useAcquisitionSources().data ?? [] };
   const sections: DetailSection[] = [
     {
-      key: "about",
+      key: "facts",
+      tier: "facts",
       label: t("record.details.about"),
-      edit: change.about,
-      rows: [
-        ...aboutRows(facts, stages),
-        // A custom field with a value is an About row; an empty one folds
-        // with the other empty fields.
-        ...cf.fields.map((field) => {
-          const record: Record<string, unknown> = deal;
-          const value = display(field, record[field.column_name]);
-          const href = value ? customFieldHref(value) : null;
-          return {
-            key: field.column_name,
-            term: customFieldLabel(field, locale),
-            value: href ? (
-              <OffsiteLink href={href}>{value}</OffsiteLink>
-            ) : (
-              value || t("field.unset")
-            ),
-            empty: !value,
-          };
-        }),
-      ],
+      edit: change.facts,
+      rows: keyFactRows(facts, stages),
     },
     {
-      key: "value",
-      label: t("deals.amount"),
-      edit: change.value,
-      rows: valueRows(facts),
+      key: "team",
+      tier: "team",
+      label: t("record.details.team"),
+      edit: change.team,
+      rows: teamRows(facts),
+      empty: t("record.team.empty"),
     },
     {
-      key: "ownership",
-      label: t("record.details.ownership"),
-      edit: change.ownership,
-      rows: [
-        facts.row("owner", "list.owner", owner, "owner_id"),
-        {
-          key: "partner",
-          term: t("deal.aside.partner"),
-          value: <DealPartner deal={deal} />,
-        },
-      ],
+      key: "more",
+      tier: "more",
+      label: t("record.details.more"),
+      edit: change.more,
+      rows: [...moreRows(facts, reads), ...tagRows, ...customRows],
     },
-    {
-      key: "registration",
-      label: t("record.registration"),
-      edit: change.registration,
-      rows: [...registrationRows(facts, reads), ...tagRows],
-    },
-    ...(lists ? [listSection(deal.id, lists, t)] : []),
   ];
   return (
     <>
       <DealOwnerLeft
         ownerId={deal.archived_at ? null : deal.owner_id}
-        onChoose={change.ownership?.onEdit}
+        onChoose={change.team?.onEdit}
       />
       <RecordDetails
         sections={sections}
-        footnote={t("deal.details.closingFootnote")}
-        access={access}
+        lists={lists.length > 0 ? <ListChips lists={lists} /> : undefined}
       />
       {change.element}
     </>
@@ -181,40 +148,38 @@ function useSectionEdits(
   const t = useT();
   const tags = useTagsFlow("deal", deal);
   const closed = deal.status === "won" || deal.status === "lost";
-  const about = useSectionEdit(edit, {
+  const locks = moneyLocks(deal, edit, locale, t("record.notShown"));
+  const facts = useSectionEdit(edit, {
     label: t("record.details.about"),
     keys: [
+      "amount",
+      "currency",
       ...(closed ? [] : ["expected_close_date", "win_probability"]),
-      "wait_until",
-      "commercial_motion",
       "priority",
+      "commercial_motion",
+      "wait_until",
     ],
+    readOnly: locks,
   });
-  const value = useSectionEdit(edit, {
-    label: t("deals.amount"),
-    keys: MONEY_KEYS,
-    readOnly: moneyLocks(deal, edit, locale, t("record.notShown")),
+  const team = useSectionEdit(edit, {
+    label: t("record.details.team"),
+    keys: ["owner_id", "partner_company_id", "partner_attribution"],
   });
-  const ownership = useSectionEdit(edit, {
-    label: t("record.details.ownership"),
-    keys: ["owner_id"],
-  });
-  const registration = useSectionEdit(edit, {
-    label: t("record.registration"),
-    keys: ["acquisition_source", ...(tagged ? ["tags"] : [])],
+  const more = useSectionEdit(edit, {
+    label: t("record.details.more"),
+    keys: ["acquisition_source", "expected_arr", ...(tagged ? ["tags"] : [])],
+    readOnly: locks,
     flows: tags.flow && { tags: tags.flow },
   });
   return {
-    about: about.edit,
-    value: value.edit,
-    ownership: ownership.edit,
-    registration: registration.edit,
+    facts: facts.edit,
+    team: team.edit,
+    more: more.edit,
     element: (
       <>
-        {about.element}
-        {value.element}
-        {ownership.element}
-        {registration.element}
+        {facts.element}
+        {team.element}
+        {more.element}
         {tags.element}
       </>
     ),
@@ -262,24 +227,23 @@ type Facts = Readonly<{
   canEdit: boolean;
 }>;
 
-// A field the reader may not see says so; one nobody filled folds away.
+// A field the reader may not see says so; one nobody filled is not drawn.
 function rowMaker(masked: readonly string[], t: Translator): RowMaker {
   return (key, term, value, maskKey = key, beside = undefined) => {
     if (masked.includes(maskKey)) {
       return { key, term: t(term), value: <FieldGuard mode="masked" /> };
     }
     const empty = value === null || value === undefined || value === "";
-    const reading = empty ? t("field.unset") : value;
     return {
       key,
       term: t(term),
       value: beside ? (
         <>
-          {reading}
+          {value}
           {beside}
         </>
       ) : (
-        reading
+        value
       ),
       empty,
     };
@@ -308,25 +272,24 @@ function day(value: string | null | undefined, facts: Facts) {
   return value ? formatDateAbbrev(value, facts.locale, facts.zone) : null;
 }
 
-function valueRows({ deal, locale, row }: Facts): DetailRow[] {
-  return [
-    row(
-      "value",
-      "deals.amount",
-      money(deal.amount_minor, deal.currency, locale),
-      "amount_minor",
-    ),
-    row(
-      "expected_arr",
-      "deal.expectedArr",
-      money(deal.expected_arr_minor, deal.currency, locale),
-      "expected_arr_minor",
-    ),
-  ];
+// "in 14 days · 16 Dec", or "3 days ago · 29 Nov": how far off first, since
+// that is what a reader weighs, then the day itself.
+function closeReading({ deal, locale, zone }: Facts): string | null {
+  const closeDay = closeDayOf(deal);
+  if (!closeDay) {
+    return null;
+  }
+  const now = new Date();
+  const days = calendarDaysUntil(closeDay, zone, now);
+  const when = relativeTimeFormat(locale, { numeric: "auto" }).format(
+    days,
+    "day",
+  );
+  return `${when} · ${formatDayMonthNearYear(closeDay, locale, zone, now)}`;
 }
 
-function aboutRows(facts: Facts, stages: readonly Stage[]): DetailRow[] {
-  const { deal, t, row } = facts;
+function keyFactRows(facts: Facts, stages: readonly Stage[]): DetailRow[] {
+  const { deal, t, locale, row } = facts;
   const stageName = stages.find((stage) => stage.id === deal.stage_id)?.name;
   const closed = deal.status === "won" || deal.status === "lost";
   const probabilityHint = (
@@ -338,23 +301,19 @@ function aboutRows(facts: Facts, stages: readonly Stage[]): DetailRow[] {
       />
     </span>
   );
-  const account: DetailRow =
-    deal.company_id && !deal.masked_fields?.includes("company_id")
-      ? {
-          key: "account",
-          term: t("deal.aside.account"),
-          value: <DealAccount companyId={deal.company_id} />,
-          block: true,
-        }
-      : row("account", "deal.aside.account", null, "company_id");
   return [
-    account,
     row("stage", "deals.stage", stageName),
+    row(
+      "value",
+      "deals.amount",
+      money(deal.amount_minor, deal.currency, locale),
+      "amount_minor",
+    ),
     row(
       "close",
       // An open deal's day is the forecast field the create form names.
       closed ? "deal.standing.close" : "deals.close",
-      day(closeDayOf(deal), facts),
+      closeReading(facts),
       "expected_close_date",
     ),
     row(
@@ -364,49 +323,50 @@ function aboutRows(facts: Facts, stages: readonly Stage[]): DetailRow[] {
       "win_probability",
       probabilityHint,
     ),
-    row("wait_until", "deal.waitUntil", day(deal.wait_until, facts)),
+    row(
+      "priority",
+      "deal.priority",
+      optionLabel(PRIORITY_OPTIONS, deal.priority, t),
+    ),
     row(
       "motion",
       "deal.motion",
       optionLabel(MOTION_OPTIONS, deal.commercial_motion, t),
       "commercial_motion",
     ),
-    row(
-      "priority",
-      "deal.priority",
-      optionLabel(PRIORITY_OPTIONS, deal.priority, t),
-    ),
+    row("wait_until", "deal.waitUntil", day(deal.wait_until, facts)),
   ];
 }
 
-function registrationRows(
-  facts: Facts,
-  reads: Readonly<{
-    viewerId: string | undefined;
-    sources: readonly { key: string; label: string }[];
-  }>,
-): DetailRow[] {
-  const { deal, t, row } = facts;
-  const source = deal.acquisition_source;
+function teamRows({ deal, t, row }: Facts): DetailRow[] {
+  const partnerMasked = deal.masked_fields?.includes("partner_company_id");
   return [
     row(
-      "source",
-      "deal.recordedBy",
-      provenanceLabel(
-        withCreator(
-          provenanceOf(
-            deal.captured_by,
-            reads.viewerId,
-            deal.author,
-            deal.source,
-            deal.imported_from,
-          ),
-          deal.created_by,
-        ),
-        t,
-        undefined,
+      "owner",
+      "list.owner",
+      deal.owner_id && (
+        <OwnerName ownerId={deal.owner_id} unowned={t("field.unset")} face />
       ),
+      "owner_id",
     ),
+    {
+      key: "partner",
+      term: t("deal.aside.partner"),
+      value: <DealPartner deal={deal} />,
+      empty: !partnerMasked && !deal.partner_company_id,
+    },
+  ];
+}
+
+function moreRows(
+  facts: Facts,
+  reads: Readonly<{ sources: readonly { key: string; label: string }[] }>,
+): DetailRow[] {
+  const { deal, locale, row } = facts;
+  const source = deal.acquisition_source;
+  return [
+    row("source", "trust.addedBy", <AddedBy record={deal} />),
+    row("created", "list.created", day(deal.created_at, facts)),
     row(
       "acquisition",
       "deal.acquisitionSource",
@@ -414,8 +374,30 @@ function registrationRows(
         (reads.sources.find((one) => one.key === source)?.label ?? source),
       "acquisition_source",
     ),
-    row("created", "list.created", day(deal.created_at, facts)),
+    row(
+      "expected_arr",
+      "deal.expectedArr",
+      money(deal.expected_arr_minor, deal.currency, locale),
+      "expected_arr_minor",
+    ),
   ];
+}
+
+// A custom field with a value; one with none is not drawn.
+function useCustomFieldRows(deal: Deal, locale: Locale): DetailRow[] {
+  const cf = useObjectCustomFields("deal", "record", dealNarrowing(deal));
+  const display = useCustomFieldDisplay();
+  const record: Record<string, unknown> = deal;
+  return cf.fields.map((field) => {
+    const value = display(field, record[field.column_name]);
+    const href = value ? customFieldHref(value) : null;
+    return {
+      key: field.column_name,
+      term: customFieldLabel(field, locale),
+      value: href ? <OffsiteLink href={href}>{value}</OffsiteLink> : value,
+      empty: !value,
+    };
+  });
 }
 
 // A stored option in the reader's words; one this build does not list reads
@@ -432,31 +414,18 @@ function optionLabel(
   return option ? t(option.label) : value;
 }
 
-function listSection(
-  dealId: string,
-  lists: readonly { id: string; name: string }[],
-  t: Translator,
-): DetailSection {
-  return {
-    key: "lists",
-    label: t("lists.record.title"),
-    children: (
-      <>
-        {lists.length > 0 && (
-          <span className="deal-aside-chips">
-            {lists.map((list) => (
-              <AppLink
-                key={list.id}
-                className="deal-aside-chip"
-                href={routeHash({ screen: "lists", id: list.id })}
-              >
-                {list.name}
-              </AppLink>
-            ))}
-          </span>
-        )}
-        <RecordListsActions entityType="deal" entityId={dealId} />
-      </>
-    ),
-  };
+function ListChips({ lists }: Readonly<{ lists: readonly ListRef[] }>) {
+  return (
+    <span className="deal-aside-chips">
+      {lists.map((list) => (
+        <AppLink
+          key={list.id}
+          className="deal-aside-chip"
+          href={routeHash({ screen: "lists", id: list.id })}
+        >
+          {list.name}
+        </AppLink>
+      ))}
+    </span>
+  );
 }

@@ -21,6 +21,7 @@ import { replaceDial } from "../../lib/urlstate";
 import { meFixture } from "../../testing/mefixture";
 import { LeadScreen, promoteEligible, scoreTone } from "./leads";
 import {
+  detailValue,
   editSection,
   jsonResponse,
   LEAD_GRANTS,
@@ -32,6 +33,8 @@ import {
   stubFetch,
   stubFetchWithMe,
 } from "./leads.testkit";
+
+const TEAM_SECTION = englishCopy["record.details.team"];
 
 beforeEach(() => {
   globalThis.localStorage.setItem("margince.workspaceSlug", "acme");
@@ -111,10 +114,19 @@ describe("LeadScreen — edit with If-Match (P-1)", () => {
     const origin = await screen.findByText("Origin");
     expect(origin.closest("div")).toHaveTextContent("Referral");
     expect(screen.getByText("Berlin summit")).toBeTruthy();
-    const added = screen.getByText("Added via");
-    expect(added.closest("div")).toHaveTextContent(
-      "Imported from pipedrive-export",
-    );
+    const added = await detailValue(englishCopy["trust.addedBy"]);
+    expect(added).toHaveTextContent(/, by import/);
+    // The import's own name is one press behind the value.
+    await userEvent
+      .setup()
+      .click(within(added).getByRole("button", { name: /, by import/ }));
+    expect(
+      await screen.findByText(
+        translate("en", "trust.addedByFromImport", {
+          name: "pipedrive-export",
+        }),
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText(/mirror:csv/)).toBeNull();
   });
 
@@ -132,16 +144,15 @@ describe("LeadScreen — edit with If-Match (P-1)", () => {
       return jsonResponse(lead);
     });
     render(<LeadScreen id="l-1" />);
-    const registration = await editSection(user, "Registration");
+    // With nothing filed yet, the filing fields are About's to offer.
+    const about = await editSection(user, "About");
     await pickOption(
       user,
-      within(registration).getByRole("combobox", { name: "Origin" }),
+      within(about).getByRole("combobox", { name: "Origin" }),
       "Partner",
     );
     expect(patchBody).toBeNull();
-    await user.click(
-      within(registration).getByRole("button", { name: "Save" }),
-    );
+    await user.click(within(about).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(patchBody).toBeTruthy());
     expect(patchBody).toMatchObject({ origin: "partner" });
@@ -154,10 +165,10 @@ describe("LeadScreen — edit with If-Match (P-1)", () => {
     expect(await screen.findByTestId("lead-qualify")).toHaveTextContent(
       "Qualify",
     );
-    // The score is the ring in How it stands.
+    // The score is a signal on the Focus card.
     expect(
       (await screen.findAllByText("72")).some((el) =>
-        el.classList.contains("standing-ring-score"),
+        el.classList.contains("stat-card-value"),
       ),
     ).toBe(true);
     // The status word is the ladder's own, never the raw enum: a German
@@ -165,7 +176,7 @@ describe("LeadScreen — edit with If-Match (P-1)", () => {
     expect(
       screen
         .getAllByText("Contacted")
-        .some((el) => el.classList.contains("stage-ladder-name")),
+        .some((el) => el.closest(".stage-chip") !== null),
     ).toBe(true);
     expect(
       screen
@@ -295,17 +306,19 @@ describe("LeadScreen — arriving to log a call", () => {
     );
   });
 
-  // Call and Meet record what happened, so each opens the drawer on its kind.
-  it("opens the drawer on a meeting from the header's Meet verb", async () => {
+  // A meeting is booked with a contact, so a lead's Meet says what it takes
+  // instead of opening a booking with nobody to book.
+  it("refuses Meet on a live lead and says it takes a qualified contact", async () => {
     stubFetch(async () => jsonResponse(lead));
     window.location.hash = "#/leads/l-1";
     render(<LeadScreen id="l-1" />);
 
-    const meet = await screen.findByRole("button", { name: "Meet" });
-    await waitFor(() => expect(meet).toBeEnabled());
-    await userEvent.click(meet);
-    await waitFor(() =>
-      expect(screen.getByLabelText("Type").textContent).toContain("Meeting"),
+    const meet = await screen.findByRole("button", {
+      name: `${englishCopy["record.verb.meet"]}, ${englishCopy["scheduling.bookContact"]}`,
+    });
+    expect(meet).toBeDisabled();
+    expect(meet).toHaveAccessibleDescription(
+      englishCopy["lead.meetNeedsContact"],
     );
   });
 
@@ -348,6 +361,10 @@ describe("LeadScreen — status control (P-12)", () => {
     });
     render(<LeadScreen id="l-1" />);
 
+    // The ladder opens from the status chip in the head.
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Lead status: / }),
+    );
     // The fixture lead is already contacted; the next rung up is the click.
     await waitFor(() =>
       expect(screen.getByTestId("lead-step-engaged")).toBeEnabled(),
@@ -375,6 +392,9 @@ describe("LeadScreen — status control (P-12)", () => {
     );
     render(<LeadScreen id="l-1" />);
 
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Lead status: / }),
+    );
     await screen.findByTestId("lead-step-new");
     for (const step of ["new", "contacted", "engaged", "disqualified"]) {
       const control = screen.getByTestId(
@@ -553,7 +573,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     // one of its options (ADR-0108).
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     );
     await user.click(await screen.findByRole("option", { name: "Me" }));
 
@@ -586,7 +606,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />, client);
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     );
     const option = await screen.findByRole("option", { name: "Dana Fischer" });
 
@@ -630,7 +650,9 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
       }),
     );
 
-    await user.click(screen.getByRole("button", { name: "Edit Ownership" }));
+    await user.click(
+      screen.getByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+    );
     const option = await screen.findByRole("option", { name: "Dana Fischer" });
     expect(option).toHaveAttribute("aria-disabled", "true");
     await user.click(option);
@@ -658,7 +680,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />);
 
     expect(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     ).toBeEnabled();
     expect(screen.getByText("Unassigned")).toBeInTheDocument();
   });
@@ -693,12 +715,14 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     );
     render(<LeadScreen id="l-1" />);
 
-    const owner = await screen.findByText("Unassigned");
-    expect(screen.queryByRole("button", { name: "Edit Ownership" })).toBeNull();
-    // The plain value says why, in the seat's words: a role change would not lift it.
+    expect(await screen.findByText("Unassigned")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+    ).toBeNull();
+    // The page's view-only sentence says why, in the seat's words: a role
+    // change would not lift it.
     const reason = translate("en", "settings.seatRefused");
-    await waitFor(() => expect(owner).toHaveAccessibleDescription(reason));
-    expect(owner).toHaveAttribute("tabindex", "0");
+    expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
   });
 
   it("names the missing grant when a full seat may not assign leads", async () => {
@@ -728,10 +752,12 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     );
     render(<LeadScreen id="l-1" />);
 
-    const owner = await screen.findByText("Unassigned");
+    expect(await screen.findByText("Unassigned")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+    ).toBeNull();
     const reason = translate("en", "record.roleReadsOnly");
-    await waitFor(() => expect(owner).toHaveAccessibleDescription(reason));
-    expect(owner).toHaveAttribute("tabindex", "0");
+    expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
   });
 
   it("writes nothing when the viewer picks themselves on a lead they own", async () => {
@@ -751,9 +777,10 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />);
     const user = userEvent.setup();
 
-    await waitFor(() => expect(screen.getByText("You")).toBeTruthy());
+    const owner = await detailValue(englishCopy["lead.ownerLabel"]);
+    await waitFor(() => expect(owner).toHaveTextContent("Me"));
     await user.click(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     );
     const own = await screen.findByRole("option", { name: "Me" });
     expect(own).toHaveAttribute("aria-selected", "true");
