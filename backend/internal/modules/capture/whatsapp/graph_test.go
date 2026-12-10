@@ -201,9 +201,8 @@ func TestSendTextAddressesAUsernameOnlyCustomerByBSUID(t *testing.T) {
 		t.Fatalf("SendText = %q, %v", id, err)
 	}
 	_, hasTo := got.body["to"]
-	_, hasType := got.body["recipient_type"]
-	if got.body["recipient"] != "VN.1473427314327882" || hasTo || hasType {
-		t.Fatalf("a BSUID went out as %+v, want it in recipient alone", got.body)
+	if got.body["recipient"] != "VN.1473427314327882" || got.body["recipient_type"] != "individual" || hasTo {
+		t.Fatalf("a BSUID went out as %+v, want it in recipient to an individual, without to", got.body)
 	}
 }
 
