@@ -30,6 +30,7 @@ const (
 	OutcomeUnknown      = "outcome_unknown"
 	DeferredTooLong     = "deferred_too_long"
 	MailSetupIncomplete = "mail_setup_incomplete"
+	ReplyWindowClosed   = "reply_window_closed"
 	Unknown             = "unknown"
 )
 
@@ -47,6 +48,7 @@ var byPhrase = []struct{ phrase, code string }{
 	{"nothing is connected for", NoMailbox},
 	{"cannot send messages", MailboxCannotSend},
 	{"connection cannot transmit messages", MailboxCannotSend},
+	{"reply window closed before the reply went out", ReplyWindowClosed},
 	{"no longer reads the shared mailbox", SharedMailboxGone},
 	{"account is no longer active", SenderInactive},
 	{"holds a read-only seat", SenderInactive},

@@ -8971,7 +8971,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.businessReply.no_reply_right":
     "Der Kontoinhaber erlaubt keine Antworten von hier. Antworte in der Messaging-App.",
   "compose.businessReply.window_closed":
-    "Antworten von hier sind bis 24 Stunden nach der letzten Nachricht des Kunden möglich. Antworte in der Messaging-App.",
+    "Keine Nachricht des Kunden ist neu genug für eine Antwort von hier. Du kannst antworten, sobald der Kunde wieder schreibt.",
   "compose.businessReply.account_offline":
     "Dieses Geschäftskonto ist nicht verbunden, daher kann keine Antwort in seinem Namen gesendet werden.",
   "invitation.answer.label": "Auf die Einladung antworten",
@@ -23175,6 +23175,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
   "deliveryReason.cannotSend":
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
+  "deliveryReason.replyWindowClosed":
+    "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort rausging. Antworte erneut, sobald der Kunde wieder schreibt.",
   "deliveryReason.sharedMailbox":
     "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive":
