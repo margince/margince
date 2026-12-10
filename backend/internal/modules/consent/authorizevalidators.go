@@ -422,12 +422,13 @@ func validateCompanyDocument(ctx context.Context, tx pgx.Tx, subject subjectRef,
 // guessed id answers exactly that question.
 //
 // Two shapes, because the tree gates these tables two ways. A deal is
-// row-scoped, so the probe is the same one the link path uses. An invoice and a
-// contract are governed by object grants — neither is in auth's row-scoped set
-// — so the check is the grant their own read handlers ask for.
+// row-scoped, so the probe is the link path's scope without its lock: the final
+// send check runs it in a read-only transaction. An invoice and a contract are
+// governed by object grants — neither is in auth's row-scoped set — so the
+// check is the grant their own read handlers ask for.
 func refuseUnreadableEvidence(ctx context.Context, tx pgx.Tx, req commsauthz.Request) error {
 	if req.Evidence.DealID != (ids.UUID{}) {
-		if err := auth.EnsureLinkTarget(ctx, tx, "deal", req.Evidence.DealID); err != nil {
+		if err := auth.EnsureVisibleLive(ctx, tx, "deal", req.Evidence.DealID); err != nil {
 			return err
 		}
 	}
