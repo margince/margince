@@ -111,6 +111,7 @@ func loss(fingerprint string) ExtensionSignal {
 	}
 }
 
+//testdb:serial the extension signal kind catalog is process-wide
 func TestAnExtensionSignalCarriesItsLayoutAndCoreStampedProvenance(t *testing.T) {
 	f := newExtensionSignalFixture(t)
 	_, id, err := f.file(loss("provenance-1"))
@@ -136,6 +137,7 @@ func TestAnExtensionSignalCarriesItsLayoutAndCoreStampedProvenance(t *testing.T)
 	}
 }
 
+//testdb:serial the extension signal kind catalog is process-wide
 func TestTheSameFingerprintFromTwoReportersIsOneSignal(t *testing.T) {
 	f := newExtensionSignalFixture(t)
 	createdFirst, first, err := f.file(loss("same-event"))
@@ -161,6 +163,7 @@ func TestTheSameFingerprintFromTwoReportersIsOneSignal(t *testing.T) {
 	}
 }
 
+//testdb:serial the extension signal kind catalog is process-wide
 func TestADismissedExtensionSignalIsNotRaisedAgainByAReplay(t *testing.T) {
 	f := newExtensionSignalFixture(t)
 	_, first, err := f.file(loss("dismissed-event"))
@@ -176,6 +179,7 @@ func TestADismissedExtensionSignalIsNotRaisedAgainByAReplay(t *testing.T) {
 	}
 }
 
+//testdb:serial the extension signal kind catalog is process-wide
 func TestTheSameKeyOnTwoSubjectsIsTwoSignals(t *testing.T) {
 	f := newExtensionSignalFixture(t)
 	if _, _, err := f.file(loss("shared-key")); err != nil {
@@ -193,6 +197,7 @@ func TestTheSameKeyOnTwoSubjectsIsTwoSignals(t *testing.T) {
 	}
 }
 
+//testdb:serial the extension signal kind catalog is process-wide
 func TestAnExtensionSignalThatBreaksTheRulesIsRefused(t *testing.T) {
 	f := newExtensionSignalFixture(t)
 	mutate := func(fn func(*ExtensionSignal)) ExtensionSignal {
@@ -220,6 +225,7 @@ func TestAnExtensionSignalThatBreaksTheRulesIsRefused(t *testing.T) {
 	}
 }
 
+//testdb:serial the extension signal kind catalog is process-wide
 func TestTheSignalKindCheckAdmitsOnlyCoreKindsAndTheExtensionSpelling(t *testing.T) {
 	f := newExtensionSignalFixture(t)
 	insert := func(kind string) error {
@@ -240,6 +246,7 @@ func TestTheSignalKindCheckAdmitsOnlyCoreKindsAndTheExtensionSpelling(t *testing
 	}
 }
 
+//testdb:serial the extension signal kind catalog is process-wide
 func TestAnExtensionSignalCannotBeMovedToACoreKindOrHaveItsEvidenceReplaced(t *testing.T) {
 	f := newExtensionSignalFixture(t)
 	_, id, err := f.file(loss("frozen-1"))
@@ -259,6 +266,7 @@ func TestAnExtensionSignalCannotBeMovedToACoreKindOrHaveItsEvidenceReplaced(t *t
 	}
 }
 
+//testdb:serial the extension signal kind catalog is process-wide
 func TestACallerCannotForgeExtensionEvidenceThroughTheHumanPaths(t *testing.T) {
 	f := newExtensionSignalFixture(t)
 	forged := []crmcontracts.SignalEvidence{{Snippet: "x", Provenance: &crmcontracts.SignalProvenance{Unit: "sigtest", CapturedBy: "someone"}}}
