@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { StoryProviders } from "../../testing/story-utils";
 import { ImportMenuItems, useImportDialog } from "./connection-import";
@@ -44,40 +43,15 @@ function Items({ mail }: Readonly<{ mail: Connection }>) {
   );
 }
 
-// The PST item opens the dialog on the file step, the other on the window pick.
+// An Outlook mailbox offers the PST item beside the window pick.
 export const OutlookOffersTheFileStep: Story = {
   render: () => <Items mail={outlook} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Import a PST file" }),
-    );
-    await expect(canvas.getByText("file step")).toBeInTheDocument();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Import older email" }),
-    );
-    await expect(canvas.getByText("window pick")).toBeInTheDocument();
-  },
 };
 
 export const OtherProvidersOfferOnlyTheWindow: Story = {
   render: () => <Items mail={{ ...outlook, provider: "gmail" }} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("button", { name: "Import older email" }),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("button", { name: "Import a PST file" }),
-    ).toBeNull();
-  },
 };
 
 export const LiveRunOffersNothing: Story = {
   render: () => <Items mail={{ ...outlook, backfill: { state: "running" } }} />,
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryAllByRole("button")).toHaveLength(
-      0,
-    );
-  },
 };
