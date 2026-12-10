@@ -570,7 +570,9 @@ describe("the tags in the About group", () => {
     const about = await screen.findByRole("region", {
       name: en["record.details.about"],
     });
-    expect(within(about).queryByText(en["tags.panelTitle"])).toBeNull();
+    await waitFor(() =>
+      expect(within(about).queryByText(en["tags.panelTitle"])).toBeNull(),
+    );
     expect(asked).toBe(0);
   });
 

@@ -5,7 +5,13 @@
 import { ViewerZoneProvider } from "../../../lib/viewerzone";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
@@ -139,7 +145,9 @@ describe("Days in stage", () => {
     expect(
       await within(stageCell()).findByText(en["record.notShown"]),
     ).toBeInTheDocument();
-    expect(within(stageCell()).queryByText(/day/)).toBeNull();
+    await waitFor(() =>
+      expect(within(stageCell()).queryByText(/day/)).toBeNull(),
+    );
   });
 });
 

@@ -134,6 +134,16 @@ const sourceScans = process.env.VITEST ? await compilerTests(frontendRoot) : [];
 const unitPool = process.env.CI === "true" ? "vmThreads" : "threads";
 // census/ is its own lane, `make fe-census`: one parse serves every rule.
 const testExclude = ["**/node_modules/**", "e2e/**", "census/**"];
+// These need the real Node realm: a Vite build rejects plugins made in a vm
+// context, and the font test redefines the document global.
+const nodeRealm = [
+  "scripts/vite-entry-chunks.test.ts",
+  "scripts/vite-precompress.test.ts",
+  "scripts/vite-startup-styles.test.ts",
+  "src/app/webtier.test.ts",
+  "src/design-system/fontsloaded.test.ts",
+  "src/lib/voice-corpus-file.test.ts",
+];
 
 export default defineConfig({
   build: {
@@ -437,7 +447,14 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: "unit", exclude: [...testExclude, ...sourceScans] },
+        test: {
+          name: "unit",
+          exclude: [...testExclude, ...sourceScans, ...nodeRealm],
+        },
+      },
+      {
+        extends: true,
+        test: { name: "node-realm", include: nodeRealm, pool: "threads" },
       },
       {
         extends: true,

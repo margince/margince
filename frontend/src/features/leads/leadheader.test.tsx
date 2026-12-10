@@ -4,6 +4,7 @@ import {
   cleanup,
   render as rtlRender,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -175,11 +176,13 @@ describe("the lead page's head", () => {
     });
     render(<LeadScreen id="l-1" />);
 
-    const row = await screen.findByText("Lead");
-    const pill = row
-      .closest(".record-split-pills")
-      ?.querySelector(".badge:last-child");
-    expect(pill?.textContent).toBe(en["lead.disqualified"]);
-    expect(pill?.className).toBe("badge badge-status");
+    await waitFor(() => {
+      const pill = screen
+        .getByText("Lead")
+        .closest(".record-split-pills")
+        ?.querySelector(".badge:last-child");
+      expect(pill?.textContent).toBe(en["lead.disqualified"]);
+      expect(pill?.className).toBe("badge badge-status");
+    });
   });
 });
