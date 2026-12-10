@@ -76065,8 +76065,8 @@ components:
             recipient's own preferences. A read seat's change is refused with
             `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`.
             Agent tools that only read answer, and every other tool call is refused with
-            `license_lapsed`. Mail and calendar capture keep running; every other background
-            job waits, so nothing sends mail or changes data outside Margince. A refused
+            `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that
+            deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused
             license has no such period. Every seat gets it.
         reader_rendering_available:
           type: boolean
