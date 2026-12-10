@@ -11,13 +11,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { api } from "../../api/client";
-import { type BriefSentence, SentenceList } from "../../components/citations";
-import { AiPending } from "../../design-system/aipending";
-import { AiReveal } from "../../design-system/aireveal";
-import { useT } from "../../i18n";
-import { useSourceOpener } from "../../lib/opensource";
-import { unwrap } from "../../lib/problem";
+import { api } from "../api/client";
+import { AiPending } from "../design-system/aipending";
+import { AiReveal } from "../design-system/aireveal";
+import { useT } from "../i18n";
+import { useSourceOpener } from "../lib/opensource";
+import { unwrap } from "../lib/problem";
+import { type BriefSentence, SentenceList } from "./citations";
 
 export function useTaskExplanation(taskId: string) {
   const t = useT();
