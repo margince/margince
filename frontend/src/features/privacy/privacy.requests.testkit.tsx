@@ -79,7 +79,11 @@ function readAnswer(
     return json(
       meFixture({
         roles: ["admin"],
-        allow: { privacy_request: ["read", "update"], contact: ["update"] },
+        allow: {
+          privacy_request: ["read", "update"],
+          contact: ["read", "update"],
+          lead: ["read"],
+        },
       }),
     );
   }

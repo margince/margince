@@ -398,13 +398,25 @@ describe("checking a connected Zalo Official Account", () => {
   });
 
   it("says the account now needs new credentials when Zalo refuses", async () => {
-    mount("zalo-oa", { accounts: [oa], setupRefused: true });
+    // The refused check parks the account, and the refresh that shows it
+    // closes the dialog, so the refresh waits until the alert has been read.
+    let refresh = () => {};
+    const options = {
+      accounts: [oa],
+      setupRefused: true,
+      listGate: undefined as Promise<void> | undefined,
+    };
+    mount("zalo-oa", options);
     const user = userEvent.setup({ delay: null });
     await user.click(await screen.findByRole("button", { name: actions }));
+    options.listGate = new Promise<void>((resolve) => {
+      refresh = resolve;
+    });
     await user.click(screen.getByRole("button", checkSetup));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       en["connectors.business.refused.zaloCheckNeedsCredentials"],
     );
+    refresh();
     await user.keyboard("{Escape}");
     expect(
       await screen.findByText(en["connectors.zalo.renewal.grantRefused"]),
