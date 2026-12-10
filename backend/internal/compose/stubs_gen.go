@@ -4267,6 +4267,14 @@ func (stubs) CancelScheduledSend(w nethttp.ResponseWriter, r *nethttp.Request, i
 	httperr.NotImplemented(w, r, "CancelScheduledSend")
 }
 
+func (stubs) CancelScheduledSendDelivery(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "CancelScheduledSendDelivery")
+}
+
+func (stubs) RetryScheduledSendDelivery(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "RetryScheduledSendDelivery")
+}
+
 func (stubs) SendScheduledSendAgain(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "SendScheduledSendAgain")
 }

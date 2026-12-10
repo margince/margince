@@ -16178,6 +16178,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "audit.kind.chat_member_room": "Liên kết trò chuyện riêng",
   "audit.kind.chat_post_item": "Cập nhật kênh",
   "audit.kind.chat_root": "Cuộc trò chuyện kênh",
+  "audit.kind.comms_outbound": "Gửi email đi",
   "audit.kind.chat_send_attempt": "Lần gửi tin nhắn",
   "audit.kind.chat_team_installation": "Ứng dụng Teams",
   "audit.kind.chat_team_thread": "Tham chiếu trò chuyện Teams",
@@ -22408,7 +22409,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Giờ đã hẹn đã qua. Khi xác nhận, bạn chọn gửi ngay hoặc vào một thời điểm mới.",
   "sched.held.sendRefused":
     "Một bước kiểm tra đã chặn tin nhắn này khi đến giờ gửi. Không có gì được gửi.",
-  "sched.inZone": "theo giờ {zone}",
+  "sched.alsoInZone": "({time} theo giờ {zone})",
   "sched.recipientsUnknown":
     "Tin nh\u1eafn n\u00e0y kh\u00f4ng c\u00f3 ng\u01b0\u1eddi nh\u1eadn",
   "sched.recipientsMore": "{first} và {count} người khác",
@@ -22467,6 +22468,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.parked": "Ch\u01b0a g\u1eedi. {outcome}",
   "sched.unconfirmed": "Chưa xác nhận. {outcome}",
   "sched.status.notSent": "Ch\u01b0a g\u1eedi",
+  "sched.notSentYet":
+    "Chưa gửi. Margince sẽ thử lại (đã thử {attempt}/{max} lần).",
+  "sched.notSentYetFirst": "Chưa gửi. Lần thử đầu tiên đang chờ.",
+  "sched.status.notSentYet": "Chưa gửi",
+  "sched.retryNow": "Th\u1eed l\u1ea1i ngay",
+  "sched.retryNowFor": "Th\u1eed l\u1ea1i ngay: {subject}",
+  "sched.cancelSending": "H\u1ee7y g\u1eedi",
+  "sched.cancelSendingFor": "H\u1ee7y g\u1eedi: {subject}",
+  "sched.retryingNow":
+    "Lần thử tiếp theo đã vào hàng và chạy ngay. Dòng này cho biết kết quả.",
+  "sched.sendingCancelled":
+    "\u0110\u00e3 d\u1eebng. Th\u01b0 \u0111\u00e3 quay v\u1ec1 b\u1ea3n nh\u00e1p c\u1ee7a b\u1ea1n.",
   "sched.sendAgain": "G\u1eedi l\u1ea1i",
   "sched.sendAgainFor": "G\u1eedi l\u1ea1i: {subject}",
   "sched.sentAgain":

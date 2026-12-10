@@ -58,26 +58,44 @@ type stagedEvidence struct {
 	// SenderCountry is the sending entity's data-protection country the row
 	// was judged under, so transmit judges under the same one.
 	SenderCountry string `json:"sender_country,omitempty"`
+	// AdvertisingFooter says whether the staged body carried the advertising
+	// duties. Absent when the caller stated neither, or staged before this key.
+	AdvertisingFooter *bool `json:"advertising_footer,omitempty"`
+}
+
+// stagedFooterClaim is what the caller stated about the body's advertising
+// duties, nil when it stated nothing: only a stated footer is recorded as one.
+func stagedFooterClaim(req commsauthz.Request) *bool {
+	switch {
+	case req.OmitsAdvertisingDuties:
+		carried := false
+		return &carried
+	case req.CarriesAdvertisingDuties:
+		carried := true
+		return &carried
+	}
+	return nil
 }
 
 // evidenceJSON renders the evidence a caller named for storage on the decision
-// row. An empty Evidence renders as {}, which is the column's own default.
-func evidenceJSON(e commsauthz.Evidence, sender jurisdiction.Code) ([]byte, error) {
+// row. No evidence and a nil footer render as {}, the column's own default.
+func evidenceJSON(e commsauthz.Evidence, sender jurisdiction.Code, footer *bool) ([]byte, error) {
 	out, err := json.Marshal(stagedEvidence{
-		PolicyRevision: e.PolicyRevision,
-		FooterFindings: e.FooterFindings,
-		FooterDigest:   e.FooterDigest,
-		ActivityID:     nonZeroID(e.ActivityID),
-		DealID:         nonZeroID(e.DealID),
-		InvoiceID:      nonZeroID(e.InvoiceID),
-		ContractID:     nonZeroID(e.ContractID),
-		ConsentEventID: nonZeroID(e.ConsentEventID),
-		BasisID:        nonZeroID(e.BasisID),
-		LeadID:         nonZeroID(e.LeadID),
-		AuthoredOffer:  e.AuthoredOffer,
-		QuotedAnchorID: nonZeroID(e.QuotedAnchorID),
-		StatedCountry:  statedCountryJSON(e.RecipientCountries),
-		SenderCountry:  string(sender),
+		PolicyRevision:    e.PolicyRevision,
+		FooterFindings:    e.FooterFindings,
+		FooterDigest:      e.FooterDigest,
+		ActivityID:        nonZeroID(e.ActivityID),
+		DealID:            nonZeroID(e.DealID),
+		InvoiceID:         nonZeroID(e.InvoiceID),
+		ContractID:        nonZeroID(e.ContractID),
+		ConsentEventID:    nonZeroID(e.ConsentEventID),
+		BasisID:           nonZeroID(e.BasisID),
+		LeadID:            nonZeroID(e.LeadID),
+		AuthoredOffer:     e.AuthoredOffer,
+		QuotedAnchorID:    nonZeroID(e.QuotedAnchorID),
+		StatedCountry:     statedCountryJSON(e.RecipientCountries),
+		SenderCountry:     string(sender),
+		AdvertisingFooter: footer,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("consent: render the staged evidence: %w", err)
@@ -101,6 +119,16 @@ func stagedSenderFrom(raw []byte) jurisdiction.Code {
 		return ""
 	}
 	return jurisdiction.Code(in.SenderCountry)
+}
+
+// stagedFooterFrom is whether the staged body carried the advertising footer,
+// and whether the row recorded that at all.
+func stagedFooterFrom(raw []byte) (carried, recorded bool) {
+	var in stagedEvidence
+	if len(raw) == 0 || json.Unmarshal(raw, &in) != nil || in.AdvertisingFooter == nil {
+		return false, false
+	}
+	return *in.AdvertisingFooter, true
 }
 
 func evidenceFrom(raw []byte, address string) commsauthz.Evidence {

@@ -32,6 +32,19 @@ const deliveryOutcomeExpr = `(SELECT o.reason FROM comms_outbound o
 const deliverySentAtExpr = `(SELECT o.sent_at FROM comms_outbound o
 	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'sent') AS sent_at`
 
+// How far the current delivery got. Every attempt commits handover_at before
+// it calls the provider. A provider whose retries cannot detect a prior send
+// also gets inflight_at. The reason is the sentence the latest failed attempt
+// recorded, and it means nothing once the delivery closed.
+const deliveryAttemptsExpr = `(SELECT o.attempts FROM comms_outbound o
+	WHERE o.id = ` + currentDeliverySQL + `) AS delivery_attempts`
+
+const deliveryHandoverExpr = `(SELECT o.handover_at IS NOT NULL OR o.inflight_at IS NOT NULL FROM comms_outbound o
+	WHERE o.id = ` + currentDeliverySQL + `) AS delivery_handover_started`
+
+const deliveryFaultExpr = `(SELECT o.reason FROM comms_outbound o
+	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'pending') AS delivery_last_fault`
+
 // The saved copy of the message on its current delivery.
 const deliveryActivityExpr = `COALESCE((SELECT o.activity_id FROM comms_outbound o
 	WHERE o.id = ` + currentDeliverySQL + `), activity_id) AS activity_id`

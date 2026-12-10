@@ -151,6 +151,7 @@ func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.U
 	state := d.conversationState(ctx, activity)
 	recipient, surname := addressee.GreetingNames()
 	written.Recipient.Name = strings.TrimSpace(recipient + " " + surname)
+	written.Recipient.FirstName, written.Recipient.LastName = recipient, surname
 	envelope := d.envelope.Resolve(ctx, written, state)
 
 	fallbackSubject, fallbackBody := activities.DeterministicEmailDraft(activities.DraftContext{

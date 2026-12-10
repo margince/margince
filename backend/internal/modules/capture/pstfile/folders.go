@@ -200,12 +200,22 @@ func (r *Reader) folderIdentity(id uint32) (name, class string, p *pc, err error
 	return name, p.str(propContainerClass, 0), p, p.err
 }
 
+// contentsTable keeps the last table it opened, so the pages of one folder
+// reuse its sorted row index instead of rebuilding it. Only one table is held,
+// which bounds the memory, and a reader is never used by two callers at once.
 func (r *Reader) contentsTable(id uint32) (*tc, error) {
+	if r.active != nil && r.activeID == id {
+		return r.active, nil
+	}
 	n, err := r.nodeByNID(tableNID(id, kindContents))
 	if err != nil || n == nil {
 		return nil, err
 	}
-	return r.openTC(n)
+	t, err := r.openTC(n)
+	if err == nil {
+		r.active, r.activeID = t, id
+	}
+	return t, err
 }
 
 func (r *Reader) messageCount(id uint32) (int, error) {
