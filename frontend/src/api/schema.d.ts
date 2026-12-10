@@ -12490,6 +12490,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channel-connections/zalo-oa/domain-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Zalo domain verification file this installation serves.
+         * @description Zalo refuses a webhook URL until the Zalo app has verified the URL's domain. With the HTML
+         *     file method, Zalo names a file `zalo_verifier<code>.html` and fetches it from the root of
+         *     the domain. Margince serves that one file at `/zalo_verifier<code>.html` on the api for the
+         *     code saved here (`capture.zalo_domain_verifier`). Every other path, code or method gets the
+         *     api's ordinary answer, as does a caller over the route's rate limit. The front server must
+         *     send that path to the api, as it sends `/v1/`. Needs `channel_connection.read`.
+         */
+        get: operations["getZaloDomainVerification"];
+        /**
+         * Set the Zalo domain verification file this installation serves.
+         * @description Takes what Zalo shows for the HTML file method: the file's name, its address or the code in
+         *     its name. The meta tag Zalo shows for the meta tag method holds the same code and is taken
+         *     too. An empty `value` stops serving the file. One file is served at a time, so a second
+         *     Zalo app's file replaces the first. Needs `channel_connection.update`. A boot value of the
+         *     setting answers `409` before the value is read.
+         */
+        put: operations["updateZaloDomainVerification"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channel-connections/zalo-oa/{id}/visibility": {
         parameters: {
             query?: never;
@@ -35925,6 +35958,20 @@ export interface components {
              * @enum {string|null}
              */
             mailVisibility?: "held" | "shared" | null;
+        };
+        ZaloDomainVerification: {
+            /** @description The name of the file served, `zalo_verifier<code>.html`. Absent while no file is served. */
+            readonly fileName?: string;
+            /**
+             * Format: uri
+             * @description Where Zalo fetches the file: the root of the host of `<api_base_url>`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while no file is served or neither is set.
+             */
+            readonly fileUrl?: string;
+            readonly locks?: components["schemas"]["SettingLocks"];
+        };
+        UpdateZaloDomainVerificationRequest: {
+            /** @description The file's name, its address, the code in its name or Zalo's meta tag. Empty stops serving the file. */
+            value: string;
         };
         ZaloOAConnectionListResponse: {
             data: components["schemas"]["ZaloOAConnection"][];
@@ -90833,6 +90880,82 @@ export interface operations {
                 };
             };
             /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store configured to seal the secrets in (`code: channel_credentials_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getZaloDomainVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file served now, if any. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloDomainVerification"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description This deployment stores no settings, so it serves no Zalo domain file (`code: zalo_domain_settings_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateZaloDomainVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateZaloDomainVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description The file served now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloDomainVerification"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            409: components["responses"]["SettingLocked"];
+            /** @description `value` holds no Zalo verification code (`code: validation_error`, field `value`, field code `zalo_verifier_unreadable`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This deployment stores no settings, so it serves no Zalo domain file (`code: zalo_domain_settings_not_configured`). */
             503: {
                 headers: {
                     [name: string]: unknown;

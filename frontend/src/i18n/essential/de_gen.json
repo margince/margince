@@ -4129,6 +4129,7 @@
   "connectors.business.refused.zaloCheckOAUnread": "Margince behält die Tokens dieses Kontos, aber Zalo hat nicht gesagt, welches Zalo OA sie öffnen. Prüfe in einer Minute erneut.",
   "connectors.business.refused.zaloCheckUnsettled": "Zalo hat die Tokens dieses Kontos erneuert, und Margince konnte nicht bestätigen, dass es sie behalten hat. Lade die Seite neu: Braucht das Konto Aufmerksamkeit, wähle „Zugangsdaten ersetzen“.",
   "connectors.tgbiz.title": "Telegram Business",
+  "addChannel.zalo.verifierUnreadable": "Füge den Namen der HTML-Datei von Zalo ein, etwa zalo_verifier…html, oder ihr Meta-Tag.",
   "channelLink.refused.botNotConnected": "Es ist kein Chat-Bot verbunden. Ein Admin verbindet ihn in den Einstellungen.",
   "channelLink.refused.channelNotFound": "Der Bot ist in keinem Kanal mit diesem Namen. Füge den Bot im Chat zum Kanal hinzu und versuche es dann erneut.",
   "channelLink.refused.channelAmbiguous": "Mehrere Kanäle haben diesen Namen. Wähle den Kanal aus der Liste.",

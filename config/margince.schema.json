@@ -827,6 +827,14 @@
           "minimum": 1,
           "maximum": 1000,
           "default": 200
+        },
+        "zalo_domain_verifier": {
+          "description": "The code in the name of the domain check file a Zalo app issued; the api serves zalo_verifier\u003ccode\u003e.html at the root of its host.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": ""
         }
       }
     },
@@ -1407,7 +1415,7 @@
       ]
     },
     "graph_history_folders": {
-      "description": "Extra Microsoft folders that Import older email counts and reads besides Inbox and Sent Items; only archive is allowed. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. Unset keeps Inbox and Sent Items.",
+      "description": "Extra Microsoft folders that Import older email counts and reads, and that the mail sync keeps reading, besides Inbox and Sent Items; only archive is allowed. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. A folder added later anchors once within the first-sync window. Unset keeps Inbox and Sent Items.",
       "type": [
         "array",
         "null"

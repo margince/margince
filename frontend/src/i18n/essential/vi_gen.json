@@ -4129,6 +4129,7 @@
   "connectors.business.refused.zaloCheckOAUnread": "Margince giữ cặp mã của tài khoản này, nhưng Zalo không cho biết cặp mã mở Official Account nào. Hãy kiểm tra lại sau một phút.",
   "connectors.business.refused.zaloCheckUnsettled": "Zalo đã gia hạn cặp mã của tài khoản này, nhưng Margince không xác nhận được là đã giữ chúng. Hãy tải lại trang: nếu tài khoản cần xử lý, hãy chọn “Thay thông tin xác thực”.",
   "connectors.tgbiz.title": "Telegram cho doanh nghiệp",
+  "addChannel.zalo.verifierUnreadable": "Dán tên tệp HTML mà Zalo cấp, ví dụ zalo_verifier…html, hoặc thẻ meta của tệp.",
   "channelLink.refused.botNotConnected": "Chưa có bot chat nào được kết nối. Quản trị viên kết nối bot trong Cài đặt.",
   "channelLink.refused.channelNotFound": "Bot không ở trong kênh nào có tên này. Hãy thêm bot vào kênh trong chat, rồi thử lại.",
   "channelLink.refused.channelAmbiguous": "Có nhiều kênh trùng tên này. Hãy chọn kênh từ danh sách.",
