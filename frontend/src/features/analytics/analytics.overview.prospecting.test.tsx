@@ -79,14 +79,12 @@ describe("My prospecting's results", () => {
       { seat: "sdr", template: "sales" },
     );
     const lead = await results();
+    // Named by the hero and again by the recent-weeks chart once it lands.
     expect(
-      lead.getByText(englishCopy["analytics.sdrReading.leads_promoted"]),
+      lead.getAllByText(englishCopy["analytics.sdrReading.leads_promoted"])[0],
     ).toBeVisible();
     expect(lead.queryByText("Accepted handoffs")).toBeNull();
     expect(lead.queryByText(/^Of 11 leads that arrived /)).toBeNull();
-    expect(
-      lead.getByText(englishCopy["analytics.sdrReading.leads_promoted"]),
-    ).toBeVisible();
   });
 
   it("shows a measured zero without requiring arrivals in the same week", async () => {

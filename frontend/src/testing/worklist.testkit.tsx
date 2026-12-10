@@ -122,6 +122,13 @@ export function stub(day: Worklist, answer?: unknown) {
       if (isTeamBoardRead(url)) {
         return jsonResponse(QUIET_BOARD);
       }
+      // A conversation pane reads the message; this stub has none to give.
+      if (withoutQuery(url).endsWith("/email-presentation")) {
+        return new Response(JSON.stringify({ code: "service_unavailable" }), {
+          status: 503,
+          headers: { "Content-Type": "application/problem+json" },
+        });
+      }
       // A task write answers the row it produced, version and all. The verbs
       // chain — a completion is undone by a second write — and the second one
       // pins on what the first returned, so a stub answering an empty envelope

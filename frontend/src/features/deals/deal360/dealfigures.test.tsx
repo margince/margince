@@ -5,13 +5,7 @@
 import { ViewerZoneProvider } from "../../../lib/viewerzone";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
@@ -73,13 +67,13 @@ function stageCell(): HTMLElement {
   return cell;
 }
 
-function stubHistory(entries: unknown[]) {
+function stubHistory(entries: unknown[], hasMore = false) {
   vi.stubGlobal(
     "fetch",
     vi.fn(
       async () =>
         new Response(
-          JSON.stringify({ data: entries, page: { has_more: false } }),
+          JSON.stringify({ data: entries, page: { has_more: hasMore } }),
           { status: 200, headers: { "content-type": "application/json" } },
         ),
     ),
@@ -140,14 +134,14 @@ describe("Days in stage", () => {
   });
 
   it("says not shown, never zero, when the history names no arrival", async () => {
-    stubHistory([]);
+    // A complete empty history dates the stage from the deal's creation; an
+    // unfinished one names no arrival at all.
+    stubHistory([], true);
     show({});
     expect(
       await within(stageCell()).findByText(en["record.notShown"]),
     ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(within(stageCell()).queryByText(/day/)).toBeNull(),
-    );
+    expect(within(stageCell()).queryByText(/day/)).toBeNull();
   });
 });
 

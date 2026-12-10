@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import {
@@ -55,10 +55,8 @@ it("links the record a message row is about", async () => {
   // The pane beside the queue names her too; the row's own link is the one
   // in its chip line.
   await screen.findAllByRole("link", { name: "Sonya Beck" });
-  await waitFor(() =>
-    expect(document.querySelector(".task-meta a")?.getAttribute("href")).toBe(
-      "/r/contacts/01a05500-0000-7000-8000-000000000009#/contacts/01a05500-0000-7000-8000-000000000009",
-    ),
+  expect(document.querySelector(".task-meta a")?.getAttribute("href")).toBe(
+    "/r/contacts/01a05500-0000-7000-8000-000000000009#/contacts/01a05500-0000-7000-8000-000000000009",
   );
 });
 
@@ -108,10 +106,8 @@ it("names the sender behind a deal-filed thread, and which side wrote last", asy
   renderWorklist();
 
   await screen.findAllByRole("link", { name: "Sonya Beck" });
-  await waitFor(() =>
-    expect(document.querySelector(".task-meta a")?.getAttribute("href")).toBe(
-      "/r/contacts/01a05500-0000-7000-8000-000000000009#/contacts/01a05500-0000-7000-8000-000000000009",
-    ),
+  expect(document.querySelector(".task-meta a")?.getAttribute("href")).toBe(
+    "/r/contacts/01a05500-0000-7000-8000-000000000009#/contacts/01a05500-0000-7000-8000-000000000009",
   );
   const touch = document.querySelector(".worklist-row-touch");
   expect(touch?.textContent).toContain(

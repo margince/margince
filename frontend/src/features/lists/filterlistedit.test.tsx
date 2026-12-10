@@ -4,7 +4,14 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { translatePlural } from "../../i18n";
@@ -146,12 +153,11 @@ describe("opening a Live List's filter", () => {
       }),
     });
 
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: en["lists.editFilter"],
-      }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { level: 1, name: en["lists.editFilter"] }),
+      ).toBeInTheDocument(),
+    );
     answer();
     expect(
       await screen.findByRole("heading", { level: 1, name: liveList.name }),
