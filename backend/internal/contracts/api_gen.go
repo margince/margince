@@ -75718,6 +75718,12 @@ type UpdateWhatsAppCredentialsRequest struct {
 	AppSecret   string `json:"appSecret"`
 }
 
+// UpdateZaloDomainVerificationRequest defines model for UpdateZaloDomainVerificationRequest.
+type UpdateZaloDomainVerificationRequest struct {
+	// Value The file's name, its address, the code in its name or Zalo's meta tag. Empty stops serving the file.
+	Value string `json:"value"`
+}
+
 // UpdateZaloOACredentialsRequest defines model for UpdateZaloOACredentialsRequest.
 type UpdateZaloOACredentialsRequest struct {
 	AccessToken  string `json:"accessToken"`
@@ -79763,6 +79769,19 @@ type WorkspaceQueryResult struct {
 // surface runs refuse the model's answer. Never silently interchangeable: a reader
 // deciding how much to trust a sentence needs to know which wrote it.
 type WrittenBy string
+
+// ZaloDomainVerification defines model for ZaloDomainVerification.
+type ZaloDomainVerification struct {
+	// FileName The name of the file served, `zalo_verifier<code>.html`. Absent while no file is served.
+	FileName *string `json:"fileName,omitempty"`
+
+	// FileUrl Where Zalo fetches the file: the root of the host of `<api_base_url>`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while no file is served or neither is set.
+	FileUrl *string `json:"fileUrl,omitempty"`
+
+	// Locks The settings in this response that a boot source sets, each with its source. A client
+	// shows each as read-only. Empty when nothing is locked. A write ignores it.
+	Locks *SettingLocks `json:"locks,omitempty"`
+}
 
 // ZaloOAConnection One Zalo Official Account connected to your company. No secret is part of it.
 type ZaloOAConnection struct {
@@ -90441,6 +90460,9 @@ type UpdateWhatsAppConnectionVisibilityJSONRequestBody = UpdateTelegramBusinessC
 
 // CreateZaloOAConnectionJSONRequestBody defines body for CreateZaloOAConnection for application/json ContentType.
 type CreateZaloOAConnectionJSONRequestBody = CreateZaloOAConnectionRequest
+
+// UpdateZaloDomainVerificationJSONRequestBody defines body for UpdateZaloDomainVerification for application/json ContentType.
+type UpdateZaloDomainVerificationJSONRequestBody = UpdateZaloDomainVerificationRequest
 
 // UpdateZaloOAConnectionCredentialsJSONRequestBody defines body for UpdateZaloOAConnectionCredentials for application/json ContentType.
 type UpdateZaloOAConnectionCredentialsJSONRequestBody = UpdateZaloOACredentialsRequest
@@ -106506,6 +106528,12 @@ type ServerInterface interface {
 	// Connect a Zalo Official Account to your company.
 	// (POST /channel-connections/zalo-oa)
 	CreateZaloOAConnection(w http.ResponseWriter, r *http.Request)
+	// The Zalo domain verification file this installation serves.
+	// (GET /channel-connections/zalo-oa/domain-verification)
+	GetZaloDomainVerification(w http.ResponseWriter, r *http.Request)
+	// Set the Zalo domain verification file this installation serves.
+	// (PUT /channel-connections/zalo-oa/domain-verification)
+	UpdateZaloDomainVerification(w http.ResponseWriter, r *http.Request)
 	// Disconnect a Zalo Official Account from your company.
 	// (DELETE /channel-connections/zalo-oa/{id})
 	DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request, id Id)
@@ -111114,6 +111142,18 @@ func (_ Unimplemented) ListZaloOAConnections(w http.ResponseWriter, r *http.Requ
 // Connect a Zalo Official Account to your company.
 // (POST /channel-connections/zalo-oa)
 func (_ Unimplemented) CreateZaloOAConnection(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// The Zalo domain verification file this installation serves.
+// (GET /channel-connections/zalo-oa/domain-verification)
+func (_ Unimplemented) GetZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Set the Zalo domain verification file this installation serves.
+// (PUT /channel-connections/zalo-oa/domain-verification)
+func (_ Unimplemented) UpdateZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129948,6 +129988,46 @@ func (siw *ServerInterfaceWrapper) CreateZaloOAConnection(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateZaloOAConnection(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetZaloDomainVerification operation middleware
+func (siw *ServerInterfaceWrapper) GetZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetZaloDomainVerification(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateZaloDomainVerification operation middleware
+func (siw *ServerInterfaceWrapper) UpdateZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateZaloDomainVerification(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -171760,6 +171840,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-connections/zalo-oa", wrapper.CreateZaloOAConnection)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/zalo-oa/domain-verification", wrapper.GetZaloDomainVerification)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/channel-connections/zalo-oa/domain-verification", wrapper.UpdateZaloDomainVerification)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/channel-connections/zalo-oa/{id}", wrapper.DisconnectZaloOAConnection)

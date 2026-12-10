@@ -14340,13 +14340,34 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chọn Version 4 và OA Access Token, chọn Official Account rồi cho phép truy cập. Sao chép mã truy cập và mã làm mới.",
   "addChannel.zalo.consoleCreate": "Tạo ứng dụng và liên kết Official Account",
   "addChannel.zalo.consoleCreateHelp":
-    "Trên trang của ứng dụng, sao chép App ID và khóa bí mật ứng dụng.",
+    "Trên trang của ứng dụng, sao chép App ID và khóa bí mật ứng dụng. Trong Official Account API, bật Quản lý người dùng và chờ Zalo duyệt, để Margince đọc được tên của từng khách hàng.",
   "addChannel.zalo.consoleTokens": "Lấy mã trong API Explorer",
   "addChannel.zalo.consoleDomain": "Xác thực tên miền này",
   "addChannel.zalo.consoleDomainHelp":
-    "Trong ứng dụng, mở Xác thực tên miền và thêm tên miền này. Gửi bản ghi DNS, tệp hoặc thẻ meta mà Zalo cấp cho bộ phận vận hành Margince, rồi chọn Xác thực.",
+    "Trong ứng dụng, mở Xác thực tên miền, thêm tên miền này và chọn cách dùng tệp HTML. Nhập tệp mà Zalo cấp ở bên dưới, rồi chọn Xác thực.",
   "addChannel.zalo.domain": "Tên miền",
   "addChannel.zalo.copyDomain": "Sao chép tên miền",
+  "addChannel.zalo.verifierEnter": "Nhập tệp của Zalo",
+  "addChannel.zalo.verifierChange": "Đổi tệp của Zalo",
+  "addChannel.zalo.verifierTitle": "Tệp xác thực của Zalo",
+  "addChannel.zalo.verifierLabel": "Tên tệp hoặc thẻ meta",
+  "addChannel.zalo.verifierHint":
+    "Dán tên tệp HTML mà Zalo cấp, ví dụ zalo_verifier…html. Thẻ meta mà Zalo hiển thị cũng được.",
+  "addChannel.zalo.verifierReplaces":
+    "Margince chỉ phục vụ một tệp. Lưu tệp khác sẽ thay thế {file}, và Zalo sẽ không còn kiểm tra được tên miền bằng {file}.",
+  "addChannel.zalo.verifierNeeded": "Dán tên tệp mà Zalo cấp trước.",
+  "addChannel.zalo.verifierStop": "Ngừng phục vụ tệp",
+  "addChannel.zalo.verifierStopTitle": "Ngừng phục vụ tệp của Zalo?",
+  "addChannel.zalo.verifierStopBody":
+    "Margince sẽ ngừng phục vụ {file}. Khi đó Zalo không thể kiểm tra tên miền này bằng tệp đó nữa.",
+  "addChannel.zalo.verifierKeep": "Tiếp tục phục vụ",
+  "addChannel.zalo.verifierSave": "Lưu tệp",
+  "addChannel.zalo.verifierFile": "Tệp Zalo kiểm tra",
+  "addChannel.zalo.copyVerifierFile": "Sao chép địa chỉ tệp",
+  "addChannel.zalo.verifierServed":
+    "Margince đang phục vụ tệp này. Chọn Xác thực trong Zalo.",
+  "addChannel.zalo.verifierUnreadable":
+    "Dán tên tệp HTML mà Zalo cấp, ví dụ zalo_verifier…html, hoặc thẻ meta của tệp.",
   "addChannel.zalo.secretKey": "Sao chép khóa bí mật của Official Account",
   "addChannel.zalo.secretKeyHelp":
     "Zalo hiện khóa này trên trang Webhook sau khi lưu URL. Nhập khóa cùng các mã ở bước tiếp theo.",

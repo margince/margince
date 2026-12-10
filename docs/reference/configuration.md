@@ -349,6 +349,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `capture.transactional_extra` | `MARGINCE_CAPTURE_TRANSACTIONAL_EXTRA` | — | `list<string>` | — | api, worker | Domains of mail services added to the built-in list; their mail keeps the activity and derives no counterparty. |
 | `capture.transactional_never` | `MARGINCE_CAPTURE_TRANSACTIONAL_NEVER` | — | `list<string>` | — | api, worker | Domains never held back as system mail, whatever the built-in rules say. |
 | `capture.verdict_pass_cap` | `MARGINCE_CAPTURE_VERDICT_PASS_CAP` | — | `int`, `1` to `1000`, stored | `200` | api, worker | Unresolved senders one counterparty review run may judge; the rest wait for the next run. |
+| `capture.zalo_domain_verifier` | `MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER` | — | `string`, stored | `""` | api | The code in the name of the domain check file a Zalo app issued; the api serves `zalo_verifier<code>.html` at the root of its host. |
 
 ### `company_context`
 

@@ -126,6 +126,7 @@ capture:
   transactional_extra: null
   transactional_never: null
   verdict_pass_cap: 200
+  zalo_domain_verifier: ""
 
 company_context:
   rollout: onboarding

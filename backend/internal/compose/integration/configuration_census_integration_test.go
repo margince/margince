@@ -86,6 +86,9 @@ func lockedSurfaces() []lockedSurface {
 		{"/autonomy", "/v1/autonomy", []lockedWrite{
 			{method: http.MethodPut, path: "/v1/autonomy/installation", body: map[string]any{"enabled": false}},
 		}},
+		{"/channel-connections/zalo-oa/domain-verification", "/v1/channel-connections/zalo-oa/domain-verification", []lockedWrite{
+			{method: http.MethodPut, path: "/v1/channel-connections/zalo-oa/domain-verification", body: map[string]any{"value": "zalo_verifierAnotherCode123.html"}},
+		}},
 		{"/installation/oauth-apps/{provider}", "/v1/installation/oauth-apps/google", []lockedWrite{
 			{method: http.MethodPut, path: "/v1/installation/oauth-apps/google", body: crmcontracts.ConnectorAppInput{ClientId: "another.apps.googleusercontent.com", ClientSecret: &secret}},
 			{method: http.MethodDelete, path: "/v1/installation/oauth-apps/google"},
@@ -132,6 +135,7 @@ var censusValues = map[string]string{
 	"consent.controller_particulars":            `{"LegalName":"Census GmbH"}`,
 	"contacts.unassigned_escalation_user_id":    ids.NewV7().String(),
 	"contacts.signature_template":               "<p>{name}</p>",
+	"capture.zalo_domain_verifier":              "CensusZaloCode123",
 }
 
 // everyStoredSettingSet is an environment in which a boot source sets every
@@ -257,7 +261,7 @@ func TestEverySettingsResponseReportsItsLocks(t *testing.T) {
 	environ, envOf := everyStoredSettingSet(t)
 	envOf["capture.google_app"] = "MARGINCE_GMAIL_CLIENT_ID"
 	boot := apptest.LoadEnv(t, append(environ, "MARGINCE_GMAIL_CLIENT_ID="+gmailEnvClientID, "MARGINCE_GMAIL_CLIENT_SECRET="+gmailEnvSecret))
-	e, _ := apptest.SetupGoogleConnect(t, gmailEnvClientID, gmailEnvSecret, compose.WithConfig(boot))
+	e, _ := apptest.SetupGoogleConnect(t, gmailEnvClientID, gmailEnvSecret, compose.WithConfig(boot), compose.WithChannelSurface())
 
 	reported := map[string]bool{}
 	for _, s := range surfaces {
