@@ -20,7 +20,6 @@ import {
 } from "../../format/connectorprovider";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { isLiveRun } from "../../lib/backfill-run";
 import {
   type ImportWindow,
   isOAuthConnectProvider,
@@ -40,6 +39,7 @@ import { problemMessageOf, throwProblem } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ImportPastEmailDialog } from "./backfill";
 import { type BringsInChange, BringsInDialog } from "./connection-bringsin";
+import { ImportMenuItems, useImportDialog } from "./connection-import";
 import { AccountServices } from "./connection-service";
 import { AccountSettings } from "./connection-settings";
 import {
@@ -104,9 +104,7 @@ function useAccountActions(
 ) {
   const connect = useConnectAccount();
   const [bringsInOpen, setBringsInOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  // The dialog opened from the account menu's PST item starts on its file step.
-  const [importFile, setImportFile] = useState(false);
+  const importing = useImportDialog();
   const [stop, setStop] = useState<PendingStop | null>(null);
   const [notesStop, setNotesStop] = useState(false);
   const vendor = vendorOfAccount(account);
@@ -160,18 +158,7 @@ function useAccountActions(
     reconnectAccount,
     changeServices,
     bringsIn: { open: bringsInOpen, set: setBringsInOpen },
-    importing: {
-      open: importOpen,
-      file: importFile,
-      set: (open: boolean) => {
-        setImportFile(false);
-        setImportOpen(open);
-      },
-      openFile: () => {
-        setImportFile(true);
-        setImportOpen(true);
-      },
-    },
+    importing,
     stop: { pending: stop, set: setStop },
     notesStop: { open: notesStop, set: setNotesStop },
     stopAll: () =>
@@ -397,19 +384,13 @@ function AccountMenu({
             {t("connectors.menu.bringsIn")}
           </Button>
         )}
-        {canConnect && vendor && mail && !isLiveRun(mail.backfill?.state) && (
-          <Button action="importActivities" onClick={onImport}>
-            {t("connectors.menu.importOlder")}
-          </Button>
+        {canConnect && vendor && (
+          <ImportMenuItems
+            mail={mail}
+            onImport={onImport}
+            onImportFile={onImportFile}
+          />
         )}
-        {canConnect &&
-          vendor &&
-          mail?.provider === "graph" &&
-          !isLiveRun(mail.backfill?.state) && (
-            <Button action="importActivities" onClick={onImportFile}>
-              {t("backfill.pstCta")}
-            </Button>
-          )}
         {canConnect && account.key !== "test_mailbox" && reconnectInMenu && (
           <Button action="reconnect" onClick={onReconnect}>
             {t("connectors.reconnect")}
