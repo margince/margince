@@ -20277,13 +20277,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "chatplan.dueDays": "Số ngày lịch sau tin nhắn",
   "chatplan.readersOnly": "Chỉ chọn được thành viên của nhóm đọc {team}.",
   "chatplan.factOne":
-    "Cuộc trò chuyện mới giao cho người phụ trách khách hàng, nếu không thì cho {name}",
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì cho {name}",
   "chatplan.factRotate_one":
-    "Cuộc trò chuyện mới giao cho người phụ trách khách hàng, nếu không thì luân phiên giữa {count} đồng nghiệp",
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì luân phiên giữa {count} đồng nghiệp",
   "chatplan.factRotate_other":
-    "Cuộc trò chuyện mới giao cho người phụ trách khách hàng, nếu không thì luân phiên giữa {count} đồng nghiệp",
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì luân phiên giữa {count} đồng nghiệp",
   "chatplan.factCoordinator":
-    "Cuộc trò chuyện mới giao cho người phụ trách khách hàng, nếu không thì {name} xem trước",
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì {name} xem trước",
   "chatplan.factUnavailable":
     "Cách xử lý cuộc trò chuyện có đồng nghiệp không còn khả dụng",
   "chatplan.factPaused": "Cách xử lý cuộc trò chuyện đang tạm dừng",
