@@ -72,7 +72,7 @@ func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) 
 	}
 	emitted := 0
 	for _, f := range targets {
-		if err := r.walkFolder(ctx, f, 0, &emitted, fn); err != nil {
+		if err := r.walkFolder(ctx, f, 0, 0, &emitted, fn); err != nil {
 			return err
 		}
 	}
@@ -82,7 +82,9 @@ func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) 
 // WalkFrom walks one mail folder from row skip of its contents table, in the
 // same order and under the same limits as Walk. Skipped rows are counted
 // against MaxMessages but never decoded. A skip past the end yields nothing.
-func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(Message) error) error {
+// A positive limit stops the walk after that many messages. The next row is
+// never decoded, so a caller that wants no more cannot be refused by it.
+func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip, limit int, fn func(Message) error) error {
 	if err := r.loadFolders(); err != nil {
 		return err
 	}
@@ -91,18 +93,25 @@ func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn fun
 		return err
 	}
 	emitted := max(skip, 0)
-	return r.walkFolder(ctx, targets[0], skip, &emitted, fn)
+	return r.walkFolder(ctx, targets[0], skip, limit, &emitted, fn)
 }
 
-func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip int, emitted *int, fn func(Message) error) error {
+var errWalkLimit = errors.New("pstfile: walk limit reached")
+
+func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, emitted *int, fn func(Message) error) error {
 	t, err := r.contentsTable(f.id)
 	if err != nil || t == nil {
 		return err
 	}
-	return t.eachFrom(skip, func(id uint32, _ []byte) error {
+	delivered := 0
+	err = t.eachFrom(skip, func(id uint32, _ []byte) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		if limit > 0 && delivered >= limit {
+			return errWalkLimit
+		}
+		delivered++
 		if *emitted++; *emitted > r.lim.MaxMessages {
 			return fmt.Errorf("%w: more than %d messages", ErrTooLarge, r.lim.MaxMessages)
 		}
@@ -112,6 +121,10 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip int, emitted
 		}
 		return fn(m)
 	})
+	if errors.Is(err, errWalkLimit) {
+		return nil
+	}
+	return err
 }
 
 // message extracts the properties, recipients and attachments of one node and
