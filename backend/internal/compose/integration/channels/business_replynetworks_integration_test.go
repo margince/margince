@@ -93,12 +93,12 @@ func (c *telegramEnv) replyRegistry(api *networkSendAPI) *capture.Registry {
 	return c.sendRegistry().WithChatSenders(senders)
 }
 
-// sendReply posts a reader's reply to the message and waits for its send job.
-func (c *telegramEnv) sendReply(t *testing.T, anchor, text string, awaitSend func()) crmcontracts.Activity {
+// sendReply posts replyText as a reader's reply to the message and waits for its send job.
+func (c *telegramEnv) sendReply(t *testing.T, anchor string, awaitSend func()) crmcontracts.Activity {
 	t.Helper()
 	var answer json.RawMessage
 	if status := c.Call(t, http.MethodPost, "/v1/activities/"+anchor+"/send-message", integration.AnyMap{
-		"body": text, "consent_purpose": "transactional",
+		"body": replyText, "consent_purpose": "transactional",
 	}, nil, &answer); status != http.StatusAccepted {
 		t.Fatalf("a reader's reply into the business chat → %d %s, want 202", status, answer)
 	}
@@ -146,7 +146,7 @@ func TestAReadersReplyGoesOutFromTheWhatsAppNumber(t *testing.T) {
 	if offer := c.businessReplyOffer(t, asked.id); offer == nil || offer.Refusal != nil || offer.AnchorId.String() != asked.id {
 		t.Fatalf("a reader is offered %+v, want a reply on the message", offer)
 	}
-	sent := c.sendReply(t, asked.id, replyText, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
+	sent := c.sendReply(t, asked.id, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
 
 	wire := api.messages()
 	if len(wire) != 1 {
@@ -221,7 +221,7 @@ func TestAMessageFromBeforeAReconnectIsRepliedToThroughTheLiveLink(t *testing.T)
 	if offer := c.businessReplyOffer(t, asked.id); offer == nil || offer.Refusal != nil {
 		t.Fatalf("after the reconnect a reader is offered %+v, want a reply on the earlier message", offer)
 	}
-	sent := c.sendReply(t, asked.id, replyText, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
+	sent := c.sendReply(t, asked.id, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
 	if wire := api.messages(); len(wire) != 1 || wire[0].path != "/v23.0/7103/messages" {
 		t.Fatalf("transmitted %+v, want one message from number 7103", wire)
 	}
@@ -245,7 +245,7 @@ func TestTheRecheckBeforeTheWireRefusesADisconnectedNumber(t *testing.T) {
 	awaitWA(t, sub)
 	asked, _ := c.waFiled(t, "wamid.Q4")
 	c.grantConsent(t, asked.contact, "transactional")
-	sent := c.sendReply(t, asked.id, replyText, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
+	sent := c.sendReply(t, asked.id, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
 
 	var user, seat ids.UUID
 	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {
@@ -293,7 +293,7 @@ func TestAReadersReplyGoesOutFromTheZaloOAWithinTwoDays(t *testing.T) {
 	if offer == nil || offer.Refusal != nil || offer.WindowClosesAt == nil || !offer.WindowClosesAt.Equal(wrote.Add(48*time.Hour)) {
 		t.Fatalf("a reader is offered %+v, want a reply open until two days after the customer wrote", offer)
 	}
-	sent := c.sendReply(t, asked.id, replyText, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
+	sent := c.sendReply(t, asked.id, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
 
 	wire := api.messages()
 	if len(wire) != 1 {
