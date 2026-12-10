@@ -8958,8 +8958,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.writeEmail": "E-Mail schreiben",
   "compose.relink": "Neu verknüpfen",
   "compose.previewEmail": "Vorschau",
-  "compose.selectedShow": "Ausgewählte Nachricht anzeigen",
-  "compose.selectedHide": "Ausgewählte Nachricht ausblenden",
+  "compose.selectedShow": "Ursprüngliche E-Mail anzeigen",
+  "compose.selectedHide": "Ursprüngliche E-Mail ausblenden",
   "compose.quotedHeader": "Am {when} schrieb {who}:",
   "compose.quotedTeam": "Das Team",
   "compose.quotedYou": "du",
@@ -26069,6 +26069,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Du hast am {date} geantwortet. Noch offen: {ask}",
   "deal.verdict.teamRepliedAsked":
     "Dein Team hat am {date} geantwortet. Noch offen: {ask}",
+  "deal.verdict.clockScope":
+    "Auch private Nachrichten zählen als Aktivität, selbst wenn du sie nicht öffnen kannst.",
   "deal.verdict.goneQuiet": "Verstummt",
   "deal.verdict.goneQuietSince":
     "Seit {date} gab es keine Aktivität, daher gilt der Deal als festgefahren.",

@@ -1,4 +1,4 @@
-import { Ellipsis, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import {
   memo,
   type ReactNode,
@@ -455,17 +455,13 @@ export function ReplyQuote({
         : message.email_summary?.counterparty?.trim() || t("email.received")));
   return (
     <div className="compose-earlier">
-      <IconAction
-        label={t(open ? "compose.selectedHide" : "compose.selectedShow")}
-        icon={
-          <span className="compose-earlier-pill">
-            <Ellipsis aria-hidden="true" />
-          </span>
-        }
-        variant="ghost"
-        pressed={open}
+      <Button
+        variant="link"
+        aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
-      />
+      >
+        {t(open ? "compose.selectedHide" : "compose.selectedShow")}
+      </Button>
       {open && (
         <figure className="compose-quoted">
           <figcaption className="t-caption">

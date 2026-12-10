@@ -24,10 +24,17 @@ export function openDealVerdict(
   inputs: DealStandingInputs,
   words: Words,
 ): StandingVerdict {
-  if (standing === "blocked") {
-    return written;
-  }
-  return recordedVerdict(inputs, words) ?? written;
+  const verdict =
+    standing === "blocked"
+      ? written
+      : (recordedVerdict(inputs, words) ?? written);
+  if (!inputs.deal.last_activity_at) return verdict;
+  return {
+    ...verdict,
+    note: [verdict.note, words.t("deal.verdict.clockScope")]
+      .filter(Boolean)
+      .join(" "),
+  };
 }
 
 function recordedVerdict(

@@ -8722,8 +8722,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.writeEmail": "Viết email",
   "compose.relink": "Đổi hồ sơ",
   "compose.previewEmail": "Xem trước",
-  "compose.selectedShow": "Hiện thư đã chọn",
-  "compose.selectedHide": "Ẩn thư đã chọn",
+  "compose.selectedShow": "Hiện thư gốc",
+  "compose.selectedHide": "Ẩn thư gốc",
   "compose.quotedHeader": "Vào {when}, {who} đã viết:",
   "compose.quotedTeam": "Nhóm của bạn",
   "compose.quotedYou": "bạn",
@@ -25369,6 +25369,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bạn đã trả lời vào {date}. Vẫn còn được hỏi: {ask}",
   "deal.verdict.teamRepliedAsked":
     "Nhóm của bạn đã trả lời vào {date}. Vẫn còn được hỏi: {ask}",
+  "deal.verdict.clockScope":
+    "Thư riêng vẫn được tính là hoạt động, kể cả khi không được phép mở.",
   "deal.verdict.goneQuiet": "Lâu không tương tác",
   "deal.verdict.goneQuietSince":
     "Không có hoạt động kể từ {date}, nên deal được coi là đình trệ.",

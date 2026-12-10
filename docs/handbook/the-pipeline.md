@@ -254,6 +254,8 @@ explains.
 
 A deal in Margince is stalled when it is open and nothing has touched it for more than 60 days. The deal card then carries a **stalled** badge. "Touched" means real activity (a mail, a meeting, a note). Opening the record does not count. Nor does mail on a thread Margince holds as personal, or a row marked **Not about this deal**. At 60 days a deal is not yet stalled; past 60 it is.
 
+Business mail limited to its participants still moves the deal's last activity date, even when you cannot open it. A conversation marked personal does not. **How it stands** explains this rule. Its date can differ from the newest message you can read in **History**.
+
 The board and list count activity ages by calendar days in the installation time zone, as the deal page does. Within today, they show hours or minutes. A day-only email shows its stated date.
 
 A **wait until** date that is still to come hides the stalled mark, and the mark
