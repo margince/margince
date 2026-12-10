@@ -423,7 +423,8 @@ func validateCompanyDocument(ctx context.Context, tx pgx.Tx, subject subjectRef,
 //
 // Two shapes, because the tree gates these tables two ways. A deal is
 // row-scoped, so the probe is the link path's scope without its lock: the final
-// send check runs it in a read-only transaction. An invoice and a contract are
+// send check runs it in a read-only transaction, and staging locks the deal
+// where it writes the basis (resolveAndRecord). An invoice and a contract are
 // governed by object grants — neither is in auth's row-scoped set — so the
 // check is the grant their own read handlers ask for.
 func refuseUnreadableEvidence(ctx context.Context, tx pgx.Tx, req commsauthz.Request) error {

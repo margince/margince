@@ -56,3 +56,22 @@ func TestTheFinalSendCheckReadsEveryEvidenceRecordWithoutALock(t *testing.T) {
 		})
 	}
 }
+
+// A refused message sent on a recorded exception is checked again at the wire
+// too, which reads the exception and every stop recorded after it.
+//
+// Mutation: lock a row in instructionStillAnswers and this check fails with
+// SQLSTATE 25006 instead of answering.
+func TestTheFinalSendCheckReadsAnExceptionWithoutALock(t *testing.T) {
+	t.Parallel()
+	e := setupResolve(t)
+	delivery, authorize := e.stagedMarketingDelivery(t)
+	e.putUnderException(t, delivery, false)
+	issued := authorize(1)
+	if !issued.ConsentRefused {
+		t.Fatalf("issued ticket %+v, want a refusal the exception answers", issued)
+	}
+	if _, err := e.gate.RecheckTransmit(e.ctx, transmitRequestForTest(e, delivery, 1), issued); err != nil {
+		t.Fatalf("the final send check failed instead of answering: %v", err)
+	}
+}
